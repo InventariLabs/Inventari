@@ -938,7 +938,7 @@ ERRORS_PT: ErrorMessages = {
     'product_merge_units_differ': "'{kept}' é contado em {kept_unit} e '{merged}' em {merged_unit}. Só é possível unir produtos com a mesma unidade.",
     'product_merge_batch_differs': "Os dois produtos têm um lote '{batch}', mas com datas ou estado diferentes. Faça os dois lotes coincidirem e depois una os produtos.",
     'product_merge_unsettled': "Os dois produtos têm sua própria entrada em '{table}', da qual outros dados dependem, por isso não podem ser unidos.",
-    'product_merge_recipe_has_both': "A receita '{recipe}' usa os dois produtos. Remova uma das duas linhas e depois una os produtos.",
+    'product_merge_recipe_has_both': "A fórmula '{recipe}' usa os dois produtos. Remova uma das duas linhas e depois una os produtos.",
     'product_merge_made_from_other': 'Um destes produtos é feito a partir do outro, por isso não podem ser um só produto.',
     'product_merge_run_has_both': 'A ordem de produção {number} ainda está aberta e usa os dois produtos. Conclua-a ou cancele-a e depois una os produtos.',
     'product_merge_allergens_differ': 'Os dois produtos têm uma lista de alérgenos confirmada e as listas são diferentes. Faça-as coincidir e depois una os produtos.',

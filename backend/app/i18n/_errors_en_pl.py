@@ -1115,7 +1115,7 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         'product_merge_unsettled': "Both products have their own entry in '{table}' that other records depend on, so they cannot be merged.",
         'product_merge_recipe_has_both': "The recipe '{recipe}' uses both products. Remove one of the two lines from it, then merge the products.",
         'product_merge_made_from_other': 'One of these products is made from the other, so they cannot be one product.',
-        'product_merge_run_has_both': 'Production run {number} is still open and uses both products. Finish or cancel it, then merge the products.',
+        'product_merge_run_has_both': 'Batch {number} is still open and uses both products. Finish or cancel it, then merge the products.',
         'product_merge_allergens_differ': 'Both products have a confirmed list of allergens and the lists differ. Make them match, then merge the products.',
         'unit_weight_of_shared_product': (
             'This product comes from the shared catalogue, so the weight of '
@@ -2531,7 +2531,7 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         'product_merge_unsettled': 'Oba produkty mają własny wpis w „{table}”, od którego zależą inne dane, więc nie można ich połączyć.',
         'product_merge_recipe_has_both': 'Receptura „{recipe}” używa obu produktów. Usuń z niej jedną z tych dwóch pozycji, a potem połącz produkty.',
         'product_merge_made_from_other': 'Jeden z tych produktów powstaje z drugiego, więc nie mogą być jednym produktem.',
-        'product_merge_run_has_both': 'Zlecenie produkcji {number} jest jeszcze otwarte i używa obu produktów. Zakończ je lub anuluj, a potem połącz produkty.',
+        'product_merge_run_has_both': 'Partia {number} jest jeszcze otwarta i używa obu produktów. Zakończ ją lub anuluj, a potem połącz produkty.',
         'product_merge_allergens_differ': 'Oba produkty mają potwierdzoną listę alergenów i te listy się różnią. Ujednolij je, a potem połącz produkty.',
         'unit_weight_of_shared_product': (
             'Ten produkt pochodzi ze wspólnego katalogu, więc waga jednej '

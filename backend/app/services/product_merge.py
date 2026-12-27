@@ -33,7 +33,6 @@ from app.services._product_references import (
 )
 from app.services._product_template_writes import (
     _AUDITED,
-    PLACEHOLDER_SKU_PREFIX,
     _change_sides_async,
     _journal_record_async,
     _log_template_async,
@@ -257,19 +256,15 @@ async def _codes_to_keep_async(
 ) -> list[str]:
     """The merged product's own codes the kept one does not scan by yet.
 
-    Its further barcodes move as rows. Its SKU stays scannable as well, because
-    labels are printed from it; one the catalogue drew by itself matters only
-    on a product that had no barcode to print.
+    Its further barcodes move as rows. Its SKU stays scannable as well, one the
+    catalogue drew by itself too: a label printed before the product had a
+    barcode carries it.
     """
     own = {kept.barcode, kept.sku, *kept.extra_barcodes, *merged.extra_barcodes}
     codes = [merged.barcode] if merged.barcode else []
     sku = merged.sku
     if (
         sku
-        and (
-            not (merged.barcode or merged.extra_barcodes)
-            or not sku.startswith(PLACEHOLDER_SKU_PREFIX)
-        )
         and not await another_product_carries_async(db, org_id, sku, merged.id)
         and await live_record_wearing_async(db, org_id, sku) is None
     ):

@@ -320,8 +320,11 @@ class TestTheCodes:
 
         answer = await _merged(client, kept, merged)
 
-        # A SKU the catalogue drew by itself is on no label beside a barcode.
-        assert (answer['barcode'], answer['extra_barcodes']) == (code, [])
+        assert (answer['barcode'], answer['extra_barcodes']) == (code, ['STM-BBBB2222'])
+        # A label printed before the product had a barcode carries the drawn SKU.
+        for printed in (code, 'STM-BBBB2222', 'STM-AAAA1111'):
+            scanned = (await client.get(f'/api/v1/labels/scan/{printed}')).json()
+            assert scanned['stock_summary']['template']['id'] == str(kept), printed
 
 
 @pytest.mark.usefixtures('frozen_clock')

@@ -367,8 +367,9 @@ Good to know:
 - **The same product entered twice** can be made one. Open the entry you want to
   keep, choose **Merge with another product** behind the three dots and pick
   the other one. Its stock, stock value, batches and history move to the
-  product you kept, and the barcodes of both scan as it. The name, prices and
-  settings of the kept product stay; what it lacks is taken from the other.
+  product you kept, and the barcodes of both, and the other one's SKU, scan as
+  it. The name, prices and settings of the kept product stay; what it lacks is
+  taken from the other.
   Reports of past months show both together. It cannot be undone, and it needs
   the permission to delete products. It is refused when the two are kept in
   different units, or when a batch both have differs in its dates or is held

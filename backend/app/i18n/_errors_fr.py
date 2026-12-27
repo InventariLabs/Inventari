@@ -69,9 +69,9 @@ ERRORS_FR: ErrorMessages = {
     'product_merge_units_differ': '« {kept} » est compté en {kept_unit} et « {merged} » en {merged_unit}. Seuls des produits comptés dans la même unité peuvent être fusionnés.',
     'product_merge_batch_differs': 'Les deux produits ont un lot « {batch} », mais avec des dates ou un état différents. Faites concorder les deux lots, puis fusionnez les produits.',
     'product_merge_unsettled': "Les deux produits ont chacun une entrée dans « {table} » dont dépendent d'autres données : ils ne peuvent pas être fusionnés.",
-    'product_merge_recipe_has_both': 'La recette « {recipe} » utilise les deux produits. Retirez-en une des deux lignes, puis fusionnez les produits.',
+    'product_merge_recipe_has_both': 'La formule « {recipe} » utilise les deux produits. Retirez-en une des deux lignes, puis fusionnez les produits.',
     'product_merge_made_from_other': "L'un de ces produits est fabriqué à partir de l'autre : ils ne peuvent pas former un seul produit.",
-    'product_merge_run_has_both': "L'ordre de production {number} est encore ouvert et utilise les deux produits. Terminez-le ou annulez-le, puis fusionnez les produits.",
+    'product_merge_run_has_both': "L'ordre de fabrication {number} est encore ouvert et utilise les deux produits. Terminez-le ou annulez-le, puis fusionnez les produits.",
     'product_merge_allergens_differ': "Les deux produits ont une liste d'allergènes confirmée et ces listes diffèrent. Faites-les concorder, puis fusionnez les produits.",
     'unit_weight_of_shared_product': (
         "Ce produit vient du catalogue partagé : le poids d'une pièce "

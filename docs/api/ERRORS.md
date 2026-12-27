@@ -773,7 +773,7 @@ apart.
 | `PRODUCT_MERGE_BATCH_DIFFERS` | Both products have a batch '{batch}', but with different dates or a different state. Make the two batches match, then merge the products. |
 | `PRODUCT_MERGE_MADE_FROM_OTHER` | One of these products is made from the other, so they cannot be one product. |
 | `PRODUCT_MERGE_RECIPE_HAS_BOTH` | The recipe '{recipe}' uses both products. Remove one of the two lines from it, then merge the products. |
-| `PRODUCT_MERGE_RUN_HAS_BOTH` | Production run {number} is still open and uses both products. Finish or cancel it, then merge the products. |
+| `PRODUCT_MERGE_RUN_HAS_BOTH` | Batch {number} is still open and uses both products. Finish or cancel it, then merge the products. |
 | `PRODUCT_MERGE_SAME` | A product cannot be merged with itself. |
 | `PRODUCT_MERGE_UNITS_DIFFER` | '{kept}' is kept in {kept_unit} and '{merged}' in {merged_unit}. Only products kept in the same unit can be merged. |
 | `PRODUCT_MERGE_UNSETTLED` | Both products have their own entry in '{table}' that other records depend on, so they cannot be merged. |
