@@ -1,6 +1,7 @@
 import { render, screen, fireEvent, waitFor, within } from "@/test/utils";
 import userEvent from "@testing-library/user-event";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { endOfDay, startOfDay, subWeeks } from "date-fns";
 import { http, HttpResponse } from "msw";
 import AuditLogPage from "./AuditLogPage";
 import {
@@ -350,10 +351,10 @@ describe("AuditLogPage", () => {
     fireEvent.click(screen.getByRole("combobox", { name: /^since$/i }));
     fireEvent.click(screen.getByRole("button", { name: "A week ago" }));
 
-    // A plain `yyyy-MM-dd`, which the backend widens to midnight — no clock
-    // component to read one way here and another on the server.
     await waitFor(() =>
-      expect(since[since.length - 1]).toMatch(/^\d{4}-\d{2}-\d{2}$/),
+      expect(since[since.length - 1]).toBe(
+        startOfDay(subWeeks(new Date(), 1)).toISOString(),
+      ),
     );
     expect(
       await screen.findByText("No audit entries match the current filters."),
@@ -413,8 +414,9 @@ describe("AuditLogPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Today" }));
 
     await waitFor(() =>
-      expect(calls[calls.length - 1].searchParams.get("until")).toMatch(
-        /^\d{4}-\d{2}-\d{2}$/,
+      // The end of the day, so what was written during it is listed.
+      expect(calls[calls.length - 1].searchParams.get("until")).toBe(
+        endOfDay(new Date()).toISOString(),
       ),
     );
   });
@@ -510,7 +512,7 @@ describe("AuditLogPage", () => {
 
     await waitFor(() => {
       const last = calls[calls.length - 1].searchParams;
-      expect(last.get("since")).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(last.has("since")).toBe(true);
       expect(last.has("cursor")).toBe(false);
     });
   });

@@ -1,3 +1,5 @@
+import { endOfDay, parseISO, startOfDay } from "date-fns";
+
 /**
  * The instant a form sends for a picked day.
  *
@@ -66,4 +68,18 @@ export function todayInZone(timeZone: string | undefined): string {
     month: "2-digit",
     day: "2-digit",
   }).format(new Date());
+}
+
+/**
+ * The ends of a range of picked days, as the instants a list filter sends. The
+ * browser's day, since the lists print their timestamps on the browser's clock.
+ */
+export function dayRangeInstants(range: { since?: string; until?: string }): {
+  since?: string;
+  until?: string;
+} {
+  return {
+    since: range.since && startOfDay(parseISO(range.since)).toISOString(),
+    until: range.until && endOfDay(parseISO(range.until)).toISOString(),
+  };
 }
