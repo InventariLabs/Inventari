@@ -619,6 +619,24 @@
     "previousPlace": "Vorher: {{lastLocation}}",
     "virtualStorageHintUsedUp": "{{location}}: Das System hat diesen Datensatz hier abgelegt, als sein Bestand aufgebraucht war — er zählt nicht mehr zum Bestand. „Zurückbringen“ bringt ihn nach {{lastLocation}} zurück; danach können Sie die Menge wieder hinzufügen."
   },
+  "merge": {
+    "action": "Mit anderem Produkt zusammenführen",
+    "title": "Anderes Produkt mit diesem zusammenführen",
+    "intro": "Für dieselbe Ware, die doppelt erfasst ist. Wählen Sie den zweiten Eintrag: Er wird Teil von „{{kept}}“ und verschwindet aus den Listen.",
+    "pick": "Produkt, das hier aufgeht",
+    "pickPlaceholder": "Name, SKU oder Barcode",
+    "noMatch": "Keines Ihrer anderen Produkte passt zu „{{query}}“.",
+    "effects": {
+      "stock": "Bestand, Bestandswert, Chargen und Verlauf von „{{merged}}“ gehen auf „{{kept}}“ über. Die Ware bleibt an ihrem Platz.",
+      "codes": "Die Barcodes beider Produkte öffnen künftig „{{kept}}“.",
+      "settings": "Name, Preise und Einstellungen von „{{kept}}“ bleiben. Von „{{merged}}“ wird nur übernommen, was hier fehlt.",
+      "reports": "Berichte, auch die vergangener Monate, zeigen beide zusammen als „{{kept}}“."
+    },
+    "noUndo": "Das lässt sich nicht rückgängig machen.",
+    "confirm": "Produkte zusammenführen",
+    "done": "„{{merged}}“ ist jetzt Teil von „{{kept}}“.",
+    "failed": "Die Produkte konnten nicht zusammengeführt werden. Versuchen Sie es erneut."
+  },
   "threshold": {
     "title": "Mindestbestand-Alarm",
     "fieldLabel": "Warnen, wenn die Menge auf oder unter diesen Wert fällt:",

@@ -1125,6 +1125,14 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         ),
         'product_with_records': 'This product has stock records, so it is edited on them, in the Products list.',
         'shared_product_edit': 'This product comes from the shared catalogue, so it cannot be changed for one organization.',
+        'product_merge_same': 'A product cannot be merged with itself.',
+        'product_merge_units_differ': "'{kept}' is kept in {kept_unit} and '{merged}' in {merged_unit}. Only products kept in the same unit can be merged.",
+        'product_merge_batch_differs': "Both products have a batch '{batch}', but with different dates or a different state. Make the two batches match, then merge the products.",
+        'product_merge_unsettled': "Both products have their own entry in '{table}' that other records depend on, so they cannot be merged.",
+        'product_merge_recipe_has_both': "The recipe '{recipe}' uses both products. Remove one of the two lines from it, then merge the products.",
+        'product_merge_made_from_other': 'One of these products is made from the other, so they cannot be one product.',
+        'product_merge_run_has_both': 'Batch {number} is still open and uses both products. Finish or cancel it, then merge the products.',
+        'product_merge_allergens_differ': 'Both products have a confirmed list of allergens and the lists differ. Make them match, then merge the products.',
         'unit_weight_of_shared_product': (
             'This product comes from the shared catalogue, so the weight of '
             "one piece is the catalogue's and cannot be changed for one "
@@ -2549,6 +2557,14 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         ),
         'product_with_records': 'Ten produkt ma już pozycje w magazynie, więc edytuje się go na nich, na liście produktów.',
         'shared_product_edit': 'Ten produkt pochodzi ze wspólnego katalogu, więc nie można go zmienić dla jednej organizacji.',
+        'product_merge_same': 'Nie można połączyć produktu z nim samym.',
+        'product_merge_units_differ': '„{kept}” liczysz w jednostce {kept_unit}, a „{merged}” w jednostce {merged_unit}. Połączyć można tylko produkty liczone w tej samej jednostce.',
+        'product_merge_batch_differs': 'Oba produkty mają partię „{batch}”, ale z innymi datami lub w innym stanie. Ujednolij obie partie, a potem połącz produkty.',
+        'product_merge_unsettled': 'Oba produkty mają własny wpis w „{table}”, od którego zależą inne dane, więc nie można ich połączyć.',
+        'product_merge_recipe_has_both': 'Receptura „{recipe}” używa obu produktów. Usuń z niej jedną z tych dwóch pozycji, a potem połącz produkty.',
+        'product_merge_made_from_other': 'Jeden z tych produktów powstaje z drugiego, więc nie mogą być jednym produktem.',
+        'product_merge_run_has_both': 'Partia {number} jest jeszcze otwarta i używa obu produktów. Zakończ ją lub anuluj, a potem połącz produkty.',
+        'product_merge_allergens_differ': 'Oba produkty mają potwierdzoną listę alergenów i te listy się różnią. Ujednolij je, a potem połącz produkty.',
         'unit_weight_of_shared_product': (
             'Ten produkt pochodzi ze wspólnego katalogu, więc waga jednej '
             'sztuki należy do katalogu i nie da się jej zmienić dla jednej '

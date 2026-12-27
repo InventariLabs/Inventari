@@ -24,3 +24,4 @@ def test_the_german_refusals_use_one_word_for_a_run_and_a_bom():
 def test_a_refusal_about_a_run_says_run():
     assert 'Produktionslauf' in ERRORS_DE['production_start_not_draft']
     assert 'Formel' in ERRORS_DE['bom_depth_exceeded']
+    assert 'Formel' in ERRORS_DE['product_merge_recipe_has_both']

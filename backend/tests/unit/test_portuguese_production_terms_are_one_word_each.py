@@ -22,3 +22,4 @@ def test_a_refusal_about_the_production_input_says_formula():
     assert 'fórmula' in ERRORS_PT['bom_depth_exceeded'].lower()
     assert 'fórmula' in ERRORS_PT['maker_recipe_not_found'].lower()
     assert 'fórmula' in ERRORS_PT['production_recipe_not_found'].lower()
+    assert 'fórmula' in ERRORS_PT['product_merge_recipe_has_both'].lower()

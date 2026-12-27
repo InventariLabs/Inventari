@@ -5,6 +5,7 @@ import { signInWith, signOut } from "@/test/auth";
 import { mockPhoneViewport } from "@/test/viewport";
 import { ItemDetailActions } from "./ItemDetailActions";
 import { buildItem } from "@/test/factories/item";
+import type { Item } from "@/types";
 
 const item = buildItem({
   id: "item-1",
@@ -15,10 +16,10 @@ const item = buildItem({
   updated_at: "2026-08-01T00:00:00Z",
 });
 
-function renderActions() {
+function renderActions(shown: Item = item) {
   return render(
     <ItemDetailActions
-      item={item}
+      item={shown}
       inVirtualPlace={false}
       onEdit={vi.fn()}
       onDeleted={vi.fn()}
@@ -87,6 +88,48 @@ describe("ItemDetailActions", () => {
     expect(
       await screen.findByRole("dialog", { name: "Minimum stock alert" }),
     ).toBeInTheDocument();
+  });
+
+  const ownProduct = {
+    ...item,
+    template_id: "tpl-1",
+    template: { ...item.template, organization_id: "org-1" },
+  } as Item;
+
+  it("folds merging the product into the menu for who may delete", async () => {
+    signInWith(["items:read", "items:write", "items:delete"]);
+    const user = userEvent.setup();
+    renderActions(ownProduct);
+
+    await user.click(screen.getByRole("button", { name: "More actions" }));
+    await user.click(
+      await screen.findByRole("button", {
+        name: "Merge with another product",
+      }),
+    );
+
+    expect(
+      await screen.findByRole("dialog", {
+        name: "Merge another product into this one",
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it.each([
+    ["an account that may not delete", ["items:read", "items:write"], "org-1"],
+    [
+      "a product of the shared catalogue",
+      ["items:read", "items:write", "items:delete"],
+      null,
+    ],
+  ])("offers no merge to %s", (_who, permissions, organization) => {
+    signInWith(permissions);
+    renderActions({
+      ...ownProduct,
+      template: { ...ownProduct.template, organization_id: organization },
+    } as Item);
+
+    expect(screen.queryByRole("button", { name: "More actions" })).toBeNull();
   });
 
   it("offers no move to a writer who cannot read locations", () => {

@@ -2308,6 +2308,35 @@
       "kind": "class",
       "members": {}
     },
+    "ProductMerge": {
+      "bases": [
+        "object"
+      ],
+      "init": [
+        {
+          "kind": "KEYWORD_ONLY",
+          "name": "organization_id",
+          "required": true
+        },
+        {
+          "kind": "KEYWORD_ONLY",
+          "name": "kept_id",
+          "required": true
+        },
+        {
+          "kind": "KEYWORD_ONLY",
+          "name": "merged_id",
+          "required": true
+        },
+        {
+          "kind": "KEYWORD_ONLY",
+          "name": "merged_name",
+          "required": true
+        }
+      ],
+      "kind": "class",
+      "members": {}
+    },
     "QUANTITY_MAX": {
       "kind": "value",
       "type": "Decimal"
@@ -4527,6 +4556,21 @@
         {
           "kind": "POSITIONAL_OR_KEYWORD",
           "name": "contributor",
+          "required": true
+        }
+      ]
+    },
+    "register_product_merge": {
+      "kind": "function",
+      "params": [
+        {
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "name": "module",
+          "required": true
+        },
+        {
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "name": "handler",
           "required": true
         }
       ]

@@ -7,7 +7,10 @@ from fastapi import APIRouter
 
 from app.core.context import ModuleContext
 from app.core.logging import get_logger
+from app.core.module_sdk import register_product_merge
 from app.core.modules import BaseModule, ModuleMetadata
+
+from .reorder_service import keep_one_rule_per_shelf_async
 
 logger = get_logger(__name__)
 
@@ -50,6 +53,10 @@ def _register_work_item_provider() -> None:
 
 
 _register_work_item_provider()
+
+
+# Keep one low-stock rule per shelf when two products become one.
+register_product_merge('purchase_orders', keep_one_rule_per_shelf_async)
 
 
 def _register_over_order_check() -> None:

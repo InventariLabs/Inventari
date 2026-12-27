@@ -622,6 +622,24 @@
     "previousPlace": "Antes: {{lastLocation}}",
     "virtualStorageHintUsedUp": "{{location}}: o sistema arquivou este registro aqui quando o estoque acabou — ele não conta mais para o estoque. \"Devolver ao local\" devolve o item para {{lastLocation}}; depois disso você pode adicionar a quantidade de volta."
   },
+  "merge": {
+    "action": "Unir a outro produto",
+    "title": "Unir outro produto a este",
+    "intro": "Para a mesma mercadoria registrada duas vezes. Escolha o segundo registro: ele passa a fazer parte de “{{kept}}” e some das listas.",
+    "pick": "Produto a unir a este",
+    "pickPlaceholder": "Nome, SKU ou código de barras",
+    "noMatch": "Nenhum outro produto seu corresponde a “{{query}}”.",
+    "effects": {
+      "stock": "O estoque, seu valor, os lotes e o histórico de “{{merged}}” passam para “{{kept}}”. A mercadoria continua no lugar.",
+      "codes": "Os códigos de barras dos dois produtos abrirão “{{kept}}”.",
+      "settings": "O nome, os preços e as configurações de “{{kept}}” ficam. De “{{merged}}” só vem o que falta aqui.",
+      "reports": "Os relatórios, inclusive os de meses passados, mostrarão os dois juntos como “{{kept}}”."
+    },
+    "noUndo": "Isso não pode ser desfeito.",
+    "confirm": "Unir produtos",
+    "done": "“{{merged}}” agora faz parte de “{{kept}}”.",
+    "failed": "Não foi possível unir os produtos. Tente de novo."
+  },
   "threshold": {
     "title": "Alerta de estoque mínimo",
     "fieldLabel": "Alertar quando a quantidade cair para este valor ou menos:",

@@ -580,6 +580,8 @@
         "lot_name": "Lot",
         "maintenance_type": "Type de maintenance",
         "max_retries": "Tentatives max.",
+        "merged_into": "Fusionné avec",
+        "merged_product": "Produit fusionné",
         "members": "Membres",
         "meta_data": "Données complémentaires",
         "min_quantity": "Quantité minimale",

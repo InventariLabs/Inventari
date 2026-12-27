@@ -133,6 +133,7 @@ from app.core.open_package import (
     is_marked_open,
     is_open_remainder,
 )
+from app.core.product_merge import ProductMerge, register_product_merge
 from app.core.product_profiles import get_profile
 from app.core.refused_rows import RefusedRowsFile, refused_rows_file
 from app.core.scan_registry import ScanProvider, scan_registry
@@ -240,6 +241,7 @@ __all__ = [
     'OwnedFileMeta',
     'PaginatedResponse',
     'PeriodClosedError',
+    'ProductMerge',
     'QuotaExceededError',
     'QuotaProvider',
     'RefusedRowsFile',
@@ -305,6 +307,7 @@ __all__ = [
     'register_away_goods',
     'register_held_back_locations',
     'register_lot_trace_source',
+    'register_product_merge',
     'read_only_post',
     'read_sheet',
     'refused_rows_file',

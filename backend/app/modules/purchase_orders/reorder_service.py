@@ -12,16 +12,21 @@ from __future__ import annotations
 from decimal import Decimal
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import selectinload
+from sqlalchemy.orm import aliased, selectinload
 
 from app.core.exceptions import ServiceRejectionError
+from app.core.module_sdk import ProductMerge
 from app.models.product_template import ProductTemplate
 from app.modules.purchase_orders._references import ensure_references_visible
 from app.modules.purchase_orders._service_settings import UNSET, _Unset
-from app.modules.purchase_orders.models import ReorderRule
+from app.modules.purchase_orders.models import (
+    PurchaseOrder,
+    PurchaseOrderLine,
+    ReorderRule,
+)
 
 
 class ReorderRuleAlreadyExistsError(Exception):
@@ -216,3 +221,38 @@ async def delete_async(
     await db.delete(rule)
     await db.flush()
     return True
+
+
+async def keep_one_rule_per_shelf_async(db: AsyncSession, merge: ProductMerge) -> None:
+    """Point order lines at the kept product's rule where both have one on a shelf.
+
+    The merged product's rule on that shelf goes with the product; a line it
+    ordered still tells which rule asked for the goods.
+    """
+    kept = aliased(ReorderRule)
+    pairs = await db.execute(
+        select(ReorderRule.id, kept.id)
+        .join(
+            kept,
+            (kept.organization_id == ReorderRule.organization_id)
+            & (kept.storage_location_id == ReorderRule.storage_location_id)
+            & (kept.product_template_id == merge.kept_id),
+        )
+        .where(
+            ReorderRule.organization_id == merge.organization_id,
+            ReorderRule.product_template_id == merge.merged_id,
+        )
+    )
+    for merged_rule_id, kept_rule_id in pairs.all():
+        await db.execute(
+            update(PurchaseOrderLine)
+            .where(
+                PurchaseOrderLine.source_reorder_rule_id == merged_rule_id,
+                PurchaseOrderLine.purchase_order_id.in_(
+                    select(PurchaseOrder.id).where(
+                        PurchaseOrder.organization_id == merge.organization_id
+                    )
+                ),
+            )
+            .values(source_reorder_rule_id=kept_rule_id)
+        )

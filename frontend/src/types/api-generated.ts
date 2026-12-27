@@ -3076,6 +3076,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/items/product-templates/{template_id}/merge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Merge Product Templates
+         * @description Merge another product into this one. Cannot be undone.
+         *
+         *     Its stock, stock value, movements, batches and history move here, and its
+         *     barcodes and SKU scan as this product. Where both products have a price or
+         *     another setting of the same kind, this product's stays. Both must be kept in
+         *     the same unit.
+         */
+        post: operations["merge_product_templates_api_v1_items_product_templates__template_id__merge_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/items/product-templates/{template_id}/nutrition": {
         parameters: {
             query?: never;
@@ -28699,6 +28724,17 @@ export interface components {
             source: "local" | "off";
         };
         /**
+         * ProductTemplateMerge
+         * @description Request body for POST /items/product-templates/{id}/merge.
+         */
+        ProductTemplateMerge: {
+            /**
+             * Merged Template Id
+             * Format: uuid
+             */
+            merged_template_id: string;
+        };
+        /**
          * ProductTemplateNutritionUpdate
          * @description Lightweight schema for updating only nutrition_info on a template.
          */
@@ -43820,6 +43856,41 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductTemplate"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    merge_product_templates_api_v1_items_product_templates__template_id__merge_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductTemplateMerge"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };

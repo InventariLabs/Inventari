@@ -12,8 +12,10 @@ from app.core.contracts.events import (
     BatchStartedPayload,
 )
 from app.core.define_module import define_module
-from app.core.module_sdk import ModuleContext
+from app.core.module_sdk import ModuleContext, register_product_merge
 from app.core.public_api import core_api
+
+from .product_merge import settle_product_merge_async
 
 
 def _get_router() -> APIRouter:
@@ -81,6 +83,10 @@ def _register_work_in_progress() -> None:
 
 
 _register_work_in_progress()
+
+
+# Settle recipes, runs and label facts when two products become one.
+register_product_merge('maker', settle_product_merge_async)
 
 
 def _register_contributions() -> None:

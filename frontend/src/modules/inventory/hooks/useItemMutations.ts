@@ -19,6 +19,18 @@ export function useCreateItem() {
   );
 }
 
+/** Folds one product into another. */
+export function useMergeProducts() {
+  return useAppMutation(
+    ({ keptId, mergedId }: { keptId: string; mergedId: string }) =>
+      productTemplatesApi.merge(keptId, mergedId),
+    // Any module's list may name the product that is gone.
+    (qc) => {
+      void qc.invalidateQueries();
+    },
+  );
+}
+
 /** Marks a pack as opened; the server proposes the date it now keeps to. */
 export function useOpenPackage() {
   return useAppMutation(

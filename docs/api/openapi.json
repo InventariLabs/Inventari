@@ -10826,6 +10826,68 @@
         }
       }
     },
+    "/api/v1/items/product-templates/{template_id}/merge": {
+      "post": {
+        "tags": [
+          "Items"
+        ],
+        "summary": "Merge Product Templates",
+        "description": "Merge another product into this one. Cannot be undone.\n\nIts stock, stock value, movements, batches and history move here, and its\nbarcodes and SKU scan as this product. Where both products have a price or\nanother setting of the same kind, this product's stays. Both must be kept in\nthe same unit.",
+        "operationId": "merge_product_templates_api_v1_items_product_templates__template_id__merge_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "template_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Template Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductTemplateMerge"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductTemplate"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/items/product-templates/{template_id}/nutrition": {
       "patch": {
         "tags": [
@@ -95177,6 +95239,21 @@
           "weight_value"
         ],
         "title": "ProductTemplateLookupResult"
+      },
+      "ProductTemplateMerge": {
+        "properties": {
+          "merged_template_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Merged Template Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "merged_template_id"
+        ],
+        "title": "ProductTemplateMerge",
+        "description": "Request body for POST /items/product-templates/{id}/merge."
       },
       "ProductTemplateNutritionUpdate": {
         "properties": {

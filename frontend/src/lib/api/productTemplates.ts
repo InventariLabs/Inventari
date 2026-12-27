@@ -65,6 +65,17 @@ export const productTemplatesApi = {
     return data;
   },
 
+  /** Move everything *mergedId* has to *keptId* and delete it. Cannot be undone. */
+  merge: async (keptId: string, mergedId: string): Promise<ProductTemplate> => {
+    const { data } = await api.post<ProductTemplate>(
+      `/items/product-templates/${keptId}/merge`,
+      {
+        merged_template_id: mergedId,
+      } satisfies components["schemas"]["ProductTemplateMerge"],
+    );
+    return data;
+  },
+
   /** A fresh internal EAN-13 for a product without a manufacturer's code.
    *  Nothing is assigned until the form is saved. */
   generateBarcode: async (): Promise<string> => {

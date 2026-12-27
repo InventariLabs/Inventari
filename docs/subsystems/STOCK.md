@@ -358,7 +358,18 @@ brought in from a file), `adjustment`,
 once by the archived `openbal01` migration, and since by every door that adopts a card
 for a record that predates one), `location_relocation`, `item_deletion` and
 `item_restore` (what a record held, leaving as it is deleted and coming back as
-it is restored). The ledger's
+it is restored).
+
+One thing rewrites which product past rows name: merging two products that are
+the same goods (`app/services/product_merge.py`). Every movement, cost layer,
+batch, reservation and record of the merged product is pointed at the kept one,
+and nothing is posted: quantities, dates, shelves and costs stay as they were,
+so the two products' figures, those of past months too, read as one sum. It is
+refused when the units differ, or when a batch both products name differs in
+its dates or is held back. The journal keeps the merged product's card
+and any price, rate or rule dropped because the kept product has its own.
+
+The ledger's
 sort order is `coalesce(completed_at, created_at) DESC, id` — the
 **business date** of the movement, served by a dedicated index.
 
