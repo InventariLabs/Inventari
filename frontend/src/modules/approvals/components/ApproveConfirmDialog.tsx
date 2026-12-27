@@ -16,15 +16,8 @@ interface ApproveConfirmDialogProps {
 }
 
 /**
- * The confirmation that stands in front of a single approval.
- *
- * It exists because approving is irreversible — it records the decision and,
- * for a document, either confirms it for warehouse execution (the stock moves
- * later, when someone runs the receipt) or, when the document was submitted
- * by the one-step action, posts its stock now. It names its target because a
- * confirmation that hides what it confirms asks for a decision the reader
- * cannot make: the dialog restates the facts the card shows and says what
- * this approval does to this request.
+ * Approving is irreversible (a document is confirmed for execution, or posted if
+ * submitted in one step), so it restates the target and the effect.
  */
 export function ApproveConfirmDialog({
   open,

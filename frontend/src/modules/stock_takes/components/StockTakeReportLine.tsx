@@ -18,9 +18,7 @@ interface Props {
   reason: string;
 }
 
-/** Every quantity on this page is an amount *of something* — the same unit
- * the counting card showed when the number was typed, written the way the
- * reader's language writes numbers. */
+/** The unit the counting card showed, numbers in the reader's format. */
 function withUnit(
   t: TranslateFn,
   quantity: number | string | null | undefined,
@@ -31,8 +29,7 @@ function withUnit(
   return formatQuantityLocalized(t, quantity, unit, rounding) || "—";
 }
 
-/** What accounts for the difference, in the chosen reason and the typed
- * words; empty where nobody gave either. */
+/** The chosen reason and typed words; empty where nobody gave either. */
 function explanationOf(item: StockTakeItem, reason: string): string {
   if (!item.discrepancy_reason_code && !item.notes) return "";
   return [reason, item.discrepancy_reason, item.notes]
@@ -47,10 +44,8 @@ function ReportLineChecks({ item }: { item: StockTakeItem }) {
     <>
       {/* Why the records and the count may part without a difference. */}
       <StockTakeAway line={item} productName={item.item_name ?? ""} />
-      {/* Which rows were looked at twice, and whether the two looks agreed. A
-          recount that confirms the first number is the strongest thing a stock
-          take can say; one that does not is worth knowing before anybody
-          trusts the figure. */}
+      {/* Rows looked at twice: whether the looks agreed tells how much to
+      trust the figure. */}
       {(item.counts ?? []).length > 1 && (
         <p className="text-xs text-on-secondary">
           {(() => {
@@ -79,10 +74,8 @@ function ReportLineBadges({ item }: { item: StockTakeItem }) {
     <>
       {difference != null && difference !== 0 && (
         <Badge
-          // A difference the tolerance accepted is not a discrepancy: it asked
-          // for no explanation and got none, and the words say so. A surplus
-          // is not an error either: it reads as the Overstock figure does, a
-          // shortfall as Understock.
+          // A tolerated difference asked for no explanation; a surplus reads as Overstock
+          // (info), a shortfall as Understock.
           variant={tolerated || difference > 0 ? "info" : "warning"}
           className="text-[10px] whitespace-nowrap"
         >
@@ -96,8 +89,7 @@ function ReportLineBadges({ item }: { item: StockTakeItem }) {
           )}
         </Badge>
       )}
-      {/* Counted: — is easy to read past; this says what the dash is, in the
-          same words as the figure over the list. */}
+      {/* Says what the dash means, in the words of the figure above the list. */}
       {item.counted_quantity == null && !isOut(item) && (
         <Badge variant="outline" className="text-[10px]">
           {t("report.itemNotCounted")}
@@ -124,8 +116,7 @@ export function ReportLineCard({ item, marks, reason }: Props) {
           <p className="text-xs text-on-muted">{marks.join(" • ")}</p>
         )}
         <ReportLineChecks item={item} />
-        {/* The count found the difference; this is the only place that says
-            what made it. */}
+        {/* The only place that says what made the difference. */}
         {explanation && (
           <p className="text-xs text-on-secondary whitespace-pre-wrap">
             {explanation}
@@ -161,8 +152,7 @@ export function ReportLineCard({ item, marks, reason }: Props) {
   );
 }
 
-/** A line's place as told from the counted one, which is named over the
- * list; null for the counted place itself. */
+/** A line's place relative to the counted one; null for the counted place itself. */
 function placeWithin(
   path: string | null | undefined,
   countedPlace: string | null | undefined,
@@ -174,9 +164,8 @@ function placeWithin(
 }
 
 /**
- * The same line on a phone: what was counted beside the name, what was expected
- * first in the grey text under it. An amount in a column of its own would leave
- * that text too narrow for six lines to fit a screen.
+ * Phone line: counted beside the name, expected in the grey text under it, so
+ * that text keeps enough width for six lines a screen.
  */
 export function ReportLineRow({
   item,
@@ -190,8 +179,7 @@ export function ReportLineRow({
   const { t } = useTranslation(["stock_takes"]);
   const amount = (quantity: number | string | null | undefined) =>
     withUnit(t, quantity, item.uom_symbol?.trim() || null, item.uom_rounding);
-  // One run of words: a line each for the place, the marks and the reason
-  // makes the row too tall for six of them to fit a screen.
+  // One run of words, so that six rows fit a screen.
   const quiet = [
     t("item.expectedAmount", { amount: amount(item.system_quantity) }),
     placeWithin(item.shelf_location, countedPlace),

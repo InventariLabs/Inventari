@@ -23,9 +23,8 @@ interface EquipmentCategoryFieldProps {
 }
 
 /**
- * The category picker, with the confirmation that changing it clears the
- * category-declared fields. Lives on its own because it owns that dialog —
- * and because it is what decides whether the asset list will find the record.
+ * The category picker and the confirm that changing it clears the category's
+ * fields. The category decides whether the asset list finds the record.
  */
 export const EquipmentCategoryField = forwardRef<
   HTMLSelectElement,
@@ -35,8 +34,8 @@ export const EquipmentCategoryField = forwardRef<
   ref,
 ) {
   const { t, i18n } = useTranslation("equipment");
-  // Changing the category wipes the values only the old one asks for. Guard
-  // the swap with a confirm when the user has entered any.
+  // Changing the category wipes the old one's values, so entered ones are
+  // confirmed.
   const { confirm, confirmDialogProps } = useConfirm();
 
   const handleChange = async (nextCategoryId: string) => {

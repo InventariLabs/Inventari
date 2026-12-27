@@ -3,9 +3,8 @@ import type { SlotDataMap } from "@/lib/moduleRegistry";
 import type { StockTakeDiscrepancyCode } from "../discrepancyCodes";
 
 /**
- * Why the count found a difference, under the line of the adjustment it
- * posted. The line keeps the picked code, so each reader gets the reason in
- * their own language; the note typed beside it is the line's own note.
+ * The reason for a count difference, under the adjustment line. The line keeps
+ * the code, so each reader sees their own language.
  */
 export default function CountReasonOnLine({
   data,

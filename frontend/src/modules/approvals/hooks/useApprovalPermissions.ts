@@ -1,59 +1,38 @@
 /**
- * Who may act on an approval, asked once and answered the same way on every
- * screen.
- *
- * The API enforces `approvals:approve` on /approve and /reject,
- * `approvals:configure` on workflow writes, and filters the workflow list
- * by `approvals:read`. These hooks put the same rule in front of the button, so
- * a user without the grant does not see Approve and does not learn the rule
- * from a 403 toast.
- *
- * The permission keys match `backend/app/modules/approvals/manifest.json` —
- * the one place they are declared — and reach the browser through the set
- * GET /auth/me returns.
+ * Frontend checks of the API's `approvals:approve`, `:configure` and `:read`
+ * grants (declared in the backend `manifest.json`, read from GET /auth/me), so
+ * users do not meet 403 toasts.
  */
 import { useHasPermission } from "@/hooks/useHasPermission";
 import { useAuthStore } from "@/store/authStore";
 import type { ApprovalRequest } from "@/modules/approvals/api/approvals";
 
-/** Approve or reject a pending request. */
 export function useCanDecideApprovals(): boolean {
   return useHasPermission("approvals:approve");
 }
 
 /**
- * Whether this user may decide on *this* request — the grant plus everything
- * only the server knows: that nobody approves their own request unless the
- * organization allows it, and that a named stage is exclusive.
- *
- * The grant alone is not enough: a requester would see a live Approve on their
- * own document and learn the rule from a 409.
+ * The grant plus the server's rules (no self-approval unless allowed, named
+ * stages are exclusive), which the grant alone misses.
  */
 export function useCanDecideOnApproval(
   approval: ApprovalRequest | null | undefined,
 ): boolean {
   const canDecide = useCanDecideApprovals();
   if (!approval) return false;
-  // The server's verdict already includes delegation — a person named on the
-  // stage the request sits at decides with the read grant alone — and the
-  // own-request rule. The local grant answers only when the server did not
-  // name a viewer (null), which is the legacy shape.
+  // The server verdict covers delegation (a named person with only read) and
+  // self-requests; the local grant decides only for legacy null.
   if (approval.viewer_can_decide === true) return true;
   return canDecide && approval.viewer_can_decide !== false;
 }
 
-/** Create, edit or delete a workflow. */
 export function useCanConfigureWorkflows(): boolean {
   return useHasPermission("approvals:configure");
 }
 
 /**
- * Read the workflow definitions. ``GET /approvals/workflows`` answers a
- * role holding neither this grant nor the configure one with a filtered
- * 200 — an empty list that says nothing about whether the organization
- * has workflows at all. Screens drawing conclusions from that list ask
- * here first, so "no workflows configured" is only ever claimed by an
- * account that can actually see the list.
+ * Without read or configure the workflow list is a filtered empty 200, so ask
+ * this before claiming "no workflows".
  */
 export function useCanReadWorkflows(): boolean {
   const canRead = useHasPermission("approvals:read");
@@ -61,11 +40,7 @@ export function useCanReadWorkflows(): boolean {
   return canRead || canConfigure;
 }
 
-/**
- * Withdrawing is not a decision — the requester takes back their own still-open
- * request, which is why /cancel carries no permission check. Someone without
- * `approvals:approve` keeps this action.
- */
+/** Withdrawing takes back one's own request, so /cancel needs no permission. */
 export function canWithdrawApproval(
   approval: ApprovalRequest,
   currentUserId: string | undefined,
@@ -77,13 +52,7 @@ export function canWithdrawApproval(
   );
 }
 
-/**
- * Whether this user has anything to do with this request right now. Screens
- * use it to label the block honestly: "Your Action" only when there is one.
- *
- * Takes a nullable request so callers can ask before their own early returns —
- * a hook cannot be called conditionally.
- */
+/** For an honest "Your Action" label. Nullable so callers can ask before early returns. */
 export function useHasApprovalAction(
   approval: ApprovalRequest | null | undefined,
 ): boolean {

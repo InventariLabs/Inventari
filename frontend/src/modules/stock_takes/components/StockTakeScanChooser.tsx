@@ -18,11 +18,8 @@ interface Props {
 }
 
 /**
- * One code, several rows of this count: the same product on two shelves, or
- * in two batches. The scan cannot tell them apart, so the reader picks the
- * one in their hand. A row is told apart as on the list: where it stands, its
- * batch, when it expires, which record it is and, unless the count is blind,
- * how much of it is expected.
+ * One code, several rows (two shelves or batches): the reader picks, by place,
+ * batch, expiry, record number and, unless blind, expected quantity.
  */
 export default function StockTakeScanChooser({
   rows,

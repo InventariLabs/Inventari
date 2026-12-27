@@ -2,9 +2,9 @@ import { useCallback, useEffect, useState } from "react";
 import { PHONE_QUERY, useMediaQuery } from "@/module-sdk";
 
 /**
- * The asset list's selection mode on a phone, where a row has no checkbox
- * until "Select" is pressed. It ends with Cancel, with a change of tab, and
- * whenever the last tick goes: by hand or because a bulk action is done.
+ * Selection mode on a phone, where rows have checkboxes only after "Select".
+ * Ends on Cancel, a tab change, or when the last tick goes (by hand or after a
+ * bulk action).
  */
 export function useAssetSelecting({
   listTab,

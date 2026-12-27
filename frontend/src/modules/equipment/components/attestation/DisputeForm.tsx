@@ -89,8 +89,8 @@ export function DisputeForm({
 
       <Textarea
         label={t("attestation.public.detailsLabel")}
-        // Inline-validated: the submit button is what enforces this, so the
-        // star and the announcement come from aria-required.
+        // The submit button enforces this; the star and announcement come from
+        // aria-required.
         aria-required
         className="w-full rounded-md border border-border bg-surface-card text-on px-3 py-2 text-sm dark:[color-scheme:dark]"
         rows={3}
@@ -101,8 +101,7 @@ export function DisputeForm({
 
       <div className="flex gap-2">
         {/* ui-pattern: filled-destructive — the form exists to report that
-            something is wrong, so this submit is the point of the screen and
-            the colour is the message rather than a warning about it */}
+        something is wrong, so the colour is the message */}
         <Button
           type="submit"
           variant="danger"

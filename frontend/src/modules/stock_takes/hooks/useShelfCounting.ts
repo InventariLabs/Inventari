@@ -59,16 +59,9 @@ interface Options {
 }
 
 /**
- * Counting by location: which shelf the count stands at, and what is found
- * on it.
- *
- * A scanned label of a location the count covers sets the shelf; the list
- * narrows to its rows and a product scanned next is counted there. Goods
- * with no row on that shelf are recorded as found on it — the first find
- * opens the row (and, where the goods were expected on another shelf, a
- * record of them on this one — or, for a unit with a serial number, moves its
- * own row here); the server answers a second find with the row it already
- * has, which then gets one more like any scanned row.
+ * Counting by shelf: a scanned location label narrows the list to it, and goods
+ * without a row there are recorded as found (a serial unit moves its own row
+ * here). A second find gets the existing row and adds one.
  */
 export function useShelfCounting({
   stockTake,
@@ -91,11 +84,9 @@ export function useShelfCounting({
   const [heldAtClose, setHeldAtClose] = useState<HeldAtClose | null>(null);
 
   /**
-   * Done with the shelf: what nobody counted on it is counted as 0, and a
-   * shelf with nothing on it is confirmed as empty. The confirmation names
-   * how many rows that is and never what they held — a blind count stays
-   * blind. A number still in its box is saved first; a save that fails stops
-   * the close and leaves its row marked.
+   * Closing the shelf counts its uncounted rows as 0 and confirms an empty shelf.
+   * The confirmation names how many, never what they held (blind). Unsaved boxes
+   * are saved first; a failed save stops the close.
    */
   const closeShelf = async () => {
     if (!shelf) return;
@@ -137,8 +128,8 @@ export function useShelfCounting({
       for (const line of uncounted) {
         if (!line.item_id) continue;
         handleQuantityChange(line.item_id, "0");
-        // The server wrote the zero, not this counter: acknowledge it so
-        // the row is not kept pending and written back over a recount.
+        // The server wrote the zero: acknowledge it, or it would be written back over a
+        // recount.
         onSaveSuccess(line.item_id, 0);
       }
       // What closing changed comes first: rows counted as 0 are the news.
@@ -169,10 +160,8 @@ export function useShelfCounting({
   const countFoundOnShelf = (itemId: string, onShelf: CountedLocation) => {
     onDone();
     let failedId = itemId;
-    // A failed find has a row to mark only when that row is on the shelf
-    // being counted. Goods with no row yet, or a row hidden by the shelf
-    // filter, have no card to show the message or edit it away — their
-    // failure is told by the toast, not left blocking every finish.
+    // Mark a row only if it is on this shelf; otherwise there is no card to clear
+    // the mark, so a toast, not a blocked finish.
     const failFind = (id: string, message: string) => {
       const line = (stockTake?.items ?? []).find((item) => item.item_id === id);
       if (line && line.location_id === onShelf.id) {
@@ -234,11 +223,7 @@ export function useShelfCounting({
     closeMutation,
     heldAtClose,
     dismissHeldAtClose: () => setHeldAtClose(null),
-    /**
-     * A location label from outside the count: refused, naming the count's
-     * place. The counter now stands somewhere this count does not cover, so
-     * the shelf set before it no longer says where they are.
-     */
+    /** A label outside the count is refused, and the shelf set before no longer holds. */
     refuseShelfOutside: () => {
       setShelf(null);
       onDone();

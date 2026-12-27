@@ -33,11 +33,10 @@ export const ArchivedAssetRow = memo(function ArchivedAssetRow({
   onRestore,
   onPurge,
 }: ArchivedAssetRowProps) {
-  // The badge speaks the items catalogue's vocabulary: the reason values are
-  // the same dictionary the inventory archive reads, and the raw value ("EXPIRED")
-  // is the database's word, not the reader's.
+  // The raw reason ("EXPIRED") is translated with the same dictionary the
+  // inventory archive reads.
   const { t } = useTranslation(["equipment", "items"]);
-  // Delete Permanently, and the checkbox whose only action it feeds, need the
+  // Delete Permanently, and the checkbox that only feeds it, need the
   // organization's policy and `items:purge`; without both the row offers Restore.
   const purgeable = useCanPurge();
 

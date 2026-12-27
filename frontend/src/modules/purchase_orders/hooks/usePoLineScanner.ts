@@ -15,13 +15,9 @@ interface UsePoLineScannerOptions {
 }
 
 /**
- * Scanning products onto an order.
- *
- * Recognition is the registry's — the same chain every scanning screen uses.
- * What is specific to an order is what happens next: a line needs a product
- * template, so a recognized product goes through the barcode lookup that
- * yields one. A location or a document scanned here is a mistake worth
- * naming, and the resolver names it.
+ * Scanning products onto an order. A line needs a product template, so a
+ * recognized product goes through the barcode lookup; the resolver names a
+ * scanned location or document as a mistake.
  */
 export function usePoLineScanner({
   onAddOrIncrementLine,
@@ -115,9 +111,8 @@ export function usePoLineScanner({
     setIsCameraActive,
   } = useScanCamera({ open: scanOpen, onCodeScanned: handleCodeScanned });
 
-  // The camera effect looks for #qr-reader when it starts, and the panel that
-  // holds it is closed until the user opens it — so opening has to start the
-  // camera afresh, and closing has to switch it off (it releases the track).
+  // The camera effect finds #qr-reader on start, so opening restarts it and
+  // closing switches it off to release the track.
   const toggleScan = useCallback(() => {
     if (scanOpen) {
       setScanOpen(false);

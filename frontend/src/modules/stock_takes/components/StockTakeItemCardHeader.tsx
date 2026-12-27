@@ -24,16 +24,9 @@ interface Props {
 }
 
 /**
- * Title row of a counting card: product name (with fallback to the
- * snapshot name), location code, the batch and expiry that tell the record
- * from its twins, "counted 0" badge, the unsaved marker and the discrepancy
- * badge.
- *
- * The badges read the saved count, never the input box. A row whose box
- * holds a number nobody saved looked exactly like a saved one — same
- * "Counted: 20", same computed difference — and the number was gone on the
- * way back from the door. The brand-coloured marker is the same hue as the
- * save button that is waiting for it.
+ * Name, location code, batch and expiry, "counted 0", unsaved marker and
+ * discrepancy badge. Badges read the saved count, not the box, or an unsaved
+ * row looks saved. The marker shares the save button's hue.
  */
 export default function StockTakeItemCardHeader({
   itemId,

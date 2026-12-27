@@ -5,12 +5,9 @@ import { ApprovalStageStepper } from "@/modules/approvals/components/ApprovalSta
 import type { SlotDataMap } from "@/lib/moduleRegistry/slotProps";
 
 /**
- * How far a request has got, and the decision on it, for a target module's
- * queue card. On a narrow screen the decision comes first and the progress
- * after it; from `xl` the progress leads. The target module supplies the
- * adapters, so approving or rejecting moves the entity too — the generic
- * `/approvals/requests/{id}/reject` would leave a document stuck in
- * PENDING_APPROVAL.
+ * Progress and decision on a target module's queue card (decision first on
+ * narrow screens, progress first from `xl`). The adapters move the entity too:
+ * the generic reject would leave a document stuck in PENDING_APPROVAL.
  */
 export function ApprovalDecisionPanelSlot({
   data: { approval, onApprove, onReject },

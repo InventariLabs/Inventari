@@ -15,7 +15,6 @@ interface CategoryPhoneRowProps {
   onDelete: () => void;
 }
 
-/** An equipment category in a phone's list. */
 export function CategoryPhoneRow({
   category,
   label,

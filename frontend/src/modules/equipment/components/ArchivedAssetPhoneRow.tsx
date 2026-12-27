@@ -8,10 +8,7 @@ import type { ArchivedAssetRowProps } from "@/modules/equipment/components/Archi
 import { archivedReasonLabel } from "@/modules/shared/lib/archiveReasons";
 import { formatDate } from "@/utils/helpers";
 
-/**
- * One archived asset on a phone. It has no page of its own, so the row says
- * why and when it was archived, and the note written then.
- */
+/** An archived asset has no page of its own, so the row says why, when and the note. */
 export function ArchivedAssetPhoneRow({
   item,
   selectable = true,

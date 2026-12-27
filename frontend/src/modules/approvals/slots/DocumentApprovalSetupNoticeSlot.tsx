@@ -14,17 +14,9 @@ type ConsequenceId =
   "guarded" | "noWorkflow" | "needsWorkflow" | "workflowOnly" | "nothing";
 
 /**
- * The sentence that says what the configured combination does to a document.
- *
- * The rule the server applies, spelled out for the reader who is composing
- * it: the profile says what needs approval, the workflow says who approves,
- * and only a silent profile lets the workflow stand in for it. Each state
- * gets the sentence that matches it — none is left to inference, and the
- * two easily conflated states (a profile outside a workflow, and a
- * workflow overriding a profile) read differently.
- *
- * ``null`` only when the workflow cannot be told and nothing asks for it —
- * there is no honest sentence then.
+ * One sentence per combination of profile and workflow: the profile says what
+ * needs approval, the workflow who approves; only a silent profile lets the
+ * workflow stand in. ``null`` when the workflow is unknown and nothing asks.
  */
 function consequenceId(
   workflow: WorkflowState,
@@ -40,12 +32,7 @@ function consequenceId(
   return null;
 }
 
-/**
- * Each sentence as its own ``t()`` call, not a key looked up in a map: the
- * i18n gate reads literals, and a family reached through a variable loses
- * both halves of its protection — a key deleted from the catalog would
- * render as its own name, and the orphan check would never say so.
- */
+/** Literal ``t()`` calls: the i18n gate cannot follow a key map. */
 function ConsequenceSentence({ id }: { id: ConsequenceId }) {
   const { t } = useTranslation("approvals");
   switch (id) {
@@ -63,20 +50,10 @@ function ConsequenceSentence({ id }: { id: ConsequenceId }) {
 }
 
 /**
- * Says what the approval settings do — with a workflow and without one.
- *
- * "Require approval" with no workflow behind it refuses confirmation rather
- * than confirming the document anyway: a manager who switched it on must not
- * believe documents are controlled while every one passes. So the screen that
- * switched the requirement on also says what is missing and leads to where it
- * is fixed.
- *
- * The other half is the rule itself: once a workflow exists, the profile
- * settings decide which documents wait, and only a profile that names
- * nothing lets the workflow demand approval for every document. The two
- * are stated as different sentences: the server applies a configured
- * threshold whatever the workflow says, so the consequence is stated per
- * combination, from the same state the warning reads.
+ * Says what the approval settings do. "Require approval" with no workflow
+ * refuses confirmation, so it says what is missing and links to the fix. With a
+ * workflow, a configured threshold still filters; only a silent profile makes
+ * every document wait.
  */
 export function DocumentApprovalSetupNoticeSlot({
   data: { approvalRequested },
@@ -91,10 +68,8 @@ export function DocumentApprovalSetupNoticeSlot({
   const hasWorkflow = (workflows ?? []).some(
     (workflow) => workflow.target_type === "document" && workflow.is_active,
   );
-  // The server filters the workflow list to readers, so for an account
-  // without the grant it is always empty: not "no workflow", but "not yours
-  // to see". That, a failed fetch and the in-flight list all answer
-  // "unknown" — an empty list is only evidence once it was readable.
+  // Without the grant the list is always empty; with a failed or in-flight fetch
+  // too, so all mean "unknown".
   const workflowState: WorkflowState =
     isLoading || isError || !canReadWorkflows
       ? "unknown"
@@ -103,8 +78,7 @@ export function DocumentApprovalSetupNoticeSlot({
         : "none";
   const consequence = consequenceId(workflowState, approvalRequested);
 
-  // While the workflows are still loading there is nothing honest to say —
-  // a warning that appears and disappears reads as a glitch.
+  // Silent while loading: a flickering warning reads as a glitch.
   const showWarning =
     approvalRequested && !hasWorkflow && !isLoading && canReadWorkflows;
   if (!showWarning && consequence === null) return null;

@@ -37,8 +37,7 @@ export function POHeader({
         variant="ghost"
         size="icon"
         onClick={onClose}
-        // The dialog is named by its own aria-label; naming the close button
-        // after the dialog made it announce as the action that opens one.
+        // Not the dialog's name, or the close button reads as the action that opens it.
         aria-label={t("actions.close")}
       >
         <X size={18} />

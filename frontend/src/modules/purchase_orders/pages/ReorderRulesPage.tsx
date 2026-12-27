@@ -42,10 +42,7 @@ import {
   type RuleFormState,
 } from "../components/ReorderRuleFormModal";
 
-/**
- * The search, the place filter and the count: one bar over the table, and on
- * a phone the search with the filter in its sheet.
- */
+/** Search, place filter and count over the table; on a phone the filter is in a sheet. */
 function RulesTop({
   search,
   onSearch,
@@ -127,14 +124,11 @@ export default function ReorderRulesPage() {
   }, []);
 
   const { data: templateCount } = useProductTemplatesCount();
-  // a rule needs a product, so an empty catalog makes the form
-  // unfillable — disable the CTA and say why before it opens. While the
-  // count is still loading the CTA stays enabled; only a resolved zero
-  // gates it.
+  // A rule needs a product: only a resolved zero disables the create button.
   const catalogEmpty = templateCount === 0;
 
-  // Memoised because the shell stores the node: rebuilt on every render, the
-  // effect below would set the header, re-render, and set it again.
+  // Memoised: the shell stores the node, so a new one each render loops the
+  // effect.
   const headerActions = useMemo(
     () => (
       <PageActions
@@ -176,19 +170,13 @@ export default function ReorderRulesPage() {
     error: alertsError,
     refetch: refetchAlerts,
   } = useReplenishmentAlerts();
-  // Two answers behind one policy. What the filter and the rule form may
-  // *offer* is a search of the places the policy allows (LocationCombobox,
-  // which also names a place an open edit form holds). What a rule on screen
-  // is *named* by is every place it points at: the table must say where a
-  // rule points even when the policy keeps that location off the pickers —
-  // so the places of the rules and alerts on screen are named by id, and the
-  // organization's locations are never read whole.
+  // Pickers offer only places the policy allows, but rules and alerts on screen
+  // name theirs by id even when hidden, without reading all locations.
   const { byId: placesById } = useLocationsById([
     ...rules.map((r) => r.location_id),
     ...alerts.map((a) => a.location_id),
   ]);
-  // The preferred supplier is searched on the server as the reader types, so
-  // a register past one page is reachable to its last supplier.
+  // Suppliers are searched server-side, so those past one page are reachable.
   const {
     options: partnerOptions,
     setSearch: setPartnerSearch,
@@ -221,7 +209,6 @@ export default function ReorderRulesPage() {
     [alerts],
   );
 
-  // Client-side filtering: product name search + location select.
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return rules.filter((rule) => {
@@ -242,25 +229,20 @@ export default function ReorderRulesPage() {
       id: rule.id,
       product: {
         product_template_id: rule.product_template_id,
-        // the API returns the product name, and the form carries it in `name`,
-        // so the first caller that displays `form.product.name` in edit mode
-        // shows the product, not a UUID.
+        // So the form shows the product's name in edit mode, not a UUID.
         name: rule.product_name,
         sku: null,
         barcode: null,
         brand: null,
-        // the edit form needs the product's unit to keep showing it
-        // beside the thresholds — the API now returns both (from the product
-        // template), instead of dropping the unit on open.
+        // Keeps the unit shown beside the thresholds while editing.
         uom_id: rule.uom_id,
         uom_symbol: rule.uom_symbol,
         image_url: null,
         is_stub: false,
       },
       locationId: rule.location_id,
-      // A number input takes a plain, point-decimal string and writes it in
-      // the reader's own way. The wire's "2.000" went in as it came, and a
-      // comma-decimal browser then showed a piece count with three decimals.
+      // A number input wants a plain point decimal; the wire's "2.000" would show
+      // three decimals.
       minQuantity: formatDecimalQty(rule.min_quantity),
       maxQuantity: formatDecimalQty(rule.max_quantity),
       safetyStock: formatDecimalQty(rule.safety_stock),
@@ -297,10 +279,7 @@ export default function ReorderRulesPage() {
           form.preferredPartnerId === "" ? null : form.preferredPartnerId,
         notes: form.notes.trim() === "" ? null : form.notes,
       };
-      // The shelf answers alongside the rule: a save that wants more of
-      // the product than the location holds still succeeds, and the
-      // warning toast names the limit instead of the numbers silently
-      // disagreeing.
+      // Saving more than the location holds succeeds; the toast names the limit.
       const saved = form.id
         ? await updateMutation.mutateAsync({ id: form.id, data: base })
         : await createMutation.mutateAsync({
@@ -309,13 +288,8 @@ export default function ReorderRulesPage() {
             location_id: form.locationId,
           });
       if (saved.over_capacity) {
-        // Two numbers, each on its own side: the rule wants `max_quantity`,
-        // the shelf holds `capacity_max_quantity`. Interpolating the shelf's
-        // limit into "it wants {{max}}" read the warning backwards — a rule
-        // asking for 300 on a shelf that holds 200 said "it wants 200",
-        // which is the shelf's number in the rule's mouth. The documents
-        // module has said it the right way round since it was written
-        // ("wants {{reorder}} … holds ({{max}})").
+        // `max` is what the rule wants (`max_quantity`), `capacity` what the shelf holds
+        // (`capacity_max_quantity`); do not swap them.
         toast.warning(
           t("reorderRules.overCapacity", {
             max: formatQuantityLocale(String(saved.max_quantity)),
@@ -333,9 +307,7 @@ export default function ReorderRulesPage() {
     }
   };
 
-  // `window.confirm` is the browser's dialog, not the product's — it
-  // ignores the theme, the language of the buttons and the touch targets every
-  // other confirmation here follows.
+  // An app dialog, not `window.confirm`: theme, button language, touch targets.
   const [deleteTarget, setDeleteTarget] = useState<ReorderRule | null>(null);
 
   const handleDelete = async (rule: ReorderRule) => {
@@ -351,10 +323,8 @@ export default function ReorderRulesPage() {
   return (
     <div className="space-y-4 md:space-y-6">
       <ReadOnlyNotice module="purchase_orders" />
-      {/* The count and the search belong to a list. When the list could not
-          be read they describe nothing — and "0 rules" beside "11 products
-          below minimum stock" reads as a fact about the organization rather
-          than as one half of the page having failed. */}
+      {/* A failed list would read "0 rules" as fact, so hide count and
+      search. */}
       {!rulesFailed && (
         <RulesTop
           search={search}
@@ -365,8 +335,8 @@ export default function ReorderRulesPage() {
         />
       )}
 
-      {/* with a count endpoint the empty-catalog hint shows only
-          when the catalog really is empty, next to the disabled CTA. */}
+      {/* Only when the catalogue really is empty, next to the disabled
+      button. */}
       {catalogEmpty && (
         <p className="text-xs text-on-muted">
           <Link
@@ -378,8 +348,7 @@ export default function ReorderRulesPage() {
         </p>
       )}
 
-      {/* The alerts came back on their own request and are true whatever
-          happened to the rules, so they stay. */}
+      {/* Alerts load separately and stay true if the rules fail. */}
       {alertsFailed && (
         <InlineQueryError
           error={alertsError}

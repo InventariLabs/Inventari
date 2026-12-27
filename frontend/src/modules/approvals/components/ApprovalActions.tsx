@@ -29,20 +29,13 @@ interface ResolvedRequestProps {
   status: string;
   /** Why it came back — the rejection reason, or when it was withdrawn. */
   note?: string | null;
-  /**
-   * The way back, when there is one — a `RequestAffordance`, which answers
-   * for itself: the button, the missing-workflow notice, or nothing.
-   */
+  /** A `RequestAffordance`: renders the button, the missing-workflow notice or nothing. */
   request?: React.ReactNode;
 }
 
 /**
- * A request that ended without approval, plus the way back.
- *
- * Rejected and withdrawn requests leave the document exactly where it is —
- * a withdrawal by design, since taking back your own request is not a
- * decision about the document. Both states therefore read the same: what
- * happened, and one button to send it for approval again.
+ * Rejected and withdrawn leave the target where it is, so both show what
+ * happened and offer to request again.
  */
 function ResolvedRequest({ status, note, request }: ResolvedRequestProps) {
   return (
@@ -57,13 +50,8 @@ function ResolvedRequest({ status, note, request }: ResolvedRequestProps) {
 }
 
 /**
- * The refusal said before the click, for the state that greets every
- * organization the day it enables the module: approvals on, no workflow
- * configured. The engine's sentence — "No active approval workflow is
- * configured for this action" — is a good one; what was wrong was its order,
- * arriving only after the button had been pressed. This says the same thing
- * where the button stood and, for an account that may configure workflows,
- * points at the screen where one is created.
+ * With no workflow configured, says so before the click instead of letting the
+ * engine refuse, and links configurers to the settings.
  */
 function MissingWorkflowNotice() {
   const { t } = useTranslation("approvals");
@@ -75,9 +63,8 @@ function MissingWorkflowNotice() {
     >
       <AlertTriangle size={14} className="mt-0.5 shrink-0" />
       <div className="flex flex-col gap-1">
-        {/* No target label in the sentence: a title-cased word mid-sentence
-            read "for Document", and the card already stands on the record
-            the request would be about. */}
+        {/* No target label: title case mid-sentence reads wrong, and the card
+        is already on the record. */}
         <p>{t("request.noWorkflow")}</p>
         {canConfigure && (
           <Link
@@ -97,44 +84,26 @@ interface ApprovalActionsProps {
   targetId: string;
   approval: ApprovalRequest | null | undefined;
   /**
-   * What raising a request will do to the target's state. When the caller
-   * names one, the button asks first with that sentence — a request that
-   * takes a confirmed document back to the approval queue is a state
-   * change, and one silent click is how an approved document got
-   * reopened. An unnamed consequence means the request only asks.
+   * What requesting does to the target's state; named, the button confirms with it
+   * first (a request can reopen an approved document). Unnamed: it only asks.
    */
   requestConsequence?: string;
   onApprove?: (approval: ApprovalRequest, notes?: string) => Promise<void>;
   /**
-   * Override the default request-approval mutation (generic
-   * ``POST /approvals/requests``). Target modules that must transition
-   * entity state on request (e.g. documents park in PENDING_APPROVAL)
-   * should provide this adapter.
+   * Replaces the generic ``POST /approvals/requests`` for targets whose state must
+   * change on request (documents go to PENDING_APPROVAL).
    */
   onRequest?: () => Promise<void>;
   /**
-   * The module whose write right raising this request answers to. The
-   * generic endpoint checks ``approvals:write``; a target module's proxy
-   * (documents, purchase_orders) sits behind that module's own router
-   * guard instead, so the adapter providers name their module here. The
-   * button is hidden from an account holding neither.
+   * Module whose write right the request needs: a target's proxy sits behind its
+   * own router guard, not ``approvals:write``. Without it the button is hidden.
    */
   requestModule?: string;
-  /**
-   * Override the default reject mutation, forwarded to
-   * ``ApprovalDecisionButtons``. See its ``onReject`` docstring for why
-   * document rejects must route through the document-specific endpoint.
-   */
+  /** Overrides the default reject; see `ApprovalDecisionButtons.onReject`. */
   onReject?: (approval: ApprovalRequest, notes: string) => Promise<void>;
 }
 
-/**
- * The one button that sends a request. Nothing to show for an account the
- * endpoint would refuse — the refusal is the reason the button is gone, so
- * the component renders none rather than one that fails on click. When the
- * request does more than ask — the caller names what it does to the
- * target's state — the click is put through that sentence first.
- */
+/** Renders nothing if the endpoint would refuse; confirms first if a consequence is named. */
 function RequestApprovalButton({
   canRequest,
   consequence,
@@ -151,9 +120,8 @@ function RequestApprovalButton({
   if (!canRequest) return null;
   return (
     <div className="flex items-center gap-2">
-      {/* Outline, not primary: the document's own action bar already owns
-          the primary on this screen. A document exists to be executed;
-          approval is an optional gate on the way, not the goal. */}
+      {/* Outline: the document's action bar owns the primary, and approval is
+      an optional gate. */}
       <Button
         variant="outline"
         size="sm"
@@ -178,15 +146,8 @@ function RequestApprovalButton({
 }
 
 /**
- * The whole "may I ask for approval, and would it land anywhere?" question
- * in one place: the button, the notice that stands where it would have
- * stood, or nothing at all.
- *
- * The engine refuses a request when no active workflow exists for the
- * target type, so that read belongs in front of the button, not after it.
- * `false` is the conclusion; `undefined` (still loading, no read right, an
- * error) leaves the API the last word — the list is filtered by the read
- * grant, and an empty one says nothing to an account that cannot see it.
+ * The button, the missing-workflow notice, or nothing. Only a `false` "workflow
+ * configured" blocks: `undefined` (loading, error) leaves it to the API.
  */
 function RequestAffordance({
   targetType,
@@ -202,16 +163,12 @@ function RequestAffordance({
   isRequesting: boolean;
 }) {
   const workflowConfigured = useIsWorkflowConfigured(targetType);
-  // An account the endpoint would refuse meets no button and no notice: the
-  // missing permission is the reason the button is gone, and a warning about
-  // a request this reader cannot make is noise on their screen.
+  // Without the right there is neither button nor notice: a warning about a
+  // request this reader cannot make is noise.
   if (!canRequest) return null;
   if (workflowConfigured === false) {
-    // A request that changes the target's state is the exceptional path —
-    // sending a confirmed document back — not the flow's next step. With no
-    // workflow to land in there is nothing to offer and nothing to warn
-    // about, so a missing-workflow box here was a yellow alarm over a
-    // receipt whose worker never asked for anything.
+    // A state-changing request (reopening a confirmed document) is not the next
+    // step, so with no workflow there is nothing to warn about.
     if (consequence) return null;
     return <MissingWorkflowNotice />;
   }
@@ -225,11 +182,7 @@ function RequestAffordance({
   );
 }
 
-/**
- * A request somebody still has to settle: where it sits, who holds it, and
- * the decision buttons. One request state — the open one — kept together so
- * the card's own branching is only about which state that is.
- */
+/** An unsettled request: where it sits, who holds it, and the decision buttons. */
 function OpenRequest({
   approval,
   onApprove,
@@ -267,10 +220,8 @@ function OpenRequest({
       (d) => d.status === "APPROVED" || d.status === "REJECTED",
     ) ?? [];
 
-  // The requester cannot decide on their own open request unless the org
-  // allows self-approval. The server already answers `viewer_can_decide:
-  // false` for exactly that case, so the "any approver" hint must not tell
-  // them they are one of them.
+  // Self-blocked (server says false): the "any approver" hint must not count the
+  // requester in.
   const isSelfBlocked =
     approval.created_by === currentUserId &&
     approval.viewer_can_decide === false;
@@ -278,9 +229,7 @@ function OpenRequest({
   return (
     <div className="flex flex-col gap-2">
       <ApprovalDeadEndNotice subject={approval} request={approval} />
-      {/* Same action label as the queues — the decision reads the same on
-          every screen that lets the user act on this request, and the same
-          way when it does not. */}
+      {/* The same heading as in the queues. */}
       <p className="mb-1 text-[10px] font-medium uppercase tracking-widest text-on-muted">
         {hasAction
           ? t("dashboard.section.yourAction")
@@ -364,9 +313,7 @@ export function ApprovalActions({
   const { t } = useTranslation("approvals");
 
   const requestApproval = useRequestApproval();
-  // The backend refuses the request for an account without the write right
-  // — of the approvals module for the generic endpoint, of the target
-  // module for its proxy. The button says so before the click, not after.
+  // The right the endpoint checks: approvals, or the target module for its proxy.
   const canRequest = useCanWrite(requestModule ?? "approvals");
 
   const [isOverrideRequesting, setIsOverrideRequesting] = useState(false);
@@ -404,10 +351,8 @@ export function ApprovalActions({
   );
 
   if (approval === undefined) {
-    // The read that says which request this target has has not landed. "No
-    // request" is a claim about the target, so the card makes it only on an
-    // answer. Nothing is said until the answer arrives: an empty guess would
-    // offer to take an approved document back to the approval queue.
+    // Nothing until the answer arrives: guessing "no request" would offer to send
+    // an approved document back to the queue.
     return null;
   }
 
@@ -451,11 +396,8 @@ export function ApprovalActions({
   }
 
   if (approval.status === "CANCELLED") {
-    // A withdrawn request gets its own card: the default branch would offer
-    // Approve and Reject on a request the API answers with a conflict. The
-    // document stays in PENDING_APPROVAL —
-    // withdrawing takes back the request, not the document — so the one
-    // thing left to do is send it again.
+    // A withdrawn request gets its own card: the default branch would offer Approve
+    // and Reject, which the API answers with a conflict.
     return (
       <ResolvedRequest
         status={approval.status}

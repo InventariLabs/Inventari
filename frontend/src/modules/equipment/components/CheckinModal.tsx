@@ -24,12 +24,8 @@ import { useCheckin } from "@/modules/equipment/hooks/useEquipment";
 import { useHoldsAssignment } from "@/modules/equipment/hooks/useHoldsAssignment";
 
 /**
- * What checking in actually needs to know — narrower than
- * `EquipmentAssignment`, which stays assignable to it.
- *
- * The holder's own list describes the same assignment with a different shape
- * (`MyAsset`), and demanding the wide type there would mean inventing fields
- * the endpoint does not send just to satisfy a signature.
+ * Narrower than `EquipmentAssignment`, which stays assignable to it: the
+ * holder's list (`MyAsset`) lacks fields the wide type requires.
  */
 export interface CheckinTarget {
   id: string;
@@ -51,10 +47,8 @@ interface CheckinModalProps {
   /** The asset's own location — where the return puts it unless told otherwise. */
   homeLocationId?: string | null;
   /**
-   * The holder is handing it back, not a manager receiving it: the dialog
-   * speaks the holder's verb. A viewer the assignment itself names (see
-   * `useHoldsAssignment`) is the holder without being told, so the asset page
-   * words it right too.
+   * The holder is handing it back, so the dialog uses the holder's verb. A viewer
+   * the assignment names counts as the holder without this (`useHoldsAssignment`).
    */
   byHolder?: boolean;
   onClose: () => void;
@@ -80,8 +74,8 @@ export function CheckinModal({
   const [notes, setNotes] = useState("");
   const [returnTo, setReturnTo] = useState(homeLocationId ?? "");
 
-  // A condition other than the default, a note or another place to put it is
-  // an answer the reader gave: every exit asks before dropping it.
+  // A non-default condition, a note or another place is input: every exit asks
+  // before dropping it.
   const discard = useDiscardGuard(
     condition !== "GOOD" ||
       notes.trim() !== "" ||
@@ -103,8 +97,7 @@ export function CheckinModal({
       },
       {
         onSuccess: () => {
-          // A return that sent the asset to the workshop says so: the status
-          // it lands in is the consequence the person chose.
+          // A return that sends the asset to the workshop says so.
           const status = statusAfterCheckin(
             condition,
             assignment.equipment_status,
@@ -123,10 +116,7 @@ export function CheckinModal({
     );
   };
 
-  // Radix Dialog provides role="dialog", ESC, focus trap, scroll lock,
-  // and the canonical var(--z-modal) z-index token. The scroll contract
-  // is retained: form body has min-h-0 flex-1 overflow-y-auto
-  // so the action buttons always stay inside the viewport.
+  // The form body scrolls (min-h-0 flex-1), so the buttons stay in the viewport.
   return (
     <Dialog open onOpenChange={(o) => !o && discard.requestClose()}>
       <DialogContent
@@ -141,9 +131,8 @@ export function CheckinModal({
 
         <div className="px-5 pt-3 pb-1">
           <p className="text-sm font-medium text-on">{assignment.item_name}</p>
-          {/* A line that names nobody is worse than no line: "Assigned to:"
-              with an empty tail read as a missing answer, not as the holder's
-              own check-in. The holder is not told their own name. */}
+          {/* No line at all rather than "Assigned to:" naming nobody; the holder
+          is not told their own name. */}
           {!byHolder &&
             (assignment.holder_name ||
               assignment.partner_name ||
@@ -173,8 +162,8 @@ export function CheckinModal({
             options={checkinConditionOptions(t, assignment.equipment_status)}
           />
 
-          {/* Offered where the asset's home is known — the asset page. The
-              holder returning from My Assets is not asked where it goes. */}
+          {/* Offered only where the home is known (the asset page); a holder
+          returning from My Assets is not asked. */}
           {homeLocationId !== undefined && (
             <ReturnLocationField value={returnTo} onChange={setReturnTo} />
           )}

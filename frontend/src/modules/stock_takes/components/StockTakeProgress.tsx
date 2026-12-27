@@ -14,11 +14,8 @@ interface Props {
 }
 
 /**
- * How far the count has got — measured in rows the stock take holds.
- *
- * The bar moves only on saves: a number typed into a box is work that
- * disappears on the way out of the screen. The numbers still waiting in their
- * boxes are named beside the bar rather than counted into it.
+ * Progress in rows of the stock take. It moves only on saves; unsaved numbers
+ * are named beside it, since leaving loses them.
  */
 export default function StockTakeProgress({
   countedCount,

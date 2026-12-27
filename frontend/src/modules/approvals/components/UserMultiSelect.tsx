@@ -26,11 +26,7 @@ interface UserMultiSelectProps {
   onChange: (ids: string[]) => void;
   /** Defaults to picking approvers; a workflow's requesters are people too. */
   wording?: UserMultiSelectWording;
-  /**
-   * Mark the people who cannot decide approvals. Only the picker that names
-   * approvers asks: naming such a person hands them nothing, and a stage
-   * naming only them is refused at the save.
-   */
+  /** Only for the approver picker: a stage naming only such people is refused at save. */
   markWhoCannotDecide?: boolean;
   /** Offer assistants too. A requester may be one; an approver never is. */
   withAssistants?: boolean;
@@ -70,9 +66,7 @@ export function UserMultiSelect({
     [users, selectedUserIds],
   );
 
-  // Detect duplicate full_name within the org. When two users share a
-  // full_name (e.g. two "Jan Kowalski"), the selected-badge must include
-  // the email so the approver can tell them apart.
+  // Same full_name: the badge adds the email to tell them apart.
   const duplicateNames = useMemo(() => {
     const counts = new Map<string, number>();
     for (const u of users) {
@@ -107,8 +101,7 @@ export function UserMultiSelect({
     }
   };
 
-  // The wire types full_name optional-nullable; a member record without one
-  // is named by its email either way.
+  // full_name is optional-nullable on the wire.
   const displayName = (u: { full_name?: string | null; email: string }) =>
     u.full_name ?? u.email;
 
@@ -133,9 +126,7 @@ export function UserMultiSelect({
 
   return (
     <div className="space-y-1.5">
-      {/* A badge never outgrows the column it stands in: on a phone the
-          column is narrower than 180px of name, and the name, not the card's
-          edge, is what gives way. */}
+      {/* A badge shrinks within its column on a phone: the name truncates. */}
       <div className="flex flex-wrap gap-1.5">
         {selectedUsers.map((user) => (
           <Badge
@@ -161,8 +152,7 @@ export function UserMultiSelect({
         ))}
       </div>
 
-      {/* The chosen people cannot be named without the list, and a picker that
-          shows none of them reads as "nobody is selected". */}
+      {/* Without the list, chosen people would look like none selected. */}
       {isError && selectedUserIds.length > 0 && (
         <InlineQueryError error={error} onRetry={() => void refetch()} />
       )}
@@ -269,9 +259,7 @@ export function UserMultiSelect({
                           </p>
                           <p className="text-xs text-on-muted truncate">
                             {showEmailLine(user) && `${user.email} · `}
-                            {/* Naming someone hands them the decision, so the
-                                list says what each person is — the offer was
-                                silent about this when the promise was made. */}
+                            {/* Naming someone hands them the decision, so show what each is. */}
                             {roleLabel(t, user.role)}
                             {cannotDecide(user.id) &&
                               ` · ${t("workflows.cannotApprove")}`}

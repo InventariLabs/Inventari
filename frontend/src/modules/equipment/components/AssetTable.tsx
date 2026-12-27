@@ -20,13 +20,11 @@ const COLUMN_STORAGE_KEY = "equipment:asset-table-columns";
 
 type WarrantyState = "expired" | "expiring" | "active" | "none";
 
-/** Warranty indicator shared with (dashboard alerts). */
 export function getWarrantyState(item: EquipmentAssetItem): WarrantyState {
   const raw = getEquipmentMeta(item).warranty_until;
   if (!raw) return "none";
-  // A warranty end is a day on the invoice; `daysUntil` reads it as one
-  // (local midnight, rounded) instead of as midnight UTC against local
-  // midnight, which moved the count by the reader's offset.
+  // A warranty end is a calendar day: `daysUntil` counts from local midnight,
+  // so the reader's UTC offset does not move it.
   const days = daysUntil(raw);
   if (days === null) return "none";
   if (days < 0) return "expired";
@@ -48,8 +46,7 @@ export function WarrantyBadge({ item }: { item: EquipmentAssetItem }) {
     active:
       "bg-accent-50 text-accent-700 border-accent-200 dark:bg-accent-900/40 dark:text-accent-200 dark:border-accent-800",
   }[state];
-  // Static keys per state — the i18n unused-key gate skips dynamic
-  // template literals and would flag these as orphans.
+  // Static keys: the i18n unused-key gate cannot see template literals.
   const labels: Record<Exclude<WarrantyState, "none">, string> = {
     expired: t("table.warranty.expired"),
     expiring: t("table.warranty.expiring"),
@@ -109,8 +106,7 @@ interface AssetTableProps {
   sort: EquipmentSortKey;
   sortDir: EquipmentSortDir;
   onSortChange: (key: EquipmentSortKey) => void;
-  /** Resolved by the page, so one storages query serves every row — a seeded
-   *  location reads in the reader's language, not as the install-day literal. */
+  /** Resolved by the page (one storages query for all rows), so seeded names are translated. */
   locationLabel: (
     locationId: string | null | undefined,
     rawName: string | null | undefined,
@@ -255,16 +251,11 @@ export function AssetTable({
                     </td>
                   )}
                   <td className="px-4 py-2.5 text-sm font-semibold text-on">
-                    {/* The row's primary target is a real link, not a
-                        click on the row: the asset is reachable by
-                        keyboard, the middle button opens it in a new tab,
-                        and the accessible name is computed from the content
-                        (the asset's name), not pinned to an aria-label,
-                        which would silence it. */}
+                    {/* A real link, not a clickable row: keyboard and middle click work. No
+                    aria-label, which would hide the asset's name. */}
                     <Link
                       to={`/equipment/${item.id}`}
-                      // The focus ring is the app's, not Chrome's default
-                      // outline — the same token set `<Button>` uses.
+                      // The app's focus ring, the same tokens as `<Button>`.
                       className="block min-w-48 break-words text-left rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                     >
                       {item.name}
@@ -283,8 +274,7 @@ export function AssetTable({
                   )}
                   {columns.some((c) => c.key === "assigned_to") && (
                     <td className="px-4 py-2.5 text-on-muted">
-                      {/* A place is in the Location column: the list reports
-                          the place an asset is checked out to as where it is. */}
+                      {/* A place is already in the Location column. */}
                       {(item.holder_kind !== "location" && item.holder_name) ||
                         "—"}
                     </td>

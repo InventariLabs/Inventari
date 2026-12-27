@@ -19,11 +19,8 @@ interface BulkAddOutcomeProps {
 }
 
 /**
- * What a batch that did not finish cleanly tells the reader.
- *
- * A count alone cannot be acted on: the reader has to know which numbered
- * row the server refused and why, find that row again in the form, and learn
- * whether the assets that were created carry the labels they asked for.
+ * For a batch that did not finish cleanly: which rows the server refused and
+ * why, and whether the created assets got their labels.
  */
 export function BulkAddOutcome({
   created,

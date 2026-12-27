@@ -13,12 +13,7 @@ const RECENT = 10;
 
 const nothing = () => {};
 
-/**
- * The partner page's Purchases tab: the latest purchase orders placed with
- * the partner, each opening its own page, and the way to all of them in the
- * purchase-order list, where they are filtered and acted on. The rows here
- * are read-only for that reason.
- */
+/** The partner's latest purchase orders, read-only; filtering and actions are in the list. */
 export default function PartnerPurchaseOrdersTab({
   data: { partner },
 }: {

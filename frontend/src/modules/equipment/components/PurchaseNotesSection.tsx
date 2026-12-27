@@ -20,11 +20,9 @@ export function PurchaseNotesSection({
   const { t } = useTranslation("equipment");
   const organizationCurrency = useOrganizationCurrency();
 
-  // A price written before the organization changed currency holds its amount
-  // in that currency, and this form does not convert it. The field names no
-  // currency then — the note under it says which one the stored amount is in
-  // and which one a price typed here is saved in, the same reading as the
-  // product's edit sheet.
+  // A price in a former currency is not converted. The field then names no
+  // currency; the note below says the stored one and the one a new price is saved
+  // in, as on the product's edit sheet.
   const formerPriceCurrency =
     form.currency &&
     form.purchase_price !== "" &&
@@ -45,12 +43,8 @@ export function PurchaseNotesSection({
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="field-row grid grid-cols-1 sm:grid-cols-2 gap-4">
-          {/* The label is the component's, not hand-rolled: an inline label
-              sits in a line box the wrapper's line-height sizes, which left
-              this field about 8px below the date field beside it in the same
-              grid row. The currency rides inside the control for the same
-              reason — a sibling box next to the input made the pair as tall as
-              label plus field, and the row went with it. */}
+          {/* The component's own label and in-control currency: a hand-rolled
+          label or a sibling box misaligns the field with the date beside it. */}
           <div className="space-y-1.5">
             <Input
               id="purchase-price"
@@ -63,10 +57,8 @@ export function PurchaseNotesSection({
               placeholder={formatNumberLocale(0, 2)}
               aria-describedby={currencyDescriptionId}
               rightIcon={
-                /* make the currency explicit next to the amount. It is
-                   the unit of the number, so it is described to a screen
-                   reader rather than hidden from it. A price kept in a
-                   former currency wears no symbol: the note names both. */
+                /* The currency is the number's unit, so a screen reader hears it. A
+                former currency shows no symbol: the note names both. */
                 formerPriceCurrency ? undefined : (
                   <span
                     id="purchase-price-currency"

@@ -26,9 +26,8 @@ moduleRegistry.register({
     color: "bg-violet-500",
     order: 25,
   },
-  // The self-approve hatch lives on the generic settings screen, and the
-  // sidebar builds its entries from this list — without a declaration here,
-  // the screen was reachable only by typing its address.
+  // The sidebar builds from this list; without it the self-approve setting is
+  // reachable only by URL.
   settingsSections: [
     {
       title: "approvals:navigation.settings",
@@ -88,6 +87,5 @@ moduleRegistry.register({
     },
   ],
   useActionItems: useApprovalActionItems,
-  // Permissions live in backend/app/modules/approvals/manifest.json — one
-  // declaration point. They are not repeated here, since nothing here reads them.
+  // Permissions are declared only in the backend manifest.json.
 });

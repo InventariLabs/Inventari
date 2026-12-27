@@ -6,8 +6,7 @@ import type {
   StockTakeItem,
 } from "@/modules/stock_takes/types/stock-takes";
 
-/** The records a scan names: a record's own label or barcode names one, a
- *  product's catalogue code names every record of that product. */
+/** A record's label or barcode names one record; a catalogue code all of its product's. */
 function recordsNamedBy(result: LabelScanView): string[] {
   if (result.item?.id) return [result.item.id];
   return (result.stock_summary?.items ?? []).map((record) => record.id);
@@ -35,19 +34,10 @@ interface Options {
 }
 
 /**
- * A scan on the counting screen is a count, not a lookup.
- *
- * The code goes through the shared scan registry, so a catalogue barcode, a
- * SKU, a record's own barcode and a printed label all name records. Those
- * records are then read against this count: one row is counted and saved,
- * several rows ask which one was meant, a record that stands in the counted
- * place without a row becomes a surplus. A code that names nothing here
- * stays in the search box, where the reader can see what it matches.
- *
- * A location label sets where the count stands, the way a warehouse counts:
- * shelf by shelf. From then on a product is counted on that shelf's row —
- * the shelf answers which row was meant — and goods with no row there are
- * recorded as found on it, wherever the snapshot expected them.
+ * A scan here is a count: one matching row is counted and saved, several ask
+ * which, a record in the counted place without a row becomes a surplus, an
+ * unknown code stays in the search box. A location label sets the shelf: later
+ * products count on its row, and goods without one are recorded as found there.
  */
 export function useScanCounting({
   lines,
@@ -76,9 +66,8 @@ export function useScanCounting({
         }
         return true;
       }
-      // An archived shelf cannot be counted, and a document printout is not a
-      // product to count: the shared offer says what each is and where it
-      // opens.
+      // An archived shelf or a document is not a product: the shared offer says what
+      // it is.
       if (
         result.action === "open_document" ||
         (result.action === "show_archived_info" && result.location)
@@ -123,12 +112,8 @@ export function useScanCounting({
     onCount(itemId);
   };
 
-  // Every read is a count instruction, and what was read is counted even when
-  // the reader leaves the screen before the lookups come back. The shared
-  // resolver asks nothing more of its waiting codes once the screen is gone,
-  // so the count keeps its own queue and feeds the resolver one code at a
-  // time: each code is answered, and its save started, before the next one is
-  // looked up.
+  // Every read must count, even if the screen is left first; the shared resolver
+  // drops waiting codes then, so this queue feeds it one at a time.
   const queueRef = useRef<string[]>([]);
   const drainingRef = useRef(false);
   const resolveRef = useRef(resolve);

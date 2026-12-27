@@ -32,9 +32,8 @@ export function ReorderAlertsCard({
   const navigate = useNavigate();
   const draftMutation = useCreateReplenishmentDraftPos();
 
-  // Only an alert with a supplier — the rule's own, or the one its price list
-  // proposes — can become an order line; the rest are reported back by the
-  // API, never made into empty orders.
+  // Only an alert with a supplier (the rule's or the price list's) can become an
+  // order line; the API reports the rest back.
   const actionableIds = alerts
     .filter((alert) => alert.preferred_partner_id)
     .map((alert) => alert.reorder_rule_id);
@@ -94,8 +93,7 @@ export function ReorderAlertsCard({
                   <span className="text-xs text-on-muted">{alert.sku}</span>
                 )}
                 <span>
-                  {/* The alert fires under the higher of the two, so the card
-                    names the one that stands higher. */}
+                  {/* The alert fires under the higher of the two, so name that one. */}
                   {alert.safety_stock > alert.min_quantity
                     ? t("reorderRules.alertStockSafety", {
                         available: amount(alert.available_quantity),
@@ -142,9 +140,8 @@ export function ReorderAlertsCard({
                   alert.remaining_to_buy ===
                     0 ? null : alert.preferred_partner_name ? (
                   <span className="text-xs text-on-muted">
-                    {/* A rule with no supplier of its own is proposed the
-                      cheapest one on the price list; say so, because the
-                      rules table beside it shows no supplier for the rule. */}
+                    {/* Says the supplier came from the price list, since the rule
+                    shows none. */}
                     {rule && !rule.preferred_partner_id
                       ? t("reorderRules.alertSupplierPriceList", {
                           supplier: alert.preferred_partner_name,
@@ -168,10 +165,8 @@ export function ReorderAlertsCard({
 }
 
 /**
- * What already covers the shortage and what is left to buy. What is on its
- * way — ordered, or planned for a product made here — is not proposed again,
- * so the alert says how much of it there is; a shortage it covers whole is
- * not "covered by reserve".
+ * What is on its way (ordered, or planned production) is not proposed again, so
+ * show how much; a shortage it covers whole is not "covered by reserve".
  */
 function ShortageCoverage({
   alert,
@@ -209,9 +204,8 @@ function ShortageCoverage({
 }
 
 /**
- * A product the organization makes is produced, not bought: the alert says so
- * and, for an account that may plan runs, opens the production screen on the
- * product with what the shelf is missing.
+ * A product made in house is produced, not bought; those who may plan runs get a
+ * link to production with the shortage.
  */
 function MakeInsteadAction({
   alert,

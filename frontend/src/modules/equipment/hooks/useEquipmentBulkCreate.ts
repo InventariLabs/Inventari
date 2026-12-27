@@ -15,10 +15,7 @@ import type {
 } from "@/modules/equipment/api/equipment";
 import type { EquipmentFormData } from "@/modules/equipment/pages/AddEquipmentPage";
 
-/**
- * Category-declared inventory number. One number names one unit, so a batch
- * may not share a value typed once — it takes each unit's own, or none.
- */
+/** One inventory number names one unit, so a batch takes each unit's own or none. */
 export const ASSET_TAG_KEY = "asset_tag";
 
 /** Labels a batch registered, ready for the combined PNG download. */
@@ -28,11 +25,7 @@ export interface BulkLabelDownload {
   qrOnly: boolean;
 }
 
-/**
- * What a batch that did not finish cleanly leaves on the screen: the rows to
- * correct, each refused serial with its reason, the labels that did get
- * assigned, and the created assets that asked for one and got none.
- */
+/** Rows to correct with reasons, labels assigned, and assets left without their label. */
 export interface BulkCreateFailure {
   created: number;
   failed: number;
@@ -42,11 +35,7 @@ export interface BulkCreateFailure {
   labels: BulkLabelDownload | null;
 }
 
-/**
- * Batch-create flow: creates N assets from serial-number entries, optionally
- * registers one QR label per created asset, and offers a combined PNG download
- * of the generated labels before navigating away.
- */
+/** Batch create with optional QR labels and a combined PNG download. */
 export function useEquipmentBulkCreate(
   form: EquipmentFormData,
   buildMeta: () => Record<string, unknown>,
@@ -58,8 +47,7 @@ export function useEquipmentBulkCreate(
   const queryClient = useQueryClient();
 
   const [isBulkSubmitting, setIsBulkSubmitting] = useState(false);
-  // After a batch is created with QR labels, holds the generated label IDs so
-  // the UI can offer a combined PNG download before navigating away.
+  // Label ids offered as a PNG download before navigating away.
   const [bulkLabelResult, setBulkLabelResult] =
     useState<BulkLabelDownload | null>(null);
   const [bulkFailure, setBulkFailure] = useState<BulkCreateFailure | null>(
@@ -74,14 +62,12 @@ export function useEquipmentBulkCreate(
     if (!validate()) return;
 
     const equipmentMeta = buildMeta();
-    // The shared form cannot name one unit's inventory number: a value left
-    // from the single tab would land on every unit of the batch. Each unit's
-    // own number comes from its entries.
+    // The shared form's number would land on every unit; each takes its own from
+    // its entry.
     delete equipmentMeta[ASSET_TAG_KEY];
     const assetName = form.name.trim() || t("bulk.defaultName", "Asset");
 
-    // A new attempt must not show the previous attempt's outcome while it is
-    // in flight.
+    // Clears the previous attempt's outcome while this one is in flight.
     setBulkFailure(null);
     setBulkLabelResult(null);
     setIsBulkSubmitting(true);
@@ -101,13 +87,11 @@ export function useEquipmentBulkCreate(
         entries,
       });
 
-      // Whatever was created, the list, the overview counts and the category
-      // chart owe the new assets — with or without labels.
+      // The list, overview counts and category chart, with or without labels.
       invalidation.equipment(queryClient);
 
-      // The response names each refusal by its index in the request, and
-      // items holds the created ids in creation order. That is enough to
-      // keep the refused rows and to pair a label with the asset it names.
+      // Errors name request indexes and `items` holds created ids in order, enough to
+      // keep refused rows and pair labels with assets.
       const failedIndexes = new Set(result.errors.map((error) => error.index));
       const createdEntries = entries.filter(
         (_, index) => !failedIndexes.has(index),

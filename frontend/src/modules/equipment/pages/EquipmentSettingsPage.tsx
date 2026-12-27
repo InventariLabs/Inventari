@@ -1,11 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { ModuleSettingsScreen } from "@/modules/shared/components/ModuleSettingsScreen";
 
-/**
- * Equipment settings, inside the module they configure. The module exposes
- * warranty and maintenance warning windows, and had eight nav entries and no
- * way to reach any of them without leaving for the App Store.
- */
+/** The module's warning windows, reachable from inside the module. */
 export default function EquipmentSettingsPage() {
   const { t } = useTranslation("equipment");
   return (

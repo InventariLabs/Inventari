@@ -19,10 +19,7 @@ interface AssetPhoneTopProps {
   children: ReactNode;
 }
 
-/**
- * The asset list's top on a phone. The archive answers a different question
- * and honours neither the status nor the order, so there both are away.
- */
+/** The archive honours neither status nor order, so there both are hidden. */
 export function AssetPhoneTop({
   list,
   statusChips,

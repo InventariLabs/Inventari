@@ -10,17 +10,9 @@ import { useApprovalRequests } from "@/modules/approvals/hooks/useApprovalReques
 import type { SlotDataMap } from "@/lib/moduleRegistry/slotProps";
 
 /**
- * The requests parked at a stage nobody can decide on.
- *
- * They are not in the queue — there is nobody whose queue they could be in —
- * so without this section they read as "nothing waiting". Each names the
- * record and carries the dead-end notice with the moves open to the one
- * reading it: withdraw for the requester, give the access for an
- * administrator, whom to ask for everybody else.
- *
- * The list is scoped by the server: everyone meets their own parked
- * requests, and an `approvals:read` grant meets the organization's. A failed
- * read must not stand in for "none are parked".
+ * Requests parked at a stage nobody can decide, which no queue shows. The server
+ * scopes them: own requests, or all with `approvals:read`. A failed read must
+ * not read as none.
  */
 export function ApprovalParkedRequestsSlot({
   data: { targetType, targetHref },

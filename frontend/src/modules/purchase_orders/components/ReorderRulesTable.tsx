@@ -26,8 +26,7 @@ interface ReorderRulesTableProps {
   /** True when a search or a location filter is what emptied the list. */
   isFiltered: boolean;
   onCreate: () => void;
-  /** True drops the create button and the per-row actions — the table
-   *  stays, as a list to read. */
+  /** True drops the create button and per-row actions. */
   readOnly?: boolean;
   /** Empty product catalog — the add CTA is disabled and says why. */
   catalogEmpty: boolean;
@@ -66,9 +65,8 @@ export function ReorderRulesTable({
   }
 
   if (rules.length === 0) {
-    // A sentence in the middle of an empty page told the reader to add a rule
-    // and gave them nothing to add it with — and said the same thing when it
-    // was a filter, not an empty account, that hid every row.
+    // An empty account gets a button to add; a filter that hid every row says that
+    // instead.
     return isFiltered ? (
       <EmptyState
         icon={Search}
@@ -206,10 +204,8 @@ export function ReorderRulesTable({
                     {partnerName(rule.preferred_partner_id)}
                   </td>
                   <td className="px-4 py-3">
-                    {/* Icon-only, so each carries its words as an
-                        `aria-label` and a tooltip — and the label names the
-                        product the rule is about, so one row can be told
-                        from the next (§11.4). */}
+                    {/* Icon-only: `aria-label` and tooltip name the product to tell rows
+                    apart (§11.4). */}
                     {!readOnly && actions(rule)}
                   </td>
                 </tr>

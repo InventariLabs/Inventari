@@ -99,7 +99,6 @@ export const purchaseOrdersApi = {
     return response.data;
   },
 
-  // ── Approval ──────────────
   requestApproval: async (id: string): Promise<ApprovalRequest> => {
     const response = await api.post<ApprovalRequest>(
       `/purchase-orders/${id}/request-approval`,
@@ -123,11 +122,9 @@ export const purchaseOrdersApi = {
     return response.data;
   },
 
-  // ── The approvals engine, as the order screens read it ──
-  // Its HTTP routes are what the approvals module publishes. Its files are
-  // not this module's to import: approvals is optional here, and an import
-  // cannot be. The answers land under the approvals module's own query keys
-  // (see the hooks), so the two modules share one cache entry per question.
+  // The approvals engine over its published HTTP routes: the module is optional,
+  // so its files are not imported. Answers go under its own query keys (see the
+  // hooks), so both share one cache entry.
   listApprovalRequests: async (): Promise<Page<ApprovalRequest>> => {
     const response = await api.get<Page<ApprovalRequest>>(
       "/approvals/requests",

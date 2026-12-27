@@ -11,11 +11,10 @@ import {
 } from "@/modules/equipment/components/assetUtils";
 
 /**
- * The parts of one category's bar, each asset counted in exactly one: issued,
- * then in service or out of use, and of what stands on the shelf, the assets whose warranty
- * is about to end. Where an asset is comes first, so "11 checked out" under a
- * row is every checked-out asset in it; a held asset's ending warranty is on
- * the attention card, not in the bar.
+ * One category's bar, each asset in exactly one part: issued, then in service
+ * or out of use, then on the shelf with a warranty about to end. Where it is
+ * comes first, so a held asset's ending warranty shows only on the attention
+ * card.
  */
 export interface FleetSegments {
   warn: number;
@@ -40,9 +39,8 @@ function segmentOf(
   asset: EquipmentAssetItem,
   warrantyEnding: ReadonlySet<string>,
 ): keyof FleetSegments | null {
-  // The open assignment is the source of truth for "checked out"; the
-  // status can lag behind it, and the dashboard's own tiles count a held
-  // asset as issued whatever its status says.
+  // The open assignment decides "checked out", as on the dashboard tiles; the
+  // status can lag.
   const held = asset.holder_name != null;
   const { status } = getEquipmentMeta(asset);
   if (held) return "issued";
@@ -54,11 +52,8 @@ function segmentOf(
 }
 
 /**
- * The fleet by category. Pure, so the rule for which part an asset counts in
- * is tested without a server.
- *
- * Retired and gone assets are out of the fleet. Rows run largest first; equal counts
- * go by name, and the row of uncategorised assets comes last.
+ * The fleet by category, without retired and gone assets. Largest first, ties
+ * by name, uncategorised last. Pure, so it is tested without a server.
  */
 export function bucketFleet(
   assets: readonly EquipmentAssetItem[],
@@ -93,10 +88,7 @@ export function bucketFleet(
 /** The most the asset list hands out in one request. */
 const FLEET_PAGE = 200;
 
-/**
- * Every asset, page by page. The bars compare categories, so a fleet cut at
- * one page would draw the first two hundred assets as if they were all of it.
- */
+/** Every page: bars over one page would pass it off as the whole fleet. */
 export async function fetchWholeFleet(): Promise<EquipmentAssetItem[]> {
   const byId = new Map<string, EquipmentAssetItem>();
   let offset = 0;

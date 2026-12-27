@@ -1,11 +1,6 @@
 import type { TFunction } from "i18next";
 
-/**
- * Campaign and response statuses arrive as codes and render as translated labels,
- * never as DRAFT, ACTIVE, PENDING, in an interface whose asset statuses are
- * translated. Static keys keep the i18n unused-key gate honest: a template
- * literal would report all nine as orphans.
- */
+/** Statuses arrive as codes; static keys, so the unused-key gate sees them. */
 const CAMPAIGN_STATUS_KEYS: Record<string, string> = {
   DRAFT: "attestation.status.DRAFT",
   ACTIVE: "attestation.status.ACTIVE",
@@ -46,11 +41,9 @@ export function campaignScopeLabel(t: TFunction, scopeType: string): string {
 }
 
 /**
- * The status a response is shown with. An unanswered response whose assets
- * have all come back is not waiting for anybody: it read "Awaiting reply"
- * while the person's own link already said "Already Returned". The server
- * decides what counts as back: on a closed campaign only a return made before
- * the close, so the record reads the same after it closes as before.
+ * An unanswered response whose assets all came back is not awaiting anybody.
+ * The server decides what counts as back: on a closed campaign, only returns
+ * made before the close.
  */
 export function responseDisplayStatus(response: {
   status: string;
@@ -61,10 +54,7 @@ export function responseDisplayStatus(response: {
     : response.status;
 }
 
-/**
- * The kind of issue a person reported, in the reader's language. Four written
- * calls rather than a key table: the unused-key gate then sees each key used.
- */
+/** Four written calls, not a key table, so the unused-key gate sees each key. */
 export function disputeTypeLabel(t: TFunction, disputeType: string): string {
   switch (disputeType) {
     case "MISSING":
@@ -80,10 +70,7 @@ export function disputeTypeLabel(t: TFunction, disputeType: string): string {
   }
 }
 
-/**
- * What closing a campaign asks the reader to accept. Closing refuses every
- * answer still out, so the question says how many that is when it is known.
- */
+/** Closing refuses every answer still out, so the question gives their number when known. */
 export function completeMessage(
   t: TFunction,
   responses: { status: string; assets_returned?: boolean }[] | null,

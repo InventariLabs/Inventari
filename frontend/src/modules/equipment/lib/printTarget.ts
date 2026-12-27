@@ -1,9 +1,6 @@
 import type { PrintTarget } from "@/modules/shared/lib/printQueue";
 
-/**
- * The selected assets' labels, as something to send to a printer — or null
- * when none of them carries a label code yet.
- */
+/** The selected assets' labels to print, or null when none has a label code. */
 export function selectedLabelTarget(
   items: { id: string; label_code?: string | null }[],
   selectedIds: Set<string>,

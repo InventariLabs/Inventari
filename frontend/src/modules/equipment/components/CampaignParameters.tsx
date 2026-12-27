@@ -25,14 +25,7 @@ function Row({ label, value }: { label: string; value: string }) {
   );
 }
 
-/**
- * What this campaign will actually do, before it does it.
- *
- * A campaign sends email outside the organization, and its detail screen
- * showed none of what the creation dialog had asked for — not the scope, not
- * the reminder window, not the subject line. There was nothing to check
- * against before launching.
- */
+/** What the campaign will do (scope, reminder, subject), checked before launching it. */
 export function CampaignParameters({
   scopeType,
   scopeFilterId,
@@ -41,13 +34,12 @@ export function CampaignParameters({
   emailSubject,
 }: CampaignParametersProps) {
   const { t } = useTranslation("equipment");
-  // The deadline was pinned to the organization's clock on write; it is read
-  // through that same clock, not the browser's.
+  // The deadline was pinned to the organization's clock on write, so it is read
+  // through it too.
   const formatOrgDay = useFormatOrgDay();
 
-  // Names only decorate the scope label. A list that failed leaves the label
-  // as the scope type alone — true, just less specific — so there is no empty
-  // default to mistake for "no such storage".
+  // Names only decorate the scope label: if the list fails, the scope type alone
+  // is shown.
   const { byId: places } = useLocationsById(
     scopeType === "STORAGE" ? [scopeFilterId] : [],
   );

@@ -8,12 +8,7 @@ export type ApprovalWorkflow = components["schemas"]["WorkflowSchema"];
 
 export type ApprovalDecision = components["schemas"]["ApprovalDecisionSchema"];
 
-/**
- * What the module behind a request says about its own target.
- *
- * Every consumer fills the same shape; the document-only fields (`type`, the
- * location route) are optional because a purchase order has no equivalent.
- */
+/** What the target's module says about it; document-only fields are optional. */
 export interface ApprovalTargetSummary {
   id: string;
   number: string;
@@ -24,19 +19,16 @@ export interface ApprovalTargetSummary {
   lines_count: number;
   source_location_name?: string | null;
   target_location_name?: string | null;
-  // document: the one-step action submitted it to be posted, so the approval
-  // moves the stock rather than leaving it for a later execution step.
+  // Document: submitted by the one-step action to be posted, so approving moves
+  // the stock at once.
   posts_on_approval?: boolean;
-  // equipment_checkout: the asset's serial number names the specific unit
-  // (equipment has no document-style number — ``number`` is the asset name).
+  // equipment_checkout: names the specific unit (`number` is the asset name).
   serial_number?: string | null;
 }
 
 /**
- * The wire types `target_summary` as a free dictionary and
- * `undecidable_reason` as a string; the screens read the shapes the backend
- * actually fills, so those two members are narrowed. Everything else is the
- * schema's own.
+ * The schema with `target_summary` (a free dict on the wire) and
+ * `undecidable_reason` (a string) narrowed to what the backend fills.
  */
 export type ApprovalRequest = Omit<
   components["schemas"]["ApprovalRequestSchema"],
@@ -47,11 +39,9 @@ export type ApprovalRequest = Omit<
 };
 
 /**
- * Why a stage has nobody who could decide it. The three dead ends: a stage
- * left open to "anyone with the grant" in an organization that has granted
- * it to nobody; a stage naming people who cannot see approvals at all; and
- * an open stage whose only holder of the grant is the requester the door
- * refuses a self-decision to.
+ * Why nobody could decide a stage: nobody holds the grant for an open stage, the
+ * named people cannot see approvals, or an open stage's only holder is the
+ * requester, who may not decide their own.
  */
 export type UndecidableReason =
   | "no_approver_in_organization"
@@ -77,11 +67,7 @@ interface ApprovalRequestListResponse {
   has_more: boolean;
 }
 
-/**
- * What became of a workflow the user deleted. A workflow that already carries
- * decisions is archived rather than removed — the approvals taken under it
- * outlive it.
- */
+/** A workflow that already carries decisions is archived, not removed. */
 export type WorkflowDeletionResult =
   components["schemas"]["WorkflowDeletionResult"];
 
@@ -92,22 +78,16 @@ export type WorkflowWaiting = components["schemas"]["WorkflowWaiting"];
 export type WorkflowConfigured = components["schemas"]["WorkflowConfigured"];
 
 /**
- * The code the API attaches to a workflow refused for a stage nobody could
- * decide. The save offers to go ahead anyway, so the screen has to tell this
- * refusal from the other conflicts without reading a translated sentence.
+ * The API's code for a stage nobody could decide: the save offers to go ahead,
+ * so it must tell this conflict apart without reading translated text.
  */
 export const STAGE_UNSOLVABLE_CODE = "APPROVAL_STAGE_UNSOLVABLE";
 
 /**
- * The decide routes of the targets that own one. Each decides the request and
- * moves its target in the same step: a document is confirmed or returned to
- * its draft, a purchase order released or rejected. The generic stage
- * endpoint decides the request alone, and a document approved through it
- * stays parked in PENDING_APPROVAL.
- *
- * The routes are what the warehouse and the purchase orders publish over
- * HTTP; their client files are theirs, and an import of them would make this
- * module fail to build wherever either is absent.
+ * Targets' own decide routes, which move the target in the same step; the
+ * generic stage endpoint would leave a document in PENDING_APPROVAL. The routes
+ * are spelled here: importing the warehouse or purchase-order clients would
+ * break the build where either module is absent.
  */
 export const targetDecisionApi: Record<
   string,
@@ -136,13 +116,9 @@ export const approvalsApi = {
   },
 
   /**
-   * Whether a request for this target type would land — an active workflow
-   * with at least one stage, the engine's own test before it writes one.
-   *
-   * Answered to any member, deliberately without `approvals:read`: the
-   * account composing a request may hold only the target module's write
-   * right, and the workflow list is filtered by the read grant, so for
-   * that account an empty list says nothing.
+   * Whether a request would land (an active workflow with a stage). Open to any
+   * member without `approvals:read`: a requester may lack it and would get an
+   * empty, filtered workflow list.
    */
   getWorkflowConfigured: async (
     targetType: string,

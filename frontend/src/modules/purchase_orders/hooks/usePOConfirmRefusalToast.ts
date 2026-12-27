@@ -10,14 +10,9 @@ import { NEW_PO_WORKFLOW_PATH } from "../lib/approvalWorkflow";
 const WORKFLOW_MISSING = "PO_APPROVAL_WORKFLOW_MISSING";
 
 /**
- * The one refused confirm that has somewhere else to go.
- *
- * The server's refusal for "this order needs an approval and no workflow
- * exists" tells the reader to ask their administrator. A person who may
- * configure workflows is that administrator, so they get the way to the
- * Create workflow form instead of a sentence sending them to themselves.
- *
- * Returns whether it took the refusal; any other one is the dialog's to say.
+ * For the refusal "needs approval, no workflow": a reader who may configure
+ * workflows gets the way to the form, not "ask your administrator". Returns
+ * whether it handled the error.
  */
 export function usePOConfirmRefusalToast(): (err: unknown) => boolean {
   const { t } = useTranslation("purchase_orders");

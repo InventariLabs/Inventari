@@ -5,18 +5,14 @@ import { OPEN_APPROVAL_STATES } from "@/modules/approvals/approvalStates";
 import type { ActionItem } from "@/lib/moduleRegistry";
 
 export function useApprovalActionItems(): ActionItem[] {
-  // The queue counts everything still awaiting a decision. Counting PENDING
-  // alone understated it by every request already part-way through a
-  // multi-stage workflow, so the badge and the queue disagreed.
+  // All open states: PENDING alone misses requests part-way through stages.
   const { data, isError } = useApprovalRequests({
     status: OPEN_APPROVAL_STATES,
   });
-  // An action item is a call to act. Without the grant the queue it links to
-  // holds nothing this user can decide, so there is no action to call for.
+  // Without the grant there is nothing to act on.
   const canDecide = useCanDecideApprovals();
   if (!canDecide) return [];
-  // A failed read is not an empty queue: say the count could not be taken,
-  // pointing at the queue that shows the failure in full.
+  // A failed read is not an empty queue; link to it.
   if (isError) {
     return [
       {
@@ -30,8 +26,7 @@ export function useApprovalActionItems(): ActionItem[] {
   }
   const count = data?.total ?? 0;
   if (count === 0) return [];
-  // The feed owns translation: `labelKey` is a key, not a rendered string, so
-  // the count travels as interpolation data and plural forms survive.
+  // `labelKey` plus interpolation, so the feed translates and plurals work.
   return [
     {
       id: "approvals-pending",

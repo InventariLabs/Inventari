@@ -46,10 +46,6 @@ import {
 import { queryKeys } from "@/hooks/queries/keys";
 import type { StorageLocationSummary } from "@/types";
 
-// ---------------------------------------------------------------------------
-// Inline form for add / edit
-// ---------------------------------------------------------------------------
-
 interface LocationFormProps {
   initial?: { name: string; description: string; parentId?: string | null };
   onSave: (name: string, description: string, parentId: string) => void;
@@ -90,8 +86,7 @@ function LocationForm({
           />
         </div>
         <LocationCombobox
-          // A place may sit under a shared warehouse place as well as under
-          // one of the module's own.
+          // Under a shared warehouse place too, not only the module's own.
           scope={{ moduleScope: "equipment", includeUniversal: true }}
           creatable={false}
           value={parentId}
@@ -123,12 +118,9 @@ function LocationForm({
 }
 
 /**
- * The row's verbs. Archive sits beside Delete only where the place itself
- * holds nothing — the places inside stay active and keep their records: the
- * server refuses to delete a place an asset was ever checked out to — a
- * history no count shows — and names archiving as the way out, so the screen
- * carries that verb. A place with records standing in it keeps the
- * disabled Delete and its reason; archiving it would ask where they go.
+ * Archive beside Delete only where the place holds nothing itself: the server
+ * refuses to delete a place an asset was ever checked out to and names
+ * archiving. A place with records keeps the disabled Delete and its reason.
  */
 function LocationActions({
   name,
@@ -176,8 +168,8 @@ function LocationActions({
       >
         <Pencil size={16} />
       </Button>
-      {/* A refused Delete still takes the tap: a finger has no hover to
-          read the reason by, and a disabled button answers nothing. */}
+      {/* A refused Delete still takes the tap: there is no hover for the
+      reason on touch. */}
       <Button
         variant="ghostDanger"
         size="icon"
@@ -197,11 +189,8 @@ function LocationActions({
 }
 
 /**
- * The way back from Archive. Places made on this screen are tagged for the
- * module, which the inventory list of archived places hides unless the
- * organization shows module data; the link carries the module so they are
- * listed there either way, and this screen as the place Back and Active
- * return to.
+ * The way to archived places. The link carries the module (inventory hides
+ * module data otherwise) and this screen for Back and Active.
  */
 function ArchivedLocationsLink() {
   const { t } = useTranslation(["equipment", "locations"]);
@@ -253,32 +242,23 @@ function LocationListControls({
   );
 }
 
-// ---------------------------------------------------------------------------
-// Page
-// ---------------------------------------------------------------------------
-
 export default function EquipmentLocationsPage() {
   const { t } = useTranslation(["equipment", "locations", "common"]);
   const { setHeader } = useModulePageHeader();
-  // Locations are Core storages, and `locations:write` is the key the API
-  // checks on the other end of these buttons.
+  // Locations are core: the API checks `locations:write`.
   const canWrite = useCanWrite("locations");
   const isPhone = useMediaQuery(PHONE_QUERY);
   const queryClient = useQueryClient();
 
-  // The screen is called "Equipment Locations", so that is what it lists.
-  // Not a context_tag filter: an asset can stand in an untagged location and
-  // most of them do, so the scope is the union the API resolves — tagged for
-  // this module, or holding its records. Listing the whole organization is
-  // how Delete came to be offered on a walk-in cooler from the IT screen.
+  // Scope is what the API resolves (tagged for equipment or holding its records),
+  // not a context_tag filter, as most assets stand in untagged places. Delete is
+  // then not offered on unrelated ones.
   const [showAddForm, setShowAddForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [search, setSearch] = useState("");
 
-  // A page of them at a time, the search answered by the server: name, path
-  // and short code are the three things a reader has to go on. The path
-  // matters most — with thirty-odd rows, "Shelf 3" is unfindable and
-  // "Warsaw office / Server room / Shelf 3" is not.
+  // Paged, searched server-side by name, path and short code; the path tells
+  // same-named shelves apart.
   const needle = useDebounce(search.trim(), 300);
   const {
     data: pages,
@@ -337,25 +317,10 @@ export default function EquipmentLocationsPage() {
 
   const { confirm, confirmDialogProps } = useConfirm();
 
-  // Location is a required field of every record standing in one, so the API
-  // refuses to delete a location that holds anything. The screen does not ask
-  // anyway: it says so before the click (`recordsBlockingDelete`).
-  //
-  // Decision, vs the spaces module answering the same rows: spaces serves
-  // the SAME core delete — reachable from its settings tab — and adds an
-  // archive beside it, while its dialog names the child locations that move
-  // up a level. Equipment keeps the core verb alone: the doors were never
-  // the disagreement, the silence was. A delete with a subtree is a tree
-  // rebuild, and the confirmation says so before the click — one flowing
-  // paragraph, the children counted on the server from the full
-  // organization tree.
-  //
-  // The sentence about the rebuild is a CORE key (`locations:edit.…`), not
-  // equipment's: one operation, one sentence, read identically from the
-  // equipment screen and from the spaces sheet. Equipment's own copies were
-  // removed in the same change — a sentence kept in two files is a mirror
-  // no gate compares, and the i18n plural snapshot exists because one such
-  // family of forms had already drifted apart unnoticed.
+  // Deleting moves child places up, so the confirmation says so, counted by the
+  // server from the whole tree, in the core `locations:edit` sentence shared with
+  // the spaces sheet. Places holding records never get here
+  // (`recordsBlockingDelete`).
   const handleDelete = async (loc: StorageLocationSummary) => {
     const message =
       t("locations.confirmDelete", { name: loc.name }) +
@@ -375,17 +340,13 @@ export default function EquipmentLocationsPage() {
     });
   };
 
-  // The server refuses to delete a place an asset was ever checked out to,
-  // returned or not, and names archiving as the way out. That history is no
-  // record standing here, so the row's count cannot warn of it; the screen
-  // carries the verb the refusal names. Only for a place holding nothing:
-  // archiving one with records in it asks where they go, and the row already
-  // says to move them first.
+  // The server refuses to delete a place an asset was ever checked out to and
+  // names archiving; the row's count cannot show that history. Offered only for a
+  // place holding nothing: archiving one with records would ask where they go.
   const handleArchive = async (loc: StorageLocationSummary) => {
     const ok = await confirm({
       title: t("locations:edit.archiveTitle", { name: loc.name }),
-      // Not the core "Products are not deleted": nothing stands here to be
-      // asked about. The places inside stay, as the spaces dialog says.
+      // Nothing stands here to ask about; the places inside stay.
       message: [
         t("locations.archiveConfirm"),
         t("locations:edit.archiveReversible"),
@@ -450,7 +411,6 @@ export default function EquipmentLocationsPage() {
   return (
     <div className="space-y-2 md:space-y-6">
       <ReadOnlyNotice module="locations" permission="locations:write" />
-      {/* Add form */}
       {showAddForm && canWrite && (
         <div className="mb-4">
           <LocationForm
@@ -478,7 +438,6 @@ export default function EquipmentLocationsPage() {
         </div>
       )}
 
-      {/* List */}
       {(locations.length > 0 || needle) && (
         <LocationListControls
           search={searchField}
@@ -501,9 +460,7 @@ export default function EquipmentLocationsPage() {
           primaryAction={
             canWrite ? (
               <EmptyStateAction
-                // Outline: the header's add is the view's one filled action,
-                // and the same label filled twice read as two competing
-                // first moves.
+                // Outline: the header's add is the one filled action.
                 variant="outline"
                 label={t("locations.addTitle")}
                 onClick={() => setShowAddForm(true)}
@@ -551,15 +508,10 @@ export default function EquipmentLocationsPage() {
                       <div className="flex-shrink-0 w-9 h-9 rounded-lg bg-primary-50 dark:bg-primary-900/30 flex items-center justify-center">
                         <MapPin size={18} className="text-primary-500" />
                       </div>
-                      {/* flex container so name and code stack with a gap
-                        instead of gluing into "Office BuildingSEED-SPH2". */}
+                      {/* Flex, so name and code do not glue together. */}
                       <div className="flex-1 min-w-0 flex flex-col">
-                        {/* The count the row already shows is the promise:
-                          "N assets here" has to lead somewhere — and the
-                          gate is the HERE count, the same one the asset
-                          list answers for, so the link never promises more
-                          than the list delivers. Locations holding nothing
-                          themselves keep a plain name. */}
+                        {/* The link is gated on the HERE count, which the asset list answers
+                        for, so it never promises more than it delivers. */}
                         {equipmentHere(loc) > 0 ? (
                           <Link
                             to={`/equipment/assets?location=${loc.id}`}
@@ -580,10 +532,7 @@ export default function EquipmentLocationsPage() {
                               {t("locationsPage.equipmentTag", "Equipment")}
                             </span>
                           )}
-                          {/* The counts speak for what the screen lists. When
-                            "here" and "in the subtree" differ, both are
-                            named — a parent row is where the two numbers
-                            drift apart and the reader should see it. */}
+                          {/* Both numbers when "here" and "in the subtree" differ. */}
                           {equipmentSubtree(loc) > 0 &&
                             (equipmentHere(loc) === equipmentSubtree(loc) ? (
                               <span className="text-[10px] text-on-muted">

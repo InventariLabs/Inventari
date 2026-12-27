@@ -14,10 +14,7 @@ import type {
 import { useOrgMembers } from "@/modules/approvals/hooks/useOrgMembers";
 import { targetPath } from "@/modules/approvals/targetTypes";
 
-/**
- * Anything the server judged unsolvable — a request waiting where nobody
- * can decide it, or a workflow definition whose stage nobody ever will.
- */
+/** A request, or a workflow definition, that the server judged unsolvable. */
 export interface DeadEndSubject {
   solvable?: boolean | null;
   undecidable_reason?: string | null;
@@ -36,10 +33,8 @@ type WaitingApprovalRequest = NonNullable<
 interface ApprovalDeadEndNoticeProps {
   subject: DeadEndSubject;
   /**
-   * The request itself, when the notice sits beside one. With it the notice
-   * tells this reader what they can do — the requester, an administrator and
-   * everybody else have different moves — and never advises one the server
-   * refuses. Without it the notice judges a workflow definition.
+   * With the request, the advice fits this reader and never suggests what the
+   * server refuses; without it, a workflow definition is judged.
    */
   request?: DeadEndRequest;
   /** The requests already parked on the workflow the notice is judging. */
@@ -53,22 +48,10 @@ const NAMED = "named_approvers_cannot_decide";
 const ONLY_REQUESTER = "only_the_requester_can_decide";
 
 /**
- * Says out loud that nobody could decide this, and what the reader can do.
- *
- * On a request, three ways that happens and the server names which: the
- * stage is open to anyone holding the approve grant and nobody in the
- * organization holds it; the stage names people who cannot see approvals
- * at all; or the stage is open and the grant's only holder is the
- * requester, whom the door refuses a self-decision. A workflow definition
- * is judged without a requester, so it carries the first two. All of them
- * read as a dead end, not as something waiting its turn — and, on a queue
- * that shows only what the reader can act on, they look like an empty queue.
- *
- * The cause is the same for every reader; the way out is not. The workflow
- * cannot be changed or switched off while a request waits on it, so the one
- * move that always works belongs to the requester (withdraw), and the move
- * that cures the cause belongs to an administrator (give the access). The
- * rest are told whom to ask.
+ * Says nobody could decide this and what the reader can do; otherwise it looks
+ * like waiting, or an empty queue. The workflow cannot change while a request
+ * waits, so the requester can withdraw, an administrator can grant access, and
+ * others are told whom to ask.
  */
 export function ApprovalDeadEndNotice(props: ApprovalDeadEndNoticeProps) {
   if (props.subject.solvable !== false) return null;
@@ -76,13 +59,8 @@ export function ApprovalDeadEndNotice(props: ApprovalDeadEndNoticeProps) {
 }
 
 /**
- * The people a named dead end blames: the requester is not among them.
- *
- * The server already left the requester out of what it reports — the decision
- * door refuses a self-decision — so a stage naming them beside somebody who
- * cannot see approvals must not call them unable to decide, nor advise access
- * they already hold. With the opt-in on, an administrator requester counts and
- * the request is solvable, so no banner reaches here at all.
+ * The requester is left out: the server already excludes them, so they must not
+ * be called unable to decide or advised access they hold.
  */
 function blamedApprovers(
   reason: string | null | undefined,
@@ -246,8 +224,7 @@ function DeadEnd({
       <div className="flex flex-col gap-1">
         <p className="font-medium">{title ?? t("request.deadEndTitle")}</p>
         <p>{cause}</p>
-        {/* Without the members the sentence above names nobody, and "the
-            people it names cannot decide" would read as the whole story. */}
+        {/* Without the members the sentence above names nobody. */}
         {membersFailed && (
           <InlineQueryError
             error={membersError}

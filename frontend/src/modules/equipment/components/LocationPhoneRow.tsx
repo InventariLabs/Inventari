@@ -20,9 +20,8 @@ interface LocationPhoneRowProps {
 }
 
 /**
- * A place in a phone's list: where it is, what tells it apart and how much
- * equipment it holds. A tap lists the assets standing in it, so a place that
- * holds none itself has a plain name.
+ * A tap lists the assets standing there, so a place holding none itself has a
+ * plain name.
  */
 export function LocationPhoneRow({
   location: loc,
@@ -55,8 +54,7 @@ export function LocationPhoneRow({
     .filter(Boolean)
     .join(" · ");
 
-  // Archive is offered only where nothing stands: elsewhere it would have to
-  // ask where the records go, and Delete says to move them first.
+  // Archive only where nothing stands; Delete says to move records first.
   const actions: ActionMenuAction[] = [
     {
       id: "edit",

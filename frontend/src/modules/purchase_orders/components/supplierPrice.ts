@@ -2,8 +2,8 @@ import type { PartnerPricelist } from "../api/pricelist";
 import type { POLineInput } from "./POLinesSection";
 
 /**
- * The supplier's price for a line: the cheapest of the offers in the order's
- * currency and the line's unit whose minimum the quantity reaches.
+ * The cheapest offer in the order's currency and the line's unit whose minimum
+ * quantity is met.
  */
 function offeredPrice(
   line: POLineInput,
@@ -23,10 +23,9 @@ function offeredPrice(
 }
 
 /**
- * Restates the price of every line the app priced and the reader has left
- * alone: the chosen supplier's offer, else what the product last cost where the
+ * Reprices untouched lines: the supplier's offer, else the last cost when the
  * order is in the organization's currency, else nothing. Returns the same array
- * when no line changes.
+ * if nothing changes.
  */
 export function proposePrices(
   lines: POLineInput[],

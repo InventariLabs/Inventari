@@ -74,12 +74,8 @@ moduleRegistry.register({
         titleKey: "equipment:list.title",
         order: 20,
         mobileBar: true,
-        // An asset's card and edit form keep module-level addresses — links
-        // from approvals, notifications and the palette name them — and the
-        // add form hangs off the same address. A single save ends on the new
-        // asset's card and a batch save on the list. The card and both forms
-        // are the assets screen's work, so the bar underlines Zasoby there,
-        // not the overview.
+        // Module-level links from approvals, notifications and the palette name these,
+        // so the bar underlines the assets screen, not the overview.
         matchPaths: ["/equipment/add", "/equipment/:id", "/equipment/:id/edit"],
       },
       {
@@ -211,29 +207,15 @@ moduleRegistry.register({
       readPermission: ["equipment:write", "equipment:read"],
     },
   ],
-  // Empty on purpose, and that is the rule, not an omission: a module may
-  // hide a core nav entry only when its own screens cover the whole dataset
-  // that entry led to. Equipment Locations lists the module scope and
-  // Equipment Categories the module's context tag — subsets of what
-  // /inventory/locations and /inventory/categories serve — so hiding either
-  // stranded the organization's plain locations and categories behind a
-  // link in the product form. The declaration stays here so the decision is
-  // visible where the temptation lives; navOverridesCoverageGate.test.ts
+  // Empty by rule: a module hides a core nav entry only if its screens cover the
+  // entry's whole data, and these cover subsets. navOverridesCoverageGate.test.ts
   // holds it.
   navOverrides: [],
-  // Equipment stands alone: its screens link to exactly one application route
-  // (/equipment) and take everything else from the core's API. It adopts the
-  // label pool and the scanner — a printed asset sticker has to keep scanning
-  // once the inventory navigation is hidden — and renounces the sections that
-  // only make sense over the pantry (stats, stock takes, the archive). An empty
-  // keepCoreNav says it stands entirely alone, with no core section kept.
-  // The shell honors the adoption: in focus mode an adopted section's pages
-  // render under equipment's banner with the section's tab appended (see
-  // registryQueries.getShellModule / coreSections.ts). The declaration itself
-  // is the single-module-mode decision: only the module's author knows what
-  // the module needs to stand alone, so every core section its workflow
-  // touches is adopted or renounced here, explicitly — the organization just
-  // flips one switch and never sees the detail.
+  // Equipment stands alone: its screens link only to /equipment. Focus mode shows
+  // adopted core sections under its banner (getShellModule, coreSections.ts):
+  // labels and scanner, so asset stickers keep scanning; pantry sections are
+  // renounced. Every section it touches is listed here, so the org flips one
+  // switch.
   standalone: {
     coreSections: {
       labels: "adopt",
@@ -244,24 +226,11 @@ moduleRegistry.register({
     },
     keepCoreNav: [],
   },
-  // No i18nOverrides, and that is the decision, not an omission.
-  // Renaming the two core navigation labels — "Assets" for `inventory:nav.items`
-  // and "Locations" for `inventory:nav.storages` — would stop at the tab strip:
-  // the pages under those tabs stay headed "Products" and "Storages", and
-  // "Assets" already means this module's own fixed-asset list. A reader
-  // following the tab would meet a different word at the destination, and one
-  // word would carry two meanings in one application. The
-  // module's own screens name their own things (`equipment:nav.*`); the core
-  // list keeps the core word, which is also the word on its page.
-  //
-  // The override mechanism stays available for a module that renames a tab
-  // AND the page it opens; lib/moduleRegistry/navLabelVocabulary.test.ts
-  // holds both to one word.
-  // A blank sticker has to say what it is for before it is stuck on
-  // anything: the pool is shared, so without this every generated label
-  // opened the product form and an asset could not be registered by scan
-  // at all. The separate prefix keeps a printed sheet of asset labels
-  // apart from a sheet of product labels by eye.
+  // No i18nOverrides: renaming the core "items" and "storages" tabs would not
+  // rename the pages they open, and "Assets" already means this module's list.
+  // navLabelVocabulary.test.ts holds a renamed tab and page to one word.
+  // The pool is shared, so the purpose says what a blank sticker is for (else it
+  // opens the product form); the prefix tells asset sheets apart by eye.
   labelPurpose: {
     contextTag: "equipment",
     icon: Monitor,
@@ -276,10 +245,8 @@ moduleRegistry.register({
       component: slotComponent(ItemHolderNotice),
     },
   ],
-  // Someone holding a device types the number off its sticker. The core
-  // item search reads the serial column, but its results lead to the
-  // product screen — which is where assets are deliberately not shown.
-  // This provider answers with the asset itself.
+  // A typed sticker number: core item search would lead to the product screen,
+  // where assets are not shown.
   searchProvider: async (query: string): Promise<SearchResult[]> => {
     const { items } = await equipmentApi.listAssets({
       search: query,

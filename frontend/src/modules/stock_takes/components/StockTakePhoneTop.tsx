@@ -11,10 +11,7 @@ import {
   SheetHeader,
 } from "@/module-sdk";
 
-/**
- * How far a phone's count has got, on one line. Lines whose changes wait to be
- * saved, and products found outside the list, add a second one.
- */
+/** Progress in one line; unsaved rows and outside products add a second. */
 export function StockTakeProgressLine({
   countedCount,
   totalCount,
@@ -63,11 +60,7 @@ export function StockTakeProgressLine({
   );
 }
 
-/**
- * The two chips over a phone's rows. The level of the place is asked for in a
- * sheet the page's menu opens; one that is chosen stands here as a chip, which
- * a tap takes off.
- */
+/** The level is chosen in a sheet from the page menu; a chosen one is a removable chip. */
 export function StockTakePhoneFilters({
   showDiscrepancies,
   onShowDiscrepancies,

@@ -11,9 +11,8 @@ export function ApprovalStatusSlot({
 }) {
   const { targetType, targetId, requestModule } = data;
 
-  // The target module's own read settles which request this target has. The
-  // type list stays only for callers that pass no such read — it is scoped by
-  // approvals:read, so it cannot see requests raised by somebody else.
+  // The target's own read decides the request; the type list (scoped by
+  // approvals:read, missing others' requests) is only a fallback.
   const holdsRequestRead = "approval" in data;
 
   const {
@@ -26,8 +25,7 @@ export function ApprovalStatusSlot({
     { extraEnabled: !holdsRequestRead },
   );
 
-  // "No request found" is a claim the card acts on (it offers to raise one),
-  // so a failed read must not stand in for it.
+  // A failed read must not read as "no request", which offers to raise one.
   if (isError) {
     return <InlineQueryError error={error} onRetry={() => void refetch()} />;
   }
@@ -48,9 +46,7 @@ export function ApprovalStatusSlot({
       onApprove={
         data.onApprove
           ? async (request, notes) => {
-              // the note typed in the confirm dialog belongs to the
-              // module's own approve endpoint — pass it through instead of
-              // dropping it at the slot boundary.
+              // The dialog's note goes to the module's approve endpoint.
               await data.onApprove?.(request.id, notes);
             }
           : undefined

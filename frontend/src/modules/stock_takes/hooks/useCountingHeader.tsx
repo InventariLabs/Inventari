@@ -61,8 +61,8 @@ export function useCountingHeader({
     setHeader({
       title: stockTake.name,
       subtitle: stockTake.location_name ?? undefined,
-      // The rows leave the counted place out, so a count whose name does not
-      // say it says it here.
+      // The rows leave the counted place out, so the subtitle says it if the name
+      // does not.
       subtitleOnPhone: !countPath || !stockTake.name.includes(countPath),
       backTo: "/inventory/stock-takes",
       // Both end the count, so only an account that may write is offered them.
@@ -111,8 +111,7 @@ export function useCountingHeader({
                 role: "next",
                 variant: "primary",
                 className: "min-h-control px-4 py-2 md:min-h-0",
-                // Held back while finishing runs and while a saved count
-                // is still on its way.
+                // Held back while finishing and while a saved count is on its way.
                 disabled: isCompleting || hasSaveErrors,
                 testId: "stock-take-complete-btn",
                 onSelect: onComplete,

@@ -32,10 +32,7 @@ import type { EquipmentStatus } from "@/modules/equipment/components/AssetStatus
 import { checkoutOfferable } from "@/modules/equipment/components/assetUtils";
 import type { EquipmentAssignment } from "@/modules/equipment/api/equipment";
 
-/**
- * The one sentence shown under the removal icons: both blocked reads
- * as one reason, not two lines saying the same thing twice.
- */
+/** One reason when both removals are blocked, not the same thing twice. */
 function removalReason(
   cannotRetire: boolean,
   cannotArchive: boolean,
@@ -47,8 +44,7 @@ function removalReason(
   return cannotRetire ? retireReason : archiveReason;
 }
 
-/** Whether a held asset cannot be archived: the register keeps it until the
- *  return, and the server refuses the soft delete. */
+/** The server refuses to archive a held asset until it is returned. */
 function archiveBlocked(
   activeAssignment: EquipmentAssignment | null,
   status: string | null,
@@ -58,8 +54,7 @@ function archiveBlocked(
 
 interface AssetDetailHeaderActionsProps {
   itemId: string;
-  /** Null when the asset carries no status — the badge says unknown; the
-   *  actions ask what can happen, not what the row claims to be. */
+  /** Null when the asset carries no status. */
   status: string | null;
   /** No stock left: nothing to hand out or to ask approval for. */
   gone?: boolean;
@@ -87,8 +82,7 @@ interface AssetDetailHeaderActionsProps {
 export function AssetDetailHeaderActions(props: AssetDetailHeaderActionsProps) {
   const { status, onChangeStatus } = props;
   const isPhone = useMediaQuery(PHONE_QUERY);
-  // The status sheet and the confirm stand beside both layouts: a window that
-  // changes width keeps the open one.
+  // Outside both layouts, so resizing the window keeps them open.
   const [choosing, setChoosing] = useState(false);
   const [returnStatus, setReturnStatus] = useState<EquipmentStatus | null>(
     null,
@@ -135,9 +129,8 @@ function useRemovalRules(
       : holdsIt
         ? t("detail.cannot_retire_deployed_holder")
         : t("detail.cannot_retire_deployed");
-  // Archiving is a removal, and the register keeps a held asset until it
-  // comes back: the server refuses it, so the button says so before the
-  // confirm instead of letting the reader answer a question that cannot run.
+  // The server refuses to archive a held asset, so the button says so before
+  // the confirm.
   const cannotArchive = archiveBlocked(activeAssignment, status);
   const archiveReason = t("detail.cannot_archive_deployed");
   return {
@@ -156,9 +149,7 @@ function approvedForNext(approval: Approval): boolean {
   return approval?.status === "APPROVED" && !approval.consumed;
 }
 
-/**
- * The waiting approval, on a phone's page: its header has no room for it.
- */
+/** A phone's header has no room for the waiting approval. */
 export function ApprovedNotice({
   approval,
   canWrite,
@@ -224,10 +215,7 @@ function UnretireDialog({
   );
 }
 
-/**
- * On a phone the step that is due is the checkout, or the return of a held
- * asset; everything else is in the menu.
- */
+/** A phone shows only the due step (checkout or return); the rest is in the menu. */
 function PhoneAssetActions({
   itemId,
   status,
@@ -448,9 +436,8 @@ function WideAssetActions({
       {!gone &&
         approvalStatus?.has_workflow &&
         (approvedForNext(approvalStatus) ? (
-          // An approval waiting to be used opens the next checkout, so
-          // there is nothing to ask for; a used one reads as needing a new
-          // request, which is what the button below offers.
+          // An unused approval opens the next checkout; a used one needs the new request
+          // the button below offers.
           <Badge variant="success" className="gap-1">
             <ShieldCheck size={14} />
             {t("approvals.approved_next_checkout")}
@@ -479,9 +466,8 @@ function WideAssetActions({
       >
         <Edit2 size={16} />
       </Link>
-      {/* ui-pattern: destructive-as-neutral — retiring is a status change,
-          not a deletion: the asset stays in the register and the amber this
-          button already wears at rest says so without claiming it is gone */}
+      {/* ui-pattern: destructive-as-neutral — retiring is a status change, not a
+      deletion: the asset stays in the register, and the amber says so */}
       <Button
         variant="ghost"
         size="icon"
@@ -506,10 +492,8 @@ function WideAssetActions({
       >
         <Archive size={16} />
       </Button>
-      {/* The reason stands on a line of its own below the icons: a disabled
-          icon alone does not say why it is grey. The line fills the toolbar
-          and asks for no width of its own, so the sentence wraps instead of
-          squeezing the page title. */}
+      {/* The reason a disabled icon is grey. `w-0 min-w-full` makes the line wrap
+      instead of squeezing the page title. */}
       {(cannotRetire || cannotArchive) && (
         <p className="order-last w-0 min-w-full text-xs text-on-muted sm:text-right">
           {removalText}

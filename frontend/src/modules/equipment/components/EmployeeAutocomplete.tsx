@@ -11,13 +11,8 @@ import { useOrganizationMembers } from "@/modules/settings/hooks/useOrganization
 import type { Partner } from "@/types";
 
 /**
- * Someone an asset can be handed to.
- *
- * Two registers answer that question and only one of them was offered here.
- * "My Assets" matches an assignment to the signed-in reader by email, so
- * handing a laptop to a colleague who has an account — but no Partners entry
- * — left it invisible to them. Accounts are now offered alongside employees,
- * and picking one fills in the address that makes the rest work.
+ * Someone an asset can be handed to: a Partners employee or an account. "My
+ * Assets" matches by email, so an account pick fills the address in.
  */
 export interface CheckoutPerson {
   name: string;
@@ -31,15 +26,13 @@ interface EmployeeAutocompleteProps {
   onSelect: (person: CheckoutPerson) => void;
   onClear: () => void;
   /**
-   * Names the field. Passed down to the search box so the label points at the
-   * control; callers do not hand-roll a `<label>` above this component, which
-   * would leave the input unnamed in the accessibility tree.
+   * Passed to the search box so the label points at the control; a `<label>`
+   * rolled by the caller would leave the input unnamed.
    */
   label?: string;
   /**
-   * Offer organization accounts next to the Partners register. An account
-   * pick carries no partner row — what connects the assignment to that
-   * person is the email, and every caller now sends it.
+   * Offer organization accounts beside the Partners register. An account pick has
+   * no partner row: the email connects the assignment to the person.
    */
   includeAccounts?: boolean;
 }
@@ -103,9 +96,8 @@ export function EmployeeAutocomplete({
   if (selected) {
     return (
       <div className="w-full space-y-1.5">
-        {/* A plain paragraph, not a field label: once someone is picked
-            there is no control left for one to point at, only the summary
-            and the button that clears it. */}
+        {/* Not a field label: once someone is picked there is no control for it
+        to point at. */}
         {label && <p className={FIELD_LABEL_CLASS}>{label}</p>}
         <div className="flex items-center gap-2 rounded-lg border border-accent-500 bg-accent-500/10 px-3 py-2">
           <User size={14} className="text-accent-700 shrink-0" />
@@ -135,8 +127,8 @@ export function EmployeeAutocomplete({
     );
   }
 
-  // A register that did not answer is not an empty one: "no matches" under a
-  // name that exists in the register sends the reader to type it by hand.
+  // A failed register is not an empty one: "no matches" would send the reader to
+  // type a known name by hand.
   const lookupError =
     (partnersEnabled && employeesError) || (includeAccounts && membersError);
   const retryLookup = () => {
@@ -166,9 +158,8 @@ export function EmployeeAutocomplete({
           placeholder={t("assignments.checkout_modal.employee_placeholder")}
           className="pr-8"
         />
-        {/* Anchored to the field's own box rather than to the wrapper:
-            with a label above, half of the wrapper is not half of
-            the input. */}
+        {/* Anchored to the field's box, not the wrapper, which also holds the
+        label. */}
         <span className="pointer-events-none absolute inset-x-0 bottom-0 flex h-control items-center justify-end pr-3 md:h-10">
           <ChevronDown size={14} className="text-on-muted" />
         </span>

@@ -19,31 +19,17 @@ interface Props {
 }
 
 /**
- * On a phone the sheet's own 2 cm margins are a third of the frame. Added
- * after the layout's styles so it wins, and only on screen: the PDF, and the
- * organization's stored layout, keep their margins.
+ * The sheet's 2 cm margins are a third of a phone frame. Screen only: the PDF
+ * and the stored layout keep theirs.
  */
 const PHONE_MARGINS =
   "<style>@media screen and (max-width: 600px) { body { padding: 12px; } }</style>";
 
 /**
- * The handover protocol, shown as it will print — inside a sandbox.
- *
- * It renders in a sandbox, not as a blob URL in a new tab: a blob inherits
- * the origin of the page that created it, so the document would run as the
- * application: its
- * scripts could read the session and call the API as the reader. The HTML is
- * a Jinja layout an organization admin can edit, which makes "the reader is
- * also the author" an assumption rather than a guarantee.
- *
- * `sandbox=""` grants nothing back: no scripts, no forms, no same-origin.
- * Same as `TemplatePreviewFrame`, for the same reason.
- *
- * Which is also why the footer carries the download and there is no Print
- * button: `contentWindow.print()` is exactly the same-origin reach the
- * sandbox exists to deny, so the PDF is the route to paper. The description
- * said so for a release without a control to act on — the download sat back
- * in the row the reader had just left.
+ * The handover protocol in `sandbox=""` (no scripts, forms or same-origin), as
+ * in `TemplatePreviewFrame`. The HTML is an admin-editable layout, and a blob
+ * URL in a tab would run it as the application, able to use the session. No
+ * Print button: `contentWindow.print()` needs that reach, so paper goes via PDF.
  */
 export function ProtocolPreviewDialog({
   html,

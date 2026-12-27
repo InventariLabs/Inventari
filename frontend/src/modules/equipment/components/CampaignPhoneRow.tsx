@@ -19,10 +19,7 @@ interface CampaignPhoneRowProps {
   onCallOff: () => void;
 }
 
-/**
- * An attestation in a phone's list. Its description and the people a draft
- * will ask are on its own page.
- */
+/** The description and a draft's recipients are on the campaign's page. */
 export function CampaignPhoneRow({
   campaign,
   statusBadge,

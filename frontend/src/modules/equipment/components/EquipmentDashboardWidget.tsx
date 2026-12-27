@@ -30,8 +30,8 @@ export function EquipmentDashboardWidget() {
 
   if (!data) return null;
 
-  // The warranty and maintenance notes live in the attention card above, one
-  // row per asset; repeating them here as banners said the same thing twice.
+  // No warranty or maintenance banners: the attention card above shows them per
+  // asset.
   return (
     <StatStrip
       items={[

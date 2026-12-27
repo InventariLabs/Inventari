@@ -173,8 +173,7 @@ export default function TemplatesPage() {
 
   const seedMutate = seedMutation.mutate;
   const seedPending = seedMutation.isPending;
-  // With no template yet the empty state offers both actions itself, and the
-  // header would only repeat them.
+  // With no template the empty state offers both actions itself.
   const hasTemplates = (templates?.length ?? 0) > 0;
 
   const seedAction = useMemo<PageAction>(
@@ -321,8 +320,7 @@ export default function TemplatesPage() {
     }
   };
 
-  // The organization's own copy is left exactly as it is — the refreshed
-  // layout arrives beside it, and it says so.
+  // The organization's copy stays; the refreshed layout is created beside it.
   const handleRefreshCopy = (tpl: DocumentTemplate) => {
     refreshCopyMutation.mutate(tpl.id, {
       onSuccess: (created) =>
@@ -431,9 +429,7 @@ export default function TemplatesPage() {
         <TemplateEditorModal
           module="equipment"
           template={editingTemplate}
-          // One label per value, and the same one the card shows. The
-          // editor takes its labels from the same set, so a template saved as
-          // "Checkout (Handover)" is listed under that same label.
+          // The same labels as the cards and the editor.
           documentTypes={Object.entries(TYPE_LABELS).map(([value, label]) => ({
             value,
             label,

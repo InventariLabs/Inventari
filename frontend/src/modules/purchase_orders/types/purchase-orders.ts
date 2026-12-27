@@ -1,5 +1,4 @@
 import type { components } from "@/types/api-generated";
-// Purchase Order types.
 
 export type POStatus =
   | "DRAFT"
@@ -26,9 +25,8 @@ export type PurchaseOrderListResponse =
   components["schemas"]["PurchaseOrderListResponse"];
 
 /**
- * An order as the list shows it: its lines counted (`line_count`) and summed
- * per unit (`unit_progress`). The list carries the lines themselves only when
- * asked `with_lines`; a screen that needs them reads the order.
+ * A list row: line count and per-unit sums. Lines only with `with_lines`;
+ * otherwise read the order.
  */
 export type PurchaseOrderRow = Omit<
   components["schemas"]["PurchaseOrderListRowSchema"],
