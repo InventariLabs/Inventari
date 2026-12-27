@@ -1,6 +1,7 @@
 {
   "launcher": {
     "title": "Controle de equipamentos",
+    "titleShort": "Patrimônio",
     "description": "Acompanhe equipamentos, atestações e manutenção"
   },
   "statusBadge": {
@@ -10,8 +11,11 @@
   "nav": {
     "overview": "Visão geral",
     "assets": "Equipamentos",
+    "assetsShort": "Lista",
     "my_assets": "Meus equipamentos",
+    "myAssetsShort": "Meus",
     "locations": "Locais",
+    "locationsShort": "Locais",
     "categories": "Categorias",
     "campaigns": "Atestações",
     "settings": "Configurações",

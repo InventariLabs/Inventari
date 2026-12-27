@@ -581,10 +581,12 @@ moduleRegistry.register({
   routes: [],
   launcher: {
     displayName: "my_feature:launcher.title",
+    // Optional: a shorter name for the phone tile, when a word of the name is wider than ~80px
+    mobileDisplayName: "my_feature:launcher.titleShort",
     description: "my_feature:launcher.description",
     icon: Shield,
     category: "business",     // "core" | "business" | "analytics" | "integrations" | "system"
-    color: "bg-blue-500",     // Use design tokens: accent-*, primary-*, blue-*, amber-*
+    color: "bg-blue-500",     // One background class; the icon square is tinted with it
     order: 20,
     required: false,          // true = tile always shows, can't deactivate
     hidden: false,            // true = invisible infra module (e.g. "printing")

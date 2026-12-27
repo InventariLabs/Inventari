@@ -787,7 +787,7 @@ moduleRegistry.register({
     description: "equipment:launcher.description",
     icon: Wrench,
     category: "business",   // "core" | "business" | "analytics" | "integrations" | "system"
-    color: "bg-blue-100 text-blue-700",
+    color: "bg-blue-500",  // one background class; the icon square is tinted with it
     order: 20,
   },
 });

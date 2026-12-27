@@ -1,6 +1,7 @@
 {
   "launcher": {
     "title": "Zatwierdzenia",
+    "titleShort": "Akceptacje",
     "description": "Wieloetapowe, konfigurowalne przepływy akceptacji",
     "actionItems": {
       "pendingLabel": "Oczekuje na zatwierdzenie",

@@ -1,6 +1,7 @@
 {
   "launcher": {
     "title": "Geräteverfolgung",
+    "titleShort": "Geräte",
     "description": "Geräte, Attestierungen und Wartung verfolgen"
   },
   "statusBadge": {
@@ -10,8 +11,11 @@
   "nav": {
     "overview": "Übersicht",
     "assets": "Geräte",
+    "assetsShort": "Geräte",
     "my_assets": "Meine Geräte",
+    "myAssetsShort": "Meine",
     "locations": "Lagerorte",
+    "locationsShort": "Lagerorte",
     "categories": "Kategorien",
     "campaigns": "Attestierungen",
     "settings": "Einstellungen",

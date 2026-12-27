@@ -4,6 +4,7 @@ import {
   formatDateMedium,
   formatDateRange,
   formatDayMonth,
+  formatDayMonthTime,
 } from "../formatters";
 
 /**
@@ -52,6 +53,20 @@ describe("a date without a time is the day that was written", () => {
     inZone("America/New_York", () => {
       expect(formatDateRange("2026-09-06", "2026-09-20")).toBe("6–20 Sep 2026");
     });
+  });
+
+  it("formatDayMonthTime goes by the reader's year, not the timestamp's", () => {
+    vi.useFakeTimers({ now: new Date(2026, 5, 1) });
+    try {
+      // Local moments, whatever year their UTC spelling falls in.
+      const at = (year: number, month: number, day: number, hour: number) =>
+        formatDayMonthTime(new Date(year, month, day, hour, 5).toISOString());
+      expect(at(2026, 0, 1, 0)).not.toContain("2026");
+      expect(at(2026, 11, 31, 23)).not.toContain("2026");
+      expect(at(2025, 11, 31, 23)).toContain("2025");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("formatDayMonth leaves out this year's year and keeps any other", () => {

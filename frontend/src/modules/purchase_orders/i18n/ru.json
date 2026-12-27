@@ -2,15 +2,19 @@
   "title": "Заказы на закупку",
   "launcher": {
     "title": "Заказы на закупку",
+    "titleShort": "Заказы на закупку",
     "description": "Заказы поставщикам: закупка товаров и приёмка на склад"
   },
   "subtitle": "Заказы поставщикам: оформляйте закупки и принимайте товары на склад",
   "navigation": {
     "purchaseOrders": "Заказы на закупку",
+    "purchaseOrdersShort": "Заказы",
     "templates": "Шаблоны",
     "settings": "Настройки",
     "pricelist": "Цены поставщиков",
-    "reorderRules": "Правила пополнения"
+    "pricelistShort": "Цены",
+    "reorderRules": "Правила пополнения",
+    "reorderRulesShort": "Пополнение"
   },
   "createOrder": "Создать заказ",
   "guardName": "Форма заказа",

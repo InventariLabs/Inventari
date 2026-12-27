@@ -2,24 +2,24 @@
  * The parts of one audit entry, shared by the table and a phone's row so the
  * two say the same.
  */
+import { Fragment } from "react";
 import type { TFunction } from "i18next";
 import { Copy, KeyRound } from "lucide-react";
 import { Link } from "react-router-dom";
-import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { useEnabledModulesOptional } from "@/contexts/ModulesContext";
 import { useHasPermission } from "@/hooks/useHasPermission";
 import { cn } from "@/lib/utils";
 import { PhoneListRow } from "@/module-sdk";
 import { documentTitle } from "@/modules/warehouse/moduleApi";
-import { formatDateTime } from "@/utils/helpers";
+import { formatDateTime, formatDayMonthTime } from "@/utils/formatters";
 import type { AuditLogEntry } from "@/types/core";
-import type { BadgeProps } from "@/components/ui/Badge";
 import {
   auditFieldLabel,
   auditModuleName,
   auditProfileName,
   snapshotIdentity,
+  withoutRepeatedFields,
   type AuditChange,
 } from "@/modules/settings/utils/auditChanges";
 import type { TranslateFn } from "@/types/i18n";
@@ -312,19 +312,13 @@ export function AuditTarget({
 export function AuditActor({ row, t }: { row: AuditLogEntry; t: TFunction }) {
   const prefix = apiKeyActor(row);
   const name = apiKeyName(row);
-  const system = systemActor(row);
-  const holder = holderActor(row);
-  const customerLink = customerLinkActor(row);
   return (
     <div className="text-xs">
-      <div className="truncate" title={row.user_id ?? holder ?? undefined}>
-        {row.user_email ??
-          holder ??
-          (system
-            ? t("common:settings.audit.actor.system")
-            : customerLink
-              ? t("common:settings.audit.actor.customerLink")
-              : t("common:settings.audit.unknownUser"))}
+      <div
+        className="truncate"
+        title={row.user_id ?? holderActor(row) ?? undefined}
+      >
+        {actorName(row, t)}
       </div>
       {prefix && (
         <div className="text-on-muted flex items-center gap-1 whitespace-nowrap">
@@ -349,6 +343,16 @@ export function AuditActor({ row, t }: { row: AuditLogEntry; t: TFunction }) {
       )}
     </div>
   );
+}
+
+/** The account, or whoever acted without one. */
+function actorName(row: AuditLogEntry, t: TFunction): string {
+  const known = row.user_email ?? holderActor(row);
+  if (known) return known;
+  if (systemActor(row)) return t("common:settings.audit.actor.system");
+  return customerLinkActor(row)
+    ? t("common:settings.audit.actor.customerLink")
+    : t("common:settings.audit.unknownUser");
 }
 
 /**
@@ -552,13 +556,13 @@ export function AuditDetail({
 }
 
 /**
- * One entry in a phone's list: on what, what was done, when, who, and the first
- * thing that changed. Opened, it shows every change and the record's id.
+ * One entry in a phone's list: on what and when, what was done and changed, and
+ * who did it, a line each. Opened, it gives every line whole, the kind of
+ * record, the reason and the record's id.
  */
 export function AuditPhoneRow({
   row,
   changes,
-  actionVariant,
   actionLabel,
   expanded,
   onToggle,
@@ -569,7 +573,6 @@ export function AuditPhoneRow({
 }: {
   row: AuditLogEntry;
   changes: AuditChange[];
-  actionVariant: BadgeProps["variant"];
   actionLabel: string;
   expanded: boolean;
   onToggle: () => void;
@@ -579,28 +582,25 @@ export function AuditPhoneRow({
   titles?: Record<string, string>;
   title?: string | null;
 }) {
-  const [firstChange] = changes;
-  const summary = firstChange ? (
-    <AuditChangeText change={firstChange} t={t} titles={titles} />
-  ) : row.reason ? (
-    reasonLabel(row.reason, t)
-  ) : null;
+  const said = withoutRepeatedFields(changes, row.snapshot, t);
+  const keyPrefix = apiKeyActor(row);
+  const keyName = apiKeyName(row);
+  const line = expanded ? "break-words" : "truncate";
   return (
     <PhoneListRow
       title={title ?? targetLabel(row, t)}
       onOpen={onToggle}
       expanded={expanded}
-      badges={<Badge variant={actionVariant}>{actionLabel}</Badge>}
-      footer={
-        summary && !expanded ? (
-          <p className="truncate text-xs text-on-secondary">{summary}</p>
-        ) : undefined
-      }
+      aside={formatDayMonthTime(row.created_at)}
       panel={
         <div className="space-y-2 text-xs text-on-secondary">
+          <p className="text-on-muted">
+            {targetTypeLabel(targetKindOf(row), t)} ·{" "}
+            {formatDateTime(row.created_at)}
+          </p>
           <AuditDetail
             row={row}
-            changes={changes}
+            changes={said}
             expanded
             t={t}
             titles={titles}
@@ -619,13 +619,30 @@ export function AuditPhoneRow({
         </div>
       }
     >
-      <p className="mt-0.5 text-xs text-on-muted">
-        {targetTypeLabel(targetKindOf(row), t)}
+      <p className={cn("text-xs text-on-secondary", line)}>
+        {actionLabel}
+        {/* Open, the panel says the rest whole. */}
+        {!expanded &&
+          said.map((change) => (
+            <Fragment key={change.path}>
+              {" · "}
+              <AuditChangeText change={change} t={t} titles={titles} />
+            </Fragment>
+          ))}
+        {!expanded && said.length === 0 && row.reason && (
+          <> · {reasonLabel(row.reason, t)}</>
+        )}
       </p>
-      <div className="flex flex-wrap gap-x-2 text-xs">
-        <span className="text-on-muted">{formatDateTime(row.created_at)}</span>
-        <AuditActor row={row} t={t} />
-      </div>
+      <p className={cn("text-xs text-on-muted", line)}>
+        {actorName(row, t)}
+        {keyPrefix && (
+          <>
+            {" · "}
+            {t("common:settings.audit.actor.key")}: {keyName && `${keyName} · `}
+            <span className="font-mono">{keyPrefix}</span>
+          </>
+        )}
+      </p>
     </PhoneListRow>
   );
 }

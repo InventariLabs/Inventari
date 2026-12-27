@@ -15,7 +15,8 @@ export type DateVariant =
   | "datetime-seconds"
   | "time"
   | "medium"
-  | "day-month";
+  | "day-month"
+  | "day-month-time";
 
 const dateFormatterCache = new Map<string, Intl.DateTimeFormat>();
 
@@ -90,11 +91,13 @@ function getDateFormatter(
             ? { ...day, ...hm, second: "2-digit" }
             : variant === "day-month"
               ? { day: day.day, month: day.month }
-              : variant === "medium"
-                ? { day: "numeric", month: "short", year: "numeric" }
-                : variant === "numeric"
-                  ? numeric
-                  : day;
+              : variant === "day-month-time"
+                ? { day: day.day, month: day.month, ...hm }
+                : variant === "medium"
+                  ? { day: "numeric", month: "short", year: "numeric" }
+                  : variant === "numeric"
+                    ? numeric
+                    : day;
     formatter = new Intl.DateTimeFormat(
       locale,
       timeZone ? { ...opts, timeZone } : opts,
@@ -250,6 +253,19 @@ export const formatDateTime = (
   dateString: string | null | undefined,
   _t?: FormatDateFn,
 ): string => renderDate(dateString, "datetime", renderEmpty());
+
+/**
+ * A moment of the current year without its year ("25.12, 19:44" in pl), as
+ * `formatDayMonth` does for a day. The year is the reader's, not the one the
+ * timestamp is written in.
+ */
+export const formatDayMonthTime = (
+  dateString: string | null | undefined,
+): string =>
+  dateString &&
+  parseDateValue(dateString).getFullYear() === new Date().getFullYear()
+    ? renderDate(dateString, "day-month-time", renderEmpty())
+    : formatDateTime(dateString);
 
 /**
  * `formatDateTime` with seconds, for logs where several rows land inside one

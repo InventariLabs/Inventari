@@ -40,6 +40,7 @@ moduleRegistry.register({
   },
   launcher: {
     displayName: "maker:launcher.title",
+    mobileDisplayName: "maker:launcher.titleShort",
     description: "maker:launcher.description",
     icon: Hammer,
     color: "bg-amber-500",

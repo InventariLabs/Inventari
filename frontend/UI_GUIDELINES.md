@@ -184,7 +184,7 @@ fetches them.
 | Muted/disabled text    | `text-on-muted`                                                                                           |
 | Form label             | `FIELD_LABEL_CLASS`: `text-xs font-medium text-on-secondary`; uppercase with `tracking-wide` from `md` up |
 | Micro label (metadata) | `text-[10px] font-medium uppercase tracking-widest text-on-muted`                                         |
-| Navigation label       | `text-[10px] font-medium uppercase tracking-widest`                                                       |
+| Phone bar label        | `text-xs`, `font-semibold` on the open tab; sentence case (§2.14)                                         |
 | Code/mono              | `font-mono text-[10px] font-bold tracking-tighter`                                                        |
 
 #### ⛔ RULE: each weight has one job
@@ -219,8 +219,7 @@ fetches them.
 
 #### ⛔ RULE: uppercase is a label role, a column header or a status, nothing else
 
-The label roles are the three uppercase rows of the table above — form label, micro label,
-navigation label. Below `md` a form label is in sentence case too, and the heading of a form's part
+The label roles are the two uppercase rows of the table above — form label and micro label. Below `md` a form label is in sentence case too, and the heading of a form's part
 takes `PHONE_FORM_SECTION_TITLE` (14px semibold) to stand above it. Content is never uppercase: the signal "this is a label" dies when fifty
 things are labels.
 
@@ -344,6 +343,7 @@ box never takes focus itself).
 | `<ConfirmDialog>`      | `components/ui/ConfirmDialog`      | Destructive action confirmation |
 | `<Checkbox>`           | `components/ui/Checkbox`           | Every on/off setting (§5.4)     |
 | `<DynamicIcon>`        | `components/ui/DynamicIcon`        | Icons by name string            |
+| `<ModuleIcon>`         | `components/ui/ModuleIcon`         | A module's icon square (§6)     |
 | `<DateInput>`          | `components/ui/DateInput`          | ALL date fields (§2.8)          |
 | `<Tabs>` family        | `components/ui/Tabs`               | ALL tab navigation (§2.5)       |
 | `<ListControlBar>`     | `components/ui/ListControlBar`     | Controls of a list page (§2.7)  |
@@ -749,8 +749,7 @@ role in §1.2); `check-type-scale.mjs` fails on a smaller one.
 
 - Do not stack `opacity-*` on top of small text to de-emphasise it; use
   `text-on-secondary` / `text-on-muted`, which keep AA contrast.
-- Navigation labels are the one documented exception (§1.2) and already sit at
-  their own token.
+- The labels of the phone's bottom bar are 12px (§1.2, §2.14).
 
 ### 2.10 Form control geometry — one scale
 
@@ -930,6 +929,15 @@ nowhere else: a page draws no row of links to them, and its title is the first
 thing under the app bar (in the settings shell the section picker is that title).
 The manifest marks the views the bar holds with `mobileBar`, settings last; the
 rest go under **More**.
+
+A tab of the bar is a 20px icon over a label of 12px on one line. The cells are
+equal, and with four tabs and **More** each is 72px wide on a 360px phone. A label
+that does not fit gives the item a `mobileLabelKey`: one shorter word that is still
+clear without the icon. Prefer that word to a smaller size or an abbreviation. A
+label with no short form, or one from a module outside the repository, ends in an
+ellipsis. Under **More** a label may take two lines. In single-module mode, where
+the bar also carries scanning, it holds four tabs and the module's last one goes
+under **More**.
 
 ### 2.14a A module's settings live in the module, last in its nav
 
@@ -1356,6 +1364,33 @@ import { Plus, X, ChevronDown, Loader2 } from "lucide-react";
 | Card header icon     | `24`                                      | `2`         |
 | Hero/decorative icon | `32`                                      | `1.5`       |
 | Icon-only button     | `18`                                      | `2`         |
+
+### A module's icon square
+
+A module's icon stands on a tint of the module's colour, never on the full colour:
+on the start screen, in the module store and in the search. `<ModuleIcon>` draws
+it from the background class in the manifest (`launcher.color`):
+
+```tsx
+<ModuleIcon size="tile" color={module.launcher.color}>
+  <Icon strokeWidth={1.75} />
+</ModuleIcon>
+```
+
+- The tint is 32% of the colour over white, and in the dark theme 24% over the
+  surface behind it. The icon is the same colour, darkened or lightened until it
+  has 4.5:1 on the tint.
+- A module names one background class (`bg-blue-500`) and nothing else. A missing
+  class, or one that paints nothing, gives the primary colour.
+- **A start screen tile below `md`**: a 48px square with a 14px corner and a 22px
+  icon, no shadow, and the name under it at 12px on up to two lines. A count is a
+  number in the badge at the corner; its words are in the link's accessible name
+  and title. A count that could not be loaded says so under the name.
+- **From `md` up** the tile is a card: a 56px square, the name, the description
+  and the count in words.
+- A name with a word wider than the tile of a 360px phone gets a short one in
+  `launcher.mobileDisplayName` (`docs/MODULE_NAMES.md`). Without it the name is
+  drawn at 10px, which is for modules outside the repository.
 
 ### Dynamic icons
 
@@ -2000,6 +2035,10 @@ placeholders, in all six languages. Internal identifiers (`zone` in component an
 prop names, the `storages` module and route) may lag behind; user-visible strings may
 not.
 
+A tab of the phone's bottom bar may shorten the word where it does not fit
+(§2.14): French « Lieux », Spanish «Ubicación». The page it opens keeps the word of
+the table.
+
 **Direction of movement — two labels, and they are not interchangeable:**
 
 | Where stock comes from | **From location** | `From location`, `Z miejsca`, `Quell-Lagerort` |
@@ -2074,6 +2113,10 @@ next step, "select" among them, are in the menu.
   A list with nothing to filter or sort leaves `sheet` out and has the search field alone.
   A list with no search leaves `search` out: the filter button then ends the line of chips, or
   the count line where there are none, and is `control-sm` like the chips.
+  A journal that is read by its dates, such as the audit log, has neither search nor chips but a
+  `shortcut`: the filter button then leads the line in words, the shortcut names the period in force
+  and opens a small sheet of its two dates, and `end` holds one icon button, such as the export. The
+  dates stay in the filter sheet too and count there as one filter. Nothing is limited unasked.
 - `chips` — only the few filters worth one tap, with "All" first. The one in force is a tint, a thin
   ring and medium weight: in the light theme the tint alone cannot be told from the page. The rest are fields and
   `Switch`es in the sheet.
@@ -2098,6 +2141,9 @@ and the value are 14px, the quiet lines 12px:
 - Right: the number that matters (`value`, with `subValue` under it), then **one** action — a button
   for what is done many times a day, or a `⋯` menu where there are several. A row that opens the
   record's card (§4.5) has neither.
+- `aside` is a quiet fact at the end of the name's line, for a list read by it, such as the date and
+  time of an audit entry. The lines under it run the row's width, and a row that opens in place then
+  has no arrow.
 - Codes, secondary facts and the rest of the actions are on the record's card or its own page.
   Whatever leaves a row's menu has to be reachable there first.
 - `selection` draws the checkbox, only while the list is selecting.

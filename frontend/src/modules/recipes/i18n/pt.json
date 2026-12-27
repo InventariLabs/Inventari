@@ -6,11 +6,12 @@
   "navigation": {
     "recipes": "Receitas",
     "settings": "Configurações",
+    "settingsShort": "Ajustes",
     "ingredientData": "Configurações de ingredientes",
+    "ingredientDataShort": "Alimentos",
+    "mealPlannerShort": "Planejador",
     "unlinkedIngredients": "Ingredientes sem produto",
-    "unlinkedIngredientsShort": "Sem vínculo",
-    "ingredientDataShort": "Ingredientes",
-    "mealPlannerShort": "Planejador"
+    "unlinkedIngredientsShort": "Vincular"
   },
   "filters": {
     "search": "Buscar receitas…",

@@ -2,12 +2,15 @@
   "title": "Aluguéis",
   "description": "Reserve equipamentos para um período, entregue e receba de volta.",
   "navigation": {
-    "title": "Aluguéis"
+    "title": "Aluguéis",
+    "titleShort": "Aluguéis"
   },
   "tabs": {
     "today": "Hoje",
+    "todayShort": "Hoje",
     "calendar": "Calendário",
     "bookings": "Reservas",
+    "bookingsShort": "Reservas",
     "blocks": "Bloqueios de serviço",
     "kits": "Conjuntos",
     "settings": "Definições"
