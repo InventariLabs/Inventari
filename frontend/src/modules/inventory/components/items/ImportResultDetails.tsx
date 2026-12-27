@@ -11,10 +11,11 @@ interface Props {
   fromGrocy: boolean;
 }
 
-/** What an import did beside its counts: what became of each row, what it
- *  created on the way, what other modules brought from the same file, and
- *  what stayed where it came from — so the reader learns it here and not
- *  from new tiles later. Nothing is shown when there is none of it. */
+/**
+ * What an import did beside its counts: each row's outcome, what it created, what other
+ * modules brought from the file, and what stayed where it came from. Nothing when there
+ * is none.
+ */
 export function ImportResultDetails({ result, fromGrocy }: Props) {
   const { t } = useTranslation(["items"]);
   const skippedByMove = fromGrocy && result.skipped > 0;

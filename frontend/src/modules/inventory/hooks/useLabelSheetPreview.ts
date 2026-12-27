@@ -26,15 +26,9 @@ interface SheetPreview {
 }
 
 /**
- * The preview of a label sheet — which is the sheet.
- *
- * The preview asks the generator for the actual PNG, the same call the download
- * makes, so there is one composition of the label and the preview shows what
- * the printer receives. It runs with `markPrinted` off, because looking at the
- * pool must not spend a label.
- *
- * Debounced: the description field changes the settings on every keystroke,
- * and every change is a render on the server.
+ * The preview of a label sheet is the sheet: the same generator call as the download,
+ * with `markPrinted` off so looking does not spend a label. Debounced because every
+ * settings keystroke is a server render.
  */
 export function useLabelSheetPreview({
   labelIds,
@@ -85,8 +79,8 @@ export function useLabelSheetPreview({
         })
         .then((blob) => {
           if (cancelled) return;
-          // The previous sheet stays on screen until this one is ready, so
-          // the panel does not blink white between keystrokes.
+          // The previous sheet stays until this one is ready, so the panel does not
+          // blink.
           const previous = currentUrl.current;
           currentUrl.current = URL.createObjectURL(blob);
           setUrl(currentUrl.current);
@@ -95,7 +89,7 @@ export function useLabelSheetPreview({
         .catch((error: unknown) => {
           if (cancelled) return;
           setFailed(true);
-          // A 5xx reads as the empty string, which the window words itself.
+          // A 5xx gives an empty string, which the window words itself.
           setRefusal(extractApiError(error, "", fieldNamesRef.current) || null);
         })
         .finally(() => {

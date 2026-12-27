@@ -10,16 +10,10 @@ export interface RelocationReading {
 }
 
 /**
- * The route and the source of a row a physical location move wrote.
- *
- * Such a row names the same shelf on both ends — the location kept its id —
- * so the route the other rows read, shelf to shelf, would say nothing moved.
- * The row reads the location's own path before and after instead ("Main
- * Warehouse › Cold Storage → Pantry Building › Cold Storage"): its document
- * keeps the paths of the parents it left and reached, and a location at the
- * top level has its name alone. The source names the location that was
- * carried ("Moved with Cold Storage"). Shared by the table and the card list,
- * which are two readings of the same register.
+ * Route and source of a row a physical location move wrote. It names the same shelf on
+ * both ends, so it reads the location's path before and after ("Main Warehouse › Cold
+ * Storage → Pantry Building › Cold Storage"; a top-level location has its name alone),
+ * and the source names the moved location. Shared by the table and the cards.
  */
 export function useRelocationReading(): (
   move: StockMoveRow,

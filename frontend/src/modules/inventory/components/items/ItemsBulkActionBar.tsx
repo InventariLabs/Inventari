@@ -39,8 +39,7 @@ export default function ItemsBulkActionBar({
   // needs the module's write right.
   const canDelete = useHasPermission("items:delete");
 
-  // Editing in bulk is what the bar does for a writer; a reader gets no bar
-  // at all — and no selection mode leading to one either.
+  // A reader gets no bar, and no selection mode leading to one.
   if (!canWrite) return null;
 
   return (

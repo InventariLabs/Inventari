@@ -4,13 +4,9 @@ import { moduleRegistry } from "@/lib/moduleRegistry";
 import { useEnabledModulesOptional } from "@/contexts/ModulesContext";
 
 /**
- * Names the purpose a label was generated for.
- *
- * The pool stores the purpose as a bare `context_tag` — the Core has no
- * opinion on what "equipment" means, and should not. The name comes from
- * whichever module claimed the tag; an unclaimed tag (its module was
- * uninstalled) falls back to the raw value rather than disappearing, because
- * a printed sheet of those labels is still on somebody's shelf.
+ * Names the purpose a label was generated for. The pool stores a bare `context_tag`,
+ * named by the module that claims it; an unclaimed one (module uninstalled) shows raw,
+ * since its printed labels are still on shelves.
  */
 export function useLabelPurposeName(): (contextTag?: string | null) => string {
   const { t } = useTranslation(["labels"]);

@@ -22,9 +22,8 @@ interface Props {
 }
 
 /**
- * The answer-sheets the products list opens: the reason a selection is being
- * deleted, and the reason a quantity went down on a swipe.
- * They live here rather than in the page so the page keeps one job.
+ * The product list's answer-sheets: the reason for a bulk delete, and for a quantity
+ * taken down on swipe.
  */
 export function ItemsPageDialogs({
   bulkDeleteIds,

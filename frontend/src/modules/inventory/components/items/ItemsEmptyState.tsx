@@ -46,8 +46,10 @@ interface ItemsEmptyStateProps {
 /** How long typing must rest before the lookup runs — the list's own wait. */
 const SEARCH_SETTLE_MS = 400;
 
-/** Whether the template has any record: held, used up (at zero), or archived.
- *  Archived rows carry no template id, so the archive is matched by name. */
+/**
+ * Whether the template has any record: held, used up (zero) or archived. Archived rows
+ * carry no template id, so those are matched by name.
+ */
 async function templateHasRecord(
   templateId: string,
   name: string,
@@ -63,11 +65,9 @@ async function templateHasRecord(
 }
 
 /**
- * A search that found nothing on the list. The list is of what is held, so a
- * product that exists only as a definition — one created inside a recipe or
- * a BOM — is not on it, and "no results" over a name the reader just made is
- * a false answer. The catalogue knows the name: when it has one, say so and
- * offer to put it in a location.
+ * A search found nothing on the list of what is held. A product that exists only as a
+ * definition (made in a recipe or BOM) is not on it, so when the catalogue knows the
+ * name, say so and offer to put it in a location.
  */
 function SearchEmptyState({
   searchTerm,
@@ -81,12 +81,10 @@ function SearchEmptyState({
   canAddProduct: boolean;
 }) {
   const { t } = useTranslation("items");
-  // The catalogue knowing a name does not mean the product has never been in
-  // a location: a stocked row can be missing from the list only because a
-  // location or chip narrowed it, and a used-up or archived record sits on
-  // its own tab. So a match counts as "definition only" when it has no record
-  // at all. The endpoint refuses a one-letter search, and the lookup follows
-  // the settled term — the one the list waits for — not every key.
+  // A match is "definition only" when it has no record at all: a stocked row can be
+  // hidden by a location or chip, and used-up or archived ones sit on their own tab.
+  // The endpoint refuses a one-letter search, and the lookup follows the settled term,
+  // as the list does.
   const lookupTerm = useDebounce(searchTerm, SEARCH_SETTLE_MS);
   const [editing, setEditing] = useState<string | null>(null);
   const lookupEnabled = lookupTerm.length >= 2;
@@ -103,8 +101,7 @@ function SearchEmptyState({
     enabled: lookupEnabled,
   });
 
-  // Until the lookup answers, "no results" would be the wrong answer shown
-  // first.
+  // No "no results" before the lookup answers.
   if (lookupTerm !== searchTerm || (lookupEnabled && isPending)) return null;
 
   if (definedMatch) {
@@ -179,10 +176,7 @@ function emptyListText(
   return canAddProduct ? t("empty.addFirst") : t("empty.addFirstReadOnly");
 }
 
-/**
- * Nothing to list, but products that are out of stock match: "no results"
- * would say they do not exist.
- */
+/** Out-of-stock products match, so "no results" would deny they exist. */
 function OutOfStockEmptyState({
   count,
   onShow,
@@ -254,12 +248,9 @@ function OtherWayOut({
 }
 
 /**
- * The empties of the product list, told apart: products that are out of
- * stock are counted and offered, a filter that found nothing offers the way
- * back, an organization without products yet is
- * offered its first one, and a list the module-data policy narrowed to zero
- * names the switch. Asking to add a product to a filter was the old single
- * answer to all three — over an account that had products.
+ * The list's empties told apart: out of stock (counted and offered), a filter matching
+ * nothing (way back), no products yet (offer the first), and narrowed to zero by the
+ * module-data policy (names the switch).
  */
 export default function ItemsEmptyState({
   hasFilters,
@@ -273,17 +264,12 @@ export default function ItemsEmptyState({
 }: ItemsEmptyStateProps) {
   const { t } = useTranslation("items");
   const navigate = useNavigate();
-  // Any other narrowing — a chip, a picker, a module filter — owes the same
-  // answer: nothing matches, and here is how to widen the list.
   const isFiltered = hasFilters;
-  // Only an un-narrowed empty list may speak for the module filter: "no
-  // results" for a search the reader typed is a different answer.
+  // Only an un-narrowed empty list may speak for the module filter.
   const isHidden = !hasFilters && hiddenCount > 0;
   const outOfStockCount = outOfStock ? outOfStock.count : 0;
-  // The list is of what is held, so a product that so far exists only as a
-  // definition — one created inside a recipe — is not on it. An empty list
-  // over such products says where they are, instead of "no products" and an
-  // invitation to add the first one.
+  // Products defined but not held (e.g. from a recipe) are not on the list; say where
+  // they are instead of "no products".
   const { data: definedCount, isError: countFailed } = useQuery({
     queryKey: queryKeys.productTemplates.count,
     queryFn: productTemplatesApi.count,

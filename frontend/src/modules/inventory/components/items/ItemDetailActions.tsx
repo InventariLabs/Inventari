@@ -18,8 +18,8 @@ interface ItemDetailActionsProps {
 }
 
 /**
- * On a phone the bar adds a unit, or brings a used-up record back, with taking
- * stock off beside it. A record that offers neither has no step that is due.
+ * On a phone the bar adds a unit or brings a used-up record back, with removing stock
+ * beside it. A record offering neither has no due step.
  */
 const DUE: Record<string, PageAction["role"]> = {
   add_one: "next",
@@ -28,19 +28,16 @@ const DUE: Record<string, PageAction["role"]> = {
 };
 
 /**
- * The product page's actions, in the page header: the ones the product's card
- * offers, from the same definition, with Edit as the page's main action and
- * the destructive one last, behind a divider (UI_GUIDELINES §2.13a, §11.4).
- * "Product details" is the card's alone: it leads here.
+ * The product page's header actions: the card's own, from the same definition, with
+ * Edit as the main action and the destructive one last, behind a divider (UI_GUIDELINES
+ * §2.13a, §11.4). "Product details" is only on the card, since it leads here.
  *
- * The component owns the actions and the dialogs they open, which cover the
- * whole page from inside the header: consume and delete render in a portal,
- * the move sheet as a fixed overlay. The page
- * hands the shell this element once per record, and a pending press
- * re-renders it here rather than re-setting the header on every render.
+ * The component owns the dialogs too (consume and delete portal out, the move sheet is
+ * a fixed overlay); the page passes this element once per record, so a pending press
+ * re-renders here rather than re-setting the header.
  *
- * Every action writes, so the component asks for itself and offers nothing to
- * an account that cannot write, wherever it is mounted.
+ * Every action writes, so it checks access itself and offers nothing to a read-only
+ * account.
  */
 export function ItemDetailActions({
   item,

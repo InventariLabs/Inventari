@@ -5,9 +5,9 @@ import { trackedFieldKeys } from "@/modules/inventory/hooks/computeFieldDefiniti
 import { useShowInventoryValue } from "@/modules/shared/hooks/useShowInventoryValue";
 
 /**
- * Where the price paid goes when the form has no box for it. With "Show
- * inventory value" off, only a place that tracks Price asks for one; the
- * setting never decides whether a product's own price can be entered.
+ * Where the price paid goes when the form has no box for it. With "Show inventory
+ * value" off only a place that tracks Price asks for one; the setting never decides
+ * whether a product's own price can be entered.
  */
 export function PurchasePriceNote({ locationId }: { locationId: string }) {
   const { t } = useTranslation(["items", "common"]);

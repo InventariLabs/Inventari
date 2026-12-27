@@ -74,14 +74,12 @@ export default function DashboardStorages({
       zone,
       count: c?.count ?? zone.subtree_items_count,
       segments: c?.segments ?? { bad: 0, warn: 0, low: 0, ok: 0 },
-      // A zone with no composition yet (its reads are still on their way, or
-      // one failed) is not a place with nothing to report: it draws no
-      // "In order" claim until every read behind the tiles has answered.
+      // A zone whose reads are pending or failed draws no "In order" claim.
       ready: c !== undefined,
     };
   });
-  // Two warehouses each have a "Rack R-1": a name the card holds twice is
-  // told apart by the path above it.
+  // Two warehouses can each have a "Rack R-1": a repeated name is told apart by its
+  // path.
   const names = storageZones.map((zone) => zone.name);
   const placeName = useStorageLocationLabels(
     rows
@@ -138,8 +136,7 @@ export default function DashboardStorages({
           ))}
         </div>
       ) : rows.length === 0 ? (
-        // The call to action must not land on the storage list, where the
-        // reader would have to find "add" a second time.
+        // Straight to adding, not to the storage list where "add" must be found again.
         <StorageRequired />
       ) : (
         <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
@@ -157,8 +154,8 @@ export default function DashboardStorages({
                       <span className="min-w-0 break-words text-sm font-semibold text-on">
                         {label}
                       </span>
-                      {/* The markers below are parts of this count, so the
-                          tile says what it counts. */}
+                      {/* The markers below are parts of this count, so say what it
+                          counts. */}
                       <span className="max-w-[60%] text-right text-xs text-on-muted">
                         <span className="text-xl font-medium tabular-nums text-on">
                           {count}

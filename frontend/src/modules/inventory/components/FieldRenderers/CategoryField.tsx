@@ -34,9 +34,8 @@ export function CategoryField({
     icon: cat.icon ?? undefined,
   }));
 
-  // What the module owning this category is called — the registry has the
-  // category's tag, the translation catalogues have its name. The raw value
-  // is the fallback for a module without an entry, not a silent blank.
+  // The owning module's name, by the category's tag; a module without an entry shows
+  // the raw tag rather than a blank.
   const owningModuleName = (() => {
     const owner =
       selectedCategory?.module_name ?? selectedCategory?.context_tag ?? "";
@@ -52,10 +51,7 @@ export function CategoryField({
         options={categoryOptions}
         value={stringVal}
         onChange={onChange}
-        // A product without a category is a normal state — the products list
-        // filters by it. Without this the picker could only swap one category
-        // for another, so a category given by accident could never be taken
-        // back off the record.
+        // No category is a normal state (the list filters by it), so it can be cleared.
         clearable
         clearLabel={t("items:noCategory")}
         placeholder={t("items:bulkEdit.selectCategory", {

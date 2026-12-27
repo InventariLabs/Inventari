@@ -1,9 +1,7 @@
 /**
- * What moved through this place — contributed to the Storage detail page.
- *
- * A slot, not an import: the ledger belongs to Inventory and the storage
- * page belongs to Spaces, and modules do not reach into each other
- * (backend/AGENTS.md §4). `storage_detail_extra` is declared for exactly this, and this slot is its contributor.
+ * What moved through this place, on the Storage detail page. A slot,
+ * `storage_detail_extra`, since the ledger is Inventory's and the page is Spaces'
+ * (backend/AGENTS.md §4).
  */
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
@@ -19,16 +17,13 @@ export default function StorageMovesSlot({ data }: Props) {
   const { t } = useTranslation(["inventory"]);
   const enabledModules = useEnabledModulesOptional();
 
-  // Nothing writes movements here, so the section would be a heading over an
-  // empty state on every storage page in the organization.
+  // Nothing writes movements here, so the section would only be an empty state.
   if (!recordsMovements(enabledModules)) return null;
 
   return (
     <section>
-      {/* The products list above counts records; the shelves count stock, by
-          batch and by what is already promised. One line rather than a
-          second table: two lists of "what is here" on one page read as a
-          contradiction even when they agree. */}
+      {/* The list above counts records, the shelves stock: a link rather than a
+          second table, which would read as a contradiction. */}
       <p className="mb-4 px-1">
         <Link
           to={`/inventory/stock?location=${data.storageId}`}

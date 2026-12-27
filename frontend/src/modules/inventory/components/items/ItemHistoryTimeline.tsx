@@ -94,8 +94,7 @@ export const ACTION_CONFIG: Record<
     color: "text-red-600",
     labelKey: "history.actions.DISPOSED",
   },
-  // The two actions that undo a mistake. Without a row here the header fell
-  // back to the raw action name in capitals, beside "Quantity changed".
+  // Without an entry the header would show the raw action name.
   DELETED: {
     icon: Trash2,
     color: "text-red-600",
@@ -116,8 +115,7 @@ export const ACTION_CONFIG: Record<
     color: "text-purple-600",
     labelKey: "history.actions.CHECKIN",
   },
-  // The register's lifecycle transition is named by the word the asset
-  // timeline already uses for it — one event, one name on both screens.
+  // The asset timeline's word, one name on both screens.
   STATUS_CHANGED: {
     icon: RefreshCw,
     color: "text-primary-600",
@@ -130,8 +128,7 @@ export function getQuantityChangeIcon(
   changes: Record<string, unknown> | null,
 ): { icon: typeof Plus; color: string; labelKey: string } {
   if (action === "QUANTITY_CHANGED" && changes) {
-    // The API writes decimals as strings ("10.000"); compared as text,
-    // "6.000" > "10.000". Read both as numbers.
+    // Decimals arrive as strings; as text "6.000" > "10.000".
     const oldQty = changes.old == null ? NaN : Number(changes.old);
     const newQty = changes.new == null ? NaN : Number(changes.new);
     if (!Number.isNaN(oldQty) && !Number.isNaN(newQty)) {
@@ -177,8 +174,7 @@ function formatRelativeDate(
   if (diffMins < 60) return t("items:history.minutesAgo", { count: diffMins });
   if (diffHours < 24) return t("items:history.hoursAgo", { count: diffHours });
   if (diffDays < 7) return t("items:history.daysAgo", { count: diffDays });
-  // `undefined` here asked the browser for its language: the row said
-  // "Jan 15" on a Polish screen whenever the browser was English.
+  // `undefined` would use the browser's language, not the interface's.
   return date.toLocaleDateString(language, { month: "short", day: "numeric" });
 }
 
@@ -193,7 +189,7 @@ function HistoryEntry({ entry, locationName, unit }: HistoryEntryProps) {
   const { data: units } = useUoms();
   const config = getQuantityChangeIcon(entry.action, entry.changes);
   const Icon = config.icon;
-  // The recorded unit choice is a row of its own kind, not a second creation.
+  // The unit choice is its own row, not a second creation.
   const labelKey =
     entry.changes?.reason === UNIT_CHOSEN_REASON
       ? "history.actions.UNIT_CHOSEN"
@@ -258,19 +254,9 @@ function HistoryEntry({ entry, locationName, unit }: HistoryEntryProps) {
 }
 
 /**
- * The document behind the row, named and reachable.
- *
- * The row shows the document's number, which a person recognizes and the
- * document search accepts, not a fragment of its id. Meanwhile the
- * same response already carries the number the document is filed under, and
- * for a correction the number of the document it corrects. History reads
- * forward everywhere in the application, document to stock; this is the way
- * back, and it is the direction a person actually walks: odd figure, then why.
- *
- * The number shows whatever happens. It becomes a link only where the link
- * leads somewhere: the module has to be enabled for the organization and the
- * account allowed to read documents, or following it would be a refusal
- * arriving after the click.
+ * The document behind a row, by its number (and the corrected document's), the way back
+ * from an odd figure to why. It links only when the module is enabled and the account
+ * may read documents; otherwise just the number.
  */
 function SourceDocument({
   documentId,
@@ -328,10 +314,8 @@ export default function ItemHistoryTimeline({
     useItemDetailHistory(itemId);
   const entries = data?.pages.flatMap((p) => p.items) ?? [];
 
-  // Names for MOVED rows: the ids the rows carry are read by id — virtual
-  // and archived places included, a used-up record passes through them.
-  // Any id the rows mention is asked about; the ones that are not places
-  // (a category, a unit) simply come back unnamed.
+  // Names for MOVED rows' ids, virtual and archived places included (used-up records
+  // pass through them). Ids that are not places come back unnamed.
   const { byId } = useLocationsById(
     entries.flatMap((entry) => idsIn(entry.changes)),
   );

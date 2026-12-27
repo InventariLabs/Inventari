@@ -89,12 +89,9 @@ const MAPPING_FIELDS: {
 ];
 
 /**
- * The product fields any location or category sets, once per key. A field set
- * on a warehouse applies to every shelf inside it, and one set on a category
- * to every product filed under it; the importer fills it for each row whose
- * location or category has it. Money and file fields stay out: a cell has no
- * currency or upload to give them, and so do the platform's own fields, which
- * have columns of their own.
+ * The fields any location or category sets, once per key; the importer fills them for
+ * rows whose location or category has them. Money, file (a cell has no currency or
+ * upload) and platform fields, which have their own columns, stay out.
  */
 function productFields(
   storages: StorageLocationSummary[] | undefined,
@@ -126,9 +123,8 @@ function tracksField(
 }
 
 /**
- * The categories that ask for a money or file field. A cell carries neither,
- * so a row of such a category is refused whatever the file holds — said
- * before the import runs, not after every row of it has failed.
+ * Categories asking for a money or file field: their rows are refused whatever the file
+ * holds, so say it before the import runs.
  */
 function categoriesNeedingUncarriableFields(
   categories: CategoryDTO[] | undefined,
@@ -155,13 +151,10 @@ const MATCH_COLUMNS = ["record_id", "label_code", "sku", "barcode"] as const;
 export default function ImportModal({ onClose }: Props) {
   const { t } = useTranslation(["common", "items", "inventory"]);
   const importMutation = useImportItems();
-  // The backend gates founding locations on locations:write and founding
-  // categories on categories:write, so the two flags are two toggles, each
-  // shown only to an account that holds the key it spends. One switch wired
-  // to both flags left an account holding just one of the keys no setting
-  // under which its permission worked. A hidden toggle is not an ignored
-  // one: its flag posts false, and the backend's own gate stays the
-  // authority when a session outlives a role change.
+  // The backend gates founding locations on locations:write and categories on
+  // categories:write, so each has its own toggle, shown only with its key. A hidden
+  // toggle posts false; the backend's gate stays the authority if a role changes
+  // mid-session.
   const canWriteCategories = useCanWrite("categories");
   const canWriteStorages = useCanWrite("locations");
   const [createCategories, setCreateCategories] = useState(true);
@@ -172,12 +165,11 @@ export default function ImportModal({ onClose }: Props) {
     countAsOne: false,
   });
 
-  // A product's own purchase price follows the fields its location tracks,
-  // not the "Show inventory value" switch: with the switch off the column is
-  // still offered where any location the import can reach tracks Price, and
-  // the price is sent only then — the header suggestion would otherwise map
-  // it unseen. The server is asked for one such location: the read of the
-  // fields below returns only locations with fields of their own.
+  // Purchase price follows the location's tracked fields, not the "Show inventory
+  // value" switch: with it off, the column is offered and the price sent only where an
+  // importable location tracks Price (else header matching would map it unseen). The
+  // fields read below covers only locations with fields of their own, so ask the
+  // server.
   const showInventoryValue = useShowInventoryValue();
   const {
     data: pricePlaces,
@@ -192,10 +184,8 @@ export default function ImportModal({ onClose }: Props) {
   });
   const priceOffered = showInventoryValue || (pricePlaces?.total ?? 0) > 0;
 
-  // The product fields the locations and categories set become columns of the
-  // mapping, so
-  // this dialog — and only this dialog, once opened — reads them all. The
-  // counts are not asked for: nothing here prints a number.
+  // Location and category fields become mapping columns, so this open dialog reads them
+  // all. No counts: nothing prints them.
   const {
     data: storages,
     error: fieldsError,
@@ -215,11 +205,11 @@ export default function ImportModal({ onClose }: Props) {
     error: categoriesError,
     refetch: refetchCategories,
   } = useScopedCategories();
-  // Grocy writes no export: its tile reads Grocy's own database file and
-  // reviews it in place of a sheet's columns.
+  // Grocy has no export: its tile reads Grocy's database file and reviews it instead of
+  // the columns.
   const grocy = useGrocySource(allCategories);
-  // A freeze date is a field a category or a location asks for. Where none
-  // does, it is offered only for a file that has such a column.
+  // A freeze date is offered only where a category or location asks for it, or the file
+  // has such a column.
   const [fileHasFreezeDate, setFileHasFreezeDate] = useState(false);
   const freezeDateOffered =
     fileHasFreezeDate || tracksField("freeze_date", storages, categories);
@@ -229,8 +219,7 @@ export default function ImportModal({ onClose }: Props) {
   const offered = priced.filter(
     (f) => f.key !== "freeze_date" || freezeDateOffered,
   );
-  // A cell carries no currency: the column says which one its prices are
-  // stored in.
+  // A cell carries no currency, so the column names the one prices are stored in.
   const currency = useOrganizationCurrency();
   const ownFields = productFields(storages, categories);
   const unsupported = categoriesNeedingUncarriableFields(categories);
@@ -245,8 +234,8 @@ export default function ImportModal({ onClose }: Props) {
       date: f.date,
       number: f.number,
     })),
-    // A user's field keeps the words its label was given, and a date field
-    // reads its column the way the import stores it.
+    // A user's field keeps its label; a date field reads its column as the import
+    // stores it.
     ...ownFields.map((f) => ({
       key: locationFieldKey(f.key),
       label: f.label ?? f.key,
@@ -258,18 +247,17 @@ export default function ImportModal({ onClose }: Props) {
   const sent = (mapping: ImportMapping) =>
     priceOffered ? mapping : { ...mapping, purchase_price: "" };
 
-  // The import is what confirms the warning, so it waits for the check to
-  // answer; a check that failed says so and holds nothing back.
+  // The import confirms the warning, so it waits for the check; a failed check says so
+  // and blocks nothing.
   const checking = useIsFetching({ queryKey: queryKeys.items.importChecks });
 
-  /** The first line a reader sees. It names what the file did: the products
-   *  it made, the records it added to products that were already there, and in
-   *  the overwrite mode the rows it overwrote, and those left alone — "Added 2 products" over a row
-   *  that was stock of a product the shop had called a new product one. */
+  /**
+   * Names what the file did: products made, records added to existing products, and in
+   * overwrite mode the rows overwritten and left alone.
+   */
   const summary = (result: ItemImportOutcome) => {
     const madeProducts = result.imported - result.joined_existing;
-    // Records a later row filed under a product the file itself made are not
-    // "a product you already had".
+    // Records filed under a product the file itself made are not "already had".
     const joinedBefore = result.joined_existing - result.joined_earlier;
     const parts = [
       result.updated > 0
@@ -281,7 +269,7 @@ export default function ImportModal({ onClose }: Props) {
       joinedBefore > 0
         ? t("items:import.addedToExisting", { count: joinedBefore })
         : null,
-      // A move from Grocy says it in its own words, below the tiles.
+      // A move from Grocy words this itself, below the tiles.
       result.skipped > 0 && !grocy.active
         ? t("items:import.matchedSkipped", { count: result.skipped })
         : null,
@@ -298,10 +286,8 @@ export default function ImportModal({ onClose }: Props) {
       formats={t("items:import.formats")}
       fields={fields}
       requiredField="name"
-      // Without the category answer the mapping lacks their fields and the
-      // warning about the ones a cell cannot fill is silent: a gap is not
-      // "no categories", and processing would fail every row of them. The
-      // same for the price: run before that answer, it would be left out.
+      // Without the category and price answers, unfillable fields go unwarned (failing
+      // every such row) and the price would be left out, so wait for both.
       canRun={
         checking === 0 &&
         categories !== undefined &&
@@ -342,9 +328,8 @@ export default function ImportModal({ onClose }: Props) {
       fileSource={grocy.source}
       mappingExtras={({ file, headers, mapping, setMapping, filledCounts }) => (
         <>
-          {/* Without the answer the columns the locations add are missing
-              from the mapping, and a column of the file that belongs to one
-              would be left out of the import without a word. */}
+          {/* Without this answer, location columns are missing and the file's
+              matching column would be dropped silently. */}
           {fieldsError && (
             <InlineQueryError
               className="px-2"
@@ -386,7 +371,6 @@ export default function ImportModal({ onClose }: Props) {
             reading={reading}
             onChange={setReading}
           />
-          {/* What the import will and will not do to what is already there. */}
           <div className="px-2">
             <ChoiceGroup
               label={t("items:import.labelMatch.label")}
@@ -424,13 +408,11 @@ export default function ImportModal({ onClose }: Props) {
             {onLabelMatch !== "add" &&
               MATCH_COLUMNS.some((key) => mapping[key]) &&
               !MATCH_COLUMNS.some((key) => filledCounts[mapping[key]] > 0) && (
-                /* A column is mapped but not one row of the whole file
-                   carries a code — the count the analysis made over every
-                   row, not the five the preview shows, because codes can
-                   start below them. Without a code a row matches existing
-                   stock only by its name and brand, and a row that matches
-                   nothing is added as in the add mode, which the person
-                   deserves to know before the summary says so. */
+                /*
+                 * A code column is mapped but no row in the whole file (not just the
+                 * preview) has a code: rows then match only by name and brand, else are
+                 * added, so say it first.
+                 */
                 <p className="mt-2 text-sm text-amber-700 dark:text-amber-400">
                   {t("items:import.labelMatch.noCodesInFile")}
                 </p>

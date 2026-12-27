@@ -17,8 +17,8 @@ interface CardSwipeOptions {
 }
 
 /**
- * A record's two swipes on a phone, for the card and the list row alike: right
- * takes some off, left asks whether it was used up or thrown away.
+ * A record's two swipes on a phone, for card and list row alike: right takes some off,
+ * left asks whether it was used up or thrown away.
  */
 export function useCardSwipe(
   item: Item,
@@ -31,10 +31,8 @@ export function useCardSwipe(
   const touchStartY = useRef(0);
   const swipeExit = useSwipeExit(item, onSwipeExit);
 
-  // Swipe affordance: gestures are shortcuts for the experienced,
-  // never the only path — but a gesture nobody discovers is as good as none.
-  // The first row of the list peeks 12px right and slides back, exactly once
-  // per app session; users asking for reduced motion get no theatrics.
+  // The first row peeks 12px right once per app session so the gesture gets discovered;
+  // not for reduced motion.
   useEffect(() => {
     if (!swipeHint || swipeHintShown || locked) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -57,9 +55,8 @@ export function useCardSwipe(
   };
 
   const onTouchMove = (e: React.TouchEvent) => {
-    // Swipe is the selection mode's enemy: while checkboxes are up, a drag
-    // must scroll, never take stock off. Nor does a reader's drag — both ends
-    // of the gesture are writes.
+    // In selection mode a drag must scroll, never take stock off; a read-only account's
+    // drag neither, since both gestures write.
     if (locked) return;
     const deltaX = e.touches[0].clientX - touchStartX.current;
     const deltaY = Math.abs(e.touches[0].clientY - touchStartY.current);
@@ -112,8 +109,10 @@ export function useCardSwipe(
     underlay: (
       <SwipeUnderlay swipeX={swipeX} canExit={Boolean(swipeExit.ask)} />
     ),
-    /** Render beside the swiped row, not inside it: the row's touch handlers
-     *  would read a tap on the sheet as the start of a swipe. */
+    /**
+     * Render beside the swiped row, not inside it: the row's touch handlers would read
+     * a tap on the sheet as the start of a swipe.
+     */
     question: swipeExit.question,
   };
 }

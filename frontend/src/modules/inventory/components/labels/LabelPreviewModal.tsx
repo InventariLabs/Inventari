@@ -10,17 +10,11 @@ import { LabelSettingsSidebar } from "./LabelSettingsSidebar";
 import { SendToPrinterButton } from "@/modules/shared/components/SendToPrinterButton";
 
 /**
- * Pixels the preview shows per millimetre of label.
+ * Preview pixels per millimetre; the file is 300 dpi (about 12 px/mm), so it shows
+ * nearly pixel for pixel.
  *
- * At 6 a standard 50×24 label filled a fifth of the panel it sits in — the
- * window is a preview and the preview was the smallest thing on it. The
- * image itself is the label at 300 dpi, about 12 pixels to the millimetre,
- * so at this scale the file shows nearly pixel for pixel.
- *
- * The image is scaled by the browser rather than `imageRendering: pixelated`.
- * Nearest-neighbour was drawing every source pixel as a hard block, and on a
- * 2x screen the panel asks for roughly twice the file's own resolution — so
- * each stair-step in a stroke came out doubled and the letters read as torn.
+ * Scaled by the browser, not `imageRendering: pixelated`: on 2x screens
+ * nearest-neighbour doubled stair-steps and letters looked torn.
  */
 const PREVIEW_PX_PER_MM = 12;
 
@@ -58,11 +52,8 @@ export function LabelPreviewModal({
   const { t } = useTranslation(["labels", "common"]);
   const rememberLabelSize = useSettingsStore((s) => s.rememberLabelSize);
   const [sheetPx, setSheetPx] = useState<{ w: number; h: number } | null>(null);
-  // The action's name is the size of the operation. One pool row opens this
-  // window and downloads one file named after that label's code; a checked
-  // range downloads the batch. The count the words carry is the count the
-  // download will produce — labels × copies, the same figure the sidebar
-  // calls "Total labels to print".
+  // The count is what the download produces (labels × copies), the sidebar's "Total
+  // labels to print".
   const totalCount = selectedLabels.length * printSettings.copiesPerLabel;
   const sheet = useLabelSheetPreview({
     labelIds: selectedLabels.map((label) => label.id),
@@ -80,11 +71,8 @@ export function LabelPreviewModal({
     },
   });
 
-  // A pool label has no description until something is attached to it, and
-  // the default content is the caption: the PNG came out as a bare QR with
-  // nothing to read when it would not scan. Each time the window opens on a
-  // label with no caption, the short code is selected too; the reader can
-  // still choose otherwise.
+  // A label with no description would print a bare QR with nothing to read if it will
+  // not scan, so each opening selects the short code; the reader may still change it.
   const lacksCaption = selectedLabels.some(
     (l) => !l.description && !l.assigned_item_name,
   );
@@ -109,9 +97,7 @@ export function LabelPreviewModal({
     >
       <div className="p-4 sm:p-6 bg-surface-card border-b border-border flex items-center justify-between shrink-0">
         <div>
-          {/* Named for what the window does. It was called "Print
-              preview" while its only exit was a PNG download — nothing here
-              reaches a printer. */}
+          {/* Named for what it does: the exit is a PNG download, not printing. */}
           <h2 className="text-base md:text-xl font-semibold text-on">
             {t("previewModal.title", { count: totalCount })}
           </h2>
@@ -141,12 +127,8 @@ export function LabelPreviewModal({
           t={t}
         />
 
-        {/* Preview area — the PNG the download produces, at the size the
-            label really is. Drawing a second composition here is what let
-            the two drift apart in the first place.
-
-            On a phone it stands above the settings: under them it was below
-            the fold, and a change of size or content showed nothing. */}
+        {/* The PNG the download produces, not a second composition that could drift.
+            Above the settings on a phone, or a change shows nothing below the fold. */}
         <div className="order-first md:order-none shrink-0 md:shrink md:flex-1 p-4 md:p-8 bg-surface-raised md:overflow-auto">
           <div className="flex flex-col items-center gap-3">
             {sheet.failed ? (
@@ -155,20 +137,16 @@ export function LabelPreviewModal({
               </p>
             ) : (
               <div className="w-full max-w-full overflow-x-auto">
-                {/* Full width, or the `100%` inside the image's own width
-                    would shrink-wrap to the image and nothing could ever
-                    fill the panel. */}
+                {/* Full width, or the image's `100%` width would shrink-wrap and
+                    never fill the panel. */}
                 {sheet.url ? (
                   <img
                     key={sheet.url}
                     src={sheet.url}
                     alt={t("previewModal.sheetAlt")}
-                    // The file's own dimensions decide the frame: one label
-                    // of the sheet displays at the mm setting, the whole
-                    // sheet takes that scale across its real width, and the
-                    // height follows the aspect. Sizing the frame from the
-                    // label settings alone was how a three-up tape sheet
-                    // arrived as a thin strip swimming in an empty box.
+                    // The file's dimensions set the frame: one label shows at the mm
+                    // setting, the whole sheet takes that scale and height follows.
+                    // Label settings alone do not describe a three-up tape sheet.
                     onLoad={(e) => {
                       const el = e.currentTarget;
                       if (el.naturalWidth > 0 && el.naturalHeight > 0) {
@@ -182,14 +160,9 @@ export function LabelPreviewModal({
                     style={
                       sheetPx
                         ? {
-                            // The height cap rides inside the width as its
-                            // px equivalent, so every clamp that bites keeps
-                            // the aspect — capping height alone is what
-                            // squashed sheets once the box stopped being
-                            // honest about it. The panel's own width is the
-                            // third clamp, as max-width rather than a `%`
-                            // inside min(): the same box, in a form jsdom's
-                            // CSS parser keeps instead of dropping.
+                            // The height cap is converted into the width so every clamp
+                            // keeps the aspect. The panel width clamp is max-width, not
+                            // `%` inside min(), which jsdom's CSS parser drops.
                             width: `${Math.min(
                               Math.round(
                                 (sheetPx.w *
@@ -204,8 +177,8 @@ export function LabelPreviewModal({
                             borderRadius: "2px",
                           }
                         : {
-                            // One frame before the file's dimensions are
-                            // known — the mm box is the best guess there is.
+                            // Before the file's dimensions are known, the mm box is the
+                            // best guess.
                             height: `${printSettings.height * PREVIEW_PX_PER_MM}px`,
                             width: "auto",
                             maxWidth: "100%",
@@ -247,9 +220,8 @@ export function LabelPreviewModal({
         <Button variant="ghost" onClick={onClose} className="w-full sm:w-auto">
           {t("common:actions.close")}
         </Button>
-        {/* The job carries this preview's size and content, so a printer
-            gets the file on screen. Fitting it to the printer is the agent's
-            job there; nothing about a printer changes the preview. */}
+        {/* The job carries the preview's size and content; fitting it to the printer
+            is the agent's job. */}
         <SendToPrinterButton
           target={{ labelIds: selectedLabels.map((label) => label.id) }}
           options={{

@@ -6,11 +6,8 @@ import {
 } from "../api/stockValueMovement";
 
 /**
- * The value of the stock over a period.
- *
- * No retry, for the reason the stock on a date has none: the interesting
- * failure is a refusal, and repeating it only delays the sentence that
- * explains it. It stays unasked while the profile hides the value.
+ * The stock's value over a period. No retry, as for stock on a date. Not asked while
+ * the profile hides the value.
  */
 export function useStockValueMovement(
   query: StockValueMovementQuery,

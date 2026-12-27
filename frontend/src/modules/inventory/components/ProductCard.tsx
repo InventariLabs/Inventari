@@ -51,17 +51,15 @@ interface ProductCardProps {
   onClose: () => void;
   onEdit: () => void;
   /**
-   * The media query under which the list beside the card stays readable; the
-   * card docks while it matches. Without one, or below it, it is a sheet.
+   * The card docks while this media query matches (the list beside it stays readable);
+   * else it is a sheet.
    */
   dockFrom?: string;
 }
 
 /**
- * A product's facts and its actions in words: what a tap or a click on a row
- * of a list of products opens (UI_GUIDELINES §4.5). A home sees the product
- * with all its packs; a record that is its own thing (an asset, a serial, one
- * already used up) is shown as itself.
+ * A row's card: facts and actions in words (UI_GUIDELINES §4.5). A home sees the
+ * product with all its packs; an asset, serial or used-up record is shown as itself.
  */
 export default function ProductCard({
   item,
@@ -78,8 +76,8 @@ export default function ProductCard({
     !item.serial_number &&
     emptiedFromId(item) === null &&
     !isEquipmentRecord(item);
-  // Keyed by what the card is about, so that a dialog opened for one product
-  // does not carry on over the next. A product outlives the pack that leads it.
+  // Keyed by what the card is about, so a dialog does not carry over to the next
+  // product; a product outlives its leading pack.
   const about = byProduct ? productKeyOf(item) : item.id;
   const Content = byProduct ? ProductPacksContent : CardContent;
   const card = (
@@ -94,8 +92,7 @@ export default function ProductCard({
     />
   );
 
-  // The frame waits with its content: opened empty, it would have nothing to
-  // give the focus to.
+  // The frame waits for its content: empty, it would have nothing to focus.
   return (
     <Suspense fallback={null}>
       {docked ? (
@@ -116,10 +113,8 @@ export default function ProductCard({
 }
 
 /**
- * Docked or a sheet, as the window's width says. The other shape is a new
- * frame around the card, which would throw away what a dialog opened from it
- * holds and would raise a sheet over a form standing on the card: both wait
- * until nothing is over it.
+ * Docked or a sheet by width. Switching remounts the frame, losing a child dialog's
+ * state and covering a form with a sheet, so it waits until nothing is over the card.
  */
 function useCardShape(dockFrom: string | undefined) {
   const wide = useMediaQuery(dockFrom ?? "not all");
@@ -153,8 +148,8 @@ function CardContent({
   const facts = useProductFacts(item);
   const [moving, setMoving] = useState(false);
   const [alerting, setAlerting] = useState(false);
-  // A sheet covers the list, so it closes once the record has changed. The
-  // docked card stands beside the list and shows the new figures.
+  // A sheet covers the list, so it closes on a change; the docked card stays and shows
+  // the new figures.
   const onDone = docked ? () => {} : onClose;
   const { actions, vocabularyNote, deleteDialog, consumeDialog } =
     useItemQuickActions(item, {

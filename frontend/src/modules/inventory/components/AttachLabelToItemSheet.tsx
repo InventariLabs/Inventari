@@ -27,15 +27,10 @@ interface Props {
 }
 
 /**
- * A blank label scanned for a product that is already in the inventory: pick
- * the product and the label becomes its code. Products that carry a label are
- * left out — binding another one would free the first, and a sticker already
- * on the shelf would stop opening anything.
- *
- * A product with stock on several shelves, in several batches or on hold is
- * several rows, and a label names exactly one of them: each row says where it
- * stands, when it expires and how much it holds, so the reader picks the pack
- * in their hand and not the first twin.
+ * A blank label scanned for a product already in the inventory: picking the product
+ * makes the label its code. Labelled products are left out, since rebinding would free
+ * the first sticker. A product is often several rows (shelves, batches, holds) and a
+ * label names one, so each row shows place, expiry and quantity.
  */
 export function AttachLabelToItemSheet({
   labelCode,
@@ -49,7 +44,7 @@ export function AttachLabelToItemSheet({
   const assign = useAssignLabelToItem();
 
   const candidates = (data?.items ?? []).filter((item) => !item.label_code);
-  // Names only the places of the rows on screen, never the whole catalogue.
+  // Only the places of the rows on screen.
   const { byId: places } = useLocationsById(
     candidates.map((item) => item.location_id),
   );
@@ -68,8 +63,8 @@ export function AttachLabelToItemSheet({
     ].filter(Boolean);
     return { item, text: marks.join(" • ") };
   });
-  // Rows that still read the same — two receipts of one product into one
-  // place, say — get the tail of their id, which never ties.
+  // Rows that still read the same (two receipts into one place, say) get the tail of
+  // their id.
   const ties = new Map<string, number>();
   for (const { item, text } of rows) {
     const key = `${item.name}|${text}`;
@@ -93,8 +88,8 @@ export function AttachLabelToItemSheet({
     <Sheet
       open
       onClose={onClose}
-      // Opened over the quick-add form, which sits on this tier; the later
-      // layer of two equal ones is the one on top.
+      // Opened over the quick-add form on the same tier; of equal layers the later one
+      // is on top.
       zIndex="confirm"
       aria-label={t("labels:attachToItem.title")}
     >

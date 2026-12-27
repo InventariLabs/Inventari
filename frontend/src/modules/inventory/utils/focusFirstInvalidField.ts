@@ -2,13 +2,9 @@ const FOCUSABLE =
   'input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled]), button:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 /**
- * Moves focus to the first field of the form that has an error, scrolling it
- * into view.
- *
- * A refused submit is shown where the field sits, even below the fold: focus
- * moves to it rather than staying on the button. Fields
- * mark their wrapper with `data-field-key`; the first one in the page, in
- * reading order, whose key is among *keys* gets the focus.
+ * Focuses and scrolls to the first field with an error, so a refused submit shows even
+ * below the fold. Fields mark their wrapper with `data-field-key`; the first in reading
+ * order among `keys` wins.
  */
 export function focusFirstInvalidField(
   keys: Iterable<string>,

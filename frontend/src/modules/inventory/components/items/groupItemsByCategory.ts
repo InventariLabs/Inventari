@@ -11,12 +11,9 @@ export type ItemGroup = {
 };
 
 /**
- * Bucket the page's rows by category, groups ordered by label.
- *
- * The count a header can honestly show is rows-on-this-page: the list
- * paginates server-side, so a whole-set count would promise rows the page
- * does not hold. Whole-set sums live in the footer instead, from
- * /items/aggregates.
+ * Buckets the page's rows by category, groups ordered by label. A header counts only
+ * this page's rows, since the list is server-paginated; whole-set sums are in the
+ * footer (/items/aggregates).
  */
 export function groupItemsByCategory(
   items: Item[],

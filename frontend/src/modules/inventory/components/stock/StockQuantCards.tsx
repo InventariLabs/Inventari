@@ -1,8 +1,6 @@
 /**
- * The shelves on a phone — one card a shelf.
- *
- * Six columns wrap into gibberish on a narrow screen, so the card leads
- * with the place and the number a picker can actually take.
+ * The shelves on a phone, one card a shelf, leading with the place and what a picker
+ * can take: six columns would wrap into gibberish.
  */
 import { useTranslation } from "react-i18next";
 import { Badge } from "@/components/ui/Badge";
@@ -30,9 +28,8 @@ export function StockQuantCards({ rows }: StockQuantCardsProps) {
   return (
     <ul className="space-y-3">
       {rows.map((row) => {
-        // A held or partly reserved batch has less available than it has on
-        // the shelf. One unlabelled figure read as "there is none": the card
-        // names both figures whenever they differ.
+        // A held or reserved batch has less available than on hand; show both when they
+        // differ, or one figure reads as "there is none".
         const showOnHand =
           Number(row.quantity) !== Number(row.available_quantity);
         return (

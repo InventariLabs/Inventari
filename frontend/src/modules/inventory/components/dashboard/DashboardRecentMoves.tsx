@@ -18,9 +18,8 @@ import { readMoveRoute } from "@/modules/inventory/moveRoute";
 export const RECENT_MOVES_LIMIT = 5;
 
 /**
- * The phrase for goods that appeared on a shelf. "Received" is a delivery; a
- * number corrected upwards on the record, or flour put back after cooking,
- * is not one, and reading them alike hid where the stock came from.
+ * The phrase for goods that appeared on a shelf: a corrected number or a cooking return
+ * is not a "received" delivery.
  */
 function inboundPhrase(
   move: StockMoveRow,
@@ -39,8 +38,10 @@ function inboundPhrase(
   return t("common:dashboard.journal.in", { quantity, to });
 }
 
-/** The phrase for goods that left: cooking and a deleted record say so
- *  rather than "issued". */
+/**
+ * The phrase for goods that left: cooking and a deleted record say so rather than
+ * "issued".
+ */
 function outboundPhrase(
   move: StockMoveRow,
   t: TFunction,
@@ -55,11 +56,10 @@ function outboundPhrase(
 }
 
 /**
- * One ledger row as a journal sentence. Direction is the shape of the pair
- * of locations, the same rule the ledger's own direction filter applies: no
- * origin came in from outside, no destination left, both moved inside. A
- * row a physical location move wrote names the same shelf on both ends, so
- * it reads the paths the location left and reached, as the journal does.
+ * One ledger row as a journal sentence. Direction follows the pair of locations, as in
+ * the ledger's direction filter: no origin came in, no destination left, both moved
+ * inside. A physical location move names the same shelf on both ends, so it reads the
+ * paths the location left and reached.
  */
 function moveJournalEntry(
   move: StockMoveRow,
@@ -68,8 +68,7 @@ function moveJournalEntry(
   relocation: ReturnType<typeof useRelocationReading>,
 ): JournalEntry {
   const quantity = moveQuantityText(t, move);
-  // The outside is declined by the slot it fills: what came in "from
-  // outside" did not also leave "from outside".
+  // The outside is declined by its slot: the "from" form and the "to" form differ.
   const carried = relocation(move);
   const route = readMoveRoute(
     move,
@@ -124,18 +123,18 @@ function moveJournalEntry(
 /** The last few moves of the ledger, on the inventory overview. */
 export function DashboardRecentMoves() {
   const { t } = useTranslation(["common", "inventory"]);
-  // The overview counts what the products list shows, and so does its
-  // journal: a laptop received into the equipment module is not a move here.
+  // Same scope as the products list: a laptop received into the equipment module is not
+  // a move here.
   const excludeModuleContexts = !useShowModuleData();
-  // The journal screen is listed only where a module reads the ledger; the
-  // overview must not link to a tab the navigation hides.
+  // The navigation hides the journal unless a module reads the ledger; do not link to
+  // it then.
   const hasJournal = recordsMovements(useEnabledModulesOptional());
   const { data, isLoading, isError, error, refetch } = useStockMoves({
     limit: RECENT_MOVES_LIMIT,
     exclude_module_contexts: excludeModuleContexts,
   });
 
-  // Named by path: "Shelf 1 → Shelf 1" is two warehouses' shelves read as one.
+  // Named by path: two warehouses can each have a "Shelf 1".
   const placeName = useStorageLocationLabels(
     (data?.items ?? []).flatMap((move) => [
       move.from_location_id,

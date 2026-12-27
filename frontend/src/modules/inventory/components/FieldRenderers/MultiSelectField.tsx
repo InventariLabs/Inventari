@@ -18,15 +18,10 @@ function toStringArray(raw: unknown): string[] {
 }
 
 /**
- * Renders a `multi-select` field as a row of checkboxes.
- *
- * The component is controlled — each toggle emits a fresh sorted string
- * array so the parent can persist it as ``meta_data[key]``.
- *
- * The words come from the declaration, same as `SelectField`: an option
- * named in `options_i18n` is rendered through its fully-qualified key (the
- * declaring module's own `equipment:status.*`, say), and an option with no
- * entry is the user's own word, rendered verbatim.
+ * A `multi-select` field as a row of checkboxes. Controlled: each toggle emits a fresh
+ * sorted string array for `meta_data[key]`. Option words come from the declaration, as
+ * in `SelectField`: one named in `options_i18n` renders through its fully-qualified
+ * key, any other is the user's own word, verbatim.
  */
 export function MultiSelectField({
   field,

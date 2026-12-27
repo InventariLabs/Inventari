@@ -3,11 +3,8 @@ import { stockAsOfApi, type StockAsOfQuery } from "@/lib/api/stockAsOf";
 import { queryKeys } from "@/hooks/queries/keys";
 
 /**
- * The stock on a date.
- *
- * No retry: the interesting failure here is a refusal — a date the ledger
- * cannot answer for — and repeating it three times only delays the sentence
- * that explains why.
+ * The stock on a date. No retry: the likely failure is a refusal (a date the ledger
+ * cannot answer for), and repeating it only delays the explanation.
  */
 export function useStockAsOf(query: StockAsOfQuery, enabled = true) {
   return useQuery({

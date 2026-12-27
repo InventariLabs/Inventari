@@ -22,8 +22,10 @@ interface LabelRowProps {
   onDelete: (e: React.MouseEvent) => void;
   /** Whether to offer the delete — it asks for `items:write`. */
   canWrite?: boolean;
-  /** False when no label on the page has a description or an assigned item —
-   * the table then leaves that column out entirely. */
+  /**
+   * False when no label on the page has a description or assigned item: the table drops
+   * the column.
+   */
   showDescription?: boolean;
 }
 
@@ -43,8 +45,8 @@ export function LabelRow({
   return (
     <tr
       data-testid="label-row"
-      // A tap on the checkbox's 44px square is the box's own click (the
-      // label forwards it); counting it here as well toggled the row twice.
+      // A tap on the checkbox's 44px square is already the box's click (the label
+      // forwards it); counting it too toggled twice.
       onClick={(e) => {
         if (!(e.target as HTMLElement).closest("label")) onToggleSelect();
       }}
@@ -86,10 +88,8 @@ export function LabelRow({
                 {label.assigned_item_name}
               </span>
               <span className="text-xs text-on-muted font-medium">
-                {/* The category the assigned item is filed under speaks
-                    first: an asset's label reads "Equipment in use", a
-                    product's keeps "Product in use". What the batch was
-                    printed for cannot answer — the assignment outlived it. */}
+                {/* The assigned item's category speaks first: the batch's purpose
+                    cannot, since the assignment outlived it. */}
                 {assignmentSubtitle(label, t, purposeName)}
               </span>
             </div>
@@ -208,8 +208,10 @@ export function LabelPhoneRow({
   );
 }
 
-/** What the label points at, not how it was made: an assigned item's own
- *  category names the purpose when the two differ. */
+/**
+ * What the label points at, not how it was made: the assigned item's own category names
+ * the purpose when the two differ.
+ */
 function labelTypeName(
   label: LabelPool,
   t: TFunction,
@@ -223,8 +225,7 @@ function labelTypeName(
     : purposeName(label.context_tag);
 }
 
-/** A deleted item keeps its name and kind in the label's history, but is no
- * longer "in use". */
+/** A deleted item keeps its name and kind in the label's history but is not "in use". */
 function assignmentSubtitle(
   label: LabelPool,
   t: TFunction,
@@ -240,10 +241,7 @@ function assignmentSubtitle(
   return tag ? t("status.purposeInUse", { purpose }) : t("status.itemInUse");
 }
 
-/**
- * Takes the label off the product it is on. Its own component so that only a
- * label in use carries the question and the request behind it.
- */
+/** Its own component so that only a label in use carries the question and its request. */
 function FreeLabelButton({ label }: { label: LabelPool }) {
   const { t } = useTranslation("labels");
   const { freeLabel, isFreeing, confirmDialogProps } = useFreeLabel();

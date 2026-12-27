@@ -6,17 +6,10 @@ import { useHasPermission } from "@/hooks/useHasPermission";
 import type { ActionItem } from "@/lib/moduleRegistry";
 
 /**
- * useInventoryActionItems — returns launcher action items for inventory.
- * Shows in-progress stock takes so users can quick-navigate to complete them.
- *
- * The rows come from the stock-takes endpoint, so the stock-takes module
- * owns the question: for an organization that has it switched off the tile
- * has nothing to say, and asking anyway bought a 403 on every launcher load.
- * The endpoint is read with this module's own client: stock takes are
- * optional here, and an import of their files cannot be. Only the total is
- * read. A role without the stock takes' read is not asked either: the
- * endpoint refuses it, and the row then said the count could not be
- * checked — a failure that was a rule.
+ * Launcher items for in-progress stock takes. Their endpoint is asked only when the
+ * stock-takes module is on and the role has `stock_takes:read` (else it refuses, which
+ * would read as a failed check), with this module's own client since stock takes are
+ * optional. Only the total is read.
  */
 export function useInventoryActionItems(): ActionItem[] {
   const mayRead = useHasPermission("stock_takes:read");
@@ -34,9 +27,8 @@ export function useInventoryActionItems(): ActionItem[] {
     extraEnabled: mayRead,
   });
 
-  // A failed read is not "nothing in progress": with no card at all the
-  // launcher would say exactly that. Say the count could not be taken,
-  // pointing at the list that shows the failure in full.
+  // A failed read is not "nothing in progress": say the count could not be taken and
+  // link to the list.
   if (!mayRead) return [];
   if (isError) {
     return [

@@ -2,10 +2,8 @@ import { ExternalLink } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 /**
- * The way from a form's place picker to the locations screen, in a new tab so
- * that what is typed stays. With a place chosen it opens that place's edit
- * sheet; without the parameter it would land on the location's product list
- * and leave one more click to guess.
+ * From a form's place picker to the locations screen, in a new tab so typed input
+ * stays. With a place chosen it opens that place's edit sheet, not its product list.
  */
 export function ManageLocationsLink({ locationId }: { locationId?: string }) {
   const { t } = useTranslation("items");

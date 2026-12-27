@@ -56,21 +56,13 @@ export default memo(function ItemTable({
 
   const allSelected = items.length > 0 && selectedIds.length === items.length;
 
-  // Auto-hide date columns when no visible item has data for them.
-  // This prevents perpetually-empty columns for item types that don't use dates
-  // (e.g. equipment assets, library books).
+  // Date columns hide when no visible item has a date.
   const showFreezeDate = items.some((i) => i.freeze_date != null);
   const showExpiryDate = items.some((i) => i.expiry_date != null);
 
-  // Column contributors registered by enabled modules. A contributor that
-  // reports no value for any row on this page is dropped rather than rendered
-  // as a column of blanks. When the answer needs a query the contributor says
-  // so through a probe (`useHasValues`); the column stays out until the probe
-  // answers, because an empty column is exactly what this avoids.
-  //
-  // An answer holds for the page it was given about. Carrying "yes" over to
-  // the next page mounted that page's cells before its own answer was in, and
-  // a cell that asks a question of its own asked it row by row.
+  // Module columns: one with no value on this page is dropped. A contributor needing a
+  // query probes (`useHasValues`) and stays out until it answers. The answer holds per
+  // page: carried over, it would mount cells that each query row by row.
   const allContributors = moduleRegistry.getColumnContributors(
     "items",
     enabledModules,
@@ -105,10 +97,8 @@ export default memo(function ItemTable({
     (c) => c.position !== "after-name",
   );
 
-  // Column widths, in the order the columns are rendered. A `<table>` has no
-  // `fr` unit, so the flexible ones are handed to `table-fixed` as percentages
-  // of the flexible total — the browser scales them against whatever the fixed
-  // columns leave over, which is what `fr` did.
+  // `<table>` has no `fr`, so flexible columns go to `table-fixed` as percentages of
+  // the flexible total, which the browser scales like `fr`.
   const columnWidths = useMemo(() => {
     const specs: string[] = [
       ...(canWrite ? ["3rem"] : []),
@@ -137,8 +127,7 @@ export default memo(function ItemTable({
     showExpiryDate,
   ]);
 
-  /** A column's sort state, and the press that orders the list by it: the
-   *  column already in charge turns round, another one starts ascending. */
+  /** The active column reverses; another starts ascending. */
   const sortProps = (column: ColumnSortBy) => ({
     sort: sortBy === column ? sortOrder : undefined,
     onSort: onSortChange
@@ -150,9 +139,7 @@ export default memo(function ItemTable({
       : undefined,
   });
 
-  // The list scrolls with the page, not inside it: a scrollable box within a
-  // scrollable page meant the wheel acted on whichever one the pointer
-  // happened to be over, and touch gestures caught on the inner area.
+  // Scrolls with the page: a nested scroll box caught wheel and touch.
   const rowKey = useCallback((index: number) => items[index].id, [items]);
   const { listRef, drawn, paddingTop, paddingBottom } =
     useWindowedRows<HTMLTableSectionElement>(items.length, () => 56, {
@@ -161,9 +148,8 @@ export default memo(function ItemTable({
       getItemKey: rowKey,
     });
 
-  // Sticky on the cells, not on `<thead>`: with `border-separate` the section
-  // element is not a sticky containing block in every browser, the cells are.
-  // The list scrolls with the page, and the headings stay on screen.
+  // Sticky on the cells: with `border-separate`, `<thead>` is not a sticky containing
+  // block in every browser.
   const headerCellClass = "sticky top-0 z-10";
 
   const rowCommonProps = {
@@ -178,11 +164,9 @@ export default memo(function ItemTable({
     categories,
   };
 
-  // Grouped view: rows sit under a per-category header that names the
-  // group and counts its rows on this page. The windowed path below indexes
-  // rows by position, which interleaved headers would break — grouping and
-  // virtualization do not mix, and a page is at most a few hundred rows, so
-  // the grouped table renders unwindowed.
+  // Grouped rows sit under category headers, which breaks the windowed path's
+  // positional indexing, so grouped renders unwindowed (a page is a few hundred rows at
+  // most).
   const groups = useMemo(
     () =>
       groupByCategory
@@ -251,7 +235,7 @@ export default memo(function ItemTable({
             )}
             {showExpiryDate && (
               <Th {...sortProps("expiry_date")} className={headerCellClass}>
-                {/* A row for a product shows the nearest of its dates. */}
+                {/* A product row shows its nearest date. */}
                 {items.some((item) => item.packs)
                   ? t("packs.nearestDate")
                   : t("table.expiryDate")}
@@ -299,9 +283,8 @@ export default memo(function ItemTable({
             ))
           ) : (
             <>
-              {/* Virtualisation by spacer rows rather than absolute
-                  positioning: a `<tr>` taken out of flow stops being a row of
-                  this table, both for layout and for a screen reader. */}
+              {/* Spacer rows, not absolute positioning: a `<tr>` out of flow stops
+                  being a table row for layout and screen readers. */}
               {paddingTop > 0 && (
                 <tr aria-hidden="true" style={{ height: paddingTop }}>
                   <td colSpan={columnWidths.length} />

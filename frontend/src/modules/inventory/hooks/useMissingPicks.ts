@@ -17,20 +17,13 @@ interface UseMissingPicksProps {
 }
 
 /**
- * A remembered pick the form cannot offer does not seed the field.
+ * A remembered pick the form cannot offer does not seed the field: batch and scan
+ * memory live in `localStorage` across reloads, profile switches and deleted locations,
+ * and seeding anyway left a placeholder over a held id, saveable into a place the form
+ * could not name. Both fields share the rule.
  *
- * The batch memory and the scan memory survive a page reload, a profile
- * switch and a deleted location, and they come back from `localStorage`
- * whether or not the record behind them still exists. Seeded anyway they
- * produced the worst possible state: the field showing its placeholder while
- * the form held an id, the shortcut beside it linking to "not found", and a
- * product saveable into a place the form could not name — the inventory
- * corpus turned jars into laptops this way. Both fields share the rule.
- *
- * Only the reader's own pick is announced, once per opening. A remembered one
- * leaves without a word: the reader did not choose it in this form and cannot
- * see it, so "this place is gone" would point at nothing — and after a demo
- * reset it was the first thing the scanner ever said to a returning visitor.
+ * Only the reader's own pick is announced, once per opening; a remembered one is
+ * dropped silently, since the reader never saw it.
  */
 export function useMissingPicks({
   storageOffered,

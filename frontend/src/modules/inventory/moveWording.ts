@@ -1,11 +1,7 @@
 /**
- * What a movement row says about its quantity and its source, read once for
- * every screen that lists the ledger.
- *
- * A pack counted in pieces is stored as a fraction when part of it is used:
- * the 30 g a recipe took from a 200 g pack is 0.15 of a piece. The product
- * list reads the pack in its own measure ("170 g of 200 g"), so the ledger
- * does too, or the two screens name one change in two units.
+ * How a movement row's quantity and source read on every ledger screen. Part of a pack
+ * counted in pieces is stored as a fraction (30 g of a 200 g pack is 0.15), so the
+ * ledger reads it in the pack's measure, as the product list does.
  */
 import type { StockMoveRow } from "@/lib/api/stockMoves";
 import { formatQuantityLocalized } from "@/lib/i18nHelpers";
@@ -33,16 +29,20 @@ export function moveQuantityText(t: TranslateFn, move: StockMoveRow): string {
   );
 }
 
-/** Why the movement was made: a removal's reason, or that a number was put
- *  right by something other than a hand, such as an imported file. */
+/**
+ * A removal's reason, or that something other than a hand (an import) corrected the
+ * number.
+ */
 export function moveReasonLabel(t: TranslateFn, reason: string): string {
   return reason === "correction"
     ? t("inventory:moves.source.correction")
     : archivedReasonLabel(t, reason);
 }
 
-/** The word each kind of source reads. The table keeps the wire's id out of
- *  the key, and check-i18n-keys reads every value here as a used key. */
+/**
+ * The table keeps the wire's id out of the key; check-i18n-keys reads every value here
+ * as a used key.
+ */
 const SOURCE_KEYS: Record<string, string> = {
   document: "inventory:moves.source.document",
   item: "inventory:moves.source.item",
@@ -59,10 +59,9 @@ const SOURCE_KEYS: Record<string, string> = {
 };
 
 /**
- * The kind of source a movement names. Cooking writes the goods it took and
- * the goods it put back under one source, so a return says so: both read
- * "Cooking" otherwise, and the ledger could not tell a take from its undoing.
- * A source this build does not know is printed as it came.
+ * The kind of source a movement names. A cooking return shares its source with the
+ * take, so it says it is a return. A source this build does not know is printed as it
+ * came.
  */
 export function moveSourceKind(t: TranslateFn, move: StockMoveRow): string {
   const type = move.reference_type ?? "";

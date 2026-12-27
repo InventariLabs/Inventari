@@ -316,12 +316,10 @@ function useFoldOpen(
 }
 
 /**
- * The product form of a home: what a person at home knows about a thing stands
- * in front, everything else under "More details".
- *
- * A new product asks how much, until when, where and what it cost. An existing
- * one asks about the product; the facts of the pack it was opened on wait under
- * the fold, as the card changes them pack by pack.
+ * A home's product form: what a person knows about a thing stands in front, the rest
+ * under "More details". A new product asks how much, until when, where and what it
+ * cost; an existing one asks about the product, with the opened pack's facts under the
+ * fold, as the card changes them pack by pack.
  */
 export default function HomeProductForm({
   formData,

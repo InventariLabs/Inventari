@@ -1,10 +1,9 @@
-/** Which sheet column feeds which product field.
- *
- * The keys are what the import endpoint reads; the empty string means
- * "skip / default". `suggestMapping` fills them from the header row so a
- * sheet this app exported itself — and the exports of the tools people move
- * from (Odoo, Sortly, inFlow, Zoho, Katana, BoxHero, Homebox) — import
- * without a single click. */
+/**
+ * Which sheet column feeds which product field. Keys are what the import endpoint
+ * reads; "" means skip/default. `suggestMapping` fills them from the headers, so this
+ * app's own export and those of Odoo, Sortly, inFlow, Zoho, Katana, BoxHero and Homebox
+ * import without a click.
+ */
 export type ImportMapping = Record<string, string>;
 
 const EMPTY_MAPPING: ImportMapping = {
@@ -27,10 +26,10 @@ const EMPTY_MAPPING: ImportMapping = {
   record_id: "",
 };
 
-/** The headers this app's own export writes in the languages beside English,
- *  so a sheet downloaded in one language imports in a session of another.
- *  English and the price, whose header ends in the currency, are read by
- *  RULES. */
+/**
+ * This app's export headers in other languages, so a sheet imports in any session.
+ * English and the price (header ends in the currency) are read by RULES.
+ */
 const EXPORTED: Record<string, string[]> = {
   name: [
     "nazwa produktu",
@@ -96,8 +95,10 @@ const EXPORTED: Record<string, string[]> = {
   description: ["opis", "beschreibung", "descripción", "descrição"],
 };
 
-/** What the export heads a column of a location's own field with, "Custom:
- *  <field>" in the language it was downloaded in. */
+/**
+ * The export's "Custom: <field>" prefix for a location's own field, per download
+ * language.
+ */
 const CUSTOM_PREFIXES = [
   "custom",
   "pole własne",
@@ -107,8 +108,10 @@ const CUSTOM_PREFIXES = [
   "champ personnalisé",
 ];
 
-/** Header shapes per field, tried in this order. Exact words come before
- *  substrings so "Purchase price per unit (USD)" is the price, not the unit. */
+/**
+ * Header shapes per field, tried in order; exact words before substrings, so "Purchase
+ * price per unit (USD)" is the price, not the unit.
+ */
 const RULES: {
   field: string;
   exact?: string[];
@@ -132,8 +135,7 @@ const RULES: {
       "artikelname",
     ],
   },
-  // Before barcode: both are codes, and only this one identifies a product
-  // the app already has.
+  // Before barcode: only this code identifies a product the app already has.
   {
     field: "record_id",
     exact: ["position id", "record id", "record_id", "item id"],
@@ -211,9 +213,10 @@ const RULES: {
   },
 ];
 
-/** Headers that feed a field only when no other column does: a bare "Price"
- *  is the selling price wherever a "Cost" stands beside it, and "Notes", in
- *  any of the app's languages, describe a product only when nothing else does. */
+/**
+ * Used only when no other column feeds the field: a bare "Price" is the selling price
+ * beside a "Cost", and "Notes" describe a product only for want of anything else.
+ */
 const FALLBACKS: { field: string; exact: string[] }[] = [
   { field: "purchase_price", exact: ["price", "cena"] },
   {
@@ -235,8 +238,7 @@ const FALLBACKS: { field: string; exact: string[] }[] = [
 const plain = (header: string) =>
   header.trim().toLowerCase().replace(/^hb\./, "");
 
-/** The mapping keys of the columns holding the quantity at one location,
- *  headed "Qty(<location>)" the way BoxHero writes them. */
+/** Mapping keys of BoxHero-style "Qty(<location>)" columns. */
 export function stockColumns(headers: string[]): ImportMapping {
   const columns: ImportMapping = {};
   headers.forEach((header) => {
@@ -246,9 +248,10 @@ export function stockColumns(headers: string[]): ImportMapping {
   return columns;
 }
 
-/** The words the dialog itself labels each field with, in the reader's
- *  language, keyed by the lower-cased label. A hint such as "(szt., kg, …)"
- *  is not part of the name a sheet would carry, so the bare name counts too. */
+/**
+ * The dialog's field labels in the reader's language, keyed lower-cased. A hint like
+ * "(szt., kg, …)" is not part of a header, so the bare name counts too.
+ */
 function labelIndex(labels: Record<string, string>): Map<string, string> {
   const index = new Map<string, string>();
   Object.entries(labels).forEach(([field, label]) => {
@@ -283,14 +286,10 @@ function fieldFor(
 export const locationFieldKey = (key: string) => `field:${key}`;
 
 /**
- * A header is suggested for the field whose label the dialog shows in the
- * reader's language (`fieldLabels`: field key → label) or, failing that,
- * for one of the shapes in RULES. A sheet with a quantity column per
- * location is read by those columns instead of a quantity and a location.
- *
- * A location's product field is suggested for the header carrying its label,
- * or the "Custom: <key>" header the export writes for its value, in any of
- * the app's languages, so an exported sheet round-trips its fields too.
+ * Suggests a field by the dialog's label (`fieldLabels`) or else RULES. A sheet with
+ * one quantity column per location uses those instead of quantity and location. A
+ * location field matches its label or the export's "Custom: <key>" in any language, so
+ * exports round-trip.
  */
 export function suggestMapping(
   headers: string[],

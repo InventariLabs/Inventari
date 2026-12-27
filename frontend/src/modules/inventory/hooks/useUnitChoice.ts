@@ -3,11 +3,9 @@ import { findUom, useUoms } from "@/modules/shared/hooks/useUoms";
 import { useTemplateUnitHint } from "./useTemplateUnitHint";
 
 /**
- * The unit the matched product template keeps, as the form shows it.
- *
- * It travels with the form so the hint can sit beside the picker — "this
- * product is kept in kg" before anything is saved — and so a save can tell a
- * deliberate choice from the template's own unit.
+ * The matched product template's unit, as the form shows it. The form carries it so the
+ * hint sits beside the picker, and a save can tell a deliberate choice from the
+ * template's own unit.
  */
 export interface TemplateUnitPrompt {
   /** The matched product (its name, which may differ from the typed one). */
@@ -28,30 +26,23 @@ export interface PendingUnitChoice {
 
 interface UseUnitChoiceProps {
   /**
-   * Whether this form creates a record. Only a create asks the catalogue: an
-   * existing record already carries the unit it was saved with, and a form
-   * that quietly moved it to the template's would be making the change the
-   * confirmation exists for.
+   * Only a create asks the catalogue: moving an existing record to the template's unit
+   * would be the very change the confirmation guards.
    */
   active: boolean;
   /** The product name and barcode the form is holding, for the lookup. */
   name: string | undefined;
   barcode: string | undefined;
-  /** Fill the picker with a unit the catalogue settled on. */
+  /** Fill the picker with the catalogue's unit. */
   onAdoptTemplateUnit: (uomId: string) => void;
-  /** Put a declined choice back the way the form has to keep it. */
+  /** Put a declined choice back. */
   onRevertToTemplateUnit: (chosenUomId: string, templateUomId: string) => void;
 }
 
 /**
- * The unit the product is counted in, and the confirmation a different one owes.
- *
- * The server refuses a unit that contradicts the matched product template's
- * unless the request confirms the choice, so the form has to know the
- * template's unit *before* the save, and has to ask about a different one
- * while it can still name both. This hook is that knowledge: it asks the same
- * endpoint the create path resolves its template through, pre-fills the picker
- * once per matched product, and holds the question until the reader answers.
+ * The template's unit and the confirmation a different one needs: the server refuses an
+ * unconfirmed contradiction. Asks the endpoint the create path resolves its template
+ * through, pre-fills once per matched product, and holds the question until answered.
  */
 export function useUnitChoice({
   active,
@@ -82,26 +73,18 @@ export function useUnitChoice({
     [hint],
   );
 
-  /**
-   * The unit that was picked over the template's, waiting on the reader.
-   *
-   * The server refuses an unconfirmed difference, so the form asks here —
-   * where it can still name both units and let the reader change their mind —
-   * rather than letting the save come back as a refusal.
-   */
   const [pendingUnitChoice, setPendingUnitChoice] =
     useState<PendingUnitChoice | null>(null);
   /** The unit the reader already confirmed standing in for the template's. */
   const [confirmedUomId, setConfirmedUomId] = useState<string | null>(null);
 
-  /** The question a given unit owes, or `null` when it owes none. */
+  /** The question a unit owes, or `null`. */
   const promptFor = useCallback(
     (uomId: string | undefined): PendingUnitChoice | null => {
       if (!hint || !templateUnit || !uomId || uomId === hint.uomId) return null;
       const chosen = findUom(uomCategories, uomId);
-      // `findUom` answers with the catalogue's own record; without the
-      // catalogue loaded there is nothing to confirm against, and the save
-      // reads the choice the server-side way.
+      // Without the catalogue loaded there is nothing to confirm against; the server
+      // judges the save.
       if (!chosen) return null;
       return {
         template: templateUnit,
@@ -114,12 +97,8 @@ export function useUnitChoice({
   );
 
   /**
-   * Ask about a unit, if it differs from the template's.
-   *
-   * Called when the picker changes and again before a save, because the two
-   * can disagree: a pre-fill landing after the change, a form that was
-   * already holding a unit. Returns the question, so the caller can decide
-   * whether to hold the save.
+   * Asks about a differing unit, on picker change and again before save (a late prefill
+   * or a held unit can disagree). Returns the question so the caller can hold the save.
    */
   const askIfDifferent = useCallback(
     (uomId: string | undefined): PendingUnitChoice | null => {
@@ -128,8 +107,7 @@ export function useUnitChoice({
         setPendingUnitChoice(prompt);
         return prompt;
       }
-      // The template's own unit (or none at all) is not a choice: whatever
-      // was confirmed before is not this answer.
+      // The template's unit, or none, is no choice and clears any confirmation.
       setPendingUnitChoice(null);
       setConfirmedUomId(null);
       return null;
@@ -138,13 +116,9 @@ export function useUnitChoice({
   );
 
   /**
-   * The reader's answer to "keep the unit this product is counted in, or enter
-   * the quantity in the one you picked" — which the server converts back.
-   *
-   * Confirming records the choice, so the save carries the confirmation the
-   * server requires and the record's history says who decided it. Declining
-   * puts the template's unit back, because a form left holding a unit nobody
-   * will save is a form that cannot be saved at all.
+   * Confirming records the choice, so the save sends the flag and history says who
+   * decided. Declining restores the template's unit, as the form could not save the
+   * other.
    */
   const resolveUnitChoice = useCallback(
     (confirmed: boolean) => {
@@ -161,11 +135,8 @@ export function useUnitChoice({
     [pendingUnitChoice, hint, onRevertToTemplateUnit],
   );
 
-  // A matched product pre-fills the picker with the unit it is counted in —
-  // and only that unit: a reader who picks another one is asked to confirm
-  // before anything is saved. Once per matched product, not once per render:
-  // re-applying it would put the template's unit back over a choice the
-  // reader has just made (and whose quantity was converted for it).
+  // Pre-fills the template's unit once per matched product: re-applying would overwrite
+  // the reader's later choice and its converted quantity.
   const prefilledForTemplateRef = useRef<string | null>(null);
   useEffect(() => {
     if (!hint) {
@@ -177,25 +148,21 @@ export function useUnitChoice({
     onAdoptTemplateUnit(hint.uomId);
   }, [hint, onAdoptTemplateUnit]);
 
-  // A different product is a different answer to "a quantity of what": a
-  // choice confirmed for the previous one is not a choice about this one.
+  // A choice confirmed for one product is not one for another.
   useEffect(() => {
     setConfirmedUomId(null);
     setPendingUnitChoice(null);
   }, [hint?.templateId]);
 
   return {
-    /**
-     * The catalogue could not be asked which unit the product keeps, so
-     * the question a different unit owes cannot be put yet.
-     */
+    /** The catalogue could not be asked, so the unit question cannot be put yet. */
     unitLookupFailed,
     retryUnitLookup,
     /** The template's unit, when the catalogue knows the product. */
     templateUnit,
     /** Its id — what the save compares the form's unit against. */
     templateUomId: hint?.uomId ?? null,
-    /** The matched product, and how long its card says it keeps. */
+    /** The matched product and its shelf life. */
     matchedTemplate: hint
       ? {
           id: hint.templateId,
@@ -207,15 +174,11 @@ export function useUnitChoice({
     pendingUnitChoice,
     resolveUnitChoice,
     askIfDifferent,
-    /**
-     * Whether a unit is a deliberate choice at all — whether or not the
-     * reader has confirmed it yet (the save asks when it has not).
-     */
+    /** A differing unit, confirmed or not. */
     isDifferentFromTemplate: (uomId: string | undefined): boolean =>
       Boolean(promptFor(uomId)),
     /**
-     * Whether this save owes the server its confirmation flag: a different
-     * unit, whose question the reader has already answered yes to.
+     * Whether the save sends the confirmation flag: a differing unit already confirmed.
      */
     isConfirmedChoice: (uomId: string | undefined): boolean =>
       Boolean(uomId) && Boolean(promptFor(uomId)) && uomId === confirmedUomId,
@@ -223,12 +186,9 @@ export function useUnitChoice({
 }
 
 /**
- * The save a unit question interrupted, carried on by the answer.
- *
- * A save press that raises the question registers it with `rememberQuestion`;
- * answering that very question — either way — runs `submit` again, which then
- * finds the unit settled. A question raised by changing the picker is not
- * registered, so answering it saves nothing.
+ * The save a unit question interrupted. A press that raises the question registers it
+ * with `rememberQuestion`; answering it, either way, runs `submit` again. A question
+ * raised by the picker is not registered, so answering it saves nothing.
  */
 export function useSaveAfterUnitAnswer(
   pendingUnitChoice: PendingUnitChoice | null,

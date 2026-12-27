@@ -1,11 +1,8 @@
 /**
- * The places a movement row names on its route, read once for every screen.
- *
- * A correction touches one shelf: its row carries that shelf as the origin or
- * the destination only because a movement needs at least one end. Reading it
- * as a move with the other end outside would call a corrected number a
- * receipt or an issue, so it names the shelf alone, and a sign on the
- * quantity says whether the number went up or down.
+ * The places a movement row names on its route, for every screen. A correction touches
+ * one shelf, given as origin or destination only because a movement needs an end; read
+ * as a move from or to outside it would look like a receipt or issue, so it names the
+ * shelf alone with a sign.
  */
 import type { StockMoveRow } from "@/lib/api/stockMoves";
 import type { RelocationReading } from "./moveRelocation";
@@ -39,8 +36,8 @@ export function readMoveRoute(
     carried?.to ??
     move.to_location_path ??
     placeName(move.to_location_id, move.to_location_name);
-  // A file that overwrote a number is the row's source, so the correction is
-  // said by its reason.
+  // An import that overwrote a number is the row's source, so the reason says it is a
+  // correction.
   if (move.reference_type === "correction" || move.reason === "correction") {
     // A deleted shelf leaves neither end, and so no direction to claim.
     const sign = move.from_location_id ? "−" : move.to_location_id ? "+" : "";

@@ -23,36 +23,23 @@ import type { Item } from "@/types";
 type Tab = "overview" | "history" | "moves";
 
 /**
- * The record, once it is known to exist.
+ * The record once loaded, split off the page because the header's actions need an item.
  *
- * Split off the page so the header's actions can be given an item: they need
- * one, and a hook cannot wait for one to load.
- *
- * Three tabs, the third being the movement ledger. "Stock movements have no
- * source of their own" would hold only if the sole history were this
- * record's own audit trail; the ledger is readable, and a run that consumed
- * this product picks whichever rows cover the amount, a receipt lands on
- * the row it decides to top up, and neither writes the story of the *place*
- * into the row you happen to be looking at. The two history tabs answer different
- * questions — "what was done to this record" and "what moved here" — and
- * the second one is the one an audit asks.
+ * Tabs include the movement ledger beside the record's history: "what was done to this
+ * record" differs from "what moved here" (a run takes from, and a receipt tops up, rows
+ * without writing that into this record's trail), and an audit asks the second.
  */
 export default function ItemDetailContent({ item }: { item: Item }) {
   const { t } = useTranslation(["items", "common", "inventory"]);
   const { setHeader } = useModulePageHeader();
-  // The header's Edit is the fourth door into `ItemEditModal`, and the one
-  // that was missing the question: the list, the sheet and the scanner all
-  // ask before opening it. Without this a read-only account filled in the
-  // whole form and learned the answer from the 403.
+  // The header's Edit asks the write right like the other doors into `ItemEditModal`.
   const canWrite = useCanWrite("items");
   const navigate = useNavigate();
   const [tab, setTab] = useState<Tab>("overview");
   const [editing, setEditing] = useState(false);
 
-  // Naming reads the record's own place by id, whatever the pickers are
-  // scoped to: a record the reader consumed to zero sits in the system's
-  // virtual location, and the overview row that says where it is must
-  // resolve.
+  // Places read by id, whatever the pickers' scope: a consumed record sits in a virtual
+  // location the overview must name.
   const { byId: places } = useLocationsById([
     item.location_id,
     emptiedFromId(item) ?? "",
@@ -60,25 +47,22 @@ export default function ItemDetailContent({ item }: { item: Item }) {
   const storages = useMemo(() => [...places.values()], [places]);
   const { data: categories } = useAllCategories();
 
-  // An organization with no module that consumes StockQuant never writes a
-  // movement (ADR-004), and a product with no catalogue entry behind it has
-  // nothing for a movement to name — either way the tab would be an empty
-  // promise, so it is not offered.
+  // Without a stock-consuming module no movement is written (ADR-004), and a record
+  // with no catalogue product has nothing to name, so no tab.
   const enabledModules = useEnabledModulesOptional();
   const showMoves =
     Boolean(item.template_id) && recordsMovements(enabledModules);
   const locationName = places.get(item.location_id)?.name;
   const inVirtualPlace = isVirtualUsage(places.get(item.location_id)?.usage);
 
-  // An asset is returned and disposed of, a product topped up and deleted:
-  // the header's words switch with the record's ownership, and the note says
-  // why — to an account offered the actions at all.
+  // An asset's header words differ (returned, disposed); the note says why, only when
+  // actions are offered.
   const vocabularyNote =
     canWrite && isEquipmentRecord(item)
       ? t("items:quickActions.equipmentNote")
       : null;
 
-  // Every action writes, so an account that cannot write is offered none.
+  // Every action writes, so a read-only account gets none.
   useEffect(() => {
     setHeader({
       title: item.name,
@@ -129,8 +113,7 @@ export default function ItemDetailContent({ item }: { item: Item }) {
         </>
       ) : tab === "history" ? (
         <div className="space-y-2">
-          {/* Beside a Movements tab, "history" alone does not say which of
-              the two it is; that tab states its own contents the same way. */}
+          {/* "History" alone would be ambiguous beside a Movements tab. */}
           <p className="text-sm text-on-muted">{t("items:history.caption")}</p>
           <ItemHistoryTimeline itemId={item.id} unit={item.uom} />
         </div>
@@ -138,11 +121,8 @@ export default function ItemDetailContent({ item }: { item: Item }) {
         <RecentStockMoves
           showProduct={false}
           phoneFrame={{}}
-          // A record emptied to zero is filed in a virtual place, and a
-          // virtual place holds no moves: the ledger remembers the shelf the
-          // goods left, not the bookkeeping row they left behind. Ask about
-          // the product instead, so the removal that emptied the record is
-          // listed rather than "this product did not move here".
+          // A virtual place holds no moves, so a record emptied there asks about the
+          // product, to list the removal that emptied it.
           filters={
             inVirtualPlace
               ? { product_template_id: item.template_id ?? undefined }
@@ -179,9 +159,8 @@ export default function ItemDetailContent({ item }: { item: Item }) {
         />
       )}
 
-      {/* Module-contributed content for this product: a module that owns a
-          fact about the (product, shelf) pair — putaway capacity — speaks
-          here rather than the inventory page importing it. */}
+      {/* Modules add facts about this (product, shelf) pair (e.g. putaway capacity)
+          through this slot. */}
       <TypedSlot name="item_detail_extra" data={{ item }} />
 
       {editing && (

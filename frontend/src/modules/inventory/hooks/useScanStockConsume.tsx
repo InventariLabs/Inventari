@@ -19,12 +19,9 @@ function byTimeThenEmpty(
 }
 
 /**
- * The record a draw takes stock from first: an opened pack, then the earliest
- * date, then the oldest record. Only a record that still holds stock takes
- * part, as in the core draw: an emptied pack stays on the shelf at quantity 0
- * and the sheet hides it. The id settles what is still tied, as it does in the
- * core draw, so the pick never depends on the order the server listed the
- * records in.
+ * The record a draw takes from first, as in the core draw: an opened pack, then the
+ * earliest date, then the oldest record. Records at quantity 0 take no part (the sheet
+ * hides them), and the id breaks ties so the pick never depends on the server's order.
  */
 function firstToLeave(items: StockRecord[]): StockRecord | undefined {
   return items
@@ -39,12 +36,9 @@ function firstToLeave(items: StockRecord[]): StockRecord | undefined {
 }
 
 /**
- * Taking stock off a scanned label: the same amount-and-reason dialog the
- * product list and the product page open.
- *
- * The per-location "−" names its record. The button under the list names none,
- * so the pick follows every stock draw: an opened pack before a sealed one,
- * then the earliest date, then the oldest record.
+ * Taking stock off a scanned label, with the amount-and-reason dialog of the list and
+ * product page. The per-location "−" names its record; the button under the list names
+ * none and picks by the draw order above.
  */
 export function useScanStockConsume(
   scanned: LabelScanView | null,
@@ -66,8 +60,8 @@ export function useScanStockConsume(
       try {
         setAskingItem(await itemsApi.getById(chosenId));
       } catch (error: unknown) {
-        // "Error while removing from stock" reads as a breakage; a refusal
-        // reads as one too unless the server's own sentence is allowed through.
+        // Let the server's own refusal through; the generic sentence reads as a
+        // breakage.
         toast.error(extractApiError(error, t("errorConsuming")));
       }
     },

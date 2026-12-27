@@ -22,8 +22,8 @@ interface DeleteReasonDialogProps {
   /** Replaces the single-record body when the dialog asks for a batch. */
   message?: string;
   /**
-   * Returning a promise keeps the dialog open until the delete settles, and
-   * keeps the reason and note as typed when it fails — see ConfirmDialog.
+   * A returned promise keeps the dialog open until the delete settles, and keeps reason
+   * and note on failure (see ConfirmDialog).
    */
   onConfirm: (reason: string, notes: string) => unknown;
   onCancel: () => void;
@@ -40,9 +40,8 @@ export function DeleteReasonDialog({
   onCancel,
 }: DeleteReasonDialogProps) {
   const { t } = useTranslation(["items", "common"]);
-  // No default: "Other" is never pre-selected, since it is the last entry on
-  // the list and the only one that means nothing. A quick click must not file
-  // the answer that cannot be counted.
+  // No default: a quick click must not file "Other", the one answer that cannot be
+  // counted.
   const [reason, setReason] = useState("");
   const [notes, setNotes] = useState("");
   // The refusal says to return the asset on its page; this leads there.

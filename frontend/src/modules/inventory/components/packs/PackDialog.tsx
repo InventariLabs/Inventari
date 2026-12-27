@@ -29,9 +29,7 @@ export interface PackValues {
   price: number | null;
 }
 
-/**
- * The three fields of a pack, for adding one and for putting one right.
- */
+/** The three fields of a pack, for adding one and correcting one. */
 export function PackDialog({
   title,
   submitLabel,
@@ -68,8 +66,7 @@ export function PackDialog({
   const [price, setPrice] = useState(
     initial.price === null ? "" : String(initial.price),
   );
-  // The amount is what is typed first. The sheet's own focus trap has run by
-  // now, having put the focus on Close.
+  // The amount is typed first; the sheet's focus trap has already put focus on Close.
   const amountRow = useRef<HTMLDivElement>(null);
   useEffect(() => {
     amountRow.current?.querySelector("input")?.focus();

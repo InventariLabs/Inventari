@@ -22,8 +22,7 @@ export default function CategoryCreateModal({
   onSuccess,
 }: CategoryCreateModalProps) {
   const { t } = useTranslation(["categories", "items", "common"]);
-  // Quick-create is fast. The user only picks an
-  // emoji here; color can be tweaked later from the management page.
+  // Quick-create asks only an emoji; the colour is set later on the management page.
   const [newCategoryData, setNewCategoryData] = useState<{
     name: string;
     emoji: string | null;
@@ -56,10 +55,8 @@ export default function CategoryCreateModal({
               defaultValue: "Category created",
             }),
           );
-          // The pick waits for the list that holds it: a form drops
-          // a chosen category its picker does not offer, and handed
-          // the new one before the refetch landed, it emptied the
-          // field again and said the category was gone.
+          // The pick waits for the refetched list: a form drops a category its picker
+          // does not offer, and would empty the field saying the category was gone.
           await queryClient.invalidateQueries({
             queryKey: queryKeys.categories.all,
           });

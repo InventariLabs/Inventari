@@ -54,27 +54,22 @@ interface UseQuickAddProps {
   labelCode?: string;
   initialStorageId?: string;
   initialData?: Partial<ItemFormData>;
-  /** What the scanned code says of the pack. Another object is another scan:
-   * its date and lot replace the fields, typed over or not. */
+  /**
+   * What the scanned code says of the pack. Another object is another scan: its date
+   * and lot replace the fields, typed over or not.
+   */
   scanned?: ScannedBatch;
   contextTag?: string;
   onSuccess: (newItem?: Item) => void;
 }
 
 /**
- * The two category lists the form reads, and whether either never arrived.
+ * Two category lists: the full catalogue resolves the record's category and the label's
+ * purpose; the picker offers the scoped set, as the product list does, so a "product"
+ * form does not move a record into a module. A category the record deliberately carries
+ * (from `initialData` or the label's purpose) stays offered even if a module's.
  *
- * Categories answer two different questions here, and one list cannot
- * answer both. The full catalogue is what the record's own category and
- * the label's purpose are looked up in; the picker offers the scoped set —
- * the same one the product list shows — so a category that would move the
- * record into a module is not handed out by a form that says "product".
- * A category the record deliberately carries — from the caller's
- * initialData, or the one the label's own purpose names — stays offered
- * even when it belongs to a module: it is an ask, not a leftover.
- *
- * The form's fields read the full list and its picker the offered one. A list
- * refreshed in vain still answers both, so only a missing one counts as failed.
+ * A failed refresh still has its cached list, so only a missing one counts as failed.
  */
 function useQuickAddCategories(
   initialCategoryId: string | null | undefined,
@@ -135,15 +130,12 @@ export function useQuickAdd({
     storageContext,
   } = useScanStore();
 
-  // The form, not the camera. Vision AI opened first, so on a desktop without
-  // a camera the first contact with the module's main flow was a dead end —
-  // and it depends on a configured LLM besides. The camera is one tab away.
+  // The form, not the camera, opens first: on a desktop without a camera Vision AI is a
+  // dead end, and it also needs a configured LLM.
   const [chosenTab, setActiveTab] = useState<"vision" | "manual">("manual");
 
-  // Reading a photo belongs to a module that can be switched off. Where it is
-  // off the camera is not one tab away, it is nowhere: the request behind it
-  // comes back refused. The screens above hide the tab, and this coerces the
-  // state so a stale "vision" cannot survive the module being turned off.
+  // With the vision module off its requests are refused: the screens hide the tab, and
+  // this keeps a stale "vision" choice from surviving.
   const { enabledModules } = useModules();
   const visionEnabled = enabledModules.includes("vision");
   const activeTab = visionEnabled ? chosenTab : "manual";
@@ -153,7 +145,6 @@ export function useQuickAdd({
     initialData?.image_url ?? null,
   );
 
-  // Queries
   const {
     noStorages,
     hasHidden: hasHiddenStorages,
@@ -197,11 +188,10 @@ export function useQuickAdd({
         ? labelsApi.assign(labelCode, data as LabelAssignRequest)
         : itemsApi.create(data as ItemCreate),
     async (qc, newItem) => {
-      // Passing the category straight through: a product saved without one
-      // clears the memory rather than leaving it armed for the next form.
+      // A category-less save clears the remembered category rather than leaving it for
+      // the next form.
       setLastUsed(newItem.location_id, newItem.category_id ?? undefined);
 
-      // Upload any pending file fields as attachments
       const fileEntries = Object.entries(pendingFiles.current);
       if (fileEntries.length > 0) {
         try {
@@ -211,13 +201,11 @@ export function useQuickAdd({
               return { fieldKey, url: `/uploads/${attachment.file_path}` };
             }),
           );
-          // Persist the file URL back into the item metadata
           const metaUpdates = Object.fromEntries(
             uploads.map(({ fieldKey, url }) => [fieldKey, url]),
           );
           await itemsApi.update(newItem.id, {
-            // The contract requires the flag; this write touches metadata
-            // only, which is the flag's "no".
+            // The contract requires the flag; this write touches metadata only.
             unit_confirmed_over_template: false,
             metadata: { ...newItem.metadata, ...metaUpdates },
           });
@@ -232,7 +220,6 @@ export function useQuickAdd({
         pendingFiles.current = {};
       }
 
-      // Upload pending product image
       if (pendingImage.current) {
         try {
           const { image_url } = await itemsApi.uploadImage(
@@ -259,10 +246,8 @@ export function useQuickAdd({
           setLotDateQuestion({ conflict, payload });
           return;
         }
-        // show a friendly, localized message via the shared mapper
-        // instead of the raw pydantic `${loc}: ${msg}` (e.g.
-        // "body.quantity: ensure this value is greater than 0") —
-        // a 4xx refusal is the toast's job, not the console's.
+        // A 4xx is shown by the toast with the shared mapper's localized message, not
+        // the raw pydantic `${loc}: ${msg}`; only a 5xx is logged.
         if ((apiErrorStatus(error) ?? 500) >= 500) {
           logger.error("[QuickAdd] error:", error);
         }
@@ -367,16 +352,13 @@ export function useQuickAdd({
     });
   };
 
-  // Both consumers of this hook sit in front of the same gate — the
-  // add-product page and QuickAddModal — so the registration lives here,
-  // once. A modal form is not a safe harbor: the command palette opens over
-  // it and navigates through the same gate as a module tab (measured
-  // live), so a dirty quick-add has to be registered or the route
-  // changes under it without a question.
+  // Registered here, once, for the add page and QuickAddModal. The modal needs it too:
+  // the command palette opens over it and navigates, dropping a dirty form without
+  // asking.
   useFormGuard(isDirty, t("labels:quickAdd.guardName", "The product form"));
 
-  // A remembered pick the picker cannot offer does not seed the field — see
-  // `useMissingPicks` for the two fields and why.
+  // A remembered pick the picker cannot offer does not seed the field; see
+  // `useMissingPicks`.
   useMissingPicks({
     storageOffered,
     categories: scopedCategories,
@@ -386,9 +368,8 @@ export function useQuickAdd({
   });
 
   /**
-   * Which fields the reader is looking at only because they filled in the
-   * previous product. Derived rather than remembered: clearing either one
-   * makes the notice go away by itself.
+   * Which fields are filled only from the previous product. Derived, so clearing one
+   * drops the notice.
    */
   const carriedOver = {
     storage:
@@ -399,9 +380,7 @@ export function useQuickAdd({
       formData.category_id === rememberedCategoryId,
   };
 
-  // One move, both ends: the fields empty for this product and the memory
-  // empties for the ones after it — a clear that only emptied the fields
-  // would re-arm itself from the store on the very next form.
+  // Empties the fields and the memory, or the next form would fill them again.
   const clearCarriedOver = () => {
     clearLastUsed();
     setFormData((prev) => ({
@@ -411,8 +390,7 @@ export function useQuickAdd({
     }));
   };
 
-  /** Reads the photos into the form. Resolves true when the reading came
-   * back with nothing in it — the camera tab says so in a sentence. */
+  /** Reads the photos into the form. Resolves true when nothing was read. */
   const handleVisionAI = async (files: File[]): Promise<boolean> => {
     if (files.length === 0) return false;
     setIsAnalyzing(true);
@@ -425,16 +403,13 @@ export function useQuickAdd({
         compressedFiles,
         contextTag,
       );
-      // A blurry or wrong photo is not an error: it answers 200 with every
-      // field null. Merged, that marked an empty form as filled from a photo;
-      // unremarked, it left the reader waiting on a reading that was over.
+      // A blurry or wrong photo answers 200 with every field null: an empty reading,
+      // not an error.
       if (!carriesValue(visionData)) return true;
       const nutrition = visionData.extra?.nutrition;
-      // A resolver recognised the barcode the model read. Its name and brand
-      // come from a catalogue entry rather than from a photograph, so they
-      // win over the reading — but only over those two: the resolver knows
-      // nothing about the carton in this person's hand, and its expiry date
-      // (there is none) must not displace the one just read off it.
+      // A resolver-recognised barcode's name and brand come from a catalogue, so they
+      // win over the photo reading; only those two, so the expiry date read off the
+      // pack stays.
       const resolved = visionData.resolved;
       const resolvedMeta = (resolved?.metadata ?? {}) as {
         nutrition?: Record<string, unknown>;
@@ -442,9 +417,8 @@ export function useQuickAdd({
         off_enriched?: boolean;
       };
 
-      // Category matching — over the set the picker offers, not over the
-      // catalogue: a suggestion the field cannot show is a suggestion the
-      // save would drop on the floor.
+      // Match against the offered categories: the save would drop one the field cannot
+      // show.
       let matchedCategoryId = "";
       if (visionData.category) {
         const catName = visionData.category.toLowerCase();
@@ -465,9 +439,8 @@ export function useQuickAdd({
         }
       }
 
-      // Without a name, what counts as read is what lands in a form field; an
-      // unresolved barcode or a production date has no field to show it in,
-      // and an unmatched category has just said so in its own toast.
+      // Without a name, only what lands in a form field counts as read; a barcode,
+      // production date or unmatched category has none.
       const hasName = Boolean(resolved?.name || visionData.name);
       const filled = fieldsFilledByReading(
         visionData,
@@ -477,7 +450,6 @@ export function useQuickAdd({
       );
       if (!hasName && filled.length === 0) return !visionData.category;
 
-      // Update form data with vision results
       setFormData((prev) =>
         visionFormPatch(
           prev,
@@ -489,8 +461,7 @@ export function useQuickAdd({
         ),
       );
 
-      // The form is where the reading went, so it is where the reader goes —
-      // a partial reading too, told what it filled in and what is missing.
+      // Take the reader to the form the reading went into, partial readings included.
       setActiveTab("manual");
       toast.success(readingSentence(hasName, filled, t));
       return false;
@@ -542,13 +513,9 @@ export function useQuickAdd({
 }
 
 /**
- * Where this form would put the product if nobody chose anything.
- *
- * Spelled out apart from the seeding so that the form can tell a location
- * that was asked for from one that is merely left over from the last product
- * — the second is worth marking on screen, the first is not. `heldFromMemory`
- * is wider than that mark: a location scanned on an earlier visit is no choice
- * made in this form either, though nothing on screen calls it left over.
+ * Where the form puts the product if nobody chooses. Tells an asked-for location from a
+ * left-over one, which is marked on screen. `heldFromMemory` is wider than that mark: a
+ * location scanned on an earlier visit is no choice of this form either.
  */
 function rememberedPicks(
   asked: Partial<ItemFormData> | undefined,
@@ -575,9 +542,10 @@ function rememberedPicks(
   };
 }
 
-/** Whether a reading holds a value anywhere in it. Nested groups count by
- * their contents: with the nutrition module on, an empty reading still
- * carries `extra.nutrition`, as a group of nulls. */
+/**
+ * Whether a reading holds any value. Groups count by contents: with nutrition on, an
+ * empty reading still carries `extra.nutrition` as nulls.
+ */
 function carriesValue(value: unknown): boolean {
   if (value === null || value === undefined || value === "") return false;
   if (typeof value === "object") return Object.values(value).some(carriesValue);
@@ -586,8 +554,7 @@ function carriesValue(value: unknown): boolean {
 
 type VisionReadField = "brand" | "expiry" | "weight" | "category" | "nutrition";
 
-/** The form fields a reading puts a value in, besides the name, in the
- * order the sentence about them names them. */
+/** The fields a reading fills besides the name, in the order the toast names them. */
 function fieldsFilledByReading(
   visionData: VisionExtractResult,
   resolvedMeta: { nutrition?: Record<string, unknown>; ingredients?: string },
@@ -626,12 +593,10 @@ function readingSentence(
   return t("labels:quickAdd.visionReadPartly", { fields });
 }
 
-/** The form state a vision reading merges in.
- *
- * A resolver-recognised name and brand come from a catalogue entry rather
- * than from a photograph, so they win over the reading — but only over those
- * two: the resolver knows nothing about the carton in this person's hand, and
- * its expiry date (there is none) must not displace the one just read off it.
+/**
+ * The form state a vision reading merges in. A resolver-recognised name and brand win
+ * over the reading, but only those two: its missing expiry date must not displace the
+ * one read off the pack.
  */
 function visionFormPatch(
   prev: ItemFormData,
@@ -662,10 +627,8 @@ function visionFormPatch(
       off_enriched: Boolean(resolvedMeta.off_enriched),
       nutrition_source: resolved ? "resolver" : "vision_capture",
       weight_value: visionData.weight_value,
-      // The nutrition module contributes these to the same reading when
-      // it is enabled; when it is not, the key is simply absent and what
-      // was already on the form stays. A catalogue entry beats a reading
-      // of a table in a photograph.
+      // The nutrition module adds these to the reading when enabled; otherwise the form
+      // keeps what it has. A catalogue entry beats a table read from a photo.
       nutrition:
         resolvedMeta.nutrition ??
         (nutrition

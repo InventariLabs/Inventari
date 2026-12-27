@@ -5,8 +5,8 @@ import { toAmount } from "@/utils/formatters";
 import { isExpired } from "@/utils/helpers";
 
 /**
- * A row of the product list: a record or, in a list asked for one row per
- * product, the record that goes first with `packs` counting all of them.
+ * A list row: a record, or with one row per product the first record, with `packs`
+ * counting all.
  */
 export type ListRow = ItemListRow;
 
@@ -21,16 +21,16 @@ export function packCount(row: ListRow): number {
 }
 
 /**
- * What a row is about, so that an open card outlives the record that leads it:
- * in a per-product list the product and what it is counted in, else the record.
+ * What a row is about, so an open card outlives its leading record: product and unit
+ * kind in a per-product list, else the record.
  */
 export function rowKeyOf(row: ListRow): string {
   return row.packs ? productKeyOf(row) : row.id;
 }
 
 /**
- * The kind of unit a record is counted in (pieces, weight), as the unit's own
- * category names it: pieces and kilograms of one product do not add up.
+ * The unit's category (pieces, weight): pieces and kilograms of one product do not add
+ * up.
  */
 export function unitKindOf(record: Item): string | undefined {
   return record.uom?.category_name;
@@ -51,10 +51,7 @@ export function rowAmount(row: ListRow): ListRow["quantity"] {
   return row.packs && hasSeveralPacks(row) ? row.packs.quantity : row.quantity;
 }
 
-/**
- * A product's packs in the order to use them: the nearest date first, the
- * undated last, and among equals the one that arrived earlier.
- */
+/** Packs in use order: nearest date first, undated last, ties by arrival. */
 export function inUseOrder(packs: Item[]): Item[] {
   const date = (pack: Item) => effectiveExpiry(pack) ?? "9999-99-99";
   return [...packs].sort(
@@ -90,10 +87,7 @@ export function packTotal(
   return Math.round((sum / factor(uomId)) * 1000) / 1000;
 }
 
-/**
- * A price is asked for the whole pack and kept per unit, to the precision the
- * server stores.
- */
+/** A price is asked per pack and kept per unit, at the server's precision. */
 export function pricePerUnit(price: number, quantity: number): number {
   return Math.round((price / quantity) * 1e6) / 1e6;
 }

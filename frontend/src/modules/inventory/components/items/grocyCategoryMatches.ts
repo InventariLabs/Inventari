@@ -3,14 +3,10 @@ import type { CategoryDTO } from "@/types";
 import type { TranslateFn } from "@/types/i18n";
 
 /**
- * Grocy's product groups that are, by the name this screen shows, categories
- * the organization already has — group name → category id.
- *
- * A seeded category is stored under its English name and shown under its
- * code's translation, so a Polish Grocy's "Nabiał" is the seeded "Dairy" only
- * here, where the translation is. The server takes these matches and files
- * the group's products under that category instead of founding a second
- * "Nabiał" beside it.
+ * Grocy product groups that are, by the name shown here, existing categories: group
+ * name → category id. A seeded category is stored in English and shown translated, so a
+ * Polish "Nabiał" matches "Dairy" only on this side; the server then files the group
+ * there instead of creating a second one.
  */
 export function grocyCategoryMatches(
   groups: string[],

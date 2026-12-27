@@ -1,17 +1,7 @@
 /**
- * StockLotsPage — /inventory/lots
- *
- * The batches, and which of them may not be touched.
- *
- * `StockLot.status` has carried quarantine, hold, expiry and recall since the
- * warehouse modules were written, and every picking path has obeyed it.
- * Nothing displayed it and nothing could change it: the person holding a
- * supplier's recall notice had no way to say so, and the person who had said
- * so had no way to take it back.
- *
- * Changing it asks why, and the answer is shown under the badge afterwards.
- * A status on its own says a decision was made; the row has to say which
- * decision, or the screen only records that somebody clicked.
+ * /inventory/lots: the batches and which may not be touched. Picking obeys
+ * `StockLot.status`; this page shows and changes it. A change asks why, shown under the
+ * badge afterwards.
  */
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
@@ -66,7 +56,7 @@ const STATUS_LABEL_KEY: Record<string, string> = {
   recalled: "inventory:lot.status.recalled",
 };
 
-/** Held, quarantined and recalled all mean "do not pick it" — say which. */
+/** Held, quarantined and recalled all mean "do not pick"; say which. */
 const STATUS_TONE: Record<string, "success" | "warning" | "danger"> = {
   active: "success",
   quarantined: "warning",
@@ -82,7 +72,7 @@ export default function StockLotsPage() {
     { status: { default: "all" } },
     { limit: PAGE_SIZE },
   );
-  // An address is typed by hand too: a state no batch has reads as all.
+  // A hand-typed unknown status reads as all.
   const statusFilter =
     STATUSES.find((value) => value === list.values.status) ?? "all";
   const isPhone = useMediaQuery(PHONE_QUERY);
@@ -105,8 +95,7 @@ export default function StockLotsPage() {
     [statusFilter, list.limit, list.skip],
   );
 
-  // Holding a batch back is a stock write — `PATCH /stock-lots/{id}` asks for
-  // `items:write`, the same key the products list is guarded by.
+  // Changing a status is a stock write: `PATCH /stock-lots/{id}` needs `items:write`.
   const canWrite = useCanWrite("items");
   const { data, isLoading, isError, error, refetch } = useStockLots(filters);
   const lots = data?.items ?? [];
@@ -118,8 +107,7 @@ export default function StockLotsPage() {
     return key ? t(key) : status;
   };
 
-  // Returns the promise: the dialog waits on it, and a refusal keeps the
-  // dialog open with the reason still typed rather than losing both.
+  // Returns the promise: a refusal keeps the dialog open with the reason typed.
   const change = async (reason: string) => {
     if (!pending) return;
     const { lotId, status } = pending;
@@ -132,7 +120,7 @@ export default function StockLotsPage() {
     );
   };
 
-  /** The states this batch is not in, as the row's ⋯ menu offers them. */
+  /** The other states, for the row's menu. */
   const statusActions = (lot: (typeof lots)[number]) =>
     STATUSES.filter((value) => value !== lot.status).map((value) => ({
       id: value,
@@ -151,9 +139,8 @@ export default function StockLotsPage() {
     onChange: (value: string) => list.setFilter("status", value),
     options: [
       { value: "all", label: t("inventory:moves.direction.all") },
-      // The tab names are plural-title friendly ("Active", not the
-      // singular-feminine "Aktywna" the status badge carries beside a
-      // batch number), and spelled out so each stays a literal key.
+      // Tab names differ in grammar from the badge's ("Active" plural), spelled out to
+      // stay literal keys.
       {
         value: "active",
         label: t("inventory:lots.statusFilter.active"),
@@ -206,9 +193,8 @@ export default function StockLotsPage() {
               ? t("inventory:lots.empty.title")
               : t("inventory:lots.empty.filteredTitle")
           }
-          // The receiving hint answers "why is this empty" for an
-          // organization without batches; under a status filter the answer
-          // is the filter, not the goods-receiving process.
+          // The receiving hint is for an organization without batches; under a filter,
+          // the filter is why it is empty.
           description={
             statusFilter === "all"
               ? t("inventory:lots.empty.description")
@@ -217,8 +203,8 @@ export default function StockLotsPage() {
         />
       ) : (
         <>
-          {/* Six columns, one of them a date and one a quantity, do not fit
-              a phone; the table also breaks a batch number at its hyphens. */}
+          {/* Six columns do not fit a phone, and a table breaks batch numbers at
+              hyphens. */}
           <TableOrCards
             cards={
               <PhoneList data-testid="lot-cards">
@@ -316,9 +302,8 @@ export default function StockLotsPage() {
                             >
                               {statusLabel(lot.status)}
                             </Badge>
-                            {/* Under the badge, not in a tooltip: "why is this
-                            held" is the question the column is opened for,
-                            and a hover is not an answer on a phone. */}
+                            {/* The reason shows under the badge, as phones have no
+                                hover. */}
                             {lot.status_reason && (
                               <p className="mt-1 min-w-64 max-w-md text-xs text-on-secondary break-words">
                                 {lot.status_reason}
@@ -339,8 +324,6 @@ export default function StockLotsPage() {
                           </td>
                           {canWrite && (
                             <td className="px-4 py-2.5">
-                              {/* The record's own actions live in the ⋯ menu, the
-                            same as everywhere else in the app. */}
                               <ActionMenu
                                 label={t("inventory:lots.actionsFor", {
                                   name: lot.name,

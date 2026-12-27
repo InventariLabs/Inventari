@@ -11,9 +11,8 @@ import {
 import type { StorageLocationSummary } from "@/types";
 
 /**
- * The words for where a record stands. `short` names the place without the
- * road to it, for a row with one line to spare — unless another place on
- * screen has the same name, where only the road tells them apart.
+ * The words for where a record stands. `short` drops the path, for a one-line row,
+ * unless another place on screen has the same name.
  */
 export function useRecordPlaceName(
   storages: StorageLocationSummary[] | undefined,
@@ -29,19 +28,17 @@ export function useRecordPlaceName(
       t("unknown", { ns: "common", defaultValue: "Unknown" }),
     );
     if (!storageId) return unknown;
-    // The places have not arrived yet: a record is not "Unknown" for as long
-    // as the list that names it is still on its way.
+    // Not "Unknown" while the places are still loading.
     if (!storages) return "";
     const storage = storages.find((s) => s.id === storageId);
     if (!storage) return unknown;
-    // A record in a system place is named by what happened to its stock: a
-    // disposed one is a loss, not something somebody consumed.
+    // A system place is named by what happened to the stock: disposed is a loss, not
+    // consumption.
     if (isVirtualUsage(storage.usage)) {
       return virtualUsageLabel(t, storage.usage ?? "");
     }
 
-    // The whole path, as on the desktop row: two places of one name are told
-    // apart by what holds them.
+    // The whole path, as on the desktop row: it tells same-named places apart.
     const namesake = storages.some(
       (s) => s.id !== storage.id && s.name === storage.name,
     );

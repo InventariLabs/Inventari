@@ -18,10 +18,9 @@ export function itemSortOptions(t: TranslateFn) {
 }
 
 /**
- * The product list's sort control. Held, it does not apply to the view on
- * show (the archive, an empty list) and only keeps its room, unseen and out of
- * reach: the Active / Archived tabs share its row, so without it they would
- * move under the pointer. Below `sm:` the row wraps, so it takes no room there.
+ * The product list's sort control. `held` (archive, empty list) keeps its room but
+ * hidden and unreachable, or the Active / Archived tabs sharing the row would move
+ * under the pointer; below `sm:` the row wraps, so it takes none.
  */
 export function ItemsSortSelect({
   held = false,
@@ -34,8 +33,7 @@ export function ItemsSortSelect({
 }) {
   const { t } = useTranslation("items");
   return (
-    /* Eight options do not need a search box, but they do not need the full
-       width of a 1920px screen either. */
+    /* Eight options need no search box, nor the width of a 1920px screen. */
     <NativeSelect
       wrapperClassName={cn(
         "w-fit max-w-xs",

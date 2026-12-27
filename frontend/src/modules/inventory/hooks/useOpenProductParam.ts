@@ -3,25 +3,18 @@ import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { hasHistoryToPop } from "@/module-sdk";
 
 /**
- * The product dialog of the list, kept in the address as `?open=<id>`.
+ * The list's product dialog, kept in the address as `?open=<id>`.
  *
- * A dialog that came with the address — a row of the overview links here with
- * `?open=` — is closed by going back to where the link was, not by landing on
- * this list. Not when the address was typed or bookmarked (no earlier entry in the
- * history): there is nothing to go back to, so it closes
- * in place.
+ * A dialog that came with the address (an overview row links here) closes by going back
+ * to that link; with no earlier history entry (typed or bookmarked) it closes in place.
+ * A product opened from the list adds an entry of its own, so Back closes the dialog
+ * and keeps the list; the dialog follows the address in both directions.
  *
- * A product opened from the list adds an entry of its own, so the browser's
- * Back (and the phone header's) closes the dialog and leaves the list as it
- * was, instead of leaving the list; the dialog follows the address in both
- * directions.
+ * `&at=expiry` opens at the expiry date and belongs to that one link: the next product
+ * opened from the list starts at the top.
  *
- * `&at=expiry` opens the dialog at the expiry date. It belongs to the link that
- * carried it: the next product opened from the list starts at the top.
- *
- * The address is written through the list's own queue (`writeParams` of
- * `useFilteredList`), so a chip tapped and a product opened in the same
- * moment both stay in it.
+ * The address is written through the list's queue (`writeParams` of `useFilteredList`),
+ * so a chip tapped and a product opened at once both stay in it.
  */
 export function useOpenProductParam(
   writeParams: (

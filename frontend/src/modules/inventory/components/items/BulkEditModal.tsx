@@ -35,10 +35,8 @@ interface Props {
 }
 
 /**
- * The one sentence that says a mistake reaches N records. Its glyph travels
- * as an icon, not baked into the catalogue string: a translation that
- * carries an emoji cannot be read aloud, and the adjacent text already says
- * "warning".
+ * The warning that a mistake reaches N records. The glyph is an icon, not in the
+ * string, where an emoji cannot be read aloud.
  */
 function BulkEditWarning({ count }: { count: number }) {
   const { t } = useTranslation("items");
@@ -62,10 +60,8 @@ function BulkEditWarning({ count }: { count: number }) {
 }
 
 /**
- * The price row. A product's purchase price follows the fields its location
- * tracks, so the row is offered where any selected record stands in a place
- * that tracks Price — itself or on a level above — even with "Show inventory
- * value" off, which hides aggregated stock value only.
+ * Offered where any selected record's place (or a level above) tracks Price, even with
+ * "Show inventory value" off, which hides only aggregated value.
  */
 function BulkPriceField({
   show,
@@ -126,7 +122,7 @@ export default function BulkEditModal({
     showInventoryValue ||
     locationIds.some((id) => locationTracksPrice(selectedPlaces.get(id)));
 
-  // Track which fields should be updated
+  // Fields to be updated.
   const [enabledFields, setEnabledFields] = useState<Record<string, boolean>>({
     location_id: false,
     category_id: false,
@@ -145,21 +141,15 @@ export default function BulkEditModal({
     unit_confirmed_over_template: false,
   });
 
-  // The location a bulk change offers is a stock flow's: what may hold stock,
-  // never a place a module owns — a bulk move sends records there, and the
-  // equipment module runs a batch move over its own locations itself. The
-  // category beside it keeps the product list's scope: a bulk change to a
-  // category the list keeps out of view would move records where the reader
-  // cannot see.
+  // A bulk move offers only what may hold stock, never a module's place (equipment
+  // moves its own). Categories keep the list's scope, or records would move where the
+  // reader cannot see.
   const { scoped: categories } = useScopedCategories();
   const bulkMutation = useBulkUpdateItems();
 
   /**
-   * The warning the category select owes the reader, when the category it
-   * holds is one a module owns. Resolved here rather than beside the select:
-   * the module's name answers to the translation catalogues, and a t() call
-   * nested in another t()'s options reads like nonsense to everyone —
-   * humans included.
+   * The warning for a picked category a module owns. Resolved here to avoid a t()
+   * nested in another's options.
    */
   const pickedModuleWarning = (() => {
     const picked = categories?.find(
@@ -185,7 +175,6 @@ export default function BulkEditModal({
       if (enabledFields[key]) {
         let val = formData[key as keyof BulkFormData];
 
-        // Handle numeric conversion
         if (key === "purchase_price" && typeof val === "string") {
           val = parseFloat(val.replace(",", "."));
           if (isNaN(val)) val = undefined;
@@ -206,9 +195,7 @@ export default function BulkEditModal({
     bulkMutation.mutate(
       {
         item_ids: itemIds,
-        // The contract requires the confirmation flag; a bulk edit changes no
-        // unit, which is the flag's "no" — the same answer the server gives
-        // when the payload omits it.
+        // The contract requires the flag; a bulk edit changes no unit.
         update_data: {
           ...updateData,
           unit_confirmed_over_template: false,
@@ -243,7 +230,6 @@ export default function BulkEditModal({
       zIndex="modal-nested"
       aria-label={t("bulkEdit.title", { count: itemIds.length })}
     >
-      {/* Header */}
       <div className="p-5 border-b flex items-center justify-between">
         <div>
           <h3 className="text-base md:text-xl font-semibold text-on">
@@ -265,7 +251,6 @@ export default function BulkEditModal({
         onSubmit={handleSubmit}
         className="p-5 overflow-y-auto space-y-4 md:space-y-6 custom-scrollbar"
       >
-        {/* Storage Field */}
         {canReadLocations && (
           <div className="space-y-2">
             <Checkbox
@@ -296,7 +281,6 @@ export default function BulkEditModal({
           </div>
         )}
 
-        {/* Category Field */}
         <div className="space-y-2">
           <Checkbox
             checked={enabledFields.category_id}
@@ -349,7 +333,6 @@ export default function BulkEditModal({
           }
         />
 
-        {/* Brand Field */}
         <div className="space-y-2">
           <Checkbox
             checked={enabledFields.brand}
@@ -376,7 +359,6 @@ export default function BulkEditModal({
           )}
         </div>
 
-        {/* Expiry Date Field */}
         <div className="space-y-2">
           <Checkbox
             checked={enabledFields.expiry_date}
@@ -402,20 +384,16 @@ export default function BulkEditModal({
           )}
         </div>
 
-        {/* The one sentence that says a mistake reaches N records — a
-            warning the reader must be able to read. */}
         <BulkEditWarning count={itemIds.length} />
       </form>
 
-      {/* Footer */}
       <SheetFooter>
         <SheetActions>
           <Button variant="outline" onClick={onClose}>
             {t("bulkEdit.cancel")}
           </Button>
-          {/* Waits for a ticked field: the subtitle above says to pick one,
-              and a press with none was only answered by a toast saying it
-              again. A field ticked and left empty still answers on press. */}
+          {/* Waits for a ticked field; one ticked and left empty still answers on
+              press. */}
           <Button
             onClick={handleSubmit}
             disabled={bulkMutation.isPending || !anyFieldTicked}

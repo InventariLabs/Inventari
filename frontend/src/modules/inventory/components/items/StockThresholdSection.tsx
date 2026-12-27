@@ -69,8 +69,7 @@ export function StockThresholdSection({
       </div>
 
       {sharedProduct ? (
-        // Offering the choice here saved nothing: the server keeps a shared
-        // product's order for every organization and now refuses a new one.
+        // The server refuses a new order for a shared product.
         <div className="space-y-1">
           <p className="block text-xs font-medium text-on-secondary">
             {t("removalStrategy.label")}

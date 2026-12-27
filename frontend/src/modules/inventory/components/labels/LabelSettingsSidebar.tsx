@@ -11,26 +11,15 @@ import { PHONE_FORM_SECTION_TITLE } from "@/components/ui/fieldLabel";
 import { cn } from "@/lib/utils";
 
 /**
- * Sizes worth offering, by what the label is going to carry.
+ * Label size presets by content. A QR alone on 50 x 24 leaves three fifths blank and a
+ * die-cut sheet cannot be trimmed, so content picks the die. The short code sits under
+ * the square: only the description changes the shape.
  *
- * The presets with a description suit a label that carries a sentence; they
- * are wrong for one that carries a square. A QR alone on a 50 x 24 die-cut
- * label leaves three fifths of it blank, and on a sheet there is nothing to
- * trim: the label is the size of the die, so the only lever is which die.
+ * The 18 mm high tape presets fit a 24 mm cassette (18 mm printable): 20 mm wide with
+ * the code alone, 50 mm with a description. The narrow one carries no description.
  *
- * The short code sits under the square rather than beside it, so a label
- * carrying only the code is as square as one carrying only the QR. What
- * decides the shape is the description, not the code.
- *
- * The 18 mm high tape presets fit a 24 mm cassette, which prints 18 mm
- * across: 20 mm wide beside nothing but the code, and 50 mm when a sentence
- * shares the label. The narrow tape preset carries no description, and its
- * name says so.
- *
- * A preset carries the word and the two numbers separately, and the button
- * joins them. The names are catalogue keys, so each language translates the
- * word on its own and the size is never baked into a translation. The numbers
- * are the same ones the fields below accept.
+ * Name words are catalogue keys, so no size is baked into a translation; the numbers
+ * are ones the fields below accept.
  */
 const TAPE_WITH_DESCRIPTION = { width: 50, height: 18 } as const;
 const TAPE_WITHOUT_DESCRIPTION = { width: 20, height: 18 } as const;
@@ -68,15 +57,9 @@ const labelPresetName = (
   `${t(preset.word, { ns: "labels" })} ${preset.width}×${preset.height}`;
 
 /**
- * What goes on the label besides the QR — one question, four answers.
- *
- * One radio group, because the word "code" has to mean one thing: the square,
- * or the string STM-K9XP beside it. Each arrangement is named as a whole,
- * including the short code with no caption.
- *
- * The whole choice is visible whichever answer is current, and nothing appears
- * or disappears under the pointer: a conditional row would collapse the panel
- * and move every control below it while somebody reaches for one.
+ * What goes beside the QR, as one radio group so "code" means one thing: the square or
+ * the string STM-K9XP. All four choices always show: a conditional row would move the
+ * controls below under the pointer.
  */
 type LabelContent =
   "description" | "descriptionAndCode" | "codeOnly" | "qrOnly";
@@ -100,18 +83,10 @@ function presetsFor(content: LabelContent): readonly LabelPreset[] {
 }
 
 /**
- * The size that should follow a change of content, if any.
- *
- * A preset is a guess about the labels somebody has, so it follows the
- * content: pick "QR square only" and the sizes on offer become square ones.
- * A remembered size was saved for the content it came from, so it follows
- * too. A size typed by hand and not yet downloaded or sent — neither a preset
- * nor the size remembered for the content being left — stays exactly where
- * it is.
- *
- * The two tape presets switch into each other: jumping to the first size of
- * the other list would put a 24 mm tape user back on a size that shrinks
- * there (50 x 24 or 24 x 24 instead of 20 x 18).
+ * The size that follows a content change, if any. A preset or the content's remembered
+ * size follows; a hand-typed size not yet downloaded or sent stays. The two tape
+ * presets map to each other, or a 24 mm tape user would land on a size that shrinks
+ * there.
  */
 function matchesSize(
   settings: PrintSettings,
@@ -142,13 +117,9 @@ function sizeFollowing(
 }
 
 /**
- * The narrowest label that leaves room for a description beside the square.
- *
- * The QR starts from a third of the width and, at half a millimetre per
- * module, takes nearly 15 mm; below 24 mm the caption is left only a few
- * millimetres, and on a 20 x 18 label the renderer has to split a word into
- * fragments at its smallest size. The narrow tape preset carries no
- * description for that reason.
+ * Narrowest label with room for a description: the QR takes a third of the width,
+ * nearly 15 mm at 0.5 mm per module, and under 24 mm the caption is left a few
+ * millimetres (words split on 20 x 18).
  */
 const MIN_DESCRIPTION_WIDTH_MM = 24;
 
@@ -160,8 +131,8 @@ function contentOf(settings: PrintSettings): LabelContent {
 const MAX_COPIES = 200;
 
 /**
- * The stock of the one product a label is on, when it is a count of whole
- * things: 1.2 kg and 750 g are not numbers of stickers.
+ * A lone label's product stock, when it counts whole things: 1.2 kg or 750 g is not a
+ * number of stickers.
  */
 function copiesSuggestion(labels: LabelPool[], countsWhole: boolean) {
   const [label] = labels;
@@ -192,8 +163,8 @@ export function LabelSettingsSidebar({
   const labelSizeWithoutDescription = useSettingsStore(
     (s) => s.labelSizeWithoutDescription,
   );
-  // The unit's own step says whether its quantity counts whole things. A
-  // weight typed as a whole number (750 g) is still not a number of copies.
+  // The unit's step says whether it counts whole things; 750 g typed whole still does
+  // not.
   const unitPrecision = useUomPrecisionBySymbol(
     singleLabel?.assigned_item_unit,
   );
@@ -252,9 +223,8 @@ export function LabelSettingsSidebar({
           >
             {t("previewModal.globalSettings", { ns: "labels" })}
           </p>
-          {/* Plain fields: a filled inset background reads as a disabled field
-              everywhere else in the app, so these carry none, and each label
-              names its input for a reader. */}
+          {/* No filled background (it reads as disabled elsewhere); each label names
+              its input for screen readers. */}
           <Input
             label={t("previewModal.labelDescription", { ns: "labels" })}
             type="text"
@@ -282,9 +252,8 @@ export function LabelSettingsSidebar({
             {t("previewModal.customSize", { ns: "labels" })}{" "}
             <span className="normal-case">(mm)</span>
           </p>
-          {/* items-end so a label that wraps to two lines lifts its own
-              box instead of pushing its input below the neighbour's. In
-              English neither wraps; in Polish the first one does. */}
+          {/* items-end: a label wrapping to two lines (Polish) lifts its box instead
+              of pushing its input below the neighbour's. */}
           <div className="field-row grid grid-cols-2 gap-3">
             <Input
               label={
@@ -336,15 +305,14 @@ export function LabelSettingsSidebar({
 
       <ChoiceGroup
         label={t("previewModal.labelContent", { ns: "labels" })}
-        // Flowed, not gridded: three columns in a 288 px panel break
-        // "Description and short code" across three lines.
+        // Wrapped, not gridded: three columns in a 288 px panel break labels over three
+        // lines.
         layout="wrap"
         value={content}
         onChange={(id) => {
           const next = id as LabelContent;
-          // A remembered size belongs to what the label carries, so it only
-          // applies when a description comes or goes. Adding or dropping the
-          // short code keeps the size somebody just picked or typed.
+          // A remembered size applies only when a description comes or goes; toggling
+          // the short code keeps the size just picked or typed.
           const descriptionChanged =
             hasDescription(next) !== hasDescription(content);
           const leftRemembered = hasDescription(content)
@@ -353,9 +321,8 @@ export function LabelSettingsSidebar({
           const remembered = hasDescription(next)
             ? labelSizeWithDescription
             : labelSizeWithoutDescription;
-          // A remembered size follows the content it was saved under, and a
-          // preset follows the content too; only a size typed by hand and not
-          // yet downloaded or sent stays where it is.
+          // Only a hand-typed size not yet downloaded or sent stays; presets and
+          // remembered sizes follow the content.
           const typedSize =
             !isPresetSize(printSettings) &&
             !matchesSize(printSettings, leftRemembered);

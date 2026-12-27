@@ -14,11 +14,8 @@ interface RemovalStrategyChoiceProps {
 }
 
 /**
- * Which stock leaves a shelf first — the product's own order, or the one a
- * category gives its new products.
- *
- * The "?" beside the question says what both acronyms mean, so the reader does
- * not have to know them already.
+ * Which stock leaves a shelf first: the product's order, or the one a category gives
+ * its new products. The "?" explains both acronyms.
  */
 export function RemovalStrategyChoice({
   label,

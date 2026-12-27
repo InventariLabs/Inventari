@@ -5,8 +5,10 @@ import type { ItemFormData } from "./useItemForm";
 /** The largest unit weight or volume the server stores; the smallest is 0. */
 export const MEASURE_MAX = 99_999_999;
 
-/** What is wrong with a value as it stands in its field, whatever the rest of
- * the form holds: said while it is typed, and again when a save is refused. */
+/**
+ * What is wrong with a typed value on its own: said while typing and again when a save
+ * is refused.
+ */
 export function typedValueError(
   key: string,
   value: unknown,
@@ -15,8 +17,8 @@ export function typedValueError(
   if (key === "name" && !String(value ?? "").trim()) {
     return t("items:validation.nameRequired");
   }
-  // The ranges are checked here as well as stated on the input: a Save button
-  // that calls the submit itself never runs the browser's check.
+  // Checked here too: a Save button that calls submit never runs the browser's range
+  // check.
   if ((key === "quantity" || key === "weight") && Number(value) < 0) {
     return t("common:nativeValidation.rangeUnderflow", { min: 0 });
   }
@@ -76,16 +78,9 @@ export function apiFieldNames(
 }
 
 /**
- * What the unit on this payload has to say for itself.
- *
- * The server refuses a unit that contradicts the matched product template's
- * unless the request confirms the choice, and the form has already asked —
- * so all that is left is to say which case this is. The template's own unit
- * is not a choice: sending it back would turn the server's own answer into
- * something the reader decided, so it leaves the payload instead.
- *
- * Returns the payload with the unit settled, so the caller has one object to
- * send rather than a rule to remember.
+ * Settles the unit on the payload. The server refuses an unconfirmed contradiction of
+ * the matched template's unit, and the form has already asked. The template's own unit
+ * is left out, or the server's answer would look like the reader's choice.
  */
 export function settleUnitOnPayload(
   submission: Partial<ItemCreate>,
@@ -110,13 +105,10 @@ export function settleUnitOnPayload(
     return submission;
   }
 
-  // No matched template means no catalogue answer to differ from — but an
-  // edit that moves the record onto another unit is the same deliberate
-  // choice, and the server asks the same question about it. The reader
-  // answered it by making the change; there is nothing left to show them, so
-  // the confirmation travels without a dialog. A record holding stock never
-  // reaches the server's unit guard at all — it is refused, and argues the
-  // case with the stock-unit sentence.
+  // With no matched template, an edit moving the record to another unit is still a
+  // choice the server asks about; the change itself answers it, so confirm without a
+  // dialog. A record holding stock is refused before this, with the stock-unit
+  // sentence.
   if (chosenUomId && initialUomId && chosenUomId !== initialUomId) {
     submission.unit_confirmed_over_template = true;
   }

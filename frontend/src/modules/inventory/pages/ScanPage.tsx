@@ -49,9 +49,10 @@ import { lookupProductByBarcode } from "@/modules/shared/lib/productLookup";
 import type { ProductTemplateLookupResult } from "@/modules/shared/lib/productLookup";
 import type { TFunction } from "i18next";
 
-/** What a reader who may not create products is told about a scan that would
- * open the form. A code found only in the history belongs to an archived
- * product, and the bare refusal cannot be told apart from an unknown code. */
+/**
+ * The refusal for a reader who may not create products. A code found only in history is
+ * an archived product, which a bare refusal cannot tell from an unknown code.
+ */
 function readOnlyScanRefusal(
   data: LabelScanView,
   tScan: TFunction,
@@ -65,10 +66,8 @@ function readOnlyScanRefusal(
 }
 
 /**
- * What a code the catalogue knows, from a lookup that answered, looks like on
- * the quick-add form. The code itself is the product's barcode; the name is
- * what the reader checks before saving, and the rest is filled in when the
- * lookup carried it.
+ * The quick-add prefill for a catalogue match: the code is the barcode, the name is for
+ * checking, the rest comes if the lookup has it.
  */
 function prefillFromLookup(
   match: ProductTemplateLookupResult,
@@ -86,11 +85,8 @@ function prefillFromLookup(
 }
 
 /**
- * What a scanned location label opens. It answers "what is on this shelf"
- * first; making the place the scan context is one of the sheet's actions.
- *
- * An archived place is named, not offered: the answer carries its identity
- * and the sheet says it is archived, so nothing here needs a live place.
+ * What a scanned location label opens: "what is on this shelf" first, with "use as scan
+ * context" as an action. An archived place is named but not offered.
  */
 function ScannedLocationSheet({
   data,
@@ -110,8 +106,8 @@ function ScannedLocationSheet({
     <LocationContentsSheet
       location={location}
       onClose={onClose}
-      // The context is where scans record to: nothing to offer an account
-      // that records nothing.
+      // The context is where scans record, so an account that records nothing gets
+      // none.
       onUseAsContext={
         canWrite
           ? () => {
@@ -153,15 +149,20 @@ export default function ScanPage() {
     null,
   );
   const [showQuickAdd, setShowQuickAdd] = useState(false);
-  /** Counts the products the open form was started for: another one is another
-   * form, so nothing typed for the first is saved under the second's code. */
+  /**
+   * Numbers the products the form is opened for: each gets a new form, so nothing typed
+   * for one is saved under another's code.
+   */
   const [formNumber, setFormNumber] = useState(0);
-  /** The latest scan taken while the form is open; an earlier one, or one
-   * answered after the form closed, is dropped. */
+  /**
+   * The latest scan taken while the form is open; earlier ones, or ones answered after
+   * it closed, are dropped.
+   */
   const formScan = useRef(0);
-  /** A code nothing recognized, opened in the same quick-add sheet. Kept
-   * apart from `scannedLabelData`: no label answered, so the form starts from
-   * what the catalogue lookup knows about the code instead. */
+  /**
+   * An unrecognized code opened in quick-add. Apart from `scannedLabelData`: no label
+   * answered, so the form starts from the catalogue lookup.
+   */
   const [unknownProduct, setUnknownProduct] = useState<{
     code: string;
     initialData?: Partial<ItemFormData>;
@@ -173,26 +174,21 @@ export default function ScanPage() {
   const [editingItemId, setEditingItemId] = useState<string | null>(null);
   const [selectedStorageId, setSelectedStorageId] = useState<string>("");
 
-  // The scanner offers nothing itself, but it has to know whether this screen
-  // has anywhere to record into — the same offer its pickers make (the
-  // quick-add form it opens is a stock flow), and the same one
-  // `StorageRequired` below reads, so the banner and the warning can never
-  // disagree about whether an organization has a location.
+  // Asks the same offer as the form's pickers and `StorageRequired` below, so banner
+  // and warning never disagree on whether a location exists.
   const { total: offeredStorages } = useLocationOffer({ purpose: "stock" });
   const hasNoStorages = offeredStorages === 0;
 
-  // The memory outlives the place it names: a shelf archived or removed after
-  // it was scanned is still stored on the device. Name the place itself —
-  // archived ones included — rather than asking a stock picker: a module's
-  // own place is a live place the quick-add form keeps, and only a place that
-  // is gone or archived is dropped.
+  // The stored context can outlive its place. Look it up by id, archived included, not
+  // through a stock picker: a module's own place is live and kept; only a gone or
+  // archived one is dropped.
   const contextPlace = useLocationsById([storageContext?.id], {
     enabled: !!storageContext?.id,
   });
   const contextStillLive = (() => {
     if (!storageContext) return true;
-    // While the check is on its way, or it failed, nothing is known against
-    // the place; dropping the context is only for an answer that says so.
+    // While the check is pending or failed, keep the context: drop it only on an
+    // answer.
     if (
       contextPlace.isLoading ||
       contextPlace.isPlaceholderData ||
@@ -213,15 +209,12 @@ export default function ScanPage() {
     }
   }, [storageContext, contextStillLive, setStorageContext]);
 
-  // Reading a label is a GET that asks for nothing beyond membership, so the
-  // scanner itself stays: "what is this thing" is a fair question for an
-  // account that may not change anything. What goes is everything the sheets
-  // offer afterwards. The shopping list is a second module with a second key,
-  // so it is asked separately rather than folded into the first answer.
+  // Reading a label is a GET needing only membership, so the scanner stays; only the
+  // actions after it are gated. The shopping list is a second module with its own key.
   const canWrite = useCanWrite("items");
   const canAddProduct = useCanAddProduct();
-  // Permission alone is not enough: an administrator passes every module key,
-  // enabled or not, while the API refuses a module the organization has off.
+  // An administrator passes every module key, enabled or not, while the API refuses a
+  // disabled module.
   const shoppingListsEnabled =
     useEnabledModulesOptional().includes("shopping_lists");
   const canAddToShoppingList =
@@ -229,8 +222,7 @@ export default function ScanPage() {
 
   const addQuantityMutation = useScanAddQuantity();
   const addToShoppingListMutation = useScanAddToShoppingList();
-  // Stable ref for useCallback deps — the mutation result object is
-  // recreated every render.
+  // Stable ref for useCallback deps: the mutation object changes every render.
   const addToShoppingListMutateAsync = addToShoppingListMutation.mutateAsync;
 
   const handleLabelScanRef = useRef<(code: string) => Promise<void>>();
@@ -263,12 +255,10 @@ export default function ScanPage() {
   }, [searchParams]);
 
   const openUnknownProduct = async (code: string) => {
-    // The sheet is a scanner child like every other: the camera stops while it
-    // is open, and each way out hands it back. The card stays up until the
-    // lookup answers, so the reader keeps the code in sight meanwhile.
+    // The camera stops while the sheet is open and every exit resumes it. The card
+    // stays until the lookup answers, keeping the code in sight.
     await pauseCamera();
-    // The form opens with the code alone when the lookup has nothing or
-    // fails: an unknown code is still a product the reader may add.
+    // An unknown code can still be added: the form opens with the code alone.
     const match = await lookupProductByBarcode(code).catch(() => null);
     setLookupFailure(null);
     setUnknownProduct({
@@ -284,8 +274,10 @@ export default function ScanPage() {
     resumeCamera();
   };
 
-  /** Batch mode: the next pack scanned with the form still open. What cannot
-   * be added from the form is named, and the form stays as it was. */
+  /**
+   * Batch mode: a pack scanned with the form open. One the form cannot take is named
+   * and the form stays as is.
+   */
   const scanIntoForm = async (code: string) => {
     formScan.current += 1;
     const asked = formScan.current;
@@ -336,22 +328,19 @@ export default function ScanPage() {
       if (data.action === "set_storage_context" && data.location) {
         // The location sheet renders from `scannedLabelData`.
       } else if (data.message_key === "scan:result.notInStock") {
-        // A product the catalogue has and no shelf holds opens as that
-        // product, out of stock. A blank form would read as a new one.
+        // A catalogued product with no stock opens as out of stock; a blank form would
+        // read as a new one.
         setShowStockActions(true);
       } else if (data.action === "show_quick_add") {
-        // A blank label has one use: creating the record it will name. There
-        // is nothing to show a reader who may not create one, so the refusal
-        // arrives here rather than after the form has been filled in.
+        // A blank label can only create a record, so refuse before the form is filled.
         if (!canWrite) {
           toast.error(readOnlyScanRefusal(data, tScan, tCommon));
           resumeCamera();
           return;
         }
-        // The label itself says what it is for. A blank label carries the
-        // context_tag it was generated with (see LabelGenerateModal), so a
-        // sheet printed as asset labels lands in the equipment form and a
-        // sheet printed as product labels does not — no mode to set first.
+        // A blank label carries the context_tag it was generated with
+        // (LabelGenerateModal), so asset labels open the equipment form and product
+        // labels do not.
         if (data.context_tag === "equipment") {
           navigate("/equipment/add", {
             state: {
@@ -365,25 +354,21 @@ export default function ScanPage() {
       } else if (data.action === "show_quick_actions") {
         setShowQuickActions(true);
       } else if (data.action === "show_archived_info") {
-        // An archived place answers with its location and opens below, in the
-        // location sheet; the archived-item sheet is for a product.
+        // An archived place opens in the location sheet; the archived-item sheet is for
+        // products.
         if (!data.location) setShowArchivedInfo(true);
       } else if (data.action === "show_stock_actions") {
         setShowStockActions(true);
       } else {
-        // A scanned printout opens its document. Where it opens is
-        // one decision, shared with every other scanning screen, so it is
-        // never spelled out here.
+        // A printout opens its document; where is decided in one place for all scanning
+        // screens.
         const documentTarget = documentScanTarget(data);
         if (documentTarget) navigate(documentTarget);
       }
     } catch (error) {
-      // the API distinguishes an unrecognized code from a label-format
-      // code with no label; surface its message instead of a generic one.
-      // It stays on the page: a typed code that nothing matched is an answer
-      // to read, not a notification to miss. A reader who may add products is
-      // offered that first; the search stays beside it for a code the list
-      // might still know.
+      // The API tells an unknown code from a label-format code with no label, so show
+      // its message, on the page so it is not missed like a toast. A reader who may
+      // add is offered that first, search beside it.
       setLookupFailure(
         scanFailure(
           error,
@@ -402,10 +387,9 @@ export default function ScanPage() {
   handleLabelScanRef.current = handleLabelScan;
 
   /**
-   * Read the scanned label again after a quantity changed. The reserved and
-   * free figures of a record depend on its siblings in the same hold, so the
-   * server redistributes them; patching one number locally would leave the
-   * rest of the row stale. A label with nothing left closes the sheet.
+   * Re-reads the label after a quantity change: the server redistributes reserved and
+   * free across the hold's records, so a local patch would be stale. An empty label
+   * closes the sheet.
    */
   const refreshStockSheet = useCallback(async () => {
     if (!scannedLabelData) return;
@@ -426,8 +410,7 @@ export default function ScanPage() {
 
   const { picked, pick: pickRecord, drop: dropPicked } = useScanPickedRecord();
 
-  /** The card or the edit form opened from the stock window may have changed
-   * what it lists. */
+  /** The card or edit form opened from the stock window may have changed its list. */
   const rereadStockSheet = useCallback(() => {
     refreshStockSheet().catch((error: unknown) => {
       toast.error(extractApiError(error, tScan("errorScanning")));
@@ -472,22 +455,19 @@ export default function ScanPage() {
 
   return (
     <>
-      {/* The scanner fills the screen between the app bar and the phone's
-          module bar, so it belongs under that bar — the More sheet grows
-          upward over the page area. At the app bar's layer it painted over the
-          sheet and a tap on More looked like it did nothing. */}
+      {/* The scanner sits under the phone's module bar so the More sheet grows over
+          it; at the app bar's layer it painted over the sheet. */}
       <div className="fixed inset-x-0 top-[var(--app-bar-height)] bottom-[calc(var(--mobile-nav-height)+env(safe-area-inset-bottom,0px))] md:bottom-[env(safe-area-inset-bottom,0px)] pl-[env(safe-area-inset-left,0px)] pr-[env(safe-area-inset-right,0px)] z-[calc(var(--z-module-nav)-1)] lg:relative lg:inset-auto lg:z-auto flex flex-col lg:flex-1 lg:min-h-0 overflow-hidden lg:rounded-2xl lg:shadow-lg">
-        {/* No storages warning banner. The notices stand above the camera
-            view, not over it: its full-screen states paint over anything laid
-            on top of them. */}
+        {/* Above the camera view, not over it: its full-screen states paint over
+            anything on top. */}
         {hasNoStorages && (
           <div className="shrink-0 bg-surface p-3">
             <StorageRequired variant="banner" purpose="stock" />
           </div>
         )}
 
-        {/* Same slot, same reason: the reader has to learn before scanning that
-            this screen will not let them record anything. */}
+        {/* Same slot: the reader learns before scanning that nothing can be
+            recorded. */}
         {!canWrite && !hasNoStorages && (
           <div className="shrink-0 bg-surface p-3">
             <ReadOnlyNotice module="items" />
@@ -500,9 +480,8 @@ export default function ScanPage() {
           isTorchOn={isTorchOn}
           storageContext={activeStorageContext}
           onBack={() =>
-            // Opened by address, by a printed code's redirect or from a fresh
-            // tab, the scanner is the first entry of its history and popping it
-            // does nothing.
+            // Opened by address, redirect or fresh tab, the scanner is the first
+            // history entry and popping it does nothing.
             hasHistoryToPop(location)
               ? navigate(-1)
               : navigate("/", { replace: true })
@@ -517,11 +496,8 @@ export default function ScanPage() {
         />
       </div>
 
-      {/* Sheets and dialogs render outside the scanner's layer. That layer
-          sits under the phone's module bar so the More sheet grows over the
-          page; a dialog left inside it is under the bar too, and the footer
-          holding Cancel and Save takes the bar's tap instead. Out here their
-          own layer is above the bar again. */}
+      {/* Sheets and dialogs render outside the scanner's layer, which is under the
+          module bar: inside it, the bar would take taps on their Cancel and Save. */}
       {showQuickAdd && scannedLabelData && (
         <QuickAddModal
           key={formNumber}
@@ -592,8 +568,8 @@ export default function ScanPage() {
         }}
       />
       {consumeDialog}
-      {/* Put aside for the edit form: both stand on one tier, and this one,
-          later in the page, would cover it. */}
+      {/* Hidden while editing: same tier, and this one, later in the page, would
+          cover the form. */}
       {showStockActions && scannedLabelData && !showEditModal && (
         <StockActionSheet
           canWrite={canWrite}

@@ -15,12 +15,7 @@ interface BulkActionBarProps {
   t: (key: string, options?: Record<string, unknown>) => string;
 }
 
-/**
- * What to do with the labels that are ticked.
- *
- * The selection is a passing state, so its actions live in the floating toolbar
- * every list in this app uses, not in the page flow.
- */
+/** Actions on the ticked labels, in the floating toolbar every list uses. */
 export function BulkActionBar({
   selectedIds,
   bulkDeleteMutation,
