@@ -142,6 +142,13 @@ class ProductTemplateDefinitionUpdate(BaseModel):
     volume_uom_id: UUID | None = None
 
 
+class ProductTemplateMerge(BaseModel):
+    """Request body for POST /items/product-templates/{id}/merge."""
+
+    #: The product that goes away; everything it has moves to the one in the path.
+    merged_template_id: UUID
+
+
 class ProductTemplateClone(BaseModel):
     """Schema for cloning a product template."""
 

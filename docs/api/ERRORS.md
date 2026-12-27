@@ -769,6 +769,14 @@ apart.
 | `PRODUCT_LABEL_NO_CODE` | Nothing to print: none of the chosen products has a code. Generate one on the product form |
 | `PRODUCT_LABEL_TOO_NARROW` | The code {code} does not fit a label {width} mm wide: its bars need one at least {needed} mm wide. Choose a wider label size |
 | `PRODUCT_LABEL_TOO_SHORT` | The label {height} mm tall is too short: after the name and the text, the bars of the code {code} are left too little height for a scanner to read. Choose a taller label size |
+| `PRODUCT_MERGE_ALLERGENS_DIFFER` | Both products have a confirmed list of allergens and the lists differ. Make them match, then merge the products. |
+| `PRODUCT_MERGE_BATCH_DIFFERS` | Both products have a batch '{batch}', but with different dates or a different state. Make the two batches match, then merge the products. |
+| `PRODUCT_MERGE_MADE_FROM_OTHER` | One of these products is made from the other, so they cannot be one product. |
+| `PRODUCT_MERGE_RECIPE_HAS_BOTH` | The recipe '{recipe}' uses both products. Remove one of the two lines from it, then merge the products. |
+| `PRODUCT_MERGE_RUN_HAS_BOTH` | Production run {number} is still open and uses both products. Finish or cancel it, then merge the products. |
+| `PRODUCT_MERGE_SAME` | A product cannot be merged with itself. |
+| `PRODUCT_MERGE_UNITS_DIFFER` | '{kept}' is kept in {kept_unit} and '{merged}' in {merged_unit}. Only products kept in the same unit can be merged. |
+| `PRODUCT_MERGE_UNSETTLED` | Both products have their own entry in '{table}' that other records depend on, so they cannot be merged. |
 | `PRODUCT_TEMPLATE_NOT_FOUND` | Product template not found |
 | `PRODUCT_WITH_RECORDS` | This product has stock records, so it is edited on them, in the Products list. |
 | `PURCHASE_ORDER_NOT_FOUND` | Purchase order not found |

@@ -9,11 +9,12 @@ from __future__ import annotations
 
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import ColumnElement, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import AuditAction, AuditTargetType
 from app.core.exceptions import ServiceRejectionError
+from app.core.module_sdk import ProductMerge
 from app.core.public_api import core_api
 
 from ._receiving_area import list_receiving_modes_async
@@ -84,6 +85,15 @@ async def home_refusal_async(
     return (await held_back_locations_async(db, org_id)).get(location_id)
 
 
+def _names_only_the_product(template_id: UUID) -> tuple[ColumnElement[bool], ...]:
+    return (
+        PutawayRule.product_template_id == template_id,
+        PutawayRule.category_id.is_(None),
+        PutawayRule.context_tag.is_(None),
+        PutawayRule.storage_type_code.is_(None),
+    )
+
+
 async def _product_rule_async(
     db: AsyncSession, org_id: UUID, template_id: UUID, *, for_update: bool = False
 ) -> PutawayRule | None:
@@ -92,10 +102,7 @@ async def _product_rule_async(
         select(PutawayRule)
         .where(
             PutawayRule.organization_id == org_id,
-            PutawayRule.product_template_id == template_id,
-            PutawayRule.category_id.is_(None),
-            PutawayRule.context_tag.is_(None),
-            PutawayRule.storage_type_code.is_(None),
+            *_names_only_the_product(template_id),
             PutawayRule.is_active.is_(True),
         )
         .order_by(PutawayRule.priority, PutawayRule.created_at.desc())
@@ -104,6 +111,24 @@ async def _product_rule_async(
     if for_update:
         query = query.with_for_update()
     return (await db.execute(query)).scalar_one_or_none()
+
+
+async def keep_one_home_async(db: AsyncSession, merge: ProductMerge) -> None:
+    """Switch off the merged product's own rule where the kept one has a rule.
+
+    Of two such rules of one product the newer would win, whichever product it
+    came from.
+    """
+    if await _product_rule_async(db, merge.organization_id, merge.kept_id) is None:
+        return
+    await db.execute(
+        update(PutawayRule)
+        .where(
+            PutawayRule.organization_id == merge.organization_id,
+            *_names_only_the_product(merge.merged_id),
+        )
+        .values(is_active=False)
+    )
 
 
 async def is_silenced_async(db: AsyncSession, org_id: UUID, template_id: UUID) -> bool:

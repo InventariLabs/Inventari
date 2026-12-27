@@ -98,6 +98,7 @@ async def _log_template_async(
     user_id: UUID | None,
     action: AuditAction,
     snapshot: dict[str, Any] | None = None,
+    meta_data: dict[str, Any] | None = None,
 ) -> None:
     """Record a write to a product template.
 
@@ -114,6 +115,7 @@ async def _log_template_async(
         snapshot=snapshot
         if snapshot is not None
         else await _journal_record_async(db, tpl),
+        meta_data=meta_data,
     )
 
 
@@ -372,6 +374,25 @@ async def update_product_template_async(
     return tpl
 
 
+async def _change_sides_async(
+    db: AsyncSession, tpl: ProductTemplate, before: dict[str, Any]
+) -> dict[str, dict[str, Any]]:
+    """What moved from *before*, as the journal's two sides; empty when nothing did."""
+    after = {field: getattr(tpl, field, None) for field in _AUDITED}
+    moved = [f for f in _AUDITED if audit_key(before[f]) != audit_key(after[f])]
+    if not moved:
+        return {}
+    sides = {}
+    for side, values in (('before', before), ('after', after)):
+        sides[side] = {f: audit_value(values[f]) for f in moved}
+        sides[side].update(
+            await _uom_words_async(
+                db, {f: values[f] for f in moved if f in _UNIT_FIELDS}
+            )
+        )
+    return sides
+
+
 async def _flush_and_log_changes_async(
     db: AsyncSession,
     tpl: ProductTemplate,
@@ -384,18 +405,9 @@ async def _flush_and_log_changes_async(
     await db.flush()
     await db.refresh(tpl)
     # A save that changed nothing is not journalled: the form posts its whole state.
-    after = {field: getattr(tpl, field, None) for field in _AUDITED}
-    moved = [f for f in _AUDITED if audit_key(before[f]) != audit_key(after[f])]
-    if not moved:
+    sides = await _change_sides_async(db, tpl, before)
+    if not sides:
         return
-    sides = {}
-    for side, values in (('before', before), ('after', after)):
-        sides[side] = {f: audit_value(values[f]) for f in moved}
-        sides[side].update(
-            await _uom_words_async(
-                db, {f: values[f] for f in moved if f in _UNIT_FIELDS}
-            )
-        )
     await _log_template_async(
         db,
         tpl,

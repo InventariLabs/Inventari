@@ -65,6 +65,14 @@ ERRORS_ES: ErrorMessages = {
     ),
     'product_with_records': 'Este producto ya tiene registros de existencias, así que se edita en ellos, en la lista de productos.',
     'shared_product_edit': 'Este producto viene del catálogo compartido y no se puede cambiar para una sola organización.',
+    'product_merge_same': 'Un producto no se puede unir consigo mismo.',
+    'product_merge_units_differ': '«{kept}» se cuenta en {kept_unit} y «{merged}» en {merged_unit}. Solo se pueden unir productos con la misma unidad.',
+    'product_merge_batch_differs': 'Los dos productos tienen un lote «{batch}», pero con fechas o estado distintos. Haga coincidir los dos lotes y luego una los productos.',
+    'product_merge_unsettled': 'Los dos productos tienen su propia entrada en «{table}», de la que dependen otros datos, así que no se pueden unir.',
+    'product_merge_recipe_has_both': 'La receta «{recipe}» usa los dos productos. Quite una de las dos líneas y luego una los productos.',
+    'product_merge_made_from_other': 'Uno de estos productos se elabora con el otro, así que no pueden ser un solo producto.',
+    'product_merge_run_has_both': 'La orden de producción {number} sigue abierta y usa los dos productos. Termínela o cancélela y luego una los productos.',
+    'product_merge_allergens_differ': 'Los dos productos tienen una lista de alérgenos confirmada y las listas son distintas. Haga que coincidan y luego una los productos.',
     'unit_weight_of_shared_product': (
         'Este producto procede del catálogo compartido, así que el '
         'peso de una pieza es del catálogo y no se puede cambiar para '

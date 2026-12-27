@@ -1,7 +1,11 @@
 import { useState } from "react";
+import { Merge } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { useCanWrite } from "@/hooks/useCanWrite";
+import { useHasPermission } from "@/hooks/useHasPermission";
 import { ConsumeDialog } from "@/modules/inventory/components/ConsumeDialog";
 import { DeleteReasonDialog } from "@/modules/inventory/components/DeleteReasonDialog";
+import { MergeProductSheet } from "@/modules/inventory/components/MergeProductSheet";
 import { MoveItemModal } from "@/modules/inventory/components/MoveItemModal";
 import ThresholdQuickSetSheet from "@/modules/inventory/components/ThresholdQuickSetSheet";
 import { useItemQuickActions } from "@/modules/inventory/hooks/useItemQuickActions";
@@ -45,9 +49,12 @@ export function ItemDetailActions({
   onEdit,
   onDeleted,
 }: ItemDetailActionsProps) {
+  const { t } = useTranslation("items");
   const canWrite = useCanWrite("items");
+  const canDelete = useHasPermission("items:delete");
   const [moving, setMoving] = useState(false);
   const [alerting, setAlerting] = useState(false);
+  const [merging, setMerging] = useState(false);
   const { actions, deleteDialog, consumeDialog } = useItemQuickActions(item, {
     onDone: () => {},
     onMove: () => setMoving(true),
@@ -73,6 +80,18 @@ export function ItemDetailActions({
     disabled: action.disabled,
     onSelect: action.onClick,
   }));
+  // A product of the shared catalogue belongs to every organization.
+  const ownProductId = item.template?.organization_id ? item.template_id : null;
+  if (canDelete && ownProductId) {
+    const last = offered.findIndex((action) => action.destructive);
+    offered.splice(last < 0 ? offered.length : last, 0, {
+      id: "merge",
+      label: t("merge.action"),
+      icon: <Merge size={16} />,
+      folded: true,
+      onSelect: () => setMerging(true),
+    });
+  }
   return (
     <>
       <PageActions size="default" actions={offered} />
@@ -99,6 +118,14 @@ export function ItemDetailActions({
         <ThresholdQuickSetSheet
           item={item}
           onClose={() => setAlerting(false)}
+        />
+      )}
+
+      {merging && ownProductId && (
+        <MergeProductSheet
+          productId={ownProductId}
+          productName={item.name}
+          onClose={() => setMerging(false)}
         />
       )}
 

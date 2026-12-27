@@ -536,6 +536,8 @@
         "lot_name": "Lote",
         "maintenance_type": "Tipo de mantenimiento",
         "max_retries": "Reintentos máx.",
+        "merged_into": "Unido a",
+        "merged_product": "Producto unido",
         "members": "Miembros",
         "meta_data": "Datos adicionales",
         "min_quantity": "Cantidad mínima",

@@ -364,6 +364,15 @@ Good to know:
   import's result says so. A row is refused when its serial number is already
   on a record you have, or when no product carries its barcode but a live
   record of a different product wears it.
+- **The same product entered twice** can be made one. Open the entry you want to
+  keep, choose **Merge with another product** behind the three dots and pick
+  the other one. Its stock, stock value, batches and history move to the
+  product you kept, and the barcodes of both scan as it. The name, prices and
+  settings of the kept product stay; what it lacks is taken from the other.
+  Reports of past months show both together. It cannot be undone, and it needs
+  the permission to delete products. It is refused when the two are kept in
+  different units, or when a batch both have differs in its dates or is held
+  back.
 
 **From a photograph.** With photo recognition on, the page has a **From photo**
 tab: **Take Product Photo**, then **Analyze label**. It reads the name, brand, expiry

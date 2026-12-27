@@ -37,6 +37,7 @@ from app.schemas.product_template import (
     ProductTemplateCreate,
     ProductTemplateDefinitionUpdate,
     ProductTemplateLookupResult,
+    ProductTemplateMerge,
     ProductTemplateNutritionUpdate,
     ProductTemplateStockResponse,
     SkuSchemaConfig,
@@ -57,6 +58,7 @@ from app.services.items._template import (
     update_product_template_nutrition,
 )
 from app.services.items.low_stock import template_stock_total_async
+from app.services.product_merge import merge_products_async
 from app.services.sku_service import SkuService
 from app.services.valuation_service import ValuationService
 
@@ -383,6 +385,33 @@ async def clone_product_template(
         new_name=data.name,
         new_barcode=data.barcode,
         organization_id=org_id,
+        user_id=current_user.id,
+    )
+
+
+@router.post(
+    '/product-templates/{template_id}/merge', response_model=ProductTemplateSchema
+)
+async def merge_product_templates(
+    template_id: UUID,
+    data: ProductTemplateMerge,
+    current_user: UserContextDTO = Depends(get_current_user_context),
+    db: AsyncSession = Depends(get_async_db, scope='function'),
+    _: object = require_permission(SystemPermission.ITEMS_WRITE),
+    _delete: object = require_permission(SystemPermission.ITEMS_DELETE),
+) -> Any:
+    """Merge another product into this one. Cannot be undone.
+
+    Its stock, stock value, movements, batches and history move here, and its
+    barcodes and SKU scan as this product. Where both products have a price or
+    another setting of the same kind, this product's stays. Both must be kept in
+    the same unit.
+    """
+    return await merge_products_async(
+        db,
+        require_org(current_user),
+        template_id,
+        data.merged_template_id,
         user_id=current_user.id,
     )
 

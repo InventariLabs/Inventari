@@ -110,6 +110,25 @@ describe("historyChanges UPDATED", () => {
     }
   });
 
+  it("names both products of a record moved to another product", () => {
+    const line = parseChanges(
+      "UPDATED",
+      {
+        old: {
+          product_template_id: "67d57628-1111-2222-3333-444455556666",
+          product_template_name: "Oat milk",
+        },
+        new: {
+          product_template_id: "84f70f85-1111-2222-3333-444455556666",
+          product_template_name: "Oat drink",
+        },
+      },
+      tCard,
+    );
+
+    expect(line).toBe("Product: Oat milk → Oat drink");
+  });
+
   it("names a reference the write recorded a name beside", () => {
     const line = parseChanges(
       "UPDATED",

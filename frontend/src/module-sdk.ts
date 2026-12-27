@@ -243,6 +243,11 @@ export { NativeSelect } from "@/components/ui/NativeSelect";
 // the form for a new one; a long chosen name wraps in the trigger instead of
 // being clipped.
 export { SearchableCombobox } from "@/components/ui/SearchableCombobox";
+// The same for a product, by name, SKU or barcode, with its brand and codes beside it.
+export {
+  ProductCombobox,
+  type ProductComboboxOption,
+} from "@/components/ui/ProductCombobox";
 export { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 export { CardLink } from "@/components/ui/CardLink";
 export { CompositionBar } from "@/components/ui/CompositionBar";

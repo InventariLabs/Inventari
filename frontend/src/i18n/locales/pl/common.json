@@ -540,6 +540,8 @@
         "lot_name": "Partia",
         "maintenance_type": "Rodzaj serwisu",
         "max_retries": "Limit powtórzeń",
+        "merged_into": "Połączony z",
+        "merged_product": "Włączony produkt",
         "members": "Członkowie",
         "meta_data": "Dane dodatkowe",
         "min_quantity": "Ilość minimalna",

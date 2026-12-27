@@ -56,6 +56,9 @@ under each release's tag:
 - A product can have several barcodes: add the codes of another supplier or a
   new package under **Other barcodes** on the product's **Edit**, and each of
   them scans as the same product. A move from Grocy brings them too.
+- The same product entered twice can be merged into one: **Merge with another
+  product** on the product's page moves the stock, its value, the batches and the
+  history to the product you keep, and both barcodes scan as it.
 - A shipment with Hermes links to the parcel's tracking page without any setup.
 - Assistants: an account for an AI agent or an automation, with its own name,
   what it may do and its own keys, and no e-mail or password. With the API Keys

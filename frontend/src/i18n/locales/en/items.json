@@ -619,6 +619,24 @@
     "previousPlace": "Previously: {{lastLocation}}",
     "virtualStorageHintUsedUp": "{{location}}: the system filed this record here when its stock was emptied — it no longer counts toward stock. \"Bring back\" returns it to {{lastLocation}}; after that you can add the quantity back."
   },
+  "merge": {
+    "action": "Merge with another product",
+    "title": "Merge another product into this one",
+    "intro": "For the same goods entered twice. Pick the second entry: it becomes part of “{{kept}}” and disappears from the lists.",
+    "pick": "Product to merge into this one",
+    "pickPlaceholder": "Name, SKU or barcode",
+    "noMatch": "No other product of yours matches “{{query}}”.",
+    "effects": {
+      "stock": "Stock, its value, batches and history of “{{merged}}” move to “{{kept}}”. The goods stay where they are.",
+      "codes": "The barcodes of both products will scan as “{{kept}}”.",
+      "settings": "The name, prices and settings of “{{kept}}” stay. Only what it does not have is taken from “{{merged}}”.",
+      "reports": "Reports, those of past months too, will show both together as “{{kept}}”."
+    },
+    "noUndo": "This cannot be undone.",
+    "confirm": "Merge products",
+    "done": "“{{merged}}” is now part of “{{kept}}”.",
+    "failed": "Could not merge the products. Try again."
+  },
   "threshold": {
     "title": "Minimum stock alert",
     "fieldLabel": "Alert when the quantity drops to or below:",

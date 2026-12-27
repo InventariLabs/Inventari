@@ -56,6 +56,17 @@ def _register_held_back_locations() -> None:
 _register_held_back_locations()
 
 
+def _register_product_merge() -> None:
+    """Keep one home shelf when two products become one."""
+    from app.core.module_sdk import register_product_merge
+    from app.modules.warehouse.home_shelf_service import keep_one_home_async
+
+    register_product_merge('warehouse', keep_one_home_async)
+
+
+_register_product_merge()
+
+
 # Tell Core what documents have picked or hold on a shelf, for a count of it.
 register_away_goods('warehouse', away_goods_async)
 

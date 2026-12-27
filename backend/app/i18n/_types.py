@@ -929,6 +929,14 @@ class ErrorMessages(TypedDict):
     removal_strategy_of_shared_product: str
     product_with_records: str
     shared_product_edit: str
+    product_merge_same: str
+    product_merge_units_differ: str
+    product_merge_batch_differs: str
+    product_merge_unsettled: str
+    product_merge_recipe_has_both: str
+    product_merge_made_from_other: str
+    product_merge_run_has_both: str
+    product_merge_allergens_differ: str
     unit_weight_of_shared_product: str
     shelf_life_of_shared_product: str
     ai_connection_not_found: str

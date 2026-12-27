@@ -68,6 +68,14 @@ ERRORS_DE: ErrorMessages = {
     ),
     'product_with_records': 'Dieses Produkt hat bereits Bestandseinträge und wird deshalb dort bearbeitet, in der Produktliste.',
     'shared_product_edit': 'Dieses Produkt stammt aus dem gemeinsamen Katalog und kann nicht für eine einzelne Organisation geändert werden.',
+    'product_merge_same': 'Ein Produkt kann nicht mit sich selbst zusammengeführt werden.',
+    'product_merge_units_differ': '„{kept}“ wird in {kept_unit} geführt, „{merged}“ in {merged_unit}. Nur Produkte mit derselben Einheit lassen sich zusammenführen.',
+    'product_merge_batch_differs': 'Beide Produkte haben eine Charge „{batch}“, aber mit anderen Daten oder in einem anderen Zustand. Gleichen Sie die beiden Chargen an und führen Sie die Produkte dann zusammen.',
+    'product_merge_unsettled': 'Beide Produkte haben einen eigenen Eintrag in „{table}“, von dem andere Daten abhängen, und lassen sich deshalb nicht zusammenführen.',
+    'product_merge_recipe_has_both': 'Das Rezept „{recipe}“ verwendet beide Produkte. Entfernen Sie eine der beiden Positionen und führen Sie die Produkte dann zusammen.',
+    'product_merge_made_from_other': 'Eines dieser Produkte wird aus dem anderen hergestellt, sie können also nicht ein Produkt sein.',
+    'product_merge_run_has_both': 'Der Produktionsauftrag {number} ist noch offen und verwendet beide Produkte. Schließen Sie ihn ab oder stornieren Sie ihn und führen Sie die Produkte dann zusammen.',
+    'product_merge_allergens_differ': 'Beide Produkte haben eine bestätigte Allergenliste, und die Listen unterscheiden sich. Gleichen Sie sie an und führen Sie die Produkte dann zusammen.',
     'unit_weight_of_shared_product': (
         'Dieses Produkt stammt aus dem gemeinsamen Katalog, daher '
         'gehört das Gewicht eines Stücks dem Katalog und lässt sich '

@@ -622,6 +622,24 @@
     "previousPlace": "Antes: {{lastLocation}}",
     "virtualStorageHintUsedUp": "{{location}}: el sistema archivó este registro aquí cuando su stock se agotó — ya no cuenta para el stock. «Devolver» lo devuelve a {{lastLocation}}; después podrás añadir la cantidad."
   },
+  "merge": {
+    "action": "Unir con otro producto",
+    "title": "Unir otro producto a este",
+    "intro": "Para la misma mercancía registrada dos veces. Elija el segundo registro: pasará a ser parte de «{{kept}}» y desaparecerá de las listas.",
+    "pick": "Producto que se une a este",
+    "pickPlaceholder": "Nombre, SKU o código de barras",
+    "noMatch": "Ningún otro producto suyo coincide con «{{query}}».",
+    "effects": {
+      "stock": "Las existencias, su valor, los lotes y el historial de «{{merged}}» pasan a «{{kept}}». La mercancía sigue en su sitio.",
+      "codes": "Los códigos de barras de los dos productos abrirán «{{kept}}».",
+      "settings": "El nombre, los precios y los ajustes de «{{kept}}» se mantienen. De «{{merged}}» solo se toma lo que aquí falta.",
+      "reports": "Los informes, también los de meses pasados, mostrarán los dos juntos como «{{kept}}»."
+    },
+    "noUndo": "Esto no se puede deshacer.",
+    "confirm": "Unir productos",
+    "done": "«{{merged}}» ahora es parte de «{{kept}}».",
+    "failed": "No se pudieron unir los productos. Inténtelo de nuevo."
+  },
   "threshold": {
     "title": "Alerta de stock mínimo",
     "fieldLabel": "Avisar cuando la cantidad baje a este valor o menos:",

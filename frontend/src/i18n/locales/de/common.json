@@ -536,6 +536,8 @@
         "lot_name": "Charge",
         "maintenance_type": "Wartungsart",
         "max_retries": "Max. Wiederholungen",
+        "merged_into": "Zusammengeführt mit",
+        "merged_product": "Zusammengeführtes Produkt",
         "members": "Mitglieder",
         "meta_data": "Zusatzdaten",
         "min_quantity": "Mindestmenge",

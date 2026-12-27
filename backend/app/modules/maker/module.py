@@ -83,6 +83,18 @@ def _register_work_in_progress() -> None:
 _register_work_in_progress()
 
 
+def _register_product_merge() -> None:
+    """Settle recipes, runs and label facts when two products become one."""
+    from app.core.module_sdk import register_product_merge
+
+    from .product_merge import settle_product_merge_async
+
+    register_product_merge('maker', settle_product_merge_async)
+
+
+_register_product_merge()
+
+
 def _register_contributions() -> None:
     """Let ``/uploads/`` serve a run's files to its own organization."""
     from typing import cast

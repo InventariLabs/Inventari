@@ -145,6 +145,7 @@ export const API_ROUTES = [
   "/api/v1/items/product-templates/sku-schema",
   "/api/v1/items/product-templates/{template_id}",
   "/api/v1/items/product-templates/{template_id}/clone",
+  "/api/v1/items/product-templates/{template_id}/merge",
   "/api/v1/items/product-templates/{template_id}/nutrition",
   "/api/v1/items/product-templates/{template_id}/stock",
   "/api/v1/items/{item_id}",
