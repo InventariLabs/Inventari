@@ -227,7 +227,7 @@ describe("publicPagePaths", () => {
     expect(publicPagePaths()).toEqual(
       expect.arrayContaining([
         "/public/attestation/:token",
-        "/public/example-widgets/:token",
+        "/public/example-widgets",
       ]),
     );
   });
