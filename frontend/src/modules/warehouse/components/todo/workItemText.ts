@@ -5,9 +5,11 @@ import { documentTitle } from "@/modules/warehouse/lib/documentTitle";
 
 const INBOUND_TYPES = new Set(["IN", "INTERNAL_IN"]);
 
-/** The verb on the button, or nothing when the task has no action. A module's
+/**
+ * The verb on the button, or nothing when the task has no action. A module's
  * own task names its label itself; the built-in verbs are literal calls so the
- * unused-key check can see every one of them. */
+ * unused-key check can see every one of them.
+ */
 export function actionLabel(t: TranslateFn, item: WorkItem): string | null {
   if (item.action_label) return item.action_label;
   switch (item.next_action) {
@@ -44,10 +46,10 @@ export function actionLabel(t: TranslateFn, item: WorkItem): string | null {
   }
 }
 
-/** Where the one next action is taken: a module's own link, a session, the
- * packing step, the document's own page, or the screen of the order or run
- * behind it. A count carries the link to the one under way; one not yet begun
- * is started from the list instead. */
+/**
+ * Where the one next action is taken. A count carries the link to the one under
+ * way; one not yet begun is started from the list instead.
+ */
 export function workItemTarget(item: WorkItem): string {
   if (item.action_href) return item.action_href;
   const id = item.source_id;
@@ -61,21 +63,21 @@ export function workItemTarget(item: WorkItem): string {
         INBOUND_TYPES.has(item.document_type ?? "") ? "receive" : "pick"
       }`;
     case "request_approval":
-      // The document's own page is where the gate is explained and the
-      // approvals card raises the request; opening the session there would
-      // read as a start the rule has not allowed.
+      // The document's own page explains the gate, and its approvals card
+      // raises the request; opening the session there would read as a start the
+      // rule has not allowed.
       return `/warehouse/documents/${id}`;
     case "continue_draft":
-      // The draft's own page opens its edit form, where the reader left it.
-      // A correction has no usable edit form; its page is where Apply lives.
+      // The draft's own page opens its edit form. A correction has no usable
+      // edit form; its page is where Apply lives.
       return item.document_type === "CORRECTION"
         ? `/warehouse/documents/${id}`
         : `/warehouse/documents/${id}#edit`;
     case "pack":
       return `/warehouse/documents/${id}#pack`;
     case "receive_delivery":
-      // The order's own lines on the receive screen, not the order to open
-      // and press Receive on.
+      // The order's own lines on the receive screen, not the order to open and
+      // press Receive on.
       return `/warehouse/receive?order=${id}`;
     case "produce":
       return `/maker/production/${id}`;
@@ -86,8 +88,10 @@ export function workItemTarget(item: WorkItem): string {
   }
 }
 
-/** The screen that shows the record a task is about, for a reader the task
- * offers no button: null for a task with no record of its own to open. */
+/**
+ * The screen that shows the record a task is about, for a reader the task
+ * offers no button; null for a task with no record to open.
+ */
 export function workItemRecord(item: WorkItem): string | null {
   const id = item.source_id;
   switch (item.source_kind) {
@@ -104,17 +108,21 @@ export function workItemRecord(item: WorkItem): string | null {
   }
 }
 
-/** The document a task is about, in the words a document is called elsewhere:
- * a draft has no number yet, and its raw identifier reads as an error. */
+/**
+ * The document a task is about, in the words it is called elsewhere: a draft
+ * has no number yet, and its raw identifier reads as an error.
+ */
 export function workItemNumber(t: TranslateFn, item: WorkItem): string {
   const number = item.number ?? "";
   if (!number || !item.document_type) return number;
   return documentTitle(t, { number, type: item.document_type });
 }
 
-/** What the task asks of the reader, as a sentence: who it is for and how
- * much of it. Each sentence is a literal key, so the unused-key check sees
- * them all and each language orders its own words. */
+/**
+ * What the task asks of the reader, as a sentence. Each sentence is a literal
+ * key, so the unused-key check sees them all and each language orders its own
+ * words.
+ */
 export function workItemSentence(t: TranslateFn, item: WorkItem): string {
   if (item.sentence) return item.sentence;
   const lead = leadSentence(t, item, item.subject ?? "");
@@ -123,8 +131,10 @@ export function workItemSentence(t: TranslateFn, item: WorkItem): string {
   return t("warehouse:todo.task.withItems", { lead, count: lines });
 }
 
-/** How many lines the task's document or order holds; 0 where the task's
- * ``count`` measures something else. */
+/**
+ * How many lines the task's document or order holds; 0 where the task's
+ * ``count`` measures something else.
+ */
 export function workItemLineCount(item: WorkItem): number {
   const lines = Number(item.count ?? 0);
   const showsLines =
@@ -132,8 +142,10 @@ export function workItemLineCount(item: WorkItem): number {
   return showsLines && lines > 0 ? lines : 0;
 }
 
-/** The task as a row's title on a phone: what it is and who it is for, the
- * line count left to the line under it. */
+/**
+ * The task as a row's title on a phone; the line count is left to the line
+ * under it.
+ */
 export function workItemHeadline(t: TranslateFn, item: WorkItem): string {
   if (item.sentence) return item.sentence;
   const subject = item.subject ?? "";
@@ -189,8 +201,10 @@ function leadSentence(t: TranslateFn, item: WorkItem, subject: string): string {
   }
 }
 
-/** Goods waiting in a receiving area: "Put away 40 pcs Jasmine Rice to Shelf
- * A - Top", or without the shelf when no rule names one. */
+/**
+ * Goods waiting in a receiving area: "Put away 40 pcs Jasmine Rice to Shelf A -
+ * Top", or without the shelf when no rule names one.
+ */
 function putawaySentence(
   t: TranslateFn,
   item: WorkItem,
@@ -206,8 +220,10 @@ function putawaySentence(
   });
 }
 
-/** Reserve stock on its way to a pick face: "Carry 17 pcs Jasmine Rice from
- * reserve to Pick B-01". */
+/**
+ * Reserve stock on its way to a pick face: "Carry 17 pcs Jasmine Rice from
+ * reserve to Pick B-01".
+ */
 function replenishSentence(
   t: TranslateFn,
   item: WorkItem,
@@ -221,9 +237,10 @@ function replenishSentence(
   });
 }
 
-/** A location that has fallen due: "Count Shelf A — last counted 62 days
- * ago". Its ``count`` is the days since that count, empty when there was
- * none. */
+/**
+ * A location that has fallen due: "Count Shelf A — last counted 62 days ago".
+ * Its ``count`` is the days since that count, empty when there was none.
+ */
 function countLocationSentence(
   t: TranslateFn,
   item: WorkItem,

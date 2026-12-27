@@ -10,10 +10,9 @@ export interface BoardPerson {
 }
 
 /**
- * The chips that choose whose cards the board shows. Each person's chip, and
- * "Unassigned", is also where a card is dropped to give it to them (or to take
- * it back); "Everyone" only filters. Giving a card by keyboard is the select
- * on the card itself.
+ * The chips that choose whose cards the board shows. A card dropped on a
+ * person's chip goes to that person, on "Unassigned" to nobody; "Everyone" only
+ * filters. By keyboard a card is given with its own select.
  */
 export function BoardPeople({
   people,
@@ -25,7 +24,7 @@ export function BoardPeople({
   people: BoardPerson[];
   value: PersonFilter;
   onChange: (person: PersonFilter) => void;
-  /** Whether a card is being dragged right now. */
+  /** A card is being dragged right now. */
   dropEnabled: boolean;
   /** The card is dropped on a person's chip (`null`: on "Unassigned"). */
   onDropOn: (assigneeId: string | null) => void;

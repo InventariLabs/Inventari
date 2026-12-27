@@ -41,11 +41,13 @@ interface Props {
   canWrite: boolean;
   /** The row a scan or paste just created: its count takes the focus. */
   focusLineKey: string | null;
-  /** The order line behind this row arrived short, counted over its rows. */
+  /**
+   * The order line behind this row arrived short, counted over all its rows.
+   */
   shortLine: boolean;
   /** The server refused the receipt until this row carries an expiry date. */
   needsExpiry: boolean;
-  /** The values of this row the server refused, for their fields to wear. */
+  /** The values of this row the server refused, for their fields to show. */
   refusal?: RowRefusal;
   onFocusHandled: () => void;
   onUpdate: (key: string, patch: RowPatch) => void;
@@ -82,13 +84,12 @@ export function ReceiveLineRow({
   const [detailsOpen, setDetailsOpen] = useState(
     hasDetails || line.anotherLot === true || line.lotUnclear === true,
   );
-  // A row that holds goods back shows it: the quantity is not a detail to hide.
+  // The held quantity is not a detail to hide.
   const [heldOpen, setHeldOpen] = useState(isHeld(line));
 
-  // A pasted lot or expiry lands on a row that was already mounted with its
-  // details folded; opening them lets the reader see what arrived instead of
-  // trusting a collapsed row. A row the reader closed by hand stays closed
-  // until the next arrival.
+  // A pasted lot or expiry lands on a row already mounted with its details
+  // folded; open them so the reader sees what arrived. A row closed by hand
+  // stays closed until the next arrival.
   useEffect(() => {
     if (hasDetails) setDetailsOpen(true);
   }, [hasDetails]);
@@ -97,7 +98,7 @@ export function ReceiveLineRow({
     if (line.lotUnclear) setDetailsOpen(true);
   }, [line.lotUnclear]);
 
-  // The refusal names this row: its date field is where the answer goes.
+  // The refusal names this row, and its date field is where the answer goes.
   useEffect(() => {
     if (needsExpiry) setDetailsOpen(true);
   }, [needsExpiry]);
@@ -322,11 +323,10 @@ export function ReceiveLineRow({
           </td>
         </tr>
       )}
-      {/* Other modules' fields for this line, in a row of their own under
-          the lot panel: a field about the lot (a certificate) placed in the
-          product cell sat above the Lot it belongs to. The row hides itself
-          while the slot draws nothing — a field that applies only once a lot
-          is typed stays mounted, and so does its pre-submit check. */}
+      {/* Other modules' fields for this line, in a row of their own under the
+          lot panel, as such a field may be about the lot (a certificate). The
+          row hides itself while the slot draws nothing; the field stays
+          mounted, and so does its pre-submit check. */}
       <tr className="bg-surface-inset/40 has-[>td:empty]:hidden has-[.slot-container:empty]:hidden">
         <td colSpan={columns} className="px-4 py-2">
           <TypedSlot
@@ -336,8 +336,8 @@ export function ReceiveLineRow({
               action: "receive",
               documentType: "IN",
               line: draftLineView(line),
-              // Computed from the row as it stands when the write lands:
-              // two modules writing at once each keep their own key.
+              // Computed from the row as it stands when the write lands, so two
+              // modules writing at once each keep their own key.
               setMetaData: (module, values) =>
                 onUpdate(line.key, (row) => ({
                   metaData: withModuleValues(row.metaData, module, values),

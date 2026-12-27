@@ -29,10 +29,8 @@ const NEW_DOC_ACTIONS: Array<{
 ];
 
 /**
- * Every type this menu offers, in menu order. The History panel describes
- * the menu for the reader, and a description written by hand beside it
- * drifts: it listed PZ, WZ, MM, PW and RW while the menu also offered a
- * write-off, so the panel promised five documents and the menu made six.
+ * Every type this menu offers, in menu order. The History panel describes the
+ * menu from this list, so the two cannot drift apart.
  */
 export const NEW_DOCUMENT_TYPES: readonly DocumentType[] = NEW_DOC_ACTIONS.map(
   (action) => action.type,
@@ -40,18 +38,17 @@ export const NEW_DOCUMENT_TYPES: readonly DocumentType[] = NEW_DOC_ACTIONS.map(
 
 interface NewDocumentMenuProps {
   onSelect: (type: DocumentType) => void;
-  /** A control of the caller's own that opens the menu, in place of the
-   *  header button. It must forward its ref and take a click. */
+  /**
+   * The caller's own control that opens the menu, in place of the header
+   * button. It must forward its ref and take a click.
+   */
   trigger?: ReactElement;
 }
 
 /**
- * The "New document" type picker.
- *
- * It looks like a menu, so it has to behave like one: the popover carries
- * `role="menu"`, each option is a `menuitem`, and the arrow keys walk the
- * list. As a bare popover full of buttons, a screen reader announced a group
- * of buttons and the arrow keys did nothing at all.
+ * The "New document" type picker. It looks like a menu, so it behaves like one:
+ * `role="menu"`, `menuitem` options and arrow keys. A bare popover would read
+ * as a group of buttons.
  */
 export function NewDocumentMenu({ onSelect, trigger }: NewDocumentMenuProps) {
   const { t } = useTranslation("warehouse");

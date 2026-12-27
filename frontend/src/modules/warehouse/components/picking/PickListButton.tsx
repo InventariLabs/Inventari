@@ -17,8 +17,10 @@ interface PickList {
   number: string;
 }
 
-/** The paper pick list as an action: the lines in the order they are walked,
- * the shelf first. */
+/**
+ * The paper pick list as an action: the lines in the order they are walked, the
+ * shelf first.
+ */
 export function usePickListAction({
   documentId,
   sessionId,
@@ -56,7 +58,6 @@ export function usePickListAction({
   };
 }
 
-/** The pick list in a corner of the full-screen picking sheet. */
 export function PickListButton(props: PickList) {
   const { label, isLoading, onSelect } = usePickListAction(props);
   return (

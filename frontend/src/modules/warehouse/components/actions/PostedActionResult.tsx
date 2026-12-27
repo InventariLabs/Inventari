@@ -18,33 +18,33 @@ import {
   type WarehouseDocument,
 } from "@/modules/warehouse/types";
 
-/** The action the screen performed, which decides the words. */
 export type PostedAction = "receive" | "issue" | "writeOff" | "move";
 
 interface PostedActionResultProps {
   /** The document the one-step post answered with. */
   document: WarehouseDocument;
   action: PostedAction;
-  /** How many lines the person entered; a dispatch from a zone may come
-   * back split over shelves, which is not what they counted. */
+  /**
+   * How many lines the person entered; a dispatch from a zone may come back
+   * split over shelves, which is not what they counted.
+   */
   lineCount?: number;
-  /** A sentence of the caller's own under the outcome (an order's state). */
+  /** The caller's own sentence under the outcome (an order's state). */
   details?: ReactNode;
-  /** Buttons of the caller's own beside Print (labels, a packing slip). */
+  /** The caller's own buttons beside Print (labels, a packing slip). */
   extraActions?: ReactNode;
   /** The receiving area the goods stand in, when they wait there for putaway. */
   waitingIn?: string | null;
-  /** A tap on the document's number, besides following the link: a sheet
-   * that covers that very document closes, so the page under it is what
-   * shows. */
+  /**
+   * Called when the document's number is followed: a sheet that covers that
+   * very document closes, so the page under it shows.
+   */
   onDocumentLinkClick?: () => void;
-  /** Start the same action again on an empty screen. */
   onAnother: () => void;
   /** The role the screen knows the document's partner by, when it does. */
   partnerRole?: PartnerRole | null;
 }
 
-/** The headline: what moved, that it waits for an approval, or that it was undone. */
 function headline(
   t: (key: string, options?: Record<string, unknown>) => string,
   action: PostedAction,
@@ -84,7 +84,6 @@ function heldShare(
   return all ? "all" : "part";
 }
 
-/** The sentence about a receipt: where its goods are now. */
 function receiptOutcome(
   t: (key: string, options?: Record<string, unknown>) => string,
   waitingIn: string | null,
@@ -97,7 +96,6 @@ function receiptOutcome(
   return held ? `${stocked} ${t("posted.receive.heldPart")}` : stocked;
 }
 
-/** What happened to the stock, in a sentence that names the document. */
 function outcome(
   t: (key: string, options?: Record<string, unknown>) => string,
   action: PostedAction,
@@ -120,7 +118,7 @@ function outcome(
   }
 }
 
-/** What Undo will do, said before the press rather than after it. */
+/** What Undo will do, said before the press. */
 function undoHint(
   t: (key: string, options?: Record<string, unknown>) => string,
   type: string,
@@ -133,7 +131,6 @@ function undoHint(
   return t("posted.undoHintIssue", { number });
 }
 
-/** The word the primary button wears for this action. */
 function another(
   t: (key: string, options?: Record<string, unknown>) => string,
   action: PostedAction,
@@ -150,8 +147,10 @@ function another(
   }
 }
 
-/** Whether Undo is offered, and why it is not: held goods, used stock or
- *  nothing posted to take back. */
+/**
+ * Whether Undo is offered, and why not: held goods, used stock or nothing
+ * posted to take back.
+ */
 function undoState(document: WarehouseDocument, undoable: boolean) {
   const heldBack = undoable && holdsGoodsBack(document.lines);
   const stockUsed = undoable && document.stock_used_since === true;
@@ -161,11 +160,10 @@ function undoState(document: WarehouseDocument, undoable: boolean) {
 }
 
 /**
- * The answer of a one-screen action once the document is posted: what moved,
- * the document the office got (linked), Print, and Undo with the sentence
- * that says what undoing does. A document an approval stops says that the
- * stock moves when it is approved instead, and offers no undo — there is
- * nothing posted to reverse yet.
+ * The answer once a one-screen action is posted: what moved, the linked
+ * document, Print, and Undo with a sentence on what it does. A document stopped
+ * for approval says that the stock moves when it is approved, and offers no
+ * undo: nothing is posted yet.
  */
 export function PostedActionResult({
   document,
@@ -184,8 +182,8 @@ export function PostedActionResult({
   const [reversal, setReversal] = useState<WarehouseDocument | null>(null);
   const [undoError, setUndoError] = useState<string | null>(null);
   const [printing, setPrinting] = useState(false);
-  // A write-off is booked on the issue screen, but it is not an issue: its
-  // answer names what was done instead of the goods having been "issued".
+  // A write-off is booked on the issue screen but is not an issue, so its
+  // answer names it as a write-off.
   const action =
     requested === "issue" && document.type === "SCRAP" ? "writeOff" : requested;
   const pending = document.status === "PENDING_APPROVAL";
@@ -193,9 +191,8 @@ export function PostedActionResult({
   const undoable =
     !pending && !reversal && UNDOABLE_DOCUMENT_TYPES.has(document.type);
   const { heldBack, stockUsed, canUndo } = undoState(document, undoable);
-  // Once the reversal is posted the heading and the sentence under it tell
-  // the undo: "Issued 1 line — the goods have left stock" above "Undone"
-  // said two opposite things. An undo waiting for approval has moved
+  // Once the reversal is posted the heading and the sentence tell the undo, so
+  // they do not contradict each other. An undo waiting for approval has moved
   // nothing yet, so the posting still stands as told.
   const undone = reversal !== null && reversal.status !== "PENDING_APPROVAL";
   const number = (
@@ -254,8 +251,8 @@ export function PostedActionResult({
             )}{" "}
             {t("posted.documentIs")} {number}.
           </p>
-          {/* The reversal owns the story once it exists: a sentence about the
-              order's state was true at posting time and is not any more. */}
+          {/* A sentence about the order's state describes the posting and is
+              untrue once a reversal exists. */}
           {details && !reversal && (
             <div className="text-sm text-on-secondary">{details}</div>
           )}

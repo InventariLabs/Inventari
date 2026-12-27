@@ -39,27 +39,24 @@ import {
 import { unitLabel } from "@/lib/i18nHelpers";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 
-/** Below `sm` the session is worked one item at a time, as a phone holds it. */
 const PHONE_QUERY = "(max-width: 639px)";
 
 interface Props {
   documentId: string;
-  /** The document's status behind the sheet. A document somebody already
-   * completed has no receiving left to finish, so its stale summary closes
-   * instead of offering a second completion. */
+  /**
+   * The document's status behind the sheet: over one somebody already
+   * completed, a stale summary closes instead of offering a second completion.
+   */
   documentStatus?: string;
   onClose: (completed?: boolean) => void;
-  /** Invoked when the session start was blocked by the approval engine. */
+  /** The approval engine blocked the session start. */
   onRequestApproval?: () => void | Promise<void>;
 }
 
 /**
- * What the short-receive dialog's answer deserves as a toast.
- *
- * Success is claimed only for a quantity the server accepted, never beside
- * the over-quantity error. A full receive through
- * this dialog gets the scan's own "received" toast, not "short receive
- * confirmed".
+ * The toast for the short-receive dialog's answer. Success is claimed only for
+ * a quantity the server accepted, and a full receive through this dialog says
+ * "received", not "short receive confirmed".
  */
 function announceShortReceive(t: TFunction, result: WmsReceiveScanResult) {
   if (result.status === "shelf_required") {
@@ -79,11 +76,16 @@ function announceShortReceive(t: TFunction, result: WmsReceiveScanResult) {
   }
 }
 
-/** A question the server asked before it would book a quantity, and the call to send again with the answer. */
+/**
+ * A question the server asked before it would book a quantity, and the call to send again with the
+ * answer.
+ */
 interface LotExpiryAsk {
   productName: string | null;
-  /** Set when the lot is on record with another date: which one is right.
-   *  Without it the question is what the lot and date are. */
+  /**
+   * Set when the lot is on record with another date: which one is right.
+   * Without it the question is what the lot and date are.
+   */
   conflict?: { lotName: string; known: string; stated: string };
   /** What the refused call carried; the answer is written over it. */
   tracking?: WmsReceiveCountTracking;
@@ -150,8 +152,8 @@ function withLotDate(
 }
 
 /**
- * Opening the short-receive sheet from the phone's card: the count already
- * set there is what the sheet starts from, instead of the scans.
+ * Opens the short-receive sheet from the phone's card, starting from the count
+ * set there instead of the scans.
  */
 function useHeldFromCard(
   requestShortReceive: (lineId: string) => void,
@@ -186,10 +188,9 @@ function useHeldFromCard(
 }
 
 /**
- * The line the short-receive sheet is open for. Both sheets share one layer,
- * so while the expiry question it raised is open the sheet is hidden, not
- * unmounted: its resend holds the typed quantity, and Cancel on the question
- * brings the sheet back with that draft still in it.
+ * The line the short-receive sheet is open for. While the expiry question it
+ * raised is open the sheet is hidden, not unmounted: its resend holds the typed
+ * quantity, and Cancel on the question brings the sheet back with that draft.
  */
 function shortSheetLineFor(state: {
   phase: string;
@@ -252,11 +253,8 @@ function LotExpiryAskDialog({
 }
 
 /**
- * What a failed action says when the API offered no sentence of its own —
- * a 5xx leaves the hook with nothing worth quoting. One entry per action
- * the hook can name, each spelled out so the i18n gate reads the call
- * sites; a hard-coded fallback in the hook was an English sentence on a
- * Polish screen.
+ * What a failed action says when the API offered no sentence of its own, as
+ * after a 5xx. Each key is spelled out so the i18n gate reads the call sites.
  */
 function failureSentence(
   t: TFunction,
@@ -278,8 +276,10 @@ function failureSentence(
   return sentences[context];
 }
 
-/** The sentence for a failed action the API said nothing about, naming the
- * line it was about when there was one. */
+/**
+ * The sentence for a failed action the API said nothing about, naming its line
+ * when there was one.
+ */
 function sessionFailure(
   t: TFunction,
   context: WmsReceivingFailureContext | null,
@@ -292,9 +292,8 @@ function sessionFailure(
 }
 
 /**
- * The sheet a refused or failed start leaves: what stopped it, and the ways
- * out that failure offers — take over or release a held session, ask for an
- * approval, or try again.
+ * What stopped a start, and the ways out that failure offers: take over or
+ * release a held session, ask for an approval, or try again.
  */
 function ReceivingStartFailure({
   error,
@@ -332,16 +331,12 @@ function ReceivingStartFailure({
             ? t("receiving.error.approval_required")
             : refused
               ? t("receiving.error.refused")
-              : // The specific reason when the API gave one (e.g. "an
-                // active receiving session already exists"), which for a 4xx is a
-                // translated sentence; the generic line when it did not,
-                // which is what a 500 leaves behind.
+              : // The API's own translated sentence when it gave one
+                // (a 4xx), else the generic line (a 500).
                 (error ?? t("receiving.error.start_failed"))
       }
       dialogLabel={t("receiving.title")}
-      // A plain close: the sheet's own Cancel button is the named path
-      // that cancels, and a ghost button wearing its label offered a
-      // cancellation that never happened.
+      // A plain close: only the sheet's own Cancel button cancels.
       closeLabel={t("receiving.close")}
       onClose={onClose}
       refused={refused || holderName !== null}
@@ -354,8 +349,8 @@ function ReceivingStartFailure({
               onRelease,
             }
       }
-      // Only a failure of the server's own can pass on a second try; a
-      // refusal repeats itself.
+      // Only the server's own failure can pass on a second try; a refusal
+      // repeats itself.
       retry={
         errorStatus < 500
           ? undefined
@@ -374,18 +369,11 @@ function ReceivingStartFailure({
 }
 
 /**
- * The shelves the lines name, and the call that aims a line at another.
- *
- * The floor names a shelf through the route the office page already had:
- * one endpoint validates the destination, one planner recomputes around
- * the choice, and the two screens cannot answer "where does this go"
- * differently. The shelf picker of a row searches a stock flow's set — what
- * may hold stock, never a place a module owns — so the floor cannot aim a
- * pallet at a server rack the office form would not offer either. The places
- * read here are only the ones the lines already name (their code, whether
- * anything stands below them), by id. *onAimed* refreshes
- * the session read, because the plan the rows show is computed on the
- * document's lines, not stored on theirs.
+ * The shelves the lines name, and the call that aims a line at another: the
+ * same endpoint and planner the office page uses, so both screens answer "where
+ * does this go" alike. Only the places the lines already name are read here, by
+ * id. *onAimed* refreshes the session read, because the plan the rows show is
+ * computed on the document's lines, not stored on theirs.
  */
 function useFloorShelves(
   documentId: string,
@@ -395,9 +383,9 @@ function useFloorShelves(
   const { t } = useTranslation("warehouse");
   const locations = useLineLocations(lines);
   const setLineTarget = useSetLineTarget();
-  // Whether the shelf was named: the phone names its offer before the count,
-  // and stops when refused — with the reason, said here: `mutateAsync` gets
-  // no toast from the mutation factory.
+  // Resolves whether the shelf was named: the phone names its offer before the
+  // count, and stops when refused. The reason is said here, as `mutateAsync`
+  // gets no toast from the mutation factory.
   const aim = async (
     line: WmsReceiveLine,
     target: string | null,
@@ -423,9 +411,8 @@ function useFloorShelves(
 }
 
 /**
- * The question asked before a line is skipped, as the picking session asks
- * it, and the skip that follows. The server may refuse the skip, as it may
- * an undo, and the toast follows its answer.
+ * The question asked before a line is skipped, and the skip that follows. The
+ * server may refuse it, and the toast follows its answer.
  */
 function useSkipAsk(skipLine: (lineId: string) => Promise<boolean>) {
   const { t } = useTranslation("warehouse");
@@ -437,9 +424,10 @@ function useSkipAsk(skipLine: (lineId: string) => Promise<boolean>) {
   return { skipAsk, setSkipAsk, handleSkipLine };
 }
 
-/** A summary still on screen over a document somebody already completed: it
- *  has nothing left to post, so the sheet closes instead of offering a
- *  completion the server would refuse. */
+/**
+ * A summary still on screen over a document somebody already completed: the
+ * sheet closes instead of offering a completion the server would refuse.
+ */
 function CloseStaleReceivingSummary({ onClose }: { onClose: () => void }) {
   const close = useRef(onClose);
   close.current = onClose;
@@ -449,8 +437,10 @@ function CloseStaleReceivingSummary({ onClose }: { onClose: () => void }) {
   return null;
 }
 
-/** One way out of the summary: its button books, every other door only keeps
- *  the document open. */
+/**
+ * One way out of the summary: its button books, every other door only keeps the
+ * document open.
+ */
 function summaryExit(
   reset: () => void,
   onClose: (completed?: boolean) => void,
@@ -463,20 +453,19 @@ function summaryExit(
 }
 
 /**
- * "The rest did not come" with nothing counted on any line: nothing
- * arrived, so there is nothing to post. The session is put away the way the
- * named Cancel does, the receipt stays open for the goods still owed, and
- * the reader is told so — not "Received 0 lines. The goods are in stock"
- * over a numbered, completed receipt with nothing on it.
+ * "The rest did not come" with nothing counted on any line: there is nothing to
+ * post. The session is put away as Cancel does, the receipt stays open for the
+ * goods still owed, and the reader is told so, instead of "Received 0 lines"
+ * over a completed, empty receipt.
  */
 function nothingCounted(lines: WmsReceiveLine[]): boolean {
   return !lines.some((line) => line.received_quantity > 0);
 }
 
 /**
- * The session put away, then the sheet closed — with a sentence, when the
- * reader is owed one. A refused cancel leaves the session open server-side:
- * the sheet and the refusal sentence stay, and closing would wipe both.
+ * Cancels the session, then closes the sheet, with a sentence when the reader
+ * is owed one. A refused cancel leaves the session open server-side, so the
+ * sheet and the refusal stay.
  */
 function putAway(
   cancelSession: () => Promise<boolean>,
@@ -492,8 +481,10 @@ function putAway(
   };
 }
 
-/** A gate the screen holds shut itself: `opened` resolves at once unless
- *  `hold` was called and `release` not yet. */
+/**
+ * A gate the screen holds shut itself: `opened` resolves at once unless `hold`
+ * was called and `release` not yet.
+ */
 function useHold() {
   const [held, setHeld] = useState(false);
   const gate = useRef({ opened: Promise.resolve(), open: () => {} });
@@ -546,13 +537,12 @@ export default function WmsReceivingView({
   } = useWmsReceiving(documentId);
   const isPhone = useMediaQuery(PHONE_QUERY);
   // A summary reached on a phone stays until its own button completes the
-  // document: answering a skipped line decides what the line became, not
-  // that the stock is booked. The phone's automatic ending belongs to the
-  // deliveries that never showed a summary.
+  // document: answering a skipped line does not say that the stock is booked.
+  // The phone ends by itself only a delivery that never showed a summary.
   const [summaryShown, setSummaryShown] = useState(false);
-  // Once the phone's ending has posted the document, the delivery ends on that
-  // screen: a window widened afterwards must not bring back a summary whose
-  // button would complete the document again.
+  // Once the phone's ending has posted the document, a window widened
+  // afterwards must not bring back a summary whose button would complete it
+  // again.
   const [postedOnPhone, setPostedOnPhone] = useState(false);
   useEffect(() => {
     if (state.phase !== "completed") {
@@ -564,20 +554,16 @@ export default function WmsReceivingView({
   const sessionError =
     error ?? sessionFailure(t, errorContext, state.lines, errorLineId);
 
-  // the document page reads its data through React Query and does not
-  // refetch when a receiving session ends — invalidate the document detail so
-  // "Done 0 / Planned 1" refreshes to the received counts without a reload.
+  // A session changes the received counts of the document behind the sheet.
   const invalidateDocument = () => {
     queryClient.invalidateQueries({
       queryKey: queryKeys.documents.detail(documentId),
     });
   };
 
-  // When the start was refused because someone else's session holds the
-  // document, the dialog offers two ways out: take the session over with the
-  // scans already made, or put the holder's scans back. Either way the
-  // reader's own session starts next. Without them the refusal is a dead
-  // end — the document waits for a holder who walked away.
+  // The two ways past someone else's session on the document: take it over with
+  // the scans already made, or put the holder's scans back. The reader's own
+  // session starts next.
   const handleHeldSession = async (act: () => Promise<unknown>) => {
     const failure = await act();
     if (failure !== null) {
@@ -593,8 +579,8 @@ export default function WmsReceivingView({
     void refreshPlans();
   });
 
-  // Guard against React StrictMode double-invoking the mount effect in dev:
-  // a second start would fail with "session already exists" (structured error).
+  // React StrictMode runs the mount effect twice in dev, and a second start
+  // fails with "session already exists".
   const startedRef = useRef(false);
   useEffect(() => {
     if (state.phase === "idle" && !startedRef.current) {
@@ -603,13 +589,12 @@ export default function WmsReceivingView({
     }
   }, [state.phase, startSession]);
 
-  // A scan the server answered with "needs_lot_expiry", waiting for the lot
-  // and date the worker reads off the pack. A tap on "Receive full amount" or
-  // the short-receive sheet is asked the same way and sends its own call again
-  // with them, which is why the ask holds the resend rather than a barcode.
+  // A booking the server answered with a question about the lot and date on the
+  // pack. A scan, "Receive full amount" and the short-receive sheet can each
+  // raise it, so the ask holds the call to send again rather than a barcode.
   const [lotExpiryAsk, setLotExpiryAsk] = useState<LotExpiryAsk | null>(null);
-  // A count past the over-receipt tolerance, asked of a worker who may
-  // receive over it. The same call goes again with the answer.
+  // A count past the over-receipt tolerance, asked of a worker who may receive
+  // over it. The same call goes again with the answer.
   const surplus = useSurplusQuestion();
 
   const heldFromCard = useHeldFromCard(requestShortReceive, state);
@@ -636,7 +621,7 @@ export default function WmsReceivingView({
     }
   };
 
-  // The last scan the delivery refused, said beside the scan field.
+  // The last refused scan, said beside the scan field.
   const [refusal, setRefusal] = useScanRefusal(
     state.lines,
     (line) => line.received_quantity,
@@ -659,8 +644,8 @@ export default function WmsReceivingView({
       lotQuestionOf(
         result,
         tracking,
-        // Sent again as the GTIN alone: the lot and date are now the ones
-        // the person confirmed, a cleared one included.
+        // Sent again as the GTIN alone: the lot and date are now the ones the
+        // person confirmed, a cleared one included.
         (asked) =>
           void handleScan(
             result.code ?? barcode,
@@ -670,14 +655,14 @@ export default function WmsReceivingView({
           ),
       );
     setLotExpiryAsk(question);
-    // The product is known already: the phone shows its card while the
-    // question about its lot is open.
+    // The product is known already: the phone shows its card while the question
+    // about its lot is open.
     if (question) return result;
     if (result?.status === "received") refreshLots(result.line_id, tracking);
-    // A refusal is said beside the scan field and stays there; a toast over
-    // the title is gone before the worker looks up from the goods. A scan
-    // sent again with an answer is not read by that field, so its refusal is
-    // a toast. The phone card holds its own sentence and buzz.
+    // A refusal stays beside the scan field, as a toast is gone before the
+    // worker looks up from the goods. A scan sent again with an answer is not
+    // read by that field, so its refusal is a toast. The phone card holds its
+    // own sentence and buzz.
     const answered = tracking !== undefined || confirmSurplus;
     const refused = answered ? null : receivingRefusal(t, result, barcode);
     setRefusal(refused);
@@ -691,8 +676,8 @@ export default function WmsReceivingView({
 
   const handleUndoLine = async (line: WmsReceiveLine) => {
     const undone = await undoLine(line.id);
-    // Only when the server undid it: a refused undo answers with its own
-    // sentence, and no white toast fires beside the red refusal.
+    // Only when the server undid it: a refusal shows its own sentence, and no
+    // toast belongs beside it.
     if (undone)
       toast(t("receiving.toast.undo", { product: line.product_name ?? "" }));
   };
@@ -741,9 +726,9 @@ export default function WmsReceivingView({
     announceShortReceive(t, result);
   };
 
-  // A receipt opened on the phone is created when its first count is
-  // confirmed: the count waits here across the navigation that opens the
-  // session, and is recorded once through the same door as any later count.
+  // A receipt opened on the phone is created when its first count is confirmed:
+  // the count waits here across the navigation that opens the session, and is
+  // recorded once through the same door as any later count.
   const pendingFirstCount = useRef<PendingFirstCount | null | undefined>(
     undefined,
   );
@@ -751,7 +736,8 @@ export default function WmsReceivingView({
   const pendingActions = useRef({ handleScan, handleShortReceiveConfirm });
   pendingActions.current = { handleScan, handleShortReceiveConfirm };
   // The label and the count go in two requests, and a label the worker reads
-  // between them gets the count refused: the phone waits until it has landed.
+  // between them gets the count refused: the phone waits until the count has
+  // landed.
   const {
     held: firstCountHeld,
     hold: holdForFirstCount,
@@ -811,8 +797,8 @@ export default function WmsReceivingView({
     releaseFirstCount,
   ]);
 
-  // The whole line in one tap: the number is the document's own expectation,
-  // and no discrepancy code travels with it — a full receive carries none.
+  // The whole line in one tap: the number the document expects, with no
+  // discrepancy code.
   const handleFullReceive = (line: WmsReceiveLine) => {
     void handleShortReceiveConfirm(line.id, Number(line.expected_quantity), "");
   };
@@ -822,9 +808,8 @@ export default function WmsReceivingView({
   const handleComplete = async () => {
     const closed = await completeSession();
     invalidateDocument();
-    // Only when the server closed it. The refusal it answers with — "Cannot
-    // complete: 1 lines still pending" — never appears under a green
-    // "completed" toast, so the reader sees one true sentence.
+    // Only when the server closed it, so its refusal never appears under a
+    // green "completed" toast.
     if (closed) toast.success(t("receiving.toast.completed"));
   };
 
@@ -834,22 +819,18 @@ export default function WmsReceivingView({
   });
 
   const handleClose = () => {
-    // Closing the sheet is not a decision to put anything back: what was
-    // received stays on the session, and the next start hands it back —
-    // the resume the browser's back arrow always had. Putting things back
-    // is the named Cancel button's job.
+    // Closing the sheet puts nothing back: what was received stays on the
+    // session and the next start hands it back. Putting things back is the
+    // Cancel button's job.
     invalidateDocument();
     reset();
     onClose();
   };
 
   if (state.phase === "idle") {
-    // mirror of the picking view — surface start failures
-    // (e.g. 409 APPROVAL_REQUIRED) instead of a blank view.
-    // `errorStatus`, not `error`: the message is what the API said and a 500
-    // says nothing worth showing, so it is legitimately absent. Branching on
-    // it would put a blank view back exactly where the failure is hardest to
-    // explain.
+    // A failed start (a 409 APPROVAL_REQUIRED, say) leaves the phase "idle".
+    // Branch on `errorStatus`, not `error`: a 500 carries no message worth
+    // showing, and testing the message would leave a blank view.
     if (errorStatus !== null) {
       return (
         <ReceivingStartFailure
@@ -872,12 +853,12 @@ export default function WmsReceivingView({
     ) : null;
   }
 
-  // The phone posts the completion by itself, and the server refuses it while
-  // a skipped line has no answer: that case gets the summary, below. Once
-  // shown, the summary is the phone's ending too. A session the start handed
-  // back already finished is the summary left open without its button:
-  // showing it again keeps the document open, as the summary promises, and
-  // only a completion made on this screen ends the delivery by itself.
+  // The phone posts the completion by itself, and the server refuses it while a
+  // skipped line has no answer: that case gets the summary, below, which once
+  // shown is the phone's ending too. A session the start handed back already
+  // finished is a summary left without its button, so it is shown again and the
+  // document stays open: only a completion made on this screen ends the
+  // delivery by itself.
   const phoneDone =
     isPhone &&
     !summaryShown &&
@@ -893,8 +874,8 @@ export default function WmsReceivingView({
         documentId={documentId}
         lines={state.lines}
         onPosted={() => setPostedOnPhone(true)}
-        // The document is completed by this screen already; closing it
-        // books nothing more.
+        // This screen has completed the document already; closing books nothing
+        // more.
         onClose={() => {
           reset();
           onClose();
@@ -904,10 +885,9 @@ export default function WmsReceivingView({
   }
 
   if (state.phase === "completed" && state.session) {
-    // The document was completed elsewhere — by a phone's ending before the
-    // window widened, or in another tab. The summary would offer to complete
-    // it again and the server would refuse; there is nothing left to post, so
-    // the sheet closes without posting.
+    // The document was completed elsewhere, by a phone's ending before the
+    // window widened or in another tab. The server would refuse a second
+    // completion, so the sheet closes without posting.
     if (documentStatus === "COMPLETED") {
       return <CloseStaleReceivingSummary onClose={() => onClose(false)} />;
     }
@@ -918,12 +898,12 @@ export default function WmsReceivingView({
         onAnswerSkip={(line, code) => void confirmShort(line.id, 0, code)}
         isLoading={isLoading}
         error={sessionError}
-        // The button completes the document and books the stock; leaving any
-        // other way keeps it open, as received, the way picking does.
+        // Only the button completes the document and books the stock; leaving
+        // any other way keeps it open, as received.
         onClose={summaryExit(reset, onClose, true)}
         onLeave={summaryExit(reset, onClose, false)}
-        // The document behind the summary refreshes as the summary appears,
-        // and the phone's automatic ending is off from here on.
+        // The document behind the summary refreshes as the summary appears, and
+        // the phone's automatic ending is off from here on.
         onShown={() => {
           setSummaryShown(true);
           invalidateDocument();
@@ -960,8 +940,8 @@ export default function WmsReceivingView({
             await firstCountLanded();
             return pendingActions.current.handleScan(barcode, 1);
           }}
-          // The count on the card is the line's total, so a number below
-          // what was scanned of it replaces the scans: the worker set it.
+          // The count on the card is the line's total, so a number below what
+          // was scanned of it replaces the scans.
           onConfirm={(line, qty, tracking, answer) =>
             handleShortReceiveConfirm(
               line.id,
@@ -1021,8 +1001,8 @@ export default function WmsReceivingView({
           initialLot={splitting.tracking}
           isLoading={isLoading}
           serverError={sessionError}
-          // Both sheets share one layer: hidden under the question it
-          // raised, so cancelling that brings back what was typed.
+          // Both sheets share one layer: hidden under the question it raised,
+          // so cancelling that brings back what was typed.
           hidden={lotExpiryAsk !== null}
           onConfirm={(total, parts) =>
             void handleShortReceiveConfirm(

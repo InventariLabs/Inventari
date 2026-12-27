@@ -18,12 +18,11 @@ import {
 import { offerParams, offerPlaces, offerSentence } from "./HomeShelfPrompt";
 
 /**
- * What a receipt in one step asks once it is posted: for each product whose
- * line was put on a shelf other than the suggested one, whether that shelf is
- * now the product's home. A receipt of several such lines asks in this one
- * sheet; an answered row leaves it, and the sheet closes with the last one.
- * A shelf that cannot be a home is told in the row, with its reason, and
- * leaves with the sheet.
+ * What a receipt in one step asks once it is posted: for each product put on a
+ * shelf other than the suggested one, whether that shelf is now its home. One
+ * sheet asks for all of them; an answered row leaves it, and it closes with the
+ * last one. A shelf that cannot be a home is told in the row, with its reason,
+ * and leaves with the sheet.
  */
 export function HomeShelvesSheet({
   offers,
@@ -39,8 +38,8 @@ export function HomeShelvesSheet({
   const silence = useSilenceHomeShelf();
   const [open, setOpen] = useState(offers);
   const pending = make.isPending || silence.isPending;
-  // Every shelf asked about, answered rows included, so an answer reads
-  // nothing anew.
+  // Every shelf asked about, answered rows included, so an answer reads nothing
+  // anew.
   const placeName = useStorageLocationLabels(offerPlaces(offers));
 
   const settle = (offer: HomeShelfOffer) => {

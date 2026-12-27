@@ -6,11 +6,9 @@ import { Button } from "@/components/ui/Button";
 import { useHasPermission } from "@/hooks/useHasPermission";
 
 /**
- * What the approval settings come to while the Approvals module is off: no
- * document waits, whatever the threshold says. Stands in for the notice the
- * module itself contributes to the settings (`document_approval_setup_notice`)
- * — a workspace without the module still has to be told that a requirement
- * set here has nothing behind it, and where to switch the module on.
+ * Says that with the Approvals module off no document waits, whatever the
+ * threshold, and where to switch the module on. Stands in for the notice the
+ * module itself contributes to the settings (`document_approval_setup_notice`).
  */
 export function DocumentApprovalModuleOffNotice({
   approvalRequested,
@@ -20,8 +18,8 @@ export function DocumentApprovalModuleOffNotice({
 }) {
   const { t } = useTranslation("warehouse");
   const navigate = useNavigate();
-  // The same gate the module's own notice applies: only an account that can
-  // see the approval setup is told it is missing.
+  // The gate the module's own notice applies: only an account that can see the
+  // approval setup is told it is missing.
   const canRead = useHasPermission("approvals:read");
   const canConfigure = useHasPermission("approvals:configure");
   const canReadSetup = canRead || canConfigure;

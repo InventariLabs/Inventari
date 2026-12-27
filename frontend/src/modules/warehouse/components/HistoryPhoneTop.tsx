@@ -3,13 +3,11 @@ import { PhoneListTop, Switch } from "@/module-sdk";
 import { NativeSelect } from "@/components/ui/NativeSelect";
 import type { useDocumentHistory } from "@/modules/warehouse/hooks/useDocumentHistory";
 
-/** The search of History on a phone, and one sheet with its filters. */
 export function HistoryPhoneTop({
   history,
   kinds,
 }: {
   history: ReturnType<typeof useDocumentHistory>;
-  /** The kinds of action the list narrows to, named. */
   kinds: { value: string; label: string }[];
 }) {
   const { t } = useTranslation(["warehouse", "common"]);

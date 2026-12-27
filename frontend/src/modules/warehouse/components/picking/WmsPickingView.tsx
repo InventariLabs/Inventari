@@ -32,15 +32,15 @@ interface Props {
   documentIds?: string[];
   /**
    * Leaving the summary. `completed` asks the caller to complete the one
-   * document the session covered, which `documentId` names — a list that
-   * opened the sheet needs it, as its selection is not always the session's.
+   * document the session covered, which `documentId` names: a list's selection
+   * is not always the session's.
    */
   onClose: (
     completed?: boolean,
     shipment?: ShipmentCreate,
     documentId?: string,
   ) => void;
-  /** Invoked when the session start was blocked by the approval engine. */
+  /** The approval engine blocked the session start. */
   onRequestApproval?: () => void | Promise<void>;
   /** Offered on the summary of a dispatch: close without completing, to pack. */
   onPack?: (shipment: ShipmentDraft, documentId: string) => void;
@@ -48,14 +48,13 @@ interface Props {
   withoutCarrier?: boolean;
 }
 
-// A line holding no batch has none to promise: say so instead of "it expects ".
+// A line without a batch has none to promise: say so instead of "it expects ".
 function wrongLotMessage(t: TFunction, code: string, lot?: string | null) {
   return lot
     ? t("picking.toast.wrong_lot", { code, lot })
     : t("picking.toast.wrong_lot_unplanned", { code });
 }
 
-// The line a scan and the quantity dialog both report when something was picked.
 function announcePicked(
   t: TFunction,
   result: {
@@ -73,11 +72,8 @@ function announcePicked(
   );
 }
 
-// What a failed action says when the API offered no sentence of its own —
-// a 5xx leaves the hook with nothing worth quoting. One entry per action
-// the hook can name, each spelled out so the i18n gate reads the call
-// sites; a hard-coded fallback in the hook was an English sentence on a
-// Polish screen.
+// What a failed action says when the API offered no sentence of its own, as
+// after a 5xx. Each key is spelled out so the i18n gate reads the call sites.
 function failureSentence(
   t: TFunction,
   context: WmsPickingFailureContext,
@@ -98,7 +94,6 @@ function failureSentence(
   return sentences[context];
 }
 
-// What a scan's answer says to the picker, one toast per status.
 function announceScan(
   t: TFunction,
   result: Awaited<ReturnType<ReturnType<typeof useWmsPicking>["scan"]>>,
@@ -107,8 +102,8 @@ function announceScan(
   if (!result) return;
   if (result.status === "picked") {
     announcePicked(t, result);
-    // The scan named another batch than the row promised: it is booked
-    // as picked, and the picker is told which one the plan meant.
+    // The scan named another batch than the row promised: it is booked as
+    // picked, and the picker is told which one the plan meant.
     if (result.planned_lot_name) {
       toast.warning(
         t("picking.toast.lot_changed", {
@@ -174,8 +169,8 @@ function FillQuestion({
   onClose: () => void;
 }) {
   const { t } = useTranslation("warehouse");
-  // The session's error may be left from an earlier action, so it is shown
-  // only once this question's own confirm was refused.
+  // The session's error may be left from an earlier action, so it is shown only
+  // once this question's own confirm was refused.
   const [refused, setRefused] = useState(false);
   return (
     <ConfirmDialog
@@ -209,10 +204,8 @@ function FillQuestion({
   );
 }
 
-// What a session that would not start says. The API's own sentence when it
-// gave one (a 4xx carries a translated one, e.g. "another user has an active
-// picking session"); the generic line when it did not, which is what a 500
-// leaves behind.
+// Why a session would not start: the API's own translated sentence when it gave
+// one (a 4xx), else the generic line (a 500).
 function startFailureMessage(
   t: TFunction,
   heldSession: { holderName: string; own: boolean } | null,
@@ -241,9 +234,9 @@ function WmsPickingView({
   withoutCarrier,
 }: Props) {
   const { t } = useTranslation("warehouse");
-  // Continuing the caller's own session that blocked a start over several
-  // documents opens it through the document it holds: the session is reached
-  // through any of its documents, so every later call addresses that one.
+  // The caller's own session that blocked a start over several documents is
+  // continued through a document it holds, and every later call addresses that
+  // one.
   const [resumedFrom, setResumedFrom] = useState<string | null>(null);
   const sessionDocumentId = resumedFrom ?? documentId;
   const sessionDocumentIds = resumedFrom ? [resumedFrom] : documentIds;
@@ -282,9 +275,8 @@ function WmsPickingView({
 
   const queryClient = useQueryClient();
 
-  // guard against React StrictMode double-invoking the mount effect
-  // in dev — a second start fails with "session already exists". Receiving has
-  // carried this guard since; picking did not.
+  // React StrictMode runs the mount effect twice in dev, and a second start
+  // fails with "session already exists".
   const startedRef = useRef(false);
 
   useEffect(() => {
@@ -298,9 +290,7 @@ function WmsPickingView({
     if (resumedFrom !== null) void startSession();
   }, [resumedFrom, startSession]);
 
-  // A finished picking session changes the document's done quantities. The
-  // receiving view refreshed the detail behind it; this one left the reader
-  // looking at "Done 0 / Planned N" until a reload.
+  // Picking changes the done quantities of the document behind the sheet.
   const invalidateDocument = () => {
     queryClient.invalidateQueries({
       // The register behind a multi-document session shows every one of them.
@@ -318,13 +308,11 @@ function WmsPickingView({
     }
   }, [state.phase, queryClient]);
 
-  // When the start was refused because someone else's session holds the
-  // document, the dialog offers two ways out: take the session over with the
-  // scans already made, or put the holder's scans back. Either way the
-  // reader's own session starts next. Without them the refusal is a dead
-  // end — the document waits for a holder who walked away. A take-over opens
-  // the session it took through its own document: the list start that
-  // follows would meet that session as the caller's own and refuse again.
+  // The two ways past someone else's session on the document: take it over with
+  // the scans already made, or put the holder's scans back. The reader's own
+  // session starts next. A take-over opens the session through its own
+  // document, as a list start would meet it as the caller's own and be refused
+  // again.
   const handleHeldSession = async (
     act: () => Promise<unknown>,
     resumeFrom?: string,
@@ -339,7 +327,7 @@ function WmsPickingView({
     else startSession();
   };
 
-  // The last scan the dispatch refused, said beside the scan field.
+  // The last refused scan, said beside the scan field.
   const [refusal, setRefusal] = useScanRefusal(
     state.lines,
     (line) => line.picked_quantity,
@@ -352,7 +340,6 @@ function WmsPickingView({
   ) => {
     const result = await scan(barcode, quantity, lotName);
     if (result?.status === "rejected") invalidateDocument();
-    // Said beside the scan field, where it stays.
     const refusal = pickRefusal(t, result, barcode);
     setRefusal(refusal);
     if (refusal) buzzRefusal();
@@ -361,9 +348,8 @@ function WmsPickingView({
 
   const handleUndoLine = async (line: WmsPickLine) => {
     const undone = await undoLine(line.id);
-    // Only when the server undid it. A refused undo answers with its own
-    // sentence — a package already holds the goods — and no white toast fires
-    // beside that red refusal.
+    // Only when the server undid it: a refusal (a package already holds the
+    // goods) shows its own sentence, and no toast belongs beside it.
     if (undone)
       toast(t("picking.toast.undo", { product: line.product_name ?? "" }));
   };
@@ -382,9 +368,8 @@ function WmsPickingView({
       reason,
       replaceScans,
     );
-    // Nothing to announce when the server refused the quantity — the
-    // success toast beside the error. And a full pick made through this dialog
-    // reports what a scan would report, not a shortage nobody had.
+    // A refused quantity announces nothing. A full pick made through this
+    // dialog reports what a scan would, not a shortage.
     if (!result) return false;
     if (result.status === "shelf_required") {
       toast.error(
@@ -398,21 +383,20 @@ function WmsPickingView({
     return true;
   };
 
-  // The rest of a line without scanning it: the number is the document's own
-  // expectation, and no discrepancy travels with it — a full pick carries
-  // none. It goes through the same door as the shortfall form because that
-  // door is what books a quantity without a scan. It asks first: the button
-  // sits one tap from the row, and what it adds is marked as never scanned.
+  // The rest of a line without scanning it: the document's own expectation,
+  // with no discrepancy. It goes through the shortfall form's door, which books
+  // a quantity without a scan. It asks first: the button is one tap from the
+  // row, and what it adds is marked as never scanned.
   const [fillAsk, setFillAsk] = useState<WmsPickLine | null>(null);
 
   // A skip leaves the line unpicked and is one tap from the row, so it asks
-  // first. It asks no reason, unlike a short pick: the server keeps none for
-  // a skip, and the line stays on the list with an Undo.
+  // first. It asks no reason, unlike a short pick: the server keeps none for a
+  // skip, and the line stays on the list with an Undo.
   const [skipAsk, setSkipAsk] = useState<WmsPickLine | null>(null);
 
   const handleSkipLine = async (lineId: string) => {
-    // Same answer as Undo: the server may refuse the skip — a package
-    // already holds what the line picked — and the toast follows it.
+    // The server may refuse the skip (a package already holds what the line
+    // picked), and then no toast.
     const skipped = await skipLine(lineId);
     if (skipped) toast(t("picking.toast.skipped"));
   };
@@ -420,39 +404,34 @@ function WmsPickingView({
   const handleComplete = async () => {
     const closed = await completeSession();
     invalidateDocument();
-    // Only when the server closed it. The refusal it answers with — "Cannot
-    // complete: 1 lines still pending" — never appears under a green
-    // "completed" toast, so the reader sees one true sentence.
+    // Only when the server closed it, so its refusal never appears under a
+    // green "completed" toast.
     if (closed) toast.success(t("picking.toast.completed"));
   };
 
   const handleCancel = async () => {
     const cancelled = await cancelSession();
     invalidateDocument();
-    // A refused cancel leaves the session open server-side: keep the sheet
-    // and the refusal sentence, and reset() would wipe both.
+    // A refused cancel leaves the session open server-side: keep the sheet and
+    // the refusal, as reset() would wipe both.
     if (!cancelled) return;
     reset();
     onClose();
   };
 
   const handleClose = () => {
-    // Closing the sheet is not a decision to put anything back: the scans
-    // already recorded stay counted server-side, and the next start hands
-    // this session back — the resume the browser's back arrow always had.
-    // Putting things back is the named Cancel button's job.
+    // Closing the sheet puts nothing back: the recorded scans stay counted
+    // server-side and the next start hands this session back. Putting things
+    // back is the Cancel button's job.
     invalidateDocument();
     reset();
     onClose();
   };
 
   if (state.phase === "idle") {
-    // the start can fail (e.g. 409 APPROVAL_REQUIRED) while the
-    // phase stays "idle" — surface that instead of rendering a blank view.
-    // `errorStatus`, not `error`: the message is what the API said and a 500
-    // says nothing worth showing, so it is legitimately absent. Branching on
-    // it would put a blank view back exactly where the failure is hardest to
-    // explain.
+    // A failed start (a 409 APPROVAL_REQUIRED, say) leaves the phase "idle".
+    // Branch on `errorStatus`, not `error`: a 500 carries no message worth
+    // showing, and testing the message would leave a blank view.
     if (errorStatus !== null) {
       const isApprovalRequired = errorCode === "APPROVAL_REQUIRED";
       const refused = errorStatus === 403;
@@ -485,8 +464,8 @@ function WmsPickingView({
                   onRelease: () => handleHeldSession(releaseHeldSession),
                 }
           }
-          // Only a failure of the server's own can pass on a second try; a
-          // refusal repeats itself.
+          // Only the server's own failure can pass on a second try; a refusal
+          // repeats itself.
           retry={
             errorStatus < 500
               ? undefined
@@ -519,17 +498,14 @@ function WmsPickingView({
     const openDocumentId =
       open.session.documents[0]?.document_id ?? sessionDocumentId;
     // Closing completes the document only when the session is that one
-    // document's: a session over several leaves each to be packed and
-    // completed on its own. One document is one, however the sheet was
-    // opened — a list passes the ids it ticked even when it ticked one, and
-    // Resume passes the row's id while the session it resumes may cover more.
+    // document's; a session over several leaves each to be packed and completed
+    // on its own. Both counts matter: a list passes its ids even when it ticked
+    // one, and Resume passes one row's id while its session may cover more.
     const completesDocument =
       (sessionDocumentIds?.length ?? 1) <= 1 &&
       open.session.documents.length <= 1;
-    // The last scan can close the session by itself and nothing has refreshed
-    // the document since: a register behind a multi-document session has no
-    // handler that refreshes its rows, and the Pack step reads the picked
-    // quantities from the document.
+    // The last scan can close the session by itself, with nothing refreshed
+    // since, and the Pack step reads the picked quantities from the document.
     const leave = (then: () => void) => {
       invalidateDocument();
       reset();
@@ -551,8 +527,8 @@ function WmsPickingView({
               : onClose(false, shipment),
           )
         }
-        // Left without completing: the document keeps what was picked and
-        // waits, as picked, for its Pack step or its own Complete.
+        // The document keeps what was picked and waits for its Pack step or its
+        // own Complete.
         onLeave={() => leave(() => onClose(false))}
         withoutCarrier={withoutCarrier}
         onPack={
@@ -617,9 +593,9 @@ function WmsPickingView({
 }
 
 /**
- * Opens the picking sheet once stock has been asked what it cannot cover.
- * The session starts over the dispatches that came through the gate: all of
- * the selection, or only those the person kept after seeing what was short.
+ * Opens the picking sheet over the dispatches that came through the coverage
+ * gate: all of the selection, or only those the person kept after seeing what
+ * was short.
  */
 export default function WmsPickingWithCoverage(props: Props) {
   const [chosen, setChosen] = useState<string[] | null>(null);

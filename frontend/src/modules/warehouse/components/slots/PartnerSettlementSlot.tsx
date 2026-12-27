@@ -13,7 +13,7 @@ import { formatDecimalQty, formatMoney, todayIso } from "@/utils/formatters";
 import { partnerSettlementsApi } from "@/modules/warehouse/api/partnerSettlements";
 import { PartnerSettlementSheet } from "@/modules/warehouse/components/PartnerSettlementSheet";
 
-/** The period a partner's sales open on: the last thirty days. */
+/** In days. */
 const DEFAULT_DAYS = 30;
 
 function daysAgoIso(days: number): string {
@@ -25,12 +25,12 @@ function daysAgoIso(days: number): string {
 }
 
 /**
- * What sold at a partner's places over a period, and the way to settle what
- * the partner reports — under the goods the partner's sheet lists.
+ * What sold at a partner's places over a period, and the way to settle what the
+ * partner reports, under the goods the partner's sheet lists.
  *
  * A slot, not an import: selling the goods is a dispatch, which is this
- * module's. With the module off the sheet still lists the goods, and nothing
- * is offered to settle them.
+ * module's. With the module off the sheet still lists the goods, and nothing is
+ * offered to settle them.
  */
 export default function PartnerSettlementSlot({
   data,

@@ -17,7 +17,6 @@ import type {
   WarehouseDocument,
 } from "@/modules/warehouse/types";
 
-/** What the marker beside a line's own shelf says, in each language. */
 const MARK_LABEL_KEYS: Record<LineChoiceMark, string> = {
   current: "detail.lineTargetCurrent",
   planned: "detail.lineTargetPlanned",
@@ -30,14 +29,11 @@ export const RECEIPT_TYPES: string[] = ["IN", "INTERNAL_IN"];
 const OPEN_STATUSES: string[] = ["DRAFT", "CONFIRMED"];
 
 /**
- * The picker that says "this line goes to A-13".
- *
- * Empty means the line follows the live plan — rule, document, record —
- * and the sentence next to it spells that plan out. Choosing a shelf saves
- * the line's own target, and the plan recomputes around the choice. The
- * select is deliberately cleared-value-by-default: freezing every line's
- * plan at pick time would rebuild exactly the staleness the preview exists
- * to prevent.
+ * The picker that says "this line goes to A-13". Empty means the line follows
+ * the live plan (rule, document, record), which the sentence beside it spells
+ * out; choosing a shelf saves the line's own target and the plan recomputes
+ * around it. Empty is the default on purpose: freezing every line's plan at
+ * pick time would make it stale.
  */
 export function LineTargetPicker({
   document,
@@ -70,20 +66,15 @@ export function LineTargetPicker({
 }
 
 /**
- * The control itself, with no opinion on when a line may be re-aimed.
+ * The control itself, without a rule on when a line may be re-aimed: the office
+ * page asks about the document (an open receipt), the floor screen about the
+ * row in hand (still pending), so each caller keeps its own guard. The empty
+ * option is shared too, as "follow the plan" has to mean the same in both.
  *
- * Two screens name a shelf and they are pickable for different reasons: the
- * office page asks about the document (a receipt, still open), the floor
- * screen asks about the row in the worker's hand (still pending). Putting
- * one guard here would have meant teaching it about both, so the guard
- * stays with each caller and only the control is shared — the empty option
- * included, because "follow the plan" has to mean the same thing in both
- * places or the sentence beside it stops being true on one of them.
- *
- * The shelves are searched on the server as the reader types: a warehouse of
- * two thousand shelves has no list a person could open. The line's own shelf
- * and the one its plan names lead the list while nothing is typed, marked,
- * and are named even when they are not on the first page.
+ * Shelves are searched on the server as the reader types; a warehouse may have
+ * thousands. While nothing is typed, the line's own shelf and the one its plan
+ * names lead the list, marked, and are named even when they are not on the
+ * first page.
  */
 export function ShelfSelect({
   value,
@@ -95,17 +86,19 @@ export function ShelfSelect({
   except,
 }: {
   value: string | null;
-  /** The shelf this line's plan sends its goods to, so it can sit at the
-   *  top of the list beside the shelf the line already names. */
+  /**
+   * The shelf this line's plan sends its goods to, listed at the top beside the
+   * shelf the line already names.
+   */
   plannedId?: string | null;
   disabled?: boolean;
   onChange: (target: string | null) => void;
   wrapperClassName?: string;
-  /** Replaces "Automatic" with a prompt that cannot be picked: the
-   *  phone's card names its shelf itself, and a default is no choice for the
-   *  person holding the box. */
+  /**
+   * Replaces "Automatic" with a prompt that cannot be picked: the phone's card
+   * names its shelf itself, so a default is no choice there.
+   */
   placeholder?: string;
-  /** Places this pick leaves out of the offer. */
   except?: ReadonlyArray<string>;
 }) {
   const { t } = useTranslation(["warehouse", "locations"]);
@@ -128,7 +121,7 @@ export function ShelfSelect({
   });
   const plannedLocation = plannedId ? planned.byId.get(plannedId) : undefined;
   // The unset control names where the plan sends the goods, so it reads as an
-  // answer and not as a setting kept somewhere else.
+  // answer, not as a setting kept elsewhere.
   const followPlan =
     placeholder ??
     (plannedLocation
@@ -144,9 +137,9 @@ export function ShelfSelect({
           ? locationOption(plannedLocation, atPartner)
           : undefined))
       : undefined;
-  // Nothing typed: the line's own two shelves lead, marked, the rest behind
-  // them in the server's order. Under a typed query they are answers to
-  // nothing and stay where the search puts them.
+  // While nothing is typed the line's own two shelves lead, marked, with the
+  // rest in the server's order. Under a query they stay where the search puts
+  // them.
   const lead: Array<ReturnType<typeof marked>> = [];
   if (!typed.trim()) {
     const current = value ? named(value) : undefined;

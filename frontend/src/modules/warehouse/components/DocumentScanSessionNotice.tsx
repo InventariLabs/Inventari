@@ -26,31 +26,28 @@ import {
 
 export interface ScanSessionDoors {
   /**
-   * The document, for four of its facts. Its status: only CONFIRMED and
-   * PENDING_APPROVAL can stand a session over them — a session opens on
-   * CONFIRMED, and raising an approval request moves that document to the
-   * queue without closing the session it was running — so the rest of the
-   * states are not asked at all. Its type: a dispatch completes in its
-   * Packing step. Its confirmation: a session older than that ran over an
-   * earlier version of the document.
+   * Status: only CONFIRMED and PENDING_APPROVAL can have a session over them
+   * (it opens on CONFIRMED, and an approval request does not close it), so
+   * other states are not asked about. Type: a dispatch completes in its Packing
+   * step. Confirmation: a session older than that ran over an earlier version
+   * of the document.
    */
   document: Pick<WarehouseDocument, "id" | "status" | "type" | "confirmed_at">;
-  /** Opens the receiving sheet; which sheet is the kind's business, not the
-   * reader's. */
   onResumeReceiving: () => void;
   onResumePicking: () => void;
-  /** Completes the document, which books what a finished session counted.
+  /**
+   * Completes the document, which books what a finished session counted.
    * Settles once the server has answered, so a question asked before it can
-   * stay open, busy, until the outcome is known. */
+   * stay open, busy, until then.
+   */
   onComplete: () => void | Promise<unknown>;
   isCompletePending: boolean;
 }
 
-/** What the document's page says and offers over its scanning session. */
 interface ScanSessionState {
   finished: boolean;
   sentence: string;
-  /** The way on first; a step the page is waiting for has its role. */
+  /** The way on first; the step the page is waiting for has a role. */
   actions: PageAction[];
   /** The questions the actions ask, drawn by whoever draws the actions. */
   dialogs: ReactNode;
@@ -59,19 +56,16 @@ interface ScanSessionState {
 /**
  * Says on the document how far an unfinished scanning session got.
  *
- * Closing the sheet pauses the session, so it no longer blocks anything:
- * the notice reports the progress and offers to continue it — whoever
- * presses it takes the session over — or to complete the document with what
- * was scanned. Discarding the scans stays a secondary way out, asked
- * for twice because it cannot be undone.
+ * Closing the sheet pauses the session, so it blocks nothing: the notice offers
+ * to continue it (whoever presses takes it over) or to complete the document
+ * with what was scanned. Discarding is a secondary way out, asked for twice
+ * because it cannot be undone.
  *
- * A session that finished over a document nobody completed — its summary
- * left by the back arrow or a closed tab — gets its own sentence: every line
- * reads done and nothing is booked, which the page did not say anywhere.
+ * A session finished over a document nobody completed (its summary left by the
+ * back arrow or a closed tab) has its own sentence: every line reads done and
+ * nothing is booked.
  *
- * The read lives here so the page stays a render: it hands over the
- * document, the state it is in and the doors, and gets nothing back to
- * branch on. On a phone the buttons are the page's own, in its bar and menu
+ * On a phone the buttons are the page's own, in its bar and menu
  * (`useScanSession`), and the notice is the sentence alone.
  */
 export function DocumentScanSessionNotice(doors: ScanSessionDoors) {
@@ -116,11 +110,7 @@ export function DocumentScanSessionNotice(doors: ScanSessionDoors) {
   );
 }
 
-/**
- * The session over a document as the page speaks of it: a sentence, the ways
- * on and the questions they ask first. Null where the reader has nothing to
- * decide about it.
- */
+/** Null where the reader has nothing to decide about the session. */
 export function useScanSession({
   document,
   onResumeReceiving,
@@ -130,10 +120,9 @@ export function useScanSession({
 }: ScanSessionDoors): ScanSessionState | null {
   const { t } = useTranslation("warehouse");
   const isPhone = useMediaQuery(PHONE_QUERY);
-  // Every way on asks the reader to act — continue, complete, or discard. A
-  // viewer can do none of them, so the page's read-only notice is the whole
-  // answer: telling them to complete the dispatch in the Packing step points
-  // at buttons the same page hides.
+  // Every way on is a write. For a viewer the page's read-only notice is the
+  // whole answer: these sentences would point at buttons the page hides from
+  // them.
   const canWrite = useCanWrite("warehouse");
   const { id: documentId, status: documentStatus } = document;
   const { data: session } = useDocumentScanSession(documentId, {
@@ -149,9 +138,8 @@ export function useScanSession({
   });
 
   if (!canWrite || !session) return null;
-  // Only a confirmed document (or one waiting for approval over its session)
-  // can stand a session over it. A completed one keeps the last session's
-  // cached answer for a while, which is not a door to anything.
+  // The query keeps the last session's cached answer for a while after the
+  // document completes, and that opens nothing.
   if (documentStatus !== "CONFIRMED" && documentStatus !== "PENDING_APPROVAL")
     return null;
   const onResume =
@@ -159,12 +147,11 @@ export function useScanSession({
   const packed = isPackedType(document.type);
 
   if (session.status === "finished") {
-    // Only a confirmed document can be completed from here; one waiting for
-    // approval says so in its own card.
+    // One waiting for approval cannot be completed from here and says so in its
+    // own card.
     if (documentStatus !== "CONFIRMED") return null;
-    // A skipped line still waits for the summary's answer, and completion is
-    // refused until it gets one: the way on is back to the summary instead of
-    // a finish that cannot happen. A dispatch completes in its Packing step,
+    // Completion is refused until the summary answers every skipped line, so
+    // the way on leads back there. A dispatch completes in its Packing step,
     // which carries the shipment as well.
     const answers = session.skippedLines > 0;
     const answer: PageAction = {
@@ -183,12 +170,10 @@ export function useScanSession({
     };
   }
 
-  // A paused session's scans are the document's answers: completion books
-  // them and writes the rest as a shortage, so finishing needs no second
-  // round of reasons. A dispatch still completes in its Packing step, and a
-  // session somebody is scanning in is theirs to finish. A skipped line has
-  // no answer yet: the summary asks for one, so completion waits for it
-  // rather than being offered and refused.
+  // A paused session's scans are the document's answers: completion books them
+  // and writes the rest as a shortage. Not offered for a dispatch, which
+  // completes in its Packing step, for a session somebody is scanning in, or
+  // while a skipped line has no answer, as it would be refused.
   const canCompleteWithScans =
     session.status === "paused" &&
     documentStatus === "CONFIRMED" &&
@@ -226,7 +211,7 @@ export function useScanSession({
   };
 }
 
-/** The sentence offers the completion only where the button for it stands. */
+/** Mentions completion only where the button for it stands. */
 function openSentence(
   t: TFunction<"warehouse">,
   kind: ScanSessionKind,
@@ -243,8 +228,10 @@ function openSentence(
     : t("scanSession.pickingOpen", progress);
 }
 
-/** A dispatch points at its Packing step, or, where the step's button is the
- * bar at the bottom of the screen, at what pressing it will do. */
+/**
+ * A dispatch points at its Packing step or, where that step's button is the bar
+ * at the bottom of the screen, at what pressing it will do.
+ */
 function finishedSentence(
   t: TFunction<"warehouse">,
   kind: ScanSessionKind,
@@ -259,12 +246,10 @@ function finishedSentence(
 }
 
 /**
- * Discarding goes through the release door, which anyone with access to the
- * document may use; the in-session cancel is the holder's alone. Releasing
- * rolls the session's scans back, so it invalidates what the document says
- * about them — the same key the receiving view clears when it cancels, and
- * the prefix that carries the session's own query. Asked for twice, because
- * it cannot be undone.
+ * Discards through the release door, open to anyone with access to the
+ * document; the in-session cancel is the holder's alone. Releasing rolls the
+ * scans back, so it invalidates the document's key, the prefix that also
+ * carries the session's own query.
  */
 function useDiscardScans(
   documentId: string,
@@ -288,8 +273,7 @@ function useDiscardScans(
       }),
     { errorFallback: t("scanSession.closeFailed") },
   );
-  // Awaited, not fire-and-forget: the dialog stays open on a refusal and
-  // shows the sentence, instead of closing on a click that changed nothing.
+  // Awaited: on a refusal the dialog stays open and shows the sentence.
   const confirm = async () => {
     await closeSession.mutateAsync();
     setOpen(false);
@@ -320,8 +304,8 @@ function useDiscardScans(
         onConfirm={confirm}
         onCancel={() => {
           setOpen(false);
-          // A refusal says the session is not what the page shows, so it is
-          // read again once the reader has had the refusal's sentence.
+          // A refusal means the session is not what the page shows, so read it
+          // again once the reader has seen why.
           if (closeSession.isError) {
             void queryClient.invalidateQueries({
               queryKey: queryKeys.documents.detail(documentId),
@@ -333,16 +317,14 @@ function useDiscardScans(
   };
 }
 
-/** How many short lines the question names before it only counts them. */
+/** The question names this many short lines and counts the rest. */
 const SHORT_LINES_NAMED = 5;
 
 /**
- * Completing with what was scanned, asked about first where it records a
- * shortage: a paused session with lines under their quantity, and a receipt
- * that received nothing, which books nothing at all and sends the goods to a
- * backorder or leaves them expected on their order. A stray tap must not
- * decide that. A finished session's summary already asked about each short
- * line.
+ * Asks first where completing records a shortage: a paused session with lines
+ * under their quantity, or a receipt that received nothing, which books nothing
+ * and sends the goods to a backorder or leaves them expected on their order. A
+ * finished session's summary already asked about each short line.
  */
 function useCompleteWithScans({
   session,

@@ -10,8 +10,8 @@ import {
 export type Translate = ReturnType<typeof useTranslation>["t"];
 
 /**
- * What stands on the location itself. An empty one says so where its fill is
- * shown, so there is nothing to repeat here.
+ * What stands on the location itself; blank for an empty one, which says so
+ * where its fill is shown.
  */
 export function ownContents(cell: OccupancyNode["cell"], t: Translate): string {
   if (!cell || cell.products === 0) return "";
@@ -22,7 +22,6 @@ export function ownContents(cell: OccupancyNode["cell"], t: Translate): string {
   return t("warehouse:occupancy.products", { count: cell.products });
 }
 
-/** The locations inside one, counted, and how many of them need a look. */
 export function insideText(
   summary: NonNullable<OccupancyNode["summary"]>,
   t: Translate,
@@ -50,7 +49,6 @@ export function insideText(
   return parts.join(" · ");
 }
 
-/** A product's quantity on a shelf, against its limit where it has one. */
 export function entryQuantity(entry: OccupancyEntry, t: Translate): string {
   return entry.max_quantity === null
     ? formatQuantityLocalized(t, entry.quantity, entry.product_unit_symbol)

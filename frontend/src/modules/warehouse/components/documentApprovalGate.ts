@@ -2,10 +2,7 @@ import { useMemo } from "react";
 import { useModules } from "@/contexts/ModulesContext";
 import { useHasPermission } from "@/hooks/useHasPermission";
 
-/**
- * What the approval state of a document means for the page: whether the
- * request is open, and whether execution is refused for want of one.
- */
+/** What the approval state of a document means for its page. */
 interface ApprovalGateInput {
   docStatus?: string | null;
   approvalsEnabled: boolean;
@@ -43,10 +40,10 @@ function approvalGate(input: ApprovalGateInput): ApprovalGate {
 }
 
 /**
- * The state a document is worked in. One parked for a module switched off
- * since (`hold_stood_down`) is worked as the confirmed document it was: the
- * server starts a session on it and posts it, and its badge still says what
- * the row holds.
+ * The state a document is worked in. One parked for a module since switched off
+ * (`hold_stood_down`) is worked as the confirmed document it was: the server
+ * starts a session on it and posts it, while its badge still says what the row
+ * holds.
  */
 export function workingStatus(doc: {
   status: string;
@@ -56,9 +53,9 @@ export function workingStatus(doc: {
 }
 
 /**
- * Whether the server never said if an approval is required. A read that
- * failed is not the answer "none needed"; the count keeps that true while a
- * retry is in flight, when the query is pending rather than in error.
+ * Whether the server never said if an approval is required: a failed read is
+ * not the answer "none needed". The count keeps that true while a retry is in
+ * flight, when the query is pending rather than in error.
  */
 export function requirementUnknown(
   approvalsEnabled: boolean,
@@ -69,12 +66,11 @@ export function requirementUnknown(
   );
 }
 
-/** Execution the server would refuse is disabled instead of failing late. */
 export function executionBlocked(gate: ApprovalGate): boolean {
   return gate.hasPendingApproval || gate.approvalRequiredNoRequest;
 }
 
-/** Why execution is blocked, as a translation key, or none. */
+/** Why execution is blocked, as a translation key. */
 export function executionHintKey(gate: ApprovalGate): string | undefined {
   if (gate.hasPendingApproval) return "warehouse:actions.approvalPendingHint";
   if (!gate.approvalRequiredNoRequest) return undefined;
@@ -86,7 +82,6 @@ export function executionHintKey(gate: ApprovalGate): string | undefined {
     : "warehouse:actions.approvalNoWorkflowHint";
 }
 
-/** The execution form opens only for a document the server would let through. */
 export function executionPanelVisible(
   isConfirmed: boolean,
   executionOpen: boolean,

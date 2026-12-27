@@ -1,11 +1,9 @@
 /**
- * Freight, duty and insurance on a receipt — and what they do to the price.
- *
- * The point of the section is the last column: a person has to see that the
- * unit cost becomes 12.00 instead of 10.00 *before* they post. Afterwards
- * the answer is a refusal, because the goods may already have left and
- * spreading the invoice over what remains needs a general ledger this
- * product deliberately does not have.
+ * Freight, duty and insurance on a receipt, and what they do to the price. The
+ * last column is the point: the reader has to see the unit cost become 12.00
+ * instead of 10.00 before posting. Afterwards the cost is refused: the goods
+ * may already have left, and spreading the invoice over what remains needs a
+ * general ledger, which this product deliberately lacks.
  */
 import { Fragment, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -54,10 +52,10 @@ export function DocumentExtraCostsSection({
   const [method, setMethod] = useState<ExtraCostAllocation>("value");
 
   if (!data) return null;
-  // The receipt has to be open, and the API takes a cost, or takes one off,
-  // only from an account that writes to the warehouse and also manages it.
+  // The receipt has to be open, and the API lets only an account that both
+  // writes to and manages the warehouse add or remove a cost.
   const editable = data.editable && canWrite && canManage;
-  // With no form and no cost the section would be a list with no rows.
+  // With no form and no cost there is nothing to show.
   if (!editable && data.costs.length === 0) return null;
 
   const submit = () => {
@@ -175,16 +173,16 @@ export function DocumentExtraCostsSection({
       )}
 
       {data.fell_back.length > 0 && (
-        // Value allocation needs values and weight allocation needs weights;
-        // a share of a total of zero is a division by zero, not a cost.
+        // Allocating by value needs values and by weight needs weights; a share
+        // of a zero total is a division by zero.
         <p className="text-xs text-on-muted">
           {t("warehouse:extraCosts.fellBack")}
         </p>
       )}
 
       {data.lines.length > 0 && (
-        // Four columns of names and prices do not fit a phone, where the last
-        // one, the point of the section, would stand off the card.
+        // Four columns do not fit a phone, where the last one, the point of the
+        // section, would be cut off.
         <TableOrCards
           below="sm"
           table={<CostLinesTable lines={data.lines} currency={data.currency} />}
@@ -202,7 +200,6 @@ interface CostLinesProps {
   currency: ExtraCostsView["currency"];
 }
 
-/** The three figures of a line, under the headings both layouts print. */
 function useLineFigures(currency: ExtraCostsView["currency"]) {
   const { t } = useTranslation("warehouse");
   const money = useMoney();

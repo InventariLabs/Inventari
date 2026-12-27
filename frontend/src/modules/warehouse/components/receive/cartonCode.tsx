@@ -8,8 +8,8 @@ import type { ScannedLot } from "./receiveDraft";
 
 /**
  * A carton's code names no product, so what it said waits here for the one the
- * person picks. That product takes the code's lot and date, and its count is
- * left for the person to type: the code does not say how many the pack holds.
+ * person picks. That product takes the code's lot and date, but its count is
+ * typed: the code does not say how many the pack holds.
  */
 export function useCartonCode(
   onSelect: (

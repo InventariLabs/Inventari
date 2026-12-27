@@ -1,9 +1,9 @@
-/** Which sheet column feeds which line of the opening receipt.
- *
- * The keys are what the document import endpoint reads; the empty string
- * means skip. A stock sheet kept outside this app carries the company's own
- * codes and names more often than barcodes, in Polish as often as in
- * English, so the header rules speak both. */
+/**
+ * Which sheet column feeds which line of the opening receipt. The keys are what
+ * the document import endpoint reads; the empty string means skip. A company's
+ * own sheet carries codes and names more often than barcodes, in Polish as
+ * often as in English, so the header rules speak both.
+ */
 import type { ImportMapping } from "@/components/import/types";
 
 export const OPENING_STOCK_FIELDS = [
@@ -17,8 +17,10 @@ export const OPENING_STOCK_FIELDS = [
   "expiry_date",
 ] as const;
 
-/** Header shapes per field, tried in this order. The barcode rule comes
- *  before the partner-style "code" rules so "Kod kreskowy" is a barcode. */
+/**
+ * Tried in this order: the barcode rule comes before the "code" rules, so "Kod
+ * kreskowy" is a barcode.
+ */
 const RULES: {
   field: (typeof OPENING_STOCK_FIELDS)[number];
   exact?: string[];

@@ -8,21 +8,17 @@ import type { ShipmentDraft } from "./shipmentDraft";
 interface Props {
   value: ShipmentDraft;
   onChange: (draft: ShipmentDraft) => void;
-  /** Shown on the carrier field — the one a tracking number needs. */
+  /** Shown on the carrier field, the one a tracking number needs. */
   error?: string;
 }
 
 /**
- * The carrier and tracking number a dispatch is completed with — both
- * optional, so completing without them is the completion it always was.
+ * The carrier and tracking number a dispatch is completed with, both optional.
  *
- * The carrier is free text with the organization's own carriers offered as
- * it is typed: a list to pick from could not take the first parcel sent with
- * a new courier, and the browser's own suggestion list works on a phone.
- *
- * The tracking number arrives printed, as a barcode on the carrier's parcel
- * label, so the camera can read it into its field; the field stays typed
- * and editable either way.
+ * The carrier is free text with the organization's own carriers offered as it
+ * is typed: a list to pick from could not take the first parcel sent with a new
+ * courier. The tracking number is printed as a barcode on the parcel label, so
+ * the camera can read it into its field, which stays editable.
  */
 export function ShipmentFields({ value, onChange, error }: Props) {
   const { t } = useTranslation("warehouse");
@@ -36,9 +32,8 @@ export function ShipmentFields({ value, onChange, error }: Props) {
         {t("shipping.title")}
       </legend>
       <p className="text-xs text-on-secondary">{t("shipping.hint")}</p>
-      {/* Tops, not bottoms: the carrier field can grow a message underneath,
-          which would lift its control above its neighbour's; both labels are
-          one short line in every language. */}
+      {/* Aligned by their tops: the carrier field can grow a message
+          underneath, which would lift its control above its neighbour's. */}
       <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2">
         <Input
           label={t("shipping.carrier")}

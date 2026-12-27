@@ -2,14 +2,12 @@ import { readSessionJson, writeSessionJson } from "@/lib/localStorage";
 import type { WmsReceiveCountTracking } from "@/modules/warehouse/api/documents_receiving";
 
 /**
- * The count that opened a phone receipt, waiting for its session screen.
- *
- * The phone's line-by-line receiving creates the receipt only when the first
- * count is confirmed. The document page then opens the session, and this
- * carries that first count across the navigation so the session records it
- * once, through the same doors as any later count. Kept per tab and dropped
- * as soon as it is read; old entries expire so a count never lands on a
- * session somebody opens much later.
+ * The count that opened a phone receipt, waiting for its session screen. The
+ * phone creates the receipt only when the first count is confirmed; the
+ * document page then opens the session, and this carries the count across the
+ * navigation so it is recorded once. Kept per tab and dropped as soon as it is
+ * read; old entries expire, so a count never lands on a session somebody opens
+ * much later.
  */
 export interface PendingFirstCount {
   /** The line's place in the receipt, in the order the sheet sent it. */
@@ -61,7 +59,7 @@ export function takePendingFirstCount(
 
 /**
  * A scan that opened a phone receipt, or was read while it was being made,
- * waiting for the session screen to send it — in the order they were read.
+ * waiting for the session screen to send it. Kept in the order they were read.
  */
 export function rememberPendingScan(documentId: string, code: string): void {
   const key = scansKeyOf(documentId);
@@ -81,7 +79,7 @@ export function cardCountsKeyOf(sessionId: string): string {
   return `wms-receiving-counts:${sessionId}`;
 }
 
-/** Only finite numbers come back from storage: anything else is dropped. */
+/** Anything from storage that is not a finite number is dropped. */
 export function readCardCounts(sessionId: string): Record<string, number> {
   const stored = readSessionJson<unknown>(cardCountsKeyOf(sessionId), {});
   if (!stored || typeof stored !== "object") return {};
@@ -101,8 +99,10 @@ interface StoredOpenedCounts {
   at: number;
 }
 
-/** The counts set on the cards before the receipt was made, in the order the
- *  sheet sent its lines: the session gives those lines ids of its own. */
+/**
+ * The counts set on the cards before the receipt was made, in the order the
+ * sheet sent its lines: the session gives those lines ids of its own.
+ */
 export function rememberOpenedCounts(
   documentId: string,
   counts: (number | null)[],
@@ -130,8 +130,10 @@ interface StoredCamera {
   at: number;
 }
 
-/** The camera was open when its scan made the receipt: the session opens with
- *  it, knowing the code still held in front of it as the one already read. */
+/**
+ * The camera was open when its scan made the receipt: the session opens with
+ * it, knowing the code still held in front of it as the one already read.
+ */
 export function rememberPendingCamera(
   documentId: string,
   lastCode: string,

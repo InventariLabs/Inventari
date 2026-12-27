@@ -36,8 +36,10 @@ interface Props {
   onComplete: (shipment?: ShipmentCreate) => void;
 }
 
-/** Every package's slip in one file, the carrier they leave with, and the
- * completion that ships them. */
+/**
+ * Every package's slip in one file, the carrier, and the completion that ships
+ * them.
+ */
 export function PackingFooter({
   document,
   packageCount,
@@ -109,8 +111,7 @@ export function PackingFooter({
         </div>
       )}
       <div className="flex flex-wrap items-center justify-end gap-2">
-        {/* One package's slip is on its own card; the file of all of them
-          earns a button once there is more than one. */}
+        {/* One package's slip is on its own card. */}
         {packageCount > 1 && (
           <Button
             variant="outline"
@@ -134,9 +135,8 @@ export function PackingFooter({
               label: isPhone
                 ? t("packing.completeIssue")
                 : t("scanSession.complete"),
-              // One filled button per screen: while goods wait to be packed
-              // the packing action is the next step, and completing without
-              // packing stays a step away, not a rival.
+              // One filled button per screen: while goods wait to be packed,
+              // that is packing.
               variant: packingLeft ? "outline" : "default",
               icon: <CheckCircle2 size={16} />,
               isLoading: isCompletePending,

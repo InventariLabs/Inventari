@@ -15,8 +15,8 @@ import {
 /**
  * One order, with a sentence that names only what the row offers. A draft is
  * confirmed in place unless the reader may not, or the server would refuse it
- * for want of an approval workflow: the order's own screen says what is
- * missing then.
+ * for want of an approval workflow; the order's own screen then says what is
+ * missing.
  */
 function UnconfirmedOrderRow({
   order,
@@ -58,7 +58,6 @@ function UnconfirmedOrderRow({
   );
 }
 
-/** Draft and approval-waiting orders named in place of the waiting note. */
 export default function UnconfirmedOrdersNotice({
   orders,
 }: {
@@ -66,7 +65,7 @@ export default function UnconfirmedOrdersNotice({
 }) {
   const { t } = useTranslation("warehouse");
   const navigate = useNavigate();
-  // Choosing the supplier already holds the sheet: leaving it asks first.
+  // A chosen supplier is already unsaved work, so leaving asks first.
   const { guardNavigate, confirmDialogProps } = useNavLeaveGuard();
   const confirmDraftOrder = useConfirmDraftPurchaseOrder();
   const [draftToConfirm, setDraftToConfirm] =

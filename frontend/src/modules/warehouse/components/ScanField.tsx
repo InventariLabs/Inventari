@@ -8,9 +8,8 @@ import { useScanCamera } from "@/hooks/useScanCamera";
 import { useScannerInput } from "@/hooks/useScannerInput";
 
 /**
- * One field for a code the worker reads off a label: typed, sent by a
- * hardware scanner, or read by the camera. The screens that use it answer
- * the code themselves.
+ * One field for a code read off a label: typed, sent by a hardware scanner, or
+ * read by the camera. The screen using it answers the code itself.
  */
 export default function ScanField({
   prompt,
@@ -25,12 +24,15 @@ export default function ScanField({
   prompt: string;
   disabled?: boolean;
   onCode: (code: string) => void;
-  /** The camera is already open: the work goes on from another screen's. */
+  /**
+   * The camera was already open on another screen, and the work goes on from
+   * there.
+   */
   startsWithCamera?: boolean;
   /** The code that camera read last. See `useScanCamera`. */
   alreadyRead?: string | null;
   onCameraChange?: (open: boolean) => void;
-  /** See `ScanCameraPanel`: what a phone says over the open camera. */
+  /** What a phone says over the open camera; see `ScanCameraPanel`. */
   children?: ReactNode;
   actions?: ReactNode;
   status?: ReactNode;
@@ -38,8 +40,8 @@ export default function ScanField({
   const { t } = useTranslation("warehouse");
   const [code, setCode] = useState("");
   const [cameraOpen, setCameraOpen] = useState(false);
-  // After the first paint: opened together with the sheet this field is in,
-  // the full-screen camera would be drawn under it.
+  // After the first paint: opened together with the sheet this field is in, the
+  // full-screen camera would be drawn under it.
   useEffect(() => {
     if (startsWithCamera) setCameraOpen(true);
   }, [startsWithCamera]);

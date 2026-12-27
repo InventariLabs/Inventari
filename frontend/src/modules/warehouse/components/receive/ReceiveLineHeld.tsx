@@ -24,10 +24,9 @@ interface Props {
 }
 
 /**
- * How much of what arrived is damaged or waiting for a quality decision, and
- * which of the two it is. That quantity goes to quarantine, but the order
- * counts it as delivered; the rest of the count is ordinary stock. Counting 20
- * and holding 2 is one row, not a row of 18 and a row of 2 for the same goods.
+ * How much of what arrived is damaged or waiting for a quality decision. That
+ * quantity goes to quarantine but the order counts it as delivered, so counting
+ * 20 and holding 2 is one row, not rows of 18 and 2.
  */
 export function ReceiveLineHeld({ line, canWrite, refused, onUpdate }: Props) {
   const { t } = useTranslation("warehouse");
@@ -72,8 +71,8 @@ export function ReceiveLineHeld({ line, canWrite, refused, onUpdate }: Props) {
           </option>
         ))}
       </NativeSelect>
-      {/* Under both fields, not under the quantity: in that column it ran to
-          several short lines. */}
+      {/* Under both fields: in the quantity's column it would run to several
+          short lines. */}
       <p id={hintId} className="w-full text-xs text-on-muted">
         {t("receive.heldHint")}
       </p>

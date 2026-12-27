@@ -31,24 +31,23 @@ export default function WmsShortPickDialog({
   onCancel,
 }: Props) {
   const { t } = useTranslation("warehouse");
-  // The line's final total, prefilled with what the scans already recorded:
-  // a worker who scanned 7 of 10 sees 7 and corrects it to the number they
-  // counted, instead of guessing whether the window wants 7, 3 or 10.
+  // The line's final total, prefilled with what the scans recorded: a worker
+  // who scanned 7 of 10 corrects the 7 instead of guessing whether the window
+  // wants 7, 3 or 10.
   const scanned = line.picked_quantity;
   const expected = line.expected_quantity;
   const remaining = Math.max(expected - scanned, 0);
   const [qty, setQty] = useState(String(scanned));
   const [replaceScans, setReplaceScans] = useState(false);
-  // Empty until the picker answers: a reason already filled in was confirmed
-  // unread, and the line's record then said something nobody had decided.
+  // Empty until the picker answers: a prefilled reason gets confirmed unread.
   const [code, setCode] = useState("");
   const [note, setNote] = useState("");
   const [validationError, setValidationError] = useState<string | null>(null);
   const unitSymbol = line.uom_symbol;
 
   const parsedQty = parseFloat(qty);
-  // A total under the scans is allowed only when it says it replaces them:
-  // the record must not quietly lose goods somebody already handled.
+  // A total under the scans is allowed only when it says it replaces them: the
+  // record must not quietly lose goods somebody already handled.
   const isBelowScanned = !isNaN(parsedQty) && parsedQty < scanned;
   const isValid =
     !isNaN(parsedQty) &&
@@ -76,8 +75,7 @@ export default function WmsShortPickDialog({
       setValidationError(t("picking.discrepancy_note_required"));
       return;
     }
-    // a full pick carries no discrepancy — nothing was wrong with the
-    // line, so asking for a code forces a lie.
+    // A full pick has nothing wrong with it, so it carries no discrepancy.
     onConfirm(
       line.id,
       parsedQty,
@@ -88,9 +86,8 @@ export default function WmsShortPickDialog({
   };
 
   return (
-    // The shared primitive, so this window is a dialog to a screen reader and
-    // to the surface scanner the same way its receiving twin already is: role,
-    // accessible name, focus trap and Escape all come from `Sheet`.
+    // The shared `Sheet` gives the role, accessible name, focus trap and
+    // Escape.
     <Sheet
       open
       onClose={onCancel}
@@ -151,9 +148,8 @@ export default function WmsShortPickDialog({
             />
           )}
           {!isFullPick && (
-            /* The same question its receiving twin asks: why did the line
-               come up short. The reader gives the answer, so a damaged
-               carton is not recorded as a shortage. */
+            /* The reader names the reason, so a damaged carton is not
+               recorded as a shortage. */
             <NativeSelect
               label={t("picking.discrepancy")}
               value={code}
@@ -185,9 +181,7 @@ export default function WmsShortPickDialog({
           )}
         </div>
 
-        {/* Skipping a line is the row's own action, with an icon beside the
-            line it skips — the receiving twin retired this dialog's Skip for
-            the same reason: two answers to one question. */}
+        {/* No Skip here: skipping a line is the row's own action. */}
         <SheetActions className="mt-3.5 md:mt-5">
           <Button variant="ghost" onClick={onCancel} disabled={isLoading}>
             {t("common:form.cancel")}

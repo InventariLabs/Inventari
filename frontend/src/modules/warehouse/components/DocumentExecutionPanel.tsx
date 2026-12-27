@@ -41,19 +41,17 @@ export function DocumentExecutionPanel({
   onSubmit,
 }: DocumentExecutionPanelProps) {
   const { t } = useTranslation(["warehouse", "common"]);
-  // The header's Execute button sits above the metadata card, so on a phone
-  // this panel opens past the fold and the tap reads as dead. The panel only
-  // exists once somebody asks for it, so mounting is that ask — the same
-  // reveal the Pack step does from its hash.
+  // The Execute button sits above the metadata card, so on a phone this panel
+  // opens past the fold and the tap would read as dead. The panel mounts only
+  // when asked for, so scrolling on mount is enough.
   const cardRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     cardRef.current?.scrollIntoView?.({ behavior: "smooth", block: "start" });
   }, []);
-  // Only goods coming in can be held back out of what arrived; a dispatch
-  // takes stock off the shelf and a correction restates it.
+  // Only goods coming in can be held back out of what arrived.
   const isReceipt = document.type === "IN" || document.type === "INTERNAL_IN";
-  // A dispatch leaves with a carrier, and this panel is one of the doors it
-  // is completed through; every other type completes as it always did.
+  // A dispatch leaves with a carrier, and this panel is one of the doors that
+  // complete it.
   const ships = leavesWithCarrier(document.type);
   const [shipment, setShipment] = useState(EMPTY_SHIPMENT);
   const [shipmentFault, setShipmentFault] = useState<string>();
@@ -72,11 +70,9 @@ export function DocumentExecutionPanel({
     t,
   });
 
-  // The context is the point here: a line on this document has priority, and
-  // the panel keeps its own matching. What it does not get to keep is the
-  // verdict on a code that is not on this document — that goes to the shared
-  // registry, so "not on this list" and "this is somebody else's code" stop
-  // being the same message.
+  // A line on this document has priority, so the panel matches codes itself
+  // first. A code not on the document goes to the shared registry, which tells
+  // "not on this list" from "somebody else's code".
   const applyScanResult = useDocumentScanResult(
     document.lines,
     exec.applyScanToLine,
@@ -85,8 +81,8 @@ export function DocumentExecutionPanel({
   const { resolve } = useScanResolver({
     everyReadCounts: true,
     handle: async (result) => applyScanResult(result),
-    // The panel already said the code is not on this document; a second,
-    // vaguer message on top of it would only crowd the first.
+    // The panel already said the code is not on this document; a second, vaguer
+    // message would crowd it.
     acceptUnrecognized: () => true,
   });
 
@@ -107,8 +103,8 @@ export function DocumentExecutionPanel({
     onCodeScanned: handleScannedCode,
   });
 
-  // Focusing a field under the full-screen camera would raise the keyboard
-  // over it; the field gets the focus once the camera is closed.
+  // Focusing a field under the full-screen camera would raise the keyboard over
+  // it, so focus waits until the camera is closed.
   const cameraCoversPage = useCameraFillsScreen() && exec.cameraOpen;
   useEffect(() => {
     if (!exec.lastScannedLineId || cameraCoversPage) return;
@@ -135,9 +131,9 @@ export function DocumentExecutionPanel({
     exec.handleCameraToggle(restartCamera, setIsCameraActive);
   };
 
-  // An empty field opens the camera instead of doing nothing, the rule the
-  // picking and receiving sessions' Scan follows; an open camera showing a
-  // refusal is retried, as the press is what follows allowing it.
+  // An empty field opens the camera, as in the picking and receiving sessions.
+  // An open camera showing a refusal is retried, as the press is what follows
+  // allowing it.
   const applyTypedScan = () => {
     if (exec.scanValue.trim()) handleScannedCode(exec.scanValue);
     else if (!exec.cameraOpen) handleCameraToggle();
@@ -150,8 +146,8 @@ export function DocumentExecutionPanel({
       className="p-4 sm:p-6 space-y-4 border-primary-200 bg-primary-50/20"
     >
       <div className="space-y-1">
-        {/* The heading names the same act as the button that opens the
-            panel: two names for one act read as two actions. */}
+        {/* The same words as the button that opens the panel: two names would
+            read as two actions. */}
         <h2 className="text-sm md:text-base font-semibold text-on">
           {t(executeLabelKeyFor(document.type))}
         </h2>
@@ -246,7 +242,7 @@ export function DocumentExecutionPanel({
 
       <ActionBar
         inline
-        // Over the camera the bar would cover its picture and what it says.
+        // Over the camera the bar would cover its picture and its messages.
         pinnedOnPhone={!exec.cameraOpen}
         second={{
           label: t("common:form.cancel"),

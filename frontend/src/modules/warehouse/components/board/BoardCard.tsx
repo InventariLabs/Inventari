@@ -23,8 +23,10 @@ import { cn } from "@/lib/utils";
 import { formatDate, formatTime, todayIso } from "@/utils/formatters";
 import { progressPercent } from "./boardColumns";
 
-/** What kind of work the card is, in a word; literal keys for the unused-key
- * check. A kind a module added has no word here and reads as a plain task. */
+/**
+ * Literal keys for the unused-key check. A kind a module added has no word here
+ * and reads as a plain task.
+ */
 function kindLabel(t: TranslateFn, item: WorkItem): string {
   switch (item.kind) {
     case "receive":
@@ -240,11 +242,9 @@ function Controls({
 }
 
 /**
- * One card of the work board: what kind of work it is, the sentence, when it
- * is due, how far it has got, who has it and the document it came from.
- * It is a view of a work item and keeps nothing of its own. The only things
- * it can change are who has it — by the select, or by being dragged onto a
- * person — and, for a card somebody added by hand, its tick and its removal.
+ * One card of the work board: a view of a work item that keeps nothing of its
+ * own. It can change only who has the item (by the select, or by being dragged
+ * onto a person) and, on a card added by hand, its tick and its removal.
  */
 export function BoardCard({
   item,

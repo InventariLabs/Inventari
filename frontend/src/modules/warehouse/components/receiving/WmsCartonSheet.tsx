@@ -24,7 +24,7 @@ interface Props {
 /**
  * A carton's code names no product, so the person says which line the pack is
  * of; the count sheet then takes the quantity. The code's lot and date are
- * shown here to be checked, and travel with that count.
+ * shown to be checked, and travel with that count.
  */
 export default function WmsCartonSheet({
   carton,

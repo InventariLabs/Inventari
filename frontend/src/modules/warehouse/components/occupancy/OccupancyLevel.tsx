@@ -27,12 +27,14 @@ import {
 } from "./occupancyText";
 import { useWindowedRows } from "@/modules/shared/hooks/useWindowedRows";
 
-/** A row of two lines; one with a path under its name is taller. */
+/**
+ * The height of a row of two lines; one with a path under its name is taller.
+ */
 const ROW = 64;
 
 /**
- * What the router carries to a location opened from the flat list: the entry
- * before it is the list, not the location its back link names.
+ * Carried to a location opened from the flat list: the entry before it is the
+ * list, not the location its back link names.
  */
 export interface OccupancyLevelState {
   fromResults?: boolean;
@@ -48,7 +50,6 @@ interface OccupancyRowsProps {
   found?: { byId: Map<string, OccupancyNode>; hits: HitsByLocation };
 }
 
-/** Locations as a phone lists them: one under another, each opening its own. */
 export function OccupancyRows({ nodes, found }: OccupancyRowsProps) {
   const { listRef, drawn, paddingTop, paddingBottom } =
     useWindowedRows<HTMLUListElement>(nodes.length, () => ROW);
@@ -184,8 +185,8 @@ function RowFill({ cell }: { cell: OccupancyCell }) {
   }
   return (
     <span className="shrink-0">
-      {/* The bar names its location for a screen reader, and the row it stands
-          in begins with that name. */}
+      {/* The bar names its location for a screen reader, and the row already
+          begins with that name. */}
       <span aria-hidden="true">
         <FillBar cell={cell} size="compact" />
       </span>
@@ -197,9 +198,9 @@ function RowFill({ cell }: { cell: OccupancyCell }) {
 }
 
 /**
- * What stands on one location itself: its code, its fill, every product with
- * its share, and the way to its limits. A shelf's level is this alone; a
- * location with others inside shows it above them, under a heading of its own.
+ * What stands on one location itself: its fill, every product with its share,
+ * and the way to its limits. A shelf's level is this alone; a location with
+ * others inside shows it above them, under a heading of its own.
  */
 export function ShelfContents({
   node,
@@ -216,8 +217,7 @@ export function ShelfContents({
   const [settingsOpen, setSettingsOpen] = useState(false);
   const { entries, failures } = useShelfEntries([node.location_id]);
   const failure = failures.get(node.location_id);
-  // Until the shelf's own read answers, the overview's part of the list is
-  // what there is to show.
+  // Until the shelf's own read answers, show the overview's part of the list.
   const listed = listedEntries(entries.get(node.location_id) ?? cell.entries);
   const tone = statusTone(cell.status);
   return (

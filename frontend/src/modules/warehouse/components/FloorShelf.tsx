@@ -17,22 +17,24 @@ interface Props {
   label: string;
   /** Null when nothing names a shelf: the block becomes the choice. */
   shelf: FloorShelfPlace | null;
-  /** Why this shelf — the rule, the order, the record — in small type. */
+  /** Why this shelf (the rule, the order, the record), in small type. */
   reason?: ReactNode;
   /** Set when the session asks for the shelf's label to be scanned. */
   confirmation?: ShelfConfirmationState | null;
   kind: "picking" | "receiving";
-  /** The action that names a shelf. A flow with no choice to offer leaves it
-   *  out, and the block stays hidden until a shelf exists. */
+  /**
+   * Names a shelf. A flow with no choice to offer leaves it out, and the block
+   * stays hidden until a shelf exists.
+   */
   onChoose?: () => void;
 }
 
 /**
- * The shelf of one floor step — receiving's item card, a put-away task, the
- * pick walk — read the same way on each: the code large, as it is printed on
- * the label the worker looks for, the name under it, why this shelf in small
- * type, and whether its label still has to be scanned. With no shelf to name
- * the block is the action that names one, never the warehouse itself.
+ * The shelf of one floor step (receiving's item card, a put-away task, the pick
+ * walk), read the same way on each: the code large, as printed on the label the
+ * worker looks for, then the name, the reason, and whether the label still has
+ * to be scanned. With no shelf the block is the action that names one, never
+ * the warehouse itself.
  */
 export default function FloorShelf({
   label,

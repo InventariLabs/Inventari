@@ -53,7 +53,7 @@ const STATUS_LABEL_KEYS: Record<string, string> = {
   skipped: "receiving.line.skipped",
 };
 
-/** The badge colours the picking row uses for the same states. */
+/** The colours the picking row uses for the same states. */
 const STATUS_VARIANTS: Record<
   string,
   "success" | "warning" | "secondary" | "danger" | "info"
@@ -66,14 +66,9 @@ const STATUS_VARIANTS: Record<
 };
 
 /**
- * The word the row wears, which is not always the machine's status.
- *
- * A line part of which arrived is still ``pending`` — it is open, and its
- * actions and its place in the queue are the pending line's. The badge,
- * though, said "Pending" beside a half-full "2/4": the one word a worker
- * reads was the one word that was wrong. ``received_quantity`` is the
- * honest source, and the same read survives a reload because the server
- * serialises the quantity.
+ * The word on the row's badge. A line part of which arrived is still
+ * ``pending``, with the pending line's actions, but "Pending" beside "2/4"
+ * would be wrong.
  */
 function displayStatus(line: WmsReceiveLine): string {
   if (line.status === "pending" && line.received_quantity > 0) return "partial";
@@ -81,13 +76,9 @@ function displayStatus(line: WmsReceiveLine): string {
 }
 
 /**
- * Where this line's goods are going, in the words a narrow screen can hold.
- *
- * The office page spends a full sentence on the overflow case — "Shelf A -
- * Top is full (199/200), the line lands there anyway". At 390px that wraps
- * into a paragraph and stops being scannable at arm's length, so the floor
- * splits it: the shelf on its own line, the numbers under it. Same facts,
- * two short lines instead of one long one.
+ * Where this line's goods are going. The office page's one sentence ("Shelf A -
+ * Top is full (199/200), the line lands there anyway") wraps into a paragraph
+ * on a phone, so here the shelf has its own line and the numbers go under it.
  */
 function PlannedShelf({ line }: { line: WmsReceiveLine }) {
   const { t } = useTranslation("warehouse");
@@ -109,7 +100,6 @@ function PlannedShelf({ line }: { line: WmsReceiveLine }) {
   );
 }
 
-/** Which lots a line that arrived in several is in, and how much of each. */
 export function LotPartsNote({ line }: { line: WmsReceiveLine }) {
   const { t } = useTranslation("warehouse");
   if (!line.parts || line.parts.length < 2) return null;
@@ -157,9 +147,8 @@ export function HeldBackNote({ line }: { line: WmsReceiveLine }) {
 }
 
 /**
- * Why the plan chose this shelf, or what is wrong with it: the lines under
- * the shelf's name. The phone's item card names the shelf in its own words
- * and puts the same reasons under it.
+ * Why the plan chose this shelf, or what is wrong with it. The phone's item
+ * card names the shelf in its own words and puts the same reasons under it.
  */
 export function PlannedShelfReason({ line }: { line: WmsReceiveLine }) {
   const { t } = useTranslation("warehouse");
@@ -224,27 +213,21 @@ export default function WmsReceiveLineRow({
   onTargetChange,
 }: Props) {
   const { t } = useTranslation("warehouse");
-  // A skipped line is recorded like the others and is taken back the same way.
   const resolved =
     line.status === "received" ||
     line.status === "short" ||
     line.status === "skipped";
   const badgeStatus = displayStatus(line);
-  // A shelf can be renamed while the goods are still in hand. Once the row
-  // is resolved the decision has been acted on, and offering to change it
-  // would be offering to move a pallet that is already down.
+  // A shelf can be changed while the goods are still in hand. Once the row is
+  // resolved, the goods are already down.
   const canPick = Boolean(onTargetChange) && line.status === "pending";
 
   return (
-    // a plain row, not a fake button — screen readers would announce the whole
-    // row as one button that does nothing; the real actions are the buttons inside.
+    // A plain row, not a fake button: a screen reader would announce the whole row
+    // as one button that does nothing.
     //
-    // One row, laid out like the picking session's: name and its context on
-    // the left, the number and the status and the actions on the right, all
-    // on one line. Both sessions are worked by the same person with the same
-    // phone, often one after the other, and the eye had to learn the row
-    // twice: the receiving one stacked four lines where picking had one and
-    // put the actions under the text instead of beside it.
+    // Laid out like the picking session's row, as the same person works both, often
+    // one after the other.
     <div
       className={cn(
         "flex w-full flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-b border-border px-4 py-3 text-left",
@@ -252,9 +235,8 @@ export default function WmsReceiveLineRow({
       )}
     >
       <div className="min-w-0 flex-1 basis-full sm:basis-0">
-        {/* The whole name and the whole batch code, breaking at a space or
-            a hyphen and inside a token only when it does not fit: both are
-            read against the carton, so an ellipsis is no help. */}
+        {/* The whole name and batch code, uncut: both are read against the
+            carton. They break inside a token only when it does not fit. */}
         <p className="text-sm font-medium text-on [overflow-wrap:anywhere]">
           {line.product_name ?? line.document_line_id}
         </p>
@@ -274,11 +256,9 @@ export default function WmsReceiveLineRow({
       </div>
 
       <div className="ml-auto flex shrink-0 items-center gap-2">
-        {/* Once part of the line has arrived, the count is two numbers —
-            what landed and what was ordered — and the pair is how every
-            other screen here says it: the scan field above and the summary
-            below both read "2/5". The row shows both halves too, so a worker
-            taking over an interrupted session sees what was already counted. */}
+        {/* Once part of the line has arrived, both what landed and what was
+            ordered, so a worker taking over an interrupted session sees what
+            was already counted. */}
         <span className="text-xs text-on-secondary">
           {line.received_quantity > 0
             ? isRaisedTypedCount(
@@ -291,18 +271,13 @@ export default function WmsReceiveLineRow({
             : formatQuantityValue(line.expected_quantity)}{" "}
           {unitLabel(t, line.uom_symbol)}
         </span>
-        {/* The same Badge the picking row carries, with the catalogue's own
-            case: an uppercase 10px span was a second vocabulary for a status
-            the other session already had a word for. */}
         <Badge variant={STATUS_VARIANTS[badgeStatus] ?? "secondary"}>
           {t(STATUS_LABEL_KEYS[badgeStatus] ?? "receiving.line.pending")}
         </Badge>
 
         {line.status === "pending" && (
           <>
-            {/* The action that closes the line in full, named like the other
-                two. A full delivery needs no typing into the window
-                that records the received quantity. */}
+            {/* Closes the line in full without typing the quantity. */}
             <Button
               variant="ghost"
               size="icon"
@@ -349,10 +324,9 @@ export default function WmsReceiveLineRow({
         )}
       </div>
 
-      {/* The shelf picker takes a row of its own, the same row on every
-          line: inside the text column its width follows the product name, so
-          one line squeezes it beside the count and cuts the place off while
-          the next gives it the whole row. */}
+      {/* The shelf picker takes a row of its own: inside the text column its
+          width would follow the product name, and beside a long one it would
+          cut the place off. */}
       {canPick && (
         <div className="basis-full">
           <ShelfSelect

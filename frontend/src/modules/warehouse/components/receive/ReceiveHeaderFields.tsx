@@ -21,7 +21,6 @@ import {
 } from "@/modules/warehouse/components/receive/receiveDraft";
 import type { DocumentType } from "@/modules/warehouse/types";
 
-/** The three answers to where the goods come from, each saying what it means. */
 function sourceOptions(t: (key: string) => string) {
   return [
     {
@@ -87,11 +86,10 @@ const PartnerCreateLayer = lazy(
   () => import("@/modules/warehouse/components/PartnerCreateLayer"),
 );
 
-// Most deliveries have no draft order behind them, so the phone downloads the
-// notice and its confirmation only when there is one to name.
+// Lazy: most deliveries have no draft order behind them, so a phone downloads
+// the notice only when there is one to name.
 const UnconfirmedOrdersNotice = lazy(() => import("./UnconfirmedOrdersNotice"));
 
-/** Who the goods come from, with the way to ask for one that is not there yet. */
 function PartnerField({
   source,
   partnerId,
@@ -165,7 +163,6 @@ function showsUnconfirmedOrders(args: {
   );
 }
 
-/** Where the goods come from and where they go, with the order note. */
 export function ReceiveHeaderFields({
   source,
   docType,
@@ -198,14 +195,14 @@ export function ReceiveHeaderFields({
   unconfirmedOrders,
 }: Props) {
   const { t } = useTranslation("warehouse");
-  // The form for a partner who does not exist yet stands under the whole row
-  // of fields, not inside it: between two of them it cut the row short.
+  // The form for a new partner stands under the whole row of fields, as between
+  // two of them it would cut the row short.
   const [newPartnerName, setNewPartnerName] = useState<string | null>(null);
-  // A phone does not list the order's lines under the fields: the receiving
-  // session walks them, so the note does not point "below".
+  // A phone does not list the order's lines under the fields (the receiving
+  // session walks them), so the note does not point "below".
   const isPhone = useMediaQuery("(max-width: 639px)");
-  // Opened from an order (a task's "Receive delivery"): what the order expects
-  // leads the screen, because the reader came for that delivery.
+  // Opened from an order (a task's "Receive delivery"), the screen leads with
+  // what the order expects.
   const [searchParams] = useSearchParams();
   const openedFromOrder = Boolean(searchParams.get("order"));
 
@@ -233,8 +230,8 @@ export function ReceiveHeaderFields({
         ? t("receive.orderAwaits", args)
         : t("receive.orderExpected", args);
     }
-    // Not a draft to name, and not a failed read to retry beside it: only a
-    // read that answered can say that nothing is waiting.
+    // Only a read that answered can say that nothing is waiting: with a draft
+    // to name or a failed read to retry, say neither.
     if (showsUnconfirmed || ordersError != null) return null;
     return t("receive.noOrderWaiting");
   })();
@@ -291,8 +288,8 @@ export function ReceiveHeaderFields({
         options={sourceOptions(t)}
         value={source}
         onChange={(id) => onSourceChange(id as ReceiveSource)}
-        // A phone draws the three answers in one column, as the issue
-        // screen's purpose choice does.
+        // A phone draws the three answers in one column, as the issue screen's
+        // purpose choice does.
         layout={isPhone ? "grid2" : "grid"}
         required
       />

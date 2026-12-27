@@ -16,13 +16,10 @@ interface Props {
 }
 
 /**
- * The product an order line typed by hand arrives as.
- *
- * Stock takes only catalogue products, and which product the buyer's words
- * mean — one on the list, or a new one with its unit — is for the person
- * receiving it to say; the receipt does not guess it from the name. The
- * search opens on the line's own name, so a match or the offer to add it is
- * there without typing. Rows that came with a product show nothing here.
+ * The product an order line typed by hand arrives as. Stock takes only
+ * catalogue products, and which one the buyer's words mean is for the person
+ * receiving to say, not for the receipt to guess. The search opens on the
+ * line's own name. Rows that came with a product show nothing here.
  */
 export function ReceiveLineProduct({ line, canWrite, onUpdate }: Props) {
   const { t } = useTranslation("warehouse");

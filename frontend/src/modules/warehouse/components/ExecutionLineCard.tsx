@@ -67,9 +67,9 @@ interface LineQuantityControlsProps extends Pick<
 }
 
 /**
- * The fields under the quantity: what is quarantined, the quick buttons and
- * the reason a line is short. Its own component because together they carry
- * more branches than the card around them is allowed to hold.
+ * What is quarantined, the quick buttons and the reason a line is short. Its
+ * own component because the branches would push the card over the complexity
+ * limit.
  */
 function LineQuantityControls({
   line,
@@ -91,13 +91,11 @@ function LineQuantityControls({
   t,
 }: LineQuantityControlsProps) {
   const heldQuantity = Number(heldValues[line.id] ?? "0") || 0;
-  // A held quantity is a reason in itself, so the code shows even when the
-  // line is not short; with none held, only a short line has something to
-  // explain.
+  // A held quantity needs a reason even when the line is not short; with none
+  // held, only a short line has something to explain.
   const showsCode = requiresDiscrepancy || heldQuantity > 0;
-  // A surplus from the supplier and a count variance describe a delivery or
-  // a stock take, not a dispatch whose shelf held less than the pick asked
-  // for: a delivery offers only the reasons its direction can have.
+  // Only the reasons the direction can have: a supplier surplus or a count
+  // variance does not describe a dispatch whose shelf held less than asked.
   const codeChoices =
     heldQuantity > 0
       ? DOCUMENT_HELD_CODES
@@ -122,9 +120,9 @@ function LineQuantityControls({
         />
       )}
 
-      {/* Equal columns broke "Fill to plan" in two on a phone in several
-          languages: each button keeps its label on one line, takes a share of
-          the row and moves to the next one when it does not fit. */}
+      {/* Equal columns would break "Fill to plan" in two on a phone in
+          several languages, so each button keeps one line and wraps to the
+          next row when it does not fit. */}
       <div className="flex flex-wrap gap-2 [&>button]:flex-auto [&>button]:whitespace-nowrap sm:[&>button]:w-full">
         <Button
           type="button"
@@ -229,10 +227,8 @@ const ExecutionLineCard = memo(function ExecutionLineCard({
 }: ExecutionLineCardProps) {
   const expectedQuantity = Number(line.expected_quantity ?? line.quantity);
   const remainingQuantity = Math.max(expectedQuantity - currentDoneQuantity, 0);
-  // A hand-typed line carries no unit, and the sentence has a slot for one.
-  // Filling it with a dash said "5 -"; leaving it empty said "5 ·", and both
-  // are a number the panel cannot back with a unit. The no-unit sentence
-  // names the absence instead of printing a quantity dressed as a measurement.
+  // A hand-typed line has no unit. The no-unit sentence names the absence,
+  // instead of leaving "5 ·" or "5 -" in the slot.
   const unit = unitLabel(t, line.uom?.symbol ?? "");
 
   return (
@@ -290,9 +286,9 @@ const ExecutionLineCard = memo(function ExecutionLineCard({
         id={`done-quantity-${line.id}`}
         uomId={line.uom_id}
         inputMode="decimal"
-        // Nothing received yet is this field's resting state, and it is what
-        // "Clear" puts back; the unit's own floor would call every line of a
-        // freshly confirmed document invalid before anyone touched it.
+        // Zero is the field's resting state and what "Clear" puts back; the
+        // unit's own floor would mark every line of a freshly confirmed
+        // document invalid.
         min={0}
         max={String(expectedQuantity)}
         label={t("warehouse:detail.doneQuantityLabel")}
@@ -300,9 +296,9 @@ const ExecutionLineCard = memo(function ExecutionLineCard({
         onQuantityChange={(quantity) => {
           if (quantity !== null) onUpdateDoneQuantity(line.id, quantity);
         }}
-        // A dispatch or a move names the record the document was built
-        // from, which may be an opened package holding a fraction of a
-        // piece. A receipt brings new stock, so its lines stay whole.
+        // A dispatch or a move names an existing record, which may be an opened
+        // package holding a fraction of a piece. A receipt brings new stock, so
+        // its lines stay whole.
         allowOpenRemainder={!isReceipt}
       />
 

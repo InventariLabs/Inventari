@@ -37,13 +37,13 @@ const sameTemplates = (a: Record<string, string>, b: Record<string, string>) =>
   JSON.stringify(Object.entries(a)) === JSON.stringify(Object.entries(b));
 
 /**
- * The organization's own tracking links: a carrier name and its tracking
- * page with `{tracking_number}` where the number goes, read before the
- * links the app knows by itself.
+ * The organization's own tracking links, read before the ones the app knows: a
+ * carrier name and its tracking page, with `{tracking_number}` where the number
+ * goes.
  *
- * It keeps its own rows and writes only this field when the page's Save
- * runs, so neither it nor the profile form can overwrite what the other holds.
- * The server checks each link and names the carrier whose link it refuses.
+ * It keeps its own rows and writes only this field when the page's Save runs,
+ * so neither it nor the profile form can overwrite what the other holds. The
+ * server checks each link and names the carrier whose link it refuses.
  */
 export function TrackingLinksSection() {
   const { t } = useTranslation("warehouse");

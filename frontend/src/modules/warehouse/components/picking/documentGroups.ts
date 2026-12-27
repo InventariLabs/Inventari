@@ -16,10 +16,9 @@ export interface PickDocumentGroup {
 }
 
 /**
- * The session's lines split by document, in the order the session was
- * started with. Worked out from the lines on screen rather than read from
- * the session's own progress, which is a snapshot from the last response
- * and falls behind with every scan.
+ * The session's lines split by document, in the order the session was started
+ * with. Worked out from the lines on screen, as the session's own progress is a
+ * snapshot from the last response and falls behind with every scan.
  */
 export function groupLinesByDocument(
   session: WmsPickSession,
@@ -50,9 +49,9 @@ export function groupLinesByDocument(
 const CLOSED_STATUSES = new Set(["COMPLETED", "CANCELLED"]);
 
 /**
- * The part of a finished session that still has work behind it. A round keeps
- * the lines of dispatches completed or cancelled since it was picked, and
- * there is nothing left to pack or complete on those.
+ * The part of a finished session that still has work behind it. A session keeps
+ * the lines of dispatches completed or cancelled since it was picked, which
+ * have nothing left to pack or complete.
  */
 export function stillOpen(session: WmsPickSession, lines: WmsPickLine[]) {
   const documents = session.documents.filter(

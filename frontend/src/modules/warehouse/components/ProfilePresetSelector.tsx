@@ -3,12 +3,8 @@ import { NativeSelect } from "@/components/ui/NativeSelect";
 import { useOrganization } from "@/modules/settings/hooks/useOrganization";
 
 /**
- * The preset identifiers the backend stores, and the key each is named by.
- *
- * The list read "Simple, PL Magazyn, UK Warehouse, DE Lager, Full Value" in
- * every language: country codes, some of them spelled in the local language, and two
- * configuration states, none of it translated. The identifier stays on the
- * wire; the screen shows a name.
+ * The preset identifiers the backend stores, and the key each is named by. The
+ * identifier stays on the wire; the screen shows a translated name.
  */
 const PRESET_KEYS: Record<string, string> = {
   Simple: "simple",
@@ -21,9 +17,8 @@ const PRESET_KEYS: Record<string, string> = {
 };
 
 /**
- * The country each regional preset belongs to. The organization's country
- * decides the tax rule on its own; this only picks which preset is offered
- * first, so a Polish organization is not left to find "PL Magazyn" in a list.
+ * The country each regional preset belongs to. It only decides which preset is
+ * offered first; the tax rule follows the organization's country on its own.
  */
 const PRESET_COUNTRY: Record<string, string> = {
   "PL Magazyn": "PL",
@@ -61,8 +56,7 @@ export function ProfilePresetSelector({
   return (
     <div className="max-w-md">
       <NativeSelect
-        // The section heading above it is not a label: the control itself had
-        // no accessible name, only an em-dashed placeholder option.
+        // The section heading above is not a label for the control.
         aria-label={t("profile.presetsLabel")}
         value={selectedPreset}
         onChange={(e) => {

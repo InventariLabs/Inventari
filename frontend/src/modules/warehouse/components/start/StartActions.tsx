@@ -20,9 +20,9 @@ interface ActionTileProps {
 }
 
 /**
- * One way to start moving goods. A tile rather than a button: it carries the
- * plain sentence that says what the action is for, so a newcomer chooses
- * between four tasks instead of between document types.
+ * One way to start moving goods. A tile rather than a button: its sentence says
+ * what the action is for, so a newcomer chooses between tasks and not document
+ * types.
  */
 function ActionTile({
   icon: Icon,
@@ -67,9 +67,8 @@ function ActionTile({
 }
 
 /**
- * The four things a warehouse does in a day, in the order the day usually
- * runs. Each opens the one screen for that action; the document the office
- * needs is written in the background.
+ * The four things a warehouse does in a day, in the order the day usually runs.
+ * The document the office needs is written in the background.
  */
 export function StartActions({
   onReceive,
@@ -83,11 +82,9 @@ export function StartActions({
   onCount: () => void;
 }) {
   const { t } = useTranslation("warehouse");
-  // The tiles start work that posts stock. A read-only account is told so by
-  // the notice on the screen and is offered none of them. Counting is
-  // `stock_takes` work, so its tile asks that key — the same one the
-  // stock-takes screen and the API check — and the other three ask the
-  // warehouse's own.
+  // The tiles start work that posts stock, so a read-only account is offered
+  // none; a notice on the screen says why. Counting is `stock_takes` work and
+  // asks that key, as the stock-takes screen and the API do.
   const canMove = useCanWrite("warehouse");
   const canCount = useCanWrite("stock_takes");
   if (!canMove && !canCount) return null;

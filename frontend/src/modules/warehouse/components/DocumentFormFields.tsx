@@ -29,15 +29,14 @@ export const FIELD_IDS = {
   target: "document-form-target-location",
 } as const;
 
-/** The partner picker's words for the role the field accepts. */
 function partnerFieldWords(
   partnerRole: PartnerRole | null | undefined,
   docType: string,
   requiresPartner: boolean,
   t: (key: string) => string,
 ) {
-  // The caller's role set knows of returns; a standalone field reads the
-  // role from the document type.
+  // The caller's role set knows of returns; without it the role comes from the
+  // document type.
   const role = partnerFieldRole(partnerRole, docType);
   const requiredErrorKey = partnerRequiredErrorKey(partnerRole, docType);
   if (role === "customer") {
@@ -78,7 +77,9 @@ function partnerFieldWords(
 
 interface DocumentFormFieldsProps {
   docType: string;
-  /** The role the field accepts when its caller knows it; null accepts both. */
+  /**
+   * The role the field accepts, when the caller knows it; null accepts both.
+   */
   partnerRole?: PartnerRole | null;
   partnerId: string;
   sourceLocationId: string;
@@ -86,7 +87,7 @@ interface DocumentFormFieldsProps {
   scheduledDate: string;
   externalReference: string;
   notes: string;
-  /** A scrap's reason, held by the workspace; ignored on every other type. */
+  /** A scrap's reason, held by the workspace; ignored on other types. */
   scrapReason?: {
     code: ScrapReasonCode | "";
     setCode: (value: ScrapReasonCode | "") => void;
@@ -95,20 +96,17 @@ interface DocumentFormFieldsProps {
   requiresSource: boolean;
   requiresTarget: boolean;
   partners: PartnerOption[];
-  /** Hands the typed query to the server-side partner lookup. */
   onPartnerSearch?: (query: string) => void;
   partnersLoading?: boolean;
   /** Set only when the partner read failed. */
   partnersError?: unknown;
   retryPartners?: () => void;
-  /** When true the Partners module is disabled — render a notice. */
+  /** The Partners module is disabled: a notice stands in for the picker. */
   partnersModuleDisabled?: boolean;
   /**
-   * Why the picker has nothing to offer, when it has nothing: the module
-   * policy is hiding locations it would otherwise show, or there is nothing
-   * to show at all. The two need different sentences — one is answered by a
-   * setting, the other by creating a location — and `null` (an answer still
-   * on its way) keeps the plain message.
+   * Why the picker is empty: the module policy hides locations (answered by a
+   * setting) or there are none (answered by creating one). `null` means the
+   * answer is still on its way and keeps the plain message.
    */
   locationsEmptyReason?: LocationPickerEmptyReason | null;
   errors: Record<string, string>;
@@ -153,10 +151,9 @@ export function DocumentFormFields({
   const { t } = useTranslation("warehouse");
 
   // A document cannot be dated in a closed month: the date picker greys those
-  // days out and says why, rather than leaving the refusal for the save.
+  // days out and says why, before the save refuses.
   const { data: periods, isError, isLoading } = useInventoryPeriods();
-  // Without the list the days are all offered and the save still refuses a
-  // closed month: a missing list marks nothing rather than something wrong.
+  // Without the list no day is marked; the save still refuses a closed month.
   const closedMonths = new Set(
     isError || isLoading
       ? []
@@ -165,10 +162,8 @@ export function DocumentFormFields({
           .map((p) => `${p.year}-${String(p.month).padStart(2, "0")}`),
   );
 
-  // What a location picker says when it has nothing to offer. The policy case
-  // gets the way out — the switch that reveals the hidden locations, on the
-  // deep link that lands on the switch itself rather than the top of a long
-  // settings page.
+  // When the policy hides the locations, the message links to the switch that
+  // reveals them, not to the top of a long settings page.
   const partnerWords = partnerFieldWords(
     partnerRole,
     docType,
@@ -194,8 +189,8 @@ export function DocumentFormFields({
     );
 
   return (
-    // One rhythm for the card: every row starts the same distance under the
-    // one above it, its label included.
+    // Every row starts the same distance under the one above it, its label
+    // included.
     <div className="space-y-4">
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         {docType !== "INT" &&
@@ -234,10 +229,9 @@ export function DocumentFormFields({
               onChange={onPartnerIdChange}
               placeholder={partnerWords.placeholder}
               searchPlaceholder={partnerWords.searchPlaceholder}
-              // "No partners found" for a partner who exists but has the
-              // wrong role reads as "this partner does not exist". Say
-              // which role the field is narrowed to, or keep the generic
-              // word when the field takes either role.
+              // "No partners found" would read as "does not exist" for a
+              // partner with the wrong role, so name the role the field is
+              // narrowed to; the generic word stays when it takes either.
               emptyMessage={partnerWords.emptyMessage}
               createLabel={partnerWords.createLabel}
               title={partnerWords.label}

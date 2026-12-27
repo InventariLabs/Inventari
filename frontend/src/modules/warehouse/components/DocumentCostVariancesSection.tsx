@@ -1,10 +1,7 @@
 /**
- * A delivery cost that reached no product — recorded, listed, never valued.
- *
- * A freight bill that arrives after the receipt is posted cannot be spread
- * over the goods: some of them may be gone. The amount is kept here with its
- * reason and the day it belongs to, and the section says in so many words
- * that the stock value does not move.
+ * A delivery cost that reached no product: recorded and listed, never valued. A
+ * bill that arrives after the receipt is posted cannot be spread over goods
+ * that may be gone, so the section says that the stock value does not move.
  */
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -50,13 +47,13 @@ export function DocumentCostVariancesSection({
   const [kind, setKind] = useState<ExtraCostKind>("freight");
   const [amount, setAmount] = useState("");
   const [reason, setReason] = useState("");
-  // The day the cost belongs to — a bill entered a week after the goods came
-  // is dated by the delivery, not by the day it was typed.
+  // The day the cost belongs to: a bill entered a week later is dated by the
+  // delivery, not by the day it was typed.
   const [day, setDay] = useState(todayIso);
 
   if (!data) return null;
-  // While the receipt is open a cost goes into the value of the goods — that
-  // is the section above. The variance is for what comes after.
+  // While the receipt is open a cost goes into the value of the goods, in the
+  // section above.
   const canRecord = canManage && !data.editable;
   if (!canRecord && data.variances.length === 0) return null;
 

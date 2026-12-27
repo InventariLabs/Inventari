@@ -29,16 +29,20 @@ interface PreviewViewProps {
   totalRows: number;
   headers: string[];
   mapping: ColumnMapping;
-  /** The first rows with a date-shaped column written as the day it will be
-   *  stored: the expiry column shows this reading. */
+  /**
+   * The first rows with a date-shaped column written as the day that will be
+   * stored; the expiry column shows this reading.
+   */
   previewRows: PreviewRow[];
   /** The same rows as the file writes them, for every other column. */
   previewRowsAsWritten?: PreviewRow[];
   onChangeMapping: (field: keyof ColumnMapping, value: string) => void;
   columnMappingForm: React.ReactNode;
   createStubsForUnmatched: boolean;
-  /** Founding templates is `items:write` work; without it the offer is
-   *  withheld and the backend refuses the flag outright. */
+  /**
+   * Creating templates needs `items:write`; without it the offer is withheld,
+   * and the backend refuses the flag.
+   */
   canCreateStubs: boolean;
   onToggleCreateStubs: (value: boolean) => void;
   t: TFunc;
@@ -127,8 +131,8 @@ export function ImportPreviewView({
               </thead>
               <tbody>
                 {previewRows.slice(0, 5).map((row, idx) => {
-                  // A date-shaped column is a batch or a serial as often as
-                  // an expiry: only the expiry column shows the stored day.
+                  // A date-shaped column is a batch or a serial as often as an
+                  // expiry, so only the expiry column shows the stored day.
                   const written = previewRowsAsWritten?.[idx] ?? row;
                   return (
                     <tr key={idx} className="border-t border-border">
@@ -170,8 +174,10 @@ const LISTED_ERRORS = 5;
 /** How many matched products the result names before it counts the rest. */
 const LISTED_MATCHES = 5;
 
-/** Which product each matched row became: "1 matched" alone left the reader
- *  to open the document and look for it. */
+/**
+ * Names which product each matched row became; a count alone would send the
+ * reader into the document to look.
+ */
 function MatchedProducts({
   lines,
   t,

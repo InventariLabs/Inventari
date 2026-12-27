@@ -37,7 +37,6 @@ function Measure({
 /**
  * The strip above the board: how long goods stood on the dock this week, how
  * many orders left on the day they were raised, and how many cards are late.
- * Every number is counted from the records, never typed in.
  */
 export function BoardMeasures({
   measures,
@@ -47,7 +46,6 @@ export function BoardMeasures({
 }: {
   measures: WorkItemMeasures | undefined;
   failed: boolean;
-  /** The late-card count could not be read. */
   overdueFailed?: boolean;
   /** `null` while the count is not known (loading, or it failed). */
   overdue: number | null;

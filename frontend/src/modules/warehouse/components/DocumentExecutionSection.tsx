@@ -55,31 +55,24 @@ interface UnitQuantities {
   removed: number;
 }
 
-// Unit counts written in the interface language: at most three decimals,
-// and the mark a reader of that language writes.
+// At most three decimals, with the interface language's decimal mark.
 const formatQuantity = (value: number) =>
   formatQuantityLocale(String(value), 3);
 
 /**
- * Quantities kept per unit, never added across units: 20 pcs + 12.5 kg +
- * 30 pack is not "62.5", and a line with no unit is a group of its own
- * (docs/subsystems/UOM.md — only what shares a measure is added up). The
- * detail page has always shown each line in its own unit.
+ * Quantities per unit, never added across units; a line with no unit is a group
+ * of its own (docs/subsystems/UOM.md).
  *
- * A unit's summed quantity is one product's own measure only while the unit
- * holds one product: two batches of the same product are still eight pieces
- * of it. So each group also says how many products it covers, and a named
- * unit that mixes several keeps its sum only with that count beside it —
- * "10/10 pcs. (2 products)", never a bare figure that reads as one
- * product's own.
+ * A sum is one product's measure only while its unit holds one product (two
+ * batches of it still count as one). So each group says how many products it
+ * covers, and a mixed named unit prints the count beside the sum: "10/10 pcs.
+ * (2 products)".
  */
 function buildUnitQuantities(document: WarehouseDocument): UnitQuantities[] {
-  // A correction's lines are signed deltas on the document it corrects, and
-  // the direction stock moves is that document's: the executor applies
-  // delta × correction_sign(original type), so a minus on a dispatch-like
-  // original — a scrap, say — puts the goods back on the shelf. Reading the
-  // delta's own sign alone named those goods "Removed" on a shelf that had
-  // just received them.
+  // A correction's lines are signed deltas, and stock moves by delta ×
+  // correction_sign(original type): a minus on a dispatch-like original, such
+  // as a scrap, puts goods back. The delta's own sign would name those
+  // "Removed".
   const stockSign = correctionStockSign(document.corrects_document_type);
   return groupLinesByUnit(document.lines, (line) => line.uom?.symbol).map(
     (group) => {
@@ -98,14 +91,14 @@ function buildUnitQuantities(document: WarehouseDocument): UnitQuantities[] {
         const lineExecuted = lineExecutedQuantity(line, document.status);
         executed += lineExecuted;
         change += lineCorrectionDelta(line);
-        // A count somebody typed on the receive sheet and then raised was
-        // never a plan: what came in is the whole of it.
+        // A count typed on the receive sheet and then raised was never a plan:
+        // what came in is the whole of it.
         planned += isRaisedTypedCount(line, lineExecuted, linePlanned)
           ? lineExecuted
           : linePlanned;
       }
-      // The product identity the server counts its unit groups by, so the
-      // same two lines read as one product on both.
+      // The identity the server counts its unit groups by, so two lines read as
+      // one product on both.
       const productCount = new Set(
         group.lines.map(
           (line) =>
@@ -126,14 +119,13 @@ function buildUnitQuantities(document: WarehouseDocument): UnitQuantities[] {
   );
 }
 
-/** Some unit adds up several products, so its figure has to say whose it is. */
 function mixesProducts(groups: UnitQuantities[]): boolean {
   return groups.some((group) => group.unit !== null && group.productCount > 1);
 }
 
 /**
- * Where one unit mixes products, a figure measures only part of the document:
- * each says which product it is, or how many products it adds up.
+ * Where one unit mixes products a figure covers only part of the document, so
+ * each says which product it is, or how many it adds up.
  */
 function whose(
   t: TranslateFn,
@@ -183,8 +175,7 @@ function formatPairs(
 
 /**
  * Where a unit mixes products, a change says whose it is: the product's name,
- * or how many products the unit adds up — never a bare figure that reads as
- * one product's own.
+ * or how many products it adds up.
  */
 function changeOwner(
   t: TranslateFn,
@@ -227,16 +218,10 @@ interface SummaryContext {
 }
 
 /**
- * "Done 3 / Planned 7" counted units while the tiles beside it counted
- * lines, so the same card showed 3 and 0 for the same document with nothing
- * saying they measured different things. During execution both counts are
- * named. The quantity half keeps one pair per unit: a catalogue names a
- * quantity, never a common measure for unlike ones.
- *
- * A unit that holds several products keeps its pair, labelled with how many
- * products it adds up, so no unit drops out of the card — the rule the
- * receiving summary and the documents list follow too. Each product's own
- * quantity stays on the line list.
+ * The sentence under the figures. During execution it names both the line count
+ * and the quantity, so the two cannot be confused. Quantities stay one pair per
+ * unit; a unit of several products keeps its pair with their count, so no unit
+ * drops out, the rule the receiving summary and the documents list follow too.
  */
 function buildSummaryText(
   t: TranslateFn,
@@ -263,14 +248,11 @@ function buildSummaryText(
     exceptionCount,
   );
   if (isCorrection) {
-    // A correction has no done lines: its deltas are aimed at the document it
-    // corrects, and a minus is not less progress than a plus. The line list
-    // and the printout never show a line's status here, and neither does this
-    // sentence.
+    // A correction has no done lines, and a minus is not less progress than a
+    // plus, so no status is shown, as on the line list and the printout.
     if (groups.length === 0) return null;
-    // A correction states product changes, not a unit's progress: its figures
-    // take no product-count label, which belongs beside a unit's total in the
-    // progress summary instead.
+    // These figures are product changes, not a unit's progress, so they take no
+    // product count.
     return t("detail.correctionSummary", {
       added:
         singleUnit && !partial
@@ -282,11 +264,9 @@ function buildSummaryText(
           : formatAmounts(t, groups, (group) => group.removed),
     });
   }
-  // A quantity is only a measurement with its unit: a single-unit sentence
-  // carries that unit, or a card reading "quantity 4/4" stands beside a line
-  // reading "3/5 pcs." and the reader has to guess whether the number is
-  // pieces, litres or packs. A group with no unit records none and says so
-  // by printing the plain pair.
+  // A single-unit sentence carries its unit: beside a line reading "3/5 pcs.",
+  // a bare "quantity 4/4" leaves the reader guessing. A group with no unit
+  // prints the plain pair.
   const namedUnit = singleUnit ? Boolean(groups[0]?.unit) : false;
   if (isExecutionPhase) {
     if (singleUnit && !namedUnit) {
@@ -316,7 +296,6 @@ function buildSummaryText(
       });
 }
 
-/** What completed corrections changed in a document's summary, if anything. */
 function correctedSummary(
   document: WarehouseDocument,
   isCorrection: boolean,
@@ -366,7 +345,6 @@ function SummaryBadges({
   );
 }
 
-/** The line saying what completed corrections changed on the receipt. */
 function CorrectedChangeNote({ changeText }: { changeText: string }) {
   const { t } = useTranslation("warehouse");
   if (!changeText) return null;
@@ -401,8 +379,8 @@ export function DocumentExecutionSection({
     (total, group) => total + group.removed,
     0,
   );
-  // A completed correction restates the line without rewriting its booked
-  // done quantity; the summary counts what the line stands at now and says a
+  // A completed correction restates a line without rewriting its booked
+  // quantity; the summary counts what the line stands at now and says a
   // correction changed it.
   const { hasCorrections, changeText } = correctedSummary(
     document,
@@ -426,17 +404,16 @@ export function DocumentExecutionSection({
     !isCorrection &&
     (document.status === "CONFIRMED" || document.status === "COMPLETED");
 
-  // A single-unit document keeps one bare figure; several units keep one
-  // figure each, because a sum across them is a number in no unit at all.
+  // One bare figure for a single unit, one figure per unit otherwise: a sum
+  // across units is in no unit at all.
   const formatAmountValue = (
     total: number,
     pick: (group: UnitQuantities) => number,
   ) =>
     singleUnit ? formatQuantity(total) : formatAmounts(t, unitQuantities, pick);
-  // A tile carries the document's own totals, so it cannot pass off part of
-  // them as the whole: a document that mixes products in a unit keeps no
-  // quantity tile, and its line count stands beside it. The summary names
-  // each remaining unit itself.
+  // A tile stands for the whole document, so with several products in one unit
+  // there is no quantity tile, only the line count; the summary names each unit
+  // itself.
   const mixedUnit = mixesProducts(unitQuantities);
   const quantityTiles = !mixedUnit;
 
@@ -560,9 +537,9 @@ export function DocumentExecutionSection({
             {!isCancelled && summaryText && (
               <p className="text-sm text-on-secondary">{summaryText}</p>
             )}
-            {/* A bar needs one denominator that means something: several
-                units have none, a cancelled document has no progress, and
-                neither does a unit that adds up different products. */}
+            {/* A bar needs one meaningful denominator: several units have
+                none, nor does a unit that adds up different products, and a
+                cancelled document has no progress. */}
             {!isCorrection &&
               !isCancelled &&
               singleUnit &&
@@ -579,11 +556,8 @@ export function DocumentExecutionSection({
               )}
           </div>
           <CorrectedChangeNote changeText={changeText} />
-          {/* The instruction strip belongs to the phase where closing is
-              a click away. A COMPLETED document's only actions are PDF and
-              Duplicate, so "ready to close" here was an instruction with
-              no button behind it — and it wore out the sentence that is
-              a real instruction one status earlier. */}
+          {/* Only while CONFIRMED, where closing is a click away: a COMPLETED
+              document has no button behind "ready to close". */}
           {isExecutionPhase && document.status === "CONFIRMED" && (
             <p className="text-xs text-on-muted">
               {remainingCount === 0
@@ -602,8 +576,10 @@ export function DocumentExecutionSection({
   );
 }
 
-/** The summary's figures: tiles from `md` up, the shared strip on a phone, where
- * exceptions take the warning colour only while there are some. */
+/**
+ * Tiles from `md` up, the shared strip on a phone, where exceptions take the
+ * warning colour only while there are some.
+ */
 function SummaryFigures({
   tiles,
   exceptions,

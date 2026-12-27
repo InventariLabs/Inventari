@@ -10,9 +10,8 @@ import {
 
 /**
  * Says on the card why execution is closed while approval is required and no
- * request is open — the disabled buttons carry the same words only as a hover
- * title, which a phone never shows. Where no workflow exists and the reader
- * may add one, the card leads to the form that does.
+ * request is open: on a phone the disabled buttons cannot show their hover
+ * title.
  */
 export function ApprovalRequiredNotice({ gate }: { gate: ApprovalGate }) {
   const { t } = useTranslation("warehouse");

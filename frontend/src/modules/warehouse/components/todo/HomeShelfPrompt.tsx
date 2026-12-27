@@ -16,7 +16,7 @@ import {
   useSilenceHomeShelf,
 } from "@/modules/warehouse/hooks/usePutawayRules";
 
-/** The sentence for an offer; literal keys, so the catalogues' use is traceable. */
+/** Literal keys, so the catalogues' use is traceable. */
 export function offerSentence(
   t: TFunction<"warehouse">,
   offer: HomeShelfOffer,
@@ -34,7 +34,7 @@ export function offerSentence(
   }
 }
 
-/** The places an offer names: the one offered, and the home it would replace. */
+/** The place offered, and the home it would replace. */
 export function offerPlaces(offers: HomeShelfOffer[]): string[] {
   return offers.flatMap((offer) =>
     offer.usual_location_id
@@ -43,7 +43,6 @@ export function offerPlaces(offers: HomeShelfOffer[]): string[] {
   );
 }
 
-/** What the sentences about an offer are filled with. */
 export function offerParams(
   offer: HomeShelfOffer,
   placeName: ReturnType<typeof useStorageLocationLabels>,
@@ -56,14 +55,13 @@ export function offerParams(
 }
 
 /**
- * What a put-away asks once the goods are on a location the rules did not
- * name: whether that location is now the product's home. The answer writes
- * an ordinary put-away rule, so the next delivery of the product is
- * suggested there.
+ * What a put-away asks once the goods are on a location the rules did not name:
+ * whether that location is now the product's home. The answer writes an
+ * ordinary put-away rule, so the next delivery of the product is suggested
+ * there.
  *
- * A location that cannot be a home (a receiving area, a quarantine location,
- * one that takes no stock) is not offered; the sheet says why instead, so the
- * worker is not left wondering why no question came.
+ * For a location that cannot be a home (a receiving area, a quarantine
+ * location, one that takes no stock) the sheet says why instead of asking.
  */
 export function HomeShelfPrompt({
   offer,
@@ -134,8 +132,8 @@ export function HomeShelfPrompt({
                     },
                     {
                       onSuccess: () => {
-                        // The rule is written behind the sheet; saying so
-                        // keeps the worker from wondering whether it took.
+                        // The rule is written behind the sheet, so say that it
+                        // was.
                         toast.success(t("todo.homeShelf.done", params));
                         onDone();
                       },

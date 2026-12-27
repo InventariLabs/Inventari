@@ -12,8 +12,10 @@ const ROW_CLASS =
   "block rounded-lg px-2 py-2 hover:bg-surface-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500";
 
 interface HistoryOfficePanelProps {
-  /** Correcting an entry and starting a document by hand are writes; a
-   *  read-only account is offered neither. */
+  /**
+   * Correcting an entry and starting a document by hand are writes; a read-only
+   * account is offered neither.
+   */
   canWrite: boolean;
   /** Whether this account may close a month. */
   canManage: boolean;
@@ -30,10 +32,8 @@ function PanelEntry({ title, hint }: { title: string; hint: string }) {
 }
 
 /**
- * The side panel of History for the person who keeps the books: the register
- * of documents, closing the month, and a document written by hand for the day
- * the accountant asks for one in particular. Everyone else never needs to
- * open any of them — the floor's actions write their documents themselves.
+ * The side panel of History for the person who keeps the books. The floor's
+ * actions write their documents themselves, so nobody else needs it.
  */
 export function HistoryOfficePanel({
   canWrite,

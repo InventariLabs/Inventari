@@ -17,13 +17,13 @@ interface Props {
   /** The code carried a lot that could not be read off it. */
   lotUnclear?: boolean;
   isLoading: boolean;
-  /** Server-side error for the scan — rendered inside this dialog so it is
-   * not hidden behind the active view. */
+  /** Shown inside this dialog, as the active view behind would hide it. */
   serverError?: string | null;
-  /** Which layer the question takes: "modal" when the page is behind it (the
-   * document's execution panel), "modal-nested" when another sheet is (the
-   * receiving view). A date popover sits at the modal layer, so a question
-   * raised over a nested sheet would hide its own calendar beneath it. */
+  /**
+   * "modal" when the page is behind the question, "modal-nested" when another
+   * sheet is (the receiving view). A date popover sits at the modal layer, so a
+   * question nested without need would hide its own calendar.
+   */
   zIndex?: "modal" | "modal-nested";
   onConfirm: (batchNumber: string, expiryDate: string) => void;
   onCancel: () => void;
@@ -31,12 +31,12 @@ interface Props {
 
 /**
  * Asked on the first scan of a product that leaves the shelf by earliest
- * expiry: the scan carries a code and a quantity, so the lot and the date
- * on the pack are read here, once per line. The lot may be absent from a
- * pack; the date may not, because undated stock sorts last under FEFO.
+ * expiry, once per line, as the scan carries only a code and a quantity. The
+ * lot may be absent from a pack; the date may not, because undated stock sorts
+ * last under FEFO.
  *
- * Also asked when a supplier's code names the lot or the date: the fields
- * start from them and nothing is booked until they are confirmed.
+ * Also asked when a supplier's code names the lot or the date: the fields start
+ * from them and nothing is booked until they are confirmed.
  */
 export default function WmsLotExpiryDialog({
   productName,
@@ -56,10 +56,9 @@ export default function WmsLotExpiryDialog({
   const fromCode = Boolean(initialLot || initialExpiry);
   const [validationError, setValidationError] = useState<string | null>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
-  // The sheet focuses its first field, and on a phone that raises the
-  // keyboard over the expiry date the reader came to fill. The lot is read by
-  // the camera as readily as typed, so the title takes the focus instead —
-  // this runs after the sheet's own.
+  // The sheet focuses its first field, and on a phone that raises the keyboard
+  // over the expiry date the reader came to fill. The title takes the focus
+  // instead; this runs after the sheet's own.
   useEffect(() => titleRef.current?.focus(), []);
 
   const confirm = () => {

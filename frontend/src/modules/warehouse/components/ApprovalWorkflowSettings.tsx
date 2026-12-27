@@ -16,14 +16,13 @@ const DOCUMENT_STATUS = [
   "CANCELLED",
 ] as const;
 
-/** DRAFT → CONFIRMED → PENDING_APPROVAL → CONFIRMED → COMPLETED. The cycle
- * enters CONFIRMED twice — before the document goes out for approval and
- * again after the approval is granted — so the second visit carries its own
- * legend name; one word for both phases told the reader nothing about which
- * side of the wait they were looking at. */
+/**
+ * CONFIRMED comes twice, before the approval request and after the approval;
+ * the second visit has its own legend name so the reader can tell which side of
+ * the wait it is.
+ */
 const APPROVAL_CYCLE: ReadonlyArray<{
   status: (typeof DOCUMENT_STATUS)[number];
-  /** Set on the second CONFIRMED visit: one state, two phases, two names. */
   afterApproval?: boolean;
 }> = [
   { status: "DRAFT" },
@@ -36,8 +35,7 @@ const APPROVAL_CYCLE: ReadonlyArray<{
 interface ApprovalWorkflowSettingsProps {
   approvalThreshold: string;
   approvalRequiredTypes: string[];
-  /** Profile currency (ISO 4217); the organization default is used
-   * when the profile has none configured. */
+  /** ISO 4217; missing or null means the organization default. */
   profileCurrency?: string | null;
   onThresholdChange: (threshold: string) => void;
   onTypeToggle: (type: string, selected: boolean) => void;
@@ -73,10 +71,8 @@ export function ApprovalWorkflowSettings({
           <p className="text-sm text-on-secondary leading-relaxed">
             {t("profile.approvalHowItWorks")}
           </p>
-          {/* The real cycle, in the reader's language. This diagram shows the states a document
-              really enters, including PENDING_APPROVAL.
-              Approval sends the document back to Confirmed, which is
-              where completion is allowed from. */}
+          {/* The states a document really enters: approval sends it back to Confirmed, the
+              state completion is allowed from. */}
           <div
             className="flex flex-wrap items-center gap-2"
             data-testid="approval-flow-legend"

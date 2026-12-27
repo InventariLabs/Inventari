@@ -52,7 +52,7 @@ export interface LineEntryHandle {
 
 interface PhoneLineByLineProps {
   entry?: Ref<LineEntryHandle>;
-  /** The lines entered so far — the blank starting row is not one. */
+  /** The lines entered so far, without the blank starting row. */
   lines: ReceiptDraftLine[];
   /** Drawn under a line; return null for a line with nothing to add. */
   renderLineExtra?: (line: ReceiptDraftLine) => ReactNode;
@@ -112,7 +112,7 @@ function candidateFrom(
   };
 }
 
-/** What the card holds once `line`, its own product, was read. */
+/** The card once `line`, the product it already holds, was read again. */
 function withPieceRead(
   current: Candidate | null,
   line: ReceiptDraftLine,
@@ -122,7 +122,7 @@ function withPieceRead(
   return { ...current, line: { ...current.line, quantity } };
 }
 
-/** The card of the product in hand: how many, with buttons a thumb can hit. */
+/** The product in hand: how many, with buttons a thumb can hit. */
 function CandidateCard({
   candidate,
   oneRecord,
@@ -146,7 +146,7 @@ function CandidateCard({
   const precision = useUomPrecision(line.uom_id);
   const step = line.uom_id ? precision.step : 1;
   const quantity = Number(line.quantity) || 0;
-  // The batch and date the line takes, as the stock search listed them.
+  // As the stock search listed them.
   const batch = [
     line.batch_number,
     line.expiry_date && formatDate(line.expiry_date),
@@ -187,8 +187,8 @@ function CandidateCard({
             </p>
           )}
         {batch && <p className="text-sm text-on-secondary">{batch}</p>}
-        {/* The sentence above says what the place holds. A scanned product has
-            no search row to say it; one record, one batch or one part of the
+        {/* The sentence above says what the place holds. A scanned product
+            has no search row to say it, and one record, batch or part of the
             shelf is not all of it. */}
         {line.onHand &&
           (oneRecord ||
@@ -205,7 +205,7 @@ function CandidateCard({
           )}
       </div>
       {/* The "lg" buttons are 48px; the box takes the same height at every
-          width, from the same top edge. */}
+          width. */}
       <div className="flex items-start justify-center gap-3">
         <Button
           variant="outline"
@@ -223,8 +223,8 @@ function CandidateCard({
           labelClassName="sr-only"
           value={line.quantity}
           onQuantityChange={(next) => onChange(next ?? 0)}
-          // The line names the warehouse record, which may be an opened
-          // package whose remainder is stock.
+          // The line names the warehouse record, which may be an opened package
+          // whose remainder is stock.
           allowOpenRemainder
           className="h-control-lg md:h-12 text-center text-lg font-semibold"
           wrapperClassName="w-28"
@@ -253,10 +253,9 @@ function CandidateCard({
 
 /**
  * Goods entered one product at a time, the way a person on the floor works:
- * scan the code (or type a name and tap the product), set how many with big
- * buttons, add, and the field is ready for the next one. What is already on
- * the list stays below, each with a way to take it off again. The camera opens
- * from the screen's pinned bar, through `entry`.
+ * scan or search, set how many, add, and the field is ready for the next one.
+ * What is on the list stays below. The camera opens from the screen's pinned
+ * bar, through `entry`.
  */
 export function PhoneLineByLine({
   entry,
@@ -277,19 +276,20 @@ export function PhoneLineByLine({
   const { data: uoms } = useFlatUoms();
   const [candidate, setCandidate] = useState<Candidate | null>(null);
   const [query, setQuery] = useState("");
-  // The listed line whose quantity is being typed, from the first change: a
-  // refused press puts the focus in the field, and its sentence stays. A
-  // fraction half typed ("12.") reads as no number, so the line holds zero
-  // meanwhile; the sentence asking for a quantity waits until the field is left.
+  // The listed line whose quantity is being typed, set from the first change,
+  // not on focus: a refused press focuses the field, and its sentence must stay.
+  // A half-typed fraction ("12.") reads as no number, so the line holds zero
+  // meanwhile and the sentence asking for a quantity waits until the field is
+  // left.
   const [typingLine, setTypingLine] = useState<string | null>(null);
   const candidateRef = useRef<HTMLDivElement>(null);
   const resultsRef = useRef<HTMLUListElement>(null);
-  // A scan is answered after a lookup: its answer meets the card of now.
+  // A scan is answered after a lookup, so its answer must meet the card of now.
   const onCard = useRef(candidate);
   onCard.current = candidate;
   const scanner = useDocumentScanner({
-    // The product on the card, read again, is one more piece of it. Another
-    // one waits: the card's count is not confirmed yet.
+    // The product on the card, read again, is one more piece of it. Another one
+    // is refused: the card's count is not confirmed yet.
     onAddOrIncrementLine: (line) => {
       const held = onCard.current?.line;
       if (held && held.item_id !== line.item_id) {
@@ -319,9 +319,9 @@ export function PhoneLineByLine({
     partnerId,
   });
 
-  // The pinned action bar floats over the bottom of the page. A result or a
-  // picked product that appears below it scrolls just clear of the bar, the
-  // shell's scroll padding reading the bar's height (ActionFooter).
+  // The pinned action bar floats over the bottom of the page. "nearest" brings
+  // a result or picked product just clear of it, as the shell's scroll padding
+  // includes the bar's height (ActionFooter).
   const candidateKey = candidate?.line._key ?? null;
   useEffect(() => {
     if (!candidateKey) return;
@@ -554,7 +554,7 @@ export function PhoneLineByLine({
                       <LineQuantityStepper
                         value={Number(line.quantity)}
                         // An emptied field is a line of zero, which the screen
-                        // refuses to post: never the quantity held before.
+                        // refuses to post, never the quantity held before.
                         onChange={(next) =>
                           onChangeQuantity(line._key, next ?? 0)
                         }

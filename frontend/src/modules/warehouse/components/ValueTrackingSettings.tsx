@@ -30,7 +30,7 @@ export function ValueTrackingSettings({
   onDefaultCurrencyChange,
 }: ValueTrackingSettingsProps) {
   const { t, i18n } = useTranslation("warehouse");
-  // What documents get while the two fields below are left empty.
+  // What documents use while the two fields below are empty.
   const { data: profile } = useDocumentProfile();
   const countryRate = profile?.country_tax_rate;
   const organizationCurrency = useOrganizationCurrency();

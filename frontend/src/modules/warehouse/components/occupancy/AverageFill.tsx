@@ -1,14 +1,14 @@
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
 
-/** A location's average over its limited shelves — one plain segment. */
+/** A location's average over its limited shelves, as one plain segment. */
 export function AverageFill({
   average,
   capped = false,
   size = "regular",
 }: {
   average: number;
-  /** A shelf under it is over its limit, and counted as 100% here. */
+  /** A shelf under it is over its limit, and counts as 100% here. */
   capped?: boolean;
   size?: "regular" | "compact";
 }) {

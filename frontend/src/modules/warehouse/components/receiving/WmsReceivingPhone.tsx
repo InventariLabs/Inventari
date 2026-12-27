@@ -57,8 +57,9 @@ import ReceiveReasonFields from "./ReceiveReasonFields";
 import { gapCodes } from "@/modules/warehouse/discrepancyCodes";
 
 interface Props {
-  /** The receipt behind the session; undefined while the first count has
-   *  not made the receipt yet. */
+  /**
+   * The receipt behind the session; undefined until the first count makes it.
+   */
   documentId?: string;
   /** Names the supplier while the receipt does not exist yet. */
   partnerName?: string | null;
@@ -83,18 +84,24 @@ interface Props {
     /** Why the count is short, when the card asked. */
     answer?: GapAnswer,
   ) => Promise<void>;
-  /** Close every line not yet confirmed with what arrived of it, but those
-   *  in `keepOpen`: their cards hold a count that is not saved yet. */
+  /**
+   * Close every line not yet confirmed with what arrived of it, but those in
+   * `keepOpen`: their cards hold a count that is not saved yet.
+   */
   onFinishWithoutRest: (keepOpen: ReadonlySet<string>) => void;
-  /** Part of the count on the card is damaged or on hold: the sheet that
-   *  records which part, and why, opens with the count already set. */
+  /**
+   * Part of the count on the card is damaged or on hold: opens the sheet that
+   * records which part, and why, with the count already set.
+   */
   onReportHeld: (
     line: WmsReceiveLine,
     quantity: number,
     tracking?: WmsReceiveTracking,
   ) => void;
-  /** The goods of this line are of several lots: the sheet that shares the
-   *  count between them opens with the count already set. */
+  /**
+   * The goods of this line are of several lots: opens the sheet that shares the
+   * count between them, with the count already set.
+   */
   onSplitLots: (
     line: WmsReceiveLine,
     quantity: number,
@@ -102,19 +109,17 @@ interface Props {
   ) => void;
   onComplete: () => void;
   onClose: () => void;
-  /** Tells the parent whether the worker is counting with the camera. */
   onCameraChange?: (open: boolean) => void;
 }
 
-/** Why a count came up short, as the card's two fields hold it. */
 interface GapAnswer {
   code: string;
   reason?: string;
 }
 
 /**
- * The reason for a count that came up short: asked on the card, and picked for
- * each line. Kept, like the counts, across Back and resume in this tab.
+ * The reason for a count that came up short, asked on the card for each line.
+ * Kept, like the counts, across Back and resume in this tab.
  *
  * A count typed on the receive sheet is not a promise, so it is not asked. A
  * line has one reason, and one that holds goods back spends it on them: the
@@ -133,7 +138,7 @@ function useGapReason(
   useEffect(() => {
     writeSessionJson(key, reasons);
   }, [key, reasons]);
-  // "Other" names nothing on its own: the line whose note is still owed.
+  // The line whose note is still owed: "Other" names nothing on its own.
   const [noteOwedBy, setNoteOwedBy] = useState<string | null>(null);
 
   const short =
@@ -166,7 +171,6 @@ function useGapReason(
   };
 }
 
-/** The card's reason fields, shown while the count leaves a gap to name. */
 function GapReasonFields({
   reason,
 }: {
@@ -191,8 +195,10 @@ function GapReasonFields({
   );
 }
 
-/** The count a line shows: the one set on its card, else what is saved of it.
- *  An open line whose figure was typed on the sheet starts at that figure. */
+/**
+ * The count set on the line's card, else what is saved of it. An open line
+ * whose figure was typed on the sheet starts at that figure.
+ */
 function shownCount(
   line: WmsReceiveLine,
   counts: Record<string, number>,
@@ -203,10 +209,12 @@ function shownCount(
     : line.received_quantity;
 }
 
-/** What "the rest did not come" may close. It books what is saved of a line,
- *  so a line whose card shows another count stays open for the worker to
- *  confirm. Before the receipt exists nothing is saved, and closing would
- *  put the whole delivery away: not offered while a card holds a count. */
+/**
+ * What "the rest did not come" may close. It books what is saved of a line, so
+ * a line whose card shows another count stays open for the worker to confirm.
+ * Before the receipt exists nothing is saved, and closing would put the whole
+ * delivery away: not offered while a card holds a count.
+ */
 function restOfDelivery(
   open: WmsReceiveLine[],
   counts: Record<string, number>,
@@ -217,9 +225,9 @@ function restOfDelivery(
       .filter((ln) => shownCount(ln, counts) !== ln.received_quantity)
       .map((ln) => ln.id),
   );
-  // "The rest" is said of goods somebody was waiting for. A line with no
-  // order behind it, carrying only a count the sheet typed, was never owed:
-  // its stepper goes to zero instead.
+  // "The rest" is said of goods somebody was waiting for. A line with no order
+  // behind it, carrying only a count the sheet typed, was never owed: its
+  // stepper goes to zero instead.
   const awaited = open.some(
     (ln) => !unsaved.has(ln.id) && (ln.from_order || !ln.expected_is_count),
   );
@@ -230,9 +238,11 @@ function restOfDelivery(
   };
 }
 
-/** A saved scan is the server's total: a count typed before it is dropped.
- *  Goods already counted on the sheet are scanned to find their card, so
- *  there the scan only raises the count once it passes it. */
+/**
+ * A saved scan is the server's total: a count typed before it is dropped. Goods
+ * already counted on the sheet are scanned to find their card, so there the
+ * scan only raises the count once it passes it.
+ */
 function countsAfterScan(
   counts: Record<string, number>,
   line: WmsReceiveLine,
@@ -247,8 +257,10 @@ function countsAfterScan(
   return next;
 }
 
-/** The counts this tab holds for the session, over those set on the cards
- *  before its receipt was made. */
+/**
+ * The counts this tab holds for the session, over those set on the cards before
+ * its receipt was made.
+ */
 function startingCounts(
   sessionId: string,
   documentId: string | undefined,
@@ -266,7 +278,6 @@ function startingCounts(
   };
 }
 
-/** Every line the delivery expects, in its order, with what is counted. */
 function ExpectedLines({
   lines,
   currentId,
@@ -311,9 +322,9 @@ function ExpectedLines({
 }
 
 /**
- * The line the card shows: the one the worker scanned or was on, and once
- * that one is confirmed, the next open line after it. Scanning picks any
- * line; without a scan the delivery is walked in the document's order.
+ * The line the card shows: the one scanned or worked on, and once that is
+ * confirmed, the next open line after it. Without a scan the delivery is walked
+ * in the document's order.
  */
 function currentLine(
   lines: WmsReceiveLine[],
@@ -342,15 +353,14 @@ interface CodeLot {
   suggested?: boolean;
 }
 
-/** What travels with the count: only what the fields still say.
- *
- *  A card with fields shows them even empty, and an empty expiry there is a
- *  deliberate no-date: it is sent as null so posting does not fill the
- *  product card's suggestion back in. An untouched suggestion travels named
- *  as one, so the server ignores it for a lot already on record. The fields
- *  stand over the line's total, so they speak for the whole count. A line in
- *  several lots has no fields and sends no tracking unless a scan filled
- *  them. */
+/**
+ * The lot and date that travel with the count, for the line's whole total. An
+ * empty expiry in the fields is a deliberate no-date, sent as null so posting
+ * does not fill the product card's suggestion back in. An untouched suggestion
+ * is marked as one, so the server ignores it for a lot already on record. A
+ * line in several lots has no fields and sends no tracking unless a scan filled
+ * them.
+ */
 function trackingOf(read: CodeLot | undefined): WmsReceiveTracking | undefined {
   if (!read) return undefined;
   const lot = read.lot.trim();
@@ -363,9 +373,11 @@ function trackingOf(read: CodeLot | undefined): WmsReceiveTracking | undefined {
   };
 }
 
-/** The lot and date a card starts with: those of the one lot the line has
- *  arrived in, else those the line names, else the date its product card
- *  proposes. A line in several lots has no single pair to show. */
+/**
+ * The lot and date a card starts with: those of the one lot the line has
+ * arrived in, else those the line names, else the date its product card
+ * proposes. A line in several lots has no single pair to show.
+ */
 function startingLot(line: WmsReceiveLine): CodeLot | undefined {
   const parts = line.parts ?? [];
   if (parts.length > 1) return undefined;
@@ -379,7 +391,7 @@ function startingLot(line: WmsReceiveLine): CodeLot | undefined {
   return { lot, expiry: proposed, suggested: Boolean(proposed) };
 }
 
-/** The lot and date a card holds: what was set on it, else its starting one. */
+/** What was set on the card, else its starting lot and date. */
 function cardLot(
   line: WmsReceiveLine,
   lots: Record<string, CodeLot>,
@@ -387,9 +399,11 @@ function cardLot(
   return lots[line.id] ?? startingLot(line);
 }
 
-/** The date for scanned goods whose code carried none: the card's own, unless
- *  the code names another lot than that date belongs to, or a lot already on
- *  record, whose own date applies rather than a new lot's suggestion. */
+/**
+ * The date for scanned goods whose code carried none: the card's own, unless
+ * the code names another lot than that date belongs to, or a lot already on
+ * record, whose own date applies rather than a new lot's suggestion.
+ */
 function undatedCodeRead(
   line: WmsReceiveLine | undefined,
   lot: string | null | undefined,
@@ -408,8 +422,10 @@ function undatedCodeRead(
   return { expiry: proposed, suggested: Boolean(proposed) };
 }
 
-/** The lot and date of each line a scan or the worker set. Kept, like the
- *  counts, across Back and resume in this tab. */
+/**
+ * The lot and date a scan or the worker set on each line. Kept, like the
+ * counts, across Back and resume in this tab.
+ */
 function useCodeLots(sessionId: string) {
   const key = `wms-receiving-lots:${sessionId}`;
   const [lots, setLots] = useState<Record<string, CodeLot>>(() =>
@@ -442,8 +458,10 @@ function useCodeLots(sessionId: string) {
   return { lots, fill, take };
 }
 
-/** The lot and date of the goods in hand, to be checked before the count is
- *  confirmed. */
+/**
+ * The lot and date of the goods in hand, to be checked before the count is
+ * confirmed.
+ */
 function CodeLotFields({
   read,
   onChange,
@@ -494,12 +512,10 @@ function CodeLotFields({
 }
 
 /**
- * The figure the card counts against. A line an order asked for speaks of
- * the order, and a line typed on an office receipt of what it expects. A
- * line nobody expected — added beside an order, or scanned on a receipt with
- * none — carries only the count the sheet started it at, which is no
- * expectation: the card names no figure for it, and the stepper shows the
- * count.
+ * The figure the card counts against: what the order asked for, or what an
+ * office receipt expects. A line nobody expected (added beside an order, or
+ * scanned on a receipt with none) carries only the count the sheet started it
+ * at, so the card names no figure for it.
  */
 function expectedFigure(
   t: (key: string, options?: Record<string, unknown>) => string,
@@ -516,13 +532,11 @@ function expectedFigure(
     : t("receiving.phone.expected", { quantity });
 }
 
-/** A product name whose "200 g" does not end one line with the number and
- * start the next with the unit. */
+/** Joins a number and its unit, so "200 g" does not break across lines. */
 function keepUnitsWithNumbers(name: string | null | undefined) {
   return name?.replace(/(\d) (?=\p{L}{1,3}(?!\p{L}))/gu, "$1\u00a0");
 }
 
-/** The line under the product's name: its figure, and what was counted. */
 function lineFigures(
   t: (key: string, options?: Record<string, unknown>) => string,
   line: WmsReceiveLine,
@@ -542,7 +556,6 @@ function lineFigures(
   return [expectedFigure(t, line), counted].filter(Boolean).join(" · ");
 }
 
-/** The difference from the order, said under the number while it is set. */
 function differenceNote(
   t: (key: string, options?: Record<string, unknown>) => string,
   line: WmsReceiveLine,
@@ -550,8 +563,8 @@ function differenceNote(
 ): string | null {
   const gap = line.expected_quantity - quantity;
   if (gap === 0) return null;
-  // A figure the sheet or the start card set is a count, not a promise:
-  // a count above or below it is the true count, nothing to warn about.
+  // A figure the sheet or the start card set is a count, not a promise: a count
+  // above or below it is nothing to warn about.
   if (line.expected_is_count) return null;
   const amount = {
     quantity: formatQuantityLocalized(t, Math.abs(gap), line.uom_symbol),
@@ -567,9 +580,9 @@ function differenceNote(
 }
 
 /**
- * Why the plan chose this location, for a plan that no rule made — a rule
- * names itself in the row's own reason line. Spelled out key by key so the
- * catalogue gate reads every one.
+ * Why the plan chose this location, when no rule did: a rule names itself in
+ * the row's own reason line. Spelled out key by key so the catalogue gate reads
+ * every one.
  */
 function sourceReason(
   t: (key: string) => string,
@@ -591,7 +604,6 @@ function sourceReason(
   }
 }
 
-/** The count of the line in hand, with buttons a thumb can hit. */
 function CountStepper({
   line,
   quantity,
@@ -603,9 +615,8 @@ function CountStepper({
 }) {
   const { t } = useTranslation(["warehouse", "common"]);
   const precision = useUomPrecisionBySymbol(line.uom_symbol);
-  // A tap counts one more unit: 0.001 kg per press is no button at all, and
-  // a fraction is typed into the field. A unit counted in larger steps keeps
-  // them.
+  // A tap counts one more unit, as 0.001 kg per press is useless and a fraction
+  // is typed. A unit counted in larger steps keeps them.
   const step = Math.max(1, precision.step);
   const by = (direction: 1 | -1) =>
     Number(
@@ -664,17 +675,19 @@ interface CardShelf {
   id: string;
   place: FloorShelfPlace;
   reason: ReactNode;
-  /** Offered by the card rather than planned: confirming the count names
-   *  it as the line's shelf first, so the booking goes where the card said. */
+  /**
+   * Offered by the card rather than planned: confirming the count names it as
+   * the line's shelf first, so the booking goes where the card said.
+   */
   offered: boolean;
 }
 
 /**
- * The shelf the card names. The plan's, unless the plan is a whole zone —
- * a delivery addressed to the warehouse with no rule for its product — which
- * tells the person holding the box nothing: then the shelf the server offers
- * (where the product already lies, else the last one used there), and with
- * no offer none at all, so the card asks for one.
+ * The shelf the card names: the plan's, unless the plan is a whole zone (a
+ * delivery addressed to the warehouse with no rule for its product), which
+ * tells the person holding the box nothing. Then it is the shelf the server
+ * offers (where the product already lies, else the last one used there), and
+ * with no offer none, so the card asks for one.
  */
 function cardShelf(
   t: (key: string) => string,
@@ -728,8 +741,8 @@ function cardShelf(
 }
 
 /**
- * Where the goods of this line go, and the way to put them somewhere else:
- * a location picked from the list or scanned off its label.
+ * Where the goods of this line go, and the way to put them somewhere else: a
+ * location picked from the list or scanned off its label.
  */
 function PutawayBlock({
   line,
@@ -744,7 +757,7 @@ function PutawayBlock({
   shelf: CardShelf | null;
   session: WmsReceiveSession;
   pending: boolean;
-  /** Whether the worker is naming another location for this line. */
+  /** The worker is naming another location for this line. */
   elsewhere: boolean;
   onElsewhere: (open: boolean) => void;
   onTargetChange: (line: WmsReceiveLine, target: string | null) => void;
@@ -762,8 +775,8 @@ function PutawayBlock({
       } else {
         toast.error(t("receiving.phone.notALocation"));
       }
-      // Anything else scanned here is answered here: the offer to open it
-      // on another screen would walk away from the delivery.
+      // Any other code is answered here: the offer to open it on another screen
+      // would walk away from the delivery.
       return true;
     },
     acceptUnrecognized: () => {
@@ -780,9 +793,8 @@ function PutawayBlock({
           shelf={shelf?.place ?? null}
           reason={shelf?.reason}
           confirmation={
-            // Asked for only where the planned shelf has something to scan,
-            // as the session asks: a codeless place is taken on the
-            // worker's word.
+            // Asked for only where the planned shelf has something to scan: a
+            // codeless place is taken on the worker's word.
             shelf && !shelf.offered && line.planned_location_code
               ? shelfConfirmationState(session, shelf.id)
               : null
@@ -835,8 +847,10 @@ function PutawayBlock({
   );
 }
 
-/** Where a line with no shelf to name is booked: the destination picked on
- * the document, so the card does not ask for a place as if none were chosen. */
+/**
+ * Where a line with no shelf to name is booked: the destination picked on the
+ * document, so the card does not ask for a place as if none were chosen.
+ */
 function BookedAt({ line }: { line: WmsReceiveLine }) {
   const { t } = useTranslation("warehouse");
   const planned = floorPutaway(line);
@@ -848,7 +862,6 @@ function BookedAt({ line }: { line: WmsReceiveLine }) {
   );
 }
 
-/** The card of the line in hand, with the scan field and what the scan said. */
 function ReceivingCard({
   line,
   error,
@@ -986,8 +999,8 @@ function ReceivingCard({
           {t("receiving.phone.heldPart")}
         </Button>
         <PutawayBlock
-          // A shelf code still being looked up belongs to the line it
-          // was read for, never to the one that follows it.
+          // A shelf code still being looked up belongs to the line it was read
+          // for, never to the one that follows it.
           key={line.id}
           line={line}
           shelf={shelf}
@@ -1038,9 +1051,9 @@ function ReceivingCard({
           {t("receiving.phone.allCounted")}
         </p>
       )}
-      {/* A line leaves the card once it is counted, and with it the part
-          of it that went to quarantine: said here, so the worker sees
-          what was set aside and why without opening anything. */}
+      {/* A counted line leaves the card, and with it the part that went to
+          quarantine: said here, so the worker sees what was set aside and
+          why. */}
       {heldLines.length > 0 && (
         <ul className="space-y-1">
           {heldLines.map((ln) => (
@@ -1066,11 +1079,10 @@ function ReceivingCard({
 
 /**
  * Receiving a delivery on a phone, one item at a time: scan the product (or
- * take the next one), set how many arrived with big buttons, see where it
- * goes, confirm. Every confirmation is saved on the session at once, so a
- * closed app opens again on the item it left. When the rest of the delivery
- * did not come, one button closes what is left; the missing quantities stay
- * expected on the order.
+ * take the next one), set how many arrived, see where it goes, confirm. Every
+ * confirmation is saved on the session at once, so a closed app opens again on
+ * the item it left. When the rest did not come, one button closes what is left;
+ * the missing quantities stay expected on the order.
  */
 export default function WmsReceivingPhone({
   documentId,
@@ -1096,9 +1108,9 @@ export default function WmsReceivingPhone({
   const headingId = useId();
   const [chosenId, setChosenId] = useState<string | null>(null);
   const [scannedId, setScannedId] = useState<string | null>(null);
-  // The count set on each card, kept while the worker scans another item
-  // and comes back to this one — and, in this tab, across Back and resume.
-  // A typed count reaches the server once confirmed: the header says as much.
+  // The count set on each card, kept while the worker scans another item and,
+  // in this tab, across Back and resume. It reaches the server only once
+  // confirmed, and the header says so.
   const countsKey = cardCountsKeyOf(session.id);
   const [counts, setCounts] = useState<Record<string, number>>(() =>
     startingCounts(session.id, documentId, lines),
@@ -1110,9 +1122,9 @@ export default function WmsReceivingPhone({
   const takeCodeLot = useRef(codeLots.take);
   takeCodeLot.current = codeLots.take;
   const [askRest, setAskRest] = useState(false);
-  // The line whose location is being named. While it is, a scan is a
-  // location label, and the product scan steps aside: two fields listening
-  // to one hardware scanner would both act on the same code.
+  // The line whose location is being named. Meanwhile a scan is a location
+  // label and the product scan steps aside: two fields listening to one
+  // hardware scanner would both act on the same code.
   const [elsewhereFor, setElsewhereFor] = useState<string | null>(null);
   const [alreadyRead] = useState(() =>
     documentId ? pendingCameraCode(documentId) : null,
@@ -1124,9 +1136,9 @@ export default function WmsReceivingPhone({
     dropOpenedCounts(documentId);
   }, [documentId]);
   const cameraFillsScreen = useCameraFillsScreen();
-  // Scans wait here in the order they were read and go to the server one at
-  // a time: a scanner does not wait for the screen, and a code read while the
-  // last one is still out is neither dropped nor answered out of order.
+  // Scans wait here in the order they were read and go to the server one at a
+  // time, so a code read while the last one is still out is neither dropped nor
+  // answered out of order.
   const scanQueue = useRef<Promise<void>>(Promise.resolve());
   const latest = useRef({ lines, onScan });
   latest.current = { lines, onScan };
@@ -1167,8 +1179,8 @@ export default function WmsReceivingPhone({
 
   const scanProduct = (code: string) => {
     scanQueue.current = scanQueue.current.then(async () => {
-      // A scan that throws is one the server did not record, and must not
-      // leave the queue rejected for every scan after it.
+      // A scan that throws was not recorded by the server, and must not leave
+      // the queue rejected for every scan after it.
       const result = await latest.current.onScan(code).catch(() => null);
       setUnrecorded((prev) => {
         const rest = prev.filter((other) => other !== code);
@@ -1183,15 +1195,14 @@ export default function WmsReceivingPhone({
       );
       if (result && scanned) {
         setChosenId(scanned.id);
-        // A refused scan says why beside the field and counts nothing. Any
-        // other one is booked, at once or once its question is answered, so
-        // the server's total replaces a count typed before it.
+        // A refused scan counts nothing. Any other one is booked, at once or
+        // once its question is answered, so the server's total replaces a count
+        // typed before it.
         if (!refused) {
           setCounts((prev) =>
             countsAfterScan(prev, scanned, result.received_quantity),
           );
         }
-        // Only a scan that recorded something marks the line as scanned.
         if (result.status === "received") setScannedId(scanned.id);
       }
     });
@@ -1211,7 +1222,7 @@ export default function WmsReceivingPhone({
 
   const shelf = line ? cardShelf(t, line, locations) : null;
 
-  // Booking the count, whichever way, books it where the card said.
+  // Whichever way the count is booked, it goes where the card said.
   const read = line ? cardLot(line, codeLots.lots) : undefined;
   const book = async (
     send: (

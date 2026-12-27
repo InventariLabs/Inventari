@@ -8,17 +8,16 @@ export function DocumentsGettingStarted({
   receiptLabel,
 }: {
   onCreateFirst: () => void;
-  /** The organization's own label for a receipt (PZ, IN, …), the one its
-   *  numbers use. Without one, the language's short code stands in — and a
-   *  language whose short name is the whole name gets the step without a
-   *  bracket, rather than "receipt (Receipt)". */
+  /**
+   * The organization's own label for a receipt (PZ, IN, …), the one its numbers
+   * use.
+   */
   receiptLabel?: string | null;
 }) {
   const { t } = useTranslation("warehouse");
-  // The same order the register uses: the organization's label, then the
-  // language's short code. Polish keeps the paperwork code ("PZ") in both
-  // keys; English, German, French, Spanish and Portuguese name the type in
-  // both, and a bracket there would only repeat the word.
+  // The organization's label, then the language's short code. Where the short
+  // name equals the whole name (most languages) there is no bracket, as it
+  // would repeat the word.
   const ownLabel = receiptLabel?.trim();
   const receiptCode =
     ownLabel ||

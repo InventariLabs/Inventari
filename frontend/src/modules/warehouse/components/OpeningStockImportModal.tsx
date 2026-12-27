@@ -19,7 +19,7 @@ interface Props {
   onClose: () => void;
 }
 
-/** Label key per column the importer reads; the line import's own words. */
+/** Label key per column the importer reads, shared with the line import. */
 const LABEL_KEYS: Record<(typeof OPENING_STOCK_FIELDS)[number], string> = {
   name: "import.name",
   sku: "import.sku",
@@ -32,33 +32,29 @@ const LABEL_KEYS: Record<(typeof OPENING_STOCK_FIELDS)[number], string> = {
 };
 
 /**
- * A whole stock sheet becomes one draft receipt flagged as opening stock.
- * The reader picks where the goods stand, maps the columns, and gets the
- * draft to review and post — every price then lands in the cost layers.
+ * A whole stock sheet becomes one draft receipt flagged as opening stock, to
+ * review and post; every price then lands in the cost layers.
  */
 export default function OpeningStockImportModal({ onClose }: Props) {
   const { t } = useTranslation(["warehouse", "common"]);
   const navigate = useNavigate();
   const importMutation = useImportOpeningStock();
   const [targetLocationId, setTargetLocationId] = useState("");
-  // The target picker is a stock flow's: goods going into a module's
-  // location are that module's workflow, whatever the general lists mix. It
-  // searches the places on the server; what is read up front is how many
-  // there are, and the first two.
+  // Goods going into a module's location are that module's workflow, so only
+  // stock places are offered. Read up front are their count and the first two;
+  // the picker searches the rest on the server.
   const { total: placeCount, first: firstPlaces } = useLocationOffer({
     purpose: "stock",
   });
-  // One place the goods may stand is no decision: with a single eligible
-  // location the field holds it as soon as the answer arrives, the same
-  // answer every other stock flow's picker gives (see the product form and
-  // the document form). A field the reader empties comes back — the import
-  // needs somewhere to land, and there is nowhere else for it to go.
+  // A single eligible place is no decision, so the field holds it as soon as
+  // the answer arrives, as other stock flows' pickers do. Emptied, it fills
+  // again: the goods have nowhere else to go.
   useEffect(() => {
     if (placeCount !== 1 || targetLocationId) return;
     setTargetLocationId(firstPlaces[0].id);
   }, [placeCount, firstPlaces, targetLocationId]);
 
-  // A cell carries no currency: the column says which one its prices are
+  // A cell carries no currency, so the column says which one its prices are
   // stored in.
   const currency = useOrganizationCurrency();
   const fields: MappingField[] = OPENING_STOCK_FIELDS.map((key) => ({
@@ -98,7 +94,6 @@ export default function OpeningStockImportModal({ onClose }: Props) {
       }}
       mappingExtras={() => (
         <div className="px-2 space-y-4">
-          {/* Where the goods stand, and what the draft will and will not do. */}
           <p className="text-sm text-on-secondary">{t("openingStock.note")}</p>
           <div className="max-w-md">
             <LocationField

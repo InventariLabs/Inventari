@@ -23,7 +23,6 @@ import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
 import type { InventoryPeriod } from "@/modules/warehouse/types";
 import { extractApiError } from "@/lib/errors";
 
-/** One closing or reopening, as a sentence with its moment and its person. */
 function eventLine(
   event: InventoryPeriod["history"][number],
   t: TFunction<"warehouse">,
@@ -60,8 +59,8 @@ export default function InventoryPeriodPanel() {
     error,
     refetch,
   } = useInventoryPeriods(selectedYear);
-  // Closing is asked about what it would strand: the documents of the month
-  // that are not finished stay on Start as work that can only be refused.
+  // The month's unfinished documents, asked about before closing: they would
+  // stay on Start as work that can only be refused.
   const openDocs = useOpenDocumentsInPeriod(
     confirmAction?.year ?? selectedYear,
     confirmAction?.month ?? 1,
@@ -105,7 +104,7 @@ export default function InventoryPeriodPanel() {
     );
   };
 
-  // An unmarked grid is the same picture as a year with nothing closed.
+  // An unmarked grid would look like a year with nothing closed.
   if (isError) {
     return (
       <QueryFailure
@@ -129,8 +128,8 @@ export default function InventoryPeriodPanel() {
   const currentMonth = today.getMonth() + 1;
   const years = [currentYear - 1, currentYear, currentYear + 1];
 
-  // Closing a month that has not happened yet locks out documents nobody has
-  // written, so such a month offers no button.
+  // Closing a month that has not happened yet would lock out documents nobody
+  // has written, so it offers no button.
   const isFuture = (month: number) =>
     selectedYear > currentYear ||
     (selectedYear === currentYear && month > currentMonth);
@@ -139,9 +138,8 @@ export default function InventoryPeriodPanel() {
 
   return (
     <div className="space-y-4 md:space-y-6">
-      {/* The list of closures is shown to a reader, so an account that may not
-          write at all is told it can view it; "use, not reconfigure" is for
-          one that writes elsewhere in the module but may not close periods. */}
+      {/* An account with no write right here is told it can only view; "use,
+          not reconfigure" is for one that may write but not close periods. */}
       <ReadOnlyNotice
         module="warehouse"
         right={canWrite ? "manage" : "write"}
@@ -157,15 +155,15 @@ export default function InventoryPeriodPanel() {
             />
           </div>
 
-          {/* One column below 480px: a month name is a single word that cannot
-              break, and two tiles on a phone leave no room for it. */}
+          {/* One column below 480px: a month name is one unbreakable word,
+              and two tiles leave no room for it. */}
           <div className="grid grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
             {months.map((month) => {
               const period = getPeriodForMonth(month);
               const isClosed = period?.is_closed ?? false;
               const monthName = formatMonthName(selectedYear, month);
-              // A month that was closed and then unlocked looks different from
-              // one nobody has touched.
+              // Closed once and then unlocked: shown apart from a month nobody
+              // touched.
               const wasReopened = !isClosed && !!period?.reopened_at;
 
               return (
@@ -174,8 +172,8 @@ export default function InventoryPeriodPanel() {
                   data-testid={`period-month-${month}`}
                   className="space-y-1 rounded-lg border border-border px-3 py-2"
                 >
-                  {/* The button drops to its own line, still on the right,
-                      where the name and the badge leave it no room. */}
+                  {/* Without room beside the name and badge, the button drops
+                      to its own line, still on the right. */}
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-sm font-medium text-on capitalize">
                       {monthName}
@@ -191,16 +189,15 @@ export default function InventoryPeriodPanel() {
                     {!isClosed && isCurrent(month) && (
                       <Badge variant="info">{t("periods.current")}</Badge>
                     )}
-                    {/* A month over with the lock off is shown as open: it
-                        takes documents, and it is not left blank like a year
-                        with nothing recorded. */}
+                    {/* A past month that is not locked still takes documents,
+                        so it says it is open instead of staying blank. */}
                     {!isClosed &&
                       !wasReopened &&
                       !isCurrent(month) &&
                       !isFuture(month) && (
                         <Badge variant="success">{t("periods.open")}</Badge>
                       )}
-                    {/* Closing and reopening both need warehouse:manage — the
+                    {/* Closing and reopening both need warehouse:manage, the
                         key the periods endpoints check. */}
                     {!isFuture(month) && canManage && (
                       <Button

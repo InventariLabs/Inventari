@@ -16,7 +16,6 @@ interface ProfilePresetsSectionProps {
   descriptionClassName: string;
 }
 
-/** The preset picker with its heading, and the way out when its list failed. */
 export function ProfilePresetsSection({
   selectedPreset,
   presets,
