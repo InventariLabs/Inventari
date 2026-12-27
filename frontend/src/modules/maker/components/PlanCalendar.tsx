@@ -147,14 +147,22 @@ export function PlanCalendar({
                       )}
                     </div>
                     {/* In a day column the button keeps its own line, so
-                        that no badge's length decides where it stands. */}
-                    <div className="mt-1 flex flex-wrap items-center gap-1 md:flex-col md:items-start">
+                        that no badge's length decides where it stands. Below
+                        `xl` the column is narrower than a long label: the
+                        badge wraps and the button gives up its icon. */}
+                    <div className="mt-1 flex flex-wrap items-center gap-1 md:flex-col md:items-start md:max-xl:*:whitespace-normal">
                       <ProductionCoverageBadge coverage={order.coverage} />
                       {canWrite && (
                         <Button
                           size="sm"
                           variant="ghost"
-                          leftIcon={<CalendarClock size={14} />}
+                          className="md:max-xl:w-full md:max-xl:px-0"
+                          leftIcon={
+                            <CalendarClock
+                              size={14}
+                              className="md:max-xl:hidden"
+                            />
+                          }
                           onClick={() => setMoving(order)}
                           aria-label={t("planning.move.aria", {
                             name: order.output_template_name ?? order.number,

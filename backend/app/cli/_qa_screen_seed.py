@@ -514,7 +514,17 @@ async def _workshop(seed: _Seed, product: ProductTemplate) -> None:
         )
         seed.note('maker_recipe')
 
-    if await seed.count(ProductionOrder, ProductionOrder.recipe_id == recipe.id) == 0:
+    # The last day of this week: the plan opens on the week, and only what
+    # spills out of its last column spills out of the page.
+    sunday = date.today() + timedelta(days=6 - date.today().weekday())
+    if (
+        await seed.count(
+            ProductionOrder,
+            ProductionOrder.recipe_id == recipe.id,
+            ProductionOrder.production_date == sunday,
+        )
+        == 0
+    ):
         await production_service.create_order(
             seed.db,
             seed.org_id,
@@ -523,8 +533,7 @@ async def _workshop(seed: _Seed, product: ProductTemplate) -> None:
                 recipe_id=recipe.id,
                 planned_qty=Decimal('1'),
                 output_location_id=await seed.shelf_of(product),
-                # Today, so the calendar's own month shows it.
-                production_date=date.today(),
+                production_date=sunday,
                 confirm_shortage=True,
             ),
             seed.context,

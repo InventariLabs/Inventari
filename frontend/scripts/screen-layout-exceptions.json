@@ -101,6 +101,10 @@
       "reason": "A tag is the user's own word. On a narrow recipe card a long one is read in full on two lines rather than cut."
     },
     {
+      "match": "/maker/production/plan @768: wrapped: span \"maker-order-coverage\"",
+      "reason": "A day of the week's plan is 95 px wide on a tablet. The coverage takes two lines inside its day and is read in full."
+    },
+    {
       "match": "/recipes/meal-planner/:mealPlan @768: wrapped: button \"meal_planner.cook_now_named\"",
       "reason": "A day of the week plan is 100 px wide on a tablet. The action takes two lines inside its card and is read in full."
     },
