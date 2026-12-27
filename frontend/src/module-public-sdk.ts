@@ -1,16 +1,15 @@
 /**
- * The frontend SDK for a page without an account — the door beside
- * `@/module-sdk` that such a page reaches Core through.
+ * The frontend SDK for a page without an account, the counterpart of
+ * `@/module-sdk`.
  *
  * `@/module-sdk` re-exports the module registry, which the public tree must
- * never load (`check:public-bundle`). So a login-free page imports from here,
- * and this file holds only what a visitor with no account may be handed: no
- * registry, no signed-in client, no hook that asks what a user may do. A name
- * added here ships to strangers; removing or renaming one is a breaking change.
+ * never load (`check:public-bundle`). This file holds only what a visitor with
+ * no account may be handed: no registry, no signed-in client, no hook that asks
+ * what a user may do. A name added here ships to strangers; removing or
+ * renaming one is a breaking change.
  *
- * The page itself is declared in `modules/<name>/public.ts`
- * (`PublicPageDeclaration`); docs/FRONTEND_MODULE_GUIDE.md, "A page without an
- * account".
+ * The page is declared in `modules/<name>/public.ts` (`PublicPageDeclaration`);
+ * see docs/FRONTEND_MODULE_GUIDE.md, "A page without an account".
  */
 export type { PublicPageDeclaration } from "@/lib/publicPages";
 // The generated wire types, for what a public endpoint answers with.
@@ -39,9 +38,8 @@ export { default as LoadingSpinner } from "@/components/LoadingSpinner";
 
 // The languages, and values printed in the reader's.
 export { SUPPORTED_LANGUAGES, type Language } from "@/i18n/languages";
-// Re-export from the module that defines it: `utils/helpers` re-exports the
-// date formatters beside the location and expiry helpers, which would pull
-// that whole chunk into every public page that only needs a date.
+// From `utils/formatters`, not `utils/helpers`: that would pull the location
+// and expiry helpers into every public page that only needs a date.
 export { formatDate } from "@/utils/formatters";
 export { decimalForInput, formatQuantityLocale } from "@/utils/formatters";
 export { downloadBlob } from "@/utils/downloadBlob";

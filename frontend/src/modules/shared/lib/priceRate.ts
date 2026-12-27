@@ -1,15 +1,13 @@
 import type { Uom, UomCategory } from "@/types";
 
 /**
- * The price of one unit, from what was paid for an amount of it.
+ * The price of one unit, from what was paid for an amount of it: 2.50 for a 20
+ * g bag is 0.125 a gram.
  *
- * People buy in packages and know what they paid, not the price of a gram:
- * a 20 g bag for 2.50 is 0.125 a gram. The rate keeps six places, the
- * precision a stored price keeps, so a kilogram's grosz or cent survives in
- * the price of a gram (6.99 for 1 kg is 0.00699), and it reads without
- * padding zeros. `null`
- * when either number is missing or not a number, or the amount is not
- * above zero, since nothing is the price of no amount.
+ * Six decimal places, the precision a stored price keeps, so a kilogram's cent
+ * survives in the price of a gram (6.99 for 1 kg is 0.00699); no padding zeros.
+ * `null` when either number is missing or not a number, the price is negative,
+ * or the amount is not above zero.
  */
 export function ratePer(paid: string, amount: string): string | null {
   if (paid.trim() === "" || amount.trim() === "") return null;
@@ -33,12 +31,9 @@ export function priceUnits(
 }
 
 /**
- * The unit a price for a line in `uomId` is asked in first.
- *
- * Nobody knows the price of a gram of salt; they know the price of a
- * kilogram. So the unit a thousand times the line's own is offered when its
- * category holds one (g → kg, ml → l), read off the factors rather than the
- * symbols, and the line's own unit otherwise (kg, pcs).
+ * The unit a price for a line in `uomId` is asked in first: the one a thousand
+ * times the line's own when its category holds one (g → kg, ml → l), read off
+ * the factors rather than the symbols, else the line's own (kg, pcs).
  */
 export function defaultPriceUnit(
   categories: UomCategory[] | undefined,
@@ -56,11 +51,10 @@ export function defaultPriceUnit(
 /**
  * The price of one `to` unit, from what was paid for an amount of `from`.
  *
- * The amount is converted into `to` through the factors before the rate is
- * taken, so the figure is rounded once: 4 for 1 kg is 0.004 a gram. With a
- * rate as `paid` and an amount of 1 it restates that rate per another unit.
- * Units of two categories have no rate; an unknown unit leaves the amount
- * read as typed.
+ * The amount is converted through the factors before the rate is taken, so the
+ * figure is rounded once. With a rate as `paid` and an amount of 1 it restates
+ * that rate per another unit. Units of two categories have no rate; an unknown
+ * unit leaves the amount read as typed.
  */
 export function ratePerUnit(
   paid: string,
@@ -90,8 +84,8 @@ export function findUomBySymbol(
 
 /**
  * A stored price per `base`, restated per `defaultPriceUnit` when that is
- * another unit (a gram price reads per kilogram). Otherwise the figure and
- * the unit stand as stored; `unit` is null where `base` is unknown.
+ * another unit (a gram price reads per kilogram). Otherwise the figure and the
+ * unit stand as stored; `unit` is null where `base` is unknown.
  */
 export function quotedPrice(
   categories: UomCategory[] | undefined,

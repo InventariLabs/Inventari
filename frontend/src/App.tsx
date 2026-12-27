@@ -56,9 +56,8 @@ const JoinOrganizationPage = lazy(
 const OnboardingPage = lazy(
   () => import("./modules/onboarding/pages/OnboardingPage"),
 );
-// ErrorPage is not lazy on purpose: it is the route tree's `errorElement`, and
-// an error screen that has to download before it can say anything is an error
-// screen that may never arrive.
+// Not lazy on purpose: this is the route tree's `errorElement`, and an error
+// screen that has to be downloaded first may never arrive.
 import ErrorPage from "./pages/ErrorPage";
 const NotFoundPage = lazy(() => import("./pages/NotFoundPage"));
 
@@ -95,8 +94,6 @@ const RolesPage = lazy(
   () => import("./modules/settings/components/roles/RolesPage"),
 );
 
-// AdminPage removed — admin functionality now lives in modules
-
 // Shell components
 import AppShell from "./components/AppShell";
 import ModuleShell from "./components/ModuleShell";
@@ -112,15 +109,12 @@ function relPath(absolutePath: string, basePath: string): string {
 }
 
 /**
- * Whether this page load has had a signed-in session — read by PrivateRoute
- * to decide whether the address it turns away may ride along to the sign-in.
+ * Whether this page load has had a signed-in session. PrivateRoute reads it to
+ * decide whether the address it turns away may ride along to the sign-in.
  *
- * It cannot live on the route component: a sign-out flips the module list to
- * its fallback, App rebuilds the router under a new key, and the PrivateRoute
- * rendering the redirect is a fresh instance — a ref there is already gone by
- * then, which is how the page the session ended on reached the next account.
- * Set in App, which no rebuild replaces, and never set by a page load that
- * starts signed out: that is an address opened signed out.
+ * It cannot be a ref on the route component: a sign-out changes the module
+ * list, App rebuilds the router under a new key, and the PrivateRoute that
+ * redirects is a fresh instance.
  */
 let hadSession = false;
 
@@ -128,14 +122,9 @@ function PrivateRoute({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, isLoading, authUnavailable } = useAuthStore();
   const location = useLocation();
 
-  // The outage outranks the spinner. They can be true at once — the retry
-  // runs with the previous "no answer" standing — and the reader is by then
-  // looking at the screen that carries the button they pressed: the busy
-  // state belongs on that button, not on a full-screen spinner that takes the
-  // message away for as long as the ask lasts.
-  //
-  // "We could not ask" is not "you are not signed in": sending the reader to a
-  // sign-in form that fails for the same reason loses the route for nothing.
+  // The outage outranks the spinner: during a retry both are true, and the busy
+  // state belongs on the button the reader pressed. "We could not ask" is not
+  // "you are not signed in", so no sign-in form either.
   if (authUnavailable) {
     return <BackendUnavailable />;
   }
@@ -145,12 +134,10 @@ function PrivateRoute({ children }: { children: React.ReactNode }) {
   }
 
   if (!isAuthenticated) {
-    // The address asked for rides along, so signing in continues to it — a
-    // printed label opened signed out would otherwise lose its code. Not the
-    // bare root (it is where signing in goes anyway, and it must not outrank
-    // the demo launcher), and not the page a session ended on: `hadSession`
-    // says this page load carried a session, so the address below is where
-    // that session stopped, not where somebody opened signed out.
+    // The address asked for rides along, so signing in continues to it (a
+    // printed label opened signed out keeps its code). Not the bare root, which
+    // must not outrank the demo launcher, and not the page a session ended on
+    // (`hadSession`).
     const asked = `${location.pathname}${location.search}${location.hash}`;
     return (
       <Navigate
@@ -168,10 +155,9 @@ function PrivateRoute({ children }: { children: React.ReactNode }) {
 
 type AppProps = {
   /**
-   * Where the route tree starts. A data router reads the address the browser
-   * is already at, so the application never passes this — it exists for
-   * tests, which have no address to be at and cannot write one either:
-   * `window.location` survives `history.replaceState` in this jsdom.
+   * Where the route tree starts. Only tests pass it: a data router reads the
+   * browser's address, and `window.location` survives `history.replaceState` in
+   * this jsdom.
    */
   initialEntries?: string[];
 };
@@ -184,52 +170,41 @@ function App({ initialEntries }: AppProps = {}) {
     useAuthStore();
   const { enabledModules, isLoading: isLoadingModules } = useModules();
 
-  // The document's language follows the language on screen from the first
-  // route, whatever route it is (see the hook).
+  // Follows the language on screen on every route.
   useDocumentLanguage();
   useNativeValidationMessages();
 
-  // Modules register here, not at import time: importing a module.ts drags
-  // in that module's registration code and its API layer, and none of it
-  // belongs in the entry chunk a signed-out visitor downloads or in the
-  // first paint of an organization that switched the module off. The import
-  // is the registration (a side effect of the module file), so this effect
-  // is the whole act; it re-runs when the enabled list changes — an
-  // organization or module switch imports what arrived with it.
-  // The list whose chunks are actually in the registry — not a boolean.
-  // A boolean stays true for ever after the first registration, so when the
-  // enabled list changed while the new chunks were still importing, the memo
-  // below rebuilt the routes too early, `setModulesRegistered(true)` then
-  // changed no state, and nothing ever rebuilt them: the page stayed a 404
-  // until a full reload.
+  // Modules register here, not at import time: importing a module.ts brings its
+  // registration code and API layer, which belong neither in a signed-out
+  // visitor's entry chunk nor in an organization that switched the module off.
+  //
+  // State holds the list that is registered, not a boolean: a boolean stays
+  // true when the enabled list changes, so the routes would never be rebuilt
+  // once the new chunks land and their pages would stay a 404.
   const [registeredFor, setRegisteredFor] = useState<readonly string[] | null>(
     null,
   );
-  // Whether an enabled module's code or its translations did not
-  // arrive. Without the code its routes are not in the router, and the reader
-  // would meet Page Not Found on a module that is switched on; without the
-  // translations, a screen of keys.
+  // Whether an enabled module's code or translations did not arrive. Without
+  // the code its pages would be a 404, without the translations a screen of
+  // keys.
   const [chunksFailed, setChunksFailed] = useState(false);
   useEffect(() => {
-    // The context hands the default install's list while the real one is in
-    // flight — importing eighteen modules off that guess is exactly the
-    // waste this replaced, and the gate above keeps the screen up anyway.
-    // The list that survived a failed read is empty on purpose; a retry
-    // re-runs this with whatever it brings.
+    // While the real list loads the context hands out the default install's
+    // list; do not import modules off that guess. After a failed read the list
+    // is empty, and a retry re-runs this.
     if (!isAuthenticated || isLoadingModules) return;
     let cancelled = false;
     Promise.all([
       registerModules(enabledModules),
-      // The translations of the same modules, and the launcher's: the home
-      // screen is a module no list names.
+      // The launcher is a module no list names, so its translations are added
+      // here.
       loadModuleCatalogs(["launcher", ...enabledModules]),
     ]).then(([failed, translated]) => {
       if (cancelled) return;
       setChunksFailed(failed.length > 0 || !translated);
-      // ModulesContext applied the overrides when this list changed —
-      // before these imports landed, so modules bringing i18n or theme
-      // overrides had nothing in the registry to override with. Now they
-      // are in, and the application has to read them again.
+      // ModulesContext applied the overrides when the list changed, before
+      // these imports landed; apply them again now that the modules are
+      // registered.
       moduleRegistry.applyI18nOverrides(enabledModules);
       moduleRegistry.applyThemeOverrides(enabledModules);
       setRegisteredFor(enabledModules);
@@ -240,22 +215,17 @@ function App({ initialEntries }: AppProps = {}) {
   }, [isAuthenticated, isLoadingModules, enabledModules]);
 
   // True only while the registry holds exactly the list on screen. Compared by
-  // content, so a fresh array of the same names does not send the reader back
-  // to the spinner; while the chunks are still importing it is false, the gate
-  // below holds the spinner, and the memos build from a filled registry when
-  // they land.
+  // content, so a fresh array of the same names does not bring the spinner
+  // back.
   const modulesRegistered =
     registeredFor !== null &&
     registeredFor.length === enabledModules.length &&
     registeredFor.every((name, index) => name === enabledModules[index]);
 
-  // Separate modules into: those with module-scoped nav (wrapped in ModuleShell)
-  // vs. those with flat routes (rendered directly in AppShell content area).
-  // Both memos read the registry, and the enabled list can be in hand while
-  // the module chunks are still importing — building against a half-filled
-  // registry and never recomputing is how every module path ends up a 404.
-  // Until registration lands the answers are empty; the gate above keeps
-  // the screen on the spinner meanwhile.
+  // Modules with module-scoped nav are wrapped in ModuleShell, the rest are
+  // flat routes in the AppShell content area. Both memos read the registry, so
+  // they stay empty until it is filled; the gate below holds the spinner
+  // meanwhile.
   const { shellModules, flatRoutes } = useMemo(() => {
     if (!modulesRegistered) return { shellModules: [], flatRoutes: [] };
 
@@ -279,12 +249,10 @@ function App({ initialEntries }: AppProps = {}) {
     [enabledModules, modulesRegistered],
   );
 
-  // Above the early returns on purpose: a hook is called on every render or
-  // the rules of hooks have a word for it. The router is rebuilt when the
-  // route tree changes — module registration at boot, and a profile switch
-  // later. Each router gets its own `key` below: without a fresh provider per
-  // router, a module leaving the list sent the reader away from the page they
-  // were on — a legacy redirect rendered in its place.
+  // Above the early returns because it is a hook. The router is rebuilt when
+  // the route tree changes (module registration, a profile switch), and each
+  // gets its own `key` below: without a fresh provider, a module leaving the
+  // list sends the reader to a legacy redirect instead of their page.
   const { router, key: routerKey } = useMemo(() => {
     const routes = createAppRoutes(shellModules, flatRoutes, settingsSections);
     const created = initialEntries
@@ -297,22 +265,14 @@ function App({ initialEntries }: AppProps = {}) {
     checkAuth();
   }, [checkAuth]);
 
-  // The flag PrivateRoute reads outlives the route tree: recorded here, in
-  // the component no router rebuild replaces, and only once this page load
-  // really holds a session (see `hadSession` above).
+  // Recorded here because no router rebuild replaces this component.
   useEffect(() => {
     if (isAuthenticated) hadSession = true;
   }, [isAuthenticated]);
 
-  // The boot spinner belongs to a boot. With the outage screen up, the retry
-  // keeps it: the reader is answering the message on that screen, and the
-  // button names the attempt in flight. `authUnavailable` stands through the
-  // retry for exactly this reason — see authStore.checkAuth.
-  // The registration gate stands next to the two loads it depends on: the
-  // module list, then those modules' chunks and translations. Signed out,
-  // none runs — the sign-in screen needs no module registry and reads the
-  // core's translations alone, and holding it behind a spinner would be
-  // waiting for work that is never coming.
+  // During a retry the outage screen stays up instead of the boot spinner,
+  // because its button shows the attempt in flight (see authStore.checkAuth).
+  // Signed out, nothing waits for modules: none are loaded.
   if (
     (isLoading && !authUnavailable) ||
     isLoadingModules ||
@@ -321,9 +281,8 @@ function App({ initialEntries }: AppProps = {}) {
     return <LoadingSpinner fullScreen />;
   }
 
-  // Part of a module did not arrive. Say so and offer a reload: it fetches
-  // the current index.html, so a chunk renamed by a deploy is found under its
-  // new name.
+  // Part of a module did not arrive. A reload fetches the current index.html,
+  // so a chunk renamed by a deploy is found under its new name.
   if (chunksFailed) {
     return (
       <ModulesUnavailable
@@ -335,28 +294,24 @@ function App({ initialEntries }: AppProps = {}) {
 
   return (
     <Suspense fallback={<LoadingSpinner fullScreen />}>
-      {/* No transitions: a tap on a screen not downloaded yet would keep the old
-          screen up, with the new address, until the chunk landed — no sign the
-          tap did anything. The nearest boundary answers at once instead. */}
+      {/* No transitions: a tap on a screen not downloaded yet would keep
+          the old screen under the new address, with no sign the tap did
+          anything. */}
       <RouterProvider key={routerKey} router={router} useTransitions={false} />
     </Suspense>
   );
 }
 
 /**
- * A route page starts fresh when its address changes.
+ * Gives a route page fresh state when its path changes.
  *
- * A route element is reused when only its parameters change, so a detail page
- * kept the previous record's open sheets and half-typed notes while the new
- * record loaded. The path is the page's identity: a different record, a
- * different page. The query string is not — it narrows the same page — so it
- * stays outside the key.
+ * React reuses a route element when only its parameters change, so a detail
+ * page would keep the previous record's open sheets and half-typed notes. The
+ * query string only narrows the same page and stays outside the key.
  *
- * One component can also serve several paths as one screen: the location tree
- * with its selection, the statistics tabs. That screen owns its own selection,
- * so `keepMounted` leaves it running across those paths instead of restarting
- * it — otherwise choosing a location would clear the tree's search and close
- * the branches the reader opened.
+ * `keepMounted` is for one component serving several paths as one screen (the
+ * location tree, the statistics tabs): it owns its selection, and a restart
+ * would clear its search and close open branches.
  */
 export function RouteFreshAtPath({
   children,
@@ -372,13 +327,9 @@ export function RouteFreshAtPath({
 }
 
 /**
- * The application's route tree, as the elements it is declared in.
- *
- * This is the seam the error screen is tested at: `createAppRoutes` turns this
- * into a data router's route objects, and a test can build the same tree with
- * one route planted to fail. Keeping the declaration in JSX keeps the diff
- * that moved the router honest — the routes below are the routes that were
- * here before, only no longer under a `<Routes>` element.
+ * The application's route tree, as JSX elements. Separate from
+ * `createAppRoutes` so a test can build the same tree with one route planted to
+ * fail.
  */
 export function appRouteTree(
   shellModules: FrontendModule[],
@@ -386,7 +337,6 @@ export function appRouteTree(
   settingsSections: SettingsSection[],
 ) {
   // A component on more than one path is one screen with several addresses.
-  // Counted once over the whole tree, so no page has to say it again.
   const routesPerComponent = new Map<ModuleRoute["component"], number>();
   for (const route of [
     ...flatRoutes,
@@ -409,14 +359,13 @@ export function appRouteTree(
       <Route path="/privacy" element={<PrivacyPage />} />
       <Route path="/reset-password/:token" element={<ResetPasswordPage />} />
       <Route path="/join" element={<JoinOrganizationPage />} />
-      {/* Old invitation links name the code in the path; without this
-            route they fell through the catch-all to "/" and, signed out,
-            silently on to /login — the own-organization trap. */}
+      {/* Old invitation links name the code in the path. Without this route
+          they fall through to "/" and, signed out, to /login, where a visitor
+          would create an organization of their own. */}
       <Route path="/join/:token" element={<JoinOrganizationPage />} />
       {/* A page without an account (`modules/<name>/public.ts`) is served by
-            `PublicApp`, a tree of its own — see publicRoutes.ts. It cannot
-            live here: the glob above hands whoever reaches this file every
-            module in the application. */}
+          `PublicApp`, see publicRoutes.ts. It cannot live here, where every
+          module in the application is loaded. */}
       {/* Onboarding — protected (requires auth) but outside AppShell */}
       <Route
         path="/onboarding"
@@ -432,10 +381,8 @@ export function appRouteTree(
         element={
           <PrivateRoute>
             <OnboardingGuard>
-              {/* No error boundary around the shell: a route that throws is
-                    the route tree's own failure, and `createAppRoutes` names
-                    the screen for it. A boundary here would answer in its own
-                    words — one screen for one failure. */}
+              {/* No error boundary around the shell: `createAppRoutes` names
+                  the one screen for a route that throws. */}
               <BackButtonGuard />
               <AppShell />
             </OnboardingGuard>
@@ -444,8 +391,8 @@ export function appRouteTree(
       >
         {/* Home — Launcher tile grid, or the focused module when just one module is shown */}
         <Route index element={<RootRedirect />} />
-        {/* Launcher stays reachable at a stable URL even when the root
-              index redirects to the focused module */}
+        {/* A stable URL for the launcher even when the root index redirects to
+            the focused module. */}
         <Route path="launcher" element={<LauncherRoute />} />
 
         {/* Module-scoped routes wrapped in ModuleShell (modules with moduleNav) */}
@@ -516,8 +463,8 @@ export function appRouteTree(
           <Route path="ai" element={<SettingsAiSection />} />
           <Route path="email" element={<SettingsEmailSection />} />
           <Route path="audit-log" element={<AuditLogPage />} />
-          {/* Access & Roles — the RBAC matrix; admin-only by default
-                (settingsAccess.ts denies what is not explicitly member-listed). */}
+          {/* The RBAC matrix; admin-only by default (settingsAccess.ts denies
+              what is not explicitly member-listed). */}
           <Route path="roles" element={<RolesPage />} />
           {LEGACY_SETTINGS_REDIRECTS.map((alias) => (
             <Route
@@ -536,7 +483,6 @@ export function appRouteTree(
           ))}
         </Route>
 
-        {/* Backward-compatibility redirect aliases: a table, see legacyRedirects */}
         {LEGACY_REDIRECTS.map((alias) => (
           <Route
             key={alias.from}
@@ -555,13 +501,9 @@ export function appRouteTree(
 }
 
 /**
- * The route tree as a data router's route objects.
- *
- * `errorElement` is armed only by a data router, so this is where the error
- * screen is actually wired: every top-level route is handed the
- * same `ErrorPage`, which is why the tree above carries none of its own. The
- * `.map` is the whole point of the seam — one place, one screen, no route
- * left to fail into the boundary above the router.
+ * The route tree as a data router's route objects. `errorElement` works only in
+ * a data router, so it is set here, the same `ErrorPage` for every top-level
+ * route.
  */
 export function createAppRoutes(
   shellModules: FrontendModule[],

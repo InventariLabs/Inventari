@@ -1,16 +1,14 @@
 import type { FieldDefinition } from "@/types";
 
 /**
- * System fields configuration.
- * These fields map directly to the Item model properties but can be controlled dynamically via field_definitions.
- * If a field is present in field_definitions, its visibility and label can be overridden.
- * If not present, it falls back to these defaults (usually hidden or default visible based on logic).
+ * Fields that map to Item model properties. An entry in field_definitions
+ * overrides a field's visibility and label; without one these defaults apply.
  */
 /**
- * The context tags the food vertical speaks: 'food' is the word storage
- * creation infers (services/storage_hierarchy_service), while the seeded
- * food categories carry 'cold_storage' and 'dry_goods'. A field or panel gated
- * on one word alone vanishes the moment a seeded category is picked.
+ * The context tags of the food vertical: storage creation infers 'food'
+ * (services/storage_hierarchy_service), while the seeded food categories carry
+ * 'cold_storage' and 'dry_goods'. Gate on all of them, or the field vanishes
+ * once a seeded category is picked.
  */
 const FOOD_CONTEXTS = ["food", "cold_storage", "dry_goods"];
 
@@ -78,10 +76,9 @@ export const SYSTEM_FIELDS: Record<string, Partial<FieldDefinition>> = {
     label: "itemCategory",
     type: "select",
     required: false,
-    // Visible by default: a product form that draws the picker owes the
-    // payload the same field. This is the single source both the renderer
-    // and buildSubmissionPayload read — a category's own field_definitions
-    // can still override it, and only that override hides it again.
+    // Visible by default: both the renderer and buildSubmissionPayload read
+    // this, so a form that draws the picker also sends the field. Only a
+    // category's own field_definitions can hide it.
     visible: true,
     is_custom: false,
     contexts: null,
@@ -93,15 +90,10 @@ export const SYSTEM_FIELDS: Record<string, Partial<FieldDefinition>> = {
     required: false,
     visible: true,
     is_custom: false,
-    // Gated on every food tag, not one: a field gated on one word alone
-    // vanished the moment a seeded category was picked — the expiry date
-    // disappeared together with the value typed into it.
     contexts: FOOD_CONTEXTS,
-    // Shelf life is thought of as an interval, not a date on a calendar.
-    // The short jumps are there because fresh food (milk, meat, a salad)
-    // has days to live, not months — a list that started at half a year
-    // sent every such product to the calendar. The long ones land outside
-    // the open month grid, which is what earns a shortcut its place.
+    // Shelf life is an interval, not a calendar date. The short jumps are for
+    // fresh food with days to live; the long ones land outside the open month
+    // grid.
     date_presets: [
       "plus1Day",
       "plus3Days",
@@ -121,8 +113,8 @@ export const SYSTEM_FIELDS: Record<string, Partial<FieldDefinition>> = {
     visible: true,
     is_custom: false,
     contexts: FOOD_CONTEXTS,
-    // No shortcuts: something is frozen today or in the last few days, and
-    // every one of those dates is already on the grid the panel opens on.
+    // No shortcuts: things are frozen today or in the last few days, and those
+    // dates are already on the open grid.
     date_presets: [],
   },
   shelf_location: {
@@ -160,9 +152,9 @@ export const SYSTEM_FIELDS: Record<string, Partial<FieldDefinition>> = {
     label: "fields.barcode",
     type: "text",
     required: false,
-    // Visible by default: the code is what a receiving or picking scan finds
-    // a product by, and this form is the one place a worker can give it one.
-    // A location that lists the fields it tracks still decides for itself.
+    // Visible by default: a receiving or picking scan finds the product by this
+    // code, and only this form lets a worker enter it. A location that lists
+    // the fields it tracks still decides for itself.
     visible: true,
     is_custom: false,
     contexts: null,
@@ -173,9 +165,8 @@ export const SYSTEM_FIELDS: Record<string, Partial<FieldDefinition>> = {
     label: "fields.sku",
     type: "text",
     required: false,
-    // The product's own stock-keeping number. Typed here, or numbered by the
-    // organization's scheme when left empty; it lives on the product, so a
-    // change reaches every record of it.
+    // Typed here, or numbered by the organization's scheme when left empty. It
+    // lives on the product, so a change reaches every record of it.
     visible: true,
     is_custom: false,
     contexts: null,
@@ -188,8 +179,8 @@ export const SYSTEM_FIELDS: Record<string, Partial<FieldDefinition>> = {
     required: false,
     visible: true,
     is_custom: false,
-    // One physical, uniquely numbered unit: equipment. A jar of ketchup has
-    // none, so a food category (or a food scan) takes the field away.
+    // One physical, uniquely numbered unit: equipment. A food category or a
+    // food scan takes the field away.
     contexts: ["equipment"],
     placeholder: "placeholders.serial_number",
   },

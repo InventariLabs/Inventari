@@ -2,13 +2,11 @@ import type { TFunction } from "i18next";
 
 // LocationUsage values (backend app.models.location.LocationUsage).
 //
-// Nobody picks one of these. A location a person creates is always
-// "internal"; the other three are the virtual counterparts the system seeds
-// per organization, and the only reason the front end knows their names is to
-// mark such a row on a list as "not your shelf" (StorageLocationCard,
-// StorageZoneCard). No picker offers them: choosing one would take the shelf's
-// contents out of stock, reports, purchase suggestions and
-// scan lookup, and the shelf itself out of the tree it was reached from.
+// A location a person creates is always "internal"; the other three are the
+// virtual counterparts the system seeds per organization, named here only to
+// mark such a row on a list. No picker may offer them: choosing one would take
+// the shelf's contents out of stock, reports, purchase suggestions and scan
+// lookup, and the shelf itself out of the tree.
 const STORAGE_USAGE_DEFAULT = "internal";
 
 const VIRTUAL_USAGE_KEYS = ["customer", "inventory", "production"] as const;
@@ -21,10 +19,10 @@ export function isVirtualUsage(usage: string | null | undefined): boolean {
 }
 
 /**
- * Whether a record stands in a virtual location. Using up the last unit files
- * it there: the place's name says nothing to a reader, and a unit added there
- * is refused, because stock is not counted. The way back is bringing it back
- * to the shelf it left, or moving it.
+ * Whether a record stands in a virtual location, where using up the last unit
+ * files it. The place's name says nothing to a reader, and a unit added there
+ * is refused because stock is not counted; the way back is bringing it back to
+ * its shelf, or moving it.
  */
 export function isInVirtualPlace(
   locationId: string | null | undefined,
@@ -34,11 +32,9 @@ export function isInVirtualPlace(
 }
 
 /**
- * Label for the badge on a virtual location.
- *
- * Falls back to the raw value: rows written before the Odoo-style roles were
- * dropped from the enum still carry them, and a stale row should read oddly,
- * not print a translation key at the person.
+ * Label for the badge on a virtual location. Falls back to the raw value,
+ * because an old row can carry a role the enum does not have and should not
+ * print a translation key.
  */
 export function virtualUsageLabel(t: TFunction, usage: string): string {
   return (VIRTUAL_USAGE_KEYS as readonly string[]).includes(usage)

@@ -15,8 +15,7 @@ import {
 const LIVE_REFRESH_MS = 5_000;
 
 /**
- * The organization's printers. Asked only while the `printing` module is on,
- * so a screen offering "Send to printer" costs nothing where it is off.
+ * The organization's printers. Asked only while the `printing` module is on.
  */
 export function usePrintAgents(options?: { live?: boolean }) {
   const enabled = useEnabledModulesOptional().includes("printing");
@@ -32,9 +31,9 @@ const inFlight = (job: PrintJob) =>
   job.status === "queued" || job.status === "printing";
 
 /**
- * A job the agent reports printed marks its labels printed on the server, so
- * the labels on screen are stale from that moment. Refresh them when a job
- * this screen saw in flight comes back printed — not on every poll.
+ * A printed job marks its labels printed on the server, so the labels on screen
+ * are stale. Refreshed when a job this screen saw in flight comes back printed,
+ * not on every poll.
  */
 function useLabelsRefreshOnPrinted(jobs: PrintJob[] | undefined) {
   const queryClient = useQueryClient();

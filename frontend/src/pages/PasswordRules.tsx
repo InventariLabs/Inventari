@@ -8,15 +8,13 @@ interface Props {
 
 /**
  * The password rules, shown before anything is typed and ticked off as the
- * reader types. A rule the reader only meets by failing a submit is a rule
- * the screen kept to itself.
+ * reader types.
  */
 export function PasswordRules({ value }: Props) {
   const { t } = useTranslation("auth");
   const met = checkPasswordRules(value);
-  // Nothing is met before anything is typed. The length ceiling holds for an
-  // empty field by arithmetic alone, and a green tick on a rule nobody has
-  // reached yet reads as progress the reader has not made.
+  // Nothing is met before anything is typed: an empty field would otherwise
+  // pass the length ceiling.
   const ticked = (rule: (typeof PASSWORD_RULES)[number]) =>
     value.length > 0 && met[rule];
 

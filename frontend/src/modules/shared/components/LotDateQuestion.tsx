@@ -13,16 +13,18 @@ interface Props {
   stated: string;
   isLoading?: boolean;
   serverError?: string | null;
-  /** "modal" over a page, "modal-nested" over the receiving sheet, "confirm"
-   * over the form a scan opens. */
+  /**
+   * "modal" over a page, "modal-nested" over the receiving sheet, "confirm"
+   * over the form a scan opens.
+   */
   zIndex?: "modal" | "modal-nested" | "confirm";
   onChoose: (chosen: string, rejected: string) => void;
   onCancel: () => void;
 }
 
 /**
- * One lot, two expiry dates: either the pack was misread or the record is
- * wrong, and only the person holding the goods can say which.
+ * One lot, two expiry dates: the pack was misread or the record is wrong, and
+ * only the person holding the goods can say which.
  */
 export default function LotDateQuestion({
   product,
@@ -37,8 +39,8 @@ export default function LotDateQuestion({
 }: Props) {
   const { t } = useTranslation(["items", "common"]);
   const titleRef = useRef<HTMLHeadingElement>(null);
-  // Neither date is the default, so the focus starts on the question rather
-  // than on a button a stray Enter would press.
+  // Neither date is the default, so the focus starts on the question, not on a
+  // button a stray Enter would press.
   useEffect(() => titleRef.current?.focus(), []);
 
   return (

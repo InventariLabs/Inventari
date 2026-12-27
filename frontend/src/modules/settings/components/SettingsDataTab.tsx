@@ -21,15 +21,12 @@ import { getTodayFilename } from "@/utils/formatters";
 export default function SettingsDataTab() {
   const { t } = useTranslation(["common"]);
   const navigate = useNavigate();
-  // The bulk import writes products through the same `items:write` door the
-  // single-product form asks for — a role that cannot add one product gets
-  // no tile pointing at a wizard that would refuse every row.
+  // The bulk import needs the same `items:write` as adding one product; without
+  // it the wizard would refuse every row.
   const canWriteItems = useCanWrite("items");
-  // The export reads the whole catalogue, so it asks for the same read.
   const canReadItems = useHasPermission("items:read");
   const exporting = useExportPreparing("export");
-  // Everything the organization has, people and records alike, is for its
-  // administrator only.
+  // A copy of everything, people included, is for administrators only.
   const isAdmin = useHasPermission("admin:access");
 
   const handleExport = () =>

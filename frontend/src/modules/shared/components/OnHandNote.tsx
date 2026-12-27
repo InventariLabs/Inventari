@@ -68,11 +68,12 @@ type StockRow = Parameters<typeof onHandOf>[0] & {
 
 /**
  * What a line built from a stock row may draw where its document pulls across
- * records, by the rules of its posting. The line takes the whole batch it
- * names. Without one a dispatch takes all of the product on the shelf; a
- * write-off does so only for a product code (``named`` false), and otherwise
- * keeps to the free undated stock behind a summed row or to the batchless
- * stock.
+ * records, by the rules of its posting.
+ *
+ * A line that names a batch takes the whole batch. Without one a dispatch takes
+ * all of the product on the shelf. A write-off does so only for a product code
+ * (`named` false); otherwise it keeps to the free undated stock behind a summed
+ * row, or to the batchless stock.
  */
 export function onHandDrawn(
   hit: StockRow,
@@ -95,8 +96,10 @@ export function onHandDrawn(
   return { ...own, quantity, ...(quantity < shelf ? { part: true } : {}) };
 }
 
-/** The note's sentence: about the place, the one record a line names, or the
- *  part of the place's stock it can take. */
+/**
+ * The note's sentence: about the place, the one record a line names, or the
+ * part of the place's stock it can take.
+ */
 function noteText(
   t: TFunction,
   {
@@ -133,8 +136,8 @@ function noteText(
 }
 
 /**
- * How much the shelf holds, under a picked line, and a warning once the line
- * asks for more. It warns and does not block: the server decides at posting.
+ * How much the shelf holds, under a picked line, with a warning once the line
+ * asks for more. It does not block: the server decides at posting.
  */
 export function OnHandNote({
   onHand,
@@ -146,8 +149,10 @@ export function OnHandNote({
   onHand: OnHand | null | undefined;
   quantity: number;
   uomId: string | null | undefined;
-  /** The line draws on the picked record alone, so the figure is the record's:
-   *  the place may hold more of the product in other records. */
+  /**
+   * The line draws on the picked record alone, so the figure is the record's;
+   * the place may hold more in other records.
+   */
   oneRecord?: boolean;
 }) {
   const { t } = useTranslation("common");

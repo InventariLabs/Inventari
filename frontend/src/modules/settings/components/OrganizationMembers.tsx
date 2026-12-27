@@ -25,13 +25,7 @@ import {
 import { useRoles } from "@/modules/settings/hooks/useRoles";
 import { useAuthStore } from "@/store/authStore";
 
-/**
- * Who belongs to this organization, and what each of them may do.
- *
- * Split out of OrganizationSettings: the member list carries its own search,
- * paging, role editing and removal dialog, which is a second responsibility
- * next to the organization's own name and currency.
- */
+/** Who belongs to this organization, and what each of them may do. */
 export default function OrganizationMembers() {
   const { t } = useTranslation("common");
   const { user } = useAuthStore();
@@ -75,8 +69,7 @@ export default function OrganizationMembers() {
           defaultValue: member.role,
         });
   const changeMemberRoleMutation = useChangeMemberRole();
-  // Custom roles are admin-only data (the endpoint requires
-  // SYSTEM_CONFIG_WRITE), so the query stays disabled for everyone else.
+  // The roles endpoint requires SYSTEM_CONFIG_WRITE, so only admins ask.
   const {
     data: rolesData,
     isError: rolesFailed,
@@ -94,9 +87,8 @@ export default function OrganizationMembers() {
             <p className="text-xs font-medium text-on-muted">
               {t("settings.organization.members", { defaultValue: "Members" })}
             </p>
-            {/* The role dropdown offers a "custom roles" group that is empty
-                until somebody creates one, and an empty group says nothing
-                about where to go. */}
+            {/* The role dropdown's "custom roles" group is empty until somebody
+                creates one, and does not say where to do it. */}
             {isAdmin && rolesFailed && (
               <InlineQueryError
                 error={rolesError}
@@ -106,8 +98,8 @@ export default function OrganizationMembers() {
             {isAdmin && !rolesFailed && customRoles.length === 0 && (
               <Link
                 to="/settings/roles"
-                // A 15px-tall line of text is below the 24px touch floor on a phone;
-                // the row grows there and stays one line of text above it.
+                // A 15px line of text is below the 24px touch floor on a phone,
+                // so the row grows there.
                 className="inline-flex min-h-6 items-center text-xs text-on-primary hover:underline md:min-h-0"
               >
                 {t("settings.organization.manageRolesLink")}
@@ -162,16 +154,15 @@ export default function OrganizationMembers() {
                     <p className="text-sm font-medium text-on truncate leading-tight">
                       {member.full_name || member.email}
                     </p>
-                    {/* Wraps below lg, where the identity column is under ~300 px (768 px still clipped at md, the side navigation takes the width):
-                        two company addresses that differ only in their last
-                        label clipped to the same text. From lg up the row is
-                        wide and keeps the single clipped line. */}
+                    {/* Wraps below lg, where the identity column is under ~300
+                        px (also at 768 px, where the side navigation takes the
+                        width): two company addresses that differ only at the
+                        end would clip to the same text. */}
                     <p className="text-xs text-on-muted break-words lg:truncate">
                       {member.email}
                     </p>
-                    {/* What the person may do, spelled out — the role name
-                        alone ("Manager") says nothing about the powers. A
-                        custom role names itself; its summary comes from the
+                    {/* The role name alone ("Manager") says nothing about the
+                        powers. A custom role's summary comes from its
                         permission set, not the built-in map. */}
                     <p className="text-xs text-on-muted break-words">
                       {roleLabel(member)}
@@ -187,20 +178,19 @@ export default function OrganizationMembers() {
                   </div>
                 </div>
                 {isAdmin && member.id === user?.id && (
-                  /* The one account without the role select and the remove
-                     button says in the row who has them (the server refuses
-                     both acts on oneself). */
+                  /*
+                   * The server refuses both acts on oneself, so this row has no
+                   * controls and says who has them.
+                   */
                   <p className="text-xs text-on-muted lg:shrink-0">
                     {t("settings.organization.ownRoleFixed")}
                   </p>
                 )}
                 {isAdmin && member.id !== user?.id && (
                   <div className="flex items-center gap-1 w-full lg:w-auto lg:shrink-0">
-                    {/* Below lg the actions drop under the identity instead
-                        of squeezing it: a role select fixed at 176 px left a
-                        390 px row ~52 px for the name, the address and the
-                        role — three truncated values, two accounts looking
-                        alike. */}
+                    {/* Below lg the actions drop under the identity: a 176 px
+                        role select beside it would leave a 390 px row ~52 px
+                        for the name, address and role. */}
                     <NativeSelect
                       wrapperClassName="w-full lg:w-44"
                       className="text-xs"

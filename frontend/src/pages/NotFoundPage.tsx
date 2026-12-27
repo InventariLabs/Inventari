@@ -26,10 +26,9 @@ export default function NotFoundPage() {
   const moduleLabels = useModuleLabels();
   const isAdmin = useHasPermission("admin:access");
 
-  // The table, not the registry: the registry only ever holds the modules
-  // this organization has switched on, so asking it which module owns a path
-  // could never name one that is off — the screen below was unreachable by
-  // construction. The paths are read without importing a single module chunk.
+  // The static table, not the registry, which holds only the modules switched
+  // on and so can never name one that is off. Reading it imports no module
+  // chunk.
   const isDisabledModule = useMemo(() => {
     const path = location.pathname;
     for (const [name, meta] of Object.entries(MODULE_PATHS)) {
@@ -37,10 +36,8 @@ export default function NotFoundPage() {
       if (meta.basePath && path.startsWith(meta.basePath)) {
         return name;
       }
-      // A module without its own nav still owns its routes. Matching only on
-      // `basePath` meant a disabled module with flat routes — the reference
-      // `example_widgets` among them — answered with a plain 404, while its
-      // neighbour got the proper "module is off" screen.
+      // A module without its own nav has no `basePath` but still owns its
+      // routes.
       if (meta.paths.some((routePath) => matchesRoute(routePath, path))) {
         return name;
       }
@@ -54,8 +51,6 @@ export default function NotFoundPage() {
 
   if (isDisabledModule) {
     // `modules.<name>.name`, the single source of truth (docs/MODULE_NAMES.md).
-    // Capitalising the identifier produced "Example_widgets", underscore and
-    // all, in every language.
     const displayName = moduleLabels({
       name: isDisabledModule,
       display_name: isDisabledModule,
@@ -76,8 +71,7 @@ export default function NotFoundPage() {
           {isAdmin ? t("notFound.goToSettings") : t("notFound.askAdmin")}
         </p>
         <div className="flex gap-3">
-          {/* The store is admin-only; offering it to a member sent them to a
- screen that refuses them. */}
+          {/* The store is admin-only. */}
           {isAdmin && (
             <Link
               to={`/apps?module=${encodeURIComponent(isDisabledModule)}`}

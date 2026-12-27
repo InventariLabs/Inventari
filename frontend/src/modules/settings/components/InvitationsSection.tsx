@@ -28,13 +28,7 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const inviteLink = (code: string) =>
   `${window.location.origin}/join?code=${code}`;
 
-/**
- * Invitations: who is being asked in, as what, and whether they arrived.
- *
- * The invitation records who is asked in and as what, so the list names the
- * invitee and shows whether they arrived, rather than a column of the word
- * "User" with a status at the far side of the viewport.
- */
+/** Invitations: who is being asked in, as what, and whether they arrived. */
 export default function InvitationsSection() {
   const { t } = useTranslation("common");
   const [email, setEmail] = useState("");
@@ -57,8 +51,7 @@ export default function InvitationsSection() {
     refetch: refetchInvitations,
   } = useInvitations();
   const { data: organization } = useOrganization();
-  // This section renders for admins only (the inviter is always one), so the
-  // roles query may run unconditionally here.
+  // This section renders for admins only, so the roles query needs no guard.
   const {
     data: rolesData,
     isError: rolesFailed,
@@ -67,17 +60,14 @@ export default function InvitationsSection() {
   } = useRoles();
   const customRoles = (rolesData ?? []).filter((r) => !r.is_system);
 
-  // Whether the organization can send at all decides what the button promises.
-  // Read from the server rather than from the organization's own SMTP block:
-  // an installation-wide mail server sends for organizations that have none
-  // of their own, and reading the block would have the button offer a link
-  // while the backend quietly posted the invitation instead.
+  // Whether the organization can send mail decides what the button promises.
+  // Read from the server's answer, not from the organization's SMTP block: an
+  // installation-wide mail server also sends for organizations without their
+  // own.
   const canSend = organization?.can_send_email === true;
 
-  // A custom role is named by whoever wrote it, so on the list its name sat
-  // beside "Administrator" and "Member" with nothing saying it is not a
-  // fourth built-in level. The picker separates the two with an optgroup;
-  // the list says so with a badge.
+  // A custom role has any name its author gave it, so a badge tells it from the
+  // built-in levels.
   const roleLabel = (invitation: Invitation) => {
     if (invitation.role_id) {
       const custom = customRoles.find((r) => r.id === invitation.role_id);
@@ -107,11 +97,8 @@ export default function InvitationsSection() {
     }
   };
 
-  // What the response can honestly say: the invitation is in the mail queue,
-  // or it is not. "Sent" promised delivery the screen cannot observe — a
-  // configured but dead SMTP still accepts the row, and the administrator was
-  // told about a message that never left while the link they would have
-  // needed stayed out of reach.
+  // "Queued", not "sent": a configured but dead SMTP still accepts the row.
+  // Without mail the link itself is shown.
   const report = (address: string, data: InvitationCode) => {
     if (data.email_sent) {
       toast.success(
@@ -205,8 +192,8 @@ export default function InvitationsSection() {
               </optgroup>
             )}
           </NativeSelect>
-          {/* Without the roles the select offers the built-in ones only, and a
-              custom role looks as if it did not exist. */}
+          {/* Without the roles the select offers only the built-in ones, as if
+              no custom role existed. */}
           {rolesFailed && (
             <InlineQueryError
               error={rolesError}
@@ -244,8 +231,8 @@ export default function InvitationsSection() {
         )}
       </div>
 
-      {/* "No invitation has been issued yet" is a claim about the
-          organization, and a failed request cannot make it. */}
+      {/* "No invitation has been issued yet" is a claim a failed request cannot
+          make. */}
       {invitationsError ? (
         <QueryFailure
           error={invitationsErrorValue}

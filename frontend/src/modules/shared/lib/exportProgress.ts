@@ -5,9 +5,8 @@ import type { ExportProgress } from "@/lib/api/items";
 
 /**
  * The listener a screen hands to `itemsApi.exportXlsx`: it turns the notice
- * the export opened under `toastId` into "Preparing the export: N%" while a
- * long sheet is written in the background. `t` is any translator; the key
- * names its namespace.
+ * under `toastId` into "Preparing the export: N%" while a long sheet is written
+ * in the background.
  */
 export function showExportProgress(
   t: TFunction,
@@ -29,18 +28,19 @@ function watch(onChange: () => void): () => void {
   return () => watchers.delete(onChange);
 }
 
-/** Whether the export reporting to `toastId` is being prepared, for the
- *  button that starts it to show. */
+/**
+ * Whether the export reporting to `toastId` is being prepared, for the button
+ * that starts it.
+ */
 export function useExportPreparing(toastId: string): boolean {
   return useSyncExternalStore(watch, () => preparing.has(toastId));
 }
 
 /**
- * Runs `work` — a screen's export, from the first notice to the download —
- * unless the export reporting to `toastId` is still being prepared, in which
- * case the click does nothing: that notice is on screen and its file is on the
- * way. A second export would cost the server a second job of the same size.
- * Held outside the screens, so leaving one and coming back changes nothing.
+ * Runs `work`, a screen's export from the first notice to the download, unless
+ * the export reporting to `toastId` is still being prepared: a second one would
+ * cost the server a job of the same size. Held outside the screens, so leaving
+ * one and coming back changes nothing.
  */
 export async function onePreparedAtATime(
   toastId: string,

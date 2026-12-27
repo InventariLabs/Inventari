@@ -24,8 +24,8 @@ export interface TemplateCardProps {
   onRefreshCopy?: (tpl: DocumentTemplate) => void;
   isRefreshPending?: boolean;
   /**
-   * Offered for a copy whose body differs from its built-in: the badge and
-   * the action to put it back, which the caller confirms.
+   * Offered for a copy whose body differs from its built-in: the badge and the
+   * action to put it back, which the caller confirms.
    */
   onReset?: (tpl: DocumentTemplate) => void;
   isResetPending?: boolean;
@@ -54,8 +54,8 @@ export function TemplateCard({
       <div className="flex items-center gap-3">
         <FileText size={18} className="text-primary-500 flex-shrink-0" />
         <div className="flex-1 min-w-0">
-          {/* Wraps: on a phone the name and two badges do not fit one line,
-              and a truncating name beside non-shrinking badges shrank to 0. */}
+          {/* Wraps: on a phone a truncating name beside non-shrinking badges
+              shrinks to 0. */}
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <span className="font-medium text-sm text-on break-words min-w-0">
               {tpl.name}
@@ -80,18 +80,16 @@ export function TemplateCard({
                 {typeLabels[tpl.document_type] ?? t("templates.typeUnknown")}
               </span>
             )}
-            {/* A bare date next to "Checkout" says nothing about which
-                date it is. The equipment card carried the word; the shared
-                one dropped it when the two became one. */}
+            {/* A bare date next to "Checkout" would not say which date it
+                is. */}
             {tpl.updated_at && (
               <span>
                 {t("templates.updated")} {formatDate(tpl.updated_at)}
               </span>
             )}
           </div>
-          {/* A copy belongs to the organization and nothing rewrites it —
-              which is why it has to be told that the layout it came from has
-              moved on since. */}
+          {/* A copy belongs to the organization and nothing rewrites it, so the
+              reader is told when its built-in layout has changed. */}
           {tpl.source_outdated && (
             <p
               data-testid="template-outdated-note"

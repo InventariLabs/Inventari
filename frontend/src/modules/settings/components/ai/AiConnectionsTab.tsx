@@ -79,9 +79,8 @@ export default function AiConnectionsTab() {
     });
   };
 
-  // The empty state here invites the reader to add the first connection.
-  // Offered after a failed read, that invitation produces a duplicate of a
-  // connection that is already there — with the API key typed again.
+  // The empty state invites the reader to add a first connection; after a
+  // failed read that would create a duplicate.
   if (isError) {
     return (
       <QueryFailure
@@ -100,14 +99,11 @@ export default function AiConnectionsTab() {
     <div className="space-y-4 md:space-y-6">
       {/* The button takes a line of its own where the two do not fit one. */}
       <div className="flex flex-wrap items-center justify-between gap-4">
-        {/* No title of its own: the shell header above carries the page's h1
-            with these exact words. */}
+        {/* No title: the shell header's h1 has these exact words. */}
         <p className="min-w-0 flex-1 basis-60 text-xs text-on-muted">
           {t("config.connectionsDescription")}
         </p>
-        {/* One way in at a time: the empty state carries its own call to
-            action, and two buttons with the same words on one screen read as
-            two different things. */}
+        {/* The empty state has its own button with the same words. */}
         {connections.length > 0 && (
           <Button onClick={onAdd} leftIcon={<Plus size={16} />}>
             {t("config.addConnection")}
@@ -118,8 +114,8 @@ export default function AiConnectionsTab() {
       <AiConnectionList
         connections={connections}
         boundConnectionIds={boundIds}
-        // Only a purpose whose module is on can run: a served purpose of a
-        // module that is switched off must not make the list say AI works.
+        // Only a purpose whose module is on can run: one of a module that is
+        // off must not make the list say AI works.
         serverDefaultServes={purposes.some(
           (p) =>
             p.bound_connection_id == null &&
@@ -132,12 +128,11 @@ export default function AiConnectionsTab() {
       />
 
       {/* Without the purposes no binding shows, and the delete guard cannot
-          tell a bound connection from a free one. The heading stays so the
-          reader sees which section the failure belongs to. */}
+          tell a bound connection from a free one. The heading stays to say
+          which section failed. */}
       {(purposesFailed || purposes.length > 0) && (
         <div className="flex flex-col gap-4">
-          {/* h2, not h3: the card heading above it left the heading tree, so
-              this is the page's second level, not its third. */}
+          {/* h2: the page's second level, under the shell header's h1. */}
           <h2 className="text-sm font-semibold text-on uppercase tracking-wide">
             {t("config.bindingsTitle")}
           </h2>
@@ -154,9 +149,8 @@ export default function AiConnectionsTab() {
                   key={purpose.key}
                   purpose={purpose}
                   connections={connections}
-                  // A purpose belongs to a module. With that module switched
-                  // off, binding a connection to it changes nothing that runs
-                  // — so the row says so rather than pretending otherwise.
+                  // With the owning module off, a binding changes nothing that
+                  // runs, and the row says so.
                   available={enabledModules.includes(purpose.owner_module)}
                 />
               ))}

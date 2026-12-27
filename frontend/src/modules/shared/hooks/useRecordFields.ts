@@ -21,7 +21,7 @@ export function changedSince<T extends object>(
  *
  * `read` turns the record into the fields and has to be a stable function.
  * `markSaved` takes the fields a save has stored: from then on only what is
- * typed past them counts as a change, so the refetch answers for the rest.
+ * typed past them counts as a change.
  */
 export function useRecordFields<R, F extends object>(
   record: R,

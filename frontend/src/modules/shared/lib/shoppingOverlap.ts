@@ -9,10 +9,8 @@ type Translate = (key: string, opts?: Record<string, unknown>) => string;
  * The sentence for goods a freshly written shopping list shares with another
  * open one, or `null` when nothing overlaps.
  *
- * Every screen that writes a list through the recipes module gets the same
- * answer and says it the same way: grouped by the list the goods stand on,
- * so "Flour, Eggs on A; Eggs on B" says which goods are where. The server's
- * order is kept — lists oldest first, goods by name.
+ * Grouped by the list the goods stand on: "Flour, Eggs on A; Eggs on B". The
+ * server's order is kept: lists oldest first, goods by name.
  */
 export function onOtherListsMessage(
   t: Translate,

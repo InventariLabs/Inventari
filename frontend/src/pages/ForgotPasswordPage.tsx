@@ -48,12 +48,11 @@ export default function ForgotPasswordPage() {
     }
   };
 
-  // An installation with no SMTP sends nothing, and telling the reader to
-  // check an inbox leaves them waiting for a letter that will never arrive.
-  // The coverage describes the installation, not the address, so saying it
-  // reveals nothing about who has an account here. Some organizations may
-  // have their own server and others none, and this page cannot know which
-  // one the reader's account belongs to.
+  // An installation with no SMTP sends nothing, so do not tell the reader to
+  // check an inbox. The coverage describes the installation, not the address,
+  // so it reveals nothing about who has an account. Some organizations may have
+  // their own server and others none; this page cannot know which one the
+  // account belongs to.
   const delivery =
     coverage === "none"
       ? {

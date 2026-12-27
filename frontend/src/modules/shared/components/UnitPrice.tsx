@@ -29,8 +29,10 @@ type InputProps = Omit<
   "type" | "value" | "onChange" | "suffix" | "step" | "min"
 >;
 
-/** A figure with at least the places its currency writes: 24.9 as 24.90.
- *  `decimalMark` is the one a whole figure takes. */
+/**
+ * A figure with at least the places its currency writes: 24.9 as 24.90.
+ * `decimalMark` is the one a whole figure takes.
+ */
 function padToCurrency(
   figure: string,
   currency: string,
@@ -53,16 +55,22 @@ function padToCurrency(
 export interface UnitPriceInputProps extends InputProps {
   /** The stored price per `uomId`. */
   value: string;
-  /** The unit the stored price is per. A product kept in grams is asked per
-   *  kilogram; a line already in kilograms is asked as it is. */
+  /**
+   * The unit the stored price is per. A product kept in grams is asked per
+   * kilogram; a line already in kilograms is asked as it is.
+   */
   uomId?: string | null;
   /** The unit's symbol, when the record names only its symbol and no id. */
   uomSymbol?: string | null;
-  /** The money the figure is in: named beside the field, and the figure
-   *  written with its decimal places. */
+  /**
+   * The currency, named beside the field; it also sets the figure's decimal
+   * places.
+   */
   currency?: string | null;
-  /** `text` reads and writes the figure with the reader's decimal mark, for
-   *  a sheet whose numbers take a comma; the number field is the default. */
+  /**
+   * `text` reads and writes the reader's decimal mark, for a sheet whose
+   * numbers take a comma; the number field is the default.
+   */
   type?: "number" | "text";
   /** The stored price after a typed figure is read in the shown unit. */
   onChange: (value: string) => void;
@@ -73,11 +81,10 @@ export interface UnitPriceInputProps extends InputProps {
 /**
  * A stored unit price, typed in the unit people quote it in.
  *
- * A product kept in grams or millilitres has its price stored per gram or
- * millilitre; a buyer types the price of a kilogram or a litre. The field
- * shows the `defaultPriceUnit` figure with that unit beside it and converts
- * what was typed back into the stored unit, so the record and its totals keep
- * their own precision. A unit with no thousandth neighbour is left as it is.
+ * A price stored per gram or millilitre is shown per kilogram or litre
+ * (`defaultPriceUnit`) and converted back on typing, so the record and its
+ * totals keep their precision. A unit with no thousandth neighbour is left as
+ * it is.
  */
 export function UnitPriceInput({
   value,
@@ -188,10 +195,10 @@ export interface UnitPriceTextProps {
 /**
  * A stored unit price, shown in the unit people quote it in.
  *
- * The figure is restated per `defaultPriceUnit` when the stored unit is a
- * thousandth of one (a gram price reads per kilogram, a millilitre price per
- * litre) and keeps the places of the stored rate through `formatUnitPrice`.
- * The stored value and the line amount behind it are untouched.
+ * Restated per `defaultPriceUnit` when the stored unit is a thousandth of one
+ * (a gram price reads per kilogram), keeping the places of the stored rate
+ * through `formatUnitPrice`. The stored value and the line amount are
+ * untouched.
  */
 export function UnitPriceText({
   amount,

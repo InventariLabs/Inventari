@@ -16,18 +16,22 @@ import { queryKeys } from "@/hooks/queries/keys";
 interface ModulesContextType {
   enabledModules: string[];
   isLoading: boolean;
-  /** The organization's module list could not be read — the shell names this
-   * instead of offering any work, and no default install's list is standing
-   * in for an answer the backend never gave. Optional so partial context
-   * mocks in tests stay valid; the provider always supplies it. */
+  /**
+   * The module list could not be read: the shell says so and offers no work.
+   * Optional so partial context mocks in tests stay valid; the provider always
+   * supplies it.
+   */
   modulesError?: boolean;
   isModuleEnabled: (moduleName: string) => boolean;
   refreshModules: () => Promise<void>;
   /** The module the organization is focused on; null when not in focus mode or while loading. */
   focusModule: string | null;
-  /** Whether the focus state is known. `focusModule: null` means "not focused" only when this is
-   * "ready"; while the read is pending or after it failed the shell must neither claim a profile nor
-   * offer the screens showing just one module would lock. Optional so partial context mocks stay valid (absent = ready). */
+  /**
+   * `focusModule: null` means "not focused" only when this is "ready"; until
+   * then the shell must neither claim a profile nor offer the screens that
+   * focus on one module would lock. Optional for partial context mocks (absent
+   * = ready).
+   */
   focusStatus?: "loading" | "failed" | "ready";
   /** Read the focus state again after a failed read. */
   refreshFocus?: () => Promise<void>;
@@ -38,10 +42,9 @@ interface ModulesContextType {
 const ModulesContext = createContext<ModulesContextType | undefined>(undefined);
 
 /**
- * Fallback module list shown while the fresh list is loading or when the
- * user is signed out (mirrors a default install). The React Query cache is
- * never surfaced directly while signed out — it may hold another user's
- * modules from an earlier session in the same tab.
+ * The module list of a default install, used while the real one loads and when
+ * signed out. Signed out, the query cache is not used: it may hold another
+ * user's modules from an earlier session in the same tab.
  */
 export const FALLBACK_MODULES = [
   "core",
@@ -69,11 +72,8 @@ export const ModulesProvider: React.FC<{ children: React.ReactNode }> = ({
 }) => {
   const { isAuthenticated } = useAuthStore();
 
-  // The module list lives in the React Query cache under `queryKeys.modules.my`
-  // so that existing invalidations — e.g. `invalidation.modules()` after a
-  // profile switch or onboarding setup — refresh it without a page reload.
-  // Fetching directly here would leave the nav stale after a switch until a
-  // manual reload.
+  // In the React Query cache so that `invalidation.modules()`, after a profile
+  // switch or onboarding, refreshes the nav without a page reload.
   const { data, isPending, isError, refetch } = useQuery<string[]>({
     queryKey: queryKeys.modules.my,
     queryFn: async () => {
@@ -89,12 +89,9 @@ export const ModulesProvider: React.FC<{ children: React.ReactNode }> = ({
     refetchOnWindowFocus: false,
   });
 
-  // A failed read is not an answer. Substituting the default install's list
-  // put a module the organization had switched off back into the navigation,
-  // hid the five that were actually on, and rendered the switched-off one's
-  // complete route over a data panel saying "error / try again" about a 403
-  // that would never clear. On failure the list is empty — core stays, the
-  // shell names the outage, and nothing is offered that was never enabled.
+  // A failed read gives an empty list, not the default install's: that list
+  // would offer modules the organization switched off and hide the ones it has
+  // on.
   const enabledModules = useMemo(
     () =>
       isAuthenticated
@@ -102,13 +99,12 @@ export const ModulesProvider: React.FC<{ children: React.ReactNode }> = ({
         : FALLBACK_MODULES,
     [isAuthenticated, data, isError],
   );
-  // Only block the initial authenticated load; a disabled (signed-out) query
-  // never reports pending data to the shell.
+  // A disabled (signed-out) query stays pending, and must not block the shell.
   const isLoading = isAuthenticated && isPending;
   const modulesError = isAuthenticated && isError;
 
-  // Single-module focus state (GET /modules/focus). Stays null while signed
-  // out and while loading — navigation must not narrow on a guess.
+  // Null while signed out and while loading: navigation must not narrow on a
+  // guess.
   const {
     data: focusData,
     isPending: focusPending,
@@ -143,16 +139,16 @@ export const ModulesProvider: React.FC<{ children: React.ReactNode }> = ({
     await refetchFocus();
   }, [refetchFocus]);
 
-  // In focus mode every enabled module except the focused one disappears
-  // from navigation listings; its routes stay reachable by direct link.
+  // Hidden from navigation listings only; the routes stay reachable by direct
+  // link.
   const hiddenModules = useMemo(
     () =>
       focusModule ? enabledModules.filter((name) => name !== focusModule) : [],
     [enabledModules, focusModule],
   );
 
-  // Apply/revert i18n overrides whenever enabled modules change
-  // or when the user switches language (new bundles are loaded, overrides must be re-applied).
+  // A language switch loads new bundles, so the overrides must be applied
+  // again.
   useEffect(() => {
     moduleRegistry.applyI18nOverrides(enabledModules);
 
@@ -209,12 +205,9 @@ export const useModules = () => {
 };
 
 /**
- * The enabled-module list, or an empty list when there is no provider.
- *
- * For features that *enrich* core behaviour rather than depend on it — module
- * validation rules being the first. A core form must render and save with no
- * modules context at all; throwing there would make an optional extension
- * point able to break the form it extends.
+ * The enabled-module list, or an empty list without a provider. For features
+ * that only enrich core behaviour, such as module validation rules: a core form
+ * must render and save with no modules context.
  */
 export const useEnabledModulesOptional = (): string[] => {
   const context = useContext(ModulesContext);
@@ -222,10 +215,9 @@ export const useEnabledModulesOptional = (): string[] => {
 };
 
 /**
- * The module the organization is focused on, or null without a provider.
- *
- * Read from the shell's own focus query, so a screen that only asks which
- * module owns it does not load the settings screen's module calls.
+ * The module the organization is focused on, or null without a provider. It
+ * reads the shell's own focus query, so asking does not load the settings
+ * screen's module calls.
  */
 export const useFocusModuleOptional = (): string | null => {
   const context = useContext(ModulesContext);
@@ -235,5 +227,4 @@ export const useFocusModuleOptional = (): string | null => {
 /** Stable identity so consumers' useCallback deps do not change every render. */
 const EMPTY_MODULES: string[] = [];
 
-/** What the shell knows after the module list failed to arrive: nothing. */
 const NO_KNOWN_MODULES: string[] = [];

@@ -40,9 +40,8 @@ interface TemplateEditorModalProps {
   onClose: () => void;
   i18nNamespace?: string;
   /**
-   * Each placeholder token's description key in `i18nNamespace`. Required:
-   * the API describes symbols in English only, so an editor that left this
-   * out answered a Polish reader in English — two of the three did.
+   * Each placeholder token's description key in `i18nNamespace`. Required,
+   * because the API describes symbols in English only.
    */
   placeholderDescriptions: readonly { key: string; descriptionKey: string }[];
   /** Module-relevant example for the Name field; a generic localized one when absent. */
@@ -50,19 +49,17 @@ interface TemplateEditorModalProps {
   /** HTML-validation message shown under the body field; a generic localized one when absent. */
   htmlInvalidMessage?: string;
   /**
-   * Whether the module can actually serve a server-side render of the draft.
-   * Whether the module has a preview endpoint; where it is absent the editor
-   * must not offer the toggle — a control whose only possible outcome is the
-   * same message a failed render gives, for a different reason, is worse
-   * than none. Defaults to false.
+   * Whether the module has a preview endpoint. Without one the editor must not
+   * offer the toggle, whose only outcome would be a failure message. Defaults
+   * to false.
    */
   previewSupported?: boolean;
 }
 
 /**
- * Basic HTML sanity check for the body field. The backend only sanitises, it
- * does not reject malformed markup, so a tag-balance check is the cheap guard
- * that keeps a half-written `<table>` from being saved as-is.
+ * Basic tag-balance check for the body field: the backend only sanitises and
+ * does not reject malformed markup, so this keeps a half-written `<table>` from
+ * being saved.
  */
 export function hasBalancedHtml(html: string): boolean {
   const VOID_TAGS = new Set([
@@ -100,17 +97,14 @@ interface HtmlBodyFieldProps {
   bodyHtml: string;
   onBodyChange: (html: string) => void;
   bodyError?: string;
-  /** Whether the module can serve a preview at all. */
   previewSupported: boolean;
   showPreview: boolean;
   onTogglePreview: () => void;
 }
 
 /**
- * The HTML body with its optional preview. Lives outside the modal so the
- * modal stays under the complexity budget — and so the answer to "can this
- * editor show a preview" is one prop read, not a condition threaded through
- * the form.
+ * The HTML body with its optional preview; outside the modal to keep the modal
+ * under the complexity limit.
  */
 function HtmlBodyField({
   module,
@@ -123,8 +117,8 @@ function HtmlBodyField({
 }: HtmlBodyFieldProps) {
   const { t } = useTranslation("common");
   const bodyRef = useRef<HTMLTextAreaElement>(null);
-  // Save sits in the footer and the sentence under a tall field: bring the
-  // field's end, where the reason is written, into view.
+  // Save sits in the footer and the reason under a tall field, so bring the
+  // field's end into view.
   useEffect(() => {
     if (!bodyError) return;
     bodyRef.current?.focus({ preventScroll: true });
@@ -175,9 +169,9 @@ function HtmlBodyField({
 }
 
 /**
- * The document type. A stored type the module does not offer gets an option
- * of its own: without one the select shows its first option as if that were
- * the template's type.
+ * The document type. A stored type the module does not offer gets an option of
+ * its own, or the select would show its first option as if that were the
+ * template's type.
  */
 function TypeField({
   documentTypes,
@@ -276,9 +270,9 @@ export function TemplateEditorModal({
     [name, t("common:templates.name", "Name")],
     [bodyHtml, t("common:templates.html_body", "HTML Body")],
   ]);
-  // The HTML body is the work: Escape, a click outside, the close button and
-  // Cancel ask before dropping what was typed. An edit opens filled in, so it
-  // counts against the saved template, not against empty.
+  // Escape, a click outside, the close button and Cancel ask before dropping
+  // what was typed. An edit counts against the saved template, not against
+  // empty.
   const title = isEdit
     ? t("common:templates.edit", "Edit template")
     : t("common:templates.create", "Create template");
@@ -295,16 +289,15 @@ export function TemplateEditorModal({
 
   const handleSubmit = () => {
     if (!name.trim() || !bodyHtml.trim()) return;
-    // the body was saved without any check. Surface a basic tag-balance
-    // problem at the field instead of silently persisting half-written HTML.
+    // The server does not reject unbalanced markup, so say it at the field.
     if (!hasBalancedHtml(bodyHtml)) {
       setBodyError(htmlInvalidMessage ?? t("common:templates.htmlInvalid"));
       return;
     }
     setBodyError(undefined);
 
-    // A layout that does not parse is a finding about the body, said under
-    // it with the preview out of the way; anything else is a toast.
+    // A layout that does not parse is a finding about the body, said under it
+    // with the preview out of the way; anything else is a toast.
     const onError = (error: unknown) => {
       const message = extractApiError(error, t("common:errors.actionFailed"));
       if (extractApiErrorCode(error) === "TEMPLATE_NOT_SAVED_SYNTAX") {
@@ -318,8 +311,8 @@ export function TemplateEditorModal({
     if (isEdit && template) {
       const data: DocumentTemplateUpdate = {
         name,
-        // Sent only when changed: a stored type outside the accepted ones
-        // would refuse the whole save, a corrected name included.
+        // Sent only when changed: a stored type outside the accepted ones would
+        // refuse the whole save, a corrected name included.
         ...(docType === template.document_type
           ? {}
           : { document_type: docType }),
@@ -389,9 +382,7 @@ export function TemplateEditorModal({
                 }
               />
             </div>
-            {/* A required field with a single possible value is not a choice
- — hide it until a module actually has more than one
-                document type. */}
+            {/* A required field with one possible value is not a choice. */}
             {documentTypes.length > 1 && (
               <TypeField
                 documentTypes={documentTypes}
@@ -442,16 +433,14 @@ export function TemplateEditorModal({
                   />
                 )}
                 {placeholders.map((p: PlaceholderInfo) => {
-                  // One resolver, one reading: the tooltip and the line under
-                  // the key are the same sentence, resolved once, so a tooltip
-                  // and the text six lines below it answer in the reader's
-                  // language.
+                  // Resolved once, so the tooltip and the line under the key
+                  // agree.
                   const descriptionKey = placeholderDescriptions.find(
                     (d) => d.key === p.key,
                   )?.descriptionKey;
-                  // A category custom field is described by the API as one
-                  // English sentence; its label and categories arrive apart
-                  // so the connective is the reader's language.
+                  // The API describes a category custom field in one English
+                  // sentence; its label and categories arrive apart, so the
+                  // sentence can be in the reader's language.
                   const description = descriptionKey
                     ? t(descriptionKey)
                     : p.custom_field_label
@@ -478,9 +467,6 @@ export function TemplateEditorModal({
                       <div className="break-words text-on-secondary text-[10px] mt-0.5">
                         {description}
                       </div>
-                      {/* an example value and the empty-field marker
-                        turn the list into usable truth for a template
-                        author, not just a name dump. */}
                       {p.example ? (
                         <code className="break-words text-[10px] text-on-secondary mt-0.5">
                           {t("common:templates.example", "Example")}:{" "}

@@ -28,17 +28,14 @@ interface AiConnectionFieldsProps {
   hasSavedKey?: boolean;
 }
 
-// Local providers usually don't need a key (Ollama, LM Studio, vLLM run
-// unauthenticated on localhost). Decides whether the draft carries
-// enough for the test to be worth sending.
+// Local providers usually run without a key; for the others the test needs one.
 const LOCAL_PROVIDERS: ReadonlySet<LlmProvider> = new Set([
   "ollama",
   "lm_studio",
   "vllm",
 ]);
 
-// A refusal can run for paragraphs. Enough of it to recognise what the model
-// said, not so much that the message becomes the model's essay.
+// Enough of the model's answer to recognise it.
 const PREVIEW_CHARS = 160;
 
 const truncate = (text: string) =>
@@ -56,19 +53,14 @@ export function AiConnectionFields({
   const testConn = useTestAiConnection();
 
   /**
-   * Why the last test failed, kept beside the button that produced it —
-   * the one place a failure is said.
-   *
-   * The reader who pressed Test is looking at this dialog, and a refusal
-   * that leaves nothing behind is one they press again — which, the test
-   * being a billed call, spends the organization's budget twice. Cleared as soon as
-   * the draft changes: the sentence described what was sent, not what is on
-   * screen now.
+   * Why the last test failed, kept beside the button: each test is a billed
+   * call, and a failure that leaves nothing behind gets pressed again. Cleared
+   * when the draft changes, since it described what was sent.
    */
   const [refusal, setRefusal] = useState<string | null>(null);
   useEffect(() => setRefusal(null), [value]);
-  // The form scrolls inside its sheet, where a sentence under the button can
-  // land below the fold on a phone.
+  // The form scrolls inside its sheet, so on a phone the sentence can land
+  // below the fold.
   const refusalRef = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
     refusalRef.current?.scrollIntoView?.({ block: "nearest" });
@@ -77,11 +69,8 @@ export function AiConnectionFields({
   const canTest = LOCAL_PROVIDERS.has(value.provider) || Boolean(value.api_key);
 
   /**
-   * Choosing a provider fills in what that provider needs.
-   *
-   * Switching invalidates the model that was there — a model name belongs to
-   * one provider's catalogue — so the descriptor's default replaces it rather
-   * than being merged with it.
+   * Choosing a provider fills in what it needs. A model name belongs to one
+   * provider's catalogue, so the new default replaces it.
    */
   const selectProvider = (provider: LlmProvider) => {
     if (!PROVIDERS.some((p) => p.id === provider)) return;
@@ -96,10 +85,8 @@ export function AiConnectionFields({
   };
 
   const onTest = async () => {
-    // A draft the test cannot work with is refused here, in the reader's own
-    // language, instead of on the wire. Both gaps are named here: a missing
-    // key and a missing base URL each say what is absent, rather than coming
-    // back as the provider's transport error.
+    // A missing key or base URL is named here, instead of coming back as the
+    // provider's transport error.
     if (!canTest) {
       setRefusal(t("config.testNeedsApiKey"));
       return;
@@ -112,10 +99,9 @@ export function AiConnectionFields({
     try {
       const result = await testConn.mutateAsync(value);
 
-      // The reader is not a model: no model list to fill the form from and
-      // no contract to read — the LLM sentences below would report "0
-      // models available" and "the model read the sample label" for a
-      // page fetch. Its three outcomes get their own words.
+      // The page reader is not a model: "0 models available" or "the model read
+      // the sample label" would be wrong, so its three outcomes get their own
+      // words.
       if (result.contract.purpose === "recipes.url_fetch") {
         if (result.verdict === "ok") {
           toast.success(t("config.testReaderOk"));
@@ -127,19 +113,15 @@ export function AiConnectionFields({
         return;
       }
 
-      // Auto-fill the model from the discovered list when the user hasn't
-      // typed one — the OpenWebUI auto-detect pattern.
+      // Fill the model from the discovered list when the user has not typed
+      // one.
       if (result.models.length > 0 && !value.model_name) {
         onChange({ ...value, model_name: result.models[0] });
       }
 
-      // Three outcomes, three messages. A model that took the key and then
-      // returned prose is not the same news as one that did the job, and
-      // rolling both into "connection works" is how the failure gets found
-      // in the field instead of here.
+      // Three outcomes, three messages: a model that took the key and then
+      // returned prose is not a working connection.
       if (result.verdict === "contract_failed") {
-        // A model that answered off-contract failed the test just as a
-        // refused key did, so it gets the same standing line.
         setRefusal(
           t("config.testContractFailed", {
             preview: truncate(result.contract.answer_preview ?? ""),
@@ -153,11 +135,9 @@ export function AiConnectionFields({
         );
         return;
       }
-      // A green verdict means the answer was the agreed shape. Whether the
-      // model also read the label is a different question, and one the person
-      // choosing a model has to see: a well-formed guess passes the contract
-      // too. Nothing read is reported as a warning rather than success — the
-      // contract holds, the model is still the wrong one.
+      // A green verdict only means the answer had the agreed shape; a
+      // well-formed guess passes too. How much of the label the model read is
+      // said separately, and an incomplete reading is a warning.
       const reading = result.contract.reading;
       if (reading && reading.matched < reading.of) {
         toast.warning(
@@ -177,11 +157,8 @@ export function AiConnectionFields({
         toast.warning(t("config.testShapeNotEnforced"));
       }
     } catch (error) {
-      // The backend writes its refusals for the person at the screen —
-      // an unresolvable hostname is a typo, a private address is a policy,
-      // a 429 carries the numbers the counter measured — and translates
-      // them. Swallowing them here made every refusal read "check the key
-      // and URL", even when the key was fine.
+      // The backend's refusal is translated and specific (a hostname that does
+      // not resolve, a private address, the numbers of a 429), so show it.
       setRefusal(extractApiError(error, t("config.testFailed")));
     }
   };
@@ -221,9 +198,8 @@ export function AiConnectionFields({
         value={value.name}
         onChange={(e) => onChange({ ...value, name: e.target.value })}
         placeholder={t("config.fieldNamePlaceholder")}
-        // Without this the browser reads "name" as a person's and offers
-        // the address it has on file: the field arrived holding an email
-        // nobody typed into it.
+        // Without this the browser takes "name" for a person's and fills in the
+        // email address it has on file.
         autoComplete="off"
         error={errors?.name}
       />
@@ -266,12 +242,9 @@ export function AiConnectionFields({
               onChange({ ...value, api_base_url: e.target.value || null })
             }
             onBlur={() => {
-              // An emptied field is never saved as empty: the first call
-              // would die on a relative URL.
-              // The descriptor's default comes back on blur. Every
-              // provider that shows this field carries one except
-              // "custom" — an address no descriptor can know — which
-              // keeps its deliberate blank.
+              // An emptied field gets the provider's default back, because
+              // without a base URL the first call would fail on a relative URL.
+              // "custom" has no default and stays blank.
               const fallback = providerMeta?.defaultBaseUrl;
               if (!value.api_base_url && fallback) {
                 onChange({ ...value, api_base_url: fallback });
@@ -280,10 +253,9 @@ export function AiConnectionFields({
             placeholder="https://api.example.com/v1"
             error={errors?.api_base_url}
           />
-          {/* The one place the form hands out a default the backend will
-              refuse. A local engine lives on a private address, and the SSRF
-              guard is closed until an operator opens it — so say it here,
-              beside the address, rather than letting the save fail first. */}
+          {/* A local engine lives on a private address, which the SSRF
+              guard refuses until an operator opens it. Say so before the
+              save fails. */}
           {providerMeta.group === "local" && (
             <p className="mt-1 text-xs text-on-secondary">
               {t("config.localEngineHint")}
@@ -305,9 +277,8 @@ export function AiConnectionFields({
         </div>
       )}
 
-      {/* Always offered, so a reader whose form is missing something has a
-          button to press and a message to read. Pressing it on an incomplete
-          draft answers with the field that is missing. */}
+      {/* Always offered: on an incomplete draft it answers with the field that
+          is missing. */}
       <div className="flex flex-col gap-2">
         <div>
           <Button
@@ -321,9 +292,6 @@ export function AiConnectionFields({
               : t("config.testConnection")}
           </Button>
         </div>
-        {/* The refusal stands where the proof would have. `role="alert"`
-            because it is news the moment it arrives, and it is part of the
-            form rather than of the screen as a whole. */}
         {refusal && (
           <p
             ref={refusalRef}
@@ -336,8 +304,7 @@ export function AiConnectionFields({
       </div>
 
       <div>
-        {/* A heading over a group of checkboxes rather than a label: a label
-            names one control, and this names several. */}
+        {/* Not a label: a label names one control, and this names several. */}
         <p className="block text-xs font-medium text-on-muted uppercase max-md:normal-case max-md:tracking-normal tracking-wide mb-1.5">
           {t("config.fieldCapabilities")}
           <RequiredStar />
@@ -346,11 +313,9 @@ export function AiConnectionFields({
           {t("config.fieldCapabilitiesHint")}
         </p>
         <div className="flex flex-wrap items-center gap-3">
-          {/* Every capability is a checkbox, including the ones the provider
-              suggested. The suggestion comes from the protocol, and the
-              protocol says nothing about the model behind it, so the reader can
-              untick VISION for a text-only model behind an OpenAI-compatible
-              endpoint. */}
+          {/* Suggested capabilities can be unticked too: the suggestion comes
+              from the protocol, and an OpenAI-compatible endpoint may serve a
+              text-only model. */}
           {CAPABILITIES.map((cap) => {
             const isChecked = value.capabilities.includes(cap.value);
             return (

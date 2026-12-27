@@ -13,9 +13,10 @@ interface TemplatesEmptyStateProps {
   /** Optional: modules that ship a layout can show it before it is copied. */
   onPreview?: () => void;
   previewLabel?: string;
-  /** True keeps the message and the preview, and drops the two calls to
-   *  action. An account that may not write templates should not be invited
-   *  to create one and refused after the editor is full. */
+  /**
+   * True keeps the message and the preview and drops the two calls to action,
+   * for an account that may not write templates.
+   */
   readOnly?: boolean;
 }
 
@@ -66,9 +67,8 @@ export function TemplatesEmptyState({
             </Button>
             <Button
               size="sm"
-              // Outline, not the filled default: the page header carries the
-              // view's one primary create, and an empty state repeating it
-              // left two filled buttons on the same screen.
+              // Outline, because the page header already carries the view's one
+              // primary create.
               variant="outline"
               leftIcon={<Plus size={16} />}
               onClick={onCreate}

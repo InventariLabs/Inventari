@@ -8,13 +8,9 @@ import { queryKeys } from "@/hooks/queries/keys";
 type ListedPermission = { key: string; label_key: string };
 
 /**
- * How a permission reads on this screen.
- *
- * A wording this module wrote for a key comes first — what `org:settings:write`
- * stands for is worth a sentence here that the roles editor does not need —
- * then the catalogue's own label, the one the roles editor shows, and last the
- * raw key, named as such: a permission nobody has labelled still has to read
- * as something rather than a blank line.
+ * How a permission reads on this screen: this module's own wording first, then
+ * the catalogue's label (the one the roles editor shows), then the raw key,
+ * named as such.
  */
 export function usePermissionLabel(
   catalog: ListedPermission[] | undefined,
@@ -37,12 +33,11 @@ export function usePermissionLabel(
 }
 
 /**
- * The same label for a screen that is not the key module's — the audit log
- * names a key's permissions by it. Null for a permission the catalogue does
- * not list, so the caller keeps what it has. The catalogue is the core one
- * every module's permissions are declared in, asked for whole: the history of
- * a key reads the same whether the module that issued it, or the module a
- * permission belongs to, is switched on today. Read only while `enabled`.
+ * The same label for screens outside the key module, such as the audit log.
+ * Null for a permission the catalogue does not list.
+ *
+ * The core catalogue is asked for whole (`all_modules`), so a key's history
+ * reads the same whichever modules are switched on. Read only while `enabled`.
  */
 export function useListedPermissionLabel(
   enabled: boolean,

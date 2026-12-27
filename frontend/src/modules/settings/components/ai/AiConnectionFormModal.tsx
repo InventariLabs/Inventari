@@ -37,10 +37,9 @@ const emptyCreate = (
   temperature: null,
   max_tokens: null,
   top_p: null,
-  // The provider the dialog opens on fills its own fields, exactly as
-  // picking one from the list does. Opening with a provider selected and
-  // its address empty made the shortest path — accept, type the key, save
-  // — the one that ended in a refusal from the backend.
+  // The provider the dialog opens on fills its own fields, as picking it from
+  // the list does; otherwise accepting it and typing a key would be refused for
+  // the empty address.
   ...providerDefaults(provider),
 });
 
@@ -56,19 +55,14 @@ const editingToCreate = (connection: AiConnection): AiConnectionDraft => ({
   capabilities: connection.capabilities ?? [],
 });
 
-// The fields this form can paint an inline error under. A 422 entry that
-// names one of them lands under its input; anything else (or a 422 naming
-// a field with no inline slot) keeps the toast, so no refusal loses its
-// addressee on the way.
+// The fields this form can paint an inline error under. A 422 naming anything
+// else keeps the toast, so no refusal is lost.
 const INLINE_ERROR_FIELDS: ReadonlySet<string> = new Set([
   "name",
   "api_base_url",
 ]);
 
-// A 422 whose loc names a field speaks to one input, not to the whole
-// screen. The name-required rule renders red under its input; a server
-// refusal with the same information lands on that field, not in a vanishing
-// toast with the wire string.
+// The messages of a 422 that names only fields with an inline slot, or null.
 const fieldErrorsFrom422 = (
   error: unknown,
 ): Partial<Record<keyof AiConnectionDraft, string>> | null => {
@@ -118,9 +112,8 @@ export function AiConnectionFormModal({
     setErrors({});
   }, [open, opening]);
 
-  // A key, an address or a model typed here is work, so every exit asks
-  // before dropping it. Compared with what the form opened with, not with
-  // empty: an edit starts filled in from the connection.
+  // Compared with what the form opened with, not with empty: an edit starts
+  // filled in from the connection.
   const discard = useDiscardGuard(
     open && JSON.stringify(draft) !== JSON.stringify(opening),
     onClose,
@@ -150,9 +143,9 @@ export function AiConnectionFormModal({
 
   const onSubmit = () => {
     if (!validate()) return;
-    // Taking onError here quiets the hook's toast for the whole mutation,
-    // so this handler owns the addressee of every failure: a 422 naming
-    // a field goes under that field, everything else goes to the toast.
+    // An onError here quiets the hook's toast for the whole mutation, so this
+    // handler must report every failure: under the field a 422 names, else as a
+    // toast.
     const onMutateError =
       (fallback: string) =>
       (error: unknown): void => {
@@ -164,8 +157,8 @@ export function AiConnectionFormModal({
         toast.error(extractApiError(error, fallback));
       };
     if (editing) {
-      // provider is immutable after creation — AiConnectionUpdate schema
-      // uses extra='forbid', so omit it (and api_key when unchanged).
+      // The provider cannot change after creation: AiConnectionUpdate has
+      // extra='forbid', so omit it (and api_key when unchanged).
       const { provider: _provider, ...rest } = draft;
       const updateData = {
         ...rest,

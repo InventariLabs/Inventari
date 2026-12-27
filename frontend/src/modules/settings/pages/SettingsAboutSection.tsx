@@ -13,9 +13,10 @@ import { QueryFailure } from "@/components/ui/QueryResult";
 /** The copyright line of NOTICE; a name and years, not a sentence to translate. */
 const COPYRIGHT = "Copyright © 2026 Jerzy Piątek";
 
-/** The licence is AGPL-3.0 whatever the server says about the version, so its
- *  link does not wait on that answer; the server's own link replaces it when
- *  one arrives. */
+/**
+ * The licence is AGPL-3.0 whatever the server answers, so the link does not
+ * wait; the server's own link replaces it when one arrives.
+ */
 const LICENSE_URL = "https://www.gnu.org/licenses/agpl-3.0.html";
 
 const ODBL_URL = "https://opendatacommons.org/licenses/odbl/1-0/";
@@ -35,12 +36,12 @@ function OutLink({ href, children }: { href: string; children: ReactNode }) {
 }
 
 /**
- * About — /settings/about, open to every member.
+ * /settings/about, open to every member.
  *
- * The legal notices AGPL-3.0 §5(d) asks an interactive interface to show,
- * and the offer of source §13 asks of a version served over a network. The
- * version and the source link come from the server, so an installation
- * running a fork points the link at its own repository by configuration.
+ * The legal notices AGPL-3.0 §5(d) asks an interactive interface to show, and
+ * the offer of source §13 asks of a version served over a network. The version
+ * and the source link come from the server, so an installation running a fork
+ * configures a link to its own repository.
  */
 export default function SettingsAboutSection() {
   const { t } = useTranslation("common");
@@ -124,8 +125,8 @@ export default function SettingsAboutSection() {
               {t("settings.about.source_link")}
             </OutLink>
           ) : (
-            // A configured value that is not a web address is shown, never
-            // made clickable: `href` would run a `javascript:` payload.
+            // A configured value that is not a web address is never made
+            // clickable: `href` would run a `javascript:` payload.
             <p className="break-all font-mono text-xs">
               {info?.source_code_url}
             </p>

@@ -23,12 +23,10 @@ const SHEET_WIDTH_PX = 794;
 /**
  * The rendered sheet, kept at its paper width and scaled down to the frame.
  *
- * The layout sizes its barcode and QR code in millimetres and pins them beside
- * the issuer block. Given only a phone-wide viewport they cannot shrink — the
- * codes then run over the name and past the right edge. Scaling the whole
- * sheet keeps those positions as the paper has them and shows all of it.
- * Scaled to a phone, though, its print is too small to read, so a frame
- * narrower than the paper offers the full size, scrolled sideways.
+ * The layout sizes its barcode and QR code in millimetres, so in a phone-wide
+ * viewport they would run over the name and past the right edge. Scaled to a
+ * phone the print is too small to read, so a frame narrower than the paper also
+ * offers the full size, scrolled sideways.
  */
 function ScaledSheet({
   srcDoc,
@@ -50,8 +48,8 @@ function ScaledSheet({
     if (!frame) return;
     const fit = () => {
       const width = frame.clientWidth;
-      // jsdom reports no box; keep the sheet at scale 1 there rather than
-      // collapsing the frame to nothing.
+      // jsdom reports no box; keep scale 1 there rather than collapsing the
+      // frame.
       if (width > 0) setFit(Math.min(1, width / SHEET_WIDTH_PX));
     };
     fit();
@@ -101,13 +99,11 @@ function ScaledSheet({
 }
 
 /**
- * What a layout prints, rendered on the example document.
+ * What a layout prints, rendered on the example document, server-side through
+ * the same Jinja pass as the PDF.
  *
- * Server-side, through the same Jinja pass the PDF goes through: a frame
- * holding the source answers "what does this template say", not "what will
- * the paper look like". A half-written layout is the editor's normal state,
- * so a failed render is an answer rather than an outage to retry — the
- * message says which line Jinja objected to.
+ * A half-written layout is the editor's normal state, so a failed render is not
+ * retried: the message says which line Jinja objected to.
  */
 export function TemplatePreviewFrame({ module, bodyHtml, className }: Props) {
   const { t, i18n } = useTranslation(["common"]);
@@ -120,9 +116,8 @@ export function TemplatePreviewFrame({ module, bodyHtml, className }: Props) {
   });
 
   if (error) {
-    // A 4xx is the renderer's verdict on the layout (below). Anything else —
-    // a 5xx, a network failure — says nothing about the layout, so the frame
-    // must not call it broken.
+    // A 4xx is the renderer's verdict on the layout (below). A 5xx or a network
+    // failure says nothing about it, so the frame must not call it broken.
     const status = apiErrorStatus(error);
     if (status === null || status >= 500) {
       return (
@@ -139,9 +134,8 @@ export function TemplatePreviewFrame({ module, bodyHtml, className }: Props) {
         </div>
       );
     }
-    // The backend's message names the line and file Jinja objected to —
-    // without it a broken layout is a dead end. It is Jinja's text, not
-    // ours: rendered as text, never as HTML.
+    // The message names the line Jinja objected to. It is Jinja's text, not
+    // ours: render it as text, never as HTML.
     const reason = extractApiError(
       error,
       t("common:templates.preview_failed", "This layout does not render."),

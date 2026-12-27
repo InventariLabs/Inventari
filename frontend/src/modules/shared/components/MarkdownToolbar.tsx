@@ -24,9 +24,8 @@ interface MarkdownToolbarProps {
 }
 
 /**
- * The formatting buttons over a Markdown field: bold, italic, heading, the
- * two lists, and the switch between writing and the preview. While the
- * preview shows, only the switch stays — there is no text to format.
+ * The formatting buttons over a Markdown field, and the switch between writing
+ * and the preview. In the preview only the switch stays.
  */
 export function MarkdownToolbar({
   mdPreview,

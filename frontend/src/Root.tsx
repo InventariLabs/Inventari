@@ -9,10 +9,9 @@ import { queryClient } from "./lib/queryClient";
 import { loadModuleCatalogs } from "./i18n/config";
 import { publicPageAt } from "./publicRoutes";
 
-// Two trees, and the choice is made here rather than by the router, because it
-// decides what gets downloaded. A page without an account stays out of `App`,
-// so a visitor is not handed the whole application. Both are lazy so the
-// bundler can keep them apart.
+// The choice is made here, not by the router, because it decides what gets
+// downloaded: a visitor to a page without an account must not be handed `App`.
+// Both are lazy so the bundler keeps them apart.
 const publicPage = publicPageAt(window.location.pathname);
 const App = lazy(() => import("./App"));
 // A public page is a module's, so it reads that one catalog beside the core's.
@@ -21,8 +20,8 @@ const PublicApp = lazy(async () => {
     import("./PublicApp"),
     loadModuleCatalogs(publicPage ? [publicPage.module] : []),
   ]);
-  // Worded as the browser words a lost chunk, so the error screen offers the
-  // reload that fetches it again instead of drawing a page of keys.
+  // Worded as the browser words a lost chunk, so the error screen offers a
+  // reload instead of a page of keys.
   if (!translated) {
     throw new TypeError("Failed to fetch dynamically imported module");
   }
@@ -32,21 +31,17 @@ const PublicApp = lazy(async () => {
 /**
  * Everything the page draws, under the root `main.tsx` creates.
  *
- * It is a component of its own, not JSX inline in `main.tsx`, because of the
- * dev server: a module that declares a component — the two lazy trees above
- * count — accepts its own hot updates, and accepting means being run again.
- * Run again here, that re-renders this tree in place. Run again in
- * `main.tsx`, it created a second root on the same container, and the two
- * trees tore the page apart while a module was being installed.
+ * Not inline in `main.tsx`: a module that declares a component (the lazy trees
+ * above count) accepts its own hot updates and is run again. Here that
+ * re-renders the tree; in `main.tsx` it would create a second root on the same
+ * container.
  */
 export default function Root() {
   return (
     <ErrorBoundary>
       <QueryClientProvider client={queryClient}>
-        {/* No router here: each tree mounts its own *data* router, which is
-          the only kind that arms a route's `errorElement`. The choice above
-          stays a plain conditional so neither tree is imported for the
-          other's visitor. */}
+        {/* No router here: each tree mounts its own data router, the only kind
+            that arms a route's `errorElement`. */}
         <Suspense fallback={<LoadingSpinner fullScreen />}>
           {publicPage ? (
             <PublicApp />
@@ -56,8 +51,6 @@ export default function Root() {
             </ModulesProvider>
           )}
         </Suspense>
-        {/* Both trees report failures this way — a public page's writes are
-          mutations like any other. */}
         <AppToaster />
         <ManualCopyHost />
       </QueryClientProvider>

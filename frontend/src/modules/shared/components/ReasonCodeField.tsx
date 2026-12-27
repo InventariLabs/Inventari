@@ -24,20 +24,12 @@ interface Props<T extends string> {
 }
 
 /**
- * Why something happened: a code from a closed list, plus a note.
- *
- * The reason is a closed list rather than one free-text box. A box answers
- * "what happened here" and nothing else: no report can tell how often a correction is a
- * mistyped quantity rather than a wrong product, or how much of a shortage
- * is breakage rather than theft. The code answers that; the note stays for
- * what the list cannot say, and becomes the reason itself when the code is
+ * Why something happened: a code from a closed list, so reports can count
+ * reasons, plus a note, which becomes the reason itself when the code is
  * "Other".
  *
- * Shared rather than owned by one module: corrections, returns and counted
- * differences all strike the same bargain, and a module may not reach into
- * another module's components. The labels arrive translated so this file
- * belongs to no namespace; only the words shared by every list — the
- * placeholder, the note, the two "this is missing" messages — are read here.
+ * Shared by corrections, returns and counted differences. The labels arrive
+ * translated; only the words common to every list are read here.
  */
 export function ReasonCodeField<T extends string>({
   label,

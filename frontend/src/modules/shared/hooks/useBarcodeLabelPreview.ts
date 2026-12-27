@@ -2,9 +2,11 @@ import { useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api/client";
 import { extractApiError } from "@/lib/errors";
 
-/** Whose labels with bars: products', shelves' — a location's code in
- *  Code 128 for a 1D scanner — or batches', the batch's own code in bars
- *  with the day it was made and its best-before. */
+/**
+ * Whose labels with bars: products', shelves' (the location's code in Code 128
+ * for a 1D scanner) or batches' (the batch's own code, the day it was made and
+ * its best-before).
+ */
 export type BarcodeLabelTarget =
   { itemIds: string[] } | { storageIds: string[] } | { lotIds: string[] };
 
@@ -30,11 +32,15 @@ export interface BarcodeLabelOptions {
   details: boolean;
   /** A shelf label's QR beside the bars, for a phone camera. */
   qr: boolean;
-  /** A made product's ingredient list and allergens, on a product's or a
-   *  batch's label. */
+  /**
+   * A made product's ingredient list and allergens, on a product's or a batch's
+   * label.
+   */
   composition: boolean;
-  /** Let the server take the width from the labels at 18 mm high, for
-   *  24 mm tape. */
+  /**
+   * Let the server take the width from the labels at 18 mm high, for 24 mm
+   * tape.
+   */
   autoWidth?: boolean;
 }
 
@@ -53,8 +59,10 @@ export function labelSideInRange(
   return value >= min && value <= max;
 }
 
-/** Whether the server takes this size; it works the width out itself when
- *  asked to. */
+/**
+ * Whether the server takes this size; it works the width out itself when asked
+ * to.
+ */
 export function labelSizeInRange({
   width,
   height,
@@ -74,11 +82,15 @@ export interface BarcodeLabelFile {
   withoutCode: number;
   /** The first of those products by name; empty for shelves and batches. */
   namesWithoutCode: string[];
-  /** Products among the printed ones that have a lot or an expiry date to
-   *  print, or null when the server does not say (shelf labels). */
+  /**
+   * Products among the printed ones that have a lot or an expiry date to print,
+   * or null when the server does not say (shelf labels).
+   */
   withDetails: number | null;
-  /** Labels of a made product, which have an ingredient list to print, or
-   *  null when the server does not say (shelf labels). */
+  /**
+   * Labels of a made product, which have an ingredient list to print, or null
+   * when the server does not say (shelf labels).
+   */
   withComposition: number | null;
 }
 
@@ -161,10 +173,9 @@ interface BarcodeLabelPreview {
 /**
  * The preview of the labels, which is the file the download gives.
  *
- * Debounced like the pool's preview: the size fields change on every
- * keystroke, and each change is a render on the server. A size the server
- * does not take — the "5" on the way to "50" — is not asked for, and the last
- * preview stays.
+ * Debounced, because the size fields change on every keystroke and each change
+ * is a render on the server. A size the server does not take (the "5" on the
+ * way to "50") is not asked for, and the last preview stays.
  */
 export function useBarcodeLabelPreview(
   target: BarcodeLabelTarget,
@@ -187,16 +198,16 @@ export function useBarcodeLabelPreview(
   const [url, setUrl] = useState<string | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
   const currentUrl = useRef<string | null>(null);
-  // Names a refusal only; the request does not depend on them, so a new
-  // object each render must not re-run it.
+  // Only a refusal uses these names, so a new object each render must not
+  // re-run the request.
   const fieldNamesRef = useRef(fieldNames);
   useEffect(() => {
     fieldNamesRef.current = fieldNames;
   }, [fieldNames]);
   const kind = targetKind(target);
   const ids = targetIds(target).join(",");
-  // A batch prints one label per unit made — up to two hundred of the same
-  // label. The preview shows one; the download and the printer get them all.
+  // A batch prints one label per unit made, up to two hundred of the same. The
+  // preview shows one; the download and the printer get them all.
   const { width, height, details, qr, composition, autoWidth } = options;
   const copies = kind === "lots" ? 1 : options.copies;
 
@@ -226,8 +237,8 @@ export function useBarcodeLabelPreview(
         })
         .catch((error: unknown) => {
           if (cancelled) return;
-          // What the labels have to print is still known: a list that does
-          // not fit this size keeps its option, so it can be turned off.
+          // What the labels have to print is still known, so an option whose
+          // list does not fit this size stays on screen and can be turned off.
           setState((s) => ({
             width: null,
             withoutCode: 0,

@@ -32,10 +32,9 @@ export interface PermissionGroup {
 export type GroupState = "none" | "some" | "all";
 
 /**
- * System permissions that belong to a module of their own on every other
- * screen (the first-run choice, the launcher, the module store). The catalog
- * files them under "system" because the core declares them; the sections show
- * them under the module's name, where a reader looks for them.
+ * System permissions every other screen shows as a module of their own. The
+ * catalog files them under "system" because the core declares them; the
+ * sections show them under the module's name.
  */
 const SYSTEM_PERMISSION_MODULES: Record<string, string> = {
   "partners:": "partners",
@@ -49,10 +48,8 @@ function moduleOfSystemPermission(key: string): string | undefined {
 }
 
 /**
- * Split the catalog into the sections a permission list renders.
- *
- * Empty sections are dropped: a module that declares no permission has nothing
- * to offer, and an empty accordion is a promise of content that is not there.
+ * Split the catalog into the sections a permission list renders. Empty sections
+ * are dropped.
  */
 export function permissionGroups(
   catalog: ListedCatalog | undefined,
@@ -93,8 +90,8 @@ export function groupState(
 }
 
 /**
- * Filter a group's permissions by a search term over label and key. A term
- * that names the group itself keeps all of them.
+ * Filter a group's permissions by a search term over label and key. A term that
+ * names the group itself keeps all of them.
  */
 export function matchPermissions(
   permissions: ListedPermission[],

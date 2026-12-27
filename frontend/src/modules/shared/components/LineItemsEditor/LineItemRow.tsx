@@ -40,8 +40,10 @@ interface LineItemRowProps {
   onToggleOptional: () => void;
   onUpdate: (updates: Partial<LineItem>) => void;
   onRemove: () => void;
-  /** `chosen` is false for Enter on the first match the list highlighted by
-   *  itself: the product was meant, not that row's batch. */
+  /**
+   * `chosen` is false for Enter on the match the list highlighted by itself:
+   * the product was meant, not that row's batch.
+   */
   onSelectProduct: (product: LineItemProduct, chosen: boolean) => void;
   rowTestId?: string;
   optionalPanelTestId?: string;
@@ -56,8 +58,8 @@ interface LineItemRowProps {
   extra?: ReactNode;
 }
 
-// The ids a row hands its controls and its suggestion listbox, so the
-// editor's test ids and aria wiring stay in step.
+// The ids shared by a row's controls, its suggestion listbox and the aria
+// wiring.
 const rowFieldIds = (index: number) => ({
   nameFieldId: `line-item-${index}-name`,
   listboxId: `line-item-${index}-suggestions`,
@@ -67,11 +69,11 @@ const rowFieldIds = (index: number) => ({
 });
 
 /**
- * The picker's interaction — focus, dismissal, keyboard selection and the
- * blur grace window — kept out of the row so the row stays layout. The two
- * booleans differ on purpose: `panelOpen` is what renders the panel (empty
- * "No products found" included), `suggestionsOpen` is the listbox the input
- * announces through aria, and the empty panel has none.
+ * The picker's focus, dismissal, keyboard selection and blur grace window.
+ *
+ * `panelOpen` renders the panel, the empty "No products found" included;
+ * `suggestionsOpen` is the listbox announced through aria, which the empty
+ * panel does not have.
  */
 function useLineItemPicker({
   search,
@@ -85,14 +87,13 @@ function useLineItemPicker({
   onSelectProduct: (product: LineItemProduct, chosen: boolean) => void;
 }) {
   const [isFocused, setIsFocused] = useState(false);
-  // A picker dismissed with Escape while the input kept the focus: `isFocused`
-  // stays true, and typing is what brings the panel back.
+  // Dismissed with Escape while the input kept the focus; typing brings the
+  // panel back.
   const [pickerDismissed, setPickerDismissed] = useState(false);
   const [pickedIndex, setSelectedIndex] = useState(-1);
-  // The first match is the highlighted one until the arrows move off it, so
-  // Enter takes what the list shows as chosen — the rule Receive follows. The
-  // list of an earlier query, still on screen while the next is in flight, is
-  // not offered: Enter belongs to what is typed now.
+  // The first match is highlighted until the arrows move off it, so Enter takes
+  // what the list shows as chosen. While a new query is in flight the old list
+  // is not offered: Enter belongs to what is typed now.
   const selectedIndex =
     pickedIndex >= 0
       ? pickedIndex
@@ -101,8 +102,8 @@ function useLineItemPicker({
         : -1;
 
   const handleSearchChange = (value: string) => {
-    // Typing re-opens a picker dismissed with Escape: an input that never
-    // lost the focus gets no second focus event to reopen it.
+    // An input that never lost the focus gets no focus event to reopen a picker
+    // dismissed with Escape.
     setPickerDismissed(false);
     onUpdate({ name: value });
     setSelectedIndex(-1);
@@ -120,10 +121,9 @@ function useLineItemPicker({
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    // The picker owns the first Escape whether or not it holds results: the
-    // empty "No products found" panel is still a panel, and falling through
-    // on zero results left the press to the sheet — which raised its discard
-    // question while the panel stayed open. The next Escape is the sheet's.
+    // The picker owns the first Escape even with no results: the empty panel is
+    // open too, and the press would otherwise raise the sheet's discard
+    // question. The next Escape is the sheet's.
     if (e.key === "Escape") {
       search.onClear();
       setSelectedIndex(-1);
@@ -145,20 +145,16 @@ function useLineItemPicker({
       setSelectedIndex(selectedIndex > 0 ? selectedIndex - 1 : selectedIndex);
     } else if (e.key === "Enter" && selectedIndex >= 0) {
       e.preventDefault();
-      // A code typed and entered names the product; the row the list put
-      // first was not picked unless the arrows went to it.
+      // Enter names the product; the row listed first counts as picked only if
+      // the arrows went to it.
       handleSelect(search.results[selectedIndex], pickedIndex >= 0);
     }
   };
 
-  // The blur grace timer is delayed work on the global timer queue: a row
-  // that goes away inside the 200 ms window — a removed line, a closed
-  // editor, a test environment torn down — must not fire its state set on a
-  // dead component. The id is kept so unmount can take the timer back.
+  // Kept so unmount can cancel the blur timer: a row removed inside the 200 ms
+  // window must not set state on a dead component.
   const blurTimerRef = useRef<number | null>(null);
 
-  // Runs whether or not the blur ever fired: the grace window may be
-  // pending while this row never mounts its other cleanups.
   useEffect(() => {
     return () => {
       if (blurTimerRef.current !== null) {
@@ -179,17 +175,16 @@ function useLineItemPicker({
   };
 
   const handleFocus = () => {
-    // A blur whose grace window is still open must not fire after the focus
-    // came back, or it closes the panel under an input that holds the focus.
+    // A blur still in its grace window would close the panel under an input
+    // that has the focus again.
     if (blurTimerRef.current !== null) {
       clearTimeout(blurTimerRef.current);
       blurTimerRef.current = null;
     }
     setIsFocused(true);
     setPickerDismissed(false);
-    // A line that opens with a name already in it — a saved draft, a pasted
-    // list — has not been searched yet. Its panel said "No products found"
-    // and offered to make a product of a name the list may well hold.
+    // A line that opens with a name (a saved draft, a pasted list) has not been
+    // searched yet; without this its panel would say "No products found".
     if (line.name.trim().length >= 2) search.onQuery(line.name);
   };
 
@@ -346,8 +341,6 @@ export const LineItemRow = memo(function LineItemRow({
   }, [line.expiry_date]);
 
   const ids = rowFieldIds(index);
-  // The list existed and the arrow keys moved through it, but nothing said
-  // so: no role, no aria-expanded, no way to know which entry is current.
   const optionId = (optionIndex: number) =>
     `${ids.listboxId}-option-${optionIndex}`;
 
@@ -415,10 +408,8 @@ export const LineItemRow = memo(function LineItemRow({
                     <X size={14} />
                   </Button>
                 </div>
-                {/* A chosen product replaces the input, and with it the only
-                    place an error about this line had to render. The reader
-                    was left with a toast naming a rule and a row that showed
-                    nothing wrong. */}
+                {/* A chosen product replaces the input, and with it the place
+                    where the line's error is shown. */}
                 {error?.name && (
                   <p
                     role="alert"
@@ -443,8 +434,8 @@ export const LineItemRow = memo(function LineItemRow({
                     id={ids.nameFieldId}
                     type="text"
                     role="combobox"
-                    // The name outlives the placeholder: after the first
-                    // keystroke the placeholder is gone, the name is not.
+                    // The placeholder is gone after the first keystroke; the
+                    // name stays.
                     aria-label={labels.item}
                     aria-autocomplete="list"
                     aria-expanded={picker.suggestionsOpen}
@@ -530,14 +521,13 @@ export const LineItemRow = memo(function LineItemRow({
             {...readerProps(features)}
           />
           <div className="space-y-1.5 xl:space-y-0 xl:self-center">
-            {/* A `<span>` and not a `<label>`, because the control beside it
-                arrives through `renderUomSelect` and there is no id here to
-                point `htmlFor` at. `block` all the same: inline, it would sit
-                in a line box the wrapper's line-height sizes, and the select
-                under it would land about 8px below the QuantityInput sharing
-                its grid row — the field's own label is `block`.
-                `xl:sr-only` is deliberate: from `xl` up the row flattens into
-                the table grid, which prints its own column headers. */}
+            {/* A `<span>`, because `renderUomSelect` gives no id for a label's
+                `htmlFor`. `block`, because inline it would sit in a taller line
+                box and push the select about 8px below the QuantityInput in its
+                grid row.
+
+                `xl:sr-only`, because from `xl` up the table grid prints its own
+                column headers. */}
             <span className={cn(FIELD_LABEL_CLASS, "xl:sr-only")}>
               {labels.unitColumn}
             </span>

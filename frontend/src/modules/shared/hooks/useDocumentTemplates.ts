@@ -30,9 +30,7 @@ export function useTemplatePlaceholders(module: TemplateUrlSegment) {
 
 /**
  * The layouts a PDF falls back to, readable without copying them first.
- *
- * Only the warehouse module ships them today; the hook is enabled per module
- * so a screen that has none does not ask.
+ * `enabled` is for screens whose module ships none.
  */
 export function useBuiltInTemplates(
   module: TemplateUrlSegment,
@@ -76,11 +74,8 @@ export function useDeleteTemplate(module: TemplateUrlSegment) {
 }
 
 /**
- * Copy the current built-in next to an organization's older copy.
- *
- * Nothing happens on its own and nothing is overwritten — the refreshed
- * layout arrives as a second template, and which one prints stays a decision
- * somebody makes.
+ * Copies the current built-in next to an organization's older copy. Nothing is
+ * overwritten, and which template prints does not change.
  */
 export function useRefreshTemplateCopy(module: TemplateUrlSegment) {
   return useAppMutation<DocumentTemplate, string>(
@@ -104,13 +99,9 @@ export function useResetTemplateToBuiltIn(module: TemplateUrlSegment) {
 /**
  * Copies the built-in layouts into the organization as editable templates.
  *
- * The operation is idempotent: pressed a second time the server copies
- * nothing and answers `201` with an empty list. The message therefore comes
- * from the answer rather than from the request having gone through --
- * somebody who deleted their own copy and wants it back is told what the
- * server did, so a message never names a row that was not created. It lives
- * here so all three template screens say the same thing;
- * two of them said nothing at all.
+ * Idempotent: pressed a second time the server copies nothing and answers `201`
+ * with an empty list, so the message comes from the answer, not from the
+ * request having gone through.
  */
 export function useSeedDefaultTemplates(module: TemplateUrlSegment) {
   return useAppMutation<DocumentTemplate[], void>(
@@ -129,10 +120,8 @@ export function useSeedDefaultTemplates(module: TemplateUrlSegment) {
 }
 
 /**
- * One template as a file, for the user to save under its own name.
- *
- * A download changes nothing on the server, so there is nothing to
- * invalidate — the mutation wrapper exists for the failure it can report.
+ * One template as a file. A download changes nothing on the server, so there is
+ * nothing to invalidate; the mutation wrapper reports a failure.
  */
 export function useExportTemplate(module: TemplateUrlSegment) {
   return useAppMutation<Blob, string>(
@@ -142,11 +131,8 @@ export function useExportTemplate(module: TemplateUrlSegment) {
 }
 
 /**
- * A template from an exported file, saved as the organization's own.
- *
- * The server validates before saving — unknown placeholders come back
- * named in the refusal — so the success message can speak of a template
- * that renders.
+ * A template from an exported file, saved as the organization's own. The server
+ * validates before saving and names unknown placeholders in its refusal.
  */
 export function useImportTemplate(module: TemplateUrlSegment) {
   return useAppMutation<DocumentTemplate, File>(

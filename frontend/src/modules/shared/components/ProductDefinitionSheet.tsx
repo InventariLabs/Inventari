@@ -26,13 +26,12 @@ interface ProductDefinitionSheetProps {
 }
 
 /**
- * A product edited as a product, for one that has no records yet: a product
- * made from a recipe line has nothing in stock to open. Its name, its unit
- * and what one unit weighs or holds are changed here. A product with records
- * keeps its stock and the details a record carries, such as its weight, on
- * those records — on a location, or on the empty record it left — and a
- * shared catalogue product is nobody's to change; the sheet says which and
- * offers no form.
+ * Edits the name, the unit and what one unit weighs or holds of a product with
+ * no records yet, such as one made from a recipe line.
+ *
+ * A product with records keeps its stock and record details, such as its
+ * weight, on those records, and a shared catalogue product cannot be changed.
+ * For both the sheet says so and offers no form.
  */
 export function ProductDefinitionSheet({
   templateId,
@@ -48,15 +47,13 @@ export function ProductDefinitionSheet({
     queryFn: () => productTemplatesApi.getStock(templateId),
   });
   const failed = template.isError ? template : stock.isError ? stock : null;
-  // Only a product with no records and of its own organization has a form
-  // here; every other state says where it is changed instead, so once we know
-  // it is one of those, the sheet must not promise an edit it will not offer.
-  // While the answer is still on its way, keep the title of the way in.
+  // Only a product with no records, of its own organization, has a form here;
+  // for any other the title must not promise an edit. Until the answer arrives,
+  // keep the edit title.
   const readOnlyView = Boolean(
     template.data &&
     (!template.data.organization_id || stock.data?.has_records),
   );
-  // With nothing to edit the product's own name heads the sheet, whole.
   const sheetTitle =
     readOnlyView && template.data
       ? template.data.name
@@ -86,10 +83,10 @@ export function ProductDefinitionSheet({
       </p>
     );
   } else if (stock.data.has_records) {
-    // Where its stock and record-carried details are changed depends on what
-    // the list can actually show: stock on hand, only the empty record it
-    // left, or nothing but its history. The link goes to the view that has the
-    // record, so it never lands on a list with no row for the product.
+    // Where the stock and record details are changed depends on what the list
+    // can show: stock on hand, only the empty record it left, or nothing but
+    // history. The link goes to the view that has the record, never to a list
+    // without a row for the product.
     const onHand = Number(stock.data.total_quantity) !== 0;
     const listed = onHand || stock.data.has_used_up_records;
     body = (
@@ -184,8 +181,8 @@ function DefinitionForm({
   // A unit of weight needs no weight of its own, and one of volume no volume.
   const asksWeight = kind !== "Weight";
   const asksVolume = kind !== "Volume";
-  // The unit a measure is offered in until the reader picks one: a litre is
-  // weighed in kilograms, a piece in grams.
+  // The unit offered until the reader picks one: a litre is weighed in
+  // kilograms, a piece in grams.
   const offered = (groupName: string, symbol: string) =>
     unitGroups
       ?.find((group) => group.name === groupName)
