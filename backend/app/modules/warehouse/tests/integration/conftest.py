@@ -1,6 +1,7 @@
 """Fixtures for warehouse module integration tests."""
 
 import uuid
+from collections.abc import Iterator
 from decimal import Decimal
 
 import pytest
@@ -22,12 +23,25 @@ from app.models.storage_type import StorageType
 from app.models.uom import Uom
 from app.models.user import User
 from app.modules.approvals.models import ApprovalWorkflow
+from app.modules.warehouse import putaway_criteria
 from app.modules.warehouse.models import Document, DocumentLine, DocumentStatus
 from tests.integration._shelf import (
     put_on_shelf,
     run_in_async_session,
     shelf_keeper,
 )
+
+
+@pytest.fixture(autouse=True)
+def putaway_criteria_left_as_found() -> Iterator[None]:
+    """A test that leaves a putaway criterion behind fails itself.
+
+    The registry is process-wide, so otherwise a later test on the same worker
+    would fail, depending on the order.
+    """
+    before = dict(putaway_criteria._CRITERIA)
+    yield
+    assert before == putaway_criteria._CRITERIA, 'a test left a putaway criterion'
 
 
 @pytest.fixture

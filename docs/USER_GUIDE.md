@@ -982,6 +982,11 @@ needed is on the shelf — and **Nearly there** — at least half of it is.
   sets one. **Import from JSON** takes Inventari's own recipe format. Both end
   in a review step before **Save recipe**, where a line whose unit the import
   could not read is marked and has to be given a unit before it can be saved.
+  From a web page, the import asks the AI to write the title, the instructions
+  and the ingredient names in the language of your interface, to convert
+  measures such as cups to metric units, and to match the ingredients to your
+  products. Check all of it in the review step: names, amounts, units and
+  matched products can be corrected there.
 - **Tags**, **New collection** and **Select recipes** organize them; a recipe
   card can be dragged onto a collection.
 

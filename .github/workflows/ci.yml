@@ -499,9 +499,12 @@ jobs:
         working-directory: ./backend
         run: uv sync --all-extras --dev
 
+      # `head`, as `manage.py db upgrade` asks for it: `heads` would accept two
+      # migrations on one parent, which stop `make dev-up` and every upgrade by
+      # hand.
       - name: Run DB migrations
         working-directory: ./backend
-        run: uv run alembic upgrade heads
+        run: uv run alembic upgrade head
 
       # Module tables (documents, recipes, ...) live in per-module migration
       # chains (app/modules/<M>/migrations/), not in core alembic. The startup

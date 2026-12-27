@@ -26,6 +26,7 @@ from app.models.organization import Organization
 from app.models.partner import Partner
 from app.models.storage_location import StorageLocation
 from app.models.user import User
+from app.modules.warehouse import putaway_criteria
 from app.modules.warehouse.warehouse_api import warehouse_api
 
 from .test_putaway_rule_location_list import (
@@ -59,8 +60,9 @@ def criterion(db_session: Session, doc_org: Organization) -> Iterator[_Criterion
     answer = _Criterion()
     warehouse_api.register_putaway_criterion(_MODULE, answer)
     yield answer
-    # The registry is process-wide; leave the module turning nothing down.
-    warehouse_api.register_putaway_criterion(_MODULE, _Criterion())
+    # The registry is process-wide, and even a criterion that refuses nothing
+    # costs every later plan on this worker a query per line.
+    putaway_criteria._CRITERIA.pop(_MODULE, None)
 
 
 @pytest.fixture
