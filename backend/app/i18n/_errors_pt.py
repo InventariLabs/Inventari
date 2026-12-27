@@ -941,7 +941,7 @@ ERRORS_PT: ErrorMessages = {
     'product_merge_recipe_has_both': "A fórmula '{recipe}' usa os dois produtos. Remova uma das duas linhas e depois una os produtos.",
     'product_merge_made_from_other': 'Um destes produtos é feito a partir do outro, por isso não podem ser um só produto.',
     'product_merge_run_has_both': 'A ordem de produção {number} ainda está aberta e usa os dois produtos. Conclua-a ou cancele-a e depois una os produtos.',
-    'product_merge_allergens_differ': 'Os dois produtos têm uma lista de alérgenos confirmada e as listas são diferentes. Faça-as coincidir e depois una os produtos.',
+    'product_merge_allergens_differ': 'Os dois produtos têm alérgenos confirmados e eles são diferentes. Faça-os coincidir e depois una os produtos.',
     'unit_weight_of_shared_product': 'Este produto vem do catálogo compartilhado, então o peso de uma peça é o do catálogo e não pode ser alterado para uma única organização.',
     'shelf_life_of_shared_product': 'Este produto vem do catálogo compartilhado, então quanto tempo ele dura é definido pelo catálogo e não pode ser alterado para uma única organização.',
     'piece_unit_missing_from_catalogue': "O catálogo de unidades desta instalação não tem uma unidade de peça, então 'uma quantidade de quê' fica sem resposta. Indique uma unidade explicitamente ou restaure o catálogo de unidades padrão.",
