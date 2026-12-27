@@ -14,9 +14,9 @@ interface DocumentValueTotalsProps {
 }
 
 /**
- * Lines of a posted receipt that came in with no price, as a product added on
- * a phone does: the document's totals leave them out and the stock has no
- * recorded cost, which the totals alone do not say.
+ * A posted receipt's line with no price, as a product added on a phone has: the
+ * totals leave it out and the stock has no recorded cost, which the totals
+ * alone do not say.
  */
 function hasReceivedLineWithoutPrice(document: WarehouseDocument): boolean {
   return (
@@ -32,12 +32,11 @@ export function DocumentValueTotals({ document }: DocumentValueTotalsProps) {
   const showValue = useShowDocumentValue(document.type);
   const isScrap = document.type === "SCRAP";
 
-  // A document whose screens never offer a price owes the reader no
-  // totals: the figures are stored and registered either way. A write-off is
-  // the exception that proves it: nobody types its value, the cost layers it
-  // drew do, and the loss is worth stating where the document is read. The
-  // lines below show the figure per line and the rule behind it, because the
-  // oldest layers of a product can cost less than the receipt on the shelf.
+  // A document whose screens offer no price shows no totals, though the figures
+  // are stored. A write-off is the exception: the cost layers it drew set its
+  // value, and the loss is worth stating. The figure per line and the rule
+  // behind it are shown because a product's oldest layers can cost less than
+  // the receipt on the shelf.
   if (isScrap && document.total_net != null) {
     const scrapLines = (document.lines ?? []).flatMap((line) => {
       const value =
@@ -113,12 +112,11 @@ export function DocumentValueTotals({ document }: DocumentValueTotalsProps) {
       </Card>
     ) : null;
   }
-  // Goods at a reduced rate next to goods at the standard one: the tax per
-  // rate, which the totals alone do not say. One rate would repeat them.
+  // The tax per rate, which the totals do not say; with a single rate it would
+  // only repeat them.
   const byRate = amountsByRate(document.lines ?? []);
-  // A line printed short of its plan still carries the plan's amount in the
-  // totals, so the card names the figures as planned rather than quoting them
-  // as the value of what was picked.
+  // A line short of its plan still carries the plan's amount in the totals, so
+  // the card calls the figures planned, not the value of what was picked.
   const plannedValues = (document.lines ?? []).some((line) =>
     linePrintsPlannedValue(document, line),
   );
@@ -184,7 +182,8 @@ export function DocumentValueTotals({ document }: DocumentValueTotalsProps) {
               {byRate.map((row) => (
                 <tr key={row.rate}>
                   <th scope="row" className="text-left font-normal text-on">
-                    {/* As a string, the rate keeps its own digits: 5.5%, not 6%. */}
+                    {/* Passed as a string, the rate keeps its own digits: 5.5%,
+                        not 6%. */}
                     {formatPercentLocale(String(row.rate), 0, i18n.language)}
                   </th>
                   <td className="text-right font-mono text-on">

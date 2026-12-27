@@ -23,7 +23,7 @@ interface DocumentRowsProps {
   ) => ComponentProps<typeof DocumentListItem>;
 }
 
-/** The documents list's rows: cards from `md` up, the phone's list below. */
+/** Cards from `md` up, the phone's list below. */
 export function DocumentRows({
   documents,
   selectionActive,

@@ -43,8 +43,7 @@ import type { UnsavedCount, UnsavedCountState } from "./UnsavedCountNotice";
 import { useLineLocations } from "./useLineLocations";
 import type { LocationChoice } from "@/modules/warehouse/locationChoices";
 
-// Opened only for goods that came in several lots, so the receive screen does
-// not make every phone download it.
+// Lazy: opened only for goods that came in several lots.
 const WmsLotPartsSheet = lazy(() => import("./WmsLotPartsSheet"));
 
 interface Props {
@@ -71,9 +70,9 @@ function shelfCaption(choice: LocationChoice | undefined): string {
 }
 
 /**
- * The receipt with what the first count said about held goods written on its
- * line. The count itself waits for the receiving session, which a receipt held
- * for approval does not open: the held part is then on the document already.
+ * Writes what the first count said about held goods on the receipt's line. The
+ * count itself waits for the receiving session, which a receipt held for
+ * approval does not open; the held part is then on the document already.
  */
 function withHeldAnswer(
   payload: DocumentCreate,
@@ -102,13 +101,11 @@ function withHeldAnswer(
 /**
  * Line-by-line receiving on a phone before its receipt exists.
  *
- * Tapping the order screen's start opens the worker's card and nothing on the
- * server: no receipt is created or confirmed until something is counted.
- * Leaving with Back therefore leaves no numbered receipt over an order that
- * would read its quantity as in transit. The first scan of an expected
- * product, or the first confirmed count, creates the receipt, confirms it,
- * claims the task and opens its receiving session with the scan or the count
- * waiting to be recorded there.
+ * Nothing is created on the server until something is counted, so leaving with
+ * Back leaves no numbered receipt over an order that would read its quantity as
+ * in transit. The first scan of an expected product, or the first confirmed
+ * count, creates the receipt, confirms it, claims the task and opens its
+ * receiving session, with the scan or the count waiting to be recorded there.
  */
 export default function WmsReceivingPending({
   lines,
@@ -137,8 +134,8 @@ export default function WmsReceivingPending({
   const lastScan = useRef("");
   // The receipt being made, or made: there is only ever one.
   const receipt = useRef<Promise<string | null> | null>(null);
-  // The receipt is made but takes no count yet, and its page is opening: a
-  // scan still waiting for it must not make another.
+  // The receipt is made but takes no count yet, and its page is opening: a scan
+  // still waiting for it must not make another.
   const handedOver = useRef(false);
   const [error, setError] = useState<string | null>(null);
   const [held, setHeld] = useState<HeldAsk | null>(null);

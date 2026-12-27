@@ -10,13 +10,10 @@ interface FillBarProps {
 }
 
 /**
- * One location's fill: a bar made of one segment per limited product, whose
- * widths are the products' shares and whose total is the fill, with the number
- * beside it — the colour is never the only carrier of the state.
- *
- * A location nobody limited has no fill, and none is drawn: a dashed outline
- * and its quantity, or "empty". Inventing a bar from a count of records would
- * be a lie with a colour on it.
+ * One location's fill: a segment per limited product, as wide as its share,
+ * with the number beside it, as colour must not be the only carrier of the
+ * state. A location without a limit has no fill, so it gets a dashed outline
+ * with its quantity, or "empty", instead of a bar.
  */
 export function FillBar({ cell, size = "regular", className }: FillBarProps) {
   const { t } = useTranslation("warehouse");
@@ -45,9 +42,8 @@ export function FillBar({ cell, size = "regular", className }: FillBarProps) {
   }
 
   const tone = statusTone(cell.status);
-  // A limited location with nothing on it says "Empty", not "0%": the track
-  // is drawn because a limit exists, the word because that is what a person
-  // looking for a free place wants to read.
+  // A limited location with nothing on it says "Empty", not "0%": the word a
+  // person looking for a free place wants to read.
   const emptyLabel = cell.status === "empty" ? t("occupancy.empty") : null;
   const segments = cell.entries.filter(
     (entry) => entry.share !== null && entry.share > 0,

@@ -7,15 +7,10 @@ import type {
 } from "@/modules/warehouse/types";
 
 /**
- * The putaway sentence on a line that still waits for execution:
- * "→ A-12 · reguła: kategoria Farby".
- *
- * A decision the worker cannot see before it books is a decision they cannot
- * correct — this is the read-side half of making the rule's choice visible
- * (the executor was already following it). After execution the component
- * steps aside; `landedElsewhere` owns the story from there. A line whose unit
- * cannot become its product's stock unit shows that instead, so the document
- * opens and the line is marked for correction.
+ * The putaway sentence on a line that still waits for execution, "→ A-12 ·
+ * reguła: kategoria Farby", so the worker can correct the plan before it books.
+ * After execution `landedElsewhere` takes over. A line whose unit cannot become
+ * its product's stock unit shows that instead.
  */
 export function PlannedPutawayLine({
   document,
@@ -25,8 +20,8 @@ export function PlannedPutawayLine({
   line: DocumentLine;
 }) {
   const { t } = useTranslation("warehouse");
-  // A unit that does not convert to the product's stock unit has no plan to
-  // show: the line says what to correct, in the server's own words.
+  // Such a line has no plan to show: it says what to correct, in the server's
+  // own words.
   if (line.unit_conversion_error) {
     return (
       <p className="text-xs text-red-600 font-medium">
@@ -37,10 +32,10 @@ export function PlannedPutawayLine({
   const planned = plannedPutaway(document, line);
   if (!planned) return null;
 
-  // An over-full shelf is the headline: the goods still go there (they
-  // have arrived), and the numbers say by how much the shelf is over. On a
-  // shelf other products share, that is the sum of their shares: this
-  // product's own pair can look roomy on a shelf that is full.
+  // An over-full shelf is the headline: the goods still go there, and the
+  // numbers say by how much it is over. On a shared shelf that is the sum of
+  // all products' shares, as this product's own pair can look roomy on a full
+  // shelf.
   if (planned.overCapacity && planned.shelfFill !== null) {
     return (
       <p className="text-xs text-amber-700">
@@ -67,11 +62,8 @@ export function PlannedPutawayLine({
     );
   }
 
-  // The warning is the sentence: a matched rule that had to step aside is
-  // the one thing the reader must not miss about this plan. It still has to
-  // end with the shelf the line will actually reach: the reader learns where
-  // the goods go, not only why the rule lost, which is the question they opened
-  // the line to answer.
+  // A matched rule that had to step aside is the one thing not to miss about
+  // this plan. The sentence still ends with the shelf the line will reach.
   if (planned.warning) {
     return (
       <p className="text-xs text-amber-700">
@@ -86,8 +78,7 @@ export function PlannedPutawayLine({
   const sentence = (() => {
     switch (planned.source) {
       case "rule": {
-        // The match key is a word the reader translates; the match name is
-        // data. "kategoria Farby" assembles here, per locale.
+        // The match key is a word to translate; the match name is data.
         const keyLabel = planned.ruleMatchKey
           ? t(`detail.ruleMatchKeys.${planned.ruleMatchKey}`)
           : "";

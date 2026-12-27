@@ -3,13 +3,9 @@ import { locationChoiceOf } from "@/modules/warehouse/locationChoices";
 import type { WmsReceiveLine } from "@/modules/warehouse/api/documents_receiving";
 
 /**
- * The places a floor screen's lines name, and the call that reads them.
- *
- * The shelf picker of a row searches a stock flow's set — what may hold
- * stock, never a place a module owns — so the floor cannot aim a pallet at a
- * server rack the office form would not offer either. The places read here
- * are only the ones the lines already name (their code, whether anything
- * stands below them), by id.
+ * The places a floor screen's lines already name, read by id: their code, and
+ * whether anything stands below them. A row's shelf picker searches on its own,
+ * over what may hold stock and never a place a module owns.
  */
 export function useLineLocations(
   lines: Pick<

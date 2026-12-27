@@ -4,26 +4,22 @@ import { correctionStockSign } from "@/modules/warehouse/types";
 import type { WarehouseDocument } from "@/modules/warehouse/types";
 
 /**
- * What a correction line does to the stock.
- *
- * A line is a signed difference on the document it corrects, and which way
- * that moves stock depends on that document: less issued puts goods back.
- * The summary above the lines counts stock, so the line says the same — the
- * number as it lands on the shelf and a sentence for the direction — instead
- * of the bare difference, which read "-1" under a summary of "+1".
+ * What a correction line does to the stock. A line is a signed difference on
+ * the document it corrects, and that document decides the direction: less
+ * issued puts goods back. The summary above the lines counts stock, so the line
+ * shows the same sign.
  */
 function onStock(document: WarehouseDocument, difference: number): number {
   return correctionStockSign(document.corrects_document_type) * difference;
 }
 
-/** The line's number, signed as the stock moves. */
 export function CorrectionQuantity({
   document,
   difference,
   formatQuantity,
 }: {
   document: WarehouseDocument;
-  /** The line's difference, as the correction states it. */
+  /** As the correction states it, before the stock direction is applied. */
   difference: number;
   formatQuantity: (value: number) => string;
 }) {
@@ -57,8 +53,8 @@ export function CorrectionDirection({
 }
 
 /**
- * What completed corrections changed on an original document's line, signed
- * and written in the line's unit — "Change: −45 pcs.".
+ * What completed corrections changed on an original line, signed and in the
+ * line's unit: "Change: −45 pcs.".
  */
 export function OriginalLineChange({
   delta,

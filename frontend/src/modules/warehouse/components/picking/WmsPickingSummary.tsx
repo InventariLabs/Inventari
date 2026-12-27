@@ -32,43 +32,49 @@ import {
 interface Props {
   session: WmsPickSession;
   lines: WmsPickLine[];
-  /** Whether closing completes the document, and so books the stock: the
-   * sheet says so before the tap. False over several documents. */
+  /**
+   * Closing completes the document, and so books the stock: the sheet says so
+   * before the tap. False over several documents.
+   */
   completesDocument?: boolean;
-  /** Leaving the summary; when `completesDocument` it also completes the
-   * document — with the shipment, when a dispatch names its carrier here. */
+  /**
+   * Leaving the summary. When `completesDocument` it also completes the
+   * document, with the shipment when a dispatch names its carrier here.
+   */
   onClose: (shipment?: ShipmentCreate) => void;
-  /** Leaving the sheet by Escape or a tap outside where the button would
-   * have completed the document: the dispatch stays as picked, still open
-   * to be packed or looked at, and nothing is booked. */
+  /**
+   * Leaving by Escape or a tap outside where the button would have completed
+   * the document: the dispatch stays picked and open, and nothing is booked.
+   */
   onLeave?: () => void;
-  /** A dispatch can be packed before it is completed: leave the sheet for
-   * the document's Pack step instead of completing it. Offered only for a
-   * dispatch, which is also what asks for the carrier here — and shown only
-   * over that one document. */
+  /**
+   * Leaves the sheet for the document's Pack step instead of completing it.
+   * Offered only for a dispatch, which is also what asks for the carrier here,
+   * and shown only over that one document.
+   */
   onPack?: (shipment: ShipmentDraft) => void;
-  /** The dispatch stays inside the company (an internal issue), so the sheet
-   * does not ask for a carrier. */
+  /**
+   * The dispatch stays inside the company, so the sheet does not ask for a
+   * carrier.
+   */
   withoutCarrier?: boolean;
   /** Takes a skip back: the line returns to the list to be picked. */
   onUndoSkip?: (line: WmsPickLine) => void;
-  /** Answers a skipped line as nothing picked, under the code the person
-   * chose: SHORTAGE owes the rest on a backorder, OTHER closes the gap. */
+  /**
+   * Answers a skipped line as nothing picked, under the chosen code: SHORTAGE
+   * owes the rest on a backorder, OTHER closes the gap.
+   */
   onAnswerSkip?: (line: WmsPickLine, code: SkipOutcome) => void;
-  /** Disables the answers while one is on its way. */
   isLoading?: boolean;
-  /** What the server said when an answer was refused. */
   error?: string | null;
 }
 
-/** The answers a skipped line can take. */
 interface SkipAnswers {
   onUndo?: (line: WmsPickLine) => void;
   onAnswer?: (line: WmsPickLine, code: SkipOutcome) => void;
   isLoading?: boolean;
 }
 
-/** Undo, Backorder and Not sent for one skipped line. */
 function SkippedLine({
   line,
   answers,
@@ -100,7 +106,6 @@ function SkippedLine({
   );
 }
 
-/** How much of a line was confirmed without a scan, if any was. */
 function Unscanned({ line }: { line: WmsPickLine }) {
   const { t } = useTranslation("warehouse");
   if (!line.unscanned_quantity) return null;
@@ -114,7 +119,6 @@ function Unscanned({ line }: { line: WmsPickLine }) {
   );
 }
 
-/** Where the missing part of a short line goes, a sentence per answer. */
 function Remainder({ line }: { line: WmsPickLine }) {
   const { t } = useTranslation("warehouse");
   if (!line.remainder) return null;
@@ -146,7 +150,6 @@ const REASONS = {
   OTHER: "detail.discrepancyCodes.OTHER",
 } as const satisfies Record<DocumentDiscrepancyCode, string>;
 
-/** Why a short line came up short, and where the rest of it goes. */
 function Shortfall({ line }: { line: WmsPickLine }) {
   const { t } = useTranslation("warehouse");
   const code = line.discrepancy_code;
@@ -163,7 +166,6 @@ function Shortfall({ line }: { line: WmsPickLine }) {
   );
 }
 
-/** What came of a set of lines: picked, short, skipped. */
 function LineBuckets({
   lines,
   answers,
@@ -262,8 +264,8 @@ export default function WmsPickingSummary({
 
   const skipped = lines.filter((ln) => ln.status === "skipped");
   const answersSkips = onUndoSkip !== undefined && onAnswerSkip !== undefined;
-  // A skipped line is put off, not short: leaving the summary would hand
-  // the document on with a line nobody has answered for.
+  // A skipped line is put off, not short: leaving the summary would hand the
+  // document on with a line nobody has answered for.
   const skipsUnanswered = () => {
     const fault =
       answersSkips && skipped.length > 0
@@ -290,15 +292,14 @@ export default function WmsPickingSummary({
 
   const picked = lines.filter((ln) => ln.status === "picked");
   const groups = groupLinesByDocument(session, lines);
-  // Packing and the carrier belong to one dispatch. Over several, the note
-  // sends the reader to each document's own page for both; a Pack here would
-  // only ever open the page the session was started from.
+  // Packing and the carrier belong to one dispatch; over several, the note
+  // sends the reader to each document's own page for both.
   const ships = Boolean(onPack) && groups.length <= 1;
   const asksCarrier = ships && !withoutCarrier;
 
-  // The sheet focuses its first field — the optional carrier — and on a
-  // phone a focused field raises the keyboard over the summary it opened
-  // to show. The title takes the focus instead; this runs after the sheet's.
+  // The sheet focuses its first field, the optional carrier, and on a phone
+  // that raises the keyboard over the summary. The title takes the focus
+  // instead; this runs after the sheet's.
   useEffect(() => titleRef.current?.focus(), []);
 
   const finish = () => {
@@ -314,9 +315,9 @@ export default function WmsPickingSummary({
     all_picked: t("picking.documents.status.all_picked"),
   };
 
-  // Only the button that says it completes the document may book the
-  // stock. Escape and a tap outside do not finish it either, so a picker who
-  // closes the sheet to look at the order does not ship it unpacked.
+  // Only the button that says it completes the document may book the stock:
+  // Escape or a tap outside, made to look at the order, must not ship it
+  // unpacked.
   const completeLabel = completesDocument
     ? t("scanSession.complete")
     : t("picking.close");

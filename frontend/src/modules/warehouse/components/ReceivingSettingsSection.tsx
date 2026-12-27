@@ -6,14 +6,13 @@ import { useModuleSettings } from "@/modules/settings/hooks/useModuleSettings";
 import { useHasPermission } from "@/hooks/useHasPermission";
 
 /**
- * The module's own options — what the settings schema declares, today the
- * over-receipt tolerance — as the first section of the Settings screen.
+ * The module's own options from its settings schema, today the over-receipt
+ * tolerance.
  *
- * Reading them is an administrator's right, and the rest of the screen is
- * not: for anyone else the section is simply absent, and the query is never
- * sent, rather than answered with a refusal nobody asked to see. A module
- * with no schema renders nothing as well; options that fail to load say so
- * and offer a retry, unless the page around them already does.
+ * Reading them is an administrator's right, unlike the rest of the screen: for
+ * anyone else the section is absent and the query is never sent. No schema
+ * renders nothing too. A failed load says so and offers a retry, unless the
+ * page around it already does.
  */
 export function ReceivingSettingsSection({
   quietOnFailure = false,

@@ -14,8 +14,8 @@ interface DocumentQuickAddPanelProps {
   onSubmit: () => void;
   onCancel: () => void;
   /**
-   * A receipt line has to name a catalogue product: the panel then makes
-   * the product it describes, and asks for the unit the product needs.
+   * A receipt line has to name a catalogue product: the panel then creates it,
+   * and asks for the unit it needs.
    */
   makesProduct?: boolean;
   creating?: boolean;
@@ -32,9 +32,9 @@ export function DocumentQuickAddPanel({
   const { t } = useTranslation(["warehouse", "common"]);
   const panelRef = useRef<HTMLDivElement>(null);
   const lookupTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  // The lookup reads the name when its answer arrives, not when it starts:
-  // the reader may type one while the request is on the wire. Writing the
-  // latest values during render keeps that answer from carrying a stale name.
+  // The lookup reads the name when its answer arrives, not when it starts: the
+  // reader may type one meanwhile. Written during render so the answer never
+  // carries a stale name.
   const latestNameRef = useRef(value.name);
   latestNameRef.current = value.name;
   const latestOnChangeRef = useRef(onChange);
@@ -46,9 +46,9 @@ export function DocumentQuickAddPanel({
       ? t("common:productQuickCreate.creating")
       : t("common:productQuickCreate.addAsNew", { name: value.name.trim() });
 
-  // The panel opens above the lines, so its button can start below the fold of
-  // the form. "nearest" leaves a panel that already fits where it is, and
-  // shows the top of one taller than the form.
+  // The panel opens above the lines, so its button can start below the fold.
+  // "nearest" leaves a panel that already fits where it is, and shows the top
+  // of one taller than the form.
   useEffect(() => {
     panelRef.current?.scrollIntoView?.({ block: "nearest" });
   }, []);
@@ -173,8 +173,8 @@ export function DocumentQuickAddPanel({
         </div>
       </div>
 
-      {/* A disabled button swallows the click silently, so the reason it
-          waits is said next to it. */}
+      {/* A disabled button swallows the click silently, so say what it waits
+          for. */}
       {unitMissing && (
         <p
           id="document-quick-add-uom-required"

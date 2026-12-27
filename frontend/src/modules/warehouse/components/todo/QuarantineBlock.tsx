@@ -10,18 +10,18 @@ import { formatQuantityLocalized } from "@/lib/i18nHelpers";
 import { DOCUMENT_DISCREPANCY_CODES } from "@/modules/warehouse/discrepancyCodes";
 import type { QuarantineHold } from "@/modules/warehouse/types";
 
-// Opened by a press on Write off only, so a phone loading Start does not pay
-// for the dialog, the reason picker and the posting hook it carries.
+// Lazy: only a press on Write off opens it, so a phone loading Start does not
+// download it.
 const WriteOffHoldDialog = lazy(
   () => import("@/modules/warehouse/components/todo/WriteOffHoldDialog"),
 );
 
-/** Goods held in quarantine: a batch, or a receipt's batchless quantity.
- *
- * A batch's own screen is where it is released or written off. Goods held
- * without a batch are released by a transfer off the quarantine shelf and
- * written off by a scrap, so the row opens the form that records that
- * decision, with the shelf the goods stand on already chosen. */
+/**
+ * Goods held in quarantine. A batch is released or written off on its own
+ * screen. Goods held without a batch are released by a transfer off the
+ * quarantine shelf and written off by a scrap, so the row opens that form with
+ * the shelf already chosen.
+ */
 function QuarantineDecisionRow({
   hold,
   canWriteItems,
@@ -92,8 +92,8 @@ function QuarantineDecisionRow({
                 </Button>
                 <Button
                   variant="outline"
-                  // Goods the shelf can name are written off in one step;
-                  // the form stays for a hold that cannot say which stock it is.
+                  // Goods the shelf can name are written off in one step; the
+                  // form stays for a hold that cannot say which stock it is.
                   onClick={() =>
                     hold.item_id ? setWritingOff(true) : setFormType("SCRAP")
                   }
@@ -139,9 +139,8 @@ function QuarantineDecisionRow({
 }
 
 /**
- * What waits on a person rather than on the floor: goods held in quarantine.
- * Reading it decides nothing — every row is a way into the screen where the
- * release or the write-off is taken.
+ * Goods held in quarantine, which wait on a person rather than on the floor.
+ * Every row leads to where the release or the write-off is taken.
  */
 export function QuarantineBlock({
   holds,

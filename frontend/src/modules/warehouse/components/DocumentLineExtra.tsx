@@ -4,7 +4,6 @@ import type { SaveMetaData } from "@/lib/moduleRegistry";
 import { useSetDocumentMetaData } from "@/modules/warehouse/hooks/useDocuments";
 import type { WarehouseDocument } from "@/modules/warehouse/types";
 
-/** Writes one module's values on the saved document, or on one of its lines. */
 function useSaveMetaData(docId: string, lineId?: string): SaveMetaData {
   const { mutateAsync } = useSetDocumentMetaData();
   return useCallback(
@@ -16,9 +15,8 @@ function useSaveMetaData(docId: string, lineId?: string): SaveMetaData {
 }
 
 /**
- * What other modules say about one line of a document, under the line in the
- * table and in the phone's card alike. Draws nothing when no module has
- * anything to add.
+ * What other modules say about one line, in the table and the phone's card
+ * alike. Draws nothing when no module has anything to add.
  */
 export function DocumentLineExtra({
   document,
@@ -49,7 +47,7 @@ export function DocumentLineExtra({
   );
 }
 
-/** What other modules say about the whole document, below its lines and totals. */
+/** The same for the whole document, below its lines and totals. */
 export function DocumentDetailExtra({
   document,
 }: {

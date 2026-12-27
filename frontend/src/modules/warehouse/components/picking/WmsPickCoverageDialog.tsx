@@ -13,7 +13,7 @@ import { formatQuantityLocalized } from "@/lib/i18nHelpers";
 interface Props {
   /** The dispatches stock cannot cover, each with the lines that are short. */
   documents: WmsPickUncoveredDocument[];
-  /** Whether other dispatches remain to be picked without these. */
+  /** Other dispatches remain to be picked without these. */
   canLeaveOut: boolean;
   onStartAnyway: () => void;
   onLeaveOut: () => void;
@@ -21,11 +21,8 @@ interface Props {
 }
 
 /**
- * What a pick walk will come back short on, said before it starts.
- *
- * The person decides here, not at the shelf: start without the documents
- * stock cannot cover, or start with them anyway. Closing the sheet starts
- * nothing.
+ * What a pick walk will come back short on, said before it starts, so the
+ * person decides here and not at the shelf. Closing the sheet starts nothing.
  */
 export default function WmsPickCoverageDialog({
   documents,
@@ -79,8 +76,8 @@ export default function WmsPickCoverageDialog({
         ))}
       </SheetBody>
       <SheetFooter>
-        {/* A button whose words do not fit beside the other one takes a row
-            of its own instead of breaking them. */}
+        {/* A button whose words do not fit beside the other takes a row of
+            its own. */}
         <SheetActions>
           {canLeaveOut ? (
             <>

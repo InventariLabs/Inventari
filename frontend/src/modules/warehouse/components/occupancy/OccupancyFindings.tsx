@@ -14,11 +14,10 @@ import {
   type OccupancyFilter,
 } from "./occupancyModel";
 
-/** The filter the address names; one it does not know filters nothing. */
+/** An unknown filter in the address filters nothing. */
 const filterFrom = (value: string): OccupancyFilter =>
   OCCUPANCY_FILTERS.find((known) => known === value) ?? "all";
 
-/** The search and the filter the address holds, and what the search found. */
 export function useOccupancyNarrowing() {
   const { searchInput, setSearchInput, values, setFilter } = useFilteredList({
     show: { default: "all" },
@@ -45,9 +44,9 @@ export type OccupancyNarrowing = ReturnType<typeof useOccupancyNarrowing>;
 
 interface OccupancyFindingsProps {
   narrowing: OccupancyNarrowing;
-  /** How many shelves the children show; none given, none counted. */
+  /** How many shelves the children show; left out, no count is drawn. */
   shelves?: number;
-  /** What the colours mean, where the screen has room to say it. */
+  /** Show what the colours mean, where the screen has room. */
   legend: boolean;
   viewToggle?: {
     mode: "list" | "grid";
@@ -57,8 +56,8 @@ interface OccupancyFindingsProps {
 }
 
 /**
- * The "where is…" search and the filter, over the locations they leave — or
- * over the reason there are none to show.
+ * The "where is…" search and the filter, over the locations they leave, or over
+ * the reason there are none to show.
  */
 export function OccupancyFindings({
   narrowing,
@@ -124,7 +123,6 @@ export function OccupancyFindings({
   );
 }
 
-/** What the colours mean — and that the number is always printed too. */
 function Legend() {
   const { t } = useTranslation("warehouse");
   const items = [

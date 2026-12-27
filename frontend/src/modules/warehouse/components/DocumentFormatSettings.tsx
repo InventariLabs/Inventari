@@ -10,12 +10,12 @@ import {
 const SEQ_TOKEN_REGEX = /\{SEQ:0*(\d+)d\}/;
 
 interface DocumentFormatSettingsProps {
-  /** The page's whole draft against the saved profile — the dirty
-   *  definition lives where the state does, in the composition root. */
   numberingFormat: string;
   numberPadding: number;
-  /** True when saving the draft would change a document type's number
-   *  prefix, starting its series again at 0001. */
+  /**
+   * Saving would change a document type's number prefix, starting its series
+   * again at 0001.
+   */
   splitsSeries: boolean;
   /** The receipt's own format, which numbers it ahead of `numberingFormat`. */
   receiptSequenceFormat?: string;
@@ -104,8 +104,7 @@ export function DocumentFormatSettings({
         />
         <p className="text-xs text-on-secondary -mt-2 md:col-span-3">
           {t("profile.numberingFormatHint", {
-            // Written from the draft as it stands, so the example follows
-            // every keystroke and is a number this profile would produce.
+            // Written from the draft, so the example follows every keystroke.
             example: exampleReceiptNumber({
               numberingFormat,
               numberPadding,

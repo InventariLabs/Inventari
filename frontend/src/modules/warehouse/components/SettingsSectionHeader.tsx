@@ -3,7 +3,6 @@ interface SettingsSectionHeaderProps {
   hint: string;
 }
 
-/** The title and one-line hint over a block of the Settings screen. */
 export function SettingsSectionHeader({
   title,
   hint,

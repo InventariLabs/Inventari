@@ -10,8 +10,10 @@ interface Props {
   shortCount: number;
   fromOrder: boolean;
   problemText: string | null;
-  /** What the press does for this source: receive a delivery, a return, or
-   *  add goods nobody delivered. */
+  /**
+   * What the press does for this source: receive a delivery, a return, or add
+   * goods nobody delivered.
+   */
   postLabel: string;
   postError: string | null;
   /** Where the refusal can be put right, when it can: a link beside it. */
@@ -23,7 +25,6 @@ interface Props {
   onPost: () => void;
 }
 
-/** The sticky footer: what the sheet holds, why it cannot post, and the two doors. */
 export function ReceiveFooter({
   lineCount,
   quantity,

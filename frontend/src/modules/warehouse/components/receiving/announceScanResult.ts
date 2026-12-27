@@ -6,8 +6,8 @@ import { formatQuantityValue } from "@/utils/formatters";
 
 /**
  * The sentence for a scan the delivery does not take: a product that is not on
- * it, or one whose line is already received. It names the product, which the
- * worker holding it up to a camera has no other way to check was the one read.
+ * it, or one whose line is already received. It names the product, as a worker
+ * holding it up to a camera cannot otherwise check which one was read.
  */
 export function receivingRefusal(
   t: TFunction,
@@ -61,7 +61,6 @@ export function receivingRefusal(
   return null;
 }
 
-/** What the server's answer to a receiving scan says to the worker. */
 export function announceScanResult(
   t: TFunction,
   result: WmsReceiveScanResult | null,
@@ -89,8 +88,8 @@ export function announceScanResult(
     result.status === "not_in_document" ||
     result.status === "already_received" ||
     result.status === "rejected" ||
-    // the server refuses over-receiving and says so; the screen must not
-    // swallow the answer and look like nothing had happened.
+    // The server refuses over-receiving, and the screen must not swallow the
+    // answer.
     result.status === "over_quantity" ||
     result.status === "lot_too_small"
   ) {

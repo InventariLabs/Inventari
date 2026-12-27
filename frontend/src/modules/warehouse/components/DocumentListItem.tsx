@@ -52,13 +52,17 @@ import {
 
 interface DocumentListItemProps {
   doc: WarehouseDocumentRow;
-  /** Names the row's places by their paths. The list reads them for the whole
-   *  page at once and hands the answer to every row. */
+  /**
+   * Names the row's places by their paths. The list reads them once for the
+   * whole page.
+   */
   placeName: ReturnType<typeof useStorageLocationLabels>;
-  /** Columns enabled modules add, narrowed by the list to the ones some row
-   *  on the page fills. */
+  /**
+   * Columns enabled modules add, narrowed by the list to those some row on the
+   * page fills.
+   */
   columns?: FromModule<DocumentColumnContributor>[];
-  /** The document's own date — the day it is for, else the day it was typed in. */
+  /** The day the document is for, else the day it was typed in. */
   formattedDate: string;
   onOpenDetails: (documentId: string) => void;
   onEdit: (doc: WarehouseDocumentRow) => void;
@@ -68,17 +72,19 @@ interface DocumentListItemProps {
   ) => void;
   onDuplicate?: (doc: WarehouseDocumentRow) => void;
   isDuplicatePending?: boolean;
-  /** Reopen the picking session this row's badge says is still open; the row
-   *  offers it only where that session is a picking one (see
-   *  `resumePickingActions`). The page owns the sheet, exactly as it does for
-   *  a start from the selection bar. */
+  /**
+   * Reopens the picking session this row's badge says is still open; offered
+   * only for a picking one (see `resumePickingActions`). The page owns the
+   * sheet, as for a start from the selection bar.
+   */
   onResumePicking?: (documentId: string) => void;
   /** False leaves the row readable and empties its action menu. */
   canWrite?: boolean;
   isSelected?: boolean;
-  /** True while the list has a selection: a tap on the card then toggles it
-   *  instead of opening the document, the way the products list behaves once
-   *  "Select products" is on. */
+  /**
+   * The list has a selection: a tap on the card then toggles it instead of
+   * opening the document, as on the products list in selection mode.
+   */
   selectionActive?: boolean;
   /** Without it the row has no checkbox: the list does not select. */
   onToggleSelect?: (id: string) => void;
@@ -99,19 +105,14 @@ function TypeIcon({ type }: { type: WarehouseDocumentRow["type"] }) {
 }
 
 /**
- * Units done against units planned, one entry per measured unit.
+ * Units done against units planned, one entry per measured unit, never summed
+ * across units.
  *
  * CONFIRMED is the live picture. A COMPLETED document speaks only when
- * something did not arrive — a closed receipt printing its plans alone
- * reads as a delivered order, so "planned 3, done 0" has to show where the
- * reader scans; a fully served one stays quiet, a full bar on every
- * completed receipt is decoration. Each unit is compared on its own: an
- * over-receipt in one unit does not cancel a shortage in another, which a
- * comparison of the summed totals let it do. A draft has nothing done yet;
- * its numbers are intentions, so it stays quiet too.
- *
- * The pairs are kept per unit: 20 pcs + 12.5 kg + 30 pack is not
- * "56.5/62.5". The detail page has always shown each line in its own unit.
+ * something did not arrive, so a closed receipt that got nothing does not read
+ * as delivered; a fully served one stays quiet. Each unit is compared on its
+ * own: an over-receipt in one must not cancel a shortage in another. A draft
+ * stays quiet too, its numbers being intentions.
  */
 interface ExecutionUnitProgress {
   unit: string | null;
@@ -138,8 +139,8 @@ function buildExecutionProgress(
   }));
   const planned = groups.reduce((sum, group) => sum + group.planned, 0);
   if (planned <= 0) return null;
-  // Any group short of its plan means the row speaks; comparing the sums
-  // instead let an over-receipt in one unit hide a shortage in another.
+  // Per group, not on the sums: an over-receipt in one unit would hide a
+  // shortage in another.
   if (
     doc.status === "COMPLETED" &&
     groups.every((group) => group.done >= group.planned)
@@ -150,20 +151,17 @@ function buildExecutionProgress(
 }
 
 /**
- * A single-product document keeps its bar and its pair; a document of
- * several units gets one pair per unit and no bar, because a bar needs one
- * denominator. A line with no unit recorded is a group of its own.
+ * A document of one unit keeps its bar and its pair; several units get a pair
+ * each and no bar, which needs one denominator. Lines with no unit recorded are
+ * a group of their own.
  *
- * A unit's summed quantity is one product's own measure only while the unit
- * holds one product: two batches of the same product are still eight pieces
- * of it. When several products share a unit the pair says how many products
- * it adds up ("80/76 pcs. (2 products)"), and beside them a single product's
- * pair names it. Each product's own quantity stays on the document's line
- * list.
+ * A sum is one product's measure only while its unit holds one product (two
+ * batches of it still count as one). When products share a unit the pair says
+ * how many it adds up ("80/76 pcs. (2 products)"), and beside them a single
+ * product's pair names it.
  *
- * `inline` sets everything on one line from the start of the row, cut short
- * where it does not fit, for the phone's list, where every line a row takes is
- * one record fewer on screen.
+ * `inline` sets everything on one line, cut short where it does not fit, for
+ * the phone's list, where each extra line is one record fewer on screen.
  */
 function ExecutionProgress({
   groups,
@@ -198,7 +196,7 @@ function ExecutionProgress({
       handledLineCount - doneLineCount,
     );
     const progress = groups
-      // One unit's figure beside a count of lines reads as the whole
+      // Beside a count of lines, one unit's figure reads as the whole
       // document's unless it says whose it is.
       .map((group) => {
         const owner = figureOwner(t, group.productCount, group.productName);
@@ -290,10 +288,9 @@ interface RowAction {
 }
 
 /**
- * The marker of a session still open over the row, beside the status the row
- * always shows: *in progress*, and whose hands it is in. It is derived from
- * the stage the server reads off the session, never from the status — a
- * dispatch whose sheet was closed mid-way is still being picked.
+ * Marks a session still open over the row: *in progress*, and whose hands it is
+ * in. Taken from the stage the server reads off the session, not from the
+ * status: a dispatch whose sheet was closed midway is still being picked.
  */
 function OpenSessionBadge({ doc }: { doc: WarehouseDocumentRow }) {
   const { t } = useTranslation("warehouse");
@@ -311,25 +308,19 @@ function OpenSessionBadge({ doc }: { doc: WarehouseDocumentRow }) {
 }
 
 /**
- * The types the picking sheet may open over — the same set `#pick` opens
- * the detail page's sheet for, and the single-document picking start behind
- * both accepts them all.
+ * The types the picking sheet may open over, the same set `#pick` opens the
+ * detail page's sheet for.
  *
- * The stage below is direction-neutral: a receipt whose receiving session
- * is open reads *in progress* just like a dispatch being picked, while this
- * action always opens the picking sheet, which the server refuses for a
- * type it does not handle ("This session does not handle documents of type
- * IN"). The receipt's own session continues from the document's page, where
- * the notice reads the session's direction; the row keeps its marker here.
+ * The stage is direction-neutral: a receipt being received also reads *in
+ * progress*, but the server refuses the picking sheet for it. A receiving
+ * session continues from the document's page, whose notice reads the direction.
  */
 const PICKING_SHEET_TYPES = ["OUT", "INT", "INTERNAL_OUT"];
 
 /**
- * The menu's leading action while a session is open over the row: reopening
- * it is the one thing left to do, and it starts nothing new — the server
- * hands back the very session the badge marks. Empty when there is no session
- * open, no callback to open it with, no write permission to act on one, or
- * when the open session is a receiving one the picking sheet cannot resume.
+ * Reopening the open session leads the menu; the server hands back the very
+ * session the badge marks. Empty without an open session, a callback, or write
+ * permission, or when the session is a receiving one.
  */
 function resumePickingActions(
   doc: WarehouseDocumentRow,
@@ -350,8 +341,8 @@ function resumePickingActions(
 }
 
 /**
- * The values modules add to the row, each named, among the row's facts; a
- * column this document has nothing for takes no room.
+ * The values modules add to the row, each named; a column this document has
+ * nothing for takes no room.
  */
 function ModuleValues({
   doc,
@@ -380,7 +371,6 @@ function ModuleValues({
   );
 }
 
-/** Where the goods go from and to; nothing where the document names neither. */
 function Route({
   doc,
   placeName,
@@ -404,22 +394,21 @@ function Route({
 }
 
 /**
- * one row implementation for every viewport. The row answers
- * "from whom, where to, for how much" inline (partner, route, value — all
- * already present in the list response), and every action lives behind a
- * single "⋯" overflow menu so the row keeps a stable structure no matter
- * the document status: the status changes the menu's entries, not the row.
- * Menu markup follows the pattern from PurchaseOrderListItem.
+ * One row for every viewport. Partner, route and value stand inline, and every
+ * action is behind one "⋯" menu, so the status changes the menu's entries, not
+ * the row.
  */
 
-/** The row's reference: as typed, or in words when another module wrote it
- * (a stock take, a recipe's cooking) — the same reading as the page's. */
+/**
+ * The reference as typed, or in words when another module wrote it (a stock
+ * take, a recipe's cooking), read as on the document's page.
+ */
 function ReferenceText({ reference }: { reference: string }) {
   const { t } = useTranslation();
   const read = useDocumentReference()(reference);
   return (
-    // A block of its own inside a line of text too: an inline box has no width
-    // to be cut at, and a long reference ran out of the row.
+    // A block of its own: an inline box has no width to be cut at, so a long
+    // reference would run out of the row.
     <span className="inline-block max-w-full truncate align-bottom">
       {read.labelKey ? t(read.labelKey) : read.text}
     </span>
@@ -427,11 +416,10 @@ function ReferenceText({ reference }: { reference: string }) {
 }
 
 /**
- * The manage-guarded actions for a draft. A draft that already carries a
- * number is a record the register issued: the row offers Cancel (keeping the
- * number, with a reason) instead of Delete, so only an unnumbered draft is
- * discarded. A correction draft has Apply as its confirming action, so an
- * unnumbered one keeps Delete alone.
+ * The manage-guarded actions for a draft. A numbered draft is a record the
+ * register issued, so it offers Cancel (keeping the number, with a reason)
+ * instead of Delete. A correction draft has Apply as its confirming action, so
+ * an unnumbered one keeps Delete alone.
  */
 function draftManageActions(
   doc: WarehouseDocumentRow,
@@ -456,7 +444,7 @@ function draftManageActions(
   return doc.type === "CORRECTION" ? [remove] : [cancel, remove];
 }
 
-/** What the card and the phone row both say about a document, and offer on it. */
+/** Shared by the card and the phone row. */
 function useDocumentRow({
   doc,
   onOpenDetails,
@@ -469,15 +457,12 @@ function useDocumentRow({
 }: DocumentListItemProps) {
   const { t, i18n } = useTranslation("warehouse");
   const lang = i18n.language?.substring(0, 2) ?? "en";
-  // Cancel and delete are the manage-guarded pair; everything else in this
-  // menu is a plain write, gated by `canWrite`. Both gates follow the rule the
-  // API applies, so the menu offers nothing the API would refuse.
+  // Cancel and delete are manage-guarded; everything else in this menu is a
+  // plain write, gated by `canWrite`. The API applies the same rule.
   const canManage = useCanManage("warehouse");
 
   const partnerName = doc.partner_snapshot?.name ?? null;
-  // A row quotes what the document was worth only where the organization
-  // tracks value and the document carries a price at all — one question
-  // about the amount, answered once.
+  // Only where the organization tracks value and the document carries a price.
   const showValue = useListsDocumentValue(doc.type);
   const hasValue = showValue && Boolean(doc.total_gross);
   const linesCount = doc.line_count;
@@ -561,13 +546,12 @@ const DocumentListItem = memo(function DocumentListItem(
   const { lang, partnerName, hasValue, linesCount, execution, actions } =
     useDocumentRow(props);
 
-  // The whole card answers a tap through the number button, stretched over
-  // it (UI_GUIDELINES §2.3a): it opens the document, or toggles it when a
-  // selection is under way. The checkbox and the menu sit above the overlay.
-  // The button's press-scale would make it the overlay's containing block
-  // for as long as it is held (any transform does, even `scale(1)`), shrinking
-  // the overlay under the thumb so the click lands on the card, not the button;
-  // `transform: none` while active keeps the overlay card-sized.
+  // The number button is stretched over the whole card (UI_GUIDELINES §2.3a): a
+  // tap opens the document, or toggles it during a selection. The checkbox and
+  // the menu sit above the overlay. Any transform on the button, even
+  // `scale(1)`, makes it the overlay's containing block and shrinks the overlay
+  // under the thumb, so the press-scale is off while active (`transform:
+  // none`).
   const handleNumberClick = () => {
     if (selectionActive) onToggleSelect?.(doc.id);
     else onOpenDetails(doc.id);
@@ -596,8 +580,8 @@ const DocumentListItem = memo(function DocumentListItem(
 
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
-            {/* row-name — plain truncate cut "ADJUSTMENT/2026/047"
-                down to "ADJUSTM…". */}
+            {/* row-name: a plain truncate cuts "ADJUSTMENT/2026/047" to
+                "ADJUSTM…". */}
             <Button
               type="button"
               variant="ghost"
@@ -608,8 +592,8 @@ const DocumentListItem = memo(function DocumentListItem(
               {documentTitle(t, doc)}
             </Button>
             <DocumentStatusBadge status={doc.status} />
-            {/* Beside the status: the session still open over this document,
-                shown before its start would be refused. */}
+            {/* So the open session is seen before a new start would be
+                refused. */}
             <OpenSessionBadge doc={doc} />
             {doc.is_opening && (
               <span className="text-[10px] font-medium uppercase tracking-wider text-on-secondary bg-surface-raised border border-border rounded px-1.5 py-0.5">
@@ -638,10 +622,9 @@ const DocumentListItem = memo(function DocumentListItem(
           </div>
         </div>
 
-        {/* Below sm the figures drop under the identity block instead of
-            competing with it for the same row: the badge, the meta line and
-            the progress bar each need room a phone row cannot give all at
-            once. */}
+        {/* Below sm the figures drop under the identity block: a phone row
+            has no room for the badge, the meta line and the progress bar side
+            by side. */}
         <div className="shrink-0 text-right max-sm:order-last max-sm:flex max-sm:basis-full max-sm:flex-wrap max-sm:items-baseline max-sm:gap-x-3 max-sm:text-left">
           {hasValue && (
             <div className="text-sm font-semibold text-on tabular-nums">
@@ -651,9 +634,6 @@ const DocumentListItem = memo(function DocumentListItem(
           <div className="text-xs text-on-secondary">
             {t("fields.linesCount", { count: linesCount })}
           </div>
-          {/* how far along a confirmed document is — the row carried
-              the number, the status and the value, and said nothing about the
-              one thing that changes while the document is open. */}
           {execution && (
             <ExecutionProgress
               groups={execution}
@@ -673,10 +653,8 @@ const DocumentListItem = memo(function DocumentListItem(
 });
 
 /**
- * Single "⋯" overflow menu holding every row action, at every viewport.
- * The trigger never moves and never disappears based on status, so the
- * row's right edge is stable and actions are reachable identically on
- * 390 px and 1440 px. `ActionMenu` keeps the focus in a sheet an action
+ * One "⋯" menu for every row action, at every viewport. The trigger keeps its
+ * place whatever the status. `ActionMenu` keeps the focus in a sheet an action
  * opens and hands it back to the "⋯" button when that sheet closes.
  */
 function RowActionsMenu({
@@ -707,8 +685,8 @@ function RowActionsMenu({
 
 /**
  * The phone row's first quiet line. The reference is what a person reads off a
- * delivery note, so the partner's name is cut before it is. Under 360 px there
- * is no room for both, so each takes its own line and wraps.
+ * delivery note, so the partner's name is cut before it. Under 360 px each
+ * takes its own line and wraps.
  */
 function PartyLine({
   party,
@@ -745,14 +723,13 @@ function PartyLine({
 }
 
 interface DocumentPhoneRowProps extends DocumentListItemProps {
-  /** The type's name, which a document with no number yet is read by. */
+  /** Names a document that has no number yet. */
   typeName: string;
 }
 
 /**
- * The same document below `md`, as a row of the phone's list: the number and
- * its status, the partner, the day and the place, then the amount over the
- * line count. The rows are offered by the same rules as the card's.
+ * The same document below `md`, as a row of the phone's list, offered by the
+ * same rules as the card.
  */
 function DocumentPhoneRow(props: DocumentPhoneRowProps) {
   const {
@@ -770,8 +747,8 @@ function DocumentPhoneRow(props: DocumentPhoneRowProps) {
   const { lang, partnerName, hasValue, linesCount, execution, actions } =
     useDocumentRow(props);
   const title = documentTitle(t, doc);
-  // A row names a draft by its tail alone and gives its type the line a
-  // partner takes, so that the name stays on one line.
+  // A draft is named by its tail alone, and its type takes the partner's line,
+  // so the name stays on one line.
   const rowTitle = isTemporaryNumber(doc.number)
     ? t("draftShort", { suffix: doc.number.slice(-4) })
     : title;
@@ -779,8 +756,7 @@ function DocumentPhoneRow(props: DocumentPhoneRowProps) {
     .filter(Boolean)
     .join(" · ");
   const hasFooter = Boolean(execution || doc.notes || columns?.length);
-  // The end of each path: the whole of it takes the row's second half, and the
-  // document's page says it in full.
+  // Only the end of each path fits; the document's page says it in full.
   const leaf = (path: string | null) => path && splitLocationPath(path).leaf;
   const source = leaf(
     placeName(doc.source_location_id, doc.source_location_name),
@@ -824,8 +800,8 @@ function DocumentPhoneRow(props: DocumentPhoneRowProps) {
         ) : undefined
       }
       footer={
-        // One line for whatever a row has beyond its two, cut short rather
-        // than wrapped.
+        // One line for everything beyond the row's two, cut short rather than
+        // wrapped.
         hasFooter && (
           <div className="flex min-w-0 items-center gap-x-3 overflow-hidden whitespace-nowrap text-xs leading-[0.875rem] text-on-muted empty:hidden">
             {execution && (

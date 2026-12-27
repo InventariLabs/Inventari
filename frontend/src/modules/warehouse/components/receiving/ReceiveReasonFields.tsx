@@ -41,10 +41,10 @@ export default function ReceiveReasonFields({
           </option>
         ))}
       </NativeSelect>
-      {/* Damage and Quality hold are both a reason for a gap and the reason
-          goods in quarantine are in it. With nothing held they only explain
-          the gap, and saying so keeps the worker from reading the code as a
-          decision about the goods that did arrive. */}
+      {/* Damage and Quality hold explain either a gap or why goods are in
+          quarantine. With nothing held they only explain the gap, and saying
+          so keeps the worker from reading the code as a decision about the
+          goods that did arrive. */}
       {!holds && (code === "DAMAGE" || code === "QUALITY_HOLD") && (
         <p className="text-xs text-on-muted">
           {t("receiving.short.quarantineCodeHint")}

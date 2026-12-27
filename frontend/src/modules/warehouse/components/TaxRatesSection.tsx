@@ -20,12 +20,11 @@ import { SettingsSectionHeader } from "./SettingsSectionHeader";
 
 type Draft = ReturnType<typeof useTaxRatesDraft>;
 
-// The rate goes in as the string it is written as, so its own digits are
-// printed: "5.50" reads 5.5%, where a number at no places read 6%.
+// Passed as a string, the rate keeps its own digits: 5.5%, not 6%.
 const rateLabel = (row: RateRow, lang: string) =>
   row.name.trim() || formatPercentLocale(row.rate, 0, lang);
 
-/** The country's rates the table does not hold yet, as rows to add. */
+/** The country's rates the table does not hold yet. */
 function useMissingCountryRates(rows: RateRow[]) {
   const { data, isError } = useCountryTaxRates();
   const missing = (data?.rates ?? []).filter(
@@ -141,7 +140,6 @@ function CategoryRows({ d, canManage }: { d: Draft; canManage: boolean }) {
     d.setCategories(rows.map((r) => (r.key === key ? { ...r, ...change } : r)));
   const taken = new Set(rows.map((r) => r.categoryId));
   const name = (id: string) => all?.find((c) => c.id === id)?.name ?? "—";
-  // Another row is offered only while a category is left to name.
   const free = (scoped ?? []).filter((c) => !taken.has(c.id));
 
   return (
@@ -219,11 +217,9 @@ function CategoryRows({ d, canManage }: { d: Draft; canManage: boolean }) {
 }
 
 /**
- * The organization's tax rates, and the categories whose goods take one.
- *
- * A new document or order line takes the rate its product names (on the
- * product's own form), else its category's (here), else the default above.
- * The rows are a draft the page's Save writes, like every section around it.
+ * The organization's tax rates, and the categories whose goods take one. A new
+ * document or order line takes the rate its product names, else its category's
+ * (here), else the default above. The rows are a draft the page's Save writes.
  */
 export function TaxRatesSection() {
   const { t } = useTranslation("warehouse");

@@ -1,6 +1,6 @@
 /**
- * The code to scan for a line, printed under its product's name: whole, since
- * it is compared with the one on the carton.
+ * The code to scan for a line, under its product's name. Printed whole, as it
+ * is compared with the one on the carton.
  */
 export function ProductCode({ code }: { code: string | null | undefined }) {
   if (!code) return null;

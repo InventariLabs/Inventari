@@ -3,13 +3,10 @@ import { useAwaitingApprovalDocuments } from "@/modules/warehouse/hooks/useAwait
 import { cn } from "@/lib/utils";
 
 /**
- * Pending-approval count badge for the documents submenu (spec C.3).
- *
- * Renders nothing when the approvals module is off, while loading, on
- * error, or when the count is zero — so the nav item stays clean unless
- * there is actionable work for the current user. Shares the
- * ``["documents","awaiting-my-approval"]`` query cache with the approvals
- * queue page, so opening the nav never triggers an extra request.
+ * Pending-approval count badge for the documents submenu. Renders nothing while
+ * loading, on error, at zero or with the approvals module off. Shares the query
+ * cache with the approvals queue page, so opening the nav adds no request of
+ * its own.
  */
 export function ApprovalsQueueBadge({ className }: { className?: string }) {
   const { isModuleEnabled } = useModules();

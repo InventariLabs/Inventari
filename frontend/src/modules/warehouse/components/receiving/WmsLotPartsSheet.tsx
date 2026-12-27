@@ -57,7 +57,6 @@ function blankRow(quantity: number | null = null): LotRow {
   };
 }
 
-/** Put a lot no row holds yet into the first row nothing is written on. */
 function withLot(rows: LotRow[], read: WmsReceiveTracking): LotRow[] {
   const lot = read.batch_number ?? "";
   const expiry = read.expiry_date ?? "";
@@ -84,9 +83,9 @@ function startingRows(line: WmsReceiveLine, quantity: number): LotRow[] {
 }
 
 /**
- * One line of a delivery shared out between its lots: each with the number
- * and date off its own packs, and how many of them came. Their sum is what
- * arrived on the line.
+ * One line of a delivery shared out between its lots, each with the number and
+ * date off its own packs and how many came. Their sum is what arrived on the
+ * line.
  */
 export default function WmsLotPartsSheet({
   line,
@@ -196,7 +195,6 @@ export default function WmsLotPartsSheet({
                   <Button
                     variant="ghostDanger"
                     size="icon"
-                    // Named by its lot number once it has one.
                     aria-label={t("receiving.lots.remove", {
                       name: row.lot.trim() ? row.lot.trim() : number,
                     })}

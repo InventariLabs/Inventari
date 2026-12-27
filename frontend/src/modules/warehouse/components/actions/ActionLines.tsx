@@ -9,7 +9,7 @@ import {
 import type { ActionDraft } from "@/modules/warehouse/hooks/useActionDraft";
 import { listedLines } from "@/modules/warehouse/hooks/useDocumentWorkspaceState";
 
-/** The desktop's line editor stays out of what a phone downloads. */
+/** Lazy, so a phone does not download the desktop's line editor. */
 const DesktopActionLines = lazy(
   () => import("@/modules/warehouse/components/actions/DesktopActionLines"),
 );
@@ -23,15 +23,14 @@ interface ActionLinesProps {
   /** A location label scanned where a product was expected. */
   onLocationScanned?: (locationId: string, name: string) => void;
   /**
-   * Set on the screens that open their lines to other modules' fields (Issue);
-   * a move leaves it out and its lines stay as they are.
+   * Set on the screen that opens its lines to other modules' fields (Issue); a
+   * move leaves it out.
    */
   extendedAs?: "issue";
   /** Takes the phone bar's presses (ActionFooter). */
   entry?: RefObject<LineEntryHandle>;
 }
 
-/** Other modules' fields under each line of the issue screen. */
 function lineExtras(draft: ActionDraft) {
   return lineExtraFor(
     "issue",
@@ -41,10 +40,9 @@ function lineExtras(draft: ActionDraft) {
 }
 
 /**
- * What the action takes, from the place it takes it from: the desktop's line
- * editor, or one product at a time on a phone. Either way the lines name the
- * stock records standing in the source — or anywhere, while no source is
- * chosen for a write-off, whose record says where it is.
+ * What the action takes: the desktop's line editor, or one product at a time on
+ * a phone. The lines name the stock records standing in the source, or anywhere
+ * while no source is chosen for a write-off, whose record says where it is.
  */
 export function ActionLines({
   draft,

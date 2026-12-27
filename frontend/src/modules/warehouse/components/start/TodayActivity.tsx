@@ -12,11 +12,9 @@ import { cn } from "@/lib/utils";
 import { formatTime } from "@/utils/formatters";
 
 /**
- * One posting said the way a person would: who did it, what happened and the
- * document that proves it. The sentence comes from the History wording, so
- * the feed cannot describe the same posting differently from the page that
- * keeps every one of them; the actor is the one thing History shows in a
- * column and the feed has no column for.
+ * One posting said the way a person would. The sentence comes from the History
+ * wording, so the feed cannot describe a posting differently from that page;
+ * the actor is added, as the feed has no column for it.
  */
 function entryText(doc: WarehouseDocumentRow, t: TranslateFn): string {
   const { sentence } = describeHistoryEntry(doc, t);
@@ -25,10 +23,9 @@ function entryText(doc: WarehouseDocumentRow, t: TranslateFn): string {
 }
 
 /**
- * Today's activity: the day's postings, newest first, each naming
- * the person and linking the document that proves it. A warehouse the reader
- * picked narrows the list to that place and its shelves; the server does the
- * narrowing so a busy day cannot push a warehouse's entries off the page.
+ * The day's postings, newest first, each naming the person and linking its
+ * document. A picked warehouse narrows the list to that place and its shelves
+ * on the server, so a busy day cannot push a warehouse's entries off the page.
  */
 export function TodayActivity({
   warehouseId,

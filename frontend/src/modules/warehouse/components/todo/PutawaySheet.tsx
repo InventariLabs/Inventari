@@ -32,13 +32,12 @@ import type { HomeShelfOffer } from "@/modules/warehouse/api/putaway";
 import { HomeShelfPrompt } from "./HomeShelfPrompt";
 import { workItemSentence } from "./workItemText";
 
-/** Below `sm` the tasks are worked one at a time, as a phone holds them. */
 const PHONE_QUERY = "(max-width: 639px)";
 
 /**
- * Why the task names this shelf, in the reader's words: a rule wrote it
- * down, the product already stands there, or it is the shelf the last move
- * into this warehouse used. Empty when nothing named one.
+ * Why the task names this shelf: a rule wrote it down, the product already
+ * stands there, or it is the shelf the last move into this warehouse used.
+ * Empty when nothing named one.
  */
 function shelfReason(
   t: (key: string) => string,
@@ -56,7 +55,6 @@ function shelfReason(
   }
 }
 
-/** The shelf the card must read, from the task's own offer or the worker's pick. */
 function floorPlace(
   task: WorkItem,
   chosenId: string,
@@ -73,8 +71,10 @@ function floorPlace(
   };
 }
 
-/** The task as its sentence reads it: naming the shelf the goods are going
- *  to, which is the worker's pick once it differs from the task's offer. */
+/**
+ * The task as its sentence reads it, naming the worker's pick once it differs
+ * from the task's offer.
+ */
 function headingTo(
   task: WorkItem,
   chosenId: string,
@@ -191,17 +191,10 @@ function DesktopShelfConfirmation({
 /**
  * Putting away one task: the shelf the rules suggest, already chosen, and the
  * one button that posts the move. The person carrying the goods may name
- * another shelf — the one with room, the one they are standing at — and a
- * task the rules had no shelf for asks for one before it can be done.
+ * another shelf, and must when the rules had none.
  *
- * On a phone the shelf is the step: the code large as it is printed on the
- * label, the name under it and why, and posting the task moves to the next
- * one waiting, so the person carries goods shelf after shelf without going
- * back to the list. A desktop keeps the list of every location in the sheet.
- *
- * The order is fixed when the sheet opens, the tasks in it are not: each
- * step reads the task as the list now reports it, so a carry just posted
- * can offer the next task the shelf it made the last one used.
+ * On a phone the shelf is the step, and posting moves to the next task waiting,
+ * so the person carries goods shelf after shelf without going back to the list.
  */
 export function PutawaySheet({
   item,
@@ -215,9 +208,10 @@ export function PutawaySheet({
 }) {
   const { t } = useTranslation("warehouse");
   const isPhone = useMediaQuery(PHONE_QUERY);
-  // Only the order is fixed: a task posted while the worker walks to the
-  // next shelf must not renumber the step under their thumb, but the tasks
-  // themselves stay the list's — their shelf offer is read after every post.
+  // Only the order is fixed: a task posted while the worker walks to the next
+  // shelf must not renumber the step under their thumb. The tasks themselves
+  // stay the list's, as a carry just posted can change the shelf the next one
+  // is offered.
   const [order] = useState(() => {
     const all = queue.filter((task) => task.next_action === "put_away");
     const at = all.findIndex((task) => task.key === item.key);
@@ -244,9 +238,9 @@ export function PutawaySheet({
       ),
     [queue],
   );
-  // A task that left the list between two steps is skipped, not shown stale,
-  // and when none of the rest is left the walk is over: the task the sheet
-  // opened on was posted (or done elsewhere) and must not come back to post.
+  // A task that left the list between two steps is skipped, not shown stale.
+  // When none of the rest is left the walk is over: the task the sheet opened
+  // on was posted (or done elsewhere) and must not come back to post.
   const foundAt = order.findIndex((key, position) => {
     return position >= index && live.has(key);
   });
@@ -265,7 +259,7 @@ export function PutawaySheet({
   );
 
   const chosenId = picked[task.key] ?? task.place_id ?? "";
-  // The shelf the card names is read by id: the walk never needs the list.
+  // Read by id: the walk never needs the list.
   const { byId: chosenPlace, isError: treeFailed } = useLocationsById([
     chosenId,
   ]);
@@ -284,8 +278,8 @@ export function PutawaySheet({
 
   const { resolve, isResolving } = useScanResolver({
     handle: (result, code) => {
-      // Anything else scanned here is answered here: the offer to open it on
-      // another screen would walk away from the carry.
+      // Any other code is answered here: the offer to open it on another screen
+      // would walk away from the carry.
       if (result.action === "set_storage_context" && result.location) {
         const found = result.location;
         if (found.id !== chosenId) {

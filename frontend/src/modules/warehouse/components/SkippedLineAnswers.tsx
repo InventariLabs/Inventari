@@ -1,9 +1,8 @@
 import { Button } from "@/components/ui/Button";
 
-/** What a skipped line can be answered with on a summary. */
 export type SkipOutcome = "SHORTAGE" | "OTHER";
 
-/** The words of the three buttons, in the namespace of the side showing them. */
+/** The words of the buttons, in the namespace of the side showing them. */
 export interface SkipAnswerLabels {
   undo: string;
   backorder: string;
@@ -20,8 +19,7 @@ interface Props {
 
 /**
  * Undo skip, Backorder and the closing answer, for one skipped line of a
- * finished session. Picking and receiving put the same three questions to
- * the person; only the words differ.
+ * finished session. Picking and receiving differ only in the words.
  */
 export function SkippedLineAnswers({
   labels,

@@ -10,11 +10,12 @@ import { cn } from "@/lib/utils";
 import type { Member } from "@/modules/warehouse/components/todo/WorkItemRow";
 import { useCreateCustomWorkItem } from "@/modules/warehouse/hooks/useWorkItems";
 
-/** A job nobody would write a document for — "move the rack" — added to the
- * list by hand, with an optional day. On the list, who it is for is chosen on
- * its row, the way it is for every other task; where the form is given
- * `members` (the board) it asks for the person too. Under the list
- * (`inTaskColumns`) its fields stand in the list's own columns from `md` up. */
+/**
+ * A job nobody would write a document for ("move the rack"), added to the list
+ * by hand with an optional day. On the list the person is chosen on the task's
+ * row; given `members` (the board), the form asks for them too. Under the list
+ * (`inTaskColumns`) its fields stand in the list's own columns from `md` up.
+ */
 export function AddTaskForm({
   members,
   inTaskColumns = false,

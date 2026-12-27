@@ -5,7 +5,7 @@ import { Checkbox } from "@/components/ui/Checkbox";
 import { useCountryTaxRates } from "@/modules/warehouse/hooks/useTaxRates";
 
 interface PartnerRequirementsSectionProps {
-  /** True/False is the profile's own entry; null defers to the country. */
+  /** True/false is the profile's own entry; null defers to the country. */
   requireTaxId: boolean | null;
   onRequireTaxIdChange: (value: boolean | null) => void;
   titleClassName: string;
@@ -13,18 +13,14 @@ interface PartnerRequirementsSectionProps {
 }
 
 /**
- * The one rule a document profile enforces about the partner it names.
+ * The one rule a document profile enforces about the partner it names. It is
+ * narrower than its label, and the screen says so: a document with no partner
+ * passes either way, and the ID is stored exactly as typed.
  *
- * The switch is narrower than its label: confirmation checks the tax ID of the
- * partner named on the document, so a document with no partner passes either
- * way, and the ID itself is stored exactly as typed. Saying both here is
- * cheaper than the reader finding out from a document that confirmed when they
- * expected a refusal.
- *
- * With no entry of its own the profile follows the country. The country's
- * default only warns about a missing number, so an inherited rule leaves the
- * box unticked and says so; ticking it makes the requirement the profile's own
- * and refuses documents without the number.
+ * With no entry of its own the profile follows the country, whose default only
+ * warns about a missing number, so an inherited rule leaves the box unticked.
+ * Ticking it makes the requirement the profile's own and refuses documents
+ * without the number.
  */
 export function PartnerRequirementsSection({
   requireTaxId,

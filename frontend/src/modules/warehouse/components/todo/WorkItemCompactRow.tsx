@@ -65,7 +65,7 @@ function useRowMenu({
   return actions;
 }
 
-/** The line under the title: the date, then what tells this task apart. */
+/** The date, then what tells this task apart. */
 function RowFacts({
   item,
   title,
@@ -105,9 +105,8 @@ function RowFacts({
 }
 
 /**
- * One task as a row of a phone's list: what it is, the facts under it, and one
- * button that says the step. A place known by its short name opens to its whole
- * path on a tap of the row's words.
+ * One task as a row of a phone's list. A place known by its short name opens to
+ * its whole path on a tap of the row's words.
  */
 export function WorkItemCompactRow(props: WorkItemCompactRowProps) {
   const { t } = useTranslation("warehouse");
@@ -155,7 +154,7 @@ export function WorkItemCompactRow(props: WorkItemCompactRowProps) {
       {checkboxes}
       <div className="min-w-0 flex-1 basis-36">
         {record ? (
-          // With no button the words are the way to the record, all of them.
+          // With no button, all the words are the way to the record.
           <Link
             to={record}
             className="block min-h-touch focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"

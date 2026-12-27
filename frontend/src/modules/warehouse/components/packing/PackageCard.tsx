@@ -23,7 +23,7 @@ interface Props {
   editable: boolean;
   /** Something is left to pack, so which package fills is worth saying. */
   filling: boolean;
-  /** Offer "fill this one" — only when there is another package to choose. */
+  /** Offer "fill this one": only when there is another package to choose. */
   selectable: boolean;
   onSelect: () => void;
   onRemoveLine: (lineId: string) => void;
@@ -31,10 +31,10 @@ interface Props {
   onRemove: () => void;
 }
 
-/** The file name the code makes, without the slashes a number carries. */
+/** A document number in the code carries slashes. */
 const fileSafe = (code: string) => code.replace(/[/\s]/g, "-");
 
-/** The weight as typed: no zero padding, nothing for "not weighed". */
+/** No zero padding, and nothing for "not weighed". */
 const weightText = (weight: string | null | undefined) =>
   weight ? String(Number(weight)) : "";
 
@@ -188,8 +188,8 @@ export function PackageCard({
         >
           {t("packing.label")}
         </Button>
-        {/* Beside the download, for a packer at a label printer: the same
-            label, queued for the print agent. Absent with no printer. */}
+        {/* The same label as the download, queued for the print agent. Absent
+            with no printer. */}
         <SendToPrinterButton
           size="sm"
           target={{ packageLabel: { documentId, packageId: pkg.id } }}

@@ -6,14 +6,11 @@ import { InlineQueryError } from "@/components/ui/QueryResult";
 import { useOrderOpenReceipts } from "@/hooks/useOpenPurchaseOrders";
 
 /**
- * The order's receipts that already hold part of what it still owes.
- *
- * A receipt drafted or confirmed for the order, and not yet posted, speaks
- * for its goods: a delivery received beside it on this screen is weighed
- * with that part spoken for, so the post meets a refusal nothing on the
- * sheet explains. The screen names each such receipt and offers to receive
- * through it — a confirmed one opens on its receiving session, a draft on
- * its own page.
+ * The order's receipts that already hold part of what it still owes. A receipt
+ * not yet posted speaks for its goods, so a delivery received beside it is
+ * refused for a reason nothing on this screen shows. Each is named with a way
+ * to receive through it: a confirmed one opens on its receiving session, a
+ * draft on its own page.
  */
 export function OrderOpenReceipts({
   order,

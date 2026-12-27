@@ -9,8 +9,8 @@ interface FloorWorkSectionProps {
 }
 
 /**
- * How the scan sessions on the floor are worked: today, whether they ask for
- * the shelf's label before the product standing on it.
+ * How scan sessions on the floor are worked: whether they ask for the shelf's
+ * label before the product standing on it.
  */
 export function FloorWorkSection({
   confirmShelfByScan,

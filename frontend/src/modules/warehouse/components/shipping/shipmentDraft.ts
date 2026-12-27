@@ -1,7 +1,6 @@
 import type { TFunction } from "i18next";
 import type { ShipmentCreate } from "@/modules/warehouse/api/shipments";
 
-/** What the shipping fields hold while the dispatch is being completed. */
 export interface ShipmentDraft {
   carrier: string;
   trackingNumber: string;
@@ -21,16 +20,13 @@ export const leavesWithCarrier = (type: string) =>
   type === "OUT" || type === "WZ";
 
 /**
- * Every dispatch of a picking sheet is internal: none of it asks for a
- * carrier. Types that could not be found ask, as before.
+ * Every dispatch of a picking sheet is internal: none of it asks for a carrier.
+ * With no types found, the sheet asks.
  */
 export const allWithoutCarrier = (types: string[]) =>
   types.length > 0 && types.every((type) => !leavesWithCarrier(type));
 
-/**
- * The shipment a completion carries — none when no carrier was named, so a
- * dispatch completed with both fields empty sends what it always sent.
- */
+/** None when no carrier was named. */
 export function shipmentPayload(
   draft: ShipmentDraft,
 ): ShipmentCreate | undefined {
@@ -43,9 +39,9 @@ export function shipmentPayload(
 }
 
 /**
- * A tracking number with no carrier is the one draft that cannot travel: the
- * number means nothing without the company it belongs to, and dropping it
- * silently would lose what the worker just typed.
+ * A tracking number with no carrier is the one draft that cannot travel: it
+ * means nothing alone, and dropping it silently would lose what the worker just
+ * typed.
  */
 export function shipmentError(
   draft: ShipmentDraft,

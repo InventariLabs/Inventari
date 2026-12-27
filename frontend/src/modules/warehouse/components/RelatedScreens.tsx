@@ -9,8 +9,8 @@ interface RelatedScreen {
 }
 
 /**
- * The screens that carry on from a Configuration section: navigation, set
- * apart from the fields above it so a link is never mistaken for a setting.
+ * Navigation from a Configuration section, set apart from the fields above it
+ * so a link is never mistaken for a setting.
  */
 export function RelatedScreens({ screens }: { screens: RelatedScreen[] }) {
   const { t } = useTranslation("warehouse");

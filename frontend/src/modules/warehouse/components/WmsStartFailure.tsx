@@ -5,23 +5,20 @@ import { Button } from "@/components/ui/Button";
 import { Sheet, SheetBody } from "@/components/ui/Sheet";
 
 export interface WmsStartFailureProps {
-  /** What went wrong, in the reader's language. */
   message: string;
-  /** Accessible name for the dialog. */
   dialogLabel: string;
   closeLabel: string;
   onClose: () => void;
-  /** Omitted when retrying cannot work — a refusal only repeats itself. */
+  /** Omitted when retrying cannot work: a refusal only repeats itself. */
   retry?: { label: string; onRetry: () => void };
   requestApproval?: { label: string; onRequest: () => void };
   /**
-   * The ways out when the document is held by someone else's session, the
-   * holder named in both labels. Taking over keeps the scans already made;
-   * releasing goes through the release door and discards them, and its label
-   * says so. Without them the refusal is a dead end — the document waits for
-   * a holder who walked away. When `own` is set the session is the reader's
-   * own: nobody takes it over from them, so the first act continues it
-   * (`onTakeOver`) and the second discards its scans.
+   * The ways out when someone else's session holds the document, the holder
+   * named in both labels: taking over keeps the scans already made; releasing
+   * goes through the release door and discards them, and its label says so.
+   * Without them the document waits for a holder who walked away. When `own` is
+   * set the session is the reader's own: `onTakeOver` continues it and
+   * `onRelease` discards its scans.
    */
   heldSession?: {
     owner: string;
@@ -29,22 +26,15 @@ export interface WmsStartFailureProps {
     onTakeOver: () => void | Promise<void>;
     onRelease: () => void | Promise<void>;
   };
-  /** A refusal is not a malfunction, and the picture should not say it is. */
+  /** A refusal is not a malfunction, and the icon should not say it is. */
   refused?: boolean;
 }
 
 /**
- * A scanning session that would not start, said where the reader is looking.
- *
- * Both WMS views returned a bare `<div>` for this, and `DocumentDetailModals`
- * renders them inline — so on a document of any length the message landed
- * below the line table and the totals card, 1291 px down a 1427 px page. The
- * reader tapped "Scan receiving", nothing appeared to happen, and the
- * explanation was somewhere off the bottom of the screen.
- *
- * The active session is a `Sheet`; this is the same, because it answers the
- * same tap. The second half is the retry: offering it after a 403 gives the
- * reader a button whose only possible outcome is the refusal they just had.
+ * A scanning session that would not start. A `Sheet`, like the active session,
+ * because it answers the same tap: `DocumentDetailModals` renders inline, so a
+ * plain block would land below the line table, off the screen. Offer the retry
+ * only where it can succeed, not after a 403.
  */
 export function WmsStartFailure({
   message,
@@ -66,8 +56,8 @@ export function WmsStartFailure({
       maxWidth="sm"
       aria-label={dialogLabel}
     >
-      {/* A refusal in German wraps to three lines on a phone; the panel is
-          `overflow-hidden`, so the body needs a scrolling region of its own. */}
+      {/* A long refusal wraps on a phone and the panel is `overflow-hidden`,
+          so the body needs its own scrolling region. */}
       <SheetBody
         role="alert"
         className="flex flex-col items-center justify-center gap-3 p-8 text-center"

@@ -30,7 +30,6 @@ interface Props {
   onPosted: () => void;
 }
 
-/** Every line's received and expected figure, with the shortfall named. */
 function ReceivedLineBreakdown({ lines }: { lines: WmsReceiveLine[] }) {
   const { t } = useTranslation("warehouse");
   return (
@@ -80,12 +79,10 @@ function ReceivedLineBreakdown({ lines }: { lines: WmsReceiveLine[] }) {
 }
 
 /**
- * The end of a delivery received on a phone: the goods go into stock as
- * soon as the last item is confirmed — the worker pressed "finish", and a
- * second summary to close before anything is booked is one tap too many on
- * the floor. What follows is the answer the one-screen receive gives: the
- * document the office got, the next task, and Undo, which writes the
- * reversing correction.
+ * The end of a delivery received on a phone. The goods go into stock as soon as
+ * the last item is confirmed: the worker pressed "finish", and a second summary
+ * would be one tap too many on the floor. Then come the document the office
+ * got, the next task, and Undo, which writes the reversing correction.
  */
 export default function WmsReceivingPhoneDone({
   documentId,
@@ -112,10 +109,9 @@ export default function WmsReceivingPhoneDone({
   );
   const missing = missingLines.length > 0;
   // What the missing goods become depends on what the server did with each
-  // line, not on the screen having said "missing": an order still owes its
-  // lines, a receipt without one gets a backorder only for a line whose
-  // saved answer asks for it (Shortage, Damaged, Quality hold), and the rest
-  // ("Not coming") is closed. One sentence per outcome; when the lines ended
+  // line: an order still owes its lines, a receipt without one gets a backorder
+  // only for a line whose saved answer asks for it (Shortage, Damaged, Quality
+  // hold), and the rest ("Not coming") is closed. When the lines ended
   // differently, none of those sentences is true of all of them.
   const completeCount = lines.filter(
     (ln) => ln.received_quantity >= ln.expected_quantity,
@@ -198,9 +194,8 @@ export default function WmsReceivingPhoneDone({
             action="receive"
             lineCount={received}
             details={missing ? missingDetails(complete.data) : undefined}
-            // The sheet lies over the document it names: following the
-            // number would land on the screen already underneath it, so the
-            // sheet closes and leaves the document in view.
+            // The sheet lies over the document it names, so following the
+            // number only closes the sheet.
             onDocumentLinkClick={onClose}
             onAnother={() => navigate("/warehouse/receive")}
           />

@@ -51,8 +51,8 @@ interface OccupancyTreeProps {
 }
 
 /**
- * The location rows plus the product rows of every opened mixed shelf — or,
- * where the shelf's read failed, a row that says so.
+ * The location rows plus the product rows of every opened mixed shelf, or a row
+ * that says the shelf's read failed.
  */
 function toRows(
   nodes: OccupancyNode[],
@@ -79,10 +79,8 @@ function toRows(
 }
 
 /**
- * Every warehouse, zone and shelf as one table: the walk order down the page,
- * a fill bar where a location has a limit, a summary where it holds others.
- * It is the view of a wide screen; a phone goes through the same locations one
- * level at a time (`OccupancyLevel`).
+ * Every location as one table in walk order, for a wide screen; a phone goes
+ * through the same locations one level at a time (`OccupancyLevel`).
  */
 export function OccupancyTree(props: OccupancyTreeProps) {
   const { t } = useTranslation("warehouse");
@@ -156,7 +154,6 @@ export function OccupancyTree(props: OccupancyTreeProps) {
   );
 }
 
-/** The one line a location row says about what is inside it. */
 function contentsText(node: OccupancyNode, t: Translate): string {
   const { summary, cell } = node;
   const own = ownContents(cell, t);
@@ -318,7 +315,7 @@ function ProductRow({
   );
 }
 
-/** Under an opened shelf whose own read failed: an empty list would lie. */
+/** An empty list under a shelf whose read failed would lie. */
 function FailureRow({
   node,
   failure,
@@ -334,7 +331,7 @@ function FailureRow({
       <td
         colSpan={4}
         className="px-4 py-2"
-        // Under the product names it stands in for.
+        // Aligned with the product names it stands in for.
         style={{ paddingLeft: `${node.depth * 20 + 52}px` }}
       >
         <InlineQueryError

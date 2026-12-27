@@ -19,10 +19,9 @@ import FloorShelf, { type FloorShelfPlace } from "../FloorShelf";
 import { shelfConfirmationState } from "../ShelfConfirmation";
 import ScanRefusal from "../ScanRefusal";
 
-/** Below `sm` the walk leads with the shelf, as a phone holds it. */
 const PHONE_QUERY = "(max-width: 639px)";
 
-/** The shelf this step leads to: the line's own, or a transfer's destination. */
+/** The line's own shelf, or a transfer's destination. */
 function shelfFor(
   session: WmsPickSession,
   line: WmsPickLine | null,
@@ -43,7 +42,6 @@ function shelfFor(
   };
 }
 
-/** The product in hand, and how much of it this step still expects. */
 function PickProductLine({
   line,
   showDocument,
@@ -52,9 +50,8 @@ function PickProductLine({
   showDocument: boolean;
 }) {
   const { t } = useTranslation("warehouse");
-  // a line part of which is already picked stays the next one to scan, so
-  // naming only what was planned would put "4" above a field whose job is
-  // now to take the remaining 2.
+  // A line partly picked stays the next one to scan, so say both numbers: the
+  // planned one alone would misstate what is still to take.
   return (
     <p className="text-sm text-on-secondary [overflow-wrap:anywhere]">
       {showDocument && line.document_number && (
@@ -76,8 +73,10 @@ function PickProductLine({
   );
 }
 
-/** The desktop's small "where to walk" line: a phone reads the card instead.
- * Not in link colour: nothing here opens, and blue text invites a tap. */
+/**
+ * The desktop's "where to walk" line; a phone reads the card instead. Not in
+ * link colour: nothing here opens, and blue text invites a tap.
+ */
 function GoToLine({ children }: { children: ReactNode }) {
   return (
     <p className="mt-1.5 text-xs text-on-secondary font-medium flex items-center gap-1">
@@ -91,11 +90,13 @@ interface Props {
   session: WmsPickSession;
   /** The line in hand: the first still pending. */
   line: WmsPickLine | null;
-  /** Every line answered on a transfer: its destination label is the step. */
+  /**
+   * Every line of a transfer is answered: its destination label is the step.
+   */
   awaitingDestination: boolean;
   /** One session over several dispatches: each line names its document. */
   showDocument: boolean;
-  /** The barcode field, rendered here but owned by the screen that scans it. */
+  /** The barcode field, owned by the screen that scans it. */
   scanField: ReactNode;
   /** The last refused scan, said beside the field until the next one. */
   refusal: string | null;
@@ -114,11 +115,9 @@ interface Props {
 }
 
 /**
- * The step in hand, above the session's lines: on a phone the shelf the
- * worker walks to — its code large, the name under it, and whether its label
- * still has to be scanned — and then the product to scan there. On a desktop
- * the same block names the shelf in the smaller line the wide screen reads
- * beside the rest of the session.
+ * The step in hand, above the session's lines: the shelf to walk to, whether
+ * its label still has to be scanned, and the product to scan there. A phone
+ * shows the shelf's code large; a desktop names it in one small line.
  */
 export default function WmsPickStep({
   session,
@@ -142,8 +141,7 @@ export default function WmsPickStep({
   const shelf = shelfFor(session, line, awaitingDestination);
   const inCamera = useCameraFillsScreen() && cameraOpen;
 
-  // What a scan is read against stands in one place: on the page, or over
-  // the camera that covers it.
+  // Stands in one place: on the page, or over the camera that covers it.
   const guide = (
     <>
       {isPhone && (
@@ -171,8 +169,7 @@ export default function WmsPickStep({
     </>
   );
   const refused = refusal && <ScanRefusal message={refusal} />;
-  // The unit decides the step, not this screen, so every quantity field of
-  // this module steps alike.
+  // The unit decides the step, as in every quantity field of this module.
   const uomSymbol = line?.uom_symbol ?? undefined;
   const quantityField = line && (
     <QuantityInput
@@ -182,23 +179,23 @@ export default function WmsPickStep({
       onChange={(e) => onQuantityChange(e.target.value)}
       className="rounded-xl border border-border bg-surface-card px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
       aria-label={t("picking.quantity")}
-      // A scan taken while this field has the focus is still the
-      // barcode's; what was typed here stays.
+      // A scan taken while this field has the focus is still the barcode's;
+      // what was typed here stays.
       data-scanner-keep=""
     />
   );
 
   return (
     <div className="px-4 py-2 bg-surface border-b border-border shrink-0">
-      {/* the barcode field is the point of the screen — full
-          width row; quantity + scan action move to a second line. */}
+      {/* The barcode field is the point of the screen, so it takes a full
+          row. */}
       <div className="flex flex-col gap-2">
         {!inCamera && guide}
         {scanField}
         {!inCamera && refused}
         {line && (
-          // The batch code on the label, when the picker reads one: the
-          // server checks it against the batch the row names.
+          // The batch code on the label; the server checks it against the batch
+          // the row names.
           <Input
             ref={lotRef}
             type="text"

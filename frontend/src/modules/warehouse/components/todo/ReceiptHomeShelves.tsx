@@ -8,10 +8,10 @@ import { HomeShelvesSheet } from "./HomeShelvesSheet";
 const PHONE_QUERY = "(max-width: 639px)";
 
 /**
- * The home-shelf question of a receipt that has just been posted: nothing on
- * the screen while there is nothing to ask, the one sheet when there is. The
- * server decides what is asked; a receipt in two steps, a warehouse without
- * fixed places and a silenced product ask nothing here.
+ * The home-shelf question of a receipt that has just been posted; nothing on
+ * the screen while there is nothing to ask. The server decides: a receipt in
+ * two steps, a warehouse without fixed places and a silenced product ask
+ * nothing.
  *
  * The questions are taken once, as the posted receipt gave them: an answer
  * refreshes the read, and the rows still waiting must not vanish with it.
@@ -33,10 +33,9 @@ export function ReceiptHomeShelves({ documentId }: { documentId: string }) {
 }
 
 /**
- * The same question for a receipt posted from its own page — the scan
- * session, "post now", "complete": it is asked when the page watches the
- * receipt turn completed, never for one that was already completed when the
- * page opened.
+ * The same question for a receipt posted from its own page. It is asked when
+ * the page watches the receipt turn completed, never for one that was already
+ * completed when the page opened.
  */
 export function HomeShelvesAfterPosting({
   documentId,

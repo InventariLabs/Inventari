@@ -29,9 +29,9 @@ const OPEN_STATUSES: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * The country's default asks for a partner's tax ID, and the named partner
- * has none. Warehouse documents still confirm and complete: this says the
- * number is missing and offers the partner where it is filled in.
+ * The country's default asks for a partner's tax ID, and the named partner has
+ * none. Warehouse documents still confirm and complete, so this only says so
+ * and links to the partner.
  */
 function PartnerTaxIdWarning({
   partnerId,

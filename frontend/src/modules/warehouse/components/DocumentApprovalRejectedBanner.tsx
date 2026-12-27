@@ -9,10 +9,9 @@ import { formatDateTime } from "@/utils/formatters";
 
 interface DocumentApprovalRejectedBannerProps {
   /**
-   * The request the banner speaks about. `null`/`undefined` — no request,
-   * or one that does not speak for the document as it stands (see
-   * `speakingApproval` on the detail page) — and a request in any other
-   * state render nothing.
+   * `null`/`undefined` means no request, or one that does not speak for the
+   * document as it stands (see `speakingApproval` on the detail page). Any
+   * state but REJECTED renders nothing.
    */
   approval: TargetApprovalRequest | null | undefined;
   documentId: string;
@@ -20,10 +19,9 @@ interface DocumentApprovalRejectedBannerProps {
 }
 
 /**
- * Banner shown while a document's most recent approval request was
- * REJECTED and still speaks for it — the draft the rejection left behind.
- * The user can read the reason, see who rejected, and — with the right to
- * write — click the CTA to re-submit after editing the document.
+ * Shown while the latest approval request was REJECTED and still speaks for the
+ * document: the reason, who rejected it, and, with the right to write, a link
+ * to edit and re-submit.
  */
 export function DocumentApprovalRejectedBanner({
   approval,
@@ -36,8 +34,8 @@ export function DocumentApprovalRejectedBanner({
   const rejection = approval.decisions?.find((d) => d.status === "REJECTED");
   if (!rejection) return null;
 
-  // Hoisted out of the interpolation object: check-i18n-keys only sees
-  // top-level t() calls, and a nested one reads as an orphaned key.
+  // Outside the interpolation object: check-i18n-keys sees only top-level t()
+  // calls and reports a nested key as orphaned.
   const approverName =
     rejection.approver_name ?? t("detail.rejectedBanner.someone");
 
@@ -72,8 +70,8 @@ export function DocumentApprovalRejectedBanner({
       {canWrite && (
         <Link
           to={`/warehouse/documents/${documentId}#edit`}
-          // The same page: an entry of its own would cost a press of Back
-          // that changes nothing.
+          // The same page: a history entry of its own would cost a press of
+          // Back that changes nothing.
           replace
           className={cn(
             "inline-flex items-center justify-center gap-1.5 self-start sm:self-auto",

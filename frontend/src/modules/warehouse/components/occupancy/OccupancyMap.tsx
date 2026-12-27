@@ -29,9 +29,9 @@ interface OccupancyBlock {
 }
 
 /**
- * Shelves grouped into cards, in walk order: a location with others under it
- * heads its own card, which its own shelf is part of, as its count in the
- * list includes it.
+ * Shelves grouped into cards, in walk order. A location with others under it
+ * heads its own card and its own shelf is part of it, as its count in the list
+ * includes it.
  */
 function toBlocks(nodes: OccupancyNode[], byId: Map<string, OccupancyNode>) {
   const blocks = new Map<string, OccupancyBlock>();
@@ -54,8 +54,8 @@ function toBlocks(nodes: OccupancyNode[], byId: Map<string, OccupancyNode>) {
 }
 
 /**
- * A card's counts, the ones the location's row in the list prints: every
- * shelf below it, and how many of those stand in cards further down.
+ * The counts the location's row in the list prints: every shelf below it, and
+ * how many of those stand in cards further down.
  */
 function blockCounts(block: OccupancyBlock, byId: Map<string, OccupancyNode>) {
   const summary = block.container?.summary;
@@ -105,19 +105,17 @@ function tileClass(cell: OccupancyCell): string {
 interface OccupancyMapProps {
   /** The nodes that pass the filter, in walk order. */
   nodes: OccupancyNode[];
-  /** Every node, for the paths. */
+  /** Every node, unfiltered, for the paths. */
   byId: Map<string, OccupancyNode>;
   hits: HitsByLocation;
   pickedId: string | null;
   /** Every product of the picked shelf, once its own read has answered. */
   pickedEntries: OccupancyEntry[] | undefined;
-  /** The picked shelf's own read failed. */
   pickedFailure: LookupFailure | undefined;
   onPick: (id: string | null) => void;
   onOpenSettings: (node: OccupancyNode) => void;
 }
 
-/** The heat map: each zone a block, each shelf a tile in walk order. */
 export function OccupancyMap({
   nodes,
   byId,
@@ -145,9 +143,8 @@ export function OccupancyMap({
               aria-label={title}
               className={cn(
                 "space-y-2 rounded-xl border border-border bg-surface-card p-3",
-                // A zone of hundreds of shelves takes the width it needs: in
-                // one third of the row it was eight tiles wide and taller
-                // than a screen.
+                // In one third of the row a zone of hundreds of shelves would
+                // be taller than a screen.
                 dense && "sm:col-span-2 xl:col-span-3",
               )}
             >
@@ -208,7 +205,7 @@ export function OccupancyMap({
 
 type Translate = ReturnType<typeof useTranslation>["t"];
 
-/** An empty shelf says so, whether or not it has a limit. */
+/** Whether or not it has a limit. */
 function isEmptyShelf(cell: OccupancyCell): boolean {
   return cell.status === "empty";
 }
@@ -225,7 +222,6 @@ function tileLabel(cell: OccupancyCell, hits: OccupancyHit[], t: Translate) {
   return `${cell.location_name ?? ""}: ${state}${found ? ` · ${found}` : ""}`;
 }
 
-/** What a tile prints besides the name: the percentage, or its stand-in. */
 function tileFigure(cell: OccupancyCell, dense: boolean, t: Translate) {
   if (isEmptyShelf(cell)) return t("occupancy.emptyShort");
   if (cell.fill !== null) return t("occupancy.percent", { fill: cell.fill });
@@ -233,8 +229,8 @@ function tileFigure(cell: OccupancyCell, dense: boolean, t: Translate) {
 }
 
 /**
- * The second line of a tile: what the search found there, else, for a shelf
- * without a limit, what lies on it — its quantity is all that shelf has to say.
+ * The second line of a tile: what the search found there, else what lies on a
+ * shelf without a limit, as its quantity is all it has to say.
  */
 function tileQuantity(cell: OccupancyCell, hits: OccupancyHit[], t: Translate) {
   if (hits.length > 0)
@@ -282,8 +278,8 @@ function Tile({
           ? "min-h-7 min-w-11 flex-col rounded px-0.5 text-[10px] leading-tight tabular-nums"
           : "min-h-16 flex-col items-stretch justify-between rounded-lg p-2 text-left",
         // The style is spelled as a property: tailwind-merge reads a bare
-        // `outline` as the width and drops it beside `outline-[3px]`, which
-        // left the ring with a width and no style, so it never drew.
+        // `outline` as the width and drops it beside `outline-[3px]`, and a
+        // ring without a style does not draw.
         hits.length > 0 &&
           "outline-[3px] outline-offset-1 outline-yellow-400 [outline-style:solid]",
         picked && "ring-2 ring-primary-500",
@@ -337,14 +333,13 @@ function PickedShelf({
 }) {
   const { t } = useTranslation(["warehouse", "common"]);
   const cell = node.cell!;
-  // Until the shelf's own read answers, the overview's part of the list —
-  // its limited products — is what there is to show.
+  // Until the shelf's own read answers, show the overview's part of the list,
+  // its limited products.
   const entries = listed ?? cell.entries;
   const tone = statusTone(cell.status);
   const ref = useRef<HTMLElement>(null);
-  // The panel sits under the whole grid, so a tile picked high in a large
-  // zone changed nothing the reader could see. Bring the panel into view
-  // without moving focus off the tile.
+  // The panel sits under the whole grid, out of sight of a tile picked high in
+  // a large zone. Bring it into view without moving focus off the tile.
   useEffect(() => {
     ref.current?.scrollIntoView?.({ block: "nearest" });
   }, [node.location_id]);

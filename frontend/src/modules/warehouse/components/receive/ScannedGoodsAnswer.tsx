@@ -22,7 +22,7 @@ import { typedAmount, type ReceiveDraftLine } from "./receiveDraft";
 import type { PhoneGoods, GoodsScanning } from "./useScannedGoods";
 
 const NEW_PRODUCT_FORM = "receive-new-product";
-/** The barcode column's length; a longer code finds nothing kept there. */
+/** The barcode column's length; no product can be saved with a longer code. */
 const BARCODE_MAX_LENGTH = 50;
 
 function AnswerHeading({
@@ -61,7 +61,6 @@ function AnswerHeading({
   );
 }
 
-/** The lot and the date side by side, as the pack carries them. */
 function LotFields({
   batchNumber,
   expiryDate,
@@ -227,9 +226,9 @@ function NewProductForm({
 }
 
 /**
- * What the phone says about the goods in hand — over the open camera, or in a
- * sheet of its own when a name was typed or a row of the list was tapped.
- * `body` is what may scroll, `actions` what stays in reach under it.
+ * What the phone says about the goods in hand, over the open camera or in a
+ * sheet of its own when a name was typed or a listed row was tapped. `body` may
+ * scroll; `actions` stay in reach under it.
  */
 export function useGoodsAnswer({
   scanned,

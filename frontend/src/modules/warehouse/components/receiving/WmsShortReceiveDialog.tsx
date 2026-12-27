@@ -13,25 +13,28 @@ import type { WmsReceiveLine } from "@/modules/warehouse/api/documents_receiving
 import { formatQuantityLocalized, unitLabel } from "@/lib/i18nHelpers";
 import ReceiveReasonFields from "./ReceiveReasonFields";
 
-/** A typed held quantity is an answer when it is a number at or above zero;
- *  "all of it" needs no number of its own. */
+/**
+ * A typed held quantity must be a number at or above zero; "all of it" needs
+ * none.
+ */
 function isValidHeldAnswer(heldAll: boolean, held: number): boolean {
   return heldAll || (Number.isFinite(held) && held >= 0);
 }
 
-/** The total the sheet opens on: the count somebody already set, else the scans. */
+/** The count somebody already set, else the scans. */
 function startingTotal(initial: number | undefined, scanned: number): number {
   return initial ?? scanned;
 }
 
 interface Props {
   line: WmsReceiveLine;
-  /** The total to start from when somebody has already counted it, in place
-   *  of the quantity the scans recorded. */
+  /**
+   * The total to start from when somebody has already counted it, in place of
+   * the quantity the scans recorded.
+   */
   initialQuantity?: number;
   isLoading: boolean;
-  /** Server-side error for the receiving session — rendered inside
-   * this dialog so it is not hidden behind the active view. */
+  /** Shown inside this dialog, as the active view behind would hide it. */
   serverError?: string | null;
   onConfirm: (
     lineId: string,
@@ -42,18 +45,19 @@ interface Props {
     heldQty?: number,
   ) => void;
   onCancel: () => void;
-  /** Out of sight while another question sits on the same layer. The sheet
-   *  stays mounted, so what was typed in it is still there when it returns. */
+  /**
+   * Out of sight while another question sits on the same layer. The sheet stays
+   * mounted, so what was typed in it is still there when it returns.
+   */
   hidden?: boolean;
 }
 
 /**
- * Whether the count needs a reason. A line that lands exactly on the expected
- * figure carries none — the backend stores NULL for it anyway, so asking for a
- * code forces a lie. Everything else says why, a zero included: an arrival
- * of nothing is the shortage itself. A held quantity is itself a reason. A figure
- * somebody typed on the start card is a count, not a promise: raising it is
- * the true count, so there is no surplus to explain.
+ * Whether the count needs a reason. One that lands exactly on the expected figure
+ * needs none, and the backend stores NULL for it. Everything else says why: a
+ * zero is the shortage itself, and a held quantity is a reason of its own. A
+ * figure somebody typed on the start card is a count, not a promise, so raising
+ * it leaves no surplus to explain.
  */
 function asksWhy(answer: {
   entered: boolean;
@@ -77,29 +81,29 @@ export default function WmsShortReceiveDialog({
   hidden,
 }: Props) {
   const { t } = useTranslation("warehouse");
-  // The line's final total, prefilled with what the scans already recorded:
-  // a worker who scanned 7 of 10 sees 7 and corrects it to the number they
-  // counted, instead of guessing whether the window wants 7, 3 or 10.
+  // The line's final total, prefilled with what the scans recorded: a worker
+  // who scanned 7 of 10 corrects the 7 instead of guessing whether the window
+  // wants 7, 3 or 10.
   const scanned = Number(line.received_quantity ?? 0);
   const expected = Number(line.expected_quantity ?? 0);
   const remaining = Math.max(expected - scanned, 0);
   const [quantity, setQuantity] = useState(
     String(startingTotal(initialQuantity, scanned)),
   );
-  // How much of the counted total is received but not usable. Zero keeps the
-  // old meaning of the code: it explains why the rest never arrived.
+  // How much of the counted total is received but not usable. With zero, the
+  // code explains why the rest never arrived.
   const [held, setHeld] = useState(String(line.held_quantity ?? 0));
-  // A whole damaged delivery is one answer, not a number typed twice: the
-  // count follows what arrived, and "all of it" follows the count.
+  // "All of it" follows the count, so a whole damaged delivery is not typed
+  // twice.
   const [heldAll, setHeldAll] = useState(false);
   // null until somebody picks: the default reason follows the side of the
-  // expected figure the typed quantity falls on — SHORTAGE below it,
-  // SURPLUS above — and a deliberate choice is never overwritten.
+  // expected figure the typed quantity falls on, and a deliberate choice is not
+  // overwritten.
   const [code, setCode] = useState<string | null>(
     line.discrepancy_code ?? null,
   );
-  // A total under the scans is allowed only when it says it replaces them:
-  // the record must not quietly lose goods somebody already handled.
+  // A total under the scans is allowed only when it says it replaces them: the
+  // record must not quietly lose goods somebody already handled.
   const [replaceScans, setReplaceScans] = useState(false);
   const [note, setNote] = useState("");
   const [validationError, setValidationError] = useState<string | null>(null);
@@ -112,17 +116,16 @@ export default function WmsShortReceiveDialog({
   const holds = Number.isFinite(heldQty) && heldQty > 0;
   const isExact = Number.isFinite(qty) && qty === expected;
   const isOver = Number.isFinite(qty) && qty > expected;
-  // Held goods say why they are not usable; a count with none held explains
-  // the gap instead — short below the expectation, surplus above it.
+  // Held goods say why they are not usable; a count with none held explains the
+  // gap instead: short below the expectation, surplus above it.
   const defaultCode = holds ? "DAMAGE" : isOver ? "SURPLUS" : "SHORTAGE";
   const codeChoices = holds ? DOCUMENT_HELD_CODES : gapCodes(isOver);
   // A choice the narrowed list no longer offers gives way to the default: the
   // field cannot show it, so sending it would send a reason nobody sees.
   const effectiveCode =
     code !== null && codeChoices.some((c) => c === code) ? code : defaultCode;
-  // The field holds a number. An empty box parses as 0, and 0 is an answer
-  // of its own — nothing arrived — so the emptiness, not the zero, is what
-  // makes a field still unanswered.
+  // An empty box parses as 0, and 0 is an answer of its own (nothing arrived),
+  // so emptiness is what marks a field unanswered.
   const entered = quantity.trim() !== "" && Number.isFinite(qty);
   const isBelowScanned = entered && qty < scanned;
   const showsDiscrepancy = asksWhy({
@@ -151,8 +154,8 @@ export default function WmsShortReceiveDialog({
       setValidationError(t("receiving.short.belowScanned"));
       return;
     }
-    // "Other" names nothing on its own, so the note is what carries the
-    // reason — and the session is the only place it can still be asked.
+    // "Other" names nothing on its own, so the note carries the reason, and the
+    // session is the only place it can still be asked.
     if (showsDiscrepancy && effectiveCode === "OTHER" && note.trim() === "") {
       setValidationError(t("receiving.short.noteRequired"));
       return;
@@ -273,10 +276,7 @@ export default function WmsShortReceiveDialog({
           )}
         </div>
 
-        {/* Skipping a line is the row's own action, with an icon beside
-            the line it skips. This dialog exists to record what actually
-            arrived; offering the same verb a second time here made two
-            answers to one question. */}
+        {/* No Skip here: skipping a line is the row's own action. */}
         <SheetActions className="mt-3.5 md:mt-5">
           <Button variant="ghost" onClick={onCancel} disabled={isLoading}>
             {t("common:form.cancel")}

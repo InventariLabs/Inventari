@@ -10,16 +10,16 @@ import { decimalForInput, typedDecimal } from "@/utils/formatters";
 
 export type ImportedLine = components["schemas"]["DocumentImportLineResponse"];
 
-/** Where the goods on the sheet come from, in the words a person answers with. */
+/** Where the goods on the sheet come from. */
 export type ReceiveSource = "supplier" | "return" | "internal";
 
-/** The reasons goods that arrived are held back; the server accepts these two. */
+/** Why arrived goods are held back; the server accepts these two. */
 export type HeldCode = "DAMAGE" | "QUALITY_HOLD";
 
 /**
- * The document each source writes. The person never picks a type: a delivery
- * and a customer's return both come in on a receipt, while goods found or
- * made on site are an internal receipt, which names no outside partner.
+ * The document each source writes: a delivery and a customer's return both come
+ * in on a receipt, while goods found or made on site are an internal receipt,
+ * which names no outside partner.
  */
 export const RECEIVE_SOURCE_TYPE: Record<ReceiveSource, DocumentType> = {
   supplier: "IN",
@@ -28,13 +28,10 @@ export const RECEIVE_SOURCE_TYPE: Record<ReceiveSource, DocumentType> = {
 };
 
 /**
- * One row of the receive screen while it is being filled in — the form's
- * own working shape, not the wire's `DocumentLineCreate`.
- *
- * ``ordered`` is what the supplier's order still owes and is display only;
- * ``quantity`` is what arrived and is what the posting sends. A row that
- * did not come from an order has no ``ordered``, and the screen shows no
- * ordered column value for it.
+ * One row of the receive screen while it is being filled in, not the wire's
+ * `DocumentLineCreate`. ``ordered`` is what the supplier's order still owes and
+ * is display only, null without an order; ``quantity`` is what arrived and is
+ * what the posting sends.
  */
 export interface ReceiveDraftLine {
   key: string;
@@ -43,8 +40,9 @@ export interface ReceiveDraftLine {
   name: string;
   sku: string | null;
   barcode: string | null;
-  /** ``barcode`` is what a pasted sheet wrote, which no product card need
-   *  carry. */
+  /**
+   * ``barcode`` is what a pasted sheet wrote, which no product card need carry.
+   */
   barcodeFromSheet?: boolean;
   uomId: string | null;
   uomSymbol: string | null;
@@ -55,14 +53,20 @@ export interface ReceiveDraftLine {
   expiryDate: string;
   /** The date turned down when the lot was on record with another one. */
   rejectedExpiryDate?: string;
-  /** Added under a row for another lot of the same goods: its lot and date
-   *  are what it is there for, so they start open. */
+  /**
+   * Added under a row for another lot of the same goods, so its lot and date
+   * start open.
+   */
   anotherLot?: boolean;
-  /** A code carried a lot that could not be read off it: the person types
-   *  it from the pack. */
+  /**
+   * A code carried a lot that could not be read off it: the person types it
+   * from the pack.
+   */
   lotUnclear?: boolean;
-  /** A carton's code set this row's count: a repeat scan leaves the count
-   *  the person typed. */
+  /**
+   * A carton's code set this row's count: a repeat scan leaves the count the
+   * person typed.
+   */
   cartonApplied?: boolean;
   unitPrice: string;
   taxRate: string;
@@ -73,14 +77,14 @@ export interface ReceiveDraftLine {
    */
   beforeOrder?: Pick<ReceiveDraftLine, "unitPrice" | "taxRate">;
   /**
-   * The catalogue product an order line typed by hand arrives as, named by
-   * the person receiving it. Null on every other row.
+   * The catalogue product an order line typed by hand arrives as, named by the
+   * person receiving it. Null on every other row.
    */
   chosenProductName: string | null;
   /**
-   * How much of ``quantity`` arrived damaged or waiting for a quality
-   * decision, as typed; empty says all of it is ordinary stock. It is kept
-   * out of available stock, and ``heldCode`` says why.
+   * How much of ``quantity`` arrived damaged or waiting for a quality decision,
+   * as typed; empty means none. It is kept out of available stock, and
+   * ``heldCode`` says why.
    */
   heldQuantity: string;
   heldCode: HeldCode;
@@ -89,8 +93,8 @@ export interface ReceiveDraftLine {
 }
 
 /**
- * A change to one row: the fields to set, or how to work them out from the
- * row as it stands when the change lands.
+ * The fields to set, or how to work them out from the row as it stands when the
+ * change lands.
  */
 export type RowPatch =
   | Partial<ReceiveDraftLine>
@@ -133,12 +137,11 @@ function emptyLine(name: string): ReceiveDraftLine {
   };
 }
 
-/** The line a catalogue hit stands for: one unit until the reader says more. */
 export function lineFromProduct(
   product: ProductSearchResult,
 ): ReceiveDraftLine {
-  // The symbol is the wire's spelling until a screen resolves it for the
-  // reader; this line is a payload, not a sentence.
+  // The wire's symbol, not a translated one: this line is a payload, not a
+  // sentence.
   const uom = product.uom_symbol ?? null;
   return {
     ...emptyLine(product.name),
@@ -151,7 +154,7 @@ export function lineFromProduct(
   };
 }
 
-/** A line the supplier's order already describes, pre-filled with what it owes. */
+/** Pre-filled with what the order still owes. */
 export function lineFromOrderLine(
   open: OpenPurchaseOrderLine,
 ): ReceiveDraftLine {
@@ -170,7 +173,6 @@ export function lineFromOrderLine(
   };
 }
 
-/** A pasted or imported row, as a line of this form. */
 function lineFromImport(imported: ImportedLine): ReceiveDraftLine {
   return {
     ...emptyLine(imported.name ?? ""),
@@ -199,7 +201,6 @@ function isRowOf(
   );
 }
 
-/** The row a product already occupies, when one does. */
 export function lineForProduct(
   lines: ReceiveDraftLine[],
   product: ProductSearchResult,
@@ -240,18 +241,15 @@ function rowForLot(
 }
 
 /**
- * What one scan or pick does to the sheet.
+ * What one scan or pick does to the sheet. A product already on it is not added
+ * twice: the scan selects its row's count. A product new to the sheet opens a
+ * row holding one unit. A code that names a lot or a date fills them into the
+ * product's row; goods of another lot than every row holds get a row of their
+ * own.
  *
- * A product already on the sheet is not added twice: the reader's eye goes
- * to the row that already exists, and the scan selects its count instead of
- * inventing a second line for the same goods. A product the sheet has never
- * seen opens a row holding one unit. A code that names a lot or a date fills
- * them into the product's row; goods of another lot than every row holds are
- * a further lot, on a row of their own.
- *
- * `oneMore` is a code a reader took off one more unit: it raises the count of
- * a row that has no order. An ordered row starts at what was ordered, so a
- * scan there only selects it.
+ * `oneMore` is a code a reader took off one more unit: it raises the count of a
+ * row that has no order. An ordered row starts at what was ordered, so a scan
+ * there only selects it.
  */
 export function withScannedProduct(
   lines: ReceiveDraftLine[],
@@ -302,8 +300,8 @@ export function withScannedProduct(
 }
 
 /**
- * The rows with one unit more on `row`. An ordered row and a carton's code
- * add none, and a count that is no number stays as it is.
+ * The rows with one unit more on `row`. An ordered row and a carton's code add
+ * none, and a count that is no number stays as it is.
  */
 function countedOneMore(
   lines: ReceiveDraftLine[],
@@ -320,22 +318,15 @@ function countedOneMore(
 }
 
 /**
- * Pasted rows land on the sheet as quantities, not as additions.
+ * Pasted rows land on the sheet as quantities, not as additions: a row for the
+ * same product, lot, expiry and unit as one on the sheet replaces its count, so
+ * pasting "26" where the order expected 30 gives 26, never 56. Two rows of one
+ * product in different lots stay apart, also across pastes, as the shelf and
+ * the recall record need them so.
  *
- * A spreadsheet states what arrived. A row that describes the same delivery
- * row as one already on the sheet — the same product, in the same lot, with
- * the same expiry and in the same unit — replaces that row's count, so
- * pasting "26" for a line the order expected 30 gives 26, never 56. Two rows
- * of one product in different lots are two delivery rows, though: the shelf
- * and the recall record need them apart, so the second one is not merged
- * into the first. That holds across pastes too — a later paste states
- * another delivery row, so it replaces the row it describes and leaves the
- * lots that were already on the sheet alone.
- *
- * A row the catalogue does not know cannot become a line: it is handed back
- * in ``unmatched`` so the screen names it rather than dropping it. A delivery
- * of thirty rows with three misspelt codes must not post twenty-seven lines
- * in silence.
+ * A row the catalogue does not know is handed back in ``unmatched`` for the
+ * screen to name, so a delivery of thirty rows with three misspelt codes does
+ * not post twenty-seven lines in silence.
  */
 export function withImportedLines(
   lines: ReceiveDraftLine[],
@@ -343,9 +334,8 @@ export function withImportedLines(
 ): { lines: ReceiveDraftLine[]; unmatched: ImportedLine[] } {
   const next = [...lines];
   const unmatched: ImportedLine[] = [];
-  // A line this paste has already spoken for. One existing row cannot be the
-  // landing place of two different delivery rows, or the second would
-  // overwrite the first.
+  // The lines this paste has already written to: a second delivery row landing
+  // on one would overwrite the first.
   const claimed = new Set<string>();
   for (const row of imported) {
     const line = lineFromImport(row);
@@ -357,12 +347,11 @@ export function withImportedLines(
       (current) => !claimed.has(current.key) && sameDeliveryRow(current, line),
     );
     if (index < 0) {
-      // The order line waiting for this product is what the first pasted row
-      // of it lands on: the delivery replaces the count the order promised,
-      // and the order's provenance and price stay with it. Only a row that
-      // still holds just a count can take a delivery, though — once a row
-      // names a lot it is a delivery row, and another lot arriving later is
-      // a second row, not a correction of the first.
+      // The first pasted row of a product lands on the order line waiting for
+      // it: the delivery replaces the promised count, and the order's
+      // provenance and price stay. Only a row still holding just a count can
+      // take a delivery; one that names a lot is a delivery row, and a lot
+      // arriving later is a second row.
       index = next.findIndex(
         (current) =>
           !claimed.has(current.key) &&
@@ -373,9 +362,8 @@ export function withImportedLines(
     }
     if (index < 0) {
       // Failing an order line, a row typed by hand is the reader's place for
-      // this product; the delivery states what is really in their hands, so
-      // it replaces that count rather than arriving beside it — under the
-      // same rule, while the row is still only a count.
+      // this product, so the delivery replaces its count, while the row is
+      // still only a count.
       index = next.findIndex(
         (current) =>
           !claimed.has(current.key) &&
@@ -388,9 +376,9 @@ export function withImportedLines(
       next[index] = mergeImportedLine(next[index], line);
       continue;
     }
-    // A further delivery row of a product the order is waiting for still
-    // arrived against that order line: the receipt must credit it, or the
-    // order reads short after a delivery that came in full.
+    // A further delivery row of a product the order is waiting for must be
+    // credited to that order line too, or the order reads short after a
+    // delivery that came in full.
     const order = next.find(
       (current) =>
         current.sourcePoLineId !== null && sameProduct(current, line),
@@ -411,7 +399,6 @@ export function withImportedLines(
   return { lines: next, unmatched };
 }
 
-/** Whether two rows name the same product. */
 function sameProduct(a: ReceiveDraftLine, b: ReceiveDraftLine): boolean {
   return (
     (a.productTemplateId !== null &&
@@ -421,12 +408,9 @@ function sameProduct(a: ReceiveDraftLine, b: ReceiveDraftLine): boolean {
 }
 
 /**
- * Whether a row still holds nothing but a count: no lot and no expiry.
- *
- * That is a row waiting for the goods — an order line not yet delivered, or
- * a row typed by hand — so a delivery may state its count and identity. A
- * row that already names a lot is a delivery row: another lot arriving is a
- * row of its own, and this one must keep its count.
+ * Whether a row holds nothing but a count: no lot and no expiry. Such a row
+ * waits for the goods, so a delivery may state its count and identity; one that
+ * names a lot is a delivery row and must keep its count.
  */
 function awaitsDelivery(line: ReceiveDraftLine): boolean {
   return line.batchNumber === "" && line.expiryDate === "";
@@ -434,11 +418,9 @@ function awaitsDelivery(line: ReceiveDraftLine): boolean {
 
 /**
  * Whether two rows describe one delivery row: the same product, in the same
- * lot, expiring the same day, counted in a unit they can be added in.
- *
- * This is the identity a delivery note's row states. A row that states no
- * unit can be counted in the line's; two stated units that differ cannot be
- * one quantity.
+ * lot, expiring the same day, counted in a unit they can be added in. A row
+ * that states no unit is counted in the line's; two stated units that differ
+ * cannot be one quantity.
  */
 function sameDeliveryRow(
   current: ReceiveDraftLine,
@@ -458,7 +440,6 @@ function sameDeliveryRow(
   );
 }
 
-/** A pasted delivery row's counts laid over the row it lands on. */
 function mergeImportedLine(
   current: ReceiveDraftLine,
   incoming: ReceiveDraftLine,
@@ -475,15 +456,12 @@ function mergeImportedLine(
 }
 
 /**
- * The supplier's order, laid over the sheet the reader already has.
- *
- * A row typed before the order arrived keeps its count — the reader has
- * already said what is in their hands — and gains the order's expected
- * count, price and source line. It takes the first order line of its
- * product; a second order line of the same product is a second count at a
- * second price and keeps a row of its own. Rows of the previous order are
- * gone by the time this runs; rows the order does not mention stay as they
- * are.
+ * The supplier's order, laid over the sheet. A row typed before the order
+ * arrived keeps its count and gains the order's expected count, price and
+ * source line. It takes the first order line of its product; a second one is a
+ * second count at a second price and keeps a row of its own. Rows the order
+ * does not mention stay as they are. The caller has already removed the
+ * previous order's rows.
  */
 export function withOrderLines(
   lines: ReceiveDraftLine[],
@@ -491,8 +469,8 @@ export function withOrderLines(
 ): ReceiveDraftLine[] {
   const next = [...lines];
   for (const open of openLines) {
-    // The same order line already on the sheet keeps its row: laying an
-    // order over a sheet that already has it must not add it twice.
+    // The same order line already on the sheet keeps its row, so laying an
+    // order twice does not add it twice.
     let index = next.findIndex((line) => line.sourcePoLineId === open.poLineId);
     if (index < 0) {
       index =
@@ -525,8 +503,10 @@ export function withOrderLines(
   return next;
 }
 
-/** The sheet without its order: the rows the order brought go, and a row the
- *  person had taken in before it stays as they left it. */
+/**
+ * The sheet without its order: the rows the order brought go, and a row the
+ * person had taken in before it stays as they left it.
+ */
 export function withoutOrderLines(
   lines: ReceiveDraftLine[],
 ): ReceiveDraftLine[] {
@@ -548,12 +528,10 @@ export function typedAmount(text: string): number {
   return Number(typedDecimal(text));
 }
 
-/** Whether the row says part of what arrived is held back. */
 export function isHeld(line: ReceiveDraftLine): boolean {
   return typedAmount(line.heldQuantity) > 0;
 }
 
-/** The document the screen posts: the receipt itself, with every row's count. */
 export function toDocumentCreate(args: {
   /** What the source chose: a receipt, or an internal receipt. */
   docType: DocumentType;
@@ -585,8 +563,8 @@ export function toDocumentCreate(args: {
       rejected_expiry_date: line.rejectedExpiryDate,
       target_location_id: line.targetLocationId || undefined,
       source_po_line_id: line.sourcePoLineId || undefined,
-      // A row nobody ordered holds the count the reader typed, which is no
-      // expectation to exceed when the goods are counted again on a phone.
+      // The count of a row nobody ordered is no expectation to exceed when the
+      // goods are counted again on a phone.
       expected_is_count: line.sourcePoLineId ? undefined : true,
       ...(isHeld(line)
         ? {
@@ -594,9 +572,9 @@ export function toDocumentCreate(args: {
             discrepancy_code: line.heldCode,
           }
         : {}),
-      // A line loaded from the order carries the price the order agreed,
-      // even while the screen keeps prices out of the reader's way; a
-      // hand-entered line only has a price when accounting asked for one.
+      // A line from the order carries the agreed price even while the screen
+      // hides prices; a hand-entered line has one only when accounting asked
+      // for it.
       unit_price:
         args.includePrices || line.sourcePoLineId
           ? typedDecimal(line.unitPrice) || undefined
@@ -647,7 +625,7 @@ export interface ChosenLotDate {
   rejected: string;
 }
 
-/** The rows, with each chosen date on every row that brings that lot. */
+/** Each chosen date goes on every row that brings that lot. */
 export function withChosenDates(
   lines: ReceiveDraftLine[],
   dates: ChosenLotDate[],
@@ -670,7 +648,7 @@ export function withChosenDates(
   }, lines);
 }
 
-/** Counts for the footer: lines, and a quantity only when one unit covers all. */
+/** The quantity only when one unit covers all lines. */
 export function draftTotals(lines: ReceiveDraftLine[]): {
   count: number;
   quantity: string | null;
@@ -693,29 +671,21 @@ export function draftTotals(lines: ReceiveDraftLine[]): {
   };
 }
 
-/** What the delivery still owes the supplier's order, counted per order line. */
 export interface ShortDelivery {
   /** Order lines the delivery does not cover in full. */
   count: number;
-  /** The row of each short order line that wears the mark. */
+  /** The row of each short order line that shows the mark. */
   rowKeys: Set<string>;
 }
 
 /**
- * Order lines the delivery does not cover in full.
+ * Order lines the delivery does not cover in full, counted over the order and
+ * not the sheet: a line the reader removed because it did not arrive is still
+ * owed.
  *
- * The question goes to the order, not to the sheet. A line the reader removed
- * because it did not arrive is still owed, and an order measured only over
- * the rows left on the sheet would call that delivery complete — the footer
- * would promise "the whole order arrived" over a purchase order that still
- * waits for goods. Every outstanding order line is therefore accounted for,
- * including the ones this delivery does not mention at all.
- *
- * A delivery that came in several lots shares one order line between its
- * rows: what the order waits for is the sum over the rows that name it, not
- * each row measured on its own. The row that carries the order's count is
- * the one marked, so the mark is per order line, not per delivery row; a
- * line with no row left has nothing to mark, and the count carries it.
+ * A delivery that came in several lots shares one order line between its rows,
+ * so their counts are summed. The mark goes on the row that carries the order's
+ * count; a line with no row left has nothing to mark, but is still counted.
  */
 export function shortDelivery(
   lines: ReceiveDraftLine[],
@@ -747,14 +717,16 @@ export function shortDelivery(
 export type DraftProblem =
   "noWarehouse" | "noLines" | "noProduct" | "noQuantity" | "heldAboveReceived";
 
-/** Why the sheet cannot post, and the row whose own value is the cause. */
+/** `lineKey` is the row whose own value is the cause, when one is. */
 export interface DraftRefusal {
   problem: DraftProblem;
   lineKey?: string;
 }
 
-/** Everything that stops the sheet from being posted: the place it goes to,
- *  the missing lines, and the first row whose own value refuses it. */
+/**
+ * Everything that stops the sheet from being posted; of the rows, only the
+ * first whose own value refuses it.
+ */
 export function draftProblems(
   lines: ReceiveDraftLine[],
   targetLocationId: string,
@@ -785,8 +757,8 @@ export function draftProblems(
 
 /**
  * The rows a `RECEIPT_EXPIRY_REQUIRED` refusal names. The server numbers the
- * lines of a receipt it has just created in the order the sheet sent them, so
- * a row's place on the sheet is its line number less one.
+ * lines of a receipt it has just created in the order the sheet sent them, so a
+ * row's place on the sheet is its line number less one.
  */
 export function undatedRows(
   named: Record<string, unknown>[] | null,
@@ -800,8 +772,10 @@ export function undatedRows(
   return rows;
 }
 
-/** Who the partner field offers: a customer's goods come back from a
- *  customer. An internal receipt names nobody, and its field is hidden. */
+/**
+ * A customer's goods come back from a customer. An internal receipt names
+ * nobody, and its field is hidden.
+ */
 export function partnerTypesFor(source: ReceiveSource): readonly PartnerType[] {
   return source === "return" ? CUSTOMER_ROLE_TYPES : SUPPLIER_ROLE_TYPES;
 }

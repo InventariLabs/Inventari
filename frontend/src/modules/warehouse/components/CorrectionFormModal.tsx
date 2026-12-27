@@ -35,17 +35,18 @@ interface CorrectionLineDraft {
   original_quantity: number;
   /** What a correction can still take off the line (the server's answer). */
   removable_quantity: number;
-  /** The part of the line held back, and what holds the ceiling below the
-   * executed quantity: a draft already restating the line, or what the
-   * shelf still holds. */
+  /**
+   * The part of the line held back. The ceiling is below the executed quantity
+   * because of a draft already restating the line, or because the shelf holds
+   * less.
+   */
   held_quantity: number;
   on_shelf_quantity: number | null;
   held_by: { number: string; type: string; status: string } | null;
   /** How many really arrived / were issued / were written off. */
   actual_quantity: number;
-  /** The line's unit — what the quantity is counted in, and its step. */
+  /** The unit the quantity is counted in; it also sets the step. */
   uom_id: string | null;
-  /** The same unit as the reader sees it beside every quantity. */
   uom_symbol: string | null;
   notes: string;
 }
@@ -63,8 +64,8 @@ interface CorrectionFormModalProps {
 }
 
 /**
- * Which way a difference moves stock, in the words of the corrected document.
- * A write-off issues nothing to anybody, so it has a sentence of its own.
+ * Which way a difference moves stock, in the words of the corrected document. A
+ * write-off issues nothing to anybody, so it has its own sentence.
  */
 function DirectionHelp({ originalType }: { originalType: string }) {
   const { t } = useTranslation("warehouse");
@@ -86,9 +87,8 @@ export function CorrectionFormModal({
   const [triedToSubmit, setTriedToSubmit] = useState(false);
   const [lines, setLines] = useState<CorrectionLineDraft[]>(
     document.lines.map((line) => {
-      // A line already restated by a completed correction starts at what it
-      // stands at now, so the reader enters the real quantity against that
-      // figure and the delta the server bounds matches it.
+      // A line restated by a completed correction starts at what it stands at
+      // now, so the entered difference matches the one the server bounds.
       const originalQuantity = Number(
         line.corrected_quantity ?? line.done_quantity ?? line.quantity ?? 0,
       );
@@ -121,8 +121,8 @@ export function CorrectionFormModal({
 
   const createMutation = useCreateCorrection();
 
-  // A correction rewrites recorded history; the quantities and the reason the
-  // reader has entered are work, so every exit asks before dropping them.
+  // The entered quantities and reason are work, so every exit asks before
+  // dropping them.
   const isDirty =
     reasonCode !== "" ||
     generalNotes.trim() !== "" ||
@@ -134,10 +134,9 @@ export function CorrectionFormModal({
   );
 
   const updateActual = (index: number, value: number) => {
-    // The number stays as typed: a quantity whose change is past what can be
-    // removed is flagged on the line and holds the button back, never saved
-    // as another number. A cleared field is no change — the line returns to
-    // the quantity it stands at now, not to a NaN or to zero.
+    // The number stays as typed: a change past what can be removed is flagged
+    // on the line and holds the button back, never saved as another number. A
+    // cleared field means no change, not NaN or zero.
     setLines((prev) =>
       prev.map((line, i) =>
         i === index
@@ -161,10 +160,9 @@ export function CorrectionFormModal({
   const amount = (line: CorrectionLineDraft, quantity: number) =>
     formatQuantity(quantity, unitLabel(t, line.uom_symbol, quantity));
 
-  // Why the line offers less than it executed. The ceiling is the server's
-  // answer: an earlier draft may still hold part of the line, or the shelf
-  // may hold less than the receipt brought. Saying it here keeps a person
-  // from reading "at most 0" as a refusal with no way forward.
+  // The ceiling is the server's: an earlier draft may hold part of the line, or
+  // the shelf may hold less than the receipt brought. Said here so "at most 0"
+  // does not read as a refusal with no way forward.
   const limitReasons = (line: CorrectionLineDraft): string[] => {
     if (line.removable_quantity >= line.original_quantity) return [];
     const reasons: string[] = [];
@@ -199,24 +197,20 @@ export function CorrectionFormModal({
 
   const changedLines = lines.filter((l) => changeOf(l) !== 0);
   const hasChanges = changedLines.length > 0;
-  // A delta the unit cannot hold is refused by the service and always was —
-  // but the field showed it, the button stayed live, and the refusal arrived
-  // after the click. The magnitude is what the unit measures: a delta is
-  // signed by design.
+  // The service refuses a delta the unit cannot hold, so the button is held
+  // back too. A delta is signed by design; the step check takes its magnitude.
   const stepCheck = useQuantityStepCheck();
   const offStepLine = changedLines.some(
     (line) =>
       stepCheck(Math.abs(changeOf(line)), { uomId: line.uom_id }) !== "",
   );
-  // The negative side is bounded by what the document says can still be
-  // taken back. A typed figure past it is flagged on the line and holds the
-  // button back instead of being saved as a different number.
+  // A figure past what can still be taken back is flagged on the line and holds
+  // the button back, not saved as a different number.
   const belowLimitLine = changedLines.some(
     (line) => changeOf(line) < -line.removable_quantity,
   );
-  // a correction rewrites recorded history and lands in the register,
-  // so an empty reason is worse than an empty rejection note — require it.
-  // The code is what a report can count; the note carries the rest.
+  // A correction rewrites recorded history, so a reason is required: the code
+  // is what a report can count, the note carries the rest.
   const reasonComplete = reasonIsComplete(reasonCode, generalNotes);
 
   return (
@@ -226,7 +220,6 @@ export function CorrectionFormModal({
       maxWidth="3xl"
       aria-label={t("corrections.createTitle")}
     >
-      {/* Header */}
       <div className="flex items-center justify-between p-4 sm:p-5 border-b border-border flex-shrink-0">
         <div>
           <h2 className="font-semibold text-on">
@@ -246,10 +239,9 @@ export function CorrectionFormModal({
         </Button>
       </div>
 
-      {/* Lines */}
       <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3">
-        {/* Warning banner: it scrolls with the lines, so on a phone it does not
-        take a fixed share of the screen from them. */}
+        {/* Scrolls with the lines, so on a phone it takes no fixed share of
+            the screen. */}
         <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 dark:border-amber-800/50 dark:bg-amber-950/20 px-3 py-2.5">
           <AlertTriangle
             size={15}
@@ -257,8 +249,6 @@ export function CorrectionFormModal({
           />
           <p className="text-xs text-amber-700 dark:text-amber-300">
             {t("corrections.warning")}{" "}
-            {/* Which way a difference moves stock depends on the document it
-          corrects: the banner says so before the reader types one. */}
             <DirectionHelp originalType={document.type} />
           </p>
         </div>
@@ -270,8 +260,8 @@ export function CorrectionFormModal({
               key={line.original_line_number}
               className="rounded-xl border border-border bg-surface-raised p-3 space-y-2"
             >
-              {/* On a phone the name takes a row of its own and wraps; beside
-                the two quantities it would be cut. */}
+              {/* On a phone the name takes its own row and wraps; beside the
+                  two quantities it would be cut. */}
               <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
                 <span className="min-w-0 basis-full break-words text-sm font-medium text-on sm:flex-1 sm:basis-0 sm:truncate">
                   {line.line_name}
@@ -359,7 +349,7 @@ export function CorrectionFormModal({
         />
       </div>
 
-      {/* Footer: the reason is part of the scrolling form, so only the buttons stay fixed */}
+      {/* The reason is part of the scrolling form, so only the buttons stay fixed. */}
       <div className="flex-shrink-0 border-t border-border p-4 sm:p-5 space-y-3">
         <div className="bar-controls flex gap-2 justify-end">
           <Button variant="outline" onClick={discard.requestClose}>
@@ -367,9 +357,9 @@ export function CorrectionFormModal({
           </Button>
           <Button
             onClick={() => {
-              // The button no longer answers for the reason: it counts lines,
-              // so a disabled one with "Create correction (2)" on it read as
-              // "not enough lines". Pressing it now says what is missing.
+              // The button counts lines, so disabling it for a missing reason
+              // would read as "not enough lines". Pressing it says what is
+              // missing.
               setTriedToSubmit(true);
               if (!reasonComplete || reasonCode === "") return;
               createMutation.mutate(
@@ -399,9 +389,9 @@ export function CorrectionFormModal({
                     navigate(`/warehouse/documents/${correction.id}`);
                   },
                   onError: (err: unknown) => {
-                    // `err.message` on an axios error is "Request failed with
-                    // status code 409" — the server's own sentence is in the
-                    // response body, which is what extractApiError reads.
+                    // On an axios error `err.message` is only "Request failed
+                    // with status code 409"; the server's sentence is in the
+                    // response body.
                     toast.error(
                       extractApiError(err, t("errors.correctionFailed")),
                     );

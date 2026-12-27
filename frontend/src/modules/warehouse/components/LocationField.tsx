@@ -10,12 +10,9 @@ import type { LocationScope } from "@/module-sdk";
 
 /**
  * A location field: the places a scope offers, searched on the server as the
- * reader types. A stock flow's scope is the default — the places that may
- * hold goods. `except` leaves places out of the offer (a move cannot end
- * where it starts; a list of targets does not offer a target twice).
- *
- * A search that failed says so, with a way to try again: an empty list would
- * read as "this organization has no places".
+ * reader types; by default those that may hold goods. `except` leaves places
+ * out (a move cannot end where it starts). A failed search says so and offers a
+ * retry: an empty list would read as "this organization has no places".
  */
 export function LocationField({
   except,
@@ -30,9 +27,8 @@ export function LocationField({
   except?: ReadonlyArray<string | null | undefined>;
   scope?: LocationScope;
   /**
-   * Whether the picker offers to make a place that is not on the list. Off
-   * by default; only a destination field — where goods are put — creates a
-   * place, never a source or a selector.
+   * Whether the picker offers to create a place not on the list. Only for a
+   * destination field, where goods are put, never a source or a selector.
    */
   creatable?: boolean;
 }) {

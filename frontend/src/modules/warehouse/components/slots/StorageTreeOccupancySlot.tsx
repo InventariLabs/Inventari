@@ -10,12 +10,10 @@ import { AverageFill } from "@/modules/warehouse/components/occupancy/AverageFil
 
 /**
  * How full a location is, as the compact bar on its row in the location tree.
- *
- * Every row of the tree renders this, and all of them read the same cached
- * answer — the occupancy screen's — so a tree of a thousand rows asks the
- * server once. A location nobody limited draws nothing here: the tree already
- * shows its record count, and a dashed "no limit" on every unlimited row would
- * be noise on a screen whose job is the shape of the warehouse.
+ * Every row reads the same cached answer, the occupancy screen's, so a tree of
+ * a thousand rows asks the server once. A location without a limit draws
+ * nothing: the tree already shows its record count, and "no limit" on every
+ * such row would be noise.
  */
 /** The overview indexed by location, once per answer rather than once per row. */
 const indexes = new WeakMap<object, Map<string, OccupancyNode>>();

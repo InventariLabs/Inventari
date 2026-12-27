@@ -10,14 +10,13 @@ import {
 import { usePageSavePart } from "@/module-sdk";
 
 /**
- * The walk a picking session takes through the warehouse: the default, or one
- * of the orders registered by modules (`register_pick_order_strategy`).
+ * The walk a picking session takes: the default, or an order registered by a
+ * module (`register_pick_order_strategy`).
  *
- * Every entry is named from the catalogue of the module that registered it —
- * `<module>:pickOrderStrategies.<name>`, never the bare registry name — and
- * the default is stored as no choice at all, so a module switched off for the
- * organization costs the organization its walk and nothing more. The choice
- * waits for the page's Save with the rest of the profile.
+ * Every entry is named from its module's catalogue,
+ * `<module>:pickOrderStrategies.<name>`, never by the bare registry name. The
+ * default is stored as no choice at all, so switching a module off costs the
+ * organization only that walk. The choice waits for the page's Save.
  */
 export function PickOrderSection() {
   const { t } = useTranslation("warehouse");
@@ -30,14 +29,14 @@ export function PickOrderSection() {
   } = usePickOrderStrategies();
   const updateMutation = useUpdateDocumentProfile();
 
-  // The default leads: it is the walk an organization is on until it chooses.
+  // The default leads: it is the walk an organization uses until it chooses.
   const ordered = [
     ...strategies.filter((entry) => entry.is_default),
     ...strategies.filter((entry) => !entry.is_default),
   ];
   const defaultName = strategies.find((entry) => entry.is_default)?.name ?? "";
   const stored = profile?.pick_order_strategy || defaultName;
-  // The pick waits for the page's Save; `null` is "not touched".
+  // Waits for the page's Save; `null` is "not touched".
   const [choice, setChoice] = useState<string | null>(null);
   const selected = choice ?? stored;
 

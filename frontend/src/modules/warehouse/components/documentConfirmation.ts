@@ -1,12 +1,8 @@
 /**
- * Who confirmed a document, and who approved it — whatever the record holds.
- *
- * The confirmation stamp is written when the document is confirmed and it
- * survives the approval: the hand that confirmed the document and the hand
- * that approved it are two different facts, and the card names both at the
- * moments each act happened. Rows written while the approval overwrote the
- * confirmation are enriched by the detail API from the original confirmation
- * event in the audit journal.
+ * Who confirmed a document and who approved it are two facts, and the card
+ * names both. The confirmation stamp survives the approval; for older rows,
+ * whose approval overwrote it, the detail API reads it back from the audit
+ * journal.
  */
 export interface DocumentApprovalDecision {
   status: string;
@@ -29,11 +25,9 @@ export interface DocumentConfirmation {
 }
 
 /**
- * The decision that let the document through, when one did.
- *
- * A stage decides, not the request: a fully approved request carries one
- * approving decision per stage, and the last of them is the hand that
- * closed it.
+ * The hand that closed the request. A stage decides, not the request, so a
+ * fully approved request has one approving decision per stage, and the last one
+ * counts.
  */
 function lastApprovingDecision(
   approval: DocumentApprovalTrace,
@@ -53,9 +47,8 @@ export function documentConfirmation(doc: {
   confirmed_by_name?: string | null;
   approval?: DocumentApprovalTrace | null;
 }): DocumentConfirmation | null {
-  // Not confirmed yet: a document waiting for its approval has the stamp of
-  // the submission that sent it there, and a draft carries a leftover. The
-  // card reads the confirmation only once it means "confirmed".
+  // The stamp means "confirmed" only past these states: a document waiting for
+  // approval has the stamp of its submission, and a draft may carry a leftover.
   if (doc.status === "DRAFT" || doc.status === "PENDING_APPROVAL") return null;
 
   const stamp: DocumentConfirmation = {
@@ -67,18 +60,13 @@ export function documentConfirmation(doc: {
   return stamp;
 }
 
-/** When the card may say the document was confirmed, if it may. */
 export function documentConfirmedAt(
   doc: Parameters<typeof documentConfirmation>[0],
 ): string | null {
   return documentConfirmation(doc)?.at ?? null;
 }
 
-/**
- * The hand the approval was decided by: the last approving decision of a
- * request that ended approved, or nothing while it is undecided or ended
- * another way.
- */
+/** Nothing while the request is undecided or ended other than approved. */
 export function documentApprover(doc: {
   approval?: DocumentApprovalTrace | null;
 }): DocumentConfirmation | null {

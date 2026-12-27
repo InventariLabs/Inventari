@@ -48,12 +48,14 @@ type SourceMode = "file" | "paste";
 type ImportTarget =
   | { documentId: string }
   | {
-      /** The type being written decides whether each line needs a stock record. */
+      /** Decides whether each line needs a stock record. */
       documentType: string;
-      /** The shelf those records stand on. */
+      /** The shelf those stock records stand on. */
       sourceLocationId?: string;
-      /** The form already holds what the reader typed. A session that ends
-       *  during the import loses it too, so the refusal says so. */
+      /**
+       * The form already holds typed work. A session that ends during the
+       * import loses it too, so the refusal says so.
+       */
       holdsUnsavedWork?: boolean;
     };
 
@@ -61,8 +63,10 @@ type DocumentImportModalProps = ImportTarget & {
   /** The tab the sheet opens on: the one the pressed control named. */
   initialSource?: SourceMode;
   onClose: () => void;
-  /** The import is done: a draft was written to (re-read it), or the lines
-   *  in the result are the form's to add. */
+  /**
+   * The import is done: a draft was written to (re-read it), or the result's
+   * lines are the form's to add.
+   */
   onImported?: (result: ImportResult) => void;
 };
 
@@ -79,7 +83,6 @@ const EMPTY_MAPPING: ColumnMapping = {
   expiry_date: "",
 };
 
-/** The analyze answer before one has arrived: no rows to preview. */
 const EMPTY_ANALYSIS: AnalyzeResponse = {
   headers: [],
   preview_rows: [],
@@ -87,7 +90,7 @@ const EMPTY_ANALYSIS: AnalyzeResponse = {
   total_rows: 0,
 };
 
-/** Header names a spreadsheet uses for each field, in the languages it arrives in. */
+/** Header names spreadsheets use for each field, in several languages. */
 const HEADER_ALIASES: Record<keyof ColumnMapping, string[]> = {
   name: [
     "name",
@@ -197,12 +200,9 @@ function normalizeHeader(header: string): string {
 }
 
 /**
- * The mapping a pasted or uploaded sheet arrives with.
- *
- * Readers paste "name, quantity" from a spreadsheet and expect the lines to
- * appear, not to teach the screen what a column called "quantity" is. The
- * guess is only a starting point: every select stays editable, and a header
- * the aliases do not know stays unmapped rather than being forced somewhere.
+ * The mapping a pasted or uploaded sheet starts with, so "name, quantity" needs
+ * no matching by hand. Every select stays editable, and a header the aliases do
+ * not know stays unmapped.
  */
 export function guessMapping(headers: string[]): ColumnMapping {
   const normalized = headers.map(normalizeHeader);
@@ -239,7 +239,7 @@ interface AnalyzeResponse {
   total_rows: number;
 }
 
-/** The fields that tell the read-only endpoints which document the rows are for. */
+/** Tells the read-only endpoints which document the rows are for. */
 function newDocumentFields(target: ImportTarget): Record<string, string> {
   if ("documentId" in target) return {};
   return {
@@ -251,10 +251,10 @@ function newDocumentFields(target: ImportTarget): Record<string, string> {
 }
 
 /**
- * Into an unsaved document the rows are only read, unless unmatched rows found
- * products. A session that ended during such a read loses nothing the import
- * held, but a form already filled in goes with it: that refusal keeps saying
- * the work was not saved.
+ * Into an unsaved document the rows are only read, unless products are to be
+ * created for unmatched rows. A session that ends during such a read still
+ * takes a filled-in form with it, so then the refusal keeps saying the work was
+ * not saved.
  */
 function importReadsOnly(target: ImportTarget, stubs: boolean): boolean {
   return !stubs && !("holdsUnsavedWork" in target && target.holdsUnsavedWork);
@@ -270,8 +270,8 @@ export function DocumentImportModal(props: DocumentImportModalProps) {
   );
   const [file, setFile] = useState<File | null>(null);
   const [pasteText, setPasteText] = useState<string>("");
-  // One answer from the analyze step, kept whole: the headers, the rows in
-  // both readings, and the count are always the same response's.
+  // Kept whole, so the headers, the rows in both readings and the count always
+  // come from one response.
   const [analysis, setAnalysis] = useState<AnalyzeResponse | null>(null);
   const {
     headers,
@@ -284,9 +284,8 @@ export function DocumentImportModal(props: DocumentImportModalProps) {
   const [isImporting, setIsImporting] = useState(false);
   const [importResult, setImportResult] = useState<ImportResult | null>(null);
   const [createStubsForUnmatched, setCreateStubsForUnmatched] = useState(false);
-  // Founding templates is items:write work (the backend refuses the flag
-  // without it), so the offer to tick it is only shown to accounts the
-  // permission would actually serve.
+  // Creating templates needs items:write; the backend refuses the flag without
+  // it.
   const canCreateStubs = useHasPermission("items:write");
 
   const clearAnalysis = () => {
@@ -341,9 +340,9 @@ export function DocumentImportModal(props: DocumentImportModalProps) {
           { text },
           { readOnly: true },
         );
-        // The text becomes the source only once it has been read: setting it
-        // earlier swaps the tabs for the preview mid-request and unmounts the
-        // paste panel, taking a refused sheet with it.
+        // Only once the text has been read: setting it earlier swaps the tabs
+        // for the preview mid-request and unmounts the paste panel, taking a
+        // refused sheet with it.
         setPasteText(text);
         showAnalysis(response.data);
       } catch (error) {
@@ -434,16 +433,13 @@ export function DocumentImportModal(props: DocumentImportModalProps) {
         return;
       }
       setImportResult(response.data);
-      // The import is a write, through an endpoint of its own — nothing else
-      // invalidated the document, so the card behind this sheet went on
-      // saying "1 line, plan 5" over a document that now had three, until
-      // somebody reloaded the page.
+      // The import is a write through its own endpoint, so nothing else
+      // refreshes the document card behind this sheet.
       if (documentId) invalidation.documents(queryClient, documentId);
       onImported?.(response.data);
-      // "Imported 3 lines" counts rows the catalogue never matched: a reader
-      // pasting a delivery of thirty rows with three misspelt codes would
-      // hear success and post twenty-seven. Say what was matched, and what
-      // was not, whenever any row was left behind.
+      // "Imported 3 lines" also counts rows the catalogue never matched, so
+      // whenever a row was left behind say how many matched and how many did
+      // not.
       const { imported, matched, unmatched, failed } = response.data;
       if (unmatched > 0 || failed > 0) {
         const counts = [t("import.matched", { count: matched })];
@@ -513,8 +509,8 @@ export function DocumentImportModal(props: DocumentImportModalProps) {
                 {t("import.pasteTab")}
               </TabsTrigger>
             </TabsList>
-            {/* One shared cell: the paste tab was 120px taller than the file
-                tab and the sheet jumped, centred, on every switch. */}
+            {/* One shared cell: the tabs differ in height, and the centred
+                sheet would jump on every switch. */}
             <TabsPanels className="mt-4">
               <TabsContent value="file" stacked className="mt-0">
                 <div

@@ -12,7 +12,6 @@ const statusVariant = {
   all_picked: "success",
 } as const;
 
-/** Where each dispatch of a multi-document session stands. */
 export default function WmsPickDocumentProgress({ groups }: Props) {
   const { t } = useTranslation("warehouse");
   return (

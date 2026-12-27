@@ -48,7 +48,10 @@ interface PartnerSettlementSheetProps {
   onClose: () => void;
 }
 
-/** A typed exchange rate as the server reads it: positive, up to eight decimals. */
+/**
+ * A typed exchange rate as the server reads it: positive, up to eight decimals and
+ * 18 digits in all.
+ */
 function rateFigure(value: string | undefined): string | null {
   const text = (value ?? "").trim().replace(",", ".");
   if (!/^\d{1,18}(\.\d{1,8})?$/.test(text)) return null;
@@ -61,7 +64,10 @@ interface ProductAtPlace {
   name: string;
   uom: string | null;
   onHand: number;
-  /** In a batch that may not leave — held or past its date — and not counted. */
+  /**
+   * In a batch that may not leave (held or past its date), and not counted in
+   * `onHand`.
+   */
   heldBack: number;
 }
 
@@ -69,10 +75,10 @@ interface ProductAtPlace {
 const PLACE_PAGE = 500;
 
 /**
- * What the records hold at the place and below it, per product, in a batch
- * that may leave — on the places at this partner only: a shelf below that
- * stands at another partner holds that partner's goods, and the server
- * settles without it.
+ * What the records hold at the place and below it, per product, in a batch that
+ * may leave. Only places at this partner count: a shelf below that stands at
+ * another partner holds that partner's goods, and the server settles without
+ * it.
  */
 function useProductsAtPlace(placeId: string, partnerPlaces: Set<string>) {
   const query = useQuery({
@@ -117,11 +123,11 @@ function soldQuantity(
 }
 
 /**
- * What the records hold of the product, and — when the reader enters what is
- * left — what that leaves sold, so the sale is seen before it is booked. A
- * figure past what the records hold shows no sale: the server refuses it in
- * words. A batch held or past its date is named beside the figure, not in
- * it: the goods table counts it, the settlement cannot sell it.
+ * What the records hold of the product and, when the reader enters what is
+ * left, what that leaves sold, so the sale is seen before it is booked. A
+ * figure past the records shows no sale, as the server refuses it. A batch held
+ * or past its date is named beside the figure, not in it: the settlement cannot
+ * sell it.
  */
 function recordLine(
   t: TFunction,
@@ -165,10 +171,10 @@ function pricedSalesTotal(
 }
 
 /**
- * Settling with a partner: per product the reader enters either what sold or
- * what is still on the shelf, and a price. The server takes what is left off
- * what the records say is there, posts the sold quantity as one dispatch to
- * the partner from their place, and leaves the rest where it is.
+ * Settling with a partner: per product the reader enters what sold or what is
+ * still on the shelf, and a price. The server works out the sold quantity from
+ * the records, posts it as one dispatch to the partner from their place, and
+ * leaves the rest there.
  */
 export function PartnerSettlementSheet({
   partnerId,
@@ -179,14 +185,14 @@ export function PartnerSettlementSheet({
   onClose,
 }: PartnerSettlementSheetProps) {
   const { t, i18n } = useTranslation(["warehouse", "common"]);
-  // What the dispatch this books is priced in, so a figure typed here is not
-  // read as another money.
+  // The currency of the dispatch this books, so a typed figure is not read as
+  // another money.
   const { data: profile } = useDocumentProfile();
   const documentCurrency = useDocumentCurrency(profile?.default_currency);
   const organizationCurrency = useOrganizationCurrency();
   const currency = settlementCurrency || documentCurrency;
-  // Only a module that keeps the books names the settlement currency; with
-  // none, the warehouse books its own document currency and reads no rate.
+  // Only a module that keeps the books names a settlement currency; without one
+  // the warehouse books in its own document currency and reads no rate.
   const foreign = Boolean(
     settlementCurrency && settlementCurrency !== organizationCurrency,
   );

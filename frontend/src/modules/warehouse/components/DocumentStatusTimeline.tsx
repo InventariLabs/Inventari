@@ -24,9 +24,8 @@ interface DocumentStatusTimelineProps {
   confirmedAt: string | null;
   completedAt: string | null;
   cancelledAt?: string | null;
-  /** The document's approval request, whatever became of it, or null. */
+  /** The approval request in whatever state, or null when there is none. */
   approval?: DocumentApprovalTrace | null;
-  /** The recorded steps, each with its own moment and actor. */
   statusHistory?: DocumentStatusHistoryEntry[] | null;
   createdByName?: string | null;
   confirmedByName?: string | null;
@@ -238,8 +237,8 @@ function historyMoments(
         context.approval,
       ),
   }));
-  // A document older than the record starts it part way up: the rungs below
-  // its first recorded step are read from the stamps the document carries.
+  // A document older than the record starts it part way up: the steps below its
+  // first recorded one come from the stamps the document carries.
   const first = sorted[0];
   const earlier = first?.old_status
     ? fallbackMoments({ ...context, status: first.old_status }).filter(
@@ -276,7 +275,7 @@ const STATUS_LABEL_KEYS: Record<string, string> = {
   REJECTED: "status.REJECTED",
 };
 
-/** The recorded steps in order, then the rungs still ahead of the document. */
+/** The recorded steps in order, then the ones still ahead. */
 function buildTimelineSteps(
   context: TimelineFallbackContext,
   history: DocumentStatusHistoryEntry[] | null | undefined,

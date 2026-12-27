@@ -13,8 +13,8 @@ import { listsDocumentValue } from "@/modules/warehouse/types";
 import { formatMoney } from "@/utils/formatters";
 
 /**
- * An entry of History in a phone's list; a tap opens its document. The
- * sentence says what kind of document it is, so the row does not name it again.
+ * An entry of History in a phone's list; a tap opens its document. The sentence
+ * says the kind of document, so the row does not repeat it.
  */
 export function HistoryPhoneRow({
   doc,
@@ -32,8 +32,8 @@ export function HistoryPhoneRow({
     <PhoneListRow
       title={sentence}
       to={`/warehouse/documents/${doc.id}`}
-      // Always given, so that the sentence has the row's whole width and the
-      // amount stands beside the quiet lines.
+      // Always given, even when empty, so the sentence has the row's whole
+      // width and the amount stands beside the quiet lines.
       badges={completed ? <></> : <DocumentStatusBadge status={doc.status} />}
       value={
         listsDocumentValue(doc.type, tracksValue) && doc.total_gross

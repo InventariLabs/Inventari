@@ -24,9 +24,8 @@ import { workItemSentence } from "./workItemText";
 
 /**
  * Filling a pick face from reserve: the transfer's lines, prepared by the
- * server, and the one button that posts them. Where the organization asks
- * for a shelf to be confirmed by scan, the reserve shelf must be scanned
- * before the move leaves it.
+ * server, and the one button that posts them. Where the organization asks for a
+ * shelf to be confirmed by scan, the reserve shelf must be scanned first.
  */
 export function ReplenishSheet({
   item,
@@ -72,8 +71,8 @@ export function ReplenishSheet({
     );
 
   const lines = proposal?.lines ?? [];
-  // The stock moved on since the task was listed: nothing is left to post,
-  // so neither the instruction nor the button stays.
+  // The stock moved on since the task was listed: nothing is left to post, so
+  // neither the instruction nor the button stays.
   const expired = !isLoading && !isError && lines.length === 0;
   const placeName = useStorageLocationLabels([
     proposal?.target_location_id,
@@ -172,8 +171,8 @@ export function ReplenishSheet({
       </SheetBody>
       <SheetFooter>
         <SheetActions>
-          {/* Its own width, so the longer label beside it stays on one
-              line on a phone. */}
+          {/* Its own width, so the longer label beside it stays on one line
+              on a phone. */}
           <Button variant="outline" onClick={onClose} className="!flex-none">
             {expired ? t("common:actions.close") : t("common:actions.cancel")}
           </Button>

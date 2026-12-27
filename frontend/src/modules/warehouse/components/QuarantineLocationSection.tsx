@@ -10,9 +10,9 @@ interface QuarantineLocationSectionProps {
 }
 
 /**
- * Where goods received under the codes Damage and Quality hold are put when
- * they carry no batch to hold back in place. A receipt that contains such a
- * line cannot be completed until one is named.
+ * Where goods received as Damage or Quality hold go when they carry no batch to
+ * hold back in place. Without one named, a receipt with such a line cannot be
+ * completed.
  */
 export function QuarantineLocationSection({
   quarantineLocationId,

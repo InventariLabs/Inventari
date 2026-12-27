@@ -16,8 +16,8 @@ export interface UnsavedCountState {
 }
 
 /**
- * Says on a receipt waiting for approval that the count which opened it was
- * not saved: nothing can be counted on it before the approval.
+ * Says on a receipt waiting for approval that the count which opened it was not
+ * saved: nothing can be counted on it before the approval.
  */
 export default function UnsavedCountNotice({ status }: { status: string }) {
   const { t } = useTranslation("warehouse");

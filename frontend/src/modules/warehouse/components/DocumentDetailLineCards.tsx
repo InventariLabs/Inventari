@@ -41,15 +41,10 @@ interface DocumentDetailLineCardsProps {
 }
 
 /**
- * The document's lines on a phone.
- *
- * The table this replaces below `sm` needed more width than a 390px screen has:
- * it scrolled sideways, and the column it cut first was the line status — the
- * one thing a warehouse worker opens the document to check. A card per
- * line puts the quantity next to the item name and stacks the rest underneath.
- *
- * A separate render branch for phones is the sanctioned pattern
- * (UI_GUIDELINES §14.1); the desktop list stays a real `<table>`.
+ * The document's lines on a phone. Below `sm` the desktop table would scroll
+ * sideways and cut the line status first, the one thing a warehouse worker
+ * opens the document to check. A separate phone branch is the sanctioned
+ * pattern (UI_GUIDELINES §14.1).
  */
 export function DocumentDetailLineCards({
   document,
@@ -111,31 +106,27 @@ function LineCard({
 }: LineCardProps) {
   const { t } = useTranslation("warehouse");
   const isCorrection = document.type === "CORRECTION";
-  // Price and gross belong to the documents that carry a value, and only
-  // while the profile tracks it.
+  // Only documents that carry a value show price and gross, and only while the
+  // profile tracks it.
   const showValue = useShowDocumentValue(document.type);
 
-  // Quantities ride the wire as decimal strings, so the raw fields become
-  // numbers once, here — everything below compares or formats them.
+  // Quantities arrive as decimal strings; made numbers once, here.
   const expectedQuantity = Number(line.expected_quantity ?? line.quantity);
-  // What the line stands at now: completed corrections restate what was
-  // first booked without rewriting it.
+  // Includes completed corrections, which restate the line without rewriting
+  // what was first booked.
   const doneQuantity = lineExecutedQuantity(line, document.status);
   const correctionDelta = lineCorrectionDelta(line);
   const lineStatus = getDocumentLineStatus(line, document.status);
-  // The table prints a dash in an empty Unit cell to keep the column
-  // aligned; a card has no column to hold open, so an unknown unit is
-  // simply left out.
+  // A card has no column to keep aligned, so an unknown unit is left out rather
+  // than printed as a dash.
   const unit = line.uom?.symbol ? unitLabel(t, line.uom.symbol) : null;
-  // Once any line has moved, a line whose done quantity is not its plan —
-  // short, unmoved or over-received — prints what came in as its number and
-  // the plan beside it: the planned number alone reads as arrived, and a
-  // surplus never shows the quantity that entered stock. The quantities ride
-  // the wire as decimal strings, so the comparison is numeric: "3.000" <
-  // "10.000" is false lexicographically.
+  // Once any line has moved, a line whose done quantity differs from its plan
+  // (short, unmoved or over-received) prints what came in, with the plan beside
+  // it: the plan alone reads as arrived. Compare the numbers, not the wire
+  // strings: "3.000" < "10.000" is false.
   //
-  // A count somebody typed on the receive sheet raised above itself was never
-  // planned by anyone, so there is no plan to print beside what came in.
+  // A count typed on the receive sheet and then raised was never a plan, so
+  // none is printed.
   const raisedTypedCount = isRaisedTypedCount(
     line,
     doneQuantity,
@@ -179,7 +170,7 @@ function LineCard({
     formatQuantity,
   );
 
-  // A document whose every line is done says so once, over the lines.
+  // When every line is done, that is said once, above the lines.
   const statusBadge = showsStatus && (
     <Badge
       variant={
@@ -293,10 +284,8 @@ function LineCard({
 }
 
 /**
- * Everything under the quantity line: value, lot and expiry, notes, and the
- * discrepancy the receiver recorded. Its own component because each of those
- * is conditional, and together they carry more branches than one function is
- * allowed to hold.
+ * Everything under the quantity line. Its own component because its
+ * conditionals would push one function over the complexity limit.
  */
 function LineCardDetails({
   line,

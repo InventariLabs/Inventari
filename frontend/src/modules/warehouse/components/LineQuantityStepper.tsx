@@ -7,51 +7,41 @@ import { useUomPrecision } from "@/hooks/useUomPrecision";
 interface Props {
   value: number;
   /**
-   * The number the field holds, or null while it holds none — a cleared
-   * field and every incomplete step of a fraction being typed both report
-   * null. Each window decides what that means: the correction
-   * and return windows read it as zero, a window that requires the number
-   * ignores it and waits.
+   * The number the field holds, or null while it holds none: a cleared field
+   * and an incomplete fraction both report null. Each window decides what that
+   * means: correction and return read it as zero, one that requires the number
+   * waits.
    */
   onChange: (value: number | null) => void;
   min?: number;
   max?: number;
-  /** The line's unit — it decides the step, not this component. */
+  /** The line's unit; it decides the step. */
   uomId?: string | null;
   /** Names the field, and the two buttons through it. */
   label: string;
-  /** Names the two step buttons themselves, where several steppers stand on one screen. */
+  /** Names the step buttons themselves, where several steppers stand on one screen. */
   decreaseLabel?: string;
   increaseLabel?: string;
   /** A list may hold the remainder of an opened package, below one piece. */
   allowOpenRemainder?: boolean;
   /** The unit's name inside the field, where nothing beside it says one. */
   unit?: string;
-  /** Tone applied to the number, decided by the caller's own arithmetic. */
+  /** Tone of the number, decided by the caller. */
   className?: string;
   /** A sentence for a number the field holds but the window will not accept. */
   error?: string;
 }
 
 /**
- * How many units of a document line a window is talking about.
+ * How many units of a document line a window is talking about. One control for
+ * the correction and return windows, so typing and the buttons obey the same
+ * bounds.
  *
- * The correction window drew a stepper with −/+ and the return window a bare
- * number field, for the same concept in two dialogs a reader opens from the
- * same menu. One control, one behaviour: the buttons obey the same bounds
- * typing does.
+ * The step is the unit's own, not 1: a fixed step would save half a piece, and
+ * jump by a whole kilogram on a line counted in kilograms.
  *
- * The bound that matters most is the unit's own step. This stepper hardcoded
- * `step={1}`, which is decoration in both directions: a correction of 1.5
- * pieces was typed, shown as "+1.5" and saved — half a piece into the quant,
- * the ledger and the valuation — while on a line counted in kilograms the
- * −/+ buttons jumped by a whole kilogram and the browser called every
- * fraction invalid, a verdict nothing on screen read.
- *
- * The buttons and the field take the shared control height, like every icon
- * button and field. They keep their
- * width in a row the field stretches across, where a flex row squeezed
- * them to 37px.
+ * The buttons keep their shared control size: the flex row would otherwise
+ * squeeze them beside the stretching field.
  */
 export function LineQuantityStepper({
   value,
@@ -69,16 +59,14 @@ export function LineQuantityStepper({
 }: Props) {
   const { t } = useTranslation(["common"]);
   const precision = useUomPrecision(uomId);
-  // The buttons move by the same step the field accepts, so a click can
-  // never land on a value the unit refuses. With no unit named, or none
-  // read yet, there is no step to move by — the fallback is permissive
-  // ("any"), which is not a number a button can add — so a click moves by
-  // one, as it always did.
+  // The step the field accepts, so a click never lands on a value the unit
+  // refuses. With no unit named or read yet the step is the permissive "any",
+  // which cannot be added, so a click moves by one.
   const buttonStep = precision.stepString === "any" ? 1 : precision.step;
   // A list of opened records has no line of zero: with no floor given, the
-  // buttons stop where their own step ends — the unit's smallest sealed
-  // quantity, or one piece while the unit is unknown — instead of walking a
-  // line down to 0, or to a fraction no step of theirs reached.
+  // buttons stop at their own step (the unit's smallest sealed quantity, or one
+  // piece while the unit is unknown) instead of walking down to 0 or to a
+  // fraction.
   const floor = min ?? (allowOpenRemainder ? buttonStep : undefined);
   const clamp = (next: number) =>
     Math.min(max ?? Infinity, Math.max(floor ?? -Infinity, next));
@@ -89,10 +77,9 @@ export function LineQuantityStepper({
   };
 
   return (
-    // Top-aligned, and the sentence under the field reaches under the two
-    // buttons, a button and a gap on each side: an error then neither moves
-    // the buttons off the field's line nor pushes them apart, and has the
-    // stepper's whole width to read in.
+    // Top-aligned, with the error reaching under both buttons (a button and a
+    // gap each side): it neither moves the buttons off the field's line nor
+    // pushes them apart, and has the whole width to read in.
     <div className="flex items-start gap-1">
       <Button
         type="button"
@@ -117,8 +104,8 @@ export function LineQuantityStepper({
         allowOpenRemainder={allowOpenRemainder}
         className={`text-center ${className ?? ""}`}
         // The unit is drawn at the field's right edge, so a field with one
-        // fills the space between the buttons. Without one the field is
-        // narrow, and its wrapper with it, so that "+" stays beside it.
+        // fills the space between the buttons. Without one the field and its
+        // wrapper are narrow, so "+" stays beside it.
         wrapperClassName={`${unit ? "" : "w-24"} [&>[role=alert]]:-mx-12 md:[&>[role=alert]]:-mx-11`}
       />
       <Button

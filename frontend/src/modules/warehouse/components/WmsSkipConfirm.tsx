@@ -11,11 +11,10 @@ interface Props<L extends { id: string; product_name?: string | null }> {
 }
 
 /**
- * The question a picking or receiving session asks before it skips a line.
- *
- * A skip leaves the line unresolved and was one tap from the row. It asks no
- * reason, unlike a shortfall: the server keeps none for a skip, and the line
- * stays on the list with an Undo.
+ * Asked before a picking or receiving session skips a line, as a skip leaves
+ * the line unresolved and is one tap from the row. It asks no reason, unlike a
+ * shortfall: the server keeps none for a skip, and the line stays on the list
+ * with an Undo.
  */
 export function WmsSkipConfirm<
   L extends { id: string; product_name?: string | null },

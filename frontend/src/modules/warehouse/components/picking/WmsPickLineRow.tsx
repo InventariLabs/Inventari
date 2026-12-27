@@ -29,11 +29,11 @@ const statusVariant: Record<
 
 interface Props {
   line: WmsPickLine;
-  /** Names the line's document: a session over several dispatches. */
+  /** A session over several dispatches: the row names its document. */
   showDocument?: boolean;
   /** Set when the session asks for the shelf's label before the product. */
   shelfState?: ShelfConfirmationState | null;
-  /** Records the whole line, the way a receiving line takes its full amount. */
+  /** Records the whole line at once. */
   onFullPick: (line: WmsPickLine) => void;
   onUndo: (line: WmsPickLine) => void;
   onShortPick: (line: WmsPickLine) => void;
@@ -53,14 +53,12 @@ const WmsPickLineRow = memo(function WmsPickLineRow({
   const variant = statusVariant[line.status] ?? "secondary";
 
   return (
-    // A plain row, not a button: tapping it records nothing, so a thumb that
-    // lands here while scrolling does nothing. Every action a pending line
-    // offers is a named button, the way the receiving row has them.
+    // A plain row, not a button, so a thumb that lands here while scrolling
+    // records nothing.
     //
     // On a phone the name takes a line and the figures with the actions the
-    // next, on every row alike. From `sm:` they share one line, the name
-    // taking what is left, so a wider number cannot move one row's buttons
-    // somewhere else than the row above.
+    // next, on every row alike. From `sm:` they share one line and the name
+    // takes what is left, so a wider number does not move a row's buttons.
     <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 px-4 py-3 border-b border-border last:border-0">
       <div className="flex min-w-0 flex-1 basis-full gap-2 sm:basis-0">
         {line.status === "picked" || line.status === "short" ? (
@@ -74,18 +72,15 @@ const WmsPickLineRow = memo(function WmsPickLineRow({
               {line.document_number}
             </p>
           )}
-          {/* The whole name and the whole batch code: on a phone both are
-              read against the carton, so neither is cut. They break at a
-              space or a hyphen where they can and inside a token only when
-              it does not fit the column. */}
+          {/* The whole name and batch code, uncut: on a phone both are read
+              against the carton. They break inside a token only when it does
+              not fit. */}
           <p className="text-sm font-medium text-on [overflow-wrap:anywhere]">
             {line.product_name ?? t("picking.unknown_product")}
           </p>
           {line.bin_location && (
-            // The text sits in its own span: a flex item has min-width:auto,
-            // so a long unbroken code (shelf and SKU joined by a slash) kept
-            // its full width and ran under the quantity column. min-w-0 lets
-            // the span shrink to the column and overflow-wrap splits the code.
+            // A flex item has min-width:auto, so without `min-w-0` on its own
+            // span a long unbroken code would run under the quantity column.
             <p className="text-xs text-on-muted flex items-start gap-0.5">
               <MapPin size={10} className="mt-0.5 shrink-0" />
               <span className="min-w-0 [overflow-wrap:anywhere]">
@@ -101,8 +96,8 @@ const WmsPickLineRow = memo(function WmsPickLineRow({
               {t("picking.lot", { name: line.lot_name })}
             </p>
           )}
-          {/* The date of the pack the draw reaches first: the batch's, or
-              the record's own where the stock carries no batch. */}
+          {/* The date of the pack the draw reaches first: the batch's, or the
+              record's own where the stock carries no batch. */}
           {line.expiry_date && (
             <p className="text-xs text-on-muted break-words">
               {t("picking.expires", {
@@ -115,27 +110,19 @@ const WmsPickLineRow = memo(function WmsPickLineRow({
 
       <div className="ml-auto flex items-center gap-2 shrink-0">
         <span className="text-xs text-on-secondary">
-          {/* Once part of the line is in the session, the count is two
-              numbers — what was scanned and what the document expects — the
-              same pair the receiving row and the scan field above show. Both halves
-              are shown here, as on the receiving row. */}
+          {/* Once part of the line is picked, both what was scanned and what the
+              document expects, as on the receiving row. */}
           {line.picked_quantity > 0
             ? `${formatQuantityValue(line.picked_quantity)}/${formatQuantityValue(line.expected_quantity)}`
             : formatQuantityValue(line.expected_quantity)}{" "}
           {unitLabel(t, line.uom_symbol)}
         </span>
-        {/* No `capitalize` — same reason as the recipes picking row: the
-            dictionary's case is the correct one, and capitalizing every
-            word breaks multi-word labels the day one appears. */}
+        {/* No `capitalize`: the dictionary's case is the correct one. */}
         <Badge variant={variant}>{t(`picking.status.${line.status}`)}</Badge>
 
         {line.status === "pending" && (
           <div className="flex items-center gap-1">
-            {/* The whole line in one tap, named like the two beside it —
-                the receiving row's "Receive full amount". The number is
-                the document's own expectation, which the row already
-                shows: before this, a full pick was the shortfall sheet at
-                0 with the quantity typed in by hand. */}
+            {/* The whole line in one tap, by the number the document expects. */}
             <Button
               type="button"
               onClick={() => onFullPick(line)}
@@ -158,11 +145,8 @@ const WmsPickLineRow = memo(function WmsPickLineRow({
             >
               <MinusCircle size={16} />
             </Button>
-            {/* The shortfall form and an explicit skip, side by side: a
-                line that cannot be fully served leaves the session through
-                one of the two. skipLine's prop existed before the button
-                did — it was reachable only from inside the short-pick
-                dialog, one click deeper than its receiving twin. */}
+            {/* The shortfall form and an explicit skip: a line that cannot be
+                fully served leaves the session through one of the two. */}
             <Button
               type="button"
               onClick={() => onSkip(line)}
@@ -177,8 +161,7 @@ const WmsPickLineRow = memo(function WmsPickLineRow({
           </div>
         )}
 
-        {/* A skipped line stays on the list for the same reason: the skip
-            was one tap, so taking it back is one tap too. */}
+        {/* A skip was one tap, so taking it back is one tap too. */}
         {(line.status === "picked" ||
           line.status === "short" ||
           line.status === "skipped") && (
