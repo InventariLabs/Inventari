@@ -6,9 +6,8 @@ const rowOf = (itemId: string) =>
   document.querySelector<HTMLElement>(`[data-item-id="${CSS.escape(itemId)}"]`);
 
 /**
- * Put the cursor in a row's box and bring the row clear of the keyboard and
- * the bar at the bottom. The phone's open camera covers the page, so nothing
- * under it takes the focus.
+ * Focus a row's box clear of the keyboard and bottom bar, unless the camera
+ * covers the page.
  */
 function countIn(itemId: string) {
   if (document.querySelector("[data-scanner-screen]")) return;
@@ -31,13 +30,9 @@ interface Options {
 }
 
 /**
- * Which row of a phone's count is open: one, with its box, its buttons and
- * its note; the rest are lines to walk.
- *
- * Saving moves on at once instead of waiting for the server. A phone keeps
- * its keyboard only when the next box takes the focus inside the tap itself,
- * and a save made offline is answered when the network is back. A save the
- * server refuses says so on its closed row, and the finish waits for it.
+ * Which phone row is open. Saving moves on without waiting: the keyboard stays
+ * only if the next box is focused within the tap, and offline saves answer
+ * later. A refused save shows on its row, and finishing waits for it.
  */
 export function usePhoneCounting({
   enabled,
@@ -63,8 +58,7 @@ export function usePhoneCounting({
   }, [openId]);
 
   const show = (itemId: string | null, focus: boolean) => {
-    // The box being left saves as it loses the focus. A box that is taken off
-    // the screen first never hears of it.
+    // The box being left saves on blur, which never fires if it is removed first.
     const { activeElement } = document;
     if (
       !(itemId && focus) &&

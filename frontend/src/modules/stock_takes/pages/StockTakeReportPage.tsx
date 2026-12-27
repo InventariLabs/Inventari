@@ -46,15 +46,11 @@ function sortByAbsDifference(items: StockTakeItem[]): StockTakeItem[] {
   );
 }
 
-/** The row of a line in the report. A unit counted away from its record is
- * one line reported twice, so the place is part of the identity. */
+/** A unit counted away from its record appears twice, so the place is in the key. */
 const rowKey = (item: StockTakeItem): string =>
   `${item.id}:${item.location_id ?? ""}`;
 
-/** What tells one report row from another of the same product on the same
- * shelf: the lot, the expiry and the record, in the words the counting screen
- * uses. Numbered over the whole report, so a row keeps its number when the
- * discrepancy view hides its siblings. */
+/** Lot, expiry and record number, numbered over the whole report so filtering keeps them. */
 function useRowMarks(
   items: StockTakeItem[] | undefined,
 ): (item: StockTakeItem) => string[] {
@@ -106,11 +102,9 @@ export default function StockTakeReportPage() {
 
   const handleExport = useCallback(() => {
     if (!report) return;
-    // The file lands in a binder as counting evidence, so every row names
-    // its unit in the reader's word for it and carries the count's day,
-    // storage and starter — the same facts the movements export attaches to
-    // each of its rows. Quantities are plain numbers a spreadsheet can add:
-    // the reader's decimal mark, no padding zeros, no thousands separator.
+    // Counting evidence: each row has the unit's name and the count's day, storage
+    // and starter. Numbers are spreadsheet-ready: reader's decimal mark, no padding
+    // or separators.
     const localMoment = (iso: string | null | undefined) =>
       iso ? formatDateTime(iso) : "";
     const headers = [
@@ -156,8 +150,7 @@ export default function StockTakeReportPage() {
 
   useEffect(() => {
     if (!report) {
-      // Still a way back. An empty header left this screen with no title, no
-      // arrow and, when the request failed, nothing at all to press.
+      // A way back even when the request fails.
       setHeader({
         title: t("stock_takes:title"),
         backTo: "/inventory/stock-takes",
@@ -187,15 +180,11 @@ export default function StockTakeReportPage() {
   const discrepancies = useMemo(
     () =>
       sortByAbsDifference([
-        // Both kinds of difference belong in the default view: the rows that
-        // must be explained, and the rows the tolerance accepted without an
-        // explanation. Both stay visible here: a row the tolerance accepted is
-        // not a perfect match while its correction sits in the ledger.
+        // Both required-explanation and tolerated rows: a tolerated one is corrected in
+        // the ledger, so not a match.
         ...(report?.discrepancy_items ?? []),
         ...(report?.tolerated_items ?? []),
-        // And the rows nobody counted. They match nothing — they were never
-        // looked at — so leaving them out of this view let an empty list
-        // claim "every item matched" beside a "Not counted" card.
+        // Uncounted rows too, or an empty view would claim "every item matched".
         ...(report?.all_items ?? []).filter(
           // An asset that is out was not there to be counted.
           (item) => item.counted_quantity == null && !isOut(item),
@@ -227,8 +216,7 @@ export default function StockTakeReportPage() {
     return <QueryError error={error} onRetry={refetch} />;
   }
 
-  // This one had no way onwards at all — a sentence in the middle of an
-  // empty page, on a route reached from a link somebody else sent.
+  // Reached by shared links, so it offers a way back.
   if (!report) {
     return (
       <RecordNotFound title={t("notFound")} backTo="/inventory/stock-takes" />
@@ -285,9 +273,7 @@ export default function StockTakeReportPage() {
   return (
     <div className="space-y-2 md:space-y-6">
       <StaleRecordNotice error={error} onRetry={refetch} />
-      {/* A phone keeps only the place and the figures over the rows, as one
-          block, so that six rows fit; when and what came of it follow the
-          list. */}
+      {/* A phone shows only place and figures above the rows, so six fit. */}
       {isPhone ? (
         <div>
           <div className={facts}>{place}</div>
@@ -344,11 +330,9 @@ export default function StockTakeReportPage() {
         </div>
       )}
 
-      {/* Items */}
       {visibleItems.length === 0 ? (
         <p className="text-sm text-on-muted py-8 text-center">
-          {/* A take with no lines holds nothing that matched, tolerance or
-              not. "Every item matched" is a claim about lines that exist. */}
+          {/* "Every item matched" needs lines to exist. */}
           {report.all_items.length === 0
             ? t("report.empty")
             : t("report.noDiscrepancies")}

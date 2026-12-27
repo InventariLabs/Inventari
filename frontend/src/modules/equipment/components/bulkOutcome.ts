@@ -6,14 +6,7 @@ export interface BulkRowError {
 
 const MAX_NAMED = 3;
 
-/**
- * Which rows a batch refused, and why — not just how many.
- *
- * "1 succeeded, 1 failed" over a few dozen assets is unreconstructable: the
- * reader cannot tell which asset stayed behind, so the whole batch has to be
- * repeated to find out. The backend already names the row and the reason;
- * this turns that into a sentence, naming the first few and counting the rest.
- */
+/** Names the first few refused rows with reasons and counts the rest. */
 export function bulkFailureDetail(
   errors: BulkRowError[],
   nameById: Map<string, string>,

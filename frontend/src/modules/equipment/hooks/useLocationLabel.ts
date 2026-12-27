@@ -2,19 +2,9 @@ import { useMemo } from "react";
 import { useLocationsById } from "@/module-sdk";
 
 /**
- * A location's name, resolved by id.
- *
- * The detail payload carries `location_id` and no name, so the card
- * that has to answer "where is it" looks the name up by id — the places the
- * screen shows (`ids`), never the organization's whole list. Rows the lookup
- * does not know keep the name the API sent.
- *
- * This does not translate the name: a seeded location is written to
- * the database in English and read by people working in six languages. It is
- * written in the reader's language now — see
- * `StorageLocationDeclaration.translations` — so there is nothing left to
- * translate here, and the path under a picker, the printed label and every
- * exported document agree with the screen instead of contradicting it.
+ * A location's name by id, asking only for `ids`; an unknown id keeps the name
+ * the API sent. Not translated here: the stored name is already localised (see
+ * `StorageLocationDeclaration.translations`).
  */
 export function useLocationLabel(
   ids: ReadonlyArray<string | null | undefined>,
@@ -22,13 +12,9 @@ export function useLocationLabel(
   locationId: string | null | undefined,
   rawName: string | null | undefined,
 ) => string | null {
-  // Naming, not offering: a row that already stands somewhere has to be able
-  // to say where, even when the location belongs to another module or is a
-  // virtual counterpart. `usage: "all"` is the list that reaches them; the
-  // pickers on this module's screens take a narrower one on purpose.
-  //
-  // Rows the list cannot name keep the name the API sent, and so does every
-  // row while the list is missing or failed: nothing is claimed either way.
+  // `usage: "all"` reaches other modules' and virtual locations, which a row may
+  // stand in; pickers take a narrower list. While missing or failed, rows keep
+  // the API's name.
   const { byId } = useLocationsById(ids);
 
   const nameById = useMemo(

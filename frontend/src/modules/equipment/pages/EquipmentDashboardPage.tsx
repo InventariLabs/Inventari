@@ -28,28 +28,20 @@ import {
 import { useFleetValuation } from "@/modules/equipment/hooks/useValuation";
 
 /**
- * EquipmentDashboardPage — the overview at /equipment.
- *
- * The same skeleton as the inventory overview: what needs attention (or one
- * line saying nothing does), the fleet by category, then the latest
- * check-outs beside the fleet's valuation. The list of assignments with its
- * search lives on the asset list, filtered to what is checked out.
+ * The overview at /equipment, shaped like the inventory overview. The
+ * searchable assignment list is the asset list filtered to checked out.
  */
 export default function EquipmentDashboardPage() {
   const { t } = useTranslation("equipment");
   useAddAssetHeader();
 
   const dashboard = useEquipmentDashboard();
-  // Every late return, not a first page: the heading, the rows and "Show
-  // all" count the same assets only when the card holds all of them.
+  // Every late return: heading, rows and "Show all" count the same assets.
   const overdue = useOverdueAssignments();
   const fleet = useFleetAssets();
-  // The widget's own query, read here only for the layout: with nothing to
-  // value it draws nothing, and the check-outs take the full width.
-  // The fleet's purchase prices and book value are the organization's
-  // finances, not what a member needs to hand out or return a laptop: only
-  // administrators and managers see the roll-up (a member still sees the
-  // value of one asset on its own page).
+  // The widget's query, read here for layout: with nothing to value it draws
+  // nothing and check-outs take the width. Fleet finances are shown only to
+  // admins and managers.
   const canSeeValuation = useHasRole(["admin", "manager"]);
   const valuation = useFleetValuation(canSeeValuation).data;
   const hasValuation =
@@ -69,8 +61,7 @@ export default function EquipmentDashboardPage() {
     [fleet.data, warrantyEnding],
   );
 
-  // A retired asset nobody holds is out of the fleet: its warranty running
-  // out is not something to act on, and an old fleet has many of them.
+  // Retired, unheld assets are out of the fleet: their warranty is not actionable.
   const idle = (status: string) =>
     (fleet.data ?? []).filter(
       (a) => a.holder_name == null && getEquipmentMeta(a).status === status,
@@ -89,15 +80,14 @@ export default function EquipmentDashboardPage() {
     t,
   );
 
-  // A count that did not arrive is left out of the sentence, never read as
-  // zero. Retired assets are out of the fleet, as they are out of the bars.
+  // A count that did not arrive is left out, not shown as zero; retired are
+  // excluded, as in the bars.
   const d = dashboard.data;
   const summary = d
     ? [
         t("dashboard.summary.assets", { count: fleetSize(d) }),
         t("dashboard.summary.issued", { count: d.active_assignments }),
-        // "All assets (n)" beside it counts the retired ones too; the
-        // sentence names them rather than leave two totals unexplained.
+        // "All assets (n)" counts retired too, so the sentence names them.
         d.retired > 0 && t("dashboard.summary.retired_total", { n: d.retired }),
       ]
         .filter(Boolean)
@@ -105,8 +95,7 @@ export default function EquipmentDashboardPage() {
     : undefined;
 
   const failed = dashboard.isError || overdue.isError || fleet.isError;
-  // "Under control" is a claim about assets. Before the first one is added
-  // there is nothing to control, and the fleet card below says so itself.
+  // Before the first asset there is nothing "under control".
   const noAssetsYet = d != null && fleetSize(d) === 0 && !failed;
 
   return (
@@ -119,17 +108,15 @@ export default function EquipmentDashboardPage() {
             count: attention.length,
           })}
           summary={summary}
-          // The link opens the whole register, retired assets included (the
-          // list shows them), so the label carries total_assets, not the
-          // fleet size the sentence above it counts.
+          // The link opens the whole register, retired included, so it shows
+          // total_assets.
           linkLabel={
             d
               ? t("dashboard.view_all", { n: d.total_assets })
               : t("dashboard.fleet.link")
           }
           linkHref="/equipment/assets"
-          // Its link opens every asset, not the ones counted here, so the rows
-          // past the first few have nowhere else to be read.
+          // Its link opens every asset, so rows past the first few are read only here.
           showAllLabel={t("common:dashboard.attention.showAll", {
             count: attention.length,
           })}
@@ -138,8 +125,7 @@ export default function EquipmentDashboardPage() {
             linkLabel: t("dashboard.fleet.link"),
             linkHref: "/equipment/assets",
           }}
-          // Pending, not loading: a query held back while the module list
-          // loads is neither, yet has not answered.
+          // isPending, not isLoading: a query held for the module list is unanswered.
           loading={dashboard.isPending || overdue.isPending || fleet.isPending}
           unavailable={
             failed
@@ -163,9 +149,8 @@ export default function EquipmentDashboardPage() {
         />
       )}
 
-      {/* The fleet's totals, one strip of four numbers: they belong on the
-          equipment overview, not the inventory one, where a stock reader
-          meets warranties. */}
+      {/* Fleet totals stay off the inventory overview, where a stock reader
+      would meet warranties. */}
       <EquipmentDashboardWidget />
 
       <FleetCompositionCard
@@ -183,10 +168,8 @@ export default function EquipmentDashboardPage() {
 
       <div
         className={cn(
-          // A bare `auto` track (no grid-cols below lg) sizes itself to the
-          // valuation table's min-content and pushes both cards past a phone
-          // screen, where the root's overflow-x-hidden clips them out of
-          // reach. A zero-min track is what lets the cards shrink instead.
+          // `minmax(0,1fr)`: a bare auto track would widen to the valuation table's
+          // min-content and clip both cards on a phone.
           "grid grid-cols-[minmax(0,1fr)] gap-4 md:gap-6",
           hasValuation && "lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]",
         )}

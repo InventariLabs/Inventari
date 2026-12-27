@@ -22,23 +22,9 @@ interface WorkflowActivationDialogProps {
 }
 
 /**
- * Switching a workflow on is its own act, and the reader is told first what
- * it will hold.
- *
- * Saving a workflow must not bring it into force: a document workflow under a
- * silent document profile would hold every confirmed document, and nothing on
- * the screen would say so. The scope comes from the
- * module that owns the gate, and the link goes to the settings that change
- * it, so a reader who did not mean "everything" can narrow it before saying
- * yes.
- *
- * The consent is to what the dialog shows, so the dialog shows the live
- * answer: it re-reads the list when it opens, and sends the scope it showed
- * with the switch-on. If the settings moved in between — another tab,
- * another administrator — the server refuses with a 409, which the mutation
- * factory answers by re-reading every query, so the reader sees the new rule
- * with the server's sentence before saying yes again; the button waits while
- * the list is fetched. A refused switch keeps the dialog open.
+ * Switching a workflow on, after saying what it will hold (saving never does);
+ * links to the settings that narrow it. It re-reads on open and sends the shown
+ * scope; if it changed, the server's 409 refetches and keeps the dialog open.
  */
 export function WorkflowActivationDialog({
   workflow,

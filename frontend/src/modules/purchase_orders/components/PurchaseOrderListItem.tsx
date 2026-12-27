@@ -30,8 +30,8 @@ interface Props {
 }
 
 /**
- * An order in a phone's list, in three lines: the number and its status, the
- * supplier and the amount, the delivery day and how much there is of it.
+ * A phone row in three lines: number and status; supplier and amount; delivery
+ * day and quantity.
  */
 function PurchaseOrderListItem({
   purchaseOrder: po,
@@ -96,9 +96,8 @@ function PurchaseOrderListItem({
 }
 
 /**
- * When the goods are due and how much has come. An order in several units has
- * no one figure for that, so it keeps its line count and gives each unit's
- * figure on a line of their own.
+ * Due date and how much has come. Several units have no single figure: line
+ * count, plus one line per unit.
  */
 function DeliveryLines({ po }: { po: PurchaseOrderRow }) {
   const { t } = useTranslation("purchase_orders");
@@ -135,10 +134,7 @@ function DeliveryLines({ po }: { po: PurchaseOrderRow }) {
   );
 }
 
-/**
- * A confirmed order whose scheduled date has passed. Only a confirmed order
- * is waiting on a delivery; a draft's date is a plan, not a promise.
- */
+/** Only a confirmed order awaits delivery; a draft's date is a plan. */
 export function isOverdue(po: PurchaseOrderRow, now = new Date()): boolean {
   if (po.status !== "CONFIRMED" || !po.scheduled_date) return false;
   const today = [
@@ -169,19 +165,11 @@ interface ReceiptUnitProgress {
   ordered: number;
 }
 
-/**
- * One figure per unit the order is measured in.
- *
- * The row summed every line into a single pair and a single bar, so an
- * order of 20 pcs + 12.5 kg + 30 pack reported "56.5/62.5" — a progression
- * in no unit at all. Quantities may be added up only when they share a
- * measure; the detail page has always shown each line in its own unit.
- */
+/** One figure per unit: quantities of different units are never added together. */
 export function buildReceiptProgress(
   po: PurchaseOrderRow,
 ): ReceiptUnitProgress[] | null {
-  // A completed or closed-short order keeps its figure: a blank Received cell
-  // on a finished order reads as "nothing arrived".
+  // Finished orders keep the figure; a blank reads as "nothing arrived".
   if (
     (po.status !== "CONFIRMED" &&
       po.status !== "COMPLETED" &&
@@ -213,10 +201,8 @@ function perUnit(t: TFunction, groups: ReceiptUnitProgress[]): string {
 }
 
 /**
- * A single-unit order keeps its bar and its pair; an order of several units
- * gets one pair per unit and no bar, because a bar needs one denominator.
- * A line that carries no unit is a group of its own — "units" is what the
- * rest of the module calls it.
+ * One unit: a bar and its pair. Several: a pair each and no bar, which needs one
+ * denominator. Lines without a unit form their own group.
  */
 export function ReceiptProgress({ groups }: { groups: ReceiptUnitProgress[] }) {
   const { t } = useTranslation("purchase_orders");
@@ -279,15 +265,9 @@ interface RowActionsProps {
 }
 
 /**
- * Edit and Confirm stand in the table's row; cancelling is destructive and
- * rare, so it lives in the "⋯" menu instead of reading as a red link on every
- * row. A phone's row has room for one control, so there the menu holds all of
- * them.
- *
- * Everything in here writes — Edit, Confirm, Cancel all reach the API —
- * so a reader without the permission gets the row without them. Cancel asks
- * for more than writing: the endpoint answers to `purchase_orders:manage`, so
- * an account that only writes is not offered a button that ends in a 403.
+ * Edit and Confirm in the row, cancel in the "⋯" menu; a phone puts all in the
+ * menu. Readers without write get none, and cancel also needs
+ * `purchase_orders:manage`, as its endpoint does.
  */
 export function RowActions({
   number,

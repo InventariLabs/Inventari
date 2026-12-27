@@ -17,7 +17,6 @@ interface ArchivedAssetListProps {
   onPurge: (id: string) => void;
 }
 
-/** The archived tab's rows, one per archived asset. */
 export function ArchivedAssetList({
   items,
   selecting,

@@ -42,11 +42,8 @@ export default function StockTakeCreateModal({
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const navigate = useNavigate();
-  // A stock take counts what stock flows count: a place a module owns is not
-  // where warehouse stock stands, so those stay out of the picker whatever
-  // the module-data policy mixes into the general lists — counting a module's
-  // location is the module's job. No keepId — a new stock take holds no
-  // location yet.
+  // Module-owned places are left out whatever the module-data policy says:
+  // counting them is the module's job. No keepId: a new count has no location.
   const {
     total: storageCount,
     first: storages,
@@ -56,10 +53,8 @@ export default function StockTakeCreateModal({
   } = useLocationOffer({ purpose: "stock" });
   const createMutation = useCreateStockTake();
 
-  // Asking for a decision that has one sensible answer is pure cost: where
-  // the picker may offer exactly one location, that is the answer already.
-  // It fills an empty selection only — where the reader came from a location,
-  // that one stands.
+  // The only offerable location is preselected, without overriding one already
+  // chosen.
   useEffect(() => {
     if (!isOpen || formData.location_id) return;
     if (storageCount !== 1) return;
@@ -115,8 +110,8 @@ export default function StockTakeCreateModal({
         <form
           id="stock-take-create-form"
           onSubmit={handleSubmit}
-          // The browser's own bubble would answer a missing name while the
-          // missing location is answered inline; validateForm answers both.
+          // validateForm answers name and location together; the browser bubble would
+          // cover only the name.
           noValidate
           className="space-y-4"
         >
@@ -128,28 +123,20 @@ export default function StockTakeCreateModal({
           )}
 
           {isStoragesError ? (
-            // The read never arrived. "You have no storages" is the answer
-            // to an empty list; a failed one says so and offers to ask again
-            // — the guard below cannot cover it: `storages` is undefined on
-            // a failure, so that path never opened either.
+            // A failed read is not "no storages"; the guard below misses it (`storages` is
+            // undefined).
             <QueryError
               error={storagesError}
               onRetry={() => refetchStorages()}
             />
           ) : storageCount === 0 ? (
-            // A required select holding zero options states the requirement
-            // and gives no way to meet it without abandoning the modal. The
-            // advice under it follows the picker's own purpose: a stock flow
-            // keeps module places out on purpose, so a settings switch is not
-            // the way back into this list.
+            // A required select with no options is a dead end. `purpose="stock"`: module
+            // places are left out on purpose, so no settings advice.
             <StorageRequired purpose="stock" />
           ) : (
             <div>
-              {/* The star comes from the control, not from the string: baked
-                  into the label it reaches a screen reader as "star". */}
-              {/* A stock take covers the location and all its descendants,
-                  so every location is countable. ADR-018 makes that the rule
-                  everywhere: leafness never decided what may hold things. */}
+              {/* A count covers the location and its descendants, so every location
+              is countable (ADR-018). */}
               <LocationCombobox
                 focusOnMount
                 label={t("modal.storageLabel")}
@@ -178,8 +165,7 @@ export default function StockTakeCreateModal({
             />
           </div>
 
-          {/* One column of boxes: the label follows its box, so the two
-              line up whatever their words measure. */}
+          {/* Label after box in one column, so they line up. */}
           <div className="space-y-1 md:space-y-3">
             <Checkbox
               label={t("modal.blindMode")}

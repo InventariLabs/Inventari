@@ -93,12 +93,9 @@ function collectEmptyNameErrors(
 }
 
 /**
- * The footer's totals. One pass, one rule — the backend's: three separate
- * reductions, each rounding its own unrounded running total, meant the printed
- * net plus the printed VAT did not add up to the printed gross.
- *
- * A line with no price yet leaves nothing to total, as on the saved order, so
- * the footer stays away rather than printing 0.00.
+ * The footer's totals, rounded in one pass by the backend's rule so net plus VAT
+ * equals gross. A line without a price leaves no total, so no footer rather than
+ * 0.00.
  */
 function defaultTaxRateOf(
   profile:
@@ -121,8 +118,7 @@ function footerTotals(lines: POLineInput[], defaultTaxRate?: string) {
     lines.map((l) => ({
       quantity: l.quantity_ordered,
       unit_price: l.unit_price,
-      // A blank VAT field is not "no tax": the server stamps the product's
-      // rate or the profile default, so the preview counts the same rate.
+      // A blank VAT is not "no tax": count the rate the server will stamp.
       tax_rate: l.tax_rate || l.effective_tax_rate || defaultTaxRate,
     })),
   );
@@ -150,17 +146,14 @@ export default function PurchaseOrderFormModal({
   const orgCurrency = useOrganizationCurrency();
   const { data: documentProfile } = useDocumentProfile();
   const defaultTaxRate = defaultTaxRateOf(documentProfile);
-  // currency defaults to the organization currency and is always
-  // sent, so no order can be created without one. The field is editable so an
-  // order against a supplier billing in another currency records that currency
-  // instead of silently writing the organization's own.
+  // Always sent, defaulting to the organization's currency; editable for a
+  // supplier who bills in another.
   const [currency, setCurrency] = useState<string | null>(
     purchaseOrder?.currency ?? orgCurrency ?? null,
   );
 
-  // The organization query resolves after the form mounts; once it does, fill
-  // the still-empty currency with the organization default without touching a
-  // value the user already chose.
+  // The organization loads after mount: fill a still-empty currency without
+  // overwriting a chosen one.
   useEffect(() => {
     setCurrency((current) => current ?? orgCurrency ?? null);
   }, [orgCurrency]);
@@ -180,10 +173,8 @@ export default function PurchaseOrderFormModal({
     })) ?? [emptyLine()],
   );
 
-  // A form opened on an existing order is dirty once it differs from that
-  // order; a new one once anything is typed or picked. The organization
-  // currency that fills in after mount is not the reader's work, so only a
-  // currency they chose themselves counts.
+  // Dirty means differing from the order opened, or anything entered on a new
+  // one. The currency filled in after mount does not count.
   const [initialLines] = useState(() => lines.map(lineContent));
   const [initialFields] = useState({
     partnerId,
@@ -217,8 +208,7 @@ export default function PurchaseOrderFormModal({
     toggleTorch,
   } = usePoLineScanner({ onAddOrIncrementLine: setLines });
 
-  // a purchase order always comes from the supplier role set —
-  // the same set the backend enforces on confirmation.
+  // The same supplier roles the backend enforces on confirmation.
   const {
     options: partners,
     setSearch: setPartnerSearch,
@@ -229,8 +219,8 @@ export default function PurchaseOrderFormModal({
   const createMutation = useCreatePurchaseOrder();
   const updateMutation = useUpdatePurchaseOrder();
 
-  // The prices the chosen supplier quotes today. A line whose price the
-  // reader has not typed follows them, the currency and its own quantity.
+  // Untyped line prices follow the supplier's current offers, the currency and
+  // the quantity.
   const { data: offers } = usePricelistForPartner(partnerId, {
     active_on: todayIso(),
   });
@@ -263,9 +253,7 @@ export default function PurchaseOrderFormModal({
     }
   };
 
-  // the "supplier is not on the list" problem also exists here, so
-  // mount the same inline partner-create shortcut the documents form uses —
-  // without discarding the lines already entered.
+  // Inline partner creation, so entered lines are not lost.
   const handlePartnerCreate = useCallback((query: string) => {
     setPartnerCreateQuery(query);
     setPartnerCreateOpen(true);
@@ -273,9 +261,8 @@ export default function PurchaseOrderFormModal({
 
   const handlePartnerCreated = useCallback(
     (partner: Partner) => {
-      // A role the order's supplier picker does not list would sit beneath
-      // the placeholder looking empty while the form read it as filled.
-      // The layer stays open; its type select is the recovery.
+      // A role the supplier picker does not list would show the placeholder while the
+      // form counted it filled; the layer stays open to change the type.
       if (!SUPPLIER_ROLE_TYPES.includes(partner.type as PartnerType)) return;
       setPartnerId(partner.id);
       setPartnerCreateOpen(false);
@@ -289,9 +276,8 @@ export default function PurchaseOrderFormModal({
     setPartnerCreateQuery("");
   }, []);
 
-  // Escape while the shortcut is open must close the shortcut first, not the
-  // whole order form with every line in it. And once the form holds work, every
-  // exit — Escape, the close button, the backdrop, Cancel — asks first.
+  // Escape closes the partner shortcut before the order form. Once dirty, every
+  // exit (Escape, close, backdrop, Cancel) asks first.
   const discard = useDiscardGuard(
     isDirty,
     onClose,
@@ -325,8 +311,7 @@ export default function PurchaseOrderFormModal({
     const payload: PurchaseOrderCreate = {
       partner_id: partnerId || undefined,
       scheduled_date: scheduledDate || undefined,
-      // An emptied field sends null, not a missing key: clearing the
-      // note has to reach the column.
+      // Null, not a missing key, so clearing the note reaches the column.
       notes: notes.trim() ? notes.trim() : null,
       currency: currency ?? undefined,
       lines: lines.map((l) => ({

@@ -1,14 +1,10 @@
 import { webLinkOrNull } from "@/lib/utils";
 
 /**
- * Local storage hands out root-relative `/uploads/...` paths, S3 absolute
- * http(s) URLs. Anything else (`javascript:`, `data:`, protocol-relative
- * `//host`) is not rendered as a link.
- *
- * A path is put to the browser's own URL parser, not to a pattern: the
- * parser drops tabs and newlines and reads `\` as `/` before it resolves,
- * so `/<tab>/host` begins with a single slash and still opens another site.
- * Only a path that lands on this origin stays a link.
+ * Allows local `/uploads/...` paths and absolute http(s) URLs (S3) only. A path
+ * goes through the browser's URL parser, which drops tabs and newlines and
+ * reads `\` as `/`, so `/<tab>/host` would open another site; only one landing
+ * on this origin is linked.
  */
 export function attachmentHrefOrNull(url: string): string | null {
   if (!url.startsWith("/")) return webLinkOrNull(url);

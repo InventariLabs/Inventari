@@ -28,14 +28,10 @@ interface AssetListHeaderActionsProps {
 }
 
 /**
- * The asset list's header: Import, Export and "Add asset", in the order the
- * product list already uses. A phone has Import and Export in its menu,
- * and Select, which gives the rows their checkboxes.
- *
- * Export stays for a reader: it downloads what this account is already
- * reading. Import and Add do not: a reader must not fill either one to the end
- * and meet the refusal on submit. Export itself is disabled, with the reason,
- * for an account the endpoint would refuse.
+ * Import, Export and "Add asset", in the product list's order; a phone has
+ * Import, Export and Select in its menu. A reader keeps Export (disabled with
+ * the reason if the endpoint would refuse) but gets no Import or Add, which
+ * would fail only on submit.
  */
 export function AssetListHeaderActions({
   canWrite,
@@ -120,8 +116,7 @@ export function AssetListHeaderActions({
           {t("import.button", "Import")}
         </Button>
       )}
-      {/* A disabled button takes no pointer events, so the reason rides on
-          the wrapper. */}
+      {/* A disabled button takes no pointer events, so the wrapper has the title. */}
       <span
         title={disabledReason ?? t("common:actions.export")}
         className="inline-flex"

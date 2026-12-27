@@ -7,12 +7,7 @@ import { roleLabel } from "@/modules/approvals/roleLabels";
 /** Whose submissions a workflow holds, as the form edits it. */
 export type RequesterScope = components["schemas"]["RequesterScope"];
 
-/**
- * Whether a scope names somebody: everyone, or at least one person or role.
- *
- * "Chosen people" with nobody chosen is not a workflow that holds nobody —
- * the server refuses it, and the form says so before the save is offered.
- */
+/** Everyone, or someone chosen; the server refuses "chosen" with nobody. */
 export function requesterScopeNamesSomebody(
   scope: RequesterScope | null,
 ): scope is RequesterScope {
@@ -25,12 +20,9 @@ export function requesterScopeNamesSomebody(
 }
 
 /**
- * "Documents submitted by: Storeman, Kasia" — the sentence the card and the
- * switch-on dialog both show, so neither reads one way and the other another.
- *
- * The names come from the list (`requesters`), resolved on the server: most
- * readers of the card may not open the roles listing. A built-in level is
- * translated; a role the organization named and a person are shown as named.
+ * "Documents submitted by: …", shared by card and dialog. Names come
+ * server-resolved in `requesters`, as most readers cannot list roles; built-in
+ * levels are translated.
  */
 export function describeRequesters(
   t: TFunction,

@@ -9,15 +9,11 @@ const KNOWN_ROLES: readonly string[] = [
 ];
 
 /**
- * Translate a workflow stage role identifier into its human label.
- *
- * The stage ``role`` field is an arbitrary label (never validated against the
- * RBAC roles), so custom roles fall back to the raw identifier instead of
- * rendering as a missing key.
+ * The stage role is a free label, so unknown (custom) values show raw, not as a
+ * missing key.
  */
 export function roleLabel(t: TFunction, role: string | null): string {
-  // A user row's role is nullable on the wire; an absent role is rendered
-  // the way an unknown identifier is — as nothing claimed about it.
+  // A null role on the wire is rendered like an unknown one.
   if (role != null && KNOWN_ROLES.includes(role)) {
     return t(`workflows.roles.${role}`, { defaultValue: role });
   }

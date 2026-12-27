@@ -36,8 +36,7 @@ interface Props extends StockTakeRowProps {
   onSaveAndNext: (itemId: string) => void;
 }
 
-/** The figures at the row's end: what the records hold and, once saved, what
- *  was counted. A blind count shows the counted number alone. */
+/** Expected and, once saved, counted; a blind count shows the counted alone. */
 function rowFigures(
   t: TranslateFn,
   line: StockTakeItem | undefined,
@@ -150,11 +149,7 @@ function NoteField({
   );
 }
 
-/**
- * One product of a phone's count: a line with its name, where it stands and
- * how much of it there should be, and, for the one being counted, the box
- * with its buttons under it.
- */
+/** One product of a phone's count: a line, plus box and buttons for the one being counted. */
 export default function StockTakePhoneRow(props: Props) {
   const {
     itemId,
@@ -231,8 +226,7 @@ export default function StockTakePhoneRow(props: Props) {
       title={
         <>
           {name}
-          {/* Two records of one product share a name; the button tells them
-              apart as the lines under it do. */}
+          {/* Twin records share a name; the button says the marks too. */}
           {marks.length > 0 && (
             <span className="sr-only">, {marks.join(", ")}</span>
           )}
@@ -328,8 +322,8 @@ function OpenRow({
                 if (!saveIsDisabled(isSaved, counted)) onSave(itemId);
               }}
             />
-            {/* Leaving the box saves it, so a saved number may still be on
-                its way here: the button then only moves on. */}
+            {/* Blur saves the box, so the number may be on its way: the button then
+            only moves on. */}
             <Button
               className="shrink-0 px-3"
               onMouseDown={(event) => event.preventDefault()}

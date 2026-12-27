@@ -19,29 +19,20 @@ export interface LaunchableCampaign {
 }
 
 /**
- * Launching a campaign, with its confirmation, from wherever the reader is.
- *
- * Launching sends an attestation email to every assignee in scope and cannot
- * be undone, so it always asks first — and the question now carries the
- * number it is asking about. The reader learns that nobody is in scope to
- * attest anything from the count, not from the refusal behind the irreversible
- * gate: the count is fetched before the dialog, and a scope covering no assets
- * is answered with where to fill it in, not with a launch that cannot succeed.
- *
- * The list screen and the campaign's own detail screen share this hook: the
- * detail screen must not tell the reader to launch the campaign while
- * offering no way to do it.
+ * Launching e-mails every assignee and cannot be undone, so it asks first, with
+ * the recipient count fetched before the dialog; an empty scope says where to
+ * fill it. Shared by the list and the detail screen.
  */
 export function useCampaignLaunch() {
   const { t } = useTranslation(["equipment", "common"]);
   const { confirm, confirmDialogProps } = useConfirm();
-  // `mutate` is stable across renders (React Query v5 memoises it on the
-  // observer); the result object is not — see the call sites' effect deps.
+  // `mutate` is stable across renders (React Query v5); the result object is not,
+  // and call sites use it in effect deps.
   const { mutate: launchCampaign } = useLaunchCampaign();
   const navigate = useNavigate();
   const [launchingId, setLaunchingId] = useState<string | null>(null);
-  // The question names what will really happen: the New attestation dialog
-  // says when the organization sends no mail, and so does this one.
+  // The question says when the organization sends no mail, as the create dialog
+  // does.
   const { data: organization } = useOrganization();
   const canSendEmail = organization?.can_send_email === true;
 
@@ -52,8 +43,7 @@ export function useCampaignLaunch() {
           campaign.scope_type,
           campaign.scope_filter_id ?? undefined,
         )
-        // A preview nobody could fetch must not block a launch the server may
-        // well accept: the refusal belongs to the server, and it speaks it.
+        // A failed preview must not block a launch; refusing is the server's call.
         .catch(() => null);
 
       if (preview && preview.assets === 0) {

@@ -49,11 +49,7 @@ function figuresOf(line: POLine): LineFigures {
   return { line, qty, received, taxRate, net, tax, gross };
 }
 
-/**
- * How much of the line arrived: both numbers, and a meter while some is
- * still missing. A bare bar answered "how far along" with a sliver and
- * nothing else.
- */
+/** Received of ordered in numbers, plus a meter while some is missing. */
 function ReceivedProgress({
   figures,
   t,
@@ -90,8 +86,8 @@ function ReceivedProgress({
     </div>
   );
   if (!(Number(line.quantity_held) > 0)) return count;
-  // What arrived damaged or on hold counts as received: said here, or the
-  // order reads as delivered in full with nothing to claim.
+  // Damaged or held goods count as received, so say it, or the order reads as
+  // delivered with nothing to claim.
   return (
     <div>
       {count}
@@ -108,13 +104,7 @@ function ReceivedProgress({
 
 const th = "px-4 py-2.5 text-xs font-medium text-on-muted sm:px-6";
 
-/**
- * The lines as columns, the way the document detail lays out its own.
- *
- * Each line is a row: the name at the left edge, and the net, the tax and the
- * total each in a column of their own, so the tax never reads as the net plus
- * the rate.
- */
+/** Net, tax and total in columns of their own, so tax never reads as net plus the rate. */
 function LinesTable({
   rows,
   showReceived,
@@ -206,10 +196,8 @@ function LinesTable({
                   {line.unit_price && figures.taxRate > 0 ? (
                     <>
                       <div>{money(figures.tax)}</div>
-                      {/* The wire's Decimal stays a string here on purpose:
-                          it is the rate as written, and Number() would strip
-                          the digits a fractional rate carries ("20,8%" for
-                          20.75). */}
+                      {/* Kept a string: `Number()` would strip digits of a fractional
+                      rate. */}
                       <div className="text-xs text-on-secondary">
                         {formatPercentLocale(line.tax_rate)}
                       </div>
@@ -314,9 +302,7 @@ export function POLinesCard({
   t,
 }: POLinesCardProps) {
   const isPhone = useMediaQuery("(max-width: 639px)");
-  // Receiving only becomes possible once the order is confirmed; a progress
-  // bar at 0% on a draft said "nothing arrived" without saying that nothing
-  // could have arrived yet.
+  // Nothing can be received before confirmation, so no 0% bar on a draft.
   const showReceived =
     status === "CONFIRMED" || status === "COMPLETED" || status === "CLOSED";
   const money = (value: number) => formatMoney(value, currency, locale);
@@ -337,8 +323,7 @@ export function POLinesCard({
         money={money}
         t={t}
       />
-      {/* reading order matches understanding — totals come after
-          the lines they summarize, separated like on a paper document. */}
+      {/* Totals follow the lines, as on a paper document. */}
       {!totalKnown && (
         <div className="border-t border-border px-4 sm:px-6 py-3">
           <div className="ml-auto flex max-w-xs justify-between gap-4 md:gap-6 text-sm">

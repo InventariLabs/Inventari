@@ -1,12 +1,8 @@
 import type { components } from "@/types/api-generated";
 
 /**
- * Why a counted quantity differs from what the system held.
- *
- * The backend owns the list (`stock_takes/models.py`); this is the generated
- * enum, in the order the picker offers it. The order is deliberate: the
- * reasons a counter meets on the shelf come first, the ones that mean "the
- * records were wrong" after them, and the escape hatch last.
+ * The backend's list (`stock_takes/models.py`) in the picker's order: shelf
+ * reasons first, "records were wrong" next, the catch-all last.
  */
 export type StockTakeDiscrepancyCode =
   components["schemas"]["StockTakeDiscrepancyCode"];

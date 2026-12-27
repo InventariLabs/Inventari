@@ -11,10 +11,7 @@ interface AnswerButtonsProps {
   count: number;
 }
 
-/**
- * The two ways to answer the public link. The link takes the answer once, so
- * "I have this asset" asks first: a slip of the thumb must not be the answer.
- */
+/** The link takes one answer, so "I have this asset" asks first. */
 export function AnswerButtons({
   onConfirm,
   onReport,

@@ -23,12 +23,7 @@ interface Props {
   onSubmit: () => void;
 }
 
-/**
- * Short form that creates a product in the counted
- * location and registers it as a surplus. Category and unit of measure
- * are chosen here so the ad-hoc product is correctly described from
- * the start.
- */
+/** Creates a product in the counted location and registers it as a surplus. */
 export default function StockTakeAddItemForm({
   name,
   barcode,
@@ -45,9 +40,8 @@ export default function StockTakeAddItemForm({
   onSubmit,
 }: Props) {
   const { t } = useTranslation(["stock_takes", "common"]);
-  // The picker offers categories on a general screen, so it follows the same
-  // module-data policy as the lists. `keepId` keeps a chosen category
-  // selectable if the policy later hides it.
+  // Same module-data policy as the lists; `keepId` keeps a chosen category the
+  // policy later hides.
   const { scoped: categories } = useScopedCategories(categoryId);
   const { data: uoms } = useFlatUoms();
 

@@ -11,7 +11,6 @@ export type AssignmentCreate = components["schemas"]["AssignmentCreate"];
 
 export type AssignmentCheckin = components["schemas"]["AssignmentCheckin"];
 
-// E14: overdue assignments surfaced from /equipment/assignments/overdue.
 export type OverdueAssignmentItem =
   components["schemas"]["OverdueAssignmentItem"];
 
@@ -42,9 +41,7 @@ export const equipmentAssignmentsApi = {
     return response.data;
   },
 
-  // Every assignment whose expected_return_at has passed without checkin.
-  // The overview counts them all: one page of twenty read 27 late returns
-  // as 20.
+  // Every overdue assignment, not one page: the overview counts them all.
   listOverdueAssignments: (): Promise<OverdueAssignmentItem[]> =>
     getEveryPage<OverdueAssignmentItem>("/equipment/assignments/overdue"),
 
@@ -79,15 +76,9 @@ export const equipmentAssignmentsApi = {
       );
       return response.data;
     } catch (error) {
-      // With responseType "text" a refusal body arrives as an unparsed JSON
-      // string, and extractApiError reads no detail out of a string — the
-      // backend's sentence stopped at this seam. The shape of this transport
-      // is known here, so this is where the body gets parsed once. Decision,
-      // asked for in review: the address, not the client seam — "text" is one
-      // route's transport choice (an HTML protocol only this endpoint
-      // serves), where the blob unwrap earned the shared interceptor by
-      // being a dozen call sites' shape; promoting this to client.ts would
-      // tax every text request with a body only one of them produces.
+      // With responseType "text" a refusal body arrives as an unparsed JSON string,
+      // which extractApiError cannot read. It is parsed here and not in client.ts
+      // because only this endpoint asks for "text".
       if (
         axios.isAxiosError(error) &&
         typeof error.response?.data === "string"

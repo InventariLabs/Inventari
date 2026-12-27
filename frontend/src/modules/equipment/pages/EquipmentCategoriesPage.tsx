@@ -33,8 +33,7 @@ import {
 import { listedFields } from "@/module-sdk";
 import type { CategoryDTO, FieldDefinition } from "@/types";
 
-/** The fields of a category the reader sees: what the builder lists, without
- *  the hidden ones. A stored visibility flag is not a field. */
+/** Fields the builder lists, without hidden ones; a visibility flag is not a field. */
 function shownFieldCount(cat: CategoryDTO): number {
   const defined = (cat.field_definitions ?? []) as FieldDefinition[];
   return listedFields(defined).filter((f) => f.visible !== false).length;
@@ -97,9 +96,8 @@ function CategoryPhoneList({
 export default function EquipmentCategoriesPage() {
   const { t, i18n } = useTranslation(["equipment", "common"]);
   const { setHeader } = useModulePageHeader();
-  // Categories are Core, and `categories:write` is the key the API will check
-  // on the other end of these buttons — asking about `equipment:write` here
-  // would gate the screen on a right that has nothing to do with the answer.
+  // Categories are Core: the API checks `categories:write`, not
+  // `equipment:write`.
   const canWrite = useCanWrite("categories");
   const isPhone = useMediaQuery(PHONE_QUERY);
 
@@ -109,17 +107,13 @@ export default function EquipmentCategoriesPage() {
     isError,
     error,
     refetch,
-    // With counts: the number that decides whether a category can be deleted
-    // is how much is filed under it, and the card was showing how many custom
-    // fields it declares — a fact about the form, not about the register.
-    // Per record: every asset is one physical thing, however many share a
-    // catalogue card.
+    // Per-record counts: the number filed under a category decides whether it can
+    // be deleted.
   } = useCategories(undefined, undefined, true, { countRecords: true });
   const deleteMutation = useDeleteCategory();
   const { confirm, confirmDialogProps } = useConfirm();
 
-  // Ordered by the name the reader sees: a built-in category is stored in
-  // English and translated by its code.
+  // Ordered by the displayed name: built-ins are stored in English.
   const equipmentCategories = useMemo(
     () =>
       sortByCategoryLabel(
@@ -167,13 +161,9 @@ export default function EquipmentCategoriesPage() {
 
   const handleDelete = async (cat: CategoryDTO) => {
     const title = t("categories.deleteTitle", "Delete category");
-    // The name the list calls this record by: built-in categories are seeded
-    // in English and the interface translates them by code, so a raw
-    // `cat.name` asks "delete Desktop Computer?" under a row that reads
-    // "Komputer stacjonarny".
+    // The translated name, as the row shows it.
     const name = getCategoryLabel(t, { code: cat.code, name: cat.name });
-    // With assets filed under it the server refuses, so the dialog says why
-    // and offers nothing to press but Close.
+    // The server refuses with assets filed under it, so the dialog only says why.
     if ((cat.items_count ?? 0) > 0) {
       await confirm({
         title,
@@ -209,7 +199,6 @@ export default function EquipmentCategoriesPage() {
   return (
     <div className="space-y-4 md:space-y-6">
       <ReadOnlyNotice module="categories" permission="categories:write" />
-      {/* List */}
       {isError ? (
         <QueryError error={error} onRetry={() => refetch()} />
       ) : isLoading ? (
@@ -221,14 +210,8 @@ export default function EquipmentCategoriesPage() {
           description={t("categories.emptyDescription")}
         />
       ) : (
-        /* A list of records is a `<table>` (§14.1). These rows have columns —
-           a name, two counts, actions — and a stack of cards gave a
-           sighted reader those columns while giving a screen reader none of
-           them: no cell tied to a heading, no table navigation, nowhere to
-           put `aria-sort`. The table is the DESKTOP list; §14.1 keeps a phone
-           card branch beside it, because the alternative was a scroller with
-           no signal, and the edit and delete buttons lived one swipe off the
-           right edge at 390px. */
+        /* A `<table>` (§14.1), so screen readers get the columns; a phone gets
+        cards, or edit and delete would sit off screen. */
         <TableOrCards
           table={
             <div className="relative overflow-x-auto">
@@ -254,8 +237,7 @@ export default function EquipmentCategoriesPage() {
                 <tbody>
                   {equipmentCategories.map((cat: CategoryDTO) => {
                     const fieldCount = shownFieldCount(cat);
-                    // The same words the row shows, so the button that acts on
-                    // this record is announced by the name the reader just read.
+                    // The row's own words, so the button is announced by that name.
                     const label = getCategoryLabel(t, {
                       code: cat.code,
                       name: cat.name,
@@ -328,7 +310,6 @@ export default function EquipmentCategoriesPage() {
         />
       )}
 
-      {/* Modal — reuses the inventory CategoryFormModal */}
       <CategoryFormModal
         isOpen={showModal}
         editingCategory={editingCategory}

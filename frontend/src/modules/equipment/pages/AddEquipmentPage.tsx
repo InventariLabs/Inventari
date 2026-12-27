@@ -41,19 +41,9 @@ import type { CategoryDTO, FieldDefinition, LabelScanView } from "@/types";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { AccessRefused } from "@/module-sdk";
 
-// ---------------------------------------------------------------------------
-// Types
-// ---------------------------------------------------------------------------
-
 /**
- * Renderable form fields: visible AND carrying a ``type``.
- *
- * The persisted ``category_id`` visibility flag
- * (``{'key': 'category_id', 'visible': True}``) has neither ``type`` nor
- * ``label``, yet the renderer drew every entry with ``visible !== false`` —
- * leaking an unlabelled ``category_id`` text input into the category card.
- * Runtime data is not guaranteed to satisfy the ``FieldDefinition`` shape,
- * so the ``type`` check is a truthiness guard against that persisted row.
+ * Visible fields with a `type`. The persisted `category_id` visibility flag has
+ * neither type nor label and would render as a blank input.
  */
 export function filterVisibleFields(
   fields: FieldDefinition[],
@@ -68,17 +58,10 @@ export type BarcodeScanTarget =
   | { place: "elsewhere" };
 
 /**
- * Where a recognised code goes when it was scanned into Barcode / EAN.
- *
- * The field records a manufacturer code; a label is not one, and its printed
- * QR carries a whole address (`{base}/s/{code}`) rather than the code. A
- * blank label belongs in the label field, where saving links the sticker to
- * the asset. A label already stuck to another product cannot be linked to
- * this one and is left to the resolver, which names that product and offers
- * a way to it — writing the address into either field is the bug this
- * function exists to stop. A recognised barcode stays in the field, carrying
- * the product it names so the reader can be told before saving that the code
- * already belongs to something.
+ * Where a code scanned into Barcode / EAN goes. A label QR is an address, not a
+ * barcode: a blank label goes to the label field (saving links it), one already
+ * linked is left to the resolver. A known barcode stays, with its product's
+ * name to warn before saving.
  */
 export function barcodeScanTarget(result: LabelScanView): BarcodeScanTarget {
   const kind = scanSubjectKind(result);
@@ -90,8 +73,8 @@ export function barcodeScanTarget(result: LabelScanView): BarcodeScanTarget {
   ) {
     return { place: "elsewhere" };
   }
-  // `show_quick_actions` is the label provider's answer for a sticker bound
-  // to a live record; no barcode provider ever returns it.
+  // The label provider's answer for a sticker bound to a record; no barcode
+  // provider returns it.
   if (result.action === "show_quick_actions") {
     return { place: "elsewhere" };
   }
@@ -112,12 +95,7 @@ function scannedProductName(result: LabelScanView): string | null {
   );
 }
 
-/**
- * The resolver's `handle` for this page: applies a scan target to the form.
- *
- * Module-level so the page component stays inside its size gate; it needs
- * only the three calls it makes back into the page.
- */
+/** Module-level so the page stays within its size gate. */
 function applyBarcodeScan(
   result: LabelScanView,
   deps: {
@@ -148,31 +126,20 @@ export interface EquipmentFormData {
   barcode: string;
   label_code: string;
   purchase_price: string;
-  /** The currency the stored price was written in, as the record carries it.
-   *  It is not an input: a price entered in the form is saved in the
-   *  organization's currency, and the note beside the field names both. */
+  /** The stored price's currency. Not an input: a re-entered price is saved in the org's. */
   currency?: string;
   purchase_date: string;
   warranty_until: string;
   notes: string;
-  // Dynamic field values are heterogeneous (string, string[], boolean,
-  // {amount, currency}). This is `unknown` so the
-  // money / multi-select / boolean renderers can persist their typed
-  // values without round-tripping through string.
+  // `unknown`: money, multi-select and boolean values keep their types.
   dynamic: Record<string, unknown>;
 }
 
-// Cancel ends this task, so it names where the task belongs — the asset
-// being edited (where a save lands too), or the asset list — instead of
-// popping the history stack: entered by address, from a scan or from another
-// module, `navigate(-1)` left the reader wherever they happened to come from.
+// Cancel goes where the task belongs (the edited asset or the list), not back
+// in history, which may lead anywhere after a scan or deep link.
 function cancelPath(editItemId: string | undefined): string {
   return editItemId ? `/equipment/${editItemId}` : "/equipment/assets";
 }
-
-// ---------------------------------------------------------------------------
-// Page
-// ---------------------------------------------------------------------------
 
 /** What a scan hands over when it opens this page for a label it did not know. */
 interface ScanPrefill {
@@ -186,20 +153,14 @@ interface ScanPrefill {
 }
 
 /**
- * The category's own fields the form draws. Purchase_date / warranty_until /
- * notes are owned by the dedicated cards, so category-declared duplicates are
- * dropped and each field renders exactly once; both the visibility and the
- * duplicate conditions must survive — taking either side silently kills the
- * other fix. A batch takes each unit's serial from its own list, and its
- * inventory number names one unit, so neither shared field is offered there:
- * a value typed on the card would land on every unit.
+ * The category fields the form draws, without those the dedicated cards own. A
+ * batch also drops serial and inventory number: each unit has its own.
  */
 function categoryFields(
   category: CategoryDTO | undefined,
   batch: boolean,
 ): FieldDefinition[] {
-  // The category's field definitions cross the wire as open dicts; the
-  // entries are the shared FieldDefinition shape — narrowed once, here.
+  // The category's field definitions are open dicts on the wire.
   return filterVisibleFields(
     (category?.field_definitions ?? []) as FieldDefinition[],
   ).filter(
@@ -216,10 +177,7 @@ interface BatchAddOutcomeProps {
   onDone: () => void;
 }
 
-/**
- * The outcome a batch add has to show, when it has one. Its absence is not a
- * state the page below it has to branch on.
- */
+/** Renders nothing without a batch failure, so the page need not branch. */
 function BatchAddOutcome({
   failure,
   onDownloadLabels,
@@ -249,9 +207,7 @@ function FormReadOnly({ editItemId }: { editItemId: string | undefined }) {
   return (
     <div className="space-y-4 md:space-y-6">
       <ReadOnlyNotice module="equipment" />
-      {/* The notice says the reader may look; the form is not the place to
-          look. Point at the one that is: the asset's card when there is
-          one, the register otherwise. */}
+      {/* Points at where to look: the asset's card, else the register. */}
       <Button
         variant="outline"
         onClick={() =>
@@ -307,10 +263,8 @@ export default function AddEquipmentPage() {
   const [mode, setMode] = useState<"single" | "batch">("single");
   const [scanOpen, setScanOpen] = useState(false);
 
-  // The navigation gate: this page must not lose a filled form to
-  // a click on the module tab, without a question. The pristine snapshot
-  // freezes once the edit-mode read has settled — before that the form is
-  // still filling itself, and nothing the reader typed exists yet.
+  // Unsaved-input guard. The pristine snapshot freezes once the edit read has
+  // settled; until then the form is still filling itself.
   const pristineForm = useRef<EquipmentFormData | null>(null);
   if (pristineForm.current === null && !isFetchingItem) {
     pristineForm.current = form;
@@ -323,9 +277,8 @@ export default function AddEquipmentPage() {
       ...Object.keys(form),
     ] as (keyof EquipmentFormData)[]);
     for (const key of keys) {
-      // Compared key by key, the way useItemForm does: a serialised whole
-      // object would report every untouched form as edited when a key
-      // changes order.
+      // Key by key, as useItemForm does: stringifying the whole object would flag a
+      // mere key reorder.
       if (JSON.stringify(pristine[key]) !== JSON.stringify(form[key])) {
         return true;
       }
@@ -343,15 +296,8 @@ export default function AddEquipmentPage() {
     [set],
   );
 
-  // The read goes through the shared registry, so a location or a document
-  // scanned into the barcode field is named rather than written into it as if
-  // it were a manufacturer code. A label QR carries a whole address: a blank
-  // label's code moves to the label field, where saving links the sticker,
-  // and a label already stuck to another product is named by the resolver
-  // instead of being written anywhere. What is left — a product barcode, a
-  // code no provider knows — is what this field is for; a barcode the
-  // catalogue knows arrives with its product's name, said out loud before
-  // the save can meet it.
+  // Through the shared registry, so a scanned location, document or label is
+  // named or routed (see barcodeScanTarget), not stored as a barcode.
   const { resolve } = useScanResolver({
     handle: (result) =>
       applyBarcodeScan(result, {
@@ -416,15 +362,13 @@ export default function AddEquipmentPage() {
     [activeCategory, isBatchCreate],
   );
 
-  // The form is reachable by address, so hiding the buttons that lead here is
-  // not the whole guard. A reader gets the same sentence the list gives them,
-  // before filling anything in.
+  // Reachable by address, so hiding the buttons that lead here is not enough.
   if (!canWrite) {
     return <FormReadOnly editItemId={editItemId} />;
   }
 
-  // A new asset needs a location and a category. An asset being edited has
-  // both already, so its form stays open to whoever may read the asset.
+  // Adding needs a location and category; an edited asset has both, so reading
+  // access is enough to open it.
   if (!editItemId && !canAddEquipment) {
     return <AccessRefused permission="equipment:read" />;
   }
@@ -437,9 +381,8 @@ export default function AddEquipmentPage() {
     );
   }
 
-  // A form the read never filled is not an empty form — it is no form. Saving
-  // it wrote the emptiness over the record, so there is nothing to render here
-  // but the failure, and the way on from it.
+  // Saving an unfilled form would overwrite the record, so only the failure is
+  // shown.
   if (loadError) {
     return isNotFoundError(loadError) ? (
       <RecordNotFound

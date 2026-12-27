@@ -3,12 +3,7 @@ import { useTranslation } from "react-i18next";
 import type { ApprovalWorkflow } from "@/modules/approvals/api/approvals";
 import { describeRequesters } from "@/modules/approvals/workflowRequesters";
 
-/**
- * Whose submissions a workflow holds, under what it holds on the card.
- *
- * Shown at all times, on or off: it is part of what the workflow is, and the
- * switch-on dialog repeats the same sentence.
- */
+/** Shown on or off; the switch-on dialog repeats the same sentence. */
 export function WorkflowRequestersLine({
   workflow,
 }: {

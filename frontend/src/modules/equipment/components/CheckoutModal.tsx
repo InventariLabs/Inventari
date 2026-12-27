@@ -72,11 +72,9 @@ function checkoutBody(
 }
 
 /**
- * Under an approval workflow the dialog either checks out (and, refused for
- * want of an approval, offers the request from where the refusal is shown)
- * or asks for the approval of exactly this checkout: the holder and the
- * return date travel with the request, so the approver does not decide
- * blind and the approval covers this checkout only.
+ * Under an approval workflow the dialog checks out (offering the request if
+ * refused) or asks for the approval of exactly this checkout: holder and return
+ * date travel with the request, and the approval covers that checkout only.
  */
 type CheckoutPurpose = "checkout" | "request";
 
@@ -84,13 +82,9 @@ interface CheckoutModalProps {
   item: Item;
   onClose: () => void;
   /**
-   * Called with the assignment the server created, before the modal closes.
-   *
-   * The handover is the moment the protocol is worth offering -- somebody is
-   * still standing at the desk. The offer cannot live in here, because this
-   * component unmounts on the next line and a mutation fired from an
-   * unmounted hook runs its callbacks nowhere. So the page that outlives the
-   * modal gets told, and makes the offer.
+   * Called with the created assignment before the modal closes. The caller offers
+   * the protocol: this component unmounts next, so a mutation fired here would
+   * run no callbacks.
    */
   onDone?: (assignment: EquipmentAssignment) => void;
   purpose?: CheckoutPurpose;
@@ -129,14 +123,9 @@ function ApprovalNeededNotice({
 }
 
 /**
- * The one message slot under the email field: the consequence sentence while
- * the address is fine, the warning when it matches nobody.
- *
- * The warning is a distinct node (`key`) rather than the sentence relabelled,
- * so a screen reader meets it as an arrival — role="alert", the same way
- * every other form message in the app is announced. The consequence sentence
- * renders without a role: it is standing documentation of the field, not an
- * event, and must not speak every time the dialog opens.
+ * The one message under the email field. The warning is a distinct node (`key`)
+ * with role="alert", so a screen reader announces its arrival; the standing
+ * sentence has no role, so it does not speak on every open.
  */
 function EmailNotice({
   id,
@@ -175,10 +164,8 @@ function EmailNotice({
 }
 
 /**
- * The place a location checkout hands the asset to, searched on the server
- * as the reader types. A search that failed says so in the panel instead of
- * reading as an organization with no locations; adding a location stays
- * reachable beside it.
+ * The place a location checkout goes to. A failed search says so, and adding a
+ * location stays reachable.
  */
 function CheckoutLocationPicker({
   value,
@@ -218,12 +205,9 @@ function CheckoutLocationPicker({
 }
 
 /**
- * The dialog's two buttons, outside the scroll layer so they hold their place
- * (UI_GUIDELINES §4.3): inside the form they sat wherever the form's end fell,
- * which on a phone was below the sheet's edge until the form was scrolled.
- * Submit reaches the form by its id. The refusal for want of an approval sits
- * here too, above the buttons: it holds the only way forward, so it must
- * appear where the finger was, not below the fold of the scrolling form.
+ * Outside the scroll layer (UI_GUIDELINES §4.3), so the buttons stay on screen
+ * on a phone; submit reaches the form by id. The approval refusal sits above
+ * them because it holds the only way forward.
  */
 function CheckoutFooter({
   formId,
@@ -293,8 +277,8 @@ export function CheckoutModal({
   const requestMutation = useRequestApproval(item.id);
   // The refusal's own sentence, while the checkout waits for an approval.
   const [approvalNeeded, setApprovalNeeded] = useState<string | null>(null);
-  // Any other refusal, read where the click was: a toast rises outside the
-  // dialog and is gone in seconds, leaving filled fields and an active button.
+  // Other refusals show in the dialog: a toast rises outside it and vanishes,
+  // leaving an active button.
   const [refusal, setRefusal] = useState<string | null>(null);
   const asking = purpose === "request";
   // The address check a save waits for, so a second Enter cannot save twice.
@@ -303,11 +287,9 @@ export function CheckoutModal({
     checkoutMutation.isPending || requestMutation.isPending || verifying;
   const { isModuleEnabled } = useModules();
   const partnersEnabled = isModuleEnabled("partners");
-  // The day travels as an instant inside the organization's day, because
-  // the backend reads arrivals through the org clock and pins the end of
-  // the day it sees there: a browser-zone arrival stored the next day for
-  // every org east of the reader (the write half of the same class as the
-  // attestation deadline fix).
+  // Sent as an instant within the organization's day: the backend reads it on the
+  // org clock and pins that day's end, so a browser-zone instant could store
+  // another day.
   const orgTimezone = useOrganizationTimezone();
   const orgToday = todayInZone(orgTimezone);
 
@@ -336,8 +318,8 @@ export function CheckoutModal({
     setForm((prev) => ({ ...prev, [field]: value }));
   };
 
-  // Whoever was picked or typed, where it goes and the notes are work: Escape,
-  // a click outside, the close button and Cancel all ask before dropping them.
+  // A picked or typed holder, a place and notes are work: every exit asks before
+  // dropping them.
   const discard = useDiscardGuard(
     mode !== "person" ||
       selectedPerson !== null ||
@@ -353,16 +335,14 @@ export function CheckoutModal({
     enabled: mode === "person" && !selectedPerson,
     partnersEnabled,
   });
-  // The id the email field points at (`aria-describedby`), shared by the two
-  // messages EmailNotice swaps between.
+  // `aria-describedby` target shared by EmailNotice's two messages.
   const emailMessageId = useId();
   const formId = useId();
 
   const setReturnDate = (value: string) => {
-    // component-level validation with an i18n message instead of a
-    // native browser min attribute (which speaks the browser's language).
-    // The floor is the organization's today: a reader west of the org
-    // would otherwise be offered a day the org has already finished.
+    // Checked here, not with a native `min` (which speaks the browser's language).
+    // The floor is the organization's today: a reader west of it would otherwise
+    // be offered a day it has already finished.
     setReturnDateError(
       value && value < orgToday
         ? t("assignments.checkout_modal.return_date_past_error")
@@ -406,9 +386,8 @@ export function CheckoutModal({
       );
       return;
     }
-    // The warning is named before the save, not after it: an address pasted
-    // and submitted inside the highlighting's settle window must not be stored
-    // with no warning shown. This submit then only raises it; the next one saves.
+    // An address submitted inside the highlighting's settle window must not be
+    // stored unwarned: this submit only raises the warning, the next one saves.
     setVerifying(true);
     const hold = await address.holdForWarning();
     setVerifying(false);
@@ -420,8 +399,7 @@ export function CheckoutModal({
       },
       onError: (err) => {
         const message = extractApiError(err, t("assignments.checkout_failed"));
-        // Refused for want of an approval: the request is offered here, with
-        // what was typed, instead of on the page behind the dialog.
+        // The approval request is offered here, keeping what was typed.
         if (extractApiErrorCode(err) === "APPROVAL_REQUIRED") {
           setApprovalNeeded(message);
         } else {
@@ -436,12 +414,8 @@ export function CheckoutModal({
     void send(purpose);
   };
 
-  // Radix Dialog handles ESC, focus trap, scroll lock, and the
-  // canonical z-modal z-index. The nested QuickAddLocationModal is a
-  // separate Radix Dialog instance; Radix manages stacking via its own
-  // focus-management, no manual z-index juggling needed. The scroll contract is
-  // retained: form body has min-h-0 flex-1 overflow-y-auto and the action
-  // buttons sit in a footer outside it, so they hold their place on small screens.
+  // The form body scrolls (min-h-0 flex-1) and the buttons sit in a footer
+  // outside it, so they hold their place on small screens.
   return (
     <Dialog open onOpenChange={(o) => !o && discard.requestClose()}>
       <DialogContent
@@ -618,8 +592,7 @@ export function CheckoutModal({
           onClose={discard.requestClose}
         />
 
-        {/* QuickAddLocationModal is a separate Radix Dialog; Radix manages
-            stacking and focus context between nested dialogs. */}
+        {/* A separate Radix Dialog, which manages stacking and focus itself. */}
         <QuickAddLocationModal
           isOpen={showAddLocation}
           onClose={() => setShowAddLocation(false)}

@@ -29,11 +29,7 @@ import { BulkEditDialogs } from "@/modules/equipment/components/BulkEditDialogs"
 import { useAssetSelecting } from "@/modules/equipment/hooks/useAssetSelecting";
 import { useAssetListActions } from "@/modules/equipment/hooks/useAssetListActions";
 
-/**
- * What an empty list says: the narrowing that emptied it, most specific
- * first. A phrase alone is "nothing matches" — the first-run state belongs to
- * an empty register, which has its own screen.
- */
+/** Names what emptied the list, most specific first; first-run has its own screen. */
 function emptyHeading(
   t: TFunction,
   f: {
@@ -52,9 +48,8 @@ function emptyHeading(
 }
 
 /**
- * The chips beside the count that say what narrows the list beyond the
- * filter panel, each with its own way out. The retired one arrives from the
- * overview's fleet rows, which leave out retired assets nobody holds.
+ * Chips for narrowing beyond the filter panel. The retired one arrives from the
+ * overview's fleet rows.
  */
 function FilterBadges({
   statusLabel,
@@ -100,9 +95,8 @@ function FilterBadges({
 }
 
 /**
- * How many matches sit on other pages, said only once the whole page is
- * selected: "Only this page is selected" describes that selection and nothing
- * smaller, and one tap on the rest of the page's rows is always available.
+ * Matches on other pages, only once the whole page is selected: otherwise
+ * "Only this page is selected" would be untrue.
  */
 function pastPage(
   allMatching: boolean,
@@ -115,8 +109,7 @@ function pastPage(
     : Math.max(0, total - items.length);
 }
 
-/** Nothing narrows the list, it has been read, and it holds nothing: the
- *  register itself is empty, and the export is of the whole register. */
+/** The unnarrowed list was read and is empty. */
 function holdsNothing(total: number, ...unsettled: unknown[]): boolean {
   return total === 0 && !unsettled.some(Boolean);
 }
@@ -233,18 +226,9 @@ export default function AssetListPage() {
     : "";
 
   /**
-   * On a filtered list that runs past one page, "Select All" was a promise the
-   * button could not keep.
-   *
-   * The select branch keeps the page/all distinction — it is real there: only
-   * this page's ticks move. The deselect branch clears the whole selection,
-   * exactly what the bulk bar's X button does, so it borrows that button's
-   * words: one action, one name (UI_GUIDELINES §14.4). "Deselect page" beside
-   * a "Clear selection" X was the same click wearing two labels.
-   *
-   * Each branch calls `t` with a literal key: the i18n gate reads the call
-   * sites, and a ternary *inside* `t()` hides every key it chooses between.
-   * The arrow keeps the branching out of this component's complexity budget.
+   * The deselect branch clears everything, like the bar's X, so it uses the same
+   * words (UI_GUIDELINES §14.4). Each branch has a literal `t` key: the i18n gate
+   * cannot see keys inside a ternary. An arrow keeps the complexity budget.
    */
   const selectionLabel = (() => {
     const pageScoped = total > items.length;

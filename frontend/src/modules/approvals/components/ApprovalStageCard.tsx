@@ -19,20 +19,10 @@ interface ApprovalStageCardProps {
 }
 
 /**
- * One stage of a workflow: what it is called and who decides it, side by
- * side, then the people when the stage names them.
- *
- * Who decides is a choice — the people named, or anyone holding the approve
- * permission — rather than the silent meaning of an empty list. The card used
- * to lead with a role picker that decided nothing; a role is now only a way
- * to add the people who hold it.
- *
- * The row that holds the fields holds nothing that can grow: the handle, the
- * label, the choice and the bin, all one field tall, so the captions stay on
- * one line and the handle and the bin stay on the inputs. On a phone the
- * label, the choice and the people each take the card's full width under the
- * handle and the bin: between those two there is no room for a stage's name,
- * which was cut mid-word.
+ * One workflow stage: name and who decides (named people or anyone with the
+ * grant; a role only adds its holders). The row holds only fields one field
+ * tall, keeping captions aligned; on a phone label, choice and people take full
+ * width, or the name is cut.
  */
 export function ApprovalStageCard({
   stage,

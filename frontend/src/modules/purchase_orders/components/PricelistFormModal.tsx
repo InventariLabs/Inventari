@@ -29,14 +29,9 @@ export interface PricelistFormState {
 }
 
 /**
- * A blank price list entry. The currency is left to the caller, which fills in
- * the organization's own: hardcoding "USD" here put dollar prices onto the
- * order lines of organizations that trade in something else.
- *
- * `validFrom` is saved, not just shown, so it is the reader's own day —
- * `toISOString()` answers in UTC, which around midnight is yesterday or
- * tomorrow. It is also read each time the form opens, never once at module
- * load: a tab left open past midnight would otherwise save yesterday.
+ * The caller fills the currency with the organization's own. `validFrom` is
+ * saved, so it is the reader's local day (`toISOString()` is UTC), read on each
+ * open: a tab may stay open past midnight.
  */
 export const emptyForm = (): PricelistFormState => ({
   id: null,
@@ -50,11 +45,8 @@ export const emptyForm = (): PricelistFormState => ({
 });
 
 /**
- * What the price field is called: the unit the figure is typed in, which the
- * saved row shows after "/". A gram product's price is asked per kilogram, so
- * the name follows the unit the field asks in, not the stored one; until the
- * catalogue answers, the figure is the stored rate and the product's own
- * symbol names it.
+ * Names the unit the figure is typed in (a gram product is priced per kilogram);
+ * until the catalogue answers, the stored rate and the product's own symbol.
  */
 function priceFieldLabel(
   t: TFunction<"purchase_orders">,
@@ -73,10 +65,7 @@ interface PricelistFormModalProps {
   open: boolean;
   form: PricelistFormState;
   onChange: (form: PricelistFormState) => void;
-  /**
-   * Product search used by the picker. The page owns the concrete API so the
-   * modal stays vocabulary-free.
-   */
+  /** The page owns the concrete API, so the modal stays vocabulary-free. */
   searchProducts: (q: string) => Promise<CatalogueSearchResult[]>;
   onProductSelected: (product: CatalogueSearchResult) => void;
   onSave: () => void;
@@ -97,9 +86,8 @@ export function PricelistFormModal({
   const { t, i18n } = useTranslation("purchase_orders");
   const { data: uomCategories } = useUoms();
 
-  // The API rejects these before they ever reach a row, so the form says the
-  // same thing before the request leaves the browser. Errors are
-  // derived from the form, so fixing a field clears its own message.
+  // The API's rejections, said before sending; derived from the form, so fixing a
+  // field clears its message.
   const [submitted, setSubmitted] = useState(false);
   useEffect(() => {
     if (open) setSubmitted(false);
@@ -108,16 +96,14 @@ export function PricelistFormModal({
   // The unit the entry stores: the minimum quantity is counted in it.
   const unit = unitLabel(t, form.product?.uom_symbol) || undefined;
 
-  // The unit the price field asks in, named in the label so a pack's price is
-  // not taken for a kilogram's.
+  // Named in the label, so a pack's price is not taken for a kilogram's.
   const priceLabel = priceFieldLabel(t, form.product, uomCategories);
 
   const productError =
     !form.id && !form.product ? t("pricelist.productRequired") : undefined;
 
-  // The pricelist column keeps four places; a kilogram price for a gram
-  // product can have more once it is restated, so the stored figure takes the
-  // column's own precision.
+  // The column keeps four places; a kilogram price restated per gram can have
+  // more, so round to the column's precision.
   const storedUnitPrice = (typed: string) => {
     if (typed.trim() === "") return typed;
     const value = Number(typed);
@@ -162,8 +148,7 @@ export function PricelistFormModal({
   const title = form.id ? t("pricelist.editTitle") : t("pricelist.createTitle");
 
   return (
-    // Sheet carries what a hand-rolled div could not: role="dialog",
-    // aria-modal, a focus trap and Escape-to-close.
+    // Sheet brings role="dialog", aria-modal, the focus trap and Escape.
     <Sheet open={open} onClose={onClose} aria-label={title} maxWidth="lg">
       <SheetHeader title={title} onClose={onClose} />
       <SheetBody className="space-y-4 p-5">
@@ -190,8 +175,8 @@ export function PricelistFormModal({
           />
         )}
 
-        {/* One column on a phone: two fields side by side inside a sheet
-            left each about 130px wide, and a date reads as "12 Sep…". */}
+        {/* One column on a phone: two leave about 130px each, truncating
+        dates. */}
         <div className="field-row grid grid-cols-1 gap-3 sm:grid-cols-2">
           <UnitPriceInput
             label={priceLabel}
@@ -249,9 +234,8 @@ export function PricelistFormModal({
         />
       </SheetBody>
 
-      {/* The footer is the component's, not this file's: a hand-rolled row of
-          two `size="sm"` buttons scrolled away with the form and split the
-          dialog down the middle on a phone (§4.3). */}
+      {/* The shared footer stays in view and does not split on a phone
+      (§4.3). */}
       <FormSheetFooter
         isPending={isSaving}
         lineCount={0}

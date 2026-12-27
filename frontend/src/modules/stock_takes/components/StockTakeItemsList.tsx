@@ -82,8 +82,8 @@ export default function StockTakeItemsList({
   });
 
   if (visibleIds.length === 0) {
-    // "Nothing was expected here" is a statement about the shelf, so it is
-    // made only when the shelf has no row at all — not when a filter hides them.
+    // "Nothing was expected here" only when the shelf has no row, not when a filter
+    // hides them.
     const shelfMessage = shelfHasRows
       ? t("stock_takes:shelf.hidden")
       : t("stock_takes:shelf.empty");
@@ -108,8 +108,7 @@ export default function StockTakeItemsList({
     const counted = countedQuantities[itemId] ?? "";
     const savedCount = toAmount(stockTakeItem?.counted_quantity);
     const discrepancy = getDiscrepancyType(itemId);
-    // an uncounted line is not "saved" — only an explicit
-    // count equal to the server value disables the save button.
+    // An uncounted line is not "saved".
     const isSaved = counted !== "" && !isUnsaved(itemId);
 
     return {

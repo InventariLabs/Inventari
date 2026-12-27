@@ -40,9 +40,8 @@ function placeAround({ name, path }: CountablePlace): string {
 }
 
 /**
- * The places to count, the longest without a count first. A place under an
- * open count says so and opens that count instead of being chosen again: one
- * count per place at a time.
+ * Longest without a count first. A place under an open count opens it instead:
+ * one count per place at a time.
  */
 export function CountLocationList({
   places,

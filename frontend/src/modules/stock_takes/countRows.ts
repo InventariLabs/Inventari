@@ -33,8 +33,8 @@ export function countRows(
 
   const addedAt = (itemId: string) => getItemById(itemId)?.created_at ?? "";
 
-  // walk the rack in one pass — items with a location code come
-  // first (sorted by code, then by name); uncoded items last by name.
+  // One pass along the rack: coded items first (by code, then name), then uncoded
+  // by name.
   const orderedIds = [...filteredIds].sort((a, b) => {
     const locA = getStockTakeItem(a)?.shelf_location ?? "";
     const locB = getStockTakeItem(b)?.shelf_location ?? "";
@@ -42,17 +42,13 @@ export function countRows(
     const nameB = getItemById(b)?.name ?? getStockTakeItem(b)?.item_name ?? "";
     const keyA = `${locA === "" ? "\uffff" : locA} ${nameA}`;
     const keyB = `${locB === "" ? "\uffff" : locB} ${nameB}`;
-    // Records of one product on one shelf in the order they came in, the
-    // order their numbers below follow.
+    // Twins in the order they came in, matching their numbers.
     return keyA.localeCompare(keyB) || addedAt(a).localeCompare(addedAt(b));
   });
 
-  // Receipts into one place leave one record each, and nothing but where
-  // they came from tells them apart: the rows of one product, batch and
-  // place are numbered in the order they were added and carry that moment,
-  // so neither the eye nor a screen reader meets the same row twice. Grouped
-  // over the whole count, not the rows a filter leaves, so a row keeps its
-  // number when the discrepancy filter hides its siblings.
+  // Receipts into one place leave one record each, so same product, batch and
+  // place rows are numbered by age. Over the whole count, so a filter does not
+  // renumber them.
   const twinOf = numberTwins(
     allItemIds.map((itemId) => ({
       id: itemId,

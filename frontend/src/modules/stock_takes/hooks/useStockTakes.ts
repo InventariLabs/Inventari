@@ -136,8 +136,7 @@ export function useCountStockTakeItem(stockTakeId: string | undefined) {
 
 export function useRequestRecount(stockTakeId: string | undefined) {
   const { t } = useTranslation(["stock_takes"]);
-  // The first answer to a difference nobody expected is to count it a second
-  // time, not to approve it.
+  // An unexpected difference is counted again before it is approved.
   return useAppMutation<StockTakeItem, { stockTakeItemId: string }>(
     ({ stockTakeItemId }) =>
       stockTakesApi.requestRecount(stockTakeId!, stockTakeItemId),
@@ -165,9 +164,8 @@ export function useCloseStockTakeLocation(stockTakeId: string | undefined) {
 
 export function useCompleteStockTake(stockTakeId: string | undefined) {
   const { t } = useTranslation(["stock_takes"]);
-  // `forceOverCap` is the supervisor's explicit acceptance of counts far
-  // above the system stock; without it the server refuses the whole posting
-  // rather than quietly writing a smaller number.
+  // `forceOverCap`: the supervisor accepts counts far above system stock, else
+  // the server refuses the whole posting.
   return useAppMutation<
     StockTakeReport,
     { forceOverCap?: boolean; forceOverTolerance?: boolean } | void

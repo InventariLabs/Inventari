@@ -27,8 +27,7 @@ import StockTakeItemsList from "../components/StockTakeItemsList";
 import StockTakeShelfBar from "../components/StockTakeShelfBar";
 import { useCanWrite } from "@/hooks/useCanWrite";
 
-/** A failed request is not a deleted stock take: telling someone halfway
- * through counting a bay that their count does not exist reads as work lost. */
+/** A failed request is not a deleted count, which would read as work lost. */
 function StockTakeNotLoaded({
   error,
   onRetry,
@@ -165,8 +164,7 @@ export default function StockTakeCountingPage() {
     isUnsaved,
     onSave: startSave,
   });
-  /** On a phone a row that was found is the row that is open. A filter that
-   * hides it would leave the answer to a scan off the screen. */
+  /** On a phone the found row is opened, and unfiltered if hidden, so the scan is seen. */
   const openOnPhone = (itemId: string, focus: boolean) => {
     if (!onPhone) return;
     if (!visibleIds.includes(itemId)) {
@@ -177,13 +175,8 @@ export default function StockTakeCountingPage() {
   };
   const hasSaveErrors = Object.keys(saveErrors).length > 0;
 
-  // choosing a fuzzy search hit must not silently add +1 to the
-  // wrong product — it scrolls to the card and highlights it; only an
-  // exact barcode match adds the quantity immediately.
-  // The scroll-and-highlight timers are owned by this page: both ids live in
-  // a ref and unmount takes them back — "touches only DOM" is not a safety
-  // reason, because after a test-environment teardown `document` disappears
-  // exactly like `window`.
+  // A fuzzy search hit only scrolls and highlights; only an exact barcode adds.
+  // Timers are cleared on unmount: after test teardown `document` is gone too.
   const scrollTimersRef = useRef<number[]>([]);
 
   useEffect(() => {
@@ -216,10 +209,8 @@ export default function StockTakeCountingPage() {
     const isListed = lines.some((line) => line.item_id === item.id);
     const exactBarcode =
       Boolean(item.barcode) && item.barcode!.trim() === searchQuery.trim();
-    // A product not on the stock take list has no card to scroll
-    // to — the search result is the only path to register an existing
-    // product as a surplus, so add it. Listed items only scroll and
-    // highlight; only an exact barcode match adjusts the quantity.
+    // An unlisted product has no card, so picking it adds it as a surplus; listed
+    // ones only scroll, unless an exact barcode.
     if (!isListed || exactBarcode) {
       handleAddItem(item);
       setLastCountedId(item.id);
@@ -230,8 +221,7 @@ export default function StockTakeCountingPage() {
     scrollToItemCard(item.id);
   };
 
-  // A scan is a count: the row it names gets one more and is saved, and the
-  // card is brought into view so the reader sees the number move.
+  // A scan adds one to its row, saves it and scrolls it into view.
   const scanCounting = useScanCounting({
     lines,
     outsideItemIds: outsideItems.map((item) => item.id),
@@ -288,9 +278,8 @@ export default function StockTakeCountingPage() {
       />
     );
 
-  // Counting is writing. The list this page is opened from asks first, so an
-  // account without the right never sees the way in — but the address is one
-  // anybody can type, so the counting screen itself refuses such an account.
+  // The address can be typed, so the screen itself refuses accounts without
+  // write.
   if (!canWrite) {
     return (
       <>

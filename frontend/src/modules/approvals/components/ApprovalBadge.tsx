@@ -27,11 +27,7 @@ const STATUS_LABEL_KEYS: Record<string, string> = {
 
 interface ApprovalBadgeProps {
   status: string;
-  /**
-   * Where a multi-stage request stands. An open request then reads "Waiting
-   * for approval — step 2 of 2", the same words the order's own list uses
-   * for the same state.
-   */
+  /** An open multi-stage request reads "step 2 of 2", in the order list's words. */
   stage?: { current: number; total: number };
   className?: string;
 }

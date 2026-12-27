@@ -81,10 +81,8 @@ function useBucketChips(
   return [chip("all"), ...BUCKETS.map(chip)];
 }
 
-/**
- * The category filter: in the bar on a wide screen, behind the filter button
- * on a phone, where a full-width select would push the list down.
- */
+/** In the bar when wide; on a phone behind the filter button, as a full-width
+ * select would push the list down. */
 function useCategoryControl(value: string, onChange: (id: string) => void) {
   const phone = useMediaQuery("(max-width: 639px)");
   const [open, setOpen] = useState(false);

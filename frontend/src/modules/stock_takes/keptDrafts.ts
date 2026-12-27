@@ -9,8 +9,8 @@ export interface KeptDraft {
 }
 
 /**
- * Unsaved counts, kept by the tab. A phone drops a page left in the
- * background without asking its reader anything, and loads it anew on return.
+ * Unsaved counts kept per tab: a phone may drop a background page without asking
+ * and reload it.
  */
 const keyOf = (stockTakeId: string) => `stock-take-drafts:${stockTakeId}`;
 

@@ -18,8 +18,8 @@ export function DraftAudience({
     scopeType,
     scopeFilterId ?? undefined,
   );
-  // No default list: a preview that failed to load says nothing here, rather
-  // than reading as a campaign with nobody to ask (Launch still shows counts).
+  // No default list: a failed preview says nothing, rather than reading as nobody
+  // to ask (Launch still shows counts).
   const holders = preview?.holders;
   if (!holders || holders.length === 0) return null;
   const rest = holders.length - AUDIENCE_NAMES_SHOWN;

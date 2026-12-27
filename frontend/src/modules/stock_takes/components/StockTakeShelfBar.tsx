@@ -11,13 +11,9 @@ interface Props {
 }
 
 /**
- * Which shelf the count stands at. A scanned location label sets it; until
- * then the bar says that a shelf label can be scanned, so counting by
- * location is something the reader can find without being told.
- *
- * Standing at a shelf, the counter closes it when done: what nobody counted
- * there becomes 0, and an empty shelf is confirmed as counted. A closed shelf
- * says so, and by whom.
+ * The shelf the count stands at, set by scanning its label (the bar says one can
+ * be scanned). Closing a shelf counts the uncounted as 0 and confirms an empty
+ * one; a closed shelf says by whom.
  */
 export default function StockTakeShelfBar({
   counting,

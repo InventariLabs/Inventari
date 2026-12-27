@@ -12,12 +12,9 @@ const CountReasonOnLine = lazy(() => import("./components/CountReasonOnLine"));
 
 moduleRegistry.register({
   name: "stock_takes",
-  // The counting screens live here and render in the inventory shell
-  // (`shell: "inventory"`), which links to them from its nav without
-  // importing them; mounted only while this module is on. Keep this module's
-  // own scope at /stock-takes: a nested /inventory/stock-takes/* scope would
-  // shadow those screens with its 404. The canonical entry opens the counting
-  // list, adopted in focus.
+  // The counting screens render in the inventory shell, only while this module is
+  // on. Keep this scope at /stock-takes: a nested /inventory/stock-takes/* scope
+  // would 404 them.
   launcher: {
     displayName: "modules:modules.stock_takes.name",
     icon: ClipboardCheck,

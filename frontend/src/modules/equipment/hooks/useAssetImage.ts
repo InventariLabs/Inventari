@@ -10,18 +10,12 @@ export interface AssetImage {
 }
 
 /**
- * The picture to show for an asset.
- *
- * A batch of twenty identical laptops is created in one call with no place to
- * upload twenty photos, so every one of them showed the placeholder icon —
- * while the model they were created from carried a picture one screen away.
- * The model is what units share; its picture is theirs until one of them gets
- * its own, which always wins.
+ * The asset's picture, else its model's: a batch is created with no way to
+ * upload one photo per unit.
  */
 export function useAssetImage(): (item: Item) => AssetImage | null {
-  // The model's picture is a fallback for a unit with none of its own. A list
-  // that failed leaves those units on the placeholder, as before the list
-  // arrived — nothing is claimed — so it carries no empty default.
+  // No empty default: a failed list leaves units on the placeholder, claiming
+  // nothing.
   const { data: models } = useEquipmentModels();
 
   const imageByModel = useMemo(() => {

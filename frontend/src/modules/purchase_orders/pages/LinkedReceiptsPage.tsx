@@ -84,10 +84,7 @@ export default function LinkedReceiptsPage() {
 
   if (poLoading || receiptsLoading) return <LoadingSpinner />;
 
-  // Without this branch a 500 fell through to `!po` below, and the reader was
-  // told their order does not exist — a claim about their data where the
-  // truth was about the server. The detail route of the same record has
-  // answered this correctly all along.
+  // A failed load is not "not found".
   if (poFailed && !isNotFoundError(poError) && !po) {
     return <QueryError error={poError} onRetry={() => refetchPo()} />;
   }
@@ -139,8 +136,7 @@ export default function LinkedReceiptsPage() {
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
-                  {/* These are warehouse documents, so they wear the document
- status badge — this printed the raw enum. */}
+                  {/* Warehouse documents, so the document status badge. */}
                   <DocumentStatusBadge status={receipt.status} />
                 </div>
               </div>
@@ -175,10 +171,7 @@ export default function LinkedReceiptsPage() {
                 <div className="min-w-0 flex-1">
                   <div className="row-name font-medium">{line.name}</div>
                   <div className="text-xs text-on-secondary">
-                    {/* The wire's "0.000 / 2.000" is the column's scale, not
-                        the reader's number: the shared formatter strips the
-                        padding and writes the mark of the interface
-                        language. */}
+                    {/* The wire's "0.000" is the column's scale; format for the reader. */}
                     {t("receivedCompleted")}:{" "}
                     {formatQuantityLocale(line.quantity_received)} /{" "}
                     {formatQuantityLocale(line.quantity_ordered)}{" "}

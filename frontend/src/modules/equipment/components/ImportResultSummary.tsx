@@ -5,14 +5,9 @@ import { ImportFoundedList, RefusedRows } from "@/module-sdk";
 import type { ImportExecuteResult } from "@/modules/equipment/api/equipment";
 
 /**
- * The headline of a finished import, and the rows it refused.
- *
- * It read "Import complete" under a green check whatever happened, so a sheet
- * whose every row was refused announced success above "Imported: 0, Failed: 3".
- * A run that wrote nothing now says so — as a failure when rows were refused,
- * plainly when every row was skipped as a duplicate. A run that wrote some
- * rows and refused others says "with errors" rather than "complete" above a
- * red box, and a skipped duplicate is named by its serial number.
+ * A finished import's headline and refused rows. A run that wrote nothing does
+ * not say "complete": it fails if rows were refused and says so plainly if all
+ * were skipped duplicates. A partial one says "with errors".
  */
 export function ImportResultSummary({
   result,
@@ -26,8 +21,7 @@ export function ImportResultSummary({
   const refused = wroteNothing && result.failed > 0;
   const partial = !wroteNothing && result.failed > 0;
   const serials = result.skipped_serials;
-  // One row can carry several faults since the import names all of them, and
-  // the note under the list counts rows, not reasons.
+  // One row can carry several faults; the note counts rows, not reasons.
   const refusedRowsShown = new Set(result.errors.map((err) => err.row)).size;
 
   return (
@@ -104,8 +98,7 @@ export function ImportResultSummary({
           <p className="text-xs text-on-muted mb-2">
             {t("common:import.rowsCountedNote")}
           </p>
-          {/* No second scroller on a phone: the dialog already scrolls, and a
-              list capped inside it trapped the thumb between two areas. */}
+          {/* No second scroller on a phone: a nested one traps the thumb. */}
           <div className="space-y-1 sm:max-h-40 sm:overflow-y-auto">
             {result.errors.map((err, i) => (
               <div key={i} className="text-xs text-red-600">

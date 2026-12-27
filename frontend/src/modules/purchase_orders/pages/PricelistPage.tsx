@@ -59,11 +59,8 @@ export default function PricelistPage() {
     useState<CatalogueSearchResult | null>(null);
   const compareProductId = compareProduct?.product_template_id ?? "";
 
-  // the supplier set is filtered server-side through the
-  // partners `types` param — reuse the canonical SUPPLIER_ROLE_TYPES instead
-  // of a second local copy of the same set. The field searches the register
-  // on the server as the reader types, so a register past one page is
-  // reachable to its last supplier.
+  // Searched server-side by `SUPPLIER_ROLE_TYPES` as the reader types, so
+  // suppliers past one page are reachable.
   const {
     options: supplierOptions,
     setSearch: setSupplierSearch,
@@ -93,10 +90,8 @@ export default function PricelistPage() {
     refetch: refetchCompare,
   } = usePricelistForTemplate(compareProductId);
   const { data: templateCount } = useProductTemplatesCount();
-  // with an empty product catalog the form cannot be filled —
-  // say so before it opens instead of letting the picker fail inside.
-  // While the count is still loading the CTA stays enabled; only a
-  // resolved zero gates it.
+  // Only a resolved zero disables the create button: an empty catalogue makes the
+  // form unfillable.
   const catalogEmpty = templateCount === 0;
   const createMutation = useCreatePricelist();
   const updateMutation = useUpdatePricelist();
@@ -107,8 +102,8 @@ export default function PricelistPage() {
     setFormOpen(true);
   }, [blankForm]);
 
-  // Memoised because the shell stores the node: rebuilt on every render, the
-  // effect below would set the header, re-render, and set it again.
+  // Memoised: the shell stores the node, so a new one each render loops the
+  // effect.
   const headerActions = useMemo(
     () => (
       <PageActions
@@ -209,9 +204,7 @@ export default function PricelistPage() {
       }
       setFormOpen(false);
     } catch (err) {
-      // A refused duplicate is a 409 with its own code, so the reader gets a
-      // sentence in their language and the form stays open on the entry they
-      // were writing.
+      // A duplicate (409) gets a translated message and the form stays open.
       if (extractApiErrorCode(err) === "PRICELIST_DUPLICATE") {
         toast.error(t("pricelist.duplicateRefused"));
         return;
@@ -220,9 +213,7 @@ export default function PricelistPage() {
     }
   };
 
-  // `window.confirm` is the browser's dialog, not the product's — it
-  // ignores the theme, the language of the buttons and the touch targets every
-  // other confirmation here follows.
+  // An app dialog, not `window.confirm`: theme, button language, touch targets.
   const [deleteTarget, setDeleteTarget] = useState<PartnerPricelist | null>(
     null,
   );
@@ -244,14 +235,12 @@ export default function PricelistPage() {
   return (
     <div className="space-y-4 md:space-y-6">
       <ReadOnlyNotice module="purchase_orders" />
-      {/* The supplier is the page's scope, so it reads as a toolbar control
-          rather than a panel of its own — a select alone in a card, with the
-          action at the far edge, was a card holding two lonely things. */}
+      {/* The supplier scopes the page, so it is a toolbar control, not a
+      panel. */}
       <SearchableCombobox
         id="pricelist-supplier"
         label={t("pricelist.supplier")}
-        // this field sat flush under the header subtitle and read as a
-        // third line of it; give it its own breathing room.
+        // Spacing so it does not read as a third subtitle line.
         wrapperClassName="w-full sm:w-72 mt-2"
         value={partnerId}
         onChange={(v) => setPartnerId(v)}
@@ -283,8 +272,8 @@ export default function PricelistPage() {
         }
       />
 
-      {/* with a count endpoint the empty-catalog hint shows only
-          when the catalog really is empty, next to the disabled CTA. */}
+      {/* Only when the catalogue really is empty, next to the disabled
+      button. */}
       {catalogEmpty && (
         <p className="text-xs text-on-muted">
           <Link
@@ -297,8 +286,7 @@ export default function PricelistPage() {
       )}
 
       {suppliersError ? (
-        // Inviting a choice from a list that failed to load is an
-        // instruction the reader cannot carry out.
+        // No "choose a supplier" from a list that failed to load.
         <QueryFailure
           error={suppliersErrorObject}
           onRetry={() => refetchSuppliers()}
@@ -339,9 +327,7 @@ export default function PricelistPage() {
           }
         />
       ) : (
-        // Before, an unscoped page said "No prices yet" — an answer to a
-        // question nobody had asked yet, next to a disabled Add button with
-        // nothing to explain it.
+        // With no supplier chosen, ask for one rather than say "No prices yet".
         <EmptyState
           icon={Store}
           title={t("pricelist.noSupplierTitle")}
@@ -353,7 +339,6 @@ export default function PricelistPage() {
         />
       )}
 
-      {/* Price comparison across suppliers for one product */}
       {compareFailed && (
         <InlineQueryError
           error={compareError}

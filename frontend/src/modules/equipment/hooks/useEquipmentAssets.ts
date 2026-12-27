@@ -40,9 +40,8 @@ export function useAssetDeparture(itemId: string, gone: boolean) {
 export function useEquipmentAsset(itemId: string) {
   return useQuery<EquipmentAssetItem>({
     queryKey: queryKeys.equipment.assets.detail(itemId),
-    // The card keeps rendering after the archive — Restore and Purge live
-    // under it — so the read names the archive. The default read answers
-    // the archive-pointing 404, which left this page with nothing to show.
+    // Includes archived: this page stays for Restore and Purge, and the default
+    // read answers 404 for one.
     queryFn: () =>
       itemsApi.getById(itemId, {
         includeArchived: true,

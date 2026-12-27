@@ -14,11 +14,7 @@ export function useApprovalRequests(
     limit?: number;
   },
   options?: {
-    /**
-     * ANDed with the module-enabled check. Name it when the caller holds a
-     * better read than this list — the slot's per-target request makes the
-     * type-wide fetch (scoped by approvals:read, paginated) pure waste.
-     */
+    /** ANDed with module-enabled; false when the caller has a better per-target read. */
     extraEnabled?: boolean;
   },
 ) {
@@ -35,8 +31,7 @@ export function useRequestApproval() {
       approvalsApi.requestApproval(targetType, targetId),
     (qc) => {
       qc.invalidateQueries({ queryKey: queryKeys.approvals.requests });
-      // the documents "Awaiting My Approval" queue renders the same
-      // requests — refresh it so the card transitions without a reload.
+      // Refresh the documents "Awaiting My Approval" queue too.
       qc.invalidateQueries({ queryKey: queryKeys.documents.awaitingApproval });
     },
   );
@@ -48,11 +43,9 @@ export function useApproveStage() {
       approvalsApi.approveStage(id, notes),
     (qc) => {
       qc.invalidateQueries({ queryKey: queryKeys.approvals.requests });
-      // the documents "Awaiting My Approval" queue renders the same
-      // requests — refresh it so the card transitions without a reload.
+      // Refresh the documents "Awaiting My Approval" queue too.
       qc.invalidateQueries({ queryKey: queryKeys.documents.awaitingApproval });
-      // A settled request clears its "waiting for your decision" notices
-      // on the server — refresh the bell so it stops counting them.
+      // Settled requests clear their notices server-side.
       invalidation.notifications(qc);
     },
   );
@@ -64,11 +57,9 @@ export function useRejectRequest() {
       approvalsApi.rejectRequest(id, notes),
     (qc) => {
       qc.invalidateQueries({ queryKey: queryKeys.approvals.requests });
-      // the documents "Awaiting My Approval" queue renders the same
-      // requests — refresh it so the card transitions without a reload.
+      // Refresh the documents "Awaiting My Approval" queue too.
       qc.invalidateQueries({ queryKey: queryKeys.documents.awaitingApproval });
-      // A settled request clears its "waiting for your decision" notices
-      // on the server — refresh the bell so it stops counting them.
+      // Settled requests clear their notices server-side.
       invalidation.notifications(qc);
     },
   );
@@ -79,20 +70,15 @@ export function useCancelRequest() {
     ({ id }: { id: string }) => approvalsApi.cancelRequest(id),
     (qc) => {
       qc.invalidateQueries({ queryKey: queryKeys.approvals.requests });
-      // the documents "Awaiting My Approval" queue renders the same
-      // requests — refresh it so the card transitions without a reload.
+      // Refresh the documents "Awaiting My Approval" queue too.
       qc.invalidateQueries({ queryKey: queryKeys.documents.awaitingApproval });
-      // A settled request clears its "waiting for your decision" notices
-      // on the server — refresh the bell so it stops counting them.
+      // Settled requests clear their notices server-side.
       invalidation.notifications(qc);
-      // Withdrawing also moves the document the request belonged to (it
-      // leaves PENDING_APPROVAL) and its own approval read — without this
-      // the card kept the pending state until a reload.
+      // Withdrawing also moves the document out of PENDING_APPROVAL, so it and
+      // its approval read are refetched.
       qc.invalidateQueries({ queryKey: queryKeys.documents.all });
       qc.invalidateQueries({ queryKey: queryKeys.documents.approvalAll });
-      // The same for a purchase order: a withdrawn request turns its
-      // approval-requirement answer from "an open request" into the verdict
-      // on a new one, which the card's Request approval asks with.
+      // And a purchase order's approval-requirement answer changes.
       qc.invalidateQueries({ queryKey: queryKeys.purchaseOrders.all });
     },
   );

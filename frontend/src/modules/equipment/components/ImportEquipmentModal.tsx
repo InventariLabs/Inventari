@@ -36,13 +36,8 @@ import type { CategoryDTO } from "@/types";
 type Step = "upload" | "mapping" | "processing" | "result";
 
 /**
- * What a file can be mapped onto. Labels are keys, not literals: this is the
- * screen that teaches the import to read Polish column headers, and it used
- * to name its own targets in English while doing it.
- *
- * Brand and manufacturer are one fact about an asset, and the detail screen
- * shows one field — so there is one target, whichever of the two the file's
- * column is called.
+ * Import targets, labelled by key so they are translated. Brand and
+ * manufacturer are one fact, so one target covers either column name.
  */
 const EQUIPMENT_FIELDS = [
   { key: "name", labelKey: "import.fields.name", required: true },
@@ -84,8 +79,7 @@ function sampleCsv(headers: string[]): Blob {
     "AVAILABLE",
   ];
   const body = `${toCsv([headers, example.slice(0, headers.length)])}\n`;
-  // A spreadsheet that splits on ";" also needs the byte-order mark to read
-  // the headers' accents.
+  // A ";" spreadsheet also needs the byte-order mark to read accented headers.
   const mark = csvDelimiter() === ";" ? "\uFEFF" : "";
   return new Blob([mark + body], { type: "text/csv;charset=utf-8" });
 }
@@ -94,8 +88,8 @@ interface ImportEquipmentModalProps {
   onClose: () => void;
 }
 
-// A 4xx says what is wrong with the file; a 5xx or no answer says nothing
-// about it, and must not read as a verdict on a valid CSV.
+// Only a 4xx says something about the file; a 5xx or no answer must not read as
+// a verdict on it.
 function analyzeMessage(err: unknown, t: TFunction): string {
   return extractApiError(
     err,
@@ -106,9 +100,8 @@ function analyzeMessage(err: unknown, t: TFunction): string {
 }
 
 /**
- * One of the import's "default for rows that name none" pickers. A list that
- * failed to arrive must not read as "none to pick", so the select gives way to
- * a retry.
+ * A "default for rows that name none" picker. A failed list gives way to a
+ * retry, not to "none to pick".
  */
 function DefaultTargetSelect({
   label,
@@ -180,9 +173,8 @@ function DuplicateModeSelect({
 }
 
 /**
- * Whether the import creates the places and categories the file names. Each
- * switch is offered only to an account holding the key it spends; a hidden one
- * posts false, and the server's own check stays the authority.
+ * Each switch is offered only with the key it spends; a hidden one posts false,
+ * and the server's check stays the authority.
  */
 function useFoundingSwitches() {
   const { t } = useTranslation("items");
@@ -263,15 +255,11 @@ export default function ImportEquipmentModal({
     try {
       const result = await equipmentApi.analyzeImport(file);
       setAnalyzeResult(result);
-      // the backend suggests mappings via aliases in all six
-      // module languages — the frontend heuristics are not needed.
+      // The backend suggests mappings from aliases in all six module languages.
       setMapping(result.suggested_mapping ?? {});
       setStep("mapping");
     } catch (err) {
-      // There was a `finally` here and no `catch`, so the rejected promise had
-      // nowhere to go: the spinner stopped, the step did not move, and the
-      // reader -- with no reason to think anything had gone wrong -- pressed
-      // Analyze again.
+      // The error must be caught and shown, or Analyze fails silently.
       setAnalyzeError(analyzeMessage(err, t));
     } finally {
       setIsProcessing(false);
@@ -307,9 +295,7 @@ export default function ImportEquipmentModal({
     onClose();
   };
 
-  // ui/Dialog rather than a bespoke z-[100] overlay, so
-  // the modal participates in the focus-trap + z-index token system used
-  // by the rest of the module.
+  // ui/Dialog for the shared focus trap and z-index tokens.
   return (
     <Dialog open onOpenChange={(open) => !open && handleClose()}>
       <DialogContent className="w-full max-w-md sm:max-w-xl lg:max-w-2xl xl:max-w-3xl gap-0 p-0 rounded-t-3xl sm:rounded-2xl max-h-[90dvh] flex flex-col overflow-hidden">
@@ -349,8 +335,7 @@ export default function ImportEquipmentModal({
                 />
               </label>
 
-              {/* What the import can read, before anything is uploaded — the
-                  screen answers that before a file is sent. */}
+              {/* What the import can read, shown before a file is sent. */}
               <div className="rounded-lg border border-border p-3 space-y-2">
                 <p className="text-sm font-medium text-on">
                   {t("import.supported_title")}
@@ -430,8 +415,7 @@ export default function ImportEquipmentModal({
                 )}
               </div>
 
-              {/* No second scroller on a phone: the dialog already scrolls,
-                  and a list inside it trapped the thumb between two areas. */}
+              {/* No second scroller on a phone: a nested one traps the thumb. */}
               <div className="space-y-3 sm:max-h-72 sm:overflow-y-auto">
                 {EQUIPMENT_FIELDS.map((field) => (
                   <div key={field.key} className="flex items-center gap-2">
@@ -463,9 +447,8 @@ export default function ImportEquipmentModal({
                 ))}
               </div>
 
-              {/* What the mapping actually reads, on rows the reader can
-                  see. The step shows the values, not only twelve dropdowns, so a
-                  shifted header row does not look correctly mapped. */}
+              {/* Shows mapped values, so a shifted header row does not look correctly
+              mapped. */}
               <ImportPreviewTable
                 rows={analyzeResult.preview_rows}
                 rowsAsWritten={analyzeResult.preview_rows_as_written}
@@ -496,8 +479,7 @@ export default function ImportEquipmentModal({
                   label={t("import.default_category", "Default category")}
                   value={defaultCategoryId}
                   onChange={setDefaultCategoryId}
-                  // Built-in categories are seeded in English; the import
-                  // target is named the way the category screen names it.
+                  // Built-in categories are seeded in English; named as on the category screen.
                   options={equipmentCategories.map((c) => ({
                     id: c.id,
                     name: getCategoryLabel(t, { code: c.code, name: c.name }),

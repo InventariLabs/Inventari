@@ -11,11 +11,7 @@ interface Props {
   folded?: boolean;
 }
 
-/**
- * products physically present in the counted location but missing
- * from the stock take snapshot. The snapshot is correct by design — this
- * bar makes it loud instead of silently completing without the new goods.
- */
+/** Products in the counted place but not in the snapshot, made visible before completing. */
 export default function StockTakeOutsideItemsBar({
   items,
   onAdd,

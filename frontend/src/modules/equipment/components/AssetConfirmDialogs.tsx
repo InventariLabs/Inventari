@@ -10,8 +10,8 @@ interface AssetConfirmDialogsProps {
   targets: { restore: string | null; purge: string | null };
   /** The archive the targets come from, so each dialog names its asset. */
   archived?: { id: string; name: string }[];
-  // `unknown`, not `void`: each of these returns the promise the dialog awaits
-  // before deciding whether to close (see ConfirmDialog's `onConfirm`).
+  // `unknown`, not `void`: the dialog awaits the returned promise before closing
+  // (see ConfirmDialog's `onConfirm`).
   onBulkRetire: () => unknown;
   onBulkArchive: () => unknown;
   onBulkPurge: () => unknown;

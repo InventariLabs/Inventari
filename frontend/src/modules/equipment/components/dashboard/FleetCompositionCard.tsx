@@ -55,8 +55,7 @@ interface FleetCompositionCardProps {
   isLoading: boolean;
   error: unknown;
   onRetry: () => void;
-  /** Assets on record that are retired, so out of the fleet. With rows empty
-   *  and some retired, the card says so instead of "no assets yet". */
+  /** Retired assets: with no rows but some retired, the card says so, not "no assets yet". */
   retiredCount?: number;
 }
 

@@ -17,10 +17,7 @@ function inUnit(
   );
 }
 
-/**
- * What a row says about its goods that are rightly not on the shelf: who has
- * an asset, what was picked and what an answer about held goods came to.
- */
+/** Goods rightly off the shelf: who has an asset, what was picked, the held-goods answer. */
 export function awayLines(t: TranslateFn, line: StockTakeItem): string[] {
   const away = line.away;
   if (!away) return [];

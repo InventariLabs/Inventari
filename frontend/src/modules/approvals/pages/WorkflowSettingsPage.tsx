@@ -66,10 +66,7 @@ import {
 } from "@/modules/approvals/targetTypes";
 import { useQueuedSearchParams, PageActions } from "@/module-sdk";
 
-/**
- * The stage a new workflow starts with. Its label is a suggestion the user
- * edits, so it belongs in their language: it is translated in all six.
- */
+/** The suggested stage label is translated; the user can edit it. */
 function emptyStages(t: TFunction): StageDraft[] {
   return [
     {
@@ -81,11 +78,7 @@ function emptyStages(t: TFunction): StageDraft[] {
   ];
 }
 
-/**
- * Who decides a stage, for the workflow list: anyone with the grant for an
- * open stage, the people a stage names, or their count while the member list
- * is not there to name them from.
- */
+/** Anyone with the grant, the named people, or their count while members are unloaded. */
 function approverSummary(
   t: TFunction,
   memberNameById: Map<string, string>,
@@ -120,9 +113,7 @@ function WorkflowCard({
 }: WorkflowCardProps) {
   const { t } = useTranslation(["approvals", "common"]);
   return (
-    /* No hover lift: the card goes nowhere. Its buttons are the only things
-       on it that do anything, and a surface that rises under the pointer
-       reads as a surface that can be pressed. */
+    /* No hover lift: the card is not clickable. */
     <Card>
       <CardContent className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
@@ -160,8 +151,7 @@ function WorkflowCard({
           </div>
           <WorkflowScopeLine workflow={wf} />
           <WorkflowRequestersLine workflow={wf} />
-          {/* The verdict travels with every row; the notice stands under the
-              stages it judges, next to the Edit button that fixes it. */}
+          {/* Under the stages it judges, next to Edit that fixes them. */}
           <ApprovalDeadEndNotice
             subject={wf}
             waiting={wf.waiting_requests}
@@ -170,11 +160,9 @@ function WorkflowCard({
           />
         </div>
         {canConfigure && (
-          /* One weight for every action: a boxed Edit between two bare red
-             labels stood at three weights and read as a misaligned row. The
-             colour says what switches off or removes (§2.13a) — Deactivate
-             only while the workflow is on — and the divider fences off the
-             one action that cannot be taken back. */
+          /* Same weight for every action; colour marks switching off and
+          removing (§2.13a, Deactivate only while on), and the divider fences
+          off the irreversible one. */
           <div
             data-testid={`workflow-actions-${wf.id}`}
             className="flex shrink-0 items-center gap-1 self-end sm:self-auto"
@@ -238,13 +226,7 @@ interface WorkflowFormCardProps {
   onCancel: () => void;
 }
 
-/**
- * The create/edit form for one workflow.
- *
- * Split out of the page for the same reason the stage editor exists: the page
- * owns the list, the form owns the draft — and a form that outgrows the page
- * makes the page unreadable (see the ESLint function-length guard).
- */
+/** The create/edit form owns the draft; the page owns the list. */
 function WorkflowFormCard({
   editing,
   targetType,
@@ -281,8 +263,7 @@ function WorkflowFormCard({
               }))}
             />
           )}
-          {/* Nothing switched on raises requests: there is no target to
-              pick, and the form says so instead of saving one it hides. */}
+          {/* No module on raises requests, so there is no target to pick. */}
           {!editing && offeredTargets.length === 0 && (
             <p role="status" className="text-sm text-on-secondary">
               {t("workflows.noTargetTypes")}
@@ -296,10 +277,8 @@ function WorkflowFormCard({
             maxLength={200}
             onChange={(e) => onNameChange(e.target.value)}
             aria-required
-            // An edit opens with the name filled in, so an empty one was
-            // cleared on purpose and the disabled button beside it needs a
-            // reason on screen. A new workflow starts empty and says nothing
-            // until it has been typed into.
+            // An edit opens filled, so an empty name was cleared on purpose and needs a
+            // reason; a new form stays quiet.
             error={
               editing && !name.trim() ? t("workflows.nameRequired") : undefined
             }
@@ -308,12 +287,9 @@ function WorkflowFormCard({
             value={requesterScope}
             onChange={onRequesterScopeChange}
           />
-          {/* What a workflow is: the *who* of approval. It stands in for a
-              silent document profile — meaning every confirmed document —
-              while a configured threshold or type list stays the filter, so
-              the form says which before the stages are written. Worn like the
-              page's own tip above the list: a grey inset fill read as a
-              disabled field rather than a note. */}
+          {/* A silent document profile means every confirmed document is held;
+          configured thresholds or types stay the filter. Styled as the page
+          tip, since grey inset reads as disabled. */}
           {targetType === "document" && (
             <p
               data-testid="workflow-gates-documents"
@@ -370,10 +346,8 @@ function useMemberNames() {
 }
 
 /**
- * A warning that says no workflow exists sends the reader here with "?new=1"
- * (and "&target=" for the kind it is about) — the form opens on arrival
- * instead of asking them to find the button they were just promised. A
- * reader who may not configure only has the link consumed.
+ * `?new=1` (with `&target=`) from a missing-workflow warning opens the form;
+ * a non-configurer only has it consumed.
  */
 function useOpenCreateFromLink(
   canConfigure: boolean,
@@ -418,11 +392,8 @@ export default function WorkflowSettingsPage() {
     error,
     refetch,
   } = useApprovalWorkflows();
-  // Listing the workflows is answered to approvals:read (configuring
-  // implies it) — a role holding neither gets a filtered 200, an empty
-  // list that is a boundary, not a report about the organization. The
-  // page says which of the two it is instead of borrowing the other's
-  // empty state.
+  // Without approvals:read the list is a filtered empty 200; the page says which
+  // case it is.
   const canRead = useCanReadWorkflows();
   const canConfigure = useCanConfigureWorkflows();
   const createWorkflow = useCreateWorkflow();
@@ -435,8 +406,7 @@ export default function WorkflowSettingsPage() {
     approverSummary(t, memberNameById, stage);
 
   const [showCreate, setShowCreate] = useState(false);
-  // The workflow the admin is about to switch off, and how. Both ways ask
-  // first: what waits on it is released, and the dialog says how many.
+  // The workflow to switch off and how; both ask first, naming what waits.
   const [switchOff, setSwitchOff] = useState<{
     workflow: ApprovalWorkflow;
     mode: SwitchOffMode;
@@ -446,8 +416,7 @@ export default function WorkflowSettingsPage() {
     useState<ApprovalWorkflow | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
 
-  // Only what a switched-on module can raise is offered; the first of those
-  // is where a new workflow starts — none, when nothing is offered.
+  // Only switched-on modules' targets; a new workflow starts on the first.
   const firstTarget = useOfferedTargetTypes()[0] ?? "";
   const [formTargetType, setFormTargetType] = useState(firstTarget);
   const [formName, setFormName] = useState("");
@@ -459,19 +428,13 @@ export default function WorkflowSettingsPage() {
     null,
   );
   const [isSaving, setIsSaving] = useState(false);
-  // The refusal the server sends for a stage nobody could decide, held until
-  // the user says they mean it.
+  // The server's refusal for an undecidable stage, held until the user consents.
   const [consentPrompt, setConsentPrompt] = useState<{
     message: string;
   } | null>(null);
 
-  // A workflow is a name, a target type and a list of stages, each with a
-  // label and its approvers — a dozen fields typed by hand, on the page
-  // rather than in a dialog, so a click on a module tab takes the route and
-  // the draft with it. That is the class `formGuardStore` was written for;
-  // this form was simply never wired to it. The snapshot is taken when the
-  // form opens, so the values the edit button seeds are not the reader's
-  // work and asking about them would teach the reader to click through.
+  // Unsaved-input guard: the form is on the page, so a tab click would drop it.
+  // The snapshot is taken at open, so seeded values are not the reader's work.
   const formDraft = useMemo(
     () =>
       JSON.stringify({ formTargetType, formName, formStages, formRequesters }),
@@ -490,8 +453,7 @@ export default function WorkflowSettingsPage() {
     t("approvals:workflows.guardName"),
   );
 
-  // Memoised because the header effect calls it, and it now depends on `t`
-  // (the first stage's label is translated).
+  // Memoised for the header effect; depends on `t` for the stage label.
   const resetForm = useCallback(() => {
     setFormTargetType(firstTarget);
     setFormName("");
@@ -568,10 +530,8 @@ export default function WorkflowSettingsPage() {
       resetForm();
     } catch (err: unknown) {
       const message = extractApiError(err, t("workflows.saveFailed"));
-      // A stage nobody could decide is refused with a way past it: the
-      // dialog names the stage the server objected to, and saving again
-      // carries the consent flag. The code decides, not the sentence — the
-      // sentence is translated, this is not.
+      // An undecidable stage offers to save anyway; matched by code, not the
+      // translated sentence.
       if (
         !allowUndecidable &&
         extractApiErrorCode(err) === STAGE_UNSOLVABLE_CODE
@@ -591,16 +551,14 @@ export default function WorkflowSettingsPage() {
 
   const handleDelete = async (wf: ApprovalWorkflow) => {
     const outcome = await deleteWorkflow.mutateAsync(wf.id);
-    // The record is gone either way; an editor still open on it could only
-    // save into "not found". Another workflow's draft is left alone.
+    // Close an editor open on the removed workflow (saving would 404); other drafts
+    // stay.
     if (editingId === wf.id) resetForm();
     if (!outcome.archived) {
       toast.success(t("workflows.deleted"));
       return;
     }
-    // The workflow leaves the list either way; what the reader still has to
-    // be told is where its requests went, and the way there — the dashboard
-    // opens on what is open, and these are all closed.
+    // Say where its requests went; the dashboard defaults to open ones.
     toast.success(t("workflows.archived", { count: outcome.requests_kept }), {
       action: {
         label: t("workflows.archivedShow"),
@@ -614,8 +572,7 @@ export default function WorkflowSettingsPage() {
     toast.success(t("workflows.deactivated"));
   };
 
-  // A rejection keeps the dialog open with the reason inside it (the
-  // ConfirmDialog contract), so the handler raises no toast for it.
+  // A rejection keeps the dialog open with the reason, so no toast here.
   const confirmSwitchOff = async () => {
     if (!switchOff) return;
     if (switchOff.mode === "delete") await handleDelete(switchOff.workflow);
@@ -632,8 +589,7 @@ export default function WorkflowSettingsPage() {
     setShowCreate(true);
   };
 
-  // Both directions ask first: off says what waits and is released, on says
-  // what the workflow will hold.
+  // Both directions ask first.
   const handleToggleActive = (wf: ApprovalWorkflow) => {
     if (wf.is_active) setSwitchOff({ workflow: wf, mode: "deactivate" });
     else setActivationTarget(wf);
@@ -641,9 +597,7 @@ export default function WorkflowSettingsPage() {
 
   return (
     <div className="space-y-4 md:space-y-6">
-      {/* The two empty states below already say which boundary the reader is
-          against. A list that is not empty said nothing, so a reader saw
-          cards with no actions on them and no reason given. */}
+      {/* A non-empty list otherwise shows no actions with no reason. */}
       {canRead && (
         <ReadOnlyNotice module="approvals" permission="approvals:configure" />
       )}
@@ -653,8 +607,8 @@ export default function WorkflowSettingsPage() {
           <span>{t("workflows.selfApproveBanner")}</span>
         </div>
       )}
-      {/* Without the members every stage falls back to its role, which reads
-          as the answer to "who approves". */}
+      {/* Without members every stage falls back to its role, which would read
+      as the answer. */}
       {membersError != null && (
         <InlineQueryError error={membersError} onRetry={retryMembers} />
       )}
@@ -665,9 +619,8 @@ export default function WorkflowSettingsPage() {
           <p className="text-on-muted">{t("common:messages.loading")}</p>
         </div>
       ) : !canRead ? (
-        // The server filters this list, so for this account it is empty
-        // whatever the organization has configured — a permission line,
-        // not a report of "nothing configured yet".
+        // The list is server-filtered to empty for this account: say permission, not
+        // "nothing configured".
         <div className="flex flex-col items-center justify-center py-16 text-center">
           <DynamicIcon
             name="Lock"
@@ -698,10 +651,7 @@ export default function WorkflowSettingsPage() {
           </p>
           {canConfigure && (
             <Button
-              // Outline, not primary: the header already carries the view's
-              // one filled create, and this is the same action a second
-              // time. The entry stays because the empty state is where a
-              // first-time reader is looking.
+              // Outline: the header already has the filled create.
               variant="outline"
               className="mt-4"
               leftIcon={<Plus size={16} />}
@@ -759,8 +709,7 @@ export default function WorkflowSettingsPage() {
         onClose={() => setActivationTarget(null)}
       />
 
-      {/* The server refused a stage nobody could decide. Saving it anyway is
-          allowed, deliberately, and this is where that consent is given. */}
+      {/* Consent point for saving a stage nobody could decide. */}
       <ConfirmDialog
         open={!!consentPrompt}
         title={t("workflows.undecidableTitle")}

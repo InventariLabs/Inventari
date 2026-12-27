@@ -22,10 +22,7 @@ export function ReportTimes({ report }: { report: StockTakeReport }) {
   );
 }
 
-/**
- * The report's figures on a phone, as running words. Six cells of the wide
- * strip would leave room for two of the lines the report is opened for.
- */
+/** Running words on a phone: six cells would leave no room for the report's lines. */
 export function ReportFigures({ items }: { items: StatItem[] }) {
   return (
     <dl className="flex flex-wrap gap-x-3 text-xs">

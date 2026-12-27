@@ -32,13 +32,9 @@ export default function QuickAddLocationModal({
   const [description, setDescription] = useState("");
   const [parentId, setParentId] = useState("");
 
-  // ADR-018: any location can hold another, so the parent is searched among
-  // all of them, not from the top level. The path under each name is what
-  // tells two rooms called "Storage" apart. "All of them" stays the module's
-  // own shelves — tagged for equipment, or already holding its records —
-  // because an equipment location hangs under a place equipment stands, and
-  // offering a walk-in cooler as its parent is how a laptop ends up in the
-  // freezer.
+  // ADR-018: any location can hold another, so parents are searched at every
+  // level, with paths to tell same names apart. Only equipment's places (tagged
+  // or holding its records), or a laptop could end up in a freezer.
   const createMutation = useCreateStorageHierarchy();
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -75,12 +71,7 @@ export default function QuickAddLocationModal({
     );
   };
 
-  // Radix Dialog handles ESC, focus trap, scroll lock, and provides
-  // the canonical z-modal token. The Radix-injected X button replaces the
-  // legacy manual <X /> close button in the header — kept the title row
-  // right-aligned by composing it with the icon + title only. The scroll
-  // contract is retained: form body has min-h-0 flex-1 overflow-y-auto so the
-  // action buttons always stay inside the viewport on small screens.
+  // The form body scrolls (min-h-0 flex-1), so the buttons stay in the viewport.
   return (
     <Dialog open={isOpen} onOpenChange={(o) => !o && onClose()}>
       <DialogContent

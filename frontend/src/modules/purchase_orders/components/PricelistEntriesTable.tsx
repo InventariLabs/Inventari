@@ -19,8 +19,7 @@ interface PricelistEntriesTableProps {
   onEdit: (entry: PartnerPricelist) => void;
   onDelete: (entry: PartnerPricelist) => void;
   onCreate: () => void;
-  /** True drops the create button and the per-row actions — the table
-   *  stays, as a list to read. */
+  /** True drops the create button and per-row actions. */
   readOnly?: boolean;
   /** Empty product catalog — the add CTA is disabled and says why. */
   catalogEmpty: boolean;
@@ -44,8 +43,7 @@ export function PricelistEntriesTable({
   catalogEmpty,
 }: PricelistEntriesTableProps) {
   const { t } = useTranslation("purchase_orders");
-  // Rows already in the table can still contradict each other; the API only
-  // stops a new one from joining them.
+  // Existing rows can still duplicate each other; the API only stops new ones.
   const duplicates = useMemo(() => findDuplicates(entries), [entries]);
 
   if (isLoading) {
@@ -144,9 +142,8 @@ function EffectiveBadge({ className }: { className?: string }) {
 }
 
 /**
- * Icon-only, so each button carries its words as an `aria-label` and a tooltip,
- * and the label names the product, because nineteen rows of "Edit" and "Delete"
- * are thirty-eight identical names in a row (§11.4).
+ * Icon-only, so `aria-label` and tooltip name the product, or every row repeats
+ * "Edit" and "Delete" (§11.4).
  */
 function EntryActions({
   entry,

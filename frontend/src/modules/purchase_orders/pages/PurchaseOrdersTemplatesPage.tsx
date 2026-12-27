@@ -75,8 +75,8 @@ export default function PurchaseOrdersTemplatesPage() {
   const { t } = useTranslation(["purchase_orders", "common"]);
   const { setHeader } = useModulePageHeader();
   const canWrite = useCanWrite("purchase_orders");
-  // "purchase-orders" is the API URL segment; the module directory
-  // name "purchase_orders" produced a silent 404 and a fake empty state.
+  // The URL segment is "purchase-orders"; the module name's underscore gives a
+  // silent 404.
   const {
     data: templates,
     isLoading,
@@ -102,10 +102,8 @@ export default function PurchaseOrdersTemplatesPage() {
     setHeader({
       title: t("templates.title"),
       subtitle: t("templates.subtitle"),
-      // at zero records the two CTAs belong to the empty state, not a
-      // header repeating the same buttons. With records present, keep "Add
-      // Template" reachable from the top; "Load built-in templates" is a seed
-      // action and stays only in the empty state.
+      // With none, the buttons live in the empty state; built-in templates are a seed
+      // action, offered only there.
       actions:
         canWrite && templates && templates.length > 0 ? (
           <PageActions
@@ -140,8 +138,7 @@ export default function PurchaseOrdersTemplatesPage() {
     }
   };
 
-  // The organization's own copy is left exactly as it is — the refreshed
-  // layout arrives beside it, and it says so.
+  // The organization's copy is untouched; the new layout arrives beside it.
   const handleRefreshCopy = (tpl: DocumentTemplate) => {
     refreshCopyMutation.mutate(tpl.id, {
       onSuccess: (created) =>

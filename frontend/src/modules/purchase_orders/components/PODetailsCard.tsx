@@ -28,11 +28,7 @@ function Field({
 }: {
   label: string;
   value: string | null;
-  /**
-   * Render the field with a dash instead of hiding it. A field that is
-   * required later reads as "not provided for this order" when it is
-   * missing, not as a field this kind of order does not have.
-   */
+  /** Show a dash when empty: a missing field reads as not applicable to this order. */
   showWhenEmpty?: boolean;
   /** A sentence rather than a value — the notes take the whole row. */
   wide?: boolean;
@@ -53,16 +49,9 @@ function Field({
 }
 
 /**
- * The order's metadata, and where it stands.
- *
- * It shows the same kind of record as the document detail, with a metadata
- * grid, a status axis and dated steps. Dates, currency and value join the grid,
- * and the axis comes from the same component the document uses.
- *
- * The fields were a label at the left edge and its value at the right one —
- * 1300 px apart on a desktop screen. They take the document's grid now: the
- * label over the value, two columns on a phone and four from `sm` up. The
- * number is the page title, so the grid does not repeat it.
+ * The order's metadata and status axis, laid out like the document detail's
+ * grid (two columns on a phone, four from `sm`). The number is the page title,
+ * so it is not repeated.
  */
 export function PODetailsCard({
   po,

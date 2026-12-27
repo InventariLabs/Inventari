@@ -15,13 +15,9 @@ import { formatModelDisplayName } from "./assetUtils";
 import type { EquipmentModel } from "@/modules/equipment/api/equipment";
 
 /**
- * The models tab of the templates screen: search above the card grid, or
- * above framed rows on a phone.
- *
- * Search matches what a reader goes on: the label the card shows — the
- * brand glued on where the name lacks it — before the stored name and
- * brand. The catalogue has no server-side search and grows with every
- * import, so the bar is the one way to find anything in it.
+ * The models tab of the templates screen. Search matches the card's label (brand
+ * prepended where the name lacks it), then the stored name and brand; the
+ * catalogue has no server-side search.
  */
 export function ModelCatalog({
   models,

@@ -19,8 +19,8 @@ function commonPerformer(terms: readonly InspectionTerm[]): string {
 export function useRecordForm(terms: readonly InspectionTerm[]) {
   const timezone = useOrganizationTimezone();
   const today = todayInZone(timezone);
-  // No preselected result: a failed inspection saved as passed would leave
-  // the asset in use.
+  // No preselected result: a failed inspection saved as passed would leave the
+  // asset in use.
   const [result, setResult] = useState<InspectionResult | "">("");
   const [performedAt, setPerformedAt] = useState(today);
   const [cost, setCost] = useState("");

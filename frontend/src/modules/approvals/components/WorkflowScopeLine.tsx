@@ -4,12 +4,8 @@ import type { ApprovalWorkflow } from "@/modules/approvals/api/approvals";
 import { describeWorkflowScope } from "@/modules/approvals/workflowScope";
 
 /**
- * What a workflow holds, under its stages on the card.
- *
- * A workflow that is on states what waits on it; one that is off says it
- * holds nothing yet, and what it would hold once switched on — the same
- * phrase the switch-on dialog uses, so the card never reads one way and the
- * dialog another. A target type whose module gave no scope shows nothing.
+ * What the workflow holds, or would hold once on, in the switch-on dialog's
+ * words; nothing for a target without a scope.
  */
 export function WorkflowScopeLine({
   workflow,

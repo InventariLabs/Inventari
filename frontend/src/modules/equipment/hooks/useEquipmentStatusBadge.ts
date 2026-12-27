@@ -3,10 +3,9 @@ import { queryKeys } from "@/hooks/queries/keys";
 import { useLauncherStatusBadge } from "@/modules/shared/hooks/useLauncherStatusBadge";
 
 /**
- * useEquipmentStatusBadge — returns a status badge for the launcher tile.
- * Shows the warranty alerts of the overview it opens, as far ahead as the
- * module's settings say: a tile that always asked for 30 days said 2 over a
- * screen saying 4. Returns null while loading or when count is zero; on error a `failed` badge.
+ * The launcher tile's warranty-alert badge, as far ahead as the module's
+ * settings say, so it matches the overview. Null while loading or at zero; a
+ * `failed` badge on error.
  */
 export function useEquipmentStatusBadge() {
   return useLauncherStatusBadge({

@@ -18,10 +18,7 @@ import {
   type StockTakeDiscrepancyCode,
 } from "@/modules/stock_takes/discrepancyCodes";
 
-/*
- * What a counted line is made of on both widths: the card draws these from
- * `md` up, the row a phone opens draws the same ones below it.
- */
+/* A counted line's parts, shared by the card (from `md`) and the phone row. */
 
 const malformedIdOf = (itemId: string) => `${itemId}-count-malformed`;
 const saveErrorIdOf = (itemId: string) => `${itemId}-count-save-error`;
@@ -81,11 +78,9 @@ export function CountStepper({
       >
         <Minus size={18} />
       </Button>
-      {/* Text, not a number: a number field hands back an empty value
-          for the "2." in the middle of "2.1", and the box then rewrites
-          itself over the dot. What is typed stays typed;
-          `countingQuantity` reads the number out of it, and the step of
-          the row's own unit decides what may be saved. */}
+      {/* Text, not number: a number field reports "2." as empty and rewrites
+      over the dot. `countingQuantity` parses it; the unit's step decides
+      what may be saved. */}
       <Input
         wrapperClassName={fieldClassName}
         type="text"
@@ -99,8 +94,8 @@ export function CountStepper({
           onEnter();
         }}
         onBlur={onBlur}
-        // Keys a scanner types here are the next product, not a
-        // quantity: the scan is taken and the box keeps what it held.
+        // A scan into this box is the next product, not a quantity: the box keeps its
+        // value.
         {...{ [SCANNER_KEEP_ATTRIBUTE]: "" }}
         className="h-control text-center"
         aria-label={t("item.countFor", { name: productName })}
@@ -112,9 +107,9 @@ export function CountStepper({
           saveErrorIdOf(itemId),
         )}
       />
-      {/* A blind count has no figures to carry the unit, so the box carries
-          it: without it, "1" for a bag of coffee records one gram. Beside the
-          box, not inside it: a narrow field leaves no room for a suffix. */}
+      {/* A blind count has no figures, so the box shows the unit (else "1"
+      of coffee saves one gram), beside it: a narrow field has no room
+      for a suffix. */}
       {blindMode && unit && (
         <span id={unitId} className="shrink-0 text-sm text-on-secondary">
           {unit}
@@ -168,11 +163,7 @@ export function CountMessages({
   ));
 }
 
-/**
- * Both numbers, with the names behind them. Two people arriving at the same
- * figure is what makes the correction believable, and a disagreement between
- * them is worth seeing rather than averaging.
- */
+/** Both people's numbers, not an average: agreement makes a correction believable. */
 export function CountPasses({
   counts,
   className,

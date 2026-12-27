@@ -1,6 +1,5 @@
 import type { components } from "@/types/api-generated";
 import { api, getEveryPage } from "@/lib/api/client";
-/** The three ways a campaign can be narrowed. */
 export type ScopeType = components["schemas"]["CampaignSchema"]["scope_type"];
 
 /** How much work a scope holds, before anybody commits to it. */
@@ -44,13 +43,7 @@ export const equipmentCampaignsApi = {
     return response.data;
   },
 
-  /**
-   * What a scope holds, before anything is created.
-   *
-   * The picker offered "all assets" without a number, and the launch
-   * confirmation asked for an irreversible send without saying to how many
-   * people. A scope covering nobody is the case worth knowing about first.
-   */
+  /** What a scope holds, before anything is created; a scope covering nobody is worth knowing first. */
   scopePreview: async (
     scopeType: ScopeType,
     scopeFilterId?: string,

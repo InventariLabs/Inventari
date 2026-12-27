@@ -3,12 +3,7 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 export type EquipmentStatus =
   "AVAILABLE" | "DEPLOYED" | "MAINTENANCE" | "OUT_OF_USE" | "RETIRED";
 
-/**
- * Canonical status list — single source of truth (was duplicated across 3
- * files). Not exported: since the pickers moved to SELECTABLE_STATUSES below,
- * nothing outside this file needs the full list, and an export nobody imports
- * is what the dead-code gate is for.
- */
+// Not exported: nothing outside this file needs the full list.
 const EQUIPMENT_STATUSES: EquipmentStatus[] = [
   "AVAILABLE",
   "DEPLOYED",
@@ -18,10 +13,9 @@ const EQUIPMENT_STATUSES: EquipmentStatus[] = [
 ];
 
 /**
- * Statuses that are consequences, not choices: an asset becomes DEPLOYED when
- * it is handed to someone (checkout), OUT_OF_USE when it fails an inspection
- * and RETIRED through an action that asks first. No picker may offer them — a "deployed" row with nobody holding it
- * is exactly the lie these guards exist to prevent.
+ * Consequences, not choices: DEPLOYED comes from checkout, OUT_OF_USE from a
+ * failed inspection, RETIRED from an action that asks first. No picker may
+ * offer them.
  */
 export const CONSEQUENCE_STATUSES: EquipmentStatus[] = [
   "DEPLOYED",
@@ -46,8 +40,7 @@ export const STATUS_VARIANT: Record<
 };
 
 interface AssetStatusBadgeProps {
-  /** Null when no status exists at all — read as an absence, like any
-   *  value outside the known ones. */
+  /** Null and unknown values read as an absence. */
   status: EquipmentStatus | string | null;
   /** No stock left. It outranks the status: there is no unit to be in one. */
   gone?: boolean;
@@ -55,14 +48,8 @@ interface AssetStatusBadgeProps {
 }
 
 /**
- * The asset's state, or the fact that it has none.
- *
- * An unknown value reads as an absence, never as a name. StatusBadge
- * falls back to printing the raw string when no translation answers, which is
- * how a spreadsheet cell reading BANANA came to stand in the STATUS column
- * beside AVAILABLE and IN SERVICE, and on the asset card as its state. The
- * backend contract says the same thing about "UNKNOWN": it is not a state,
- * and it must never reach a screen as if it were a name.
+ * An unknown value, including the backend's "UNKNOWN", reads as an absence:
+ * StatusBadge would otherwise print the raw string as if it were a state.
  */
 export function AssetStatusBadge({
   status,

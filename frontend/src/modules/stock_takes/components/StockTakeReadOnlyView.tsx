@@ -5,11 +5,7 @@ import { buttonVariants } from "@/components/ui/Button";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
 import StockTakeProgress from "./StockTakeProgress";
 
-/**
- * What an account that may read a count but not take it sees: the notice,
- * how far the count got and, once it is finished, the way to its report. The
- * notice alone left a page with a title and nothing to do or see.
- */
+/** For read-only access: the notice, progress and, once finished, the report. */
 export default function StockTakeReadOnlyView({
   stockTakeId,
   completed,

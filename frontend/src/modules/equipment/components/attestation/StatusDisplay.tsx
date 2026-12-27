@@ -8,11 +8,9 @@ export function StatusDisplay({
 }: {
   status: string;
   /**
-   * Why the link can no longer take an answer, straight from the public
-   * GET. Told only while the response itself has no answer to show: a
-   * confirmed answer is the reader's own and outranks a later closure.
-   * ``'expired'`` arrives here without the status having moved — a read
-   * does not write — and still reads as expired.
+   * Why the link takes no more answers. A confirmed answer outranks a later
+   * closure; `'expired'` can arrive with the status unmoved, as a read does not
+   * write.
    */
   closedReason?: string | null;
   /** Assets confirmed under the same link: a report does not hide them. */

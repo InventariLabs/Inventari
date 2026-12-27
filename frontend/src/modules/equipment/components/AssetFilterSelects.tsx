@@ -17,11 +17,7 @@ interface FilterProps<T> {
   onRetry: () => unknown;
 }
 
-/**
- * The asset list's location filter: the module's own places, searched on the
- * server as the reader types. A search that failed says so in the panel
- * instead of reading as an organization with no locations.
- */
+/** The module's own places, searched on the server; a failed search says so. */
 export function LocationFilter({
   value,
   onChange,
@@ -47,10 +43,7 @@ export function LocationFilter({
   );
 }
 
-/**
- * The asset list's category filter — equipment's own categories only: an asset
- * is a record filed under one of them, so any other choice lists nothing.
- */
+/** Equipment's own categories only: any other choice would list nothing. */
 export function CategoryFilter({
   value,
   onChange,

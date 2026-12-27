@@ -23,10 +23,9 @@ function unitTitle(name: string, identifier: string | null) {
 }
 
 /**
- * The equipment overview's attention rows. An asset is counted once, under
- * the first reason it turns up with: a late return, then an ending warranty,
- * then a stay in service, then a warranty already over. The card orders the
- * rows by severity, so a warranty already over reads above one about to end.
+ * One row per asset, under the first reason: late return, ending warranty, in
+ * service, expired warranty. The card orders by severity, so expired reads
+ * above ending.
  */
 export function toFleetAttention(
   sources: FleetAttentionSources,

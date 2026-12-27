@@ -68,12 +68,7 @@ function EntryAttachment({ file }: { file: MaintenanceLog["attachment"] }) {
 interface MaintenanceTabProps {
   item: Item;
   onAdd: () => void;
-  /**
-   * End the asset's service: the card's way out of the state this tab
-   * displays. The return that opens the workshop door lands the reader here,
-   * so the door out belongs here too — once as a status buried in a header
-   * menu is once too few.
-   */
+  /** Ends the asset's service. A return to the workshop lands the reader on this tab. */
   onEndService?: () => void;
   /** A status change is in flight; the button must not send a second one. */
   endServicePending?: boolean;
@@ -102,9 +97,8 @@ export function MaintenanceTab({
   // The entry open for correction: a cost is often learnt after the entry is.
   const [editing, setEditing] = useState<MaintenanceLog | null>(null);
 
-  // The trash icon must confirm before deleting an irreversible row. The
-  // dialog waits for the request: a refused delete keeps the entry and the
-  // question on screen with the reason, instead of closing on a toast.
+  // Confirmed first: the delete is irreversible. The dialog waits, so a refused
+  // delete keeps the entry and shows the reason.
   const { dialogState, showConfirm, closeDialog } = useConfirmDialog();
 
   function handleDelete(log: MaintenanceLog): void {
@@ -119,9 +113,7 @@ export function MaintenanceTab({
     });
   }
 
-  // the running total is the reason costs get logged at all — it is
-  // what tells you whether an asset is worth keeping. Entries without a cost
-  // are skipped rather than counted as zero.
+  // Entries without a cost are skipped, not counted as zero.
   const totalCost = logs.reduce(
     (sum: number, log: MaintenanceLog) =>
       log.cost != null && Number.isFinite(Number(log.cost))
@@ -134,14 +126,10 @@ export function MaintenanceTab({
       log.cost != null && Number.isFinite(Number(log.cost)),
   );
 
-  // The state this tab explains must also offer its exit. The header's
-  // "Change status" menu can set Available, but it names none of this — a
-  // reader who opened the tab to ask why the asset is in service finds the
-  // answer and the way out in the same place.
+  // The tab that shows the asset in service also offers the way out.
   const inService = getEquipmentMeta(item).status === "MAINTENANCE";
-  // An archived record keeps its history and its entries stay removable,
-  // but a new entry and a status change need the live record — the API
-  // refuses both, so neither is offered.
+  // The API refuses a new entry and a status change on an archived record; its
+  // entries stay removable.
   const archived = Boolean(item.is_deleted);
 
   return (
@@ -251,9 +239,7 @@ export function MaintenanceTab({
                       {log.description}
                     </p>
                   )}
-                  {/* Each label stays with its value; the row wraps between
-                      pairs on a phone instead of splitting "Data:" from the
-                      day it names. */}
+                  {/* The row wraps between label–value pairs on a phone, never inside one. */}
                   <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-on-muted">
                     <span className="whitespace-nowrap">
                       {t("maintenance.performed_at")}:{" "}

@@ -9,10 +9,9 @@ import { isEquipmentRecord } from "@/modules/shared/lib/equipmentRecord";
 import type { Item } from "@/types";
 
 /**
- * On an asset's product page: who has it or where it stands while it is
- * checked out, and the way to the asset's own page, where it is returned.
- * The product page refuses to delete a checked-out asset and says to return
- * it there.
+ * On the product page of a checked-out asset: who or where has it, and the way
+ * to the asset page, where it is returned. The product page refuses to delete
+ * it until then.
  */
 export default function ItemHolderNotice({ data }: { data: { item: Item } }) {
   const { t } = useTranslation("equipment");

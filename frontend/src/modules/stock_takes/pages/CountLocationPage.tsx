@@ -41,11 +41,8 @@ const PLACES_PAGE_SIZE = 30;
 const SEARCH_DEBOUNCE_MS = 300;
 
 /**
- * The places to offer, the longest without a count first.
- *
- * A page the server answers for what was typed — never the organization's
- * locations — with the place already chosen (a scanned label, a due task's
- * link) added when it is not on that page.
+ * Server-searched places, longest without a count first, plus the chosen one
+ * (label, due task) if it is not on the page.
  */
 function usePlaces(
   query: string,
@@ -62,8 +59,7 @@ function usePlaces(
 } {
   const typed = query.trim();
   const debounced = useDebounce(typed, SEARCH_DEBOUNCE_MS);
-  // The locations a general screen may offer: the organization's policy
-  // decides whether module-owned ones are among them.
+  // The organization's policy decides whether module locations are offered.
   const list = useLocationSearch({}, debounced, { limit: PLACES_PAGE_SIZE });
   const states = useLocationCountStates();
   const listed = list.data?.items;
@@ -102,8 +98,7 @@ function usePlaces(
     chosen,
     isError: list.isError || states.isError,
     error: list.error ?? states.error,
-    // Typed text the server has not been asked about yet: the rows on screen
-    // answer the previous query.
+    // Typed but not yet asked: rows answer the previous query.
     isSearching: typed !== debounced,
     hasNoPlaces: !debounced && list.data?.total === 0,
     refetch: () => {
@@ -126,13 +121,9 @@ function ChosenPlace({ path }: { path: string }) {
 }
 
 /**
- * Count a location: choose it or scan its label, then count what is on it.
- *
- * The screen is the start of the count and nothing else — the counting
- * itself is the counting screen every stock take uses, on the phone or at a
- * desk. Each place says when it was last counted, so the one counted longest
- * ago is at the top. A blind count hides what the system expects. Closing
- * the count posts its differences as one stock adjustment.
+ * Choose or scan a location to start counting it (the counting screen does the
+ * rest). Longest uncounted first; a blind count hides expected figures; closing
+ * posts one stock adjustment.
  */
 export default function CountLocationPage() {
   const { t } = useTranslation(["stock_takes", "common"]);
@@ -173,8 +164,8 @@ export default function CountLocationPage() {
       if ("vibrate" in navigator) navigator.vibrate(100);
       setCode("");
       setSelectedId(result.location.id);
-      // The place answers the scan, and it stands on the page the phone's
-      // camera covers. On a wide screen the camera is beside it and stays.
+      // A phone's camera covers the page that answers the scan; on wide screens it
+      // stays.
       if (cameraFillsScreen) setScanning(false);
       return true;
     },
@@ -309,10 +300,8 @@ export default function CountLocationPage() {
         {list}
       </div>
 
-      {/* Pinned to the bottom: on a phone the place is chosen far down a
-          long list, and the button that counts it stays in reach. One row
-          from `sm` up -- two stacked ones covered the lower rows of a short
-          window, and a click on the row's middle landed on the card. */}
+      {/* Pinned so the count button stays in reach. One row from `sm`: two
+      stacked covered the lower rows of short windows. */}
       {canWrite && (
         <Card className="sticky bottom-[calc(var(--mobile-nav-height)+env(safe-area-inset-bottom,0px)+0.5rem)] z-[var(--z-sticky)] flex flex-wrap items-center justify-between gap-x-4 gap-y-3 p-4 shadow-lg md:bottom-2">
           {chosen && <ChosenPlace path={chosen.path} />}

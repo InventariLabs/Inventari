@@ -7,11 +7,7 @@ interface UseEmployeeAutocompleteParams {
   enabled: boolean;
 }
 
-/**
- * The employee book searched for `search`, as a query: the hook below mounts
- * it, and the checkout's address check fetches the same entry when the save
- * cannot wait for the typing to settle.
- */
+/** Shared with the checkout's address check, which fetches the same entry without waiting. */
 export function employeeSearchQuery(search: string) {
   return {
     queryKey: queryKeys.partners.employees(search),

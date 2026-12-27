@@ -2,14 +2,9 @@ import { useTranslation } from "react-i18next";
 import { LocationCombobox } from "@/module-sdk";
 
 /**
- * Where a returned asset goes — one field for the single and the bulk return.
- *
- * A checkout to a place shows the place while it lasts and leaves the asset's
- * own location, its home, in the record; the return puts it back there. The
- * field starts on that home, so a return that lands somewhere else is said at
- * the return instead of needing a separate Location action afterwards.
- *
- * The places are the module's own, searched on the server as the reader types.
+ * Where a returned asset goes (single and bulk return). A checkout to a place
+ * keeps the asset's home in the record; the field starts on it, so another
+ * destination is chosen at return time.
  */
 export function ReturnLocationField({
   value,

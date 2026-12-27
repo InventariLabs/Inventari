@@ -3,19 +3,9 @@ import type { TFunction } from "i18next";
 import { useModules } from "@/contexts/ModulesContext";
 
 /**
- * Target types selectable when creating a new approval workflow.
- *
- * A target type belongs here once a module actually creates approval requests
- * for it — that is, passes it to `approvals_api.request_approval`. Three
- * modules do today: documents (confirm-over-threshold and its approval proxy),
- * purchase_orders (`_service_workflow.py`, `_router_approval.py`) and
- * equipment (`_router_approvals.py`, checkout requests).
- *
- * The list holds every target type a module requests approval for: the
- * workflow a purchase order needs can only be created from this screen if it
- * is listed. The companion test reads those call sites out of the backend rather than
- * repeating this list, so the next integration fails the gate instead of
- * silently sitting outside the editor.
+ * A type belongs here once a module passes it to
+ * `approvals_api.request_approval`, or its workflow cannot be created here. A
+ * test reads those backend call sites.
  */
 export const AVAILABLE_TARGET_TYPES = [
   "document",
@@ -23,12 +13,7 @@ export const AVAILABLE_TARGET_TYPES = [
   "equipment_checkout",
 ] as const;
 
-/**
- * The module that raises the requests of each target type. A workflow for a
- * target whose module is switched off can never hold anything — a home
- * organization without the warehouse was offered documents and purchase
- * orders, and could save and switch on a workflow guarding nothing.
- */
+/** The module raising each type's requests; a switched-off one would guard nothing. */
 const TARGET_TYPE_MODULES: Record<
   (typeof AVAILABLE_TARGET_TYPES)[number],
   string
@@ -51,11 +36,7 @@ export function useOfferedTargetTypes(): string[] {
   return useMemo(() => offeredTargetTypes(enabledModules), [enabledModules]);
 }
 
-/**
- * Display labels for every known target type. Existing workflows may still
- * reference a type that has since lost its integration, so card/summary
- * surfaces read labels from here rather than from the selectable list.
- */
+/** Every known type, so old workflows of unintegrated types still read. */
 const TARGET_TYPE_LABEL_KEYS: Record<string, string> = {
   document: "workflows.targetType_document",
   equipment_checkout: "workflows.targetType_equipment_checkout",
@@ -68,11 +49,7 @@ export function targetTypeLabel(t: TFunction, targetType: string): string {
   return key ? t(key) : targetType;
 }
 
-/**
- * Where a request's target lives, for the screens that point a reader at it.
- * A target type missing here has no page to go to, and a caller renders no
- * link rather than one that lands on a 404.
- */
+/** A type without a page gets no link rather than a 404. */
 const TARGET_PATHS: Record<string, (targetId: string) => string> = {
   document: (id) => `/warehouse/documents/${id}`,
   purchase_order: (id) => `/purchase-orders/${id}`,

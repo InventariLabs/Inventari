@@ -22,11 +22,8 @@ export interface AddressCheck {
   /** The settled address belongs to nobody either register knows. */
   unmatched: boolean;
   /**
-   * Whether the save of the address in the field must stop to show the
-   * warning first: true when it matches nobody and the warning was not yet
-   * on screen for it. The registers are asked now, not after the settle
-   * window, and the warning rises by the same call — so an address pasted
-   * and submitted inside the window is named before it is stored.
+   * True when the save must stop to show the warning first. Asks the registers
+   * now, not after the settle window, and raises the warning itself.
    */
   holdForWarning: () => Promise<boolean>;
 }
@@ -37,11 +34,8 @@ const knows = (register: DirectoryAnswer, lower: string) =>
   (register?.items ?? []).some((entry) => entry.email?.toLowerCase() === lower);
 
 /**
- * Whether a hand-typed address belongs to nobody either register knows —
- * the organization's accounts and the Partners employee book, the same two
- * the person picker searches. True is a signal, not a veto: equipment also
- * goes to people no directory knows (an intern, a contractor), so the
- * caller names the consequence and lets the save through.
+ * Whether an address matches neither accounts nor Partners employees. A signal,
+ * not a veto: equipment also goes to people no directory knows.
  */
 export function useAddressMatchesDirectory({
   email,
@@ -49,10 +43,8 @@ export function useAddressMatchesDirectory({
   partnersEnabled,
 }: UseAddressMatchesDirectoryParams): AddressCheck {
   const queryClient = useQueryClient();
-  // The highlighting waits for the typing to settle: a keystroke-by-keystroke
-  // lookup fired a request per character, and mid-address a correct
-  // account reads as a typo until its last letter lands. The save does not
-  // wait for it — see `holdForWarning`.
+  // The highlight waits for typing to settle (no request per keystroke, no false
+  // typo mid-address); the save does not wait, see `holdForWarning`.
   const [settledEmail, setSettledEmail] = useState("");
   useEffect(() => {
     const timer = setTimeout(() => setSettledEmail(email), 400);
@@ -73,9 +65,7 @@ export function useAddressMatchesDirectory({
     });
 
   const unmatched = useMemo(() => {
-    // A register that failed to answer cannot testify that the address is in
-    // nobody's book: the warning stays quiet rather than call a correct
-    // address a typo.
+    // A failed register cannot say the address is unknown, so no warning.
     if (!checking || membersFailed || partnersFailed || !memberData) {
       return false;
     }
@@ -94,8 +84,7 @@ export function useAddressMatchesDirectory({
 
   const holdForWarning = useCallback(async () => {
     if (!enabled || !email.includes("@")) return false;
-    // The warning already stands for this very address: the reader has
-    // seen it and saves anyway, which the check allows.
+    // The warning already showed for this address; saving anyway is allowed.
     if (unmatched && settledEmail === email) return false;
     let nobodys: boolean;
     try {
@@ -111,8 +100,8 @@ export function useAddressMatchesDirectory({
       // Same rule as the highlighting: no answer, no accusation.
       return false;
     }
-    // The answers are in the cache under the keys the highlighting reads,
-    // so settling on this address shows the warning on the next render.
+    // Answers are cached under the highlight's keys, so settling shows the warning
+    // next render.
     setSettledEmail(email);
     return nobodys;
   }, [enabled, email, unmatched, settledEmail, queryClient, partnersEnabled]);

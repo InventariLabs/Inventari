@@ -121,8 +121,7 @@ export const stockTakesApi = {
     return response.data;
   },
 
-  // the path segment is StockTakeItem.id, NOT the product (Item) id —
-  // the backend resolves it via get_stock_take_item_or_404.
+  // The path takes StockTakeItem.id, not the product's Item id.
   requestRecount: async (
     stockTakeId: string,
     stockTakeItemId: string,

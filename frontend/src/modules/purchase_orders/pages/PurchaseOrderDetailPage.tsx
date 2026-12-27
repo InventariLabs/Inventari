@@ -57,11 +57,7 @@ function resolveViewerCanDecide(
   return approval?.viewer_can_decide;
 }
 
-/**
- * The request to treat as the current one for the order. The requests
- * endpoint promises no date order, so the first match can be an older,
- * withdrawn request next to a newer one: newest is picked by `created_at`.
- */
+/** The endpoint promises no date order, so pick the newest by `created_at`. */
 function latestRequest(requests: ApprovalRequest[]): ApprovalRequest | null {
   if (requests.length === 0) return null;
   return (
@@ -73,12 +69,9 @@ function latestRequest(requests: ApprovalRequest[]): ApprovalRequest | null {
 }
 
 /**
- * Where the order's approval request stands — a failed read is not "no
- * request found", which the header's actions act on, so the page says it
- * failed — read once for the header and
- * the approval card so the two cannot disagree. The card holds the decision
- * whenever it is on the page; the header then keeps to the order's own
- * actions.
+ * The order's approval request, read once so header and card agree; a failed
+ * read is reported, not "no request". While the card shows, it holds the
+ * decision.
  */
 function approvalStateOf(
   requests: { items?: ApprovalRequest[] } | undefined,
@@ -99,13 +92,9 @@ function approvalStateOf(
 }
 
 /**
- * What the order is worth, from the order.
- *
- * It already carries totals, computed by the same arithmetic that stores
- * them, and this page does not recompute them in floats, which would disagree
- * by a cent whenever a line's own tax lands on a half. The fallback is for an order
- * whose totals the API did not send; a ``null`` total is a line with no price,
- * and the card behind this says so instead of printing these.
+ * The order's stored totals: recomputing in floats can differ by a cent. The
+ * fallback covers totals not sent; a `null` total is an unpriced line, which the
+ * card says.
  */
 function orderTotals(po: PurchaseOrder): LineAmounts {
   const computed = totalAmounts(
@@ -141,14 +130,11 @@ export default function PurchaseOrderDetailPage() {
 
   const [showEdit, setShowEdit] = useState(false);
   const [actionType, setActionType] = useState<POActionType>(null);
-  // cancel restricted to admin/manager (backend enforces too).
-  // The backend checks purchase_orders:manage; asking for role names
-  // instead refused a custom role holding the key (backend/AGENTS.md §7:
-  // gate on a permission, never on a role name).
+  // Cancel needs purchase_orders:manage; checked by permission, not role name, so
+  // custom roles work.
   const canManage = useCanManage("purchase_orders");
   const canWrite = useCanWrite("purchase_orders");
-  // Approve/Reject answer to `approvals:approve`, not to manage: the bar was
-  // offering them on the wrong key in both directions.
+  // Approve/Reject check `approvals:approve`, not manage.
   const canDecide = useHasPermission("approvals:approve");
   const { isModuleEnabled } = useModules();
 
@@ -159,16 +145,11 @@ export default function PurchaseOrderDetailPage() {
     error,
     refetch,
   } = usePurchaseOrder(id ?? "");
-  // Which actions make sense on a parked order depends on whether a request
-  // is still waiting for a decision. The header and the approval
-  // slot read the same requests list, so both agree on what is pending
-  //.
+  // The header and approval slot read the same list, so they agree on what is
+  // pending.
   const requestsQuery = usePOApprovalRequests();
-  // The header's request action hangs on the same one bit the approval slot
-  // does: whether the engine would take the request. Sourced from the
-  // server, not the workflow list — the role composing the request holds
-  // the module's write right and no read grant over approvals, so the list
-  // answers it nothing.
+  // The same bit the slot uses, from the server: the composing role has write but
+  // no approvals read, so the workflow list answers it nothing.
   const workflowConfigured = usePOApprovalWorkflowConfigured();
   const confirmMutation = useConfirmPurchaseOrder();
   const offerWorkflowForm = usePOConfirmRefusalToast();
@@ -188,11 +169,8 @@ export default function PurchaseOrderDetailPage() {
     refetch: refetchReceipts,
   } = useLinkedReceipts(id ?? "");
 
-  // the order carries its supplier's name, so display it from there.
-  // Searching the active-partner page for it rendered a raw UUID as soon as
-  // the supplier was deactivated or fell past the page size — and the e-mail
-  // dialog lost the address in the same cases, which is why the partner is
-  // fetched by id instead.
+  // The name comes from the order; the partner (for its e-mail) is fetched by id,
+  // as a search page misses a deactivated supplier or one past its size.
   const partnerName = po?.partner_id
     ? (po.partner_name ?? po.partner_id)
     : null;
@@ -218,8 +196,7 @@ export default function PurchaseOrderDetailPage() {
     }
   }, [po, downloadPdf, i18n.language, t]);
   const openEdit = useCallback(() => setShowEdit(true), []);
-  // The order's open lines are taken in on the receive screen in one press;
-  // it comes back here when the reader asks.
+  // Taken in on the receive screen, which returns here when asked.
   const openReceive = useCallback(() => {
     if (!po) return;
     navigate(`/warehouse/receive?order=${po.id}`, {
@@ -233,8 +210,7 @@ export default function PurchaseOrderDetailPage() {
       backTo: "/purchase-orders",
       title: po ? po.number : t("title"),
       subtitle: partnerName ?? undefined,
-      // Inline with the number, the way the document detail shows it — here it
-      // sat on its own line under the title.
+      // Inline with the number, as on the document detail.
       statusBadge: po ? (
         <Badge variant={STATUS_COLORS[po.status] ?? "default"}>
           {t(`status.${po.status}`)}
@@ -279,8 +255,7 @@ export default function PurchaseOrderDetailPage() {
     handleDownloadPdf,
   ]);
 
-  // Every action below is answered to its dialog: a refusal stays inside it,
-  // saying why, instead of closing the question as a success would.
+  // A refusal stays inside its dialog; only success closes it.
   const done = (message: string) => {
     toast.success(message);
     setActionType(null);
@@ -315,13 +290,11 @@ export default function PurchaseOrderDetailPage() {
 
   const handleSendEmail = async () => {
     if (!po) return;
-    // The supplier reads this e-mail; send it in the language the user is
-    // working in rather than the hardcoded English default.
+    // The supplier reads it: send in the user's language, not the English default.
     await sendEmailMutation.mutateAsync({ poId: po.id, lang: i18n.language });
     done(t("emailSent"));
   };
 
-  // ── Approval actions ─────────
   const handleApprove = async () => {
     if (!po) return;
     await approvePOMutation.mutateAsync({ poId: po.id });
@@ -361,8 +334,7 @@ export default function PurchaseOrderDetailPage() {
 
   if (isLoading) return <LoadingSpinner />;
   if (isError && !isNotFoundError(error) && !po) {
-    // "This order does not exist" is a different sentence from "we could not
-    // load it" — and only the second one is worth retrying.
+    // "Not found" differs from a failed load, which is worth retrying.
     return <QueryError error={error} onRetry={() => void refetch()} />;
   }
   if (!po) {
@@ -408,8 +380,7 @@ export default function PurchaseOrderDetailPage() {
         />
       )}
 
-      {/* the 2-column grid never got a second child — one column
-          lets the details card span the page like the sections below. */}
+      {/* One column, so the details card spans the page. */}
       <div className="grid grid-cols-1 gap-4 md:gap-6">
         <PODetailsCard
           po={po}

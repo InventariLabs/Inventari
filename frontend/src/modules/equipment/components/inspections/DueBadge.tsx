@@ -4,10 +4,7 @@ import { Badge } from "@/components/ui/Badge";
 /** The list's "within 30 days", the same span the server's chip counts. */
 const SOON_DAYS = 30;
 
-/**
- * What is urgent about a term: a failed inspection, a date that has passed or
- * one that is close. A term further off says nothing.
- */
+/** A failed, overdue or near term; a later one shows nothing. */
 export function DueBadge({
   failed,
   daysLeft,

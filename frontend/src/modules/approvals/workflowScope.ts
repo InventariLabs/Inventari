@@ -7,12 +7,7 @@ export type WorkflowScope = components["schemas"]["WorkflowScope-Output"];
 type WorkflowScopeCondition =
   components["schemas"]["WorkflowScopeCondition-Output"];
 
-/**
- * Where each target type's own settings say what needs approval — the place a
- * reader is sent to change what a workflow holds. A target type whose module
- * has no such screen (equipment checkouts: an active workflow holds every
- * checkout) is simply not listed.
- */
+/** Settings that narrow what a workflow holds; equipment checkouts have none. */
 const SETTINGS_PATHS: Record<string, string> = {
   document: "/warehouse/settings?section=approvals",
   purchase_order: "/purchase-orders/settings",
@@ -22,11 +17,8 @@ export function scopeSettingsPath(targetType: string): string | null {
   return SETTINGS_PATHS[targetType] ?? null;
 }
 
-/*
- * Each phrase per target type, with the generic wording as the fallback.
- * Every key is spelled out in its own t() call, so the catalogue check sees
- * each one consumed.
- */
+/* Per-target phrase with a generic fallback; each key in its own t()
+call for the catalogue check. */
 function allPhrase(t: TFunction, targetType: string): string {
   switch (targetType) {
     case "document":
@@ -126,13 +118,7 @@ function describeCondition(
   }
 }
 
-/**
- * What a workflow of this target type holds, as one phrase the workflow card
- * and the switch-on dialog both use.
- *
- * The scope is the owning module's answer (its gate's own rule), never worked
- * out here: this only puts it into words.
- */
+/** Words the owning module's scope answer; never worked out here. */
 export function describeWorkflowScope(
   t: TFunction,
   targetType: string,

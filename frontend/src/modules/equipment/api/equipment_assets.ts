@@ -8,10 +8,7 @@ export type EquipmentSortKey =
 
 export type EquipmentSortDir = "asc" | "desc";
 
-/**
- * The checkout an approval request asks for — who gets the asset and until
- * when (`CheckoutApprovalAsk` on the server).
- */
+/** Who gets the asset and until when (`CheckoutApprovalAsk` on the server). */
 export type CheckoutApprovalAsk = components["schemas"]["CheckoutApprovalAsk"];
 
 /** Item payload extended by GET /equipment/assets. */
@@ -35,10 +32,7 @@ export interface EquipmentAssetListParams {
   limit?: number;
 }
 
-/**
- * The list's filters as the scope of a bulk action: "everything that
- * matches", not a page of ids. The same filters the list takes.
- */
+/** The list's filters as a bulk action's scope: everything that matches, not a page of ids. */
 export type AssetFilter = components["schemas"]["AssetFilter"];
 
 export type BulkEquipmentEntry = components["schemas"]["BulkEquipmentEntry"];
@@ -97,24 +91,20 @@ interface ApprovalStatus {
   request_id: string | null;
   status: string | null;
   /**
-   * An APPROVED request that already authorised a checkout: the card shows
-   * a waiting approval as approved-for-the-next-checkout and a spent one as
-   * needing a new request.
+   * An APPROVED request that already authorised a checkout: unconsumed, the card
+   * shows it as approved for the next checkout; consumed, as needing a new request.
    */
   consumed: boolean;
 }
 
 type AssetValuation = components["schemas"]["AssetValuation"];
 
-/**
- * Wire shape of GET /equipment/valuation — aliased to the generated schema
- * so the two cannot drift. Decimal money arrives as strings.
- */
+/** GET /equipment/valuation. Decimal money arrives as strings. */
 type FleetValuation = components["schemas"]["FleetValuation"];
 
 export const equipmentAssetsApi = {
-  // module-level asset list — server-side status / checked-out
-  // filters (Core /items cannot filter by meta_data.equipment.equipment_status).
+  // Server-side status and checked-out filters: Core /items cannot filter by
+  // meta_data.equipment.equipment_status.
   listAssets: async (
     params: EquipmentAssetListParams = {},
   ): Promise<EquipmentAssetListResponse> => {
@@ -281,10 +271,7 @@ export const equipmentAssetsApi = {
     return response.data;
   },
 
-  /**
-   * Ask for the approval of one checkout. ``ask`` names who gets the asset
-   * and until when; the approval then covers that checkout only.
-   */
+  /** `ask` names who gets the asset and until when; the approval covers that checkout only. */
   requestApproval: async (
     itemId: string,
     ask?: CheckoutApprovalAsk,

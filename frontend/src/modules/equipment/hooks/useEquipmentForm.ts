@@ -32,10 +32,8 @@ import {
 import { useAllCategories } from "@/modules/shared/hooks/useCategories";
 import { formatDecimalQty } from "@/utils/formatters";
 
-// These keys are owned by the dedicated "Purchase &
-// Warranty" card and the notes field. They must never render again as
-// dynamic fields from the category card — two editable inputs writing to
-// the same meta key caused a silent last-writer-wins overwrite.
+// Owned by the "Purchase & Warranty" card and the notes field: a second input on
+// the same meta key would silently overwrite.
 export const DEDICATED_KEYS: ReadonlySet<string> = new Set([
   "notes",
   "purchase_date",
@@ -43,13 +41,8 @@ export const DEDICATED_KEYS: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * Category-declared field that is stored as a core column, not in the
- * equipment namespace.
- *
- * The serial number identifies the asset, so it belongs where the core
- * search can reach it — a number typed into the command palette finds it,
- * as the module's own list does. The field still renders from the category
- * declaration; only its destination is the core column.
+ * Declared by the category but stored in the core column, where the command
+ * palette and core search find it.
  */
 export const SERIAL_KEY = "serial_number";
 const MODEL_KEY = "model_id";
@@ -66,10 +59,7 @@ const UNIT_KEYS: ReadonlySet<string> = new Set([
   STATUS_KEY,
 ]);
 
-/**
- * Whether a typed value survives a move to `next`: the unit's own facts
- * always, a category's field only where the new category declares it too.
- */
+/** The unit's own facts always survive; a category field only if `next` declares it. */
 export function staysOnCategory(
   key: string,
   next: CategoryDTO | undefined,
@@ -136,26 +126,19 @@ export function useEquipmentForm(
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [isFetchingItem, setIsFetchingItem] = useState(Boolean(editItemId));
-  // A failed read must not leave the form standing and empty, with a live
-  // Save button, or the first save would write that emptiness over the record.
-  // The failure is state, and the page renders it instead of the form.
+  // A failed read must not leave an empty form whose Save overwrites the record;
+  // the page shows the error instead.
   const [loadError, setLoadError] = useState<unknown>(null);
   const [reloadToken, setReloadToken] = useState(0);
   const [selectedModelId, setSelectedModelId] = useState("");
-  // Tracks the label_code the item had when loaded for editing, so we can
-  // detect whether the user changed it and reconcile the LabelPool binding.
+  // The label code at load, to reconcile the LabelPool binding on save.
   const originalLabelCode = useRef<string>("");
 
   const image = useEquipmentImageUpload();
 
-  // The asset list asks whether an item is equipment; a category is how the
-  // organization says so, and it carries the fields this form then renders. So
-  // the category is required — but only once there is one to pick, or the
-  // first asset could never be created.
-  //
-  // A category list that failed to arrive cannot say there is nothing to pick:
-  // the stricter answer holds, so Enter in a field does not file an asset
-  // without a category the page then cannot show.
+  // The category makes an item equipment and carries the form's fields, so it is
+  // required once there is one (or the first asset could not be created). A failed
+  // list keeps it required, so Enter cannot file an asset without one.
   const { data: allCategories = [], isError: categoriesFailed } =
     useAllCategories();
   const categoryRequired =
@@ -164,13 +147,11 @@ export function useEquipmentForm(
 
   const isEditMode = Boolean(editItemId);
 
-  // The status is the server's to change, and it refuses AVAILABLE while an
-  // assignment is open. Ask the same history the asset's card asks, so the
-  // edit form does not offer a choice the save would only refuse.
+  // The server refuses AVAILABLE while an assignment is open, so the form does not
+  // offer it.
   const { data: assignments } = useItemAssignmentHistory(editItemId ?? "");
   const handedOut = Boolean(assignments?.some((a) => !a.checked_in_at));
 
-  // Pre-fill form when editing an existing item
   useEffect(() => {
     if (!editItemId) return;
     let cancelled = false;
@@ -189,8 +170,8 @@ export function useEquipmentForm(
           if (!DEDICATED_KEYS.has(k)) dynamic[k] = String(v ?? "");
         }
         if (item.serial_number) dynamic[SERIAL_KEY] = item.serial_number;
-        // The maker the asset's card shows, which an import records only as
-        // the brand: the field has to offer it, or it cannot be removed.
+        // An import records the maker only as the brand, so the field must offer it, or
+        // it cannot be removed.
         const maker = getEquipmentMeta(item).manufacturer;
         if (maker) dynamic.manufacturer = maker;
         if (item.image_url) image.setCurrentImageUrl(item.image_url);
@@ -201,12 +182,11 @@ export function useEquipmentForm(
           location_id: item.location_id,
           barcode: item.barcode ?? "",
           label_code: item.label_code ?? "",
-          // A price column keeps six places: cutting a per-gram price to the
-          // quantity cap would round 0.007990 to 0.008 on the next save.
+          // Six places: cutting to the quantity precision would round a per-gram 0.007990
+          // to 0.008 on the next save.
           purchase_price: formatDecimalQty(item.purchase_price, 6),
-          // Named beside the field so it never claims a currency the stored
-          // amount is not in; the save itself names no currency, so a price
-          // entered again moves the record to the organization's.
+          // Names the stored amount's currency. The save sends none, so a re-entered price
+          // takes the organization's.
           currency: item.currency ?? "",
           purchase_date: String(equip.purchase_date ?? ""),
           warranty_until: String(equip.warranty_until ?? ""),
@@ -217,9 +197,7 @@ export function useEquipmentForm(
       })
       .catch((err: unknown) => {
         if (!cancelled) {
-          // No toast: the page puts the same message where the form was, and
-          // a toast that expires would be the only trace of a screen the
-          // reader is otherwise entitled to believe holds their record.
+          // No toast: the page shows the message where the form was.
           setLoadError(err);
           setIsFetchingItem(false);
         }
@@ -271,9 +249,8 @@ export function useEquipmentForm(
     return equipmentMeta;
   };
 
-  // The asset is saved before its photo goes up. A photo that fails then is
-  // reported as that — never as the asset "not saved", which would invite a
-  // second, duplicate asset.
+  // The asset is already saved: a failed photo is reported as that, never as "not
+  // saved", which would invite a duplicate.
   const applyImageAfterSave = async (itemId: string) => {
     const attempt = async (run: () => Promise<unknown>, fallback: string) => {
       try {
@@ -302,9 +279,8 @@ export function useEquipmentForm(
     }
   };
 
-  // The required fields, marked inline (the page moves focus to the first one)
-  // and named in a toast. Shared by the single and the batch submit; a batch
-  // takes its name from "Asset" when blank, so only the single one needs it.
+  // Marked inline (the page focuses the first) and toasted. A blank batch name
+  // defaults to "Asset", so only the single submit requires one.
   const validateRequired = ({ name }: { name: boolean }) => {
     const errors: FieldErrors = {};
     if (name && !form.name.trim()) {
@@ -340,8 +316,7 @@ export function useEquipmentForm(
   const handleModelSelect = (models: EquipmentModel[], modelId: string) => {
     setSelectedModelId(modelId);
     if (!modelId) {
-      // Back to "create from scratch": the unit does not belong to a model,
-      // so it must stop borrowing its picture.
+      // From scratch again: no model, so no borrowed picture.
       setForm((prev) => {
         const { [MODEL_KEY]: _released, ...rest } = prev.dynamic;
         return { ...prev, dynamic: rest };
@@ -354,12 +329,11 @@ export function useEquipmentForm(
     for (const [k, v] of Object.entries(model.equipment_meta ?? {})) {
       if (v != null && v !== "") newDynamic[k] = String(v);
     }
-    // The model's brand and name are the manufacturer and model the form asks
-    // for as text; its own meta wins when it records them.
+    // Brand and name prefill manufacturer and model; the model's own meta wins.
     if (model.brand?.trim()) newDynamic.manufacturer ??= model.brand.trim();
     if (model.name.trim()) newDynamic.model ??= model.name.trim();
-    // Remembered so the unit can fall back to the model's picture: a batch is
-    // created in one call with nowhere to upload one photo per unit.
+    // Kept so the unit can show the model's picture: a batch create has nowhere to
+    // upload a photo per unit.
     newDynamic[MODEL_KEY] = model.id;
     setForm((prev) => ({
       ...prev,
@@ -397,20 +371,18 @@ export function useEquipmentForm(
             ? Number(form.purchase_price)
             : null,
           serial_number: serialNumber || null,
-          // The card's header, the lists and the search read the brand, so it
-          // follows the manufacturer, down to being emptied.
+          // Header, lists and search read the brand, so it follows the manufacturer, even
+          // to empty.
           brand: typedText(form.dynamic.manufacturer) || null,
           metadata: { equipment: equipmentMeta },
-          // The form never changes the unit against the template, which is
-          // the flag's "no", sent explicitly rather than left to a server default.
+          // The form never changes the unit against the template; sent rather than left to
+          // a server default.
           unit_confirmed_over_template: false,
         };
         await itemsApi.update(editItemId, updatePayload);
         await applyImageAfterSave(editItemId);
-        // Reconcile label_code through the label-pool API rather than the
-        // generic item PATCH: the LabelPool binding (is_assigned / item_id)
-        // must stay consistent with Item.label_code. assign also frees the label
-        // the item held; unassign releases it when cleared.
+        // Through the label-pool API, not the item PATCH, so the binding stays
+        // consistent with Item.label_code. assign also frees the label the item held.
         const newLabelCode = form.label_code.trim();
         if (newLabelCode !== originalLabelCode.current) {
           if (newLabelCode) {
@@ -432,10 +404,8 @@ export function useEquipmentForm(
             }
           }
         }
-        // Invalidate the detail + list queries so the next page load fetches
-        // the freshly persisted item (including image_url). Without this,
-        // React Query's 5-minute staleTime serves the pre-edit cached item
-        // (image_url still null), so the uploaded image never renders.
+        // Without this the 5-minute staleTime serves the pre-edit item, without the new
+        // image.
         invalidation.equipment(queryClient);
         toast.success(t("form.updated", "Asset updated successfully"));
         navigate(`/equipment/${editItemId}`);
@@ -451,13 +421,10 @@ export function useEquipmentForm(
             : undefined,
           quantity: 1,
           serial_number: serialNumber || undefined,
-          // Always send the namespace, even empty: the module's interceptor
-          // seeds equipment_status from it, and an asset created under a
-          // category that declares no status field would otherwise carry
-          // none — invisible under every status chip on the list.
+          // Sent even when empty: the module's interceptor seeds equipment_status from it,
+          // or an asset of a category without a status field would match no status chip.
           metadata: { equipment: equipmentMeta },
-          // Quantity 1 with no template match to contradict — the flag's
-          // "no", sent explicitly rather than left to the server's default.
+          // No template to contradict; sent rather than left to the server's default.
           unit_confirmed_over_template: false,
         };
 
@@ -476,17 +443,15 @@ export function useEquipmentForm(
           }
         }
 
-        // Invalidate the list so the new item (with its image) appears, and
-        // the detail cache is primed fresh instead of a stale entry.
+        // So the list shows the new item with its image.
         invalidation.equipment(queryClient);
         toast.success(t("form.created", "Asset added successfully"));
         // `replace`: Back from the new asset must not reopen the form just saved.
         navigate(`/equipment/${created.id}`, { replace: true });
       }
     } catch (err) {
-      // The `{{msg}}` placeholder is in none of the translations, so a
-      // reason interpolated there would be dropped. The server's
-      // sentence replaces the generic one instead of decorating it.
+      // No translation has a `{{msg}}` placeholder, so the server's sentence replaces
+      // the generic one.
       const message = extractApiError(err, t("form.errors.saveFailed"));
       if (STATUS_REFUSAL.test(extractApiErrorCode(err) ?? "")) {
         setFieldErrors({ [STATUS_KEY]: message });
