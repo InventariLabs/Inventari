@@ -52,7 +52,7 @@ export function ShoppingListCard({
       <div className="flex-1 flex flex-col">
         <div className="flex-1">
           {isEditingName ? (
-            <div className="flex gap-2 mb-6">
+            <div className="flex gap-2 mb-4 md:mb-6">
               <Input
                 aria-label={t("shopping_lists:card.editName")}
                 value={newName}
@@ -133,7 +133,7 @@ export function ShoppingListCard({
                 )}
               </div>
 
-              <div className="mt-6 flex items-center gap-2">
+              <div className="mt-4 md:mt-6 flex items-center gap-2">
                 <div className="flex-1 h-2 bg-surface-raised rounded-full overflow-hidden">
                   <div
                     className={`h-full transition-all duration-700 rounded-full ${progress === 100 ? "bg-accent-500" : "bg-accent-400"}`}
@@ -148,7 +148,7 @@ export function ShoppingListCard({
           )}
         </div>
 
-        <div className="mt-8 flex items-center justify-between">
+        <div className="mt-5 md:mt-8 flex items-center justify-between">
           {/* Four identical box glyphs in a row of overlapping circles said
               two false things at once: that the card knew nothing about what
               is on the list, and — being the shape of an avatar stack — that
@@ -177,7 +177,7 @@ export function ShoppingListCard({
               // header or a status, and a card whose loudest element is the
               // word "Open" has buried its own name. On a touch screen there
               // is no hover to draw the button's edge, so it carries one.
-              "relative z-10 h-10 px-5 text-xs font-medium text-on shadow-sm hover:bg-accent-600 hover:text-white transition-all duration-300",
+              "relative z-10 px-5 max-md:h-control-sm md:h-10 text-xs font-medium text-on shadow-sm hover:bg-accent-600 hover:text-white transition-all duration-300",
             )}
           >
             {t("actions.open")}

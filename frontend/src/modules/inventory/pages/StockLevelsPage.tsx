@@ -174,7 +174,7 @@ export default function StockLevelsPage() {
   });
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 md:space-y-6">
       <ListControlBar
         search={{
           value: filters.searchInput,

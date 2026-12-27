@@ -42,7 +42,7 @@ export function OrganizationNameField({
   const { t } = useTranslation("onboarding");
   if (!visible) return null;
   return (
-    <div className="mt-8 w-full max-w-2xl">
+    <div className="mt-5 md:mt-8 w-full max-w-2xl">
       <Input
         id="onboarding-organization-name"
         label={t("organizationNameLabel")}

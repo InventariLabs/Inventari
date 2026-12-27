@@ -128,7 +128,7 @@ export default function ShoppingListsPage() {
   );
 
   return (
-    <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-700">
+    <div className="space-y-4 md:space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-700">
       <ReadOnlyNotice module="shopping_lists" />
       {lists.length > 0 && (
         <ListControlBar
@@ -140,14 +140,14 @@ export default function ShoppingListsPage() {
           resultCount={search ? filteredLists.length : undefined}
         />
       )}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
         {!Array.isArray(lists) || lists.length === 0 ? (
           <div className="col-span-full flex flex-col items-center justify-center py-16 text-center">
             <ShoppingCart size={48} className="text-on-muted/40 mb-4" />
-            <h3 className="text-lg font-semibold text-on mb-1">
+            <h3 className="text-base md:text-lg font-semibold text-on mb-1">
               {t("empty.title")}
             </h3>
-            <p className="text-sm text-on-muted mb-6 max-w-md">
+            <p className="text-sm text-on-muted mb-4 md:mb-6 max-w-md">
               {canWrite ? t("addFirst") : t("addFirstReadOnly")}
             </p>
             {canWrite && (

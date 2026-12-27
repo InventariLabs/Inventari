@@ -344,14 +344,14 @@ export default function TemplatesPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 md:space-y-6">
       <ReadOnlyNotice module="equipment" />
       <Tabs
         defaultValue="documents"
         value={activeTab}
         onValueChange={setActiveTab}
       >
-        <TabsList className="w-full mb-5">
+        <TabsList className="w-full mb-3.5 md:mb-5">
           <TabsTrigger value="documents">
             <FileText size={14} className="mr-1.5" />
             {t("templates.title", "Document Templates")}

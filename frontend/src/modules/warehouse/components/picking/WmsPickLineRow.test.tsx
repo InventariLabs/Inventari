@@ -48,7 +48,7 @@ describe("WmsPickLineRow's action icons", () => {
     });
     const skip = screen.getByRole("button", { name: "Skip" });
     for (const button of [fullPick, shortPick, skip]) {
-      expect(button).toHaveClass("h-11", "md:h-10");
+      expect(button).toHaveClass("h-touch", "md:h-10");
       expect(button).toHaveAttribute(
         "title",
         button.getAttribute("aria-label"),

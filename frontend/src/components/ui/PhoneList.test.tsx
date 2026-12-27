@@ -72,6 +72,9 @@ describe("PhoneListTop without a search", () => {
     expect(chip).toHaveTextContent("Late");
     expect(filters).toBe(screen.getByTestId("list-filters"));
     expect(filters.parentElement).toContainElement(chip);
+    // One row, one height.
+    expect(chip).toHaveClass("h-control-sm");
+    expect(filters).toHaveClass("h-control-sm", "w-control-sm");
   });
 });
 

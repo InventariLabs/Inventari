@@ -68,7 +68,7 @@ export function CountLocationPhoneTop({
             onCode={onCode}
             field={field}
           />
-          <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-on-secondary">
+          <label className="flex min-h-touch cursor-pointer items-center gap-2 text-sm text-on-secondary">
             <Checkbox
               checked={blind}
               onChange={(event) => onBlindChange(event.target.checked)}

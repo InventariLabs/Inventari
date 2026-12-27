@@ -611,6 +611,11 @@ describe("SheetFooter", () => {
     expect(classes).not.toContain("sm:px-5");
   });
 
+  it("gives its buttons the height of a bottom bar", () => {
+    render(<SheetFooter data-testid="footer">actions</SheetFooter>);
+    expect(screen.getByTestId("footer")).toHaveClass("bar-controls");
+  });
+
   it("merges a caller className", () => {
     render(<SheetFooter className="space-y-3" data-testid="footer" />);
     expect(screen.getByTestId("footer").className).toContain("space-y-3");

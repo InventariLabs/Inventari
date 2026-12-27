@@ -60,7 +60,7 @@ describe("module nav band", () => {
     const { container } = renderShell();
 
     expect(screen.getByRole("navigation")).toBeInTheDocument();
-    expect(container.querySelector('[aria-hidden="true"].h-11')).toBeNull();
+    expect(container.querySelector('[aria-hidden="true"].h-touch')).toBeNull();
   });
 
   it("leaves no blank band above a single-screen module", () => {
@@ -68,6 +68,6 @@ describe("module nav band", () => {
     const { container } = renderShell();
 
     expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
-    expect(container.querySelector('[aria-hidden="true"].h-11')).toBeNull();
+    expect(container.querySelector('[aria-hidden="true"].h-touch')).toBeNull();
   });
 });

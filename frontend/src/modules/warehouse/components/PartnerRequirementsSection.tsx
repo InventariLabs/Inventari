@@ -40,7 +40,7 @@ export function PartnerRequirementsSection({
   const inherited = requireTaxId === null;
   const countryRequires = offer?.require_partner_tax_id ?? false;
   return (
-    <section className="space-y-6">
+    <section className="space-y-4 md:space-y-6">
       <div>
         <h2 className={titleClassName}>{t("profile.partnerRequirements")}</h2>
         <p className={descriptionClassName}>

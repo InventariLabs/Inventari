@@ -288,7 +288,7 @@ describe.each([
     );
     // No fixed height on a header: a path that wraps would spill out of it.
     expect(screen.getByTestId("register-group-shelf-1")).not.toHaveClass(
-      "h-11",
+      "h-control",
     );
     // One lookup for all the groups, not one each.
     expect(requests).toHaveLength(1);

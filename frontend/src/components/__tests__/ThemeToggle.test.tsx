@@ -30,7 +30,7 @@ describe("ThemeToggle", () => {
   it("matches the language picker's height so the two header triggers align", () => {
     render(<ThemeToggle />);
     expect(screen.getByRole("button", { name: /Theme:/ })).toHaveClass(
-      "min-h-11",
+      "min-h-touch",
       "md:min-h-0",
       "md:h-8",
     );

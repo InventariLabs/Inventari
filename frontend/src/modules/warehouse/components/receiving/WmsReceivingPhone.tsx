@@ -636,7 +636,7 @@ function CountStepper({
           })}
           value={quantity}
           onQuantityChange={(next) => onChange(next ?? 0)}
-          className="h-12 md:h-12 text-center text-lg font-semibold"
+          className="h-control-lg md:h-12 text-center text-lg font-semibold"
           wrapperClassName="w-28"
         />
         <Button
@@ -1270,7 +1270,10 @@ export default function WmsReceivingPhone({
         </div>
         <div className="space-y-1.5 px-2">
           <div className="space-y-0.5">
-            <h2 id={headingId} className="text-lg font-semibold text-on">
+            <h2
+              id={headingId}
+              className="text-base md:text-lg font-semibold text-on"
+            >
               {title}
             </h2>
             {document?.number && (

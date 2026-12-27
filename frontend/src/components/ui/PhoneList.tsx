@@ -80,7 +80,8 @@ export function PhoneListTop({
     );
   }
   return (
-    <div className="space-y-2">
+    // The arrow at the end of the chips reaches 6px above them.
+    <div className="space-y-2.5">
       {search && (
         <div className="flex">
           <SearchField
@@ -119,18 +120,28 @@ function FilterSheetButton({
         aria-expanded={open}
         data-testid="list-filters"
         className={cn(
-          "relative flex h-11 w-11 shrink-0 items-center justify-center border transition-colors",
-          joined ? "rounded-r-lg border-l-0" : "rounded-lg",
+          // The target runs on into the page margin, which holds nothing else.
+          "hit-y after:-right-2.5 flex shrink-0 items-center justify-center border transition-colors",
+          // As high as what it ends: the field, or the line of chips.
+          joined
+            ? "h-control w-control rounded-r-lg border-l-0"
+            : "h-control-sm w-control-sm rounded-lg after:-left-1",
           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500",
           activeCount > 0
             ? "border-primary-500 bg-primary-50 text-on"
             : "border-border bg-surface-card text-on-secondary",
         )}
       >
-        <SlidersHorizontal size={16} aria-hidden="true" />
+        <SlidersHorizontal size={joined ? 16 : 14} aria-hidden="true" />
         <span className="sr-only">{title}</span>
         {activeCount > 0 && (
-          <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary-700 px-1 text-[10px] font-medium text-white dark:bg-primary-800">
+          <span
+            className={cn(
+              "absolute flex h-4 min-w-4 items-center justify-center rounded-full bg-primary-700 px-1 text-[10px] font-medium text-white dark:bg-primary-800",
+              // On the small button it would cover the icon.
+              joined ? "right-1 top-1" : "-right-1 -top-1",
+            )}
+          >
             {activeCount}
           </span>
         )}
@@ -167,12 +178,13 @@ function CountLine({
           {summary}
           {summary && hidden ? ", " : null}
           {hidden && (
-            // A 44px target that takes no more height than the line it is in.
+            // The target runs past the line it is in: up to the reach of the
+            // chips over it, and down into the gap before the list.
             <button
               type="button"
               aria-expanded={shown}
               onClick={() => setShown((v) => !v)}
-              className="-my-2 inline-flex min-h-11 min-w-11 items-center rounded underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+              className="relative inline-flex min-w-touch items-center rounded underline underline-offset-2 after:absolute after:inset-x-0 after:-bottom-3 after:-top-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
             >
               {hidden.label}
             </button>
@@ -193,7 +205,7 @@ export function PhoneList({
   return (
     <ul
       className={cn(
-        "overflow-hidden rounded-2xl border border-border bg-surface-card",
+        "overflow-hidden rounded-xl border border-border bg-surface-card",
         className,
       )}
       {...props}
@@ -334,7 +346,7 @@ export function PhoneListRow({
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             {/* The name is the row's button (§2.3a): its overlay covers the
                 row, and the checkbox and the action stand above it. */}
-            <h3 className="flex min-w-0 text-base font-semibold leading-snug text-on">
+            <h3 className="flex min-w-0 text-sm font-semibold text-on">
               <RowName
                 to={selection ? undefined : to}
                 onOpen={to && selection ? selection.onChange : onOpen}
@@ -396,7 +408,7 @@ function RowAmount({
   return (
     <div className={cn("shrink-0 self-center text-right", className)}>
       {value && (
-        <div className="break-words text-base font-medium tabular-nums text-on">
+        <div className="break-words text-sm font-medium tabular-nums text-on">
           {value}
         </div>
       )}

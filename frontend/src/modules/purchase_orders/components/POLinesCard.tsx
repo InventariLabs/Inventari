@@ -341,7 +341,7 @@ export function POLinesCard({
           the lines they summarize, separated like on a paper document. */}
       {!totalKnown && (
         <div className="border-t border-border px-4 sm:px-6 py-3">
-          <div className="ml-auto flex max-w-xs justify-between gap-6 text-sm">
+          <div className="ml-auto flex max-w-xs justify-between gap-4 md:gap-6 text-sm">
             <span className="text-on-secondary">
               {t("detail.total", { ns: "purchase_orders" })}:
             </span>
@@ -354,21 +354,21 @@ export function POLinesCard({
       {totalKnown && poNet > 0 && (
         <div className="border-t border-border px-4 sm:px-6 py-3">
           <div className="ml-auto max-w-xs space-y-1 text-sm">
-            <div className="flex justify-between gap-6">
+            <div className="flex justify-between gap-4 md:gap-6">
               <span className="text-on-secondary">
                 {t("form.net", { ns: "purchase_orders" })}:
               </span>
               <span className="font-medium tabular-nums">{money(poNet)}</span>
             </div>
             {poTax > 0 && (
-              <div className="flex justify-between gap-6">
+              <div className="flex justify-between gap-4 md:gap-6">
                 <span className="text-on-secondary">
                   {t("form.taxAmount", { ns: "purchase_orders" })}:
                 </span>
                 <span className="font-medium tabular-nums">{money(poTax)}</span>
               </div>
             )}
-            <div className="flex justify-between gap-6 border-t border-border pt-1">
+            <div className="flex justify-between gap-4 md:gap-6 border-t border-border pt-1">
               <span className="text-on-secondary">
                 {t("detail.total", { ns: "purchase_orders" })}:
               </span>

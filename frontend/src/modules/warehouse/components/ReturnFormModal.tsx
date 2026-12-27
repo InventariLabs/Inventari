@@ -234,7 +234,7 @@ export function ReturnFormModal({ document, onClose }: ReturnFormModalProps) {
             </div>
 
             <div className="flex items-start gap-2">
-              <span className="flex h-11 md:h-10 items-center text-xs text-on-secondary w-24 shrink-0">
+              <span className="flex h-control md:h-10 items-center text-xs text-on-secondary w-24 shrink-0">
                 {t("returns.lineQuantity")}
               </span>
               <LineQuantityStepper
@@ -288,7 +288,7 @@ export function ReturnFormModal({ document, onClose }: ReturnFormModalProps) {
           onNoteChange={setGeneralNotes}
           showErrors={triedToSubmit}
         />
-        <div className="flex items-center justify-end gap-2">
+        <div className="bar-controls flex items-center justify-end gap-2">
           <Button variant="ghost" onClick={discard.requestClose}>
             {t("common:form.cancel")}
           </Button>

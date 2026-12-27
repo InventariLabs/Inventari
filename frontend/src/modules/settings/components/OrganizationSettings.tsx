@@ -83,7 +83,7 @@ export default function OrganizationSettings() {
   const showPeople = !isError && (Boolean(org) || !failed);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 md:space-y-6">
       {stale && (
         <InlineQueryError
           error={error}
@@ -508,6 +508,7 @@ function IssuerCard({
               <img
                 src={`/uploads/${logoUrl}`}
                 alt={t("settings.organization.logo", "Logo")}
+                // ui-patterns: allow control-height — a picture of any width.
                 className="h-12 w-auto rounded border border-border bg-white object-contain"
               />
               <Button

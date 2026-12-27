@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/Input";
 import { NativeSelect } from "@/components/ui/NativeSelect";
 import { COUNTRY_CODES, countryLabel, isCountryCode } from "@/lib/countries";
 import type { PartnerAddress } from "@/types";
+import { PHONE_FORM_SECTION_TITLE, cn } from "@/module-sdk";
 
 interface PartnerAddressSectionProps {
   address: PartnerAddress | null | undefined;
@@ -40,7 +41,12 @@ export function PartnerAddressSection({
         className="w-full justify-between px-3 py-2.5 text-sm text-on-secondary hover:bg-surface-hover transition-colors"
         onClick={onToggle}
       >
-        <span className="text-xs font-medium uppercase tracking-wide">
+        <span
+          className={cn(
+            "text-xs font-medium uppercase tracking-wide",
+            PHONE_FORM_SECTION_TITLE,
+          )}
+        >
           {t("address.section")}
         </span>
         {open ? <ChevronDown size={16} /> : <ChevronRight size={16} />}

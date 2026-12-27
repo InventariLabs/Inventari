@@ -334,7 +334,7 @@ export default function WmsPickingSummary({
         <p
           ref={titleRef}
           tabIndex={-1}
-          className="text-lg font-semibold text-on outline-none"
+          className="text-base md:text-lg font-semibold text-on outline-none"
         >
           {t("picking.summary_title")}
         </p>

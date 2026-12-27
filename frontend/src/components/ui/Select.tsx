@@ -4,7 +4,7 @@ import { Check, ChevronDown } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
 import { DynamicIcon } from "./DynamicIcon";
-import { RequiredStar } from "./fieldLabel";
+import { FIELD_LABEL_CLASS, RequiredStar } from "./fieldLabel";
 
 export interface SelectOption {
   id: string;
@@ -148,11 +148,13 @@ const SimpleSelect = React.forwardRef<HTMLButtonElement, SimpleSelectProps>(
             // border weight as Input/NativeSelect/DateInput. This trigger used
             // to be 12px-round with a 2px border next to 8px/1px selects in the
             // same dialog.
-            "flex w-full items-center justify-between gap-3 rounded-lg border bg-surface-card text-sm",
+            "hit-y flex w-full items-center justify-between gap-3 rounded-lg border bg-surface-card text-sm",
             "focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500",
             "data-[placeholder]:text-on-secondary",
             "disabled:cursor-not-allowed disabled:opacity-50",
-            size === "sm" ? "h-11 md:h-8 px-3 text-xs" : "h-11 md:h-10 px-3",
+            size === "sm"
+              ? "h-control-sm md:h-8 px-3 text-xs"
+              : "h-control md:h-10 px-3",
             // Filled is not a state (§2.10): the border and background stay
             // neutral whether or not a value is selected; the placeholder
             // is muted via data-[placeholder] above.
@@ -168,7 +170,10 @@ const SimpleSelect = React.forwardRef<HTMLButtonElement, SimpleSelectProps>(
           {error && (
             <span className="text-xs text-red-600 font-medium">{error}</span>
           )}
-          <ChevronDown size={18} className="shrink-0 text-on-muted" />
+          <ChevronDown
+            size={18}
+            className="shrink-0 text-on-muted max-md:size-4"
+          />
         </SelectPrimitive.Trigger>
         <SelectContent>
           {options.map((option) => (
@@ -190,10 +195,7 @@ const SimpleSelect = React.forwardRef<HTMLButtonElement, SimpleSelectProps>(
         {label && (
           <label
             htmlFor={triggerId}
-            className={cn(
-              "text-xs font-medium uppercase text-on-secondary tracking-wide block",
-              labelClassName,
-            )}
+            className={cn(FIELD_LABEL_CLASS, labelClassName)}
           >
             {label}
             {required && <RequiredStar />}

@@ -38,7 +38,7 @@ export default function StorageMovesSlot({ data }: Props) {
           <ArrowUpRight size={14} aria-hidden="true" />
         </Link>
       </p>
-      <h2 className="text-lg font-semibold text-on mb-4 px-1">
+      <h2 className="text-sm md:text-lg font-semibold text-on mb-4 px-1">
         {t("inventory:moves.locationHeading")}
       </h2>
       <RecentStockMoves

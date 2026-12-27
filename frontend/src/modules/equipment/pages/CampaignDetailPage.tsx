@@ -662,7 +662,7 @@ export default function CampaignDetailPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 md:space-y-6">
       <ReadOnlyNotice module="equipment" />
       <StaleRecordNotice error={error} onRetry={() => void refetch()} />
       {/* From `md:` up the list's card says both. */}

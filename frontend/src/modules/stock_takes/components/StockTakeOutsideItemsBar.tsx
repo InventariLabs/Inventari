@@ -45,7 +45,7 @@ export default function StockTakeOutsideItemsBar({
             variant="outline"
             className={cn(
               "shrink-0",
-              folded ? "min-h-11" : "h-8 touch:min-h-11",
+              folded ? "min-h-control-sm" : "h-control-sm md:h-8",
             )}
             onClick={() => onAdd(item)}
           >
@@ -62,7 +62,7 @@ export default function StockTakeOutsideItemsBar({
   if (folded) {
     return (
       <details className={cn("group/outside px-3", box)}>
-        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 [&::-webkit-details-marker]:hidden">
+        <summary className="flex min-h-touch cursor-pointer list-none items-center justify-between gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 [&::-webkit-details-marker]:hidden">
           {title}
           <ChevronRight
             size={16}

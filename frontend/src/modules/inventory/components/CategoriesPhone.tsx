@@ -111,7 +111,7 @@ export function CategoryPhoneRows({
                 <Link
                   to={`/inventory/items?category_id=${category.id}`}
                   aria-label={t("itemsCountAria", { count })}
-                  className="flex min-h-11 min-w-11 items-center justify-end text-xs text-on-primary hover:underline"
+                  className="flex min-h-touch min-w-touch items-center justify-end text-xs text-on-primary hover:underline"
                 >
                   {/* One inline box: the flex link drops the space between
                       the number and its noun otherwise. */}

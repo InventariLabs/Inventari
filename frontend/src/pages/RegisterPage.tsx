@@ -114,7 +114,7 @@ function SpentLinkCard() {
           <p className="mt-3 text-sm leading-relaxed">
             <Link
               to="/login"
-              className="inline-flex min-h-11 items-center md:min-h-0 font-medium text-primary-700 hover:text-primary-800 dark:text-primary-500 dark:hover:text-primary-500 underline decoration-2 underline-offset-4 transition-colors"
+              className="inline-flex min-h-touch items-center md:min-h-0 font-medium text-primary-700 hover:text-primary-800 dark:text-primary-500 dark:hover:text-primary-500 underline decoration-2 underline-offset-4 transition-colors"
             >
               {t("registrationLinkSpent.next")}
             </Link>
@@ -364,7 +364,7 @@ export default function RegisterPage() {
     return (
       <AuthLayout title={t("requestSubmitted")}>
         <Card className="p-6 sm:p-8 border border-transparent shadow-lg">
-          <div className="mb-8 text-center sm:text-left">
+          <div className="mb-5 md:mb-8 text-center sm:text-left">
             <div className="w-12 h-12 bg-primary-100 rounded-full flex items-center justify-center mx-auto sm:mx-0 mb-4">
               <CheckCircle className="text-primary-600" size={24} />
             </div>
@@ -406,7 +406,7 @@ export default function RegisterPage() {
   return (
     <AuthLayout title={getTitle()}>
       <Card className="p-6 sm:p-8 border border-transparent shadow-lg">
-        <div className="mb-8 text-center sm:text-left">
+        <div className="mb-5 md:mb-8 text-center sm:text-left">
           <h2 className="text-xl font-semibold text-on mb-3 leading-none">
             {getTitle()}
           </h2>
@@ -415,7 +415,7 @@ export default function RegisterPage() {
             <Link
               to="/login"
               state={afterSignIn}
-              className="inline-flex min-h-11 items-center md:min-h-0 text-primary-700 hover:text-primary-800 dark:text-primary-500 dark:hover:text-primary-500 transition-colors underline decoration-2 underline-offset-4"
+              className="inline-flex min-h-touch items-center md:min-h-0 text-primary-700 hover:text-primary-800 dark:text-primary-500 dark:hover:text-primary-500 transition-colors underline decoration-2 underline-offset-4"
             >
               {t("loginToExisting")}
             </Link>
@@ -443,7 +443,11 @@ export default function RegisterPage() {
           )}
         </div>
 
-        <form onSubmit={handleSubmit} noValidate className="space-y-5">
+        <form
+          onSubmit={handleSubmit}
+          noValidate
+          className="space-y-3.5 md:space-y-5"
+        >
           {!token && (
             <Input
               id="email"
@@ -463,7 +467,7 @@ export default function RegisterPage() {
               }}
               placeholder="jan@example.com"
               leftIcon={<Mail size={16} />}
-              className="h-12 font-semibold"
+              className="h-control-lg font-semibold"
             />
           )}
 
@@ -479,7 +483,7 @@ export default function RegisterPage() {
             }}
             placeholder={t("register.namePlaceholder")}
             leftIcon={<User size={16} />}
-            className="h-12 font-semibold"
+            className="h-control-lg font-semibold"
           />
 
           {showFullForm && (
@@ -494,7 +498,7 @@ export default function RegisterPage() {
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
               leftIcon={<Lock size={16} />}
-              className="h-12 font-semibold"
+              className="h-control-lg font-semibold"
             />
           )}
 
@@ -516,7 +520,7 @@ export default function RegisterPage() {
                 defaultValue: "Repeat your password",
               })}
               leftIcon={<Lock size={16} />}
-              className="h-12 font-semibold"
+              className="h-control-lg font-semibold"
             />
           )}
 
@@ -526,7 +530,7 @@ export default function RegisterPage() {
               type="submit"
               disabled={isLoading}
               isLoading={isLoading}
-              className="w-full h-12 text-base shadow-md shadow-accent-600/10 font-semibold tracking-tight"
+              className="w-full h-control-lg text-sm md:text-base shadow-md shadow-accent-600/10 font-semibold tracking-tight"
             >
               {getButtonLabel()}
             </Button>

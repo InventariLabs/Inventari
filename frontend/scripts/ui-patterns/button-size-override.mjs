@@ -2,6 +2,7 @@ import {
   classNameOf,
   lineAt,
   openingTags,
+  NAMED_SIZE,
   sizeOf,
   withoutResponsive,
 } from "./lib.mjs";
@@ -19,7 +20,7 @@ const PINNED = {
   icon: ["h", "w"],
 };
 
-const VALUE = "(?:auto|full|screen|fit|min|max|\\d+(?:\\.5)?|\\[[^\\]]+\\])";
+const VALUE = `(?:${NAMED_SIZE}|auto|full|screen|fit|min|max|\\d+(?:\\.5)?|\\[[^\\]]+\\])`;
 
 function pinnedDimensionIn(className, dimensions) {
   const plain = withoutResponsive(className);

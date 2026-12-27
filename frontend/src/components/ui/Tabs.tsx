@@ -117,7 +117,7 @@ const TabsList = React.forwardRef<
         //
         // Nothing about a `size="sm"` bar moves: 28px of tab plus 12px of
         // padding is the 40px it always was.
-        // On a phone and under a finger the strip is the height of its 44px
+        // On a phone and under a finger the strip is the height of its
         // tabs, matching the buttons beside it; the vertical inset belongs to
         // the compact tabs of a mouse. With no inset the tabs draw their active
         // and focus rings inside, so the scrollport has nothing to clip.
@@ -150,8 +150,9 @@ const TabsList = React.forwardRef<
             className={cn(
               SCROLL_TRACK,
               // Room for the rings a tab draws outside its box from `md:` up,
-              // taken back so the bar keeps its size.
-              "scroll-px-14 md:-m-1.5 md:p-1.5 touch:m-0 touch:p-0",
+              // and on a phone for the reach of their targets, taken back so
+              // the bar keeps its size.
+              "scroll-px-14 max-md:-my-1 max-md:py-1 md:-m-1.5 md:p-1.5 md:touch:m-0 md:touch:p-0",
               // The track fills a bar its caller made wider than the tabs, so
               // triggers that ask to share that width still can.
               "flex min-w-0 flex-auto items-center [justify-content:safe_center]",
@@ -191,7 +192,7 @@ const TabsTrigger = React.forwardRef<
       // the reference it would make to a panel that is never mounted.
       {...(!hasPanels && { "aria-controls": undefined })}
       className={cn(
-        "inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg font-medium ring-offset-background transition-all duration-200 overflow-hidden",
+        "inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg font-medium ring-offset-background transition-all duration-200 md:overflow-hidden",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2",
         "disabled:pointer-events-none disabled:opacity-50",
         // The raised card background and the ring carry "active"; the label stays
@@ -200,14 +201,14 @@ const TabsTrigger = React.forwardRef<
         // the ramp with after that.
         "data-[state=active]:bg-surface-card data-[state=active]:text-on data-[state=active]:font-semibold data-[state=active]:shadow-sm",
         "data-[state=inactive]:text-on-secondary data-[state=inactive]:hover:text-on data-[state=inactive]:hover:bg-surface-card/50",
-        // 44px touch target, both axes — a short label like "All" clears the
-        // height but not the width. The compact tab above `md:` is for a mouse.
-        "h-11 min-w-11 md:h-auto md:min-w-0",
+        // A short label like "All" is narrower than a thumb, so the width has a
+        // floor of its own. The compact tab above `md:` is for a mouse.
+        "hit-y h-control-sm min-w-touch md:h-auto md:min-w-0 max-md:[&>svg]:size-3.5",
         size === "sm"
           ? "px-3 md:py-1.5 text-xs gap-1 rounded-lg data-[state=active]:ring-1 data-[state=active]:ring-border/60"
           : "px-3 sm:px-6 md:py-2.5 text-xs sm:text-sm data-[state=active]:ring-1 data-[state=active]:ring-gray-200 dark:data-[state=active]:ring-border",
         "flex-none",
-        // Where the tabs are 44px the strip has no vertical padding, so the tab
+        // On a phone the strip has no vertical padding, so the tab
         // fills the scrollport from edge to edge; an outer ring would be clipped
         // at the top and bottom. Inset rings stay inside the tab's own box.
         "max-md:ring-inset touch:ring-inset",

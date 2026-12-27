@@ -22,7 +22,15 @@ describe("label-line-box", () => {
   });
 
   it("leaves a label that settles its display box", () => {
-    for (const cls of ["block", "flex", "inline-flex", "grid", "sr-only", "hidden", "absolute"]) {
+    for (const cls of [
+      "block",
+      "flex",
+      "inline-flex",
+      "grid",
+      "sr-only",
+      "hidden",
+      "absolute",
+    ]) {
       const { findings } = labelLineBox.run(
         file(`<label className="text-sm ${cls}">Name</label>`),
       );
@@ -44,7 +52,8 @@ const plain = "text-sm";
   it("judges FIELD_LABEL_CLASS by the shared definition", () => {
     const caller = {
       path: "Form.tsx",
-      text: `<label className={FIELD_LABEL_CLASS}>A</label>`,
+      text: `<label className={FIELD_LABEL_CLASS}>A</label>
+<label className={cn(FIELD_LABEL_CLASS, "mb-2")}>B</label>`,
     };
     const withBlock = {
       path: "src/components/ui/fieldLabel.tsx",
@@ -58,6 +67,7 @@ const plain = "text-sm";
     expect(labelLineBox.run([caller, withBlock]).findings).toEqual([]);
     expect(labelLineBox.run([caller, withoutBlock]).findings).toEqual([
       "Form.tsx:1",
+      "Form.tsx:2",
     ]);
   });
 

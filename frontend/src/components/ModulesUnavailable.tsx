@@ -36,17 +36,17 @@ export default function ModulesUnavailable({
         reason === "chunks" ? "min-h-dvh" : "py-16",
       )}
     >
-      <div className="w-16 h-16 bg-amber-100 text-on-warning dark:bg-amber-900/30 dark:text-amber-300 rounded-full flex items-center justify-center mb-6">
+      <div className="w-16 h-16 bg-amber-100 text-on-warning dark:bg-amber-900/30 dark:text-amber-300 rounded-full flex items-center justify-center mb-4 md:mb-6">
         <LayoutGrid className="w-9 h-9" />
       </div>
-      <h1 className="text-2xl font-semibold text-on mb-2">
+      <h1 className="text-lg md:text-2xl font-semibold text-on mb-2">
         {t(
           reason === "chunks"
             ? "errors.modulesNotLoadedTitle"
             : "errors.modulesUnavailableTitle",
         )}
       </h1>
-      <p className="text-on-secondary mb-8 max-w-md">
+      <p className="text-on-secondary mb-5 md:mb-8 max-w-md">
         {t(
           reason === "chunks"
             ? "errors.modulesNotLoadedBody"

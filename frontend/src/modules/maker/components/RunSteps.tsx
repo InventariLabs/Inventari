@@ -39,7 +39,10 @@ export function RunSteps({
 
   return (
     <section className="space-y-3" aria-labelledby="run-steps-title">
-      <h2 id="run-steps-title" className="text-base font-medium text-on">
+      <h2
+        id="run-steps-title"
+        className="text-sm md:text-base font-medium text-on"
+      >
         {t("progress.steps")}
       </h2>
       <ul className="divide-y divide-border rounded-xl border border-border bg-surface-card">

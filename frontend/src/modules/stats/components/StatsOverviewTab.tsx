@@ -81,7 +81,7 @@ export default function StatsOverviewTab({
   const needsAttentionCount = attentionCount(attentionCounts);
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-6 md:space-y-10">
       <StatsHealthCard
         t={t}
         showInventoryValue={showInventoryValue}

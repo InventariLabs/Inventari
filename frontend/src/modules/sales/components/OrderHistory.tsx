@@ -86,7 +86,9 @@ export function OrderHistory({ order }: { order: Order }) {
   }
   return (
     <Card className="p-4">
-      <h2 className="m-0 mb-2 text-base font-semibold">{t("history.title")}</h2>
+      <h2 className="m-0 mb-2 text-sm md:text-base font-semibold">
+        {t("history.title")}
+      </h2>
       {entries}
     </Card>
   );

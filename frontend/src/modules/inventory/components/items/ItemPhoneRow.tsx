@@ -1,6 +1,6 @@
 import { memo } from "react";
 import { useTranslation } from "react-i18next";
-import { TrendingDown } from "lucide-react";
+import { Calendar, TrendingDown } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 import { PhoneListRow } from "@/module-sdk";
 import {
@@ -108,7 +108,7 @@ export default memo(function ItemPhoneRow({
           ) : undefined
         }
         value={[badge.number, badge.unit].filter(Boolean).join(" ")}
-        subValue={item.packs && <NearestDate item={item} />}
+        subValue={item.packs && <RowDate item={item} />}
       >
         <QuietLines item={item} storages={storages} />
       </PhoneListRow>
@@ -117,15 +117,38 @@ export default memo(function ItemPhoneRow({
   );
 });
 
-/** The date the row's first pack is judged by, coloured as its chip is. */
-function NearestDate({ item }: { item: ListRow }) {
+/**
+ * The date the row's first pack is judged by. Beside the place it takes a mark
+ * only when it asks for something: the badge once it is past, the icon when it
+ * is near.
+ */
+function RowDate({
+  item,
+  marked = false,
+}: {
+  item: ListRow;
+  marked?: boolean;
+}) {
   const { t } = useTranslation("items");
   const date = effectiveExpiry(item);
   if (!date) return null;
   const state = getExpiryState(date);
+  if (marked && state === "expired") return <ExpiryChip item={item} compact />;
+  if (marked && state === "expiring") {
+    return (
+      <span
+        className={QUIET_WARNING}
+        data-testid="item-expiry"
+        data-expiry-state={state}
+      >
+        <Calendar size={10} aria-hidden="true" />
+        {formatDate(date, t)}
+      </span>
+    );
+  }
   return (
     <span
-      className={NEAREST_DATE_TONE[state]}
+      className={DATE_TONE[state]}
       data-testid="item-expiry"
       data-expiry-state={state}
     >
@@ -134,7 +157,9 @@ function NearestDate({ item }: { item: ListRow }) {
   );
 }
 
-const NEAREST_DATE_TONE = {
+const QUIET_WARNING = "inline-flex items-center gap-1 text-on-warning";
+
+const DATE_TONE = {
   expired: "text-on-danger",
   expiring: "text-on-warning",
   ok: undefined,
@@ -180,25 +205,20 @@ function QuietLines({
   ].filter(Boolean);
 
   return (
-    <div className="mt-0.5 space-y-1 text-xs text-on-muted">
-      <p className="break-words">{facts.join(" · ")}</p>
-      {previousPlace && (
-        <p data-testid="item-previous-location" className="break-words">
-          {t("items:detail.previousPlace", { lastLocation: previousPlace })}
-        </p>
-      )}
-      <div className="flex flex-wrap items-center gap-1.5 empty:hidden">
+    <div className="mt-0.5 text-xs text-on-muted">
+      <div className="flex flex-wrap items-center gap-x-2">
+        <p className="min-w-0 break-words">{facts.join(" · ")}</p>
         {partial && (
           <span className="text-on-secondary">
             {partialPackageSentence(t, partial)}
           </span>
         )}
-        {!item.packs && <ExpiryChip item={item} compact />}
+        {!item.packs && <RowDate item={item} marked />}
         {isLow && (
-          <Badge variant="warning" className="gap-1 px-1.5 py-0">
-            <TrendingDown size={10} />
-            <span>{t("items:stock.lowStock")}</span>
-          </Badge>
+          <span className={QUIET_WARNING}>
+            <TrendingDown size={10} aria-hidden="true" />
+            {t("items:stock.lowStock")}
+          </span>
         )}
         {!several && isOpenedRecord(item) && (
           <Badge variant="info" className="px-1.5 py-0">
@@ -206,6 +226,11 @@ function QuietLines({
           </Badge>
         )}
       </div>
+      {previousPlace && (
+        <p data-testid="item-previous-location" className="break-words">
+          {t("items:detail.previousPlace", { lastLocation: previousPlace })}
+        </p>
+      )}
     </div>
   );
 }

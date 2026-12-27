@@ -64,7 +64,7 @@ export function ThemeToggle() {
         onClick={() => setIsOpen(!isOpen)}
         variant="ghost"
         size="contentSm"
-        className="min-h-11 px-2 py-1 hover:opacity-70 hover:bg-transparent md:min-h-0 md:h-8"
+        className="min-h-touch px-2 py-1 hover:opacity-70 hover:bg-transparent md:min-h-0 md:h-8"
         aria-haspopup="menu"
         aria-expanded={isOpen}
         aria-label={`${t("settings.theme")}: ${stateLabel}`}
@@ -95,7 +95,7 @@ export function ThemeToggle() {
                   onClick={() => handleSelect(option)}
                   variant="ghost"
                   size="contentSm"
-                  className={`w-full px-4 py-2.5 touch:min-h-11 justify-between text-sm ${
+                  className={`w-full px-4 py-2.5 max-md:h-auto max-md:min-h-control-lg max-md:after:hidden md:touch:min-h-touch justify-between text-sm ${
                     isActive
                       ? "bg-primary-50 hover:bg-primary-50 text-primary-700 font-semibold"
                       : "text-on-secondary hover:bg-surface"

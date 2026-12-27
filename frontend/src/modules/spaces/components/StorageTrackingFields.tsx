@@ -93,14 +93,14 @@ export function StorageTrackingFields({
             }
             className={cn(
               // `size="content"` leaves the height to the content, which for a
-              // single line of text is 21px — below the 44px touch floor and
-              // half the height of the controls this list sits between. The
+              // single line of text is 21px — well under the
+              // height of the controls this list sits between. The
               // padding and the floor therefore belong to the row, not to one
               // variant of it. `text-left` is here rather than on the label
               // span because `<button>` defaults to `text-align: center`, and
               // `justify-start` only places the flex children, not the text
               // inside a `flex-1` one.
-              "w-full justify-start gap-3 px-3 py-2 min-h-11 md:min-h-10 text-left",
+              "w-full justify-start gap-3 px-3 py-2 min-h-control md:min-h-10 text-left",
               // A field from above is locked, not unavailable: it applies
               // here, so its row keeps full contrast.
               "disabled:opacity-100",

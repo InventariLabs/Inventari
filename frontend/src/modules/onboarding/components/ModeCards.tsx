@@ -70,7 +70,7 @@ export function ModeCards({ profiles, selected, onSelect }: ModeCardsProps) {
 
             {/* Text */}
             <div>
-              <p className="text-base font-semibold text-on tracking-tight">
+              <p className="text-sm md:text-base font-semibold text-on tracking-tight">
                 {labels.name}
               </p>
               <p className="mt-0.5 text-sm text-on-secondary leading-snug">
@@ -113,7 +113,7 @@ export function ModeCards({ profiles, selected, onSelect }: ModeCardsProps) {
           />
         </div>
         <div>
-          <p className="text-base font-semibold text-on tracking-tight">
+          <p className="text-sm md:text-base font-semibold text-on tracking-tight">
             {t("singleModuleName")}
           </p>
           <p className="mt-0.5 text-sm text-on-secondary leading-snug">

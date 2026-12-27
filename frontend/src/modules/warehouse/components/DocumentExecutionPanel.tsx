@@ -152,7 +152,7 @@ export function DocumentExecutionPanel({
       <div className="space-y-1">
         {/* The heading names the same act as the button that opens the
             panel: two names for one act read as two actions. */}
-        <h2 className="text-base font-semibold text-on">
+        <h2 className="text-sm md:text-base font-semibold text-on">
           {t(executeLabelKeyFor(document.type))}
         </h2>
         <p className="text-sm text-on-secondary">

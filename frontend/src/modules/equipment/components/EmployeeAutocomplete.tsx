@@ -169,7 +169,7 @@ export function EmployeeAutocomplete({
         {/* Anchored to the field's own box rather than to the wrapper:
             with a label above, half of the wrapper is not half of
             the input. */}
-        <span className="pointer-events-none absolute inset-x-0 bottom-0 flex h-11 items-center justify-end pr-3 md:h-10">
+        <span className="pointer-events-none absolute inset-x-0 bottom-0 flex h-control items-center justify-end pr-3 md:h-10">
           <ChevronDown size={14} className="text-on-muted" />
         </span>
       </div>

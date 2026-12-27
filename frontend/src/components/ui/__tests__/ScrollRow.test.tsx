@@ -182,8 +182,8 @@ describe("ScrollRow — the fade at an edge that still has content behind it", (
     render(<ScrollRow data-testid="track">chips</ScrollRow>);
 
     expect(document.querySelector("[data-scroll-arrow]")).toHaveClass(
-      "min-h-11",
-      "w-11",
+      "min-h-touch",
+      "w-touch",
     );
   });
 

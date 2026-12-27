@@ -501,7 +501,7 @@ export default function CategoriesPage() {
                         // its products are, and it was not a way to get to them.
                         <Link
                           to={`/inventory/items?category_id=${category.id}`}
-                          className="mt-0.5 inline-flex min-h-11 items-center text-xs text-on-secondary hover:underline md:min-h-0"
+                          className="mt-0.5 inline-flex min-h-touch items-center text-xs text-on-secondary hover:underline md:min-h-0"
                           aria-label={t("itemsCountAria", {
                             count: category.items_count,
                           })}

@@ -24,7 +24,7 @@ export default function SettingsEmailSection() {
   }, [t, setHeader]);
 
   return (
-    <div className="space-y-6 pb-32 animate-in fade-in slide-in-from-bottom-2 duration-300">
+    <div className="space-y-4 md:space-y-6 pb-32 animate-in fade-in slide-in-from-bottom-2 duration-300">
       <SettingsEmailTab />
       <FailedEmailsCard />
     </div>

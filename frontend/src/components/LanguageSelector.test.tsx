@@ -14,7 +14,7 @@ describe("LanguageSelector", () => {
   it("shares the header trigger height of the theme picker", () => {
     render(<LanguageSelector />);
     expect(screen.getByRole("button", { name: /Language/ })).toHaveClass(
-      "min-h-11",
+      "min-h-touch",
       "md:min-h-0",
       "md:h-8",
     );

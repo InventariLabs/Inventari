@@ -93,7 +93,7 @@ export function DocumentFormatSettings({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 md:space-y-6">
       <div className="field-row grid grid-cols-1 md:grid-cols-3 gap-4">
         <Input
           label={t("profile.numberingFormat")}
@@ -133,7 +133,7 @@ export function DocumentFormatSettings({
       </p>
 
       <div className="space-y-4">
-        <p className="text-xs font-medium uppercase text-on-secondary tracking-wide">
+        <p className="text-xs font-medium uppercase text-on-secondary tracking-wide max-md:normal-case max-md:tracking-normal">
           {t("profile.typeLabels")}
         </p>
         <div className="field-row grid grid-cols-2 md:grid-cols-3 gap-4">

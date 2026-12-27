@@ -282,7 +282,7 @@ export default function NewOrderPage() {
   // told so before it types one.
   if (!canWrite) {
     return (
-      <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-3.5 md:gap-5">
         <ReadOnlyNotice
           module="sales"
           instead={{ to: "/sales/orders", label: t("tabs.orders") }}
@@ -299,7 +299,7 @@ export default function NewOrderPage() {
   };
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-3.5 md:gap-5">
       {lines.some((line) => line.written !== undefined) ? (
         <p role="status" className="m-0 text-sm text-on-secondary">
           {t("new.fromMessage")}
@@ -310,7 +310,7 @@ export default function NewOrderPage() {
           the order being written holds. */}
       <fieldset
         disabled={create.isPending}
-        className="m-0 flex min-w-0 flex-col gap-5 border-0 p-0"
+        className="m-0 flex min-w-0 flex-col gap-3.5 md:gap-5 border-0 p-0"
       >
         <Card className="flex flex-col gap-4 p-4">
           <MessageEntry partnerId={partnerId} onDraft={applyDraft} />
@@ -331,7 +331,7 @@ export default function NewOrderPage() {
 
         <Card className="flex flex-col gap-4 p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="m-0 text-base font-semibold">
+            <h2 className="m-0 text-sm md:text-base font-semibold">
               {home ? t("new.home.lines") : t("new.lines")}
             </h2>
             <Button

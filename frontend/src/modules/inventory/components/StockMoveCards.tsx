@@ -67,7 +67,7 @@ export function StockMoveCards({
             <div className="flex items-start justify-between gap-3">
               {/* Something has to anchor the card. Where the product is a
                 given, the date is what tells one movement from the next. */}
-              <span className="row-name font-medium text-on">
+              <span className="row-name font-medium text-on max-md:text-sm">
                 {!showProduct ? (
                   when.map((line) => (
                     <span key={line} className="block">
@@ -77,7 +77,7 @@ export function StockMoveCards({
                 ) : move.product_name ? (
                   <Link
                     to={`/inventory/stock?template=${move.product_template_id}`}
-                    className="inline-flex min-h-11 items-center text-on-primary hover:underline md:min-h-0"
+                    className="inline-flex min-h-touch items-center text-on-primary hover:underline md:min-h-0"
                   >
                     {move.product_name}
                   </Link>

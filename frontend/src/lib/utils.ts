@@ -1,5 +1,15 @@
 import { clsx, type ClassValue } from "clsx";
-import { twMerge } from "tailwind-merge";
+import { extendTailwindMerge } from "tailwind-merge";
+
+// The sizes `tailwind.config.js` names: unknown to the merge, `h-control` and
+// `h-8` would both stay on the element.
+const twMerge = extendTailwindMerge({
+  extend: {
+    theme: {
+      spacing: ["control", "control-sm", "control-lg", "record-row", "touch"],
+    },
+  },
+});
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));

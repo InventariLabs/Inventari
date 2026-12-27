@@ -105,6 +105,10 @@ under each release's tag:
 - The screens are laid out anew for a phone: lists show rows instead of tall
   cards, the step that is due stands in a bar at the bottom, and the other
   actions are behind the three dots.
+- On a phone, buttons, fields, text, icons and gaps are one step smaller on
+  every screen, so a list and a form show more at once; a finger may still press
+  a little above and below what is drawn. Form labels are in sentence case, and a
+  product's date is a coloured badge only once it is past.
 - A product opens as a card with its quantity, place, batch, date and actions,
   from the product list, from a place and after a scan. The rows of the product
   list carry no action buttons any more.

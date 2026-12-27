@@ -77,7 +77,7 @@ export function BatchYieldEditor({ recipe }: BatchYieldEditorProps) {
         <Button
           size="contentSm"
           variant="ghost"
-          className="h-7 min-h-11 md:min-h-0 shrink-0"
+          className="h-7 min-h-touch md:min-h-0 shrink-0"
           onClick={() =>
             setYieldDraft(decimalForInput(recipe.batch_yield_qty, 4))
           }

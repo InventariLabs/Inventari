@@ -97,7 +97,7 @@ export default function AiConnectionsTab() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 md:space-y-6">
       {/* The button takes a line of its own where the two do not fit one. */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         {/* No title of its own: the shell header above carries the page's h1

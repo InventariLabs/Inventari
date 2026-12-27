@@ -288,7 +288,7 @@ export default function WebhookForm({
     // the form is taller than a 900px window, and Save stays within the
     // bottom edge of the dialog.
     <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
-      <SheetBody className="space-y-5 p-5">
+      <SheetBody className="space-y-3.5 md:space-y-5 p-5">
         {/* Name */}
         <Input
           label={t("common:form.name")}

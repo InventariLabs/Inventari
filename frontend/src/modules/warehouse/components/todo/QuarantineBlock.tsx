@@ -166,7 +166,7 @@ export function QuarantineBlock({
         />
         <div>
           <div className="flex items-baseline gap-2">
-            <h2 className="text-base font-semibold text-on">
+            <h2 className="text-sm md:text-base font-semibold text-on">
               {t("todo.decisionQuarantine")}
             </h2>
             <span className="text-sm text-on-secondary tabular-nums">

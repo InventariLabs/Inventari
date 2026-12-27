@@ -334,7 +334,7 @@ export function CreateCampaignModal({ onClose }: { onClose: () => void }) {
             </p>
           )}
 
-          <div className="flex justify-end gap-2 pt-2">
+          <div className="bar-controls flex justify-end gap-2 pt-2">
             <Button variant="outline" onClick={discard.requestClose}>
               {t("common.cancel", "Cancel")}
             </Button>

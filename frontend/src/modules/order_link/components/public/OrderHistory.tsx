@@ -429,7 +429,7 @@ export function OrderHistory({
   return (
     <Card className="flex flex-col p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="m-0 text-base font-semibold">
+        <h2 className="m-0 text-sm md:text-base font-semibold">
           {title ?? t("orders.title")}
         </h2>
         {taxed ? (
@@ -505,7 +505,7 @@ export function OrderHistory({
                 <>
                   {changed(order) ? <Changes order={order} /> : null}
                   <details className="group text-sm" open={changed(order)}>
-                    <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-on-muted md:min-h-0 [&::-webkit-details-marker]:hidden">
+                    <summary className="flex min-h-touch cursor-pointer list-none items-center justify-between gap-2 text-on-muted md:min-h-0 [&::-webkit-details-marker]:hidden">
                       {t("orders.details")}
                       <ChevronDown
                         size={18}

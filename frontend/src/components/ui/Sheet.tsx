@@ -348,7 +348,10 @@ export function SheetTitle({
 }: React.HTMLAttributes<HTMLHeadingElement>) {
   return (
     <h2
-      className={cn("row-name text-lg font-semibold text-on", className)}
+      className={cn(
+        "row-name text-lg font-semibold text-on max-md:text-base",
+        className,
+      )}
       {...props}
     />
   );
@@ -399,7 +402,7 @@ export function SheetFooter({
       data-sheet-footer=""
       className={cn(
         "shrink-0 border-t border-border bg-surface-card",
-        "px-5 pt-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)]",
+        "bar-controls px-5 pt-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)]",
         className,
       )}
       {...props}
@@ -430,7 +433,7 @@ export function SheetActions({
   return (
     <div
       className={cn(
-        "flex flex-wrap items-center justify-end gap-2",
+        "bar-controls flex flex-wrap items-center justify-end gap-2",
         // A button whose words do not fit beside the other one takes a row of
         // its own instead of breaking them.
         "[&>button]:flex-1 sm:[&>button]:flex-initial [&>button]:whitespace-nowrap",
@@ -477,7 +480,7 @@ export function SheetHeader({
   return (
     <div
       className={cn(
-        "flex items-center justify-between border-b border-border p-5",
+        "flex items-center justify-between border-b border-border p-5 max-md:py-4",
         className,
       )}
     >

@@ -194,7 +194,7 @@ const ImportIngredientRow = memo(function ImportIngredientRow({
           </span>
         ) : null}
         {(!ing.original_unit_text || unitUnrecognized) && (
-          <div className={cn("w-28", !unitMissing && "h-9")}>
+          <div className={cn("w-28", !unitMissing && "h-control md:h-9")}>
             <UomSelect
               compact
               inline

@@ -313,7 +313,7 @@ export default function ShoppingListDetailPage() {
   };
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4 md:gap-6">
       <ReadOnlyNotice module="shopping_lists" />
       <StaleRecordNotice error={error} onRetry={() => void refetch()} />
       {frozen && (
@@ -395,11 +395,11 @@ export default function ShoppingListDetailPage() {
           {list.items?.length === 0 && (
             <div className="col-span-full bg-surface-card rounded-3xl p-12 text-center border border-dashed border-border">
               <ShoppingCart size={48} className="mx-auto mb-4 text-on-muted" />
-              <h3 className="text-xl font-semibold text-on mb-2">
+              <h3 className="text-base md:text-xl font-semibold text-on mb-2">
                 {t("detail.empty")}
               </h3>
               {canWrite && (
-                <p className="text-on-secondary mb-8">
+                <p className="text-on-secondary mb-5 md:mb-8">
                   {recipesEnabled
                     ? t("detail.emptySubtitleRecipes", {
                         defaultValue: "Add items manually or from a recipe.",

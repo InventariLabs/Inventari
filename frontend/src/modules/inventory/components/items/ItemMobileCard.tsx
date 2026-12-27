@@ -122,6 +122,7 @@ function QuantityBadge({
     );
   }
   return (
+    // ui-patterns: allow control-height — the tile stands in the photo's place and holds two lines of text.
     <div className="h-11 min-w-11 shrink-0 flex flex-col items-center justify-center rounded-xl px-1 shadow-inner overflow-hidden bg-surface-raised text-on">
       <span
         // Measured on what the badge shows, not on what the column stores:

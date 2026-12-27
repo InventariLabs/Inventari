@@ -387,7 +387,10 @@ export function LotTrace({ lotId }: { lotId: string }) {
   return (
     <section aria-labelledby="lot-trace-heading">
       <div className="flex flex-wrap items-center justify-between gap-3 mb-2 px-1">
-        <h2 id="lot-trace-heading" className="text-lg font-semibold text-on">
+        <h2
+          id="lot-trace-heading"
+          className="text-sm md:text-lg font-semibold text-on"
+        >
           {t("inventory:lot.trace.heading")}
         </h2>
         {exportButton}

@@ -71,7 +71,7 @@ export function AuthLayout({
           <p
             role="heading"
             aria-level={1}
-            className="text-5xl font-semibold text-white mb-6 tracking-tight"
+            className="text-5xl font-semibold text-white mb-4 md:mb-6 tracking-tight"
           >
             Inventari
           </p>
@@ -121,7 +121,7 @@ export function AuthLayout({
                 to read what this installation keeps about them. */}
             <NavLink
               to="/privacy"
-              className="inline-flex min-h-11 items-center md:min-h-0 text-xs font-medium text-on-muted hover:text-on underline decoration-2 underline-offset-4 transition-colors"
+              className="inline-flex min-h-touch items-center md:min-h-0 text-xs font-medium text-on-muted hover:text-on underline decoration-2 underline-offset-4 transition-colors"
             >
               {t("privacy.link")}
             </NavLink>

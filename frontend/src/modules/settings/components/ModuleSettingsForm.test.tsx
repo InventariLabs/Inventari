@@ -339,8 +339,8 @@ describe("ModuleSettingsForm — the boolean field is a 44px target", () => {
 
     const label = box.closest("label");
     expect(label).not.toBeNull();
-    expect(label?.className).toContain("h-11");
-    expect(label?.className).toContain("w-11");
+    expect(label?.className).toContain("h-touch");
+    expect(label?.className).toContain("w-touch");
     // Without this the row squeezes the box: `min-w-0` beside it, no shrink
     // guard of its own, and 20px of content in a 13px slot.
     expect(label?.className).toContain("shrink-0");

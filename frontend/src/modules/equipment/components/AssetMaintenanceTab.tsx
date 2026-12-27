@@ -184,7 +184,7 @@ export function MaintenanceTab({
 
       <div className="flex items-center justify-between gap-3">
         <div className="flex min-w-0 flex-wrap items-baseline gap-x-3">
-          <h2 className="text-base font-semibold text-on">
+          <h2 className="text-sm md:text-base font-semibold text-on">
             {t("inspections.history")}
           </h2>
           {hasCosts && (

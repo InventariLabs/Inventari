@@ -403,7 +403,7 @@ export default function PutawayRulesPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 md:space-y-6">
       <ReadOnlyNotice module="warehouse" />
       {isError ? (
         <QueryFailure
@@ -420,7 +420,7 @@ export default function PutawayRulesPage() {
       ) : !rules || rules.length === 0 ? (
         <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border py-16 text-center">
           <ArrowDownToLine size={40} className="mb-4 text-on-secondary" />
-          <h2 className="text-lg font-semibold text-on">
+          <h2 className="text-sm md:text-lg font-semibold text-on">
             {t("putaway.empty_title")}
           </h2>
           <p className="mt-1 max-w-md text-sm text-on-secondary">

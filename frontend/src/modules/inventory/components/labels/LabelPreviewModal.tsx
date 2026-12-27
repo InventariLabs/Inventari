@@ -112,7 +112,7 @@ export function LabelPreviewModal({
           {/* Named for what the window does. It was called "Print
               preview" while its only exit was a PNG download — nothing here
               reaches a printer. */}
-          <h2 className="text-xl font-semibold text-on">
+          <h2 className="text-base md:text-xl font-semibold text-on">
             {t("previewModal.title", { count: totalCount })}
           </h2>
           <p className="text-sm text-on-secondary">

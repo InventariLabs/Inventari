@@ -256,11 +256,17 @@ test.describe("Rentals — booking sheet, phone hand-out and a service return", 
         const name = element.querySelector(".row-name");
         if (!name) return false;
         // A wrapped name has no horizontal overflow and the trigger grows to
-        // hold it; a clipped or ellipsised one fails one of the two.
+        // hold it; a clipped, ellipsised or spilling one fails here. The name's
+        // own box is measured: on a phone the trigger's scroll height also
+        // counts the press area that reaches past its edge.
+        const box = element.getBoundingClientRect();
+        const text = name.getBoundingClientRect();
         return (
           name.scrollWidth <= name.clientWidth + 1 &&
+          name.scrollHeight <= name.clientHeight + 1 &&
           element.scrollWidth <= element.clientWidth + 1 &&
-          element.scrollHeight <= element.clientHeight + 1
+          text.top >= box.top - 0.5 &&
+          text.bottom <= box.bottom + 0.5
         );
       });
       expect(kitNameFits).toBe(true);

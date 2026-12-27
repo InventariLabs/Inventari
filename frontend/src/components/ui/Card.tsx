@@ -70,7 +70,7 @@ const CardTitle = ({ className, as: Tag = "h2", ...props }: CardTitleProps) => (
   <Tag
     className={cn(
       // Balance avoids single-word orphans in long PL/DE titles.
-      "text-lg font-semibold text-on leading-tight text-balance",
+      "text-lg font-semibold text-on leading-tight text-balance max-md:text-sm",
       className,
     )}
     {...props}

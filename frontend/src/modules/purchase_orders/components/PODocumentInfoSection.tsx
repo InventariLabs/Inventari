@@ -4,6 +4,7 @@ import { Textarea } from "@/components/ui/Textarea";
 import { SearchableCombobox } from "@/components/ui/SearchableCombobox";
 import { InlineQueryError } from "@/components/ui/QueryResult";
 import type { PartnerOption } from "@/hooks/usePartnerPicker";
+import { PHONE_FORM_SECTION_TITLE, cn } from "@/module-sdk";
 
 /** The supplier field's id — the create-supplier layer returns focus to it. */
 export const PO_PARTNER_FIELD_ID = "po-form-partner";
@@ -72,7 +73,12 @@ export function PODocumentInfoSection({
   return (
     <section className="rounded-2xl border border-border bg-surface-raised/40 p-4 sm:p-5">
       <div className="mb-4 space-y-1">
-        <p className="text-[10px] font-medium uppercase tracking-widest text-on-muted">
+        <p
+          className={cn(
+            "text-[10px] font-medium uppercase tracking-widest text-on-muted",
+            PHONE_FORM_SECTION_TITLE,
+          )}
+        >
           {eyebrow}
         </p>
         <p className="text-sm text-on-secondary">{hint}</p>

@@ -86,7 +86,7 @@ export function ReceiveLinesCard({
       {/* The buttons take the search field's height, so the row reads as one
           line of controls rather than a field with two smaller buttons. */}
       <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-3">
-        <h2 className="text-base font-semibold text-on">
+        <h2 className="text-sm md:text-base font-semibold text-on">
           {t("receive.linesTitle")}
         </h2>
         <ReceiveScanField

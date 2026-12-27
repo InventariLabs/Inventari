@@ -779,7 +779,7 @@ function GroupRow({
           {rows.length < group.document_count && (
             <div className="flex items-center justify-end gap-2 px-4 py-2 text-xs">
               <Button
-                className="min-h-11 md:min-h-0 min-w-11 md:min-w-0"
+                className="min-h-control-sm md:min-h-0 min-w-touch md:min-w-0"
                 type="button"
                 variant="outline"
                 size="contentSm"
@@ -800,7 +800,7 @@ function GroupRow({
                 })}
               </span>{" "}
               <Button
-                className="min-h-11 md:min-h-0 min-w-11 md:min-w-0"
+                className="min-h-control-sm md:min-h-0 min-w-touch md:min-w-0"
                 type="button"
                 variant="outline"
                 size="contentSm"
@@ -972,7 +972,7 @@ function GroupTableBody({
             type="button"
             data-testid={`register-group-${group.key}`}
             onClick={toggleOpen}
-            className="flex items-center gap-3 rounded touch:-my-2 touch:min-h-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="flex items-center gap-3 rounded touch:-my-2 touch:min-h-touch focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             aria-expanded={open}
           >
             {open ? (
@@ -1084,7 +1084,7 @@ function GroupTableBody({
             <div className="flex items-center justify-end gap-2">
               {" "}
               <Button
-                className="min-h-11 md:min-h-0 min-w-11 md:min-w-0"
+                className="min-h-control-sm md:min-h-0 min-w-touch md:min-w-0"
                 type="button"
                 variant="outline"
                 size="contentSm"
@@ -1099,7 +1099,7 @@ function GroupTableBody({
                 {t("register.pageOf", { page: page + 1, total: pageCount })}
               </span>{" "}
               <Button
-                className="min-h-11 md:min-h-0 min-w-11 md:min-w-0"
+                className="min-h-control-sm md:min-h-0 min-w-touch md:min-w-0"
                 type="button"
                 variant="outline"
                 size="contentSm"
@@ -1328,7 +1328,7 @@ export default function DocumentRegisterPage() {
   const typeOptions = ["ALL", ...DOCUMENT_TYPES] as const;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3.5 md:space-y-5">
       {/* Filters bar */}
       <Card className="p-4">
         <div className="flex flex-wrap items-end gap-3">
@@ -1351,7 +1351,7 @@ export default function DocumentRegisterPage() {
               wrapperClassName="min-w-0 flex-1 sm:w-36 sm:flex-none"
               className="text-sm"
             />
-            <span className="text-on-secondary mt-5">–</span>
+            <span className="text-on-secondary mt-3.5 md:mt-5">–</span>
             <DateInput
               label={t("register.dateTo")}
               value={dateTo}

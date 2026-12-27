@@ -94,7 +94,7 @@ export default function OrderDetailPage() {
   const order = useOrder(id);
   const retry = () => void order.refetch();
   return (
-    <div className="flex flex-col gap-5 max-md:gap-4">
+    <div className="flex flex-col gap-3.5 md:gap-5 max-md:gap-4">
       <ReadOnlyNotice module="sales" />
       <StaleRecordNotice
         error={order.data ? order.error : null}
@@ -680,7 +680,9 @@ function LinesCard({
   return (
     <Card className="p-0">
       <div className="flex flex-wrap items-center justify-between gap-2 px-4 pt-4">
-        <h2 className="m-0 text-base font-semibold">{t("detail.lines")}</h2>
+        <h2 className="m-0 text-sm md:text-base font-semibold">
+          {t("detail.lines")}
+        </h2>
         <div className="flex flex-wrap gap-2">
           {canReturn ? (
             <Button
@@ -1012,7 +1014,9 @@ function MoneyCard({
   return (
     <Card className="p-0">
       <div className="flex flex-wrap items-center justify-between gap-2 px-4 pt-4">
-        <h2 className="m-0 text-base font-semibold">{t("detail.payments")}</h2>
+        <h2 className="m-0 text-sm md:text-base font-semibold">
+          {t("detail.payments")}
+        </h2>
         {canWrite ? (
           <div className="flex flex-wrap justify-end gap-2">
             {markButton}
@@ -1101,7 +1105,7 @@ function DocumentsCard({ order }: { order: Order }) {
   }
   return (
     <Card className="p-0">
-      <h2 className="m-0 px-4 pt-4 text-base font-semibold">
+      <h2 className="m-0 px-4 pt-4 text-sm md:text-base font-semibold">
         {t("detail.documents")}
       </h2>
       <ul className="m-0 mt-2 list-none p-0">
@@ -1172,7 +1176,7 @@ function HeaderCard({ order }: { order: Order }) {
   }
   return (
     <Card className="p-4">
-      <h2 className="m-0 mb-2 text-base font-semibold">
+      <h2 className="m-0 mb-2 text-sm md:text-base font-semibold">
         {t("detail.details")}
       </h2>
       <dl className="m-0 grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-2">

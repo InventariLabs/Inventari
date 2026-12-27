@@ -378,7 +378,7 @@ export default function PurchaseOrderDetailPage() {
   const { net: poNet, tax: poTax, gross: poTotal } = orderTotals(po);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 md:space-y-6">
       <ReadOnlyNotice module="purchase_orders" />
       <StaleRecordNotice
         error={error ?? (linkedReceipts.length > 0 ? receiptsError : null)}
@@ -410,7 +410,7 @@ export default function PurchaseOrderDetailPage() {
 
       {/* the 2-column grid never got a second child — one column
           lets the details card span the page like the sections below. */}
-      <div className="grid grid-cols-1 gap-6">
+      <div className="grid grid-cols-1 gap-4 md:gap-6">
         <PODetailsCard
           po={po}
           partnerName={partnerName}

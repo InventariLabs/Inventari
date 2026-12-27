@@ -401,7 +401,7 @@ export default function OnboardingPage() {
       <div className="flex items-center justify-end gap-1 px-4 pt-4 sm:px-8 sm:pt-8">
         <LanguageSelector align="right" />{" "}
         <Button
-          className="min-h-11 md:min-h-0 min-w-11 md:min-w-0"
+          className="min-h-touch md:min-h-0 min-w-touch md:min-w-0"
           variant="ghost"
           size="contentSm"
           onClick={() => void logout()}
@@ -458,7 +458,7 @@ export default function OnboardingPage() {
 
         <CountryPresetOffer country={country} offer={countryOffer} />
 
-        <div className="mt-6 w-full max-w-2xl space-y-4">
+        <div className="mt-4 md:mt-6 w-full max-w-2xl space-y-4">
           {/* One column, like the name above them: a label beside each select
             squeezed both into a narrow strip, and the hint wrapped in the
             space that was left. The fields keep the form's own width, so the

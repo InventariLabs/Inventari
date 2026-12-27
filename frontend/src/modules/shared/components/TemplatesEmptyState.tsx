@@ -34,7 +34,7 @@ export function TemplatesEmptyState({
   return (
     <Card className="p-8 text-center">
       <FileText size={40} className="mx-auto mb-3 text-on-muted" />
-      <h2 className="text-lg font-semibold leading-tight text-on">
+      <h2 className="text-base md:text-lg font-semibold leading-tight md:leading-tight text-on">
         {t("templates.noneTitle")}
       </h2>
       <p className="mx-auto mb-4 mt-2 max-w-md text-sm text-on-muted">

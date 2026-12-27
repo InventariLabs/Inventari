@@ -451,7 +451,7 @@ export default function DocumentsTemplatesPage() {
   }));
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 md:space-y-6">
       {/* A screen that carries no buttons reads as a boundary, not as broken, and
           this notice says so, as the documents list and the putaway rules do. */}
       <ReadOnlyNotice module="warehouse" />

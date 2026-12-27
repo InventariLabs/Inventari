@@ -181,7 +181,7 @@ export function AssetTable({
     <Card className="overflow-hidden">
       <div className="flex items-center justify-end px-3 py-2 border-b border-border">
         <details className="relative touch:-my-2">
-          <summary className="inline-flex items-center gap-1.5 touch:min-h-11 text-xs text-on-muted hover:text-on cursor-pointer list-none">
+          <summary className="inline-flex items-center gap-1.5 touch:min-h-touch text-xs text-on-muted hover:text-on cursor-pointer list-none">
             <Columns3 size={14} aria-hidden="true" />
             {t("table.columns.title")}
           </summary>
@@ -189,7 +189,7 @@ export function AssetTable({
             {TOGGLEABLE_COLUMNS.map((key) => (
               <label
                 key={key}
-                className="flex items-center gap-2 text-xs text-on-secondary px-2 py-1.5 touch:min-h-11 rounded hover:bg-surface-muted cursor-pointer"
+                className="flex items-center gap-2 text-xs text-on-secondary px-2 py-1.5 touch:min-h-touch rounded hover:bg-surface-muted cursor-pointer"
               >
                 <input
                   type="checkbox"

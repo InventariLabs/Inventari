@@ -748,8 +748,8 @@ describe("DocumentListItem phone layout", () => {
         />,
       );
       const target = screen.getByRole("checkbox").closest("label")!;
-      expect(target.className).toContain("h-11");
-      expect(target.className).toContain("w-11");
+      expect(target.className).toContain("h-touch");
+      expect(target.className).toContain("w-touch");
       expect(target.className).toContain("z-10");
       // The z-10 stays inside the card: left to the page's stacking context,
       // it would show through a sticky bulk bar scrolled over the list.
@@ -759,7 +759,7 @@ describe("DocumentListItem phone layout", () => {
       expect(onOpenDetails).not.toHaveBeenCalled();
       expect(
         screen.getByRole("button", { name: "IN/2026/001" }).className,
-      ).toContain("min-h-11");
+      ).toContain("min-h-touch");
     });
   });
 });

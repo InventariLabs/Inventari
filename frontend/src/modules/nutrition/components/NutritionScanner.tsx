@@ -159,7 +159,7 @@ const NutritionScanner: React.FC<Props> = ({
 
       <div className="flex-1 overflow-y-auto p-6 custom-scrollbar">
         {!extractedData ? (
-          <div className="space-y-8 py-10 text-center">
+          <div className="space-y-5 md:space-y-8 py-10 text-center">
             <div className="w-24 h-24 bg-surface rounded-full flex items-center justify-center mx-auto text-on-muted border border-dashed border-border">
               {isAnalyzing ? (
                 <Loader2 size={40} className="animate-spin text-primary-600" />
@@ -222,7 +222,7 @@ const NutritionScanner: React.FC<Props> = ({
             </label>
           </div>
         ) : (
-          <div className="space-y-6 animate-in slide-in-from-bottom-4 duration-300">
+          <div className="space-y-4 md:space-y-6 animate-in slide-in-from-bottom-4 duration-300">
             <div className="bg-accent-50 border border-accent-100 rounded-2xl p-4 flex items-start gap-3">
               <Check className="text-accent-600 mt-1" size={20} />
               <div>

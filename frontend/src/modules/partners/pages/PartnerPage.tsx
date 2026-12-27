@@ -137,7 +137,7 @@ export default function PartnerPage() {
     });
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 md:space-y-6">
       <ReadOnlyNotice module="partners" />
       <StaleRecordNotice error={error} onRetry={() => void refetch()} />
       <Tabs defaultValue={DATA_TAB} value={tab} onValueChange={openTab}>
@@ -227,7 +227,7 @@ function PartnerDataTab({
     );
   }
   return (
-    <Card className="p-5 space-y-5">
+    <Card className="p-5 space-y-3.5 md:space-y-5">
       <PartnerDetailRows partner={partner} />
       <PartnerStats partner={partner} />
       <PartnerGoodsSection partnerId={partner.id} partnerName={partner.name} />

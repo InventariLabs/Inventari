@@ -130,7 +130,7 @@ export default function WmsReceivingSummary({
         <div className="flex items-start justify-between">
           <div className="flex items-center gap-2">
             <CheckCircle2 size={22} className="text-success-600" />
-            <h3 className="text-base font-semibold text-on">
+            <h3 className="text-sm md:text-base font-semibold text-on">
               {t("receiving.summary.title")}
             </h3>
           </div>
@@ -246,7 +246,7 @@ export default function WmsReceivingSummary({
 
         {/* The end of the path said "Done" and led nowhere. It leads back
             to the document, which is where the received lines are. */}
-        <Button onClick={close} className="mt-5 w-full">
+        <Button onClick={close} className="bar-controls mt-3.5 md:mt-5 w-full">
           {t("scanSession.complete")}
         </Button>
       </SheetBody>

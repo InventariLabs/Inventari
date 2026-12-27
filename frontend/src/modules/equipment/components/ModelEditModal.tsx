@@ -21,6 +21,8 @@ import {
   getCategoryLabel,
   sortByCategoryLabel,
 } from "@/modules/equipment/components/assetUtils";
+import { PHONE_FORM_SECTION_TITLE } from "@/components/ui/fieldLabel";
+import { cn } from "@/lib/utils";
 
 // The model dialog shows translated enum values, as the asset form next to it
 // does. Static keys keep the unused-key
@@ -264,7 +266,12 @@ export default function ModelEditModal({
           </div>
 
           <hr className="border-border" />
-          <p className="text-xs font-medium text-on-muted uppercase tracking-wide">
+          <p
+            className={cn(
+              "text-xs font-medium text-on-muted uppercase tracking-wide",
+              PHONE_FORM_SECTION_TITLE,
+            )}
+          >
             {t("models.metadataSection", "Equipment Metadata")}
           </p>
 

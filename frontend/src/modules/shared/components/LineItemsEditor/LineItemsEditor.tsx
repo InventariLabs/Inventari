@@ -25,6 +25,7 @@ import type {
   LineItemsTotals,
   RenderUomSelect,
 } from "./types";
+import { FIELD_LABEL_CLASS } from "@/module-sdk";
 
 function ManualCodeEntry({
   onSubmit,
@@ -48,7 +49,7 @@ function ManualCodeEntry({
 
   return (
     <div className="flex flex-col gap-2 bg-surface-card px-4 py-3 sm:flex-row sm:items-center">
-      <span className="flex items-center gap-2 text-[10px] font-medium uppercase tracking-widest text-on-muted">
+      <span className="flex items-center gap-2 text-[10px] font-medium uppercase tracking-widest text-on-muted max-md:text-xs max-md:normal-case max-md:tracking-normal">
         <Keyboard size={14} />
         {label}
       </span>
@@ -264,9 +265,7 @@ export function LineItemsEditor({
         ref={scanHeaderRef}
         className="flex scroll-mt-16 flex-wrap items-center justify-between gap-2"
       >
-        <p className="block text-xs font-medium uppercase text-on-secondary tracking-wide">
-          {labels.lines} *
-        </p>
+        <p className={FIELD_LABEL_CLASS}>{labels.lines} *</p>
         <div className="ml-auto flex flex-wrap items-center justify-end gap-2 [&>button]:whitespace-nowrap">
           {features.consolidate && hasDuplicates && onConsolidate && (
             <Button
@@ -470,7 +469,7 @@ export function LineItemsEditor({
                 <span className="text-sm text-on-secondary">
                   {labels.subtotal}:
                 </span>
-                <span className="text-lg font-medium text-on">
+                <span className="text-base md:text-lg font-medium text-on">
                   {formatMoney(totals.subtotal, totalsCurrency, dateLang)}
                 </span>
               </div>
@@ -479,7 +478,7 @@ export function LineItemsEditor({
                   <span className="text-sm text-on-secondary">
                     {labels.taxAmount}:
                   </span>
-                  <span className="text-lg font-medium text-on">
+                  <span className="text-base md:text-lg font-medium text-on">
                     {formatMoney(totals.tax, totalsCurrency, dateLang)}
                   </span>
                 </div>

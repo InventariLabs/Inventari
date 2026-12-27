@@ -29,10 +29,10 @@ export function BatchLabelsSuccess({
   const { t } = useTranslation("equipment");
   return (
     <Card>
-      <CardContent className="pt-6 space-y-5 flex flex-col items-center text-center">
+      <CardContent className="pt-6 space-y-3.5 md:space-y-5 flex flex-col items-center text-center">
         <CheckCircle2 size={40} className="text-success-600" />
         <div className="space-y-1">
-          <p className="text-base font-medium text-on">
+          <p className="text-sm md:text-base font-medium text-on">
             {t("bulk.labelsAssigned", {
               count,
             })}

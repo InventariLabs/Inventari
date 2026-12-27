@@ -63,7 +63,7 @@ export default function NotFoundPage() {
     }).name;
     return (
       <div className="flex flex-col items-center justify-center flex-1 h-full min-h-[50vh] text-center p-6">
-        <div className="w-20 h-20 bg-amber-50 text-amber-500 rounded-full flex items-center justify-center mb-6">
+        <div className="w-20 h-20 bg-amber-50 text-amber-500 rounded-full flex items-center justify-center mb-4 md:mb-6">
           <PlugZap size={40} />
         </div>
         <h2 className="text-xl font-semibold text-on mb-2">
@@ -72,7 +72,7 @@ export default function NotFoundPage() {
         <p className="text-on-secondary mb-2 max-w-xs mx-auto">
           {t("notFound.moduleNotEnabledDesc", { module: displayName })}
         </p>
-        <p className="text-on-muted text-sm mb-8 max-w-xs mx-auto">
+        <p className="text-on-muted text-sm mb-5 md:mb-8 max-w-xs mx-auto">
           {isAdmin ? t("notFound.goToSettings") : t("notFound.askAdmin")}
         </p>
         <div className="flex gap-3">
@@ -81,14 +81,14 @@ export default function NotFoundPage() {
           {isAdmin && (
             <Link
               to={`/apps?module=${encodeURIComponent(isDisabledModule)}`}
-              className="px-6 py-3 bg-primary-700 dark:bg-primary-800 text-white rounded-xl font-semibold hover:bg-primary-800 dark:hover:bg-primary-900 transition"
+              className="px-6 py-2.5 text-sm md:py-3 md:text-base bg-primary-700 dark:bg-primary-800 text-white rounded-xl font-semibold hover:bg-primary-800 dark:hover:bg-primary-900 transition"
             >
               {t("notFound.openAppStore")}
             </Link>
           )}
           <Link
             to="/"
-            className="px-6 py-3 bg-surface-raised text-on-secondary rounded-xl font-semibold hover:bg-surface-inset transition"
+            className="px-6 py-2.5 text-sm md:py-3 md:text-base bg-surface-raised text-on-secondary rounded-xl font-semibold hover:bg-surface-inset transition"
           >
             {t("notFound.dashboard")}
           </Link>
@@ -99,13 +99,13 @@ export default function NotFoundPage() {
 
   return (
     <div className="flex flex-col items-center justify-center flex-1 h-full min-h-[50vh] text-center p-6">
-      <div className="w-20 h-20 bg-surface-raised text-on-muted rounded-full flex items-center justify-center mb-6">
+      <div className="w-20 h-20 bg-surface-raised text-on-muted rounded-full flex items-center justify-center mb-4 md:mb-6">
         <FileQuestion size={40} />
       </div>
       <h2 className="text-xl font-semibold text-on mb-2">
         {t("notFound.title")}
       </h2>
-      <p className="text-on-secondary mb-8 max-w-xs mx-auto">
+      <p className="text-on-secondary mb-5 md:mb-8 max-w-xs mx-auto">
         {t("notFound.description")}
       </p>
       <Link

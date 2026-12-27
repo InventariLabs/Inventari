@@ -35,7 +35,7 @@ export function IngredientName({ templateId, name }: IngredientNameProps) {
         variant="ghost"
         onClick={() => setOpen(true)}
         aria-label={t("productDefinition.edit", { name })}
-        className="min-w-11 min-h-11 md:min-h-0 max-w-full justify-start px-0 whitespace-normal text-left text-sm font-normal text-on underline decoration-dotted underline-offset-4 hover:bg-transparent"
+        className="min-w-touch min-h-touch md:min-h-0 max-w-full justify-start px-0 whitespace-normal text-left text-sm font-normal text-on underline decoration-dotted underline-offset-4 hover:bg-transparent"
       >
         <span className="min-w-0 break-words">{name}</span>
       </Button>

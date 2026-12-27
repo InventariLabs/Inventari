@@ -50,7 +50,7 @@ export function ImportProgressStep({
         ? Math.min(100, Math.round((progress.processed / progress.total) * 100))
         : null;
     return (
-      <div className="flex flex-col items-center justify-center py-20 gap-6">
+      <div className="flex flex-col items-center justify-center py-20 gap-4 md:gap-6">
         <div className="relative">
           <Loader2 size={64} className="text-primary-600 animate-spin" />
           <div className="absolute inset-0 flex items-center justify-center">
@@ -136,7 +136,7 @@ export function ImportProgressStep({
   ];
 
   return (
-    <div className="space-y-8 py-6 text-center">
+    <div className="space-y-5 md:space-y-8 py-6 text-center">
       {/* Success icon */}
       <div className="w-20 h-20 bg-accent-50 text-accent-600 rounded-xl flex items-center justify-center mx-auto shadow-lg shadow-accent-100">
         <Check size={40} strokeWidth={3} />
@@ -144,7 +144,7 @@ export function ImportProgressStep({
 
       {/* Title & description */}
       <div>
-        <h3 className="text-2xl font-semibold text-on">
+        <h3 className="text-base md:text-2xl font-semibold text-on">
           {t("common:import.complete")}
         </h3>
         <p className="text-on-secondary font-medium">

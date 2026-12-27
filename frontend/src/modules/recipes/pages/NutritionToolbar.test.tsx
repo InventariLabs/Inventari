@@ -71,7 +71,7 @@ describe("NutritionToolbar — the export button answers for what it hands over"
       .getByText("recipes:ingredient_defaults.export")
       .closest("button")!;
     for (const control of [label, add, exportButton]) {
-      expect(control).toHaveClass("h-11");
+      expect(control).toHaveClass("h-control");
       expect(control).toHaveClass("md:h-10");
       expect(control).not.toHaveClass("h-8");
       expect(control).not.toHaveClass("md:h-8");

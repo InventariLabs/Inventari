@@ -20,6 +20,7 @@ import {
   SCRAP_REASON_CODES,
   type ScrapReasonCode,
 } from "@/modules/warehouse/reasonCodes";
+import { FIELD_LABEL_CLASS } from "@/module-sdk";
 
 /** Stable ids so a failed save can move focus to the first bad field. */
 export const FIELD_IDS = {
@@ -200,9 +201,7 @@ export function DocumentFormFields({
         {docType !== "INT" &&
           (partnersModuleDisabled ? (
             <div className="space-y-1.5">
-              <p className="block text-xs font-medium uppercase text-on-secondary tracking-wide">
-                {partnerWords.label}
-              </p>
+              <p className={FIELD_LABEL_CLASS}>{partnerWords.label}</p>
               <div className="flex items-start gap-2 rounded-lg border border-border bg-surface-inset p-3 text-xs text-on-secondary">
                 <Info size={16} className="mt-0.5 shrink-0 text-on-muted" />
                 <span>

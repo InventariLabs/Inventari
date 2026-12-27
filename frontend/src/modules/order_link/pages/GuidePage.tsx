@@ -47,7 +47,7 @@ export default function GuidePage() {
         {STEPS.map((step, index) => (
           <li key={step.id}>
             <Card className="flex flex-col gap-1 p-4">
-              <h2 className="m-0 text-base font-semibold">
+              <h2 className="m-0 text-sm md:text-base font-semibold">
                 {index + 1}. {t(step.titleKey)}
               </h2>
               <p className="m-0 text-sm text-on-secondary">
@@ -58,7 +58,9 @@ export default function GuidePage() {
         ))}
       </ol>
       <Card className="flex flex-col gap-2 p-4">
-        <h2 className="m-0 text-base font-semibold">{t("guide.rulesTitle")}</h2>
+        <h2 className="m-0 text-sm md:text-base font-semibold">
+          {t("guide.rulesTitle")}
+        </h2>
         <ul className="m-0 flex flex-col gap-1 pl-5 text-sm text-on-secondary">
           {RULES.map((rule) => (
             <li key={rule.labelKey}>{t(rule.labelKey)}</li>

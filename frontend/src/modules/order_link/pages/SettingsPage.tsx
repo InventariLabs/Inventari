@@ -64,7 +64,7 @@ export default function SettingsPage() {
 
   return (
     <PageSaveProvider>
-      <div className="space-y-6">
+      <div className="space-y-4 md:space-y-6">
         <QueryResult query={settings}>
           {(saved) => <Form saved={saved} />}
         </QueryResult>
@@ -90,7 +90,7 @@ function Section({
   return (
     <Card className="flex flex-col gap-3 p-4">
       <div>
-        <h2 className="m-0 text-base font-semibold">{title}</h2>
+        <h2 className="m-0 text-sm md:text-base font-semibold">{title}</h2>
         {hint ? <p className="m-0 mt-1 text-sm text-on-muted">{hint}</p> : null}
       </div>
       {children}

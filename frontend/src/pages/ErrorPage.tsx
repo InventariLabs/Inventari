@@ -42,11 +42,13 @@ export default function ErrorPage() {
       className="flex flex-col items-center justify-center min-h-dvh bg-surface p-4 text-center"
     >
       <div className="bg-surface-card p-8 rounded-3xl shadow-md max-w-md w-full flex flex-col items-center">
-        <div className="w-16 h-16 bg-red-100 text-red-600 rounded-full flex items-center justify-center mb-6">
+        <div className="w-16 h-16 bg-red-100 text-red-600 rounded-full flex items-center justify-center mb-4 md:mb-6">
           <AlertTriangle size={32} />
         </div>
-        <h1 className="text-2xl font-semibold text-on mb-2">{heading}</h1>
-        <p className="text-on-secondary mb-6">
+        <h1 className="text-lg md:text-2xl font-semibold text-on mb-2">
+          {heading}
+        </h1>
+        <p className="text-on-secondary mb-4 md:mb-6">
           {stale
             ? t("errors.newVersionBody")
             : isRouteErrorResponse(error)

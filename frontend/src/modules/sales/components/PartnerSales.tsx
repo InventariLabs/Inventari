@@ -70,7 +70,7 @@ export function PartnerSales({ data }: { data: SlotDataMap["partner_tab"] }) {
               ) : null}
             </Card>
             <Card className="p-0">
-              <h2 className="m-0 px-4 pt-4 text-base font-semibold">
+              <h2 className="m-0 px-4 pt-4 text-sm md:text-base font-semibold">
                 {t("partner.orders")}
               </h2>
               {summary.orders.length === 0 ? (
@@ -105,7 +105,9 @@ export function PartnerSales({ data }: { data: SlotDataMap["partner_tab"] }) {
       </QueryResult>
       <Card className="flex flex-col gap-2 p-4">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="m-0 text-base font-semibold">{t("partner.terms")}</h2>
+          <h2 className="m-0 text-sm md:text-base font-semibold">
+            {t("partner.terms")}
+          </h2>
           {canWrite ? (
             <Button
               variant="outline"

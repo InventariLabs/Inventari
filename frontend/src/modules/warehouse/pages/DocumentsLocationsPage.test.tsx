@@ -526,7 +526,7 @@ describe("DocumentsLocationsPage — the shelves of one warehouse", () => {
     expect(boxes).toHaveLength(101);
     // Each box is pressed through a 44 px label on a phone: a press beside
     // the 16 px box still ticks it.
-    expect(boxes[0].closest("label")).toHaveClass("min-h-11");
+    expect(boxes[0].closest("label")).toHaveClass("min-h-touch");
     expect(screen.queryByText("Bulk shelf 129")).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: "Show more" }));

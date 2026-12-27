@@ -123,14 +123,14 @@ export function SearchField({
       maxLength={search.maxLength}
       onChange={(e) => search.onChange(e.target.value)}
       placeholder={search.placeholder}
-      leftIcon={<Search size={15} />}
+      leftIcon={<Search size={15} className="max-md:size-4" />}
       rightIcon={
         search.value ? (
           <button
             type="button"
             onClick={() => search.onChange("")}
             // The target is 44px for a finger; the icon keeps its size.
-            className="flex h-11 w-11 md:h-auto md:w-auto items-center justify-center text-on-muted hover:text-on transition-colors"
+            className="flex h-touch w-touch md:h-auto md:w-auto items-center justify-center text-on-muted hover:text-on transition-colors"
             aria-label={t("common:actions.clearSearch")}
           >
             <X size={15} />
@@ -141,7 +141,13 @@ export function SearchField({
   );
 }
 
-function FilterButton({ button }: { button: ListControlBarFilterButtonProps }) {
+function FilterButton({
+  button,
+  besideTabs,
+}: {
+  button: ListControlBarFilterButtonProps;
+  besideTabs: boolean;
+}) {
   const { t } = useTranslation("common");
   const active = button.activeCount > 0;
   return (
@@ -152,7 +158,9 @@ function FilterButton({ button }: { button: ListControlBarFilterButtonProps }) {
       aria-hidden={button.held || undefined}
       tabIndex={button.held ? -1 : undefined}
       className={cn(
-        "flex shrink-0 items-center gap-1.5 h-11 md:h-10 px-3 rounded-lg border text-sm font-medium transition-colors whitespace-nowrap",
+        "hit-y flex shrink-0 items-center gap-1.5 md:h-10 px-3 rounded-lg border md:text-sm font-medium transition-colors whitespace-nowrap",
+        // On a phone as high as what it stands beside: tabs, or buttons.
+        besideTabs ? "h-control-sm text-xs" : "h-control text-sm",
         button.held && "invisible",
         // Active state: brand tint + brand border carry the signal, the label
         // stays on the neutral text token. Brand-coloured text on a brand tint
@@ -164,7 +172,10 @@ function FilterButton({ button }: { button: ListControlBarFilterButtonProps }) {
           : "border-border bg-surface-card text-on-secondary hover:text-on",
       )}
     >
-      <SlidersHorizontal size={15} />
+      <SlidersHorizontal
+        size={15}
+        className={besideTabs ? "max-md:size-3.5" : "max-md:size-4"}
+      />
       <span>{t("common:actions.filter")}</span>
       {active && (
         <span className="ml-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-primary-700 dark:bg-primary-800 text-[10px] font-medium text-white">
@@ -192,7 +203,7 @@ function ViewToggle({ toggle }: { toggle: ListControlBarViewToggleProps }) {
   return (
     // No border: the inset background already separates the pair from the bar,
     // and every border here competes with the list below it.
-    <div className="flex bg-surface-inset rounded-xl p-1 md:touch:p-0">
+    <div className="flex bg-surface-inset rounded-xl p-1 max-md:rounded-lg max-md:p-0 md:touch:p-0">
       {modes.map(({ mode, Icon, label }) => (
         <button
           key={mode}
@@ -201,7 +212,7 @@ function ViewToggle({ toggle }: { toggle: ListControlBarViewToggleProps }) {
           aria-label={label}
           className={cn(
             // 44x44 for a finger: the pair sits in a thumb's reach.
-            "inline-flex items-center justify-center p-1.5 rounded-lg transition-colors min-h-11 min-w-11 md:min-h-0 md:min-w-0",
+            "inline-flex items-center justify-center p-1.5 rounded-lg transition-colors min-h-control min-w-touch md:min-h-0 md:min-w-0",
             toggle.mode === mode
               ? "bg-surface-card shadow-sm text-on"
               : "text-on-muted hover:text-on",
@@ -276,7 +287,7 @@ function SecondaryRow({
     // `gap-3`, not `gap-2`: the track's fade needs room to read as "there is
     // more to scroll" rather than as a chip glued to the count.
     // Below `sm:` the count takes a band of its own above the chips. The chips
-    // stay one scrolling band on a phone as well: wrapped, seven 44 px chips
+    // stay one scrolling band on a phone as well: wrapped, seven chips
     // took three rows and pushed the first record of the list below the fold
     // of a 360x800 screen, so the list opened on controls only.
     <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
@@ -321,16 +332,16 @@ export function FilterChip({
       aria-pressed={filter.active}
       onClick={filter.onToggle}
       className={cn(
-        // 44 px for a finger, a compact chip for a mouse. `shrink-0` keeps a
+        // A small control on a phone, a compact chip for a mouse. `shrink-0` keeps a
         // long label from being squashed under its own text when the row runs
         // out of width.
-        "inline-flex shrink-0 items-center justify-center h-11 min-w-11 md:h-7 md:min-w-0 px-3 text-xs",
+        "hit-y inline-flex shrink-0 items-center justify-center h-control-sm min-w-touch md:h-7 md:min-w-0 px-3 text-xs",
         "rounded-full transition-colors whitespace-nowrap",
         // No outline on the chips: a filter bar of six outlined pills above an
         // outlined list is where the screen's border count runs away. The state
         // is a fill, not a frame.
         filter.active
-          ? "bg-primary-50 text-on font-semibold ring-1 ring-primary-500"
+          ? "bg-primary-50 text-on font-medium ring-1 ring-primary-500 md:font-semibold"
           : "bg-surface-raised text-on-secondary hover:text-on",
       )}
     >
@@ -355,7 +366,9 @@ function PrimaryTrack({
   if (!filterButton && !primaryTabs) return null;
   return (
     <div className="flex items-center gap-2 min-w-0">
-      {filterButton && <FilterButton button={filterButton} />}
+      {filterButton && (
+        <FilterButton button={filterButton} besideTabs={!!primaryTabs} />
+      )}
 
       {primaryTabs?.label && <RowLabel>{primaryTabs.label}</RowLabel>}
 
@@ -430,7 +443,7 @@ export function ListControlBar({
   ].some(Boolean);
 
   return (
-    <div className={cn("space-y-2", className)}>
+    <div className={cn("space-y-2 max-md:space-y-2.5", className)}>
       {hasRow1 && (
         // Bottoms, not centres: a control with a visible label above it is
         // taller than the rest, and centred it would push its field down.
@@ -461,7 +474,7 @@ export function ListControlBar({
                   wraps to a line of its own instead. */}
               {viewToggle && (
                 // Centred on a control's height, wherever the row's bottom is.
-                <div className="flex h-11 md:h-10 items-center">
+                <div className="flex h-control md:h-10 items-center">
                   <ViewToggle toggle={viewToggle} />
                 </div>
               )}

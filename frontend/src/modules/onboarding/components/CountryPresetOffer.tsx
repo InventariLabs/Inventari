@@ -61,7 +61,7 @@ export function CountryPresetOffer({
   return (
     <label
       htmlFor="onboarding-country-preset"
-      className="mt-6 flex w-full max-w-2xl cursor-pointer items-start gap-3"
+      className="mt-4 md:mt-6 flex w-full max-w-2xl cursor-pointer items-start gap-3"
     >
       <Checkbox
         id="onboarding-country-preset"

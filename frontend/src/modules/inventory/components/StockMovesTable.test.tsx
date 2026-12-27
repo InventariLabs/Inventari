@@ -63,7 +63,7 @@ describe("the SOURCE column names the source, not only its kind", () => {
     // not the target — the anchor around it is, and that is what carries
     // the floor: 44 below `md`, 32 with a pointer.
     const link = screen.getByText("PZ/2026/001").closest("a");
-    expect(link?.className).toContain("min-h-11");
+    expect(link?.className).toContain("min-h-touch");
     expect(link?.className).toContain("md:min-h-8");
   });
 

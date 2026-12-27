@@ -50,7 +50,7 @@ export function PartnerDetailSheet({
           <Building2 size={20} className="text-primary-600" />
         </div>
         <div className="flex-1 min-w-0">
-          <h2 className="text-lg font-semibold text-on break-words">
+          <h2 className="text-base md:text-lg font-semibold text-on break-words">
             {p.name}
           </h2>
           <div className="mt-0.5">
@@ -70,7 +70,7 @@ export function PartnerDetailSheet({
 
       <SheetBody className="p-5" data-testid="partner-detail-body">
         <PartnerDetailRows partner={p} />
-        <div className="mt-5">
+        <div className="mt-3.5 md:mt-5">
           <PartnerStats partner={p} />
         </div>
         <PartnerGoodsSection partnerId={p.id} partnerName={p.name} />
@@ -103,7 +103,7 @@ function PartnerPageLinks({ partner }: { partner: Partner }) {
   const tabs = usePartnerTabs();
 
   return (
-    <div className="mt-5 space-y-2">
+    <div className="mt-3.5 md:mt-5 space-y-2">
       <Link to={`/partners/${partner.id}`} className={LINK_ROW}>
         <span className="font-medium">{t("detail.openPage")}</span>
         <ArrowRight size={15} className="text-on-muted" />
@@ -157,7 +157,7 @@ function PartnerSheetFooter({
 }) {
   const { t } = useTranslation("partners");
   return (
-    <div className="flex items-center justify-end gap-2 p-5 border-t border-border">
+    <div className="bar-controls flex items-center justify-end gap-2 p-5 border-t border-border">
       <Button
         variant={partner.is_active ? "ghostDanger" : "outline"}
         onClick={() => onToggleActive(partner)}

@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { QuantityInput } from "@/components/ui/QuantityInput";
-import { SCANNER_KEEP_ATTRIBUTE } from "@/module-sdk";
+import { SCANNER_KEEP_ATTRIBUTE, FIELD_LABEL_CLASS } from "@/module-sdk";
 import { formatDate } from "@/utils/formatters";
 import { OnHandNote } from "@/modules/shared/components/OnHandNote";
 import { LineItemSearchDropdown } from "./LineItemSearchDropdown";
@@ -537,7 +537,7 @@ export const LineItemRow = memo(function LineItemRow({
                 its grid row — the field's own label is `block`.
                 `xl:sr-only` is deliberate: from `xl` up the row flattens into
                 the table grid, which prints its own column headers. */}
-            <span className="block text-xs font-medium uppercase text-on-secondary tracking-wide xl:sr-only">
+            <span className={cn(FIELD_LABEL_CLASS, "xl:sr-only")}>
               {labels.unitColumn}
             </span>
             {renderUomSelect(

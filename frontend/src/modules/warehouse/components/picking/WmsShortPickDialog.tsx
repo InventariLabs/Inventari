@@ -188,7 +188,7 @@ export default function WmsShortPickDialog({
         {/* Skipping a line is the row's own action, with an icon beside the
             line it skips — the receiving twin retired this dialog's Skip for
             the same reason: two answers to one question. */}
-        <SheetActions className="mt-5">
+        <SheetActions className="mt-3.5 md:mt-5">
           <Button variant="ghost" onClick={onCancel} disabled={isLoading}>
             {t("common:form.cancel")}
           </Button>

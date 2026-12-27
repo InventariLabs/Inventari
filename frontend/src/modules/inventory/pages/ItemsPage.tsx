@@ -508,7 +508,7 @@ export default function ItemsPage() {
   );
 
   return (
-    <div className="space-y-6 max-md:space-y-3">
+    <div className="space-y-4 md:space-y-6 max-md:space-y-3">
       <ReadOnlyNotice module="items" />
       <Slot name="items_page_header_extra" />
 

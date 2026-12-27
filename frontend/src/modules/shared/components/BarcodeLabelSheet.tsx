@@ -284,7 +284,7 @@ export function BarcodeLabelSheet({
   return (
     <Sheet open onClose={onClose} maxWidth="3xl" aria-label={title}>
       <SheetHeader title={title} onClose={onClose} />
-      <SheetBody className="p-5 space-y-5">
+      <SheetBody className="p-5 space-y-3.5 md:space-y-5">
         <div className="space-y-2">
           <div className="flex flex-wrap gap-2">
             {PRESETS.map((preset) => {

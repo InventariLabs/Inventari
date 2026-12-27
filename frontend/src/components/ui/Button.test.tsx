@@ -170,10 +170,10 @@ describe("Button", () => {
     },
   );
 
-  it("keeps the 44px touch target on the plain icon size", () => {
+  it("gives the plain icon size the shared height", () => {
     render(<Button size="icon">x</Button>);
     const cls = screen.getByRole("button").className;
-    expect(cls).toContain("h-11");
+    expect(cls).toContain("h-control");
     expect(cls).toContain("md:h-10");
   });
 
@@ -182,9 +182,11 @@ describe("Button", () => {
     // override has none — so `size="icon"` + `className="h-8 w-8"` renders 32px
     // below md and 40px on every desktop. This is the trap the two sizes above
     // exist to close; if this ever stops holding, they can be reconsidered.
-    expect(cn("h-11 w-11 md:h-10 md:w-10", "h-8 w-8")).toContain("md:h-10");
+    expect(cn("h-touch w-touch md:h-10 md:w-10", "h-8 w-8")).toContain(
+      "md:h-10",
+    );
     expect(
-      cn("h-11 w-11 md:h-10 md:w-10", "h-8 w-8 md:h-8 md:w-8"),
+      cn("h-touch w-touch md:h-10 md:w-10", "h-8 w-8 md:h-8 md:w-8"),
     ).not.toContain("md:h-10");
   });
 

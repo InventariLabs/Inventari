@@ -19,7 +19,7 @@ export function MoveSource({
   return (
     <Link
       to={href}
-      className="inline-flex min-h-11 items-center md:min-h-8 font-medium text-on-primary hover:underline"
+      className="inline-flex min-h-touch items-center md:min-h-8 font-medium text-on-primary hover:underline"
       aria-label={number ? `${kind} ${number}` : kind}
     >
       {number ?? kind}

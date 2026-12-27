@@ -26,6 +26,7 @@ function resolveConstant(text, name) {
  * reports every caller.
  */
 const SHARED_LABEL_CLASS = "FIELD_LABEL_CLASS";
+const SHARED_LABEL_REFERENCE = new RegExp(`\\b${SHARED_LABEL_CLASS}\\b`);
 
 function sharedLabelClasses(files) {
   for (const file of files) {
@@ -65,8 +66,7 @@ export default {
         const name = className?.trim();
         const classes = className
           ? (resolveConstant(text, name) ??
-            (shared && name === SHARED_LABEL_CLASS ? shared : null) ??
-            className)
+            className.replace(SHARED_LABEL_REFERENCE, shared ?? "$&"))
           : null;
         if (classes && SETTLES_DISPLAY.test(classes)) continue;
 

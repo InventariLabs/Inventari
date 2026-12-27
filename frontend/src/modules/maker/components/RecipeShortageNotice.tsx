@@ -415,7 +415,7 @@ function AddIngredientStockSheet({
         <div>
           <h2
             id="maker-add-stock-title"
-            className="text-lg font-semibold text-on"
+            className="text-base md:text-lg font-semibold text-on"
           >
             {t("shortage.addStockTitle")}
           </h2>

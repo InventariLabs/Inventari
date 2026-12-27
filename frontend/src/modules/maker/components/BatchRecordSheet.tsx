@@ -204,14 +204,14 @@ export function BatchRecordSheet({ record }: { record: BatchRecord }) {
 
   return (
     <article
-      className="print:block space-y-5 rounded-xl bg-surface-card p-4 sm:p-6 print:bg-white print:p-0 print:text-black"
+      className="print:block space-y-3.5 md:space-y-5 rounded-xl bg-surface-card p-4 sm:p-6 print:bg-white print:p-0 print:text-black"
       data-testid="maker-batch-record"
     >
       <header className="space-y-1">
         <p className="text-xs uppercase tracking-widest text-on-muted print:text-black">
           {t("record.kicker", { number: record.number ?? "—" })}
         </p>
-        <h2 className="text-lg font-semibold text-on print:text-black">
+        <h2 className="text-base md:text-lg font-semibold text-on print:text-black">
           {record.output_template_name ?? "—"}
         </h2>
       </header>

@@ -205,7 +205,10 @@ function IssueForm({
 
       <section aria-labelledby="issue-lines" className="space-y-3">
         <div>
-          <h2 id="issue-lines" className="text-base font-semibold text-on">
+          <h2
+            id="issue-lines"
+            className="text-sm md:text-base font-semibold text-on"
+          >
             {t("issue.linesTitle")}
           </h2>
           <p className="text-sm text-on-secondary">{t("issue.linesHint")}</p>
@@ -278,7 +281,7 @@ export default function IssueGoodsPage() {
   }, [setHeader, t, backTo, canWrite]);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 md:space-y-6">
       <ReadOnlyNotice
         module="warehouse"
         instead={{

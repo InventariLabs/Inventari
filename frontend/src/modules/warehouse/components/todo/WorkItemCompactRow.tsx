@@ -158,7 +158,7 @@ export function WorkItemCompactRow(props: WorkItemCompactRowProps) {
           // With no button the words are the way to the record, all of them.
           <Link
             to={record}
-            className="block min-h-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+            className="block min-h-touch focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
           >
             {words}
           </Link>
@@ -168,7 +168,7 @@ export function WorkItemCompactRow(props: WorkItemCompactRowProps) {
             size="row"
             aria-expanded={showsPath}
             onClick={() => setShowsPath((shown) => !shown)}
-            className="block min-h-11 p-0 font-normal"
+            className="block min-h-touch p-0 font-normal"
           >
             {words}
           </Button>
@@ -182,14 +182,14 @@ export function WorkItemCompactRow(props: WorkItemCompactRowProps) {
             <ActionMenu
               actions={menu}
               label={t("todo.rowMenu", { task: title })}
-              triggerClassName="h-11 w-11"
+              triggerClassName="h-touch w-touch"
             />
           )}
           {action && (
             <Button
               variant="outline"
               size="contentSm"
-              className="min-h-11 max-w-36 whitespace-normal py-1.5"
+              className="min-h-control max-w-36 whitespace-normal py-1.5"
               onClick={action.onPress}
             >
               {action.label}
