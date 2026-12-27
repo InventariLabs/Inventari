@@ -68,6 +68,32 @@
     "manualTitle": "Copier à la main",
     "manualDone": "Terminé"
   },
+  "publicLink": {
+    "title": "Lien public",
+    "state": {
+      "active": "Actif",
+      "off": "Désactivé",
+      "none": "Aucun"
+    },
+    "intro": "Avec un lien, ou son code QR, tout le monde peut ouvrir cette page sans compte.",
+    "seenBy": "Quiconque a ce lien voit la page sans compte. « Nouveau lien » annule aussitôt l'actuel.",
+    "address": "Adresse",
+    "privateAddress": "C'est une adresse de votre réseau. Le lien ne s'ouvrira pas en dehors.",
+    "unreadable": "Le lien fonctionne, mais son adresse ne peut plus être affichée. Pour en avoir une à copier, émettez un nouveau lien.",
+    "qr": "Code QR avec l'adresse",
+    "downloadQr": "Télécharger le code QR",
+    "copy": "Copier le lien",
+    "copied": "Lien copié",
+    "create": "Créer un lien",
+    "newLink": "Nouveau lien",
+    "switchOff": "Désactiver",
+    "replaceTitle": "Émettre un nouveau lien ?",
+    "replaceMessage": "Le lien actuel cesse aussitôt de fonctionner, même là où son code QR est déjà imprimé.",
+    "offTitle": "Désactiver le lien ?",
+    "offMessage": "Plus personne ne pourra ouvrir la page avec ce lien, même depuis un code QR imprimé.",
+    "unknownTitle": "Ce lien ne fonctionne pas",
+    "unknownBody": "Vérifiez que le lien a été copié en entier. Si c'est le cas, demandez-en un nouveau à la personne ou à l'entreprise qui vous l'a donné."
+  },
   "form": {
     "save": "Enregistrer",
     "cancel": "Annuler",

@@ -40,6 +40,10 @@ under each release's tag:
   working beside it until they are turned off, and
   [the guide](docs/SIGN_IN_PROVIDER.md) says how to get back in if the provider
   fails.
+- For a module: **a public link to one of its records**, for people without an
+  account. `PublicLinks` keeps the link, `PublicLinkCard` shows its address and
+  QR code and replaces it or switches it off, and `PublicPageFrame` draws the
+  page it opens ([the guide](docs/FRONTEND_MODULE_GUIDE.md#a-page-without-an-account)).
 - For a module: `@/modules/inventory/moduleApi` exports `useCountsAsFood`
   and, for many products at once, `useFoodRule`, which answer whether a product
   counts as food by the rule the product form asks an expiry date by;
@@ -626,6 +630,9 @@ under each release's tag:
   an address.
 - A client that reads stock movements finds `reference_type` `import` on one
   written by an import, with `reason` `correction` where it overwrote a quantity.
+- A script that reads a customer's order page finds the error code
+  `PUBLIC_LINK_UNKNOWN` where it was `ORDER_LINK_UNKNOWN`. Links already sent
+  keep working.
 
 **Module authors, and instances that run a community module**
 

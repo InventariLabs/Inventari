@@ -68,6 +68,32 @@
     "manualTitle": "Von Hand kopieren",
     "manualDone": "Fertig"
   },
+  "publicLink": {
+    "title": "Öffentlicher Link",
+    "state": {
+      "active": "Aktiv",
+      "off": "Abgeschaltet",
+      "none": "Keiner"
+    },
+    "intro": "Mit einem Link oder seinem QR-Code kann jeder diese Seite ohne Konto öffnen.",
+    "seenBy": "Wer diesen Link hat, sieht die Seite ohne Konto. „Neuer Link“ macht den jetzigen sofort ungültig.",
+    "address": "Adresse",
+    "privateAddress": "Das ist eine Adresse in Ihrem Netz. Von außerhalb lässt sich der Link nicht öffnen.",
+    "unreadable": "Der Link funktioniert, aber seine Adresse lässt sich nicht mehr anzeigen. Für eine Adresse zum Kopieren stellen Sie einen neuen Link aus.",
+    "qr": "QR-Code mit der Adresse",
+    "downloadQr": "QR-Code herunterladen",
+    "copy": "Link kopieren",
+    "copied": "Link kopiert",
+    "create": "Link erstellen",
+    "newLink": "Neuer Link",
+    "switchOff": "Abschalten",
+    "replaceTitle": "Neuen Link ausstellen?",
+    "replaceMessage": "Der jetzige Link funktioniert sofort nicht mehr, auch dort, wo sein QR-Code schon gedruckt ist.",
+    "offTitle": "Link abschalten?",
+    "offMessage": "Niemand kann die Seite dann noch damit öffnen, auch nicht über einen gedruckten QR-Code.",
+    "unknownTitle": "Dieser Link funktioniert nicht",
+    "unknownBody": "Prüfen Sie, ob der Link vollständig kopiert wurde. Falls ja, bitten Sie die Person oder Firma, von der Sie ihn haben, um einen neuen."
+  },
   "form": {
     "save": "Speichern",
     "cancel": "Abbrechen",

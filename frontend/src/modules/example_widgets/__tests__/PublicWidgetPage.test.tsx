@@ -6,18 +6,19 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { http, HttpResponse } from "msw";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import PublicApp from "@/PublicApp";
 import { server } from "@/test/mocks/server";
 
-const URL = "/public/example-widgets/sealed-token";
+const URL = "/public/example-widgets/widget";
+const owner = { name: "Bakery", theme: { "--color-primary-600": "#123456" } };
 
-function open() {
+function open(address = "/public/example-widgets#the-token") {
   const queryClient = new QueryClient();
   render(
     <QueryClientProvider client={queryClient}>
-      <PublicApp initialEntries={[URL]} />
+      <PublicApp initialEntries={[address]} />
     </QueryClientProvider>,
   );
 }
@@ -25,7 +26,11 @@ function open() {
 describe("a shared widget", () => {
   it("shows what the link answers, under its own heading and tab title", async () => {
     server.use(
-      http.get(URL, () => HttpResponse.json({ name: "Sprocket", quantity: 4 })),
+      http.get(URL, ({ request }) =>
+        request.headers.get("X-Public-Link") === "the-token"
+          ? HttpResponse.json({ name: "Sprocket", quantity: 4, owner })
+          : new HttpResponse(null, { status: 404 }),
+      ),
     );
 
     open();
@@ -35,6 +40,14 @@ describe("a shared widget", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("Quantity: 4")).toBeInTheDocument();
     expect(document.title).toContain("Shared widget");
+    expect(screen.getByText("Bakery")).toBeInTheDocument();
+    expect(screen.getByText("Shared by Bakery.")).toBeInTheDocument();
+    expect(
+      document.head.querySelector('meta[name="robots"][content="noindex"]'),
+    ).not.toBeNull();
+    expect(
+      document.documentElement.style.getPropertyValue("--color-primary-600"),
+    ).toBe("#123456");
   });
 
   it("says the link does not work when the server knows nothing by it", async () => {
@@ -48,13 +61,25 @@ describe("a shared widget", () => {
     expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
   });
 
+  it("asks the server nothing for an address without a token", async () => {
+    const asked = vi.fn(() => new HttpResponse(null, { status: 500 }));
+    server.use(http.get(URL, asked));
+
+    open("/public/example-widgets");
+
+    expect(
+      await screen.findByText("This link does not work"),
+    ).toBeInTheDocument();
+    expect(asked).not.toHaveBeenCalled();
+  });
+
   it("offers to try again when the request failed for another reason", async () => {
     let broken = true;
     server.use(
       http.get(URL, () =>
         broken
           ? new HttpResponse(null, { status: 503 })
-          : HttpResponse.json({ name: "Gear", quantity: 1 }),
+          : HttpResponse.json({ name: "Gear", quantity: 1, owner }),
       ),
     );
 

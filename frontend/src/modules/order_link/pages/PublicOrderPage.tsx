@@ -1,73 +1,32 @@
-import { useEffect } from "react";
-import { useLocation } from "react-router-dom";
-import { useTranslation } from "react-i18next";
-
 // A page without an account: nothing here may reach the application.
 import {
   apiErrorStatus,
-  Button,
-  Card,
   LoadingSpinner,
+  PublicPageFailed,
+  UnknownPublicLink,
+  usePublicLinkToken,
 } from "@/module-public-sdk";
 
-import { DeadLink, UnknownLink } from "../components/public/DeadLink";
+import { DeadLink } from "../components/public/DeadLink";
 import { LivePage } from "../components/public/LivePage";
 import { usePublicPage, useRefusalText } from "../hooks/usePublicOrder";
 
 /** What a customer's private link opens; `../public.ts` declares it. */
 export default function PublicOrderPage() {
-  // Set here because index.html is shared with the application.
-  useEffect(() => {
-    const robots = document.createElement("meta");
-    robots.name = "robots";
-    robots.content = "noindex";
-    document.head.appendChild(robots);
-    return () => {
-      robots.remove();
-    };
-  }, []);
-
-  const { t } = useTranslation("order_link");
-  const token = useLocation().hash.slice(1);
+  const token = usePublicLinkToken();
   const page = usePublicPage(token);
   const refusal = useRefusalText();
 
-  // The seller's primary colours, as the signed-in app shows them. A public page has no
-  // theme toggle, so it takes the profile's light palette.
-  useEffect(() => {
-    const theme = page.data?.seller.theme;
-    if (!theme || Object.keys(theme).length === 0) return;
-    const root = document.documentElement;
-    const previous = Object.entries(theme).map(
-      ([name]) => [name, root.style.getPropertyValue(name)] as const,
-    );
-    Object.entries(theme).forEach(([name, value]) => {
-      root.style.setProperty(name, value);
-    });
-    return () => {
-      previous.forEach(([name, value]) => {
-        if (value === "") root.style.removeProperty(name);
-        else root.style.setProperty(name, value);
-      });
-    };
-  }, [page.data?.seller.theme]);
-
-  if (!token) return <UnknownLink />;
+  if (!token) return <UnknownPublicLink />;
   if (page.isPending) return <LoadingSpinner fullScreen />;
   if (!page.data) {
     // Only "not found" is a verdict on the link; anything else may pass.
-    if (apiErrorStatus(page.error) === 404) return <UnknownLink />;
+    if (apiErrorStatus(page.error) === 404) return <UnknownPublicLink />;
     return (
-      <div className="flex min-h-dvh items-center justify-center bg-surface p-4">
-        <Card className="flex w-full max-w-md flex-col items-center gap-3 p-6 text-center">
-          <p role="alert" className="m-0 text-sm text-on-secondary">
-            {refusal(page.error)}
-          </p>
-          <Button onClick={() => void page.refetch()}>
-            {t("common:actions.retry")}
-          </Button>
-        </Card>
-      </div>
+      <PublicPageFailed
+        message={refusal(page.error)}
+        onRetry={() => void page.refetch()}
+      />
     );
   }
   const { status, seller, content } = page.data;

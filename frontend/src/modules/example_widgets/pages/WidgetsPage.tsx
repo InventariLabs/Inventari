@@ -10,8 +10,12 @@ import {
   ConfirmDialog,
   Input,
   NativeSelect,
+  PublicLinkCard,
   QueryResult,
   ReadOnlyNotice,
+  Sheet,
+  SheetBody,
+  SheetHeader,
   cn,
   makeTDynamic,
   useCanWrite,
@@ -20,7 +24,6 @@ import {
 } from "@/module-sdk";
 import {
   useWidgets,
-  useCopyPublicLink,
   useCreateWidget,
   useUpdateWidget,
   useDeleteWidget,
@@ -63,7 +66,6 @@ export default function WidgetsPage() {
   const createWidget = useCreateWidget();
   const updateWidget = useUpdateWidget();
   const deleteWidget = useDeleteWidget();
-  const copyPublicLink = useCopyPublicLink();
 
   useEffect(() => {
     setHeader({
@@ -75,6 +77,7 @@ export default function WidgetsPage() {
 
   const [newName, setNewName] = useState("");
   const [newColor, setNewColor] = useState<WidgetColor>("blue");
+  const [linked, setLinked] = useState<Widget | null>(null);
   const [pendingDelete, setPendingDelete] = useState<Widget | null>(null);
 
   const handleCreate = () => {
@@ -166,13 +169,30 @@ export default function WidgetsPage() {
                       updateWidget.mutate({ id: widget.id, data: patch })
                     }
                     onDelete={() => setPendingDelete(widget)}
-                    onCopyLink={() => copyPublicLink.mutate(widget.id)}
+                    onPublicLink={() => setLinked(widget)}
                   />
                 ))}
               </div>
             )
           }
         </QueryResult>
+      )}
+
+      {linked && (
+        <Sheet
+          open
+          onClose={() => setLinked(null)}
+          maxWidth="lg"
+          aria-label={t("actions.publicLink", { name: linked.name })}
+        >
+          <SheetHeader title={linked.name} onClose={() => setLinked(null)} />
+          <SheetBody className="p-5">
+            <PublicLinkCard
+              endpoint={`/example-widgets/${linked.id}/public-link`}
+              canWrite={canWrite}
+            />
+          </SheetBody>
+        </Sheet>
       )}
 
       <ConfirmDialog
@@ -198,13 +218,13 @@ function WidgetCard({
   canWrite,
   onUpdate,
   onDelete,
-  onCopyLink,
+  onPublicLink,
 }: {
   widget: Widget;
   canWrite: boolean;
   onUpdate: (data: { quantity: number }) => void;
   onDelete: () => void;
-  onCopyLink: () => void;
+  onPublicLink: () => void;
 }) {
   const { t } = useTranslation("example_widgets");
   const tDyn = makeTDynamic(t);
@@ -260,17 +280,17 @@ function WidgetCard({
               </Button>
             )}
           </div>
-          {canWrite && (
-            <div className="flex items-center gap-1">
-              <Button
-                variant="ghost"
-                size="sm"
-                aria-label={t("actions.copyLink", { name: widget.name })}
-                title={t("actions.copyLink", { name: widget.name })}
-                onClick={onCopyLink}
-              >
-                <Link2 className="h-4 w-4" />
-              </Button>
+          <div className="flex items-center gap-1">
+            <Button
+              variant="ghost"
+              size="sm"
+              aria-label={t("actions.publicLink", { name: widget.name })}
+              title={t("actions.publicLink", { name: widget.name })}
+              onClick={onPublicLink}
+            >
+              <Link2 className="h-4 w-4" />
+            </Button>
+            {canWrite && (
               <Button
                 variant="ghostDanger"
                 size="sm"
@@ -279,8 +299,8 @@ function WidgetCard({
               >
                 <Trash2 className="h-4 w-4" />
               </Button>
-            </div>
-          )}
+            )}
+          </div>
         </div>
       </CardContent>
     </Card>

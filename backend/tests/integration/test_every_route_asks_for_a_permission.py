@@ -95,8 +95,8 @@ _OPEN = {
     'GET /api/v1/auth/provider/callback': 'signing in',
     'GET /api/v1/auth/provider/refusal': 'asked before sign-in',
     'GET /public/invitation/{code}': 'asked before sign-in',
-    # The reference module's shared link: the sealed token is the authority.
-    'GET /public/example-widgets/{token}': 'the token is the authority',
+    # The reference module's shared link: the token, in a header.
+    'GET /public/example-widgets/widget': 'the token is the authority',
     'POST /api/v1/auth/password-reset/_dev_token': 'only under TESTING, for E2E',
     'POST /api/v1/demo/sandbox': 'a demo visitor opening their own sandbox',
     # The equipment attestation page: the holder confirms from an e-mailed

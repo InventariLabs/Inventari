@@ -641,7 +641,6 @@ apart.
 | `ORDER_LINK_QUANTITY_TOO_LARGE` | A quantity is larger than one order line can take; lower it or split the order |
 | `ORDER_LINK_RESEND_ONCE_A_DAY` | The link was already sent today; try again tomorrow |
 | `ORDER_LINK_RESEND_UNAVAILABLE` | The link cannot be sent from here |
-| `ORDER_LINK_UNKNOWN` | We do not know this link |
 | `ORGANIZATION_CURRENCY_MISSING` | Organization currency not configured |
 | `ORGANIZATION_INVITE_INVALID` | This invitation can't be used. Check that you are registering with the e-mail address it was sent to, or ask for a new one. |
 | `ORGANIZATION_MEMBER_LIMIT` | Organization member limit reached. Upgrade to Inventari Cloud for more slots. |
@@ -781,6 +780,7 @@ apart.
 | `PRODUCT_MERGE_UNSETTLED` | Both products have their own entry in '{table}' that other records depend on, so they cannot be merged. |
 | `PRODUCT_TEMPLATE_NOT_FOUND` | Product template not found |
 | `PRODUCT_WITH_RECORDS` | This product has stock records, so it is edited on them, in the Products list. |
+| `PUBLIC_LINK_UNKNOWN` | This link does not work |
 | `PURCHASE_ORDER_NOT_FOUND` | Purchase order not found |
 | `PUTAWAY_CAPACITY_EXISTS` | This location already has a capacity for this product — edit the existing entry instead. |
 | `PUTAWAY_NEEDS_ANOTHER_LOCATION` | The goods already stand there: choose the location they go to. |

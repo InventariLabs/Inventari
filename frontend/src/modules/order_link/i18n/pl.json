@@ -147,9 +147,6 @@
     "other": "Pozostałe zamówienia"
   },
   "dead": {
-    "unknownHeader": "Zamówienia",
-    "unknownTitle": "Nie znamy tego linku",
-    "unknownBody": "Sprawdź, czy link został skopiowany w całości. Jeśli tak, poproś o nowy firmę, od której go masz.",
     "offTitle": "Ten link nie działa",
     "offBody": "Jeśli chcesz zamawiać, skontaktuj się z firmą {{seller}}. Może Ci wysłać nowy link.",
     "replacedTitle": "Ten link już nie działa",

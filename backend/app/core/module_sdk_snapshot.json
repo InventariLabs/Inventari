@@ -2197,6 +2197,10 @@
       "kind": "value",
       "type": "int"
     },
+    "PUBLIC_LINK_HEADER": {
+      "kind": "value",
+      "type": "str"
+    },
     "PaginatedResponse": {
       "bases": [
         "BaseModel",
@@ -2332,6 +2336,223 @@
           "kind": "KEYWORD_ONLY",
           "name": "merged_name",
           "required": true
+        }
+      ],
+      "kind": "class",
+      "members": {}
+    },
+    "PublicLinkState": {
+      "bases": [
+        "BaseModel"
+      ],
+      "init": [
+        {
+          "kind": "KEYWORD_ONLY",
+          "name": "state",
+          "required": true
+        },
+        {
+          "kind": "KEYWORD_ONLY",
+          "name": "url",
+          "required": false
+        },
+        {
+          "kind": "KEYWORD_ONLY",
+          "name": "qr",
+          "required": false
+        },
+        {
+          "kind": "KEYWORD_ONLY",
+          "name": "private_address",
+          "required": false
+        }
+      ],
+      "kind": "class",
+      "members": {}
+    },
+    "PublicLinkVisit": {
+      "bases": [
+        "object"
+      ],
+      "init": [
+        {
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "name": "organization_id",
+          "required": true
+        },
+        {
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "name": "record_id",
+          "required": true
+        }
+      ],
+      "kind": "class",
+      "members": {}
+    },
+    "PublicLinks": {
+      "bases": [
+        "object"
+      ],
+      "init": [
+        {
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "name": "module",
+          "required": true
+        },
+        {
+          "kind": "KEYWORD_ONLY",
+          "name": "page",
+          "required": true
+        }
+      ],
+      "kind": "class",
+      "members": {
+        "issue_async": {
+          "abstract": false,
+          "kind": "method",
+          "params": [
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "db",
+              "required": true
+            },
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "organization_id",
+              "required": true
+            },
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "record_id",
+              "required": true
+            },
+            {
+              "kind": "KEYWORD_ONLY",
+              "name": "user_id",
+              "required": true
+            },
+            {
+              "kind": "KEYWORD_ONLY",
+              "name": "name",
+              "required": true
+            }
+          ]
+        },
+        "read_async": {
+          "abstract": false,
+          "kind": "method",
+          "params": [
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "db",
+              "required": true
+            },
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "organization_id",
+              "required": true
+            },
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "record_id",
+              "required": true
+            }
+          ]
+        },
+        "replace_async": {
+          "abstract": false,
+          "kind": "method",
+          "params": [
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "db",
+              "required": true
+            },
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "organization_id",
+              "required": true
+            },
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "record_id",
+              "required": true
+            },
+            {
+              "kind": "KEYWORD_ONLY",
+              "name": "user_id",
+              "required": true
+            },
+            {
+              "kind": "KEYWORD_ONLY",
+              "name": "name",
+              "required": true
+            }
+          ]
+        },
+        "switch_off_async": {
+          "abstract": false,
+          "kind": "method",
+          "params": [
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "db",
+              "required": true
+            },
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "organization_id",
+              "required": true
+            },
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "record_id",
+              "required": true
+            },
+            {
+              "kind": "KEYWORD_ONLY",
+              "name": "user_id",
+              "required": true
+            },
+            {
+              "kind": "KEYWORD_ONLY",
+              "name": "name",
+              "required": true
+            }
+          ]
+        },
+        "visitor": {
+          "abstract": false,
+          "kind": "method",
+          "params": [
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "token",
+              "required": false
+            },
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "db",
+              "required": false
+            }
+          ]
+        }
+      }
+    },
+    "PublicPageOwner": {
+      "bases": [
+        "BaseModel"
+      ],
+      "init": [
+        {
+          "kind": "KEYWORD_ONLY",
+          "name": "name",
+          "required": true
+        },
+        {
+          "kind": "KEYWORD_ONLY",
+          "name": "theme",
+          "required": false
         }
       ],
       "kind": "class",
@@ -3475,6 +3696,31 @@
         }
       ]
     },
+    "find_public_link": {
+      "kind": "function",
+      "params": [
+        {
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "name": "db",
+          "required": true
+        },
+        {
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "name": "model",
+          "required": true
+        },
+        {
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "name": "token",
+          "required": true
+        },
+        {
+          "kind": "KEYWORD_ONLY",
+          "name": "modules",
+          "required": true
+        }
+      ]
+    },
     "format_date_for": {
       "kind": "function",
       "params": [
@@ -4226,6 +4472,16 @@
         }
       ]
     },
+    "is_private_address": {
+      "kind": "function",
+      "params": [
+        {
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "name": "address",
+          "required": true
+        }
+      ]
+    },
     "join_location_path": {
       "kind": "function",
       "params": [
@@ -4330,6 +4586,10 @@
         }
       ]
     },
+    "new_public_token": {
+      "kind": "function",
+      "params": []
+    },
     "paginate_async": {
       "kind": "function",
       "params": [
@@ -4421,6 +4681,46 @@
         {
           "kind": "POSITIONAL_OR_KEYWORD",
           "name": "profile_id",
+          "required": true
+        }
+      ]
+    },
+    "public_link_address": {
+      "kind": "function",
+      "params": [
+        {
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "name": "page",
+          "required": true
+        },
+        {
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "name": "token",
+          "required": true
+        }
+      ]
+    },
+    "public_page_owner": {
+      "kind": "function",
+      "params": [
+        {
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "name": "db",
+          "required": true
+        },
+        {
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "name": "organization_id",
+          "required": true
+        }
+      ]
+    },
+    "public_token_hash": {
+      "kind": "function",
+      "params": [
+        {
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "name": "token",
           "required": true
         }
       ]
@@ -4777,6 +5077,10 @@
           "required": true
         }
       ]
+    },
+    "unknown_public_link": {
+      "kind": "function",
+      "params": []
     },
     "utc_now": {
       "kind": "function",

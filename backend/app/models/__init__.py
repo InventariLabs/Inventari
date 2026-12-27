@@ -25,6 +25,7 @@ from app.models.organization_export_job import OrganizationExportJob
 from app.models.partner import Partner
 from app.models.product_barcode import ProductBarcode
 from app.models.product_template import ProductTemplate
+from app.models.public_link import PublicLink
 from app.models.role import Role, UserRole
 from app.models.sign_in_provider import SignInProvider
 from app.models.stock_anchor import StockAnchor
@@ -65,6 +66,7 @@ __all__ = [
     'Uom',
     'ProductBarcode',
     'ProductTemplate',
+    'PublicLink',
     'Role',
     'SignInProvider',
     'UserIdentity',

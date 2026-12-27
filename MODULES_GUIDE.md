@@ -421,7 +421,30 @@ module = define_module(
 `define_module(public_router=...)`, or `register_public_routes()` on a
 `BaseModule`, mounts a router under `/public/<module>/`. No session stands in
 front of it: each endpoint finds its organization from the token it was given,
-filters by it, and answers "not found" where the module is off. The guide's
+filters by it, and answers "not found" where the module is off.
+
+For a link to one record, `PublicLinks` from `app.core.module_sdk` does that
+part. Core keeps the link; the module needs no table, token or guard of its own:
+
+```python
+LINKS = PublicLinks('warranty_tracker', page='/public/warranty-tracker')
+```
+
+- On the signed-in router: `LINKS.read_async`, `issue_async`, `replace_async`
+  and `switch_off_async`, each for `(db, org_id, record_id)` and answering
+  `PublicLinkState`: the address, its QR code and whether it works. A record has
+  one working link at a time; an organization may have any number of records.
+- On the public router: `visit: PublicLinkVisit = Depends(LINKS.visitor)` gives
+  the organization and the record. An unknown, replaced or switched-off link and
+  a module that is off all answer the same `PUBLIC_LINK_UNKNOWN`.
+- **Core does not know your records.** Check that the record is the
+  organization's before you issue its link, look it up by both ids of the visit,
+  and raise `unknown_public_link()` where it is gone.
+
+A signed-in user who may read a record can also read its link; what changes a
+link is a `POST` or a `DELETE`, so it needs your module's write permission.
+
+The guide's
 ["A page without an account"](docs/FRONTEND_MODULE_GUIDE.md#a-page-without-an-account)
 has both halves.
 

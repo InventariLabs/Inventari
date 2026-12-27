@@ -68,6 +68,32 @@
     "manualTitle": "Copy by hand",
     "manualDone": "Done"
   },
+  "publicLink": {
+    "title": "Public link",
+    "state": {
+      "active": "Works",
+      "off": "Switched off",
+      "none": "None"
+    },
+    "intro": "With a link, or its QR code, anyone can open this page without an account.",
+    "seenBy": "Whoever has this link sees the page without an account. “New link” cancels the current one at once.",
+    "address": "Address",
+    "privateAddress": "This is an address in your network. Someone outside it will not open the link.",
+    "unreadable": "The link works, but its address can no longer be shown. To get one you can copy, issue a new link.",
+    "qr": "QR code with the address",
+    "downloadQr": "Download the QR code",
+    "copy": "Copy link",
+    "copied": "Link copied",
+    "create": "Create a link",
+    "newLink": "New link",
+    "switchOff": "Switch off",
+    "replaceTitle": "Issue a new link?",
+    "replaceMessage": "The current link stops working at once, also where its QR code is already printed.",
+    "offTitle": "Switch the link off?",
+    "offMessage": "Nobody will be able to open the page with it, also from a printed QR code.",
+    "unknownTitle": "This link does not work",
+    "unknownBody": "Check that the whole link was copied. If it was, ask whoever you got it from for a new one."
+  },
   "form": {
     "save": "Save",
     "cancel": "Cancel",

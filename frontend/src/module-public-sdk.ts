@@ -36,6 +36,18 @@ export { NativeSelect } from "@/components/ui/NativeSelect";
 export { Textarea } from "@/components/ui/Textarea";
 export { default as LoadingSpinner } from "@/components/LoadingSpinner";
 
+// A page behind a public link (`PublicLinks` on the server): the token from the
+// address and the header it is sent in, the frame with the owner's name and
+// colours, and the pages of a link that does not work and of a failed read.
+export {
+  PUBLIC_LINK_HEADER,
+  PublicPageFailed,
+  PublicPageFrame,
+  PublicPageNotice,
+  UnknownPublicLink,
+  usePublicLinkToken,
+} from "@/components/public/PublicPage";
+
 // The languages, and values printed in the reader's.
 export { SUPPORTED_LANGUAGES, type Language } from "@/i18n/languages";
 // From `utils/formatters`, not `utils/helpers`: that would pull the location

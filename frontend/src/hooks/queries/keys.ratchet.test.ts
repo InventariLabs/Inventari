@@ -37,6 +37,9 @@ const CORE_NAMESPACES = [
   "partners",
   "printing",
   "productTemplates",
+  // Core's: a record of any module can have a public link, and the card that
+  // manages it is shared, so no one module owns the key.
+  "publicLinks",
   // Core's: every module's page without an account reads under it, naming
   // itself, because such a page cannot reach the signed-in client's registry.
   "publicPage",

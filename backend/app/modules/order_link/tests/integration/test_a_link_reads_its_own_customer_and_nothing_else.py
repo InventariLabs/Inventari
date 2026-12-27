@@ -498,5 +498,5 @@ class TestADeadLinkAnswersWithNoData:
         for presented in (token, 'made-up', ''):
             answer = client.get(f'{PUBLIC}/page', headers=bearer(presented))
             assert answer.status_code == 404
-            assert code_of(answer) == 'ORDER_LINK_UNKNOWN'
+            assert code_of(answer) == 'PUBLIC_LINK_UNKNOWN'
             assert 'Sales Test Org' not in answer.text

@@ -6,8 +6,6 @@ two sellers pressing at once leave one active link.
 
 from __future__ import annotations
 
-import hashlib
-import secrets
 from datetime import UTC, datetime
 from uuid import UUID
 
@@ -19,6 +17,9 @@ from app.core.module_sdk import (
     EntityNotFoundError,
     ServiceRejectionError,
     acquire_advisory_lock,
+    new_public_token,
+    public_link_address,
+    public_token_hash,
 )
 from app.core.public_api import core_api
 from app.modules.sales.sales_api import sales_api
@@ -41,14 +42,8 @@ _BLOCKED = {'no_email': 'order_link_no_email', 'no_mail': 'order_link_no_mail'}
 ORDERS_READ = 100
 
 
-def token_hash(token: str) -> str:
-    return hashlib.sha256(token.encode()).hexdigest()
-
-
 def link_address(token: str) -> str:
-    """The token sits in the fragment, which no server is ever sent."""
-
-    return f'{core_api.settings.public_address()}/public/order#{token}'
+    return public_link_address('/public/order', token)
 
 
 def token_of(link: OrderLink) -> str:
@@ -155,11 +150,11 @@ async def issue(
         previous.ended_by = user_id
         await db.flush()
         replaced = previous
-    token = secrets.token_urlsafe(32)
+    token = new_public_token()
     link = OrderLink(
         organization_id=org_id,
         partner_id=partner_id,
-        token_sha256=token_hash(token),
+        token_sha256=public_token_hash(token),
         token_sealed=core_api.secrets.encrypt_for_module(MODULE, token),
         status='ACTIVE',
         replaces_id=replaced.id if replaced else None,

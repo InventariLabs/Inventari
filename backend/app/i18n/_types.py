@@ -27,7 +27,7 @@ class ErrorMessages(TypedDict):
     sales_price_list_not_found: str
     sales_terms_not_found: str
     sales_customer_required: str
-    order_link_unknown: str
+    public_link_unknown: str
     order_link_dead: str
     order_link_day_passed: str
     order_link_day_too_far: str

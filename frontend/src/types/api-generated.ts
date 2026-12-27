@@ -2498,10 +2498,29 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** Read Public Link */
+        get: operations["read_public_link_api_v1_example_widgets__widget_id__public_link_get"];
+        put?: never;
+        /** Issue Public Link */
+        post: operations["issue_public_link_api_v1_example_widgets__widget_id__public_link_post"];
+        /** Switch Off Public Link */
+        delete: operations["switch_off_public_link_api_v1_example_widgets__widget_id__public_link_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/example-widgets/{widget_id}/public-link/replace": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
         get?: never;
         put?: never;
-        /** Create Public Link */
-        post: operations["create_public_link_api_v1_example_widgets__widget_id__public_link_post"];
+        /** Replace Public Link */
+        post: operations["replace_public_link_api_v1_example_widgets__widget_id__public_link_replace_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -13435,7 +13454,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/public/example-widgets/{token}": {
+    "/public/example-widgets/widget": {
         parameters: {
             query?: never;
             header?: never;
@@ -13443,7 +13462,7 @@ export interface paths {
             cookie?: never;
         };
         /** Get Public Widget */
-        get: operations["get_public_widget_public_example_widgets__token__get"];
+        get: operations["get_public_widget_public_example_widgets_widget_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -29541,10 +29560,37 @@ export interface components {
             /** Version */
             version?: number | null;
         };
-        /** PublicLinkSchema */
-        PublicLinkSchema: {
+        /**
+         * PublicLinkState
+         * @description One record's link, as the person who manages it sees it.
+         */
+        PublicLinkState: {
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "none" | "active" | "off";
             /** Url */
-            url: string;
+            url?: string | null;
+            /** Qr */
+            qr?: string | null;
+            /**
+             * Private Address
+             * @default false
+             */
+            private_address: boolean;
+        };
+        /**
+         * PublicPageOwner
+         * @description Whose public page it is: the name and the colours its frame takes.
+         */
+        PublicPageOwner: {
+            /** Name */
+            name: string;
+            /** Theme */
+            theme?: {
+                [key: string]: string;
+            } | null;
         };
         /**
          * PublicWidgetSchema
@@ -29555,6 +29601,7 @@ export interface components {
             name: string;
             /** Quantity */
             quantity: number;
+            owner: components["schemas"]["PublicPageOwner"];
         };
         /**
          * PurchaseOrderApprovalRequirement
@@ -42868,7 +42915,7 @@ export interface operations {
             };
         };
     };
-    create_public_link_api_v1_example_widgets__widget_id__public_link_post: {
+    read_public_link_api_v1_example_widgets__widget_id__public_link_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -42885,7 +42932,100 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PublicLinkSchema"];
+                    "application/json": components["schemas"]["PublicLinkState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    issue_public_link_api_v1_example_widgets__widget_id__public_link_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                widget_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicLinkState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    switch_off_public_link_api_v1_example_widgets__widget_id__public_link_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                widget_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicLinkState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    replace_public_link_api_v1_example_widgets__widget_id__public_link_replace_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                widget_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicLinkState"];
                 };
             };
             /** @description Validation Error */
@@ -64676,13 +64816,13 @@ export interface operations {
             };
         };
     };
-    get_public_widget_public_example_widgets__token__get: {
+    get_public_widget_public_example_widgets_widget_get: {
         parameters: {
             query?: never;
-            header?: never;
-            path: {
-                token: string;
+            header?: {
+                "X-Public-Link"?: string | null;
             };
+            path?: never;
             cookie?: never;
         };
         requestBody?: never;
