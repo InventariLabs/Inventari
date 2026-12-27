@@ -1,17 +1,11 @@
 import * as React from "react";
 
-/**
- * The characters a field keeps room for at least, "1250.75" among them, so
- * it holds one width while such a number is typed.
- */
+/** Characters a field keeps at least ("1250.75"), for a steady width while typing. */
 const FIGURE_CHARACTERS = 7;
 
 /**
- * The room a suffix drawn inside a field takes from it.
- *
- * The suffix sits 12px from the right edge, and its rendered width decides how
- * much right padding the field needs: a character count over-reserves on a
- * long unit like "zł / kg" and cuts the typed figure off in a narrow column.
+ * The room a suffix inside a field takes: its measured width, as a character
+ * count over-reserves for long units like "zł / kg".
  */
 export function useSuffixRoom(
   suffix: string | undefined,
@@ -36,9 +30,8 @@ export function useSuffixRoom(
   // Half a `ch` less than the count: a separator is narrower than a digit.
   const characters =
     Math.max(String(figure ?? "").length, FIGURE_CHARACTERS) - 0.5;
-  // The left padding, the gap before the suffix, its 12px from the edge and
-  // the two borders make up the 2rem and 2px. `ch` is read in the field's own
-  // font, which is why the width is asked for on the field and not around it.
+  // 2rem and 2px are the paddings, the gap, the suffix's 12px and borders; `ch`
+  // is read in the field's font, so the width goes on the field.
   const keep = keepRoomForFigure && measured > 0;
   return {
     ref,

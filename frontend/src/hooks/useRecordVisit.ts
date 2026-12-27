@@ -14,15 +14,9 @@ export interface VisitedRecord {
 }
 
 /**
- * Puts the record a page shows at the top of the signed-in person's
- * "Recently visited" — the launcher's panel and the command palette's recent
- * list — under the page's own address. A page calls it with its record once
- * it has loaded, and with nothing before; a renamed record is stored under
- * its new name. `module` is the page's module, which the list names the way
- * its tile does.
- *
- * Only the record pages a person comes back to call it — a product, an asset,
- * a recipe. A module that has such a page records its visits the same way.
+ * Adds the shown record to the signed-in person's "Recently visited" (launcher
+ * and command palette) under the page's address, once loaded; a rename updates
+ * it. Only record pages people return to (product, asset, recipe).
  */
 export function useRecordVisit(
   module: string,

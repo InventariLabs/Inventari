@@ -34,17 +34,11 @@ interface JournalCardProps {
   linkHref?: string;
   /** What an empty journal says, and where things that fill it happen. */
   empty: { text: string; linkLabel?: string; linkHref?: string };
-  /**
-   * The rows have not arrived yet. Placeholders stand in for them; the empty
-   * sentence would claim a fact nobody has measured.
-   */
+  /** Rows not arrived yet: show placeholders, not the empty sentence. */
   loading?: boolean;
 }
 
-/**
- * The last few things that happened, newest first as given, each with the
- * moment it happened. Presentation only — the caller writes the sentences.
- */
+/** The last few events, in the order given (newest first). The caller writes the sentences. */
 export function JournalCard({
   title,
   entries,

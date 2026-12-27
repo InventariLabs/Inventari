@@ -2,16 +2,9 @@ import { useCallback, useState } from "react";
 import { readJson, writeJson } from "@/lib/localStorage";
 
 /**
- * `useState` backed by `localStorage`.
- *
- * For values a component *renders* — the state and the stored copy stay in
- * step, and the initial read happens lazily so it costs nothing on re-render.
- *
- * Not every `localStorage` caller wants this. Most of them
- * (`lib/recentItems.ts`, `UomSelect`, `useTileOrder`) read and write
- * imperatively inside event handlers, with no component state involved; those
- * use `readJson` / `writeJson` from `@/lib/localStorage` directly. Reach for
- * the hook only when the value drives rendering.
+ * `useState` backed by `localStorage`, for values that drive rendering.
+ * Imperative reads and writes in handlers use `readJson`/`writeJson` from
+ * `@/lib/localStorage`.
  */
 export function useLocalStorage<T>(
   key: string,

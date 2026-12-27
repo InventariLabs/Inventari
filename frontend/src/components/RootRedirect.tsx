@@ -11,15 +11,10 @@ const LauncherPage = lazy(
   () => import("@/modules/launcher/components/Launcher"),
 );
 
-/**
- * The Launcher tile grid, always rendered — used both as the RootRedirect
- * fallback and directly at `/launcher`, the stable URL that keeps the
- * Launcher reachable when the root redirects to the focused module.
- */
+/** The Launcher grid: the root fallback and `/launcher`, which keeps it reachable in focus mode. */
 export function LauncherRoute() {
-  // Named here and not in the page: the greeting on the page changes with the
-  // hour, and the page would have to reach Core's hook through the module SDK,
-  // which weighs the launcher's first screen on a phone.
+  // The title is set here: the page would have to reach Core's hook through the
+  // module SDK, weighing down the launcher's first screen.
   const { t } = useTranslation("launcher");
   useDocumentTitle(t("launcher.title"));
   return (
@@ -32,21 +27,15 @@ export function LauncherRoute() {
 }
 
 /**
- * Root index redirect.
- *
- * In single-module focus mode `/` navigates straight to the focused module —
- * the grid is not the home of an organization that narrowed itself to one
- * module. Otherwise the Launcher is the home, whatever the profile: a profile
- * colours the app, it does not choose where it opens. The Launcher remains
- * reachable at `/launcher`. While the focus read is pending, `LauncherRoute`'s
- * gate holds the spinner, so the grid does not flash in front of an answer.
+ * `/` goes to the focused module in focus mode, else the Launcher, whatever the
+ * profile. While focus is pending, `LauncherRoute`'s gate shows the spinner, so
+ * the grid does not flash.
  */
 export function RootRedirect() {
   const { enabledModules, focusModule } = useModules();
 
-  // Guarded against looping: this component owns `/`, so a target that
-  // resolves back to `/` is treated as no redirect. A module missing from
-  // the enabled list has no registered routes either — fall through.
+  // A target resolving back to `/` or a disabled module (no routes) falls
+  // through, to avoid a loop.
   if (focusModule && enabledModules.includes(focusModule)) {
     const focused = moduleRegistry.getModule(focusModule);
     const target = focused ? resolveModuleTarget(focused) : null;

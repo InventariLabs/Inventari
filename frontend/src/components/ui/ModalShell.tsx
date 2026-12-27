@@ -1,15 +1,8 @@
 /**
- * ModalShell — shared overlay/backdrop wrapper for fullscreen modals
- * that manage their own focus trap and inner content layout.
- *
- * Centralises the duplicated `fixed inset-0 z-[var(--z-modal)] ... bg-black/60`
- * wrappers that were being copy-pasted across ItemEditModal's not-found
- * state and main edit panel (and a few other fullscreen modals).
- *
- * Children render inside the overlay; the overlay itself handles the
- * click-outside-to-close behaviour when an onClose handler is provided.
- * While open it holds a place in the overlay stack, so a sheet under it leaves
- * Escape alone; what the press does to the form is the form's own business.
+ * Shared overlay and backdrop for fullscreen modals with their own focus trap and
+ * layout. Backdrop click closes when `onClose` is given. While open it is a layer
+ * in the overlay stack, so a sheet under it ignores Escape; what Escape does to
+ * the form is the form's business.
  */
 import * as React from "react";
 import { cn } from "@/lib/utils";
@@ -28,10 +21,8 @@ interface ModalShellProps {
   /** Backdrop opacity. Default 60. */
   backdropOpacity?: Backdrop;
   /**
-   * "bottom-sheet" (default): bottom-aligned on mobile with no padding,
-   * centered with padding on sm+.
-   * "centered": always centered with padding.
-   * "fullscreen": fills the viewport (no padding, no centering).
+   * "bottom-sheet" (default): bottom on mobile, centred from sm; "centered":
+   * always centred; "fullscreen": fills the viewport.
    */
   layout?: "bottom-sheet" | "centered" | "fullscreen";
 }
@@ -51,9 +42,8 @@ export function ModalShell({
   backdropOpacity = 60,
   layout = "bottom-sheet",
 }: ModalShellProps) {
-  // A press that starts on the content and ends on the backdrop
-  // (because the content shrank under the cursor) delivers its `click` to the
-  // backdrop. Only a press that *started* on the backdrop may close the modal.
+  // Only a press that started on the backdrop closes: one ending there after the
+  // content shrank still clicks it.
   const pressStartedOnBackdrop = React.useRef(false);
 
   // A sheet this form was opened over would otherwise take itself for the

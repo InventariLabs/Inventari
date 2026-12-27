@@ -64,9 +64,8 @@ export function StatusBadge({
   const displayLabel =
     label ?? (translated === key ? (status ?? "") : translated);
   return (
-    // A status is one of the two roles uppercase is kept for (the other is a
-    // column header): it is a fixed vocabulary the reader learns to recognise
-    // by shape, not a phrase they read.
+    // Uppercase is kept for statuses (and column headers): a fixed vocabulary
+    // recognised by shape.
     <Badge
       variant={variant}
       className={cn("whitespace-nowrap uppercase tracking-widest", className)}

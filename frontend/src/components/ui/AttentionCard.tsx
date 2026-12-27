@@ -7,11 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { CardLink } from "@/components/ui/CardLink";
 import { cn } from "@/lib/utils";
 
-/**
- * How urgent a row is, most urgent first. The order is the card's reading
- * order: something already past its date outranks something about to be,
- * which outranks a shortfall, which outranks a note.
- */
+/** Most urgent first; this is the card's reading order. */
 export type AttentionSeverity = "expired" | "expiring" | "low" | "info";
 
 const SEVERITY_RANK: Record<AttentionSeverity, number> = {
@@ -67,8 +63,8 @@ export type AttentionStripChipKey = "all" | "expired" | "expiring" | "low";
 export interface AttentionStripChip {
   key: AttentionStripChipKey;
   /**
-   * The count behind the chip. A missing or non-numeric count leaves the chip
-   * out rather than drawing a zero the answer never gave.
+   * The count behind the chip; missing or non-numeric leaves the chip out rather
+   * than show a false zero.
    */
   count?: number | null;
   href: string;
@@ -85,17 +81,14 @@ interface AttentionQuiet {
   okText: string;
   linkLabel: string;
   linkHref: string;
-  /**
-   * Nothing is held yet, so there is nothing to be well: the line is drawn
-   * without the green check, and `okText` says what is missing.
-   */
+  /** Nothing is held yet: no green check, and `okText` says what is missing. */
   neutral?: boolean;
 }
 
 interface AttentionCardProps {
   /**
-   * "rows" lists each record with its place; "strip" condenses the overview
-   * to one heading and a row of count chips, each opening the filtered list.
+   * "rows" lists each record with its place; "strip" is a heading and count chips
+   * that open the filtered list.
    */
   variant?: "rows" | "strip";
   items?: readonly AttentionItem[];
@@ -108,61 +101,38 @@ interface AttentionCardProps {
   /** Strip heading when there is something to report: "Needs attention". */
   heading?: string;
   /**
-   * Strip counts in display order: the total, then each cause. The total is
-   * "all"; causes are "expired", "expiring" and "low". A chip without a
-   * number is left out.
+   * Chips in display order: the total ("all"), then "expired", "expiring", "low".
+   * A chip without a number is left out.
    */
   chips?: readonly AttentionStripChip[];
   /** The one line shown when there is nothing to report. */
   quiet: AttentionQuiet;
   /**
-   * The request behind the rows failed, or part of it did. The card then says
-   * so instead of reading the missing answer as "nothing to report" — on the
-   * one screen whose job is to answer exactly that.
+   * The request behind the rows failed, wholly or partly; the card says so
+   * instead of "nothing to report".
    */
   unavailable?: {
     message: string;
     retryLabel: string;
     onRetry: () => void;
-    /**
-     * Every request that failed was refused (403): the card then says the
-     * account may not read this, and offers no retry, because a refusal
-     * repeats itself.
-     */
+    /** Every failed request was refused (403): say so and offer no retry. */
     forbidden?: boolean;
     /** Heading without a number: a count built from a failed source is not one. */
     partialLabel?: string;
   };
-  /**
-   * Some request behind the rows has not answered yet. The rows are empty
-   * until it does, and an empty list is what the quiet line is drawn from —
-   * so the card holds its tongue instead of announcing a quiet day. The same
-   * goes for the heading's number: rows that arrived first are only part of
-   * what it adds up, so a card that is still loading shows no count at all.
-   */
+  /** A request is still out: no quiet line and no count, since rows that arrived are only part. */
   loading?: boolean;
   /** An action on the whole set, placed beside the link. */
   actions?: ReactNode;
   /** Rows shown before the rest is left to the link. */
   maxItems?: number;
-  /**
-   * For a card whose link does not open the rows it counts: a button that
-   * shows the rest here. Without it the rest is the link's to show.
-   */
+  /** For a card whose link does not open the counted rows: a button that shows the rest here. */
   showAllLabel?: string;
-  /**
-   * How many records the heading counts. A capped list, or a product whose
-   * records fell outside it, can leave the card holding fewer rows than the
-   * heading names; the card then says so instead of leaving the number to
-   * speak for rows that are not under it.
-   */
+  /** The number the heading counts; if the card holds fewer rows, it says so. */
   totalCount?: number;
 }
 
-/**
- * The top of an overview: what needs doing, most urgent first — or, on a
- * quiet day, one line saying nothing does.
- */
+/** The top of an overview: what needs doing, most urgent first, or one quiet line. */
 export function AttentionCard(props: AttentionCardProps) {
   const { variant = "rows", loading = false, unavailable, quiet } = props;
   if (loading && !unavailable) return <AttentionSkeleton />;
@@ -393,11 +363,8 @@ function AttentionStrip({
 }
 
 /**
- * The strip's action at its right end. Both groups wrap at their own width:
- * the heading and the chips keep one line and the action drops under them as
- * soon as it would squeeze them, and the slot's sentence states ("already on
- * the list", "no permission") may shrink and wrap on a line of their own
- * instead of running past the card.
+ * The strip's right-end action. Both groups wrap at their own width, and a slot's
+ * status sentence may shrink instead of overflowing the card.
  */
 function StripActions({ children }: { children: ReactNode }) {
   return (
@@ -476,11 +443,8 @@ function StatusLine({
   link: { label: string; href: string };
   actions?: ReactNode;
 }) {
-  // The row wraps rather than squeeze the heading on a phone. With only the
-  // link, it drops under as soon as heading and totals would not fit beside
-  // it at their own width. With actions too, the heading keeps at least 12rem
-  // and they fall under it, where they would otherwise leave it ~60px, one
-  // word per line.
+  // Wraps rather than squeezing the heading on a phone; with actions the heading
+  // keeps at least 12rem and they drop under it.
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
       <div
@@ -519,9 +483,8 @@ function AttentionRow({ item }: { item: AttentionItem }) {
           SEVERITY_DOT[item.severity],
         )}
       />
-      {/* Below `sm` the reason and the place drop under the name; above it
-          they sit in a column beside it. Nothing is hidden at either
-          width. */}
+      {/* Below `sm` the reason and place drop under the name; above it they
+          sit beside it. */}
       <div className="min-w-0 flex-1 sm:contents">
         <Link
           to={item.href}

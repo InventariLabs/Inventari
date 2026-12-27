@@ -1,19 +1,8 @@
 /**
- * Runs module-contributed validation rules against a core form.
- *
- * `ModuleRegistry.getValidationRules` has always collected these rules; what
- * was missing was anyone calling it, so a module could declare a rule and
- * watch it never run. This hook is the other half.
- *
- * The contract that makes it safe to let module code into a core form:
- *
- * - **Core errors win.** A rule only fills a field the form found no fault
- *   with. A module cannot mask a required-field message with its own.
- * - **A throwing rule is skipped, not fatal.** Rules come from modules and run
- *   inside core forms, so an exception must not wedge the form shut and leave
- *   the user unable to save. It is logged and the remaining rules still run.
- * - **Rules run on submit**, matching when core validation runs, so a module
- *   rule and a core rule surface together rather than in two waves.
+ * Runs modules' validation rules (`ModuleRegistry.getValidationRules`) on a core
+ * form, on submit, with the core rules.
+ * - Core errors win: a rule only fills a field with no error.
+ * - A throwing rule is logged and skipped, so module code cannot wedge the form.
  */
 import { useCallback } from "react";
 import { useEnabledModulesOptional } from "@/contexts/ModulesContext";

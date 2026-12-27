@@ -19,15 +19,8 @@ interface ModuleSwitcherProps {
 }
 
 /**
- * ModuleSwitcher — header breadcrumb dropdown listing every visible module.
- *
- * The only persistent cross-module navigation on desktop: deep links and
- * the single-module view land the user inside a module and module tab bars are
- * module-local, so without this the rest of the workspace is reachable
- * only via the command palette.
- *
- * Interaction pattern mirrors `UserMenu` (useState + outside mousedown,
- * Escape closes, role="menu").
+ * Header dropdown of visible modules, the only persistent cross-module navigation
+ * on desktop besides the command palette. Interaction mirrors `UserMenu`.
  */
 export function ModuleSwitcher({
   activeModule,
@@ -38,9 +31,7 @@ export function ModuleSwitcher({
   const tDyn = makeTDynamic(t);
   const isAdmin = useHasPermission("admin:access");
   const [open, setOpen] = useState(false);
-  // A dirty form is asked by the shell header this switcher sits in — its
-  // capture handler sees the links inside this menu before the router does,
-  // so the switcher carries no gate of its own.
+  // The header's capture handler asks a dirty form for these links too.
 
   useEffect(() => {
     if (!open) return;
@@ -68,9 +59,7 @@ export function ModuleSwitcher({
       ),
     );
 
-  // A one-entry dropdown switches nothing — focus mode leaves exactly one
-  // visible module, so the switcher steps aside and the breadcrumb keeps
-  // just the logo.
+  // With one visible module (focus mode) there is nothing to switch.
   if (modules.length <= 1) return null;
 
   const ActiveIcon = activeModule.launcher!.icon;
@@ -90,19 +79,14 @@ export function ModuleSwitcher({
           size={16}
           className="hidden shrink-0 text-on-muted sm:block"
         />
-        {/* The trigger takes the room the right-hand actions leave, and a
-            name wider than that room takes a second line, which the header
-            is tall enough for: a module is told from another by the whole of
-            its name. A word wider than the room breaks inside itself rather
-            than run under the search button. */}
+        {/* Takes the room the actions leave; a long name wraps to two lines,
+            and a long word breaks, as the whole name tells modules apart. */}
         <span className="min-w-0 line-clamp-2 break-words text-left leading-tight">
           {tDyn(activeModule.launcher!.displayName)}
         </span>
-        {/* The module it shows starts the name, and what the button does
-            follows it, read but not shown. An `aria-label` of the purpose
-            alone left out the one word on screen, so a voice user had nothing
-            visible to call it by. The space collapses between flex items on
-            screen and keeps the two parts two words in the name. */}{" "}
+        {/* The visible module name starts the accessible name (for voice
+            users); the purpose follows, read but not shown, and the space keeps
+            them two words. */}{" "}
         <span className="sr-only">{t("navigation.switchModule")}</span>
         <ChevronDown size={14} className="shrink-0 text-on-muted" />
       </button>
@@ -135,10 +119,8 @@ export function ModuleSwitcher({
             );
           })}
           <div className="mt-1 border-t border-border pt-1">
-            {/* One door to "which modules do I see": the settings screen that
-                decides it. Choosing them is the administrator's job, so a
-                member keeps the link that opens the module grid instead of a
-                screen whose controls are not theirs. */}
+            {/* Administrators get the settings screen; members the module
+                grid. */}
             <Link
               to={isAdmin ? "/settings/my-modules" : "/launcher"}
               role="menuitem"

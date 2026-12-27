@@ -7,11 +7,8 @@ import { cn } from "@/lib/utils";
 import { useTorchAvailable } from "@/hooks/useTorchAvailable";
 
 /**
- * The picture of a full-screen camera and the frame over the part of it that
- * is read. The video keeps its own shape (width fills, height follows):
- * html5-qrcode maps the decode region onto the picture assuming it is scaled,
- * not cropped, so forcing it to cover the screen sent the decoder a slice
- * that differs from what the frame shows.
+ * The full-screen camera picture and aim frame. The video is scaled, not cropped:
+ * html5-qrcode maps its decode region assuming so.
  */
 export function ScanViewfinder({
   aiming,
@@ -36,9 +33,8 @@ export function ScanViewfinder({
         )}
       ></div>
 
-      {/* The aim frame: the video is centred in #qr-reader and so is the
-          region html5-qrcode decodes, whose size the camera hook publishes as
-          --aim-w / --aim-h. Drawn from them, the frame cannot drift from it. */}
+      {/* Drawn from the hook's `--aim-w` / `--aim-h`, centred like the
+          decoded region, so the two cannot drift. */}
       {aiming && (
         <div
           data-testid="scan-aim-frame"
@@ -144,9 +140,7 @@ export function ScanCameraError({
       <p className="text-on-secondary text-sm font-medium max-w-xs mb-3 leading-relaxed md:text-base md:leading-relaxed">
         {message}
       </p>
-      {/* Every cause above leads somewhere else — a permission, an
-          address, a device — and this is the one way through that works
-          for all of them. The field itself is right below. */}
+      {/* Typing is the way through every camera failure; the field is below. */}
       {onManualCode && (
         <p className="text-on-muted text-sm max-w-xs leading-relaxed">
           {t("errorCameraManualHint")}

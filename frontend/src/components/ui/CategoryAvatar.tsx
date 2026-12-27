@@ -6,15 +6,9 @@ import { FluentEmoji } from "./FluentEmoji";
 import { resolveCategoryEmoji } from "@/lib/categoryEmoji";
 
 /**
- * Tailwind palette keys that may appear in ``Category.color`` (user override)
- * or be derived via the hash fallback. Each maps to a set of
- * background / foreground / border classes. The color picker offers these
- * without ``teal``; keep the list in sync with the backend ``color`` column
- * documentation.
- *
- * Why palette KEYS, not hex values? Tailwind's JIT purges any class not
- * present in source. ``bg-[#abc123]`` would be stripped; ``bg-indigo-100``
- * is statically referenceable and survives.
+ * Palette keys for `Category.color` or the name-hash fallback. The picker offers
+ * them without `teal`; keep in sync with the backend column docs. Keys, not hex:
+ * Tailwind purges classes not written out in source.
  */
 export const FALLBACK_COLORS = [
   "accent",
@@ -27,16 +21,14 @@ export const FALLBACK_COLORS = [
 ] as const;
 export type CategoryColorKey = (typeof FALLBACK_COLORS)[number];
 
-/** Palette keys stored by older deployments. Still rendered, but no
- *  longer offered in pickers or used by the name-hash fallback —
- *  purple/indigo and pink/rose read as twins at small sizes, which is
- *  why the curated set replaced them. */
+/**
+ * Keys stored by older deployments: still rendered, but not offered or hashed
+ * to, as they looked like twins of other colours.
+ */
 const LEGACY_COLOR_KEYS = ["purple", "pink", "indigo"] as const;
 type LegacyColorKey = (typeof LEGACY_COLOR_KEYS)[number];
 
-/** Static class map — Tailwind 3 scans sources for literals, so the
- *  previous `bg-${key}-100` template string only worked by accident.
- *  Every class below must stay a literal. */
+/** Every class must stay a literal for Tailwind to find it. */
 const COLOR_CLASSES: Record<CategoryColorKey | LegacyColorKey, string> = {
   accent: "bg-accent-100 text-accent-700 border-accent-200",
   sky: "bg-sky-100 text-sky-700 border-sky-200",
@@ -64,9 +56,7 @@ function colorClasses(key: CategoryColorKey | LegacyColorKey): string {
   return COLOR_CLASSES[key];
 }
 
-/** Hash a string into a stable index in [0, mod). Mirrors the legacy
- *  CategoryAvatar behavior so existing users see no visual change for
- *  categories that have neither ``color`` nor ``category_type``. */
+/** Name to a stable index in [0, mod). Changing it recolours categories with no set colour. */
 function hashName(name: string): number {
   let h = 0;
   for (let i = 0; i < name.length; i++) {
@@ -109,12 +99,8 @@ const SIZE_PX: Record<NonNullable<CategoryAvatarProps["size"]>, number> = {
 };
 
 /**
- * Decorative visual identity for a category — emoji + soft tinted background.
- * Pair with a category caption, or use showName to render one.
- *
- * Replaces the legacy 2-letter initials which collapsed to noise
- * (the "EE × 13" collision in the e2e test DB). The symbol cascade lives
- * in `resolveCategoryEmoji` (lib/categoryEmoji.ts).
+ * Emoji on a tinted background for a category; `showName` adds the caption. The
+ * emoji comes from `resolveCategoryEmoji`.
  */
 export function CategoryAvatar({
   category,
@@ -134,16 +120,9 @@ export function CategoryAvatar({
       contextTag: category.contextTag ?? category.context_tag,
     });
 
-    // Color resolution order:
-    //   1. user-set category.color (curated key or still-supported legacy key)
-    //   2. hash(category.name) → curated FALLBACK_COLORS
-    //
-    // No third step sits between them: no map from the deprecated
-    // `category_type` to a fixed tint, which is domain knowledge — three food
-    // storage codes — inside a generic Design System component. Such a tint
-    // would paint every category of one type the same colour, the opposite of
-    // what an identity avatar is for. The property and the hash
-    // decide now.
+    // The user's colour, else a hash of the name. No fixed tint per
+    // `category_type`: that is domain knowledge in a generic component, and would
+    // colour a whole type alike.
     let key: CategoryColorKey | LegacyColorKey;
     const userKey = category.color;
     if (userKey && isKnownColorKey(userKey)) {
@@ -156,10 +135,8 @@ export function CategoryAvatar({
     return {
       emoji: resolved,
       classes: colorClasses(key),
-      // The tooltip uses the category's localized name too,
-      // so they speak the reader's language like the label beside them.
-      // The colour hash above keeps the record's own name: a tint that
-      // changed with the language would not be an identity.
+      // Localized for the tooltip; the colour hash keeps the record's name, so
+      // the tint does not change with language.
       displayName: categoryLabel(t, category.code, category.name ?? ""),
     };
   }, [category, t]);

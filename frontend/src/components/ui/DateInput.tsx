@@ -35,26 +35,15 @@ import {
 } from "@/utils/formatters";
 
 /**
- * The date field for the whole app.
- *
- * It replaces `input[type=date]`, which formatted itself from the browser's
- * locale while the rest of the UI used the app's, forced a light colour
- * scheme, and offered the same three shortcuts to every field regardless of
- * what the date meant.
- *
- * Panel placement follows UI_GUIDELINES §4.3: a popover on desktop, a sheet
- * from the bottom on phones.
+ * The app's date field, replacing `input[type=date]` (browser locale, forced
+ * light scheme). A popover on desktop, a bottom sheet on phones (UI_GUIDELINES
+ * §4.3).
  */
 
 /**
- * Relative jumps a field can offer. Which ones appear is the field's call —
- * an expiry date thinks in "in a month", a purchase date does not.
- *
- * A shortcut earns its place in the bar only if the date it sets lies outside
- * the month grid the panel opens on, or if it is the overwhelmingly common
- * value for that field. "Today" and "yesterday" are already one click away on
- * the open grid, so a button for them saves nothing and implies they are what
- * the field usually holds. See UI_GUIDELINES §2.8.
+ * Relative jumps a field may offer. One earns a button only if its date lies
+ * outside the opening month grid or is the field's usual value (UI_GUIDELINES
+ * §2.8).
  */
 export type DatePresetId =
   | "today"
@@ -92,12 +81,9 @@ const PRESET_OFFSETS: Record<DatePresetId, (from: Date) => Date> = {
 const VALUE_FORMAT = "yyyy-MM-dd";
 
 /**
- * The tier the calendar opens on, as a popover or as a phone's sheet: the
- * one `Select` and `SearchableCombobox` use (UI_GUIDELINES §4.1). On the
- * standard modal tier it opened behind any nested sheet that held the
- * field — the lot-and-expiry question among them — painted under the
- * backdrop, so a click on a day landed on the backdrop and closed the
- * question.
+ * Calendar tier, as `Select` and `SearchableCombobox` (UI_GUIDELINES §4.1). At
+ * the modal tier it opened behind a nested sheet holding the field, and a click
+ * on a day hit the backdrop.
  */
 const PANEL_LAYER = "confirm" satisfies SheetZTier;
 
@@ -116,22 +102,16 @@ interface DateInputProps {
   min?: string;
   max?: string;
   /**
-   * Days the field refuses for a reason of its own (a closed month, say):
-   * `test` answers for one ISO date, `note` says why, under the grid of any
-   * month that has such a day — a day greyed out with no word on it reads as
-   * a fault.
+   * Days refused for the field's own reason (a closed month): `test` judges an
+   * ISO date, `note` says why under any month with such a day.
    */
   unavailable?: Unavailable;
   className?: string;
-  /**
-   * Classes for the box the field occupies — width, its share of a row, the
-   * space around it. `className` describes the trigger itself.
-   */
+  /** Classes for the field's box (width, spacing); `className` styles the trigger. */
   wrapperClassName?: string;
   /**
-   * How the chosen day reads in the trigger. `"date"` is the app's usual
-   * date wording; `"numeric"` is the compact numeric day of the reader's
-   * locale, for a field boxed tightly enough that the month cannot be written.
+   * `"date"`: the app's usual wording; `"numeric"`: the locale's compact date,
+   * for a tight field.
    */
   displayFormat?: "date" | "numeric";
   id?: string;
@@ -201,8 +181,7 @@ export function DateInput({
   const { t } = useTranslation(["common"]);
   const isDesktop = useMediaQuery("(min-width: 640px)");
   const [open, setOpen] = useState(false);
-  // See Input.tsx — without an id the `htmlFor` pointed at nothing, so the
-  // label was on screen but missing from the accessibility tree.
+  // See Input.tsx: the label needs an id to point at.
   const generatedId = useId();
   const triggerId = id ?? generatedId;
   const panelId = `${triggerId}-panel`;
@@ -212,9 +191,7 @@ export function DateInput({
   const [focusedDay, setFocusedDay] = useState<Date>(selected ?? today());
   const gridRef = useRef<HTMLDivElement>(null);
 
-  // Reopening on a different value should start where that value is, and the
-  // keyboard belongs in the grid: opening left focus on the first preset
-  // button, where the arrow keys do nothing.
+  // Start at the current value, with focus in the grid so arrow keys work.
   useEffect(() => {
     if (!open) return;
     setFocusedDay(parseValue(value) ?? today());
@@ -369,9 +346,7 @@ export function DateInput({
                   isFocused && !isSelected && "bg-surface-raised",
                 )}
                 aria-selected={isSelected}
-                // Today is marked with a ring; without this it is announced
-                // like any other day, and there is no shortcut bar to fall
-                // back on now that the grid already shows it.
+                // Announce today, which the ring only shows.
                 aria-current={isToday ? "date" : undefined}
                 disabled={disabledDay}
                 aria-label={new Intl.DateTimeFormat(locale, {
@@ -411,9 +386,8 @@ export function DateInput({
   const triggerButton = (
     <button
       type="button"
-      // The role that carries `aria-required` and `aria-expanded`: on a plain
-      // button axe reports the first as not allowed, and readers drop it.
-      // The field's label names it, wired by `htmlFor` or wrapped around it.
+      // `combobox` carries `aria-required` and `aria-expanded`; on a plain button
+      // axe rejects the former. The label names it.
       role="combobox"
       id={triggerId}
       disabled={disabled}
@@ -452,9 +426,7 @@ export function DateInput({
     </button>
   );
 
-  // The box is always there, labelled or not — the same shape `Input`,
-  // `Textarea`, `Select` and `NativeSelect` render, so a caller sizing a date
-  // field sizes it the same way it sizes any other field.
+  // Always boxed, like `Input` and `Select`, so callers size it the same way.
   const field = (control: React.ReactNode) => (
     <div className={cn("w-full space-y-1.5", wrapperClassName)}>
       {label && (
@@ -488,10 +460,7 @@ export function DateInput({
             id={panelId}
             zIndex={PANEL_LAYER}
           >
-            {/* The sheet had no header: nothing on it said who opened it and
-                nothing on it closed it, so a reader who opened a date field by
-                mistake had Escape or a background tap and no way to see either.
-                Every other sheet in the app carries this row. */}
+            {/* The header gives the phone sheet a title and a close button. */}
             <SheetHeader
               title={t("common:datePicker.label")}
               onClose={() => setOpen(false)}
@@ -520,11 +489,8 @@ export function DateInput({
           align="start"
           sideOffset={6}
           collisionPadding={8}
-          // Radix flips the panel to the side with more room, but a panel
-          // taller than that room still ran off the screen: at 1280x577 its
-          // top sat 48px above the window and the shortcut row was cut off with
-          // no way to scroll to it. It now takes the room there is, and
-          // scrolls inside it.
+          // Capped at the room Radix measured, else a flipped panel runs off a
+          // short window.
           className="w-[20rem] max-h-[var(--radix-popover-content-available-height)] overflow-y-auto rounded-2xl border border-border bg-surface-card shadow-lg"
           style={{ zIndex: Z_TIER_TO_VAR[PANEL_LAYER] }}
         >

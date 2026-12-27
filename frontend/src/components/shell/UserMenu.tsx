@@ -43,9 +43,8 @@ export function UserMenu({ user, onLogout }: UserMenuProps) {
         onClick={() => setOpen((v) => !v)}
         variant="ghost"
         size="sm"
-        // The initial is brand-tinted, but the letter itself stays on the
-        // neutral text token: `primary-700` on `primary-100` measured 1.7:1 in
-        // dark mode, because both steps flip to the ramp's dark end there.
+        // Neutral text for the initial: `primary-700` on `primary-100` measures
+        // 1.7:1 in dark mode, where both steps flip to the ramp's dark end.
         className="h-control-sm w-control-sm md:h-8 md:w-8 p-0 bg-primary-100 text-on font-semibold text-sm hover:bg-primary-200"
         aria-label={user?.full_name ?? user?.email ?? t("user")}
         aria-expanded={open}

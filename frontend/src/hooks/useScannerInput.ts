@@ -3,37 +3,29 @@ import { flushSync } from "react-dom";
 import { scannedCode } from "@/lib/scan/scannedCode";
 import { GS1_SEPARATOR, isSeparatorKey } from "@/lib/scan/separatorKey";
 
-/**
- * Mark a field as one a hardware scanner may type into: the hook then takes a
- * scan there as well, instead of leaving it to the field.
- */
+/** A field a hardware scanner may type into: the hook takes scans there too. */
 export const SCANNER_INPUT_ATTRIBUTE = "data-scanner-input";
 
 /**
- * Mark a field that holds nothing but the code being entered — a barcode
- * field, not a search box. When a burst closes there, the hook hands over
- * everything the field holds, because a code typed with one pause in it comes
- * as a burst of only its end. Without the mark the burst alone is the code:
- * whatever else the field holds is the person's own text.
+ * A field holding only a code: a burst hands over its whole value, since a typed
+ * code with one pause leaves only its end in the burst. Without it the burst is
+ * the code.
  */
 export const SCANNER_WHOLE_ATTRIBUTE = "data-scanner-whole";
 
 /**
- * Mark a field that holds a number the person types — a quantity — yet may
- * have the scanner's keys land in it because it has the focus. The hook takes
- * the scan there too and then puts the field back as it was before the burst,
- * so what the person typed first is still in it. On a block around several
- * fields it says the same of every input, textarea and select inside it.
+ * A typed number field (a quantity) that may have focus during a scan: the scan
+ * is taken and the field restored. On a wrapper, covers every input, textarea and
+ * select inside.
  */
 export const SCANNER_KEEP_ATTRIBUTE = "data-scanner-keep";
 
 /** A scanner sends a key every few ms; a person, rarely faster than this. */
 const MAX_KEY_GAP_MS = 50;
 /**
- * A burst this long at a person's fastest is a scan. A shorter one — a zone's
- * shelf code such as "A" — is one only at a scanner's own pace, every key
- * under `SHORT_CODE_KEY_GAP_MS`: a digit and Enter typed into a quantity are
- * a person's even when they come quickly.
+ * A burst this long at typing speed is a scan; a shorter one (shelf code "A")
+ * only if every key is under `SHORT_CODE_KEY_GAP_MS`, so a digit and Enter typed
+ * quickly stay the person's.
  */
 const MIN_CODE_LENGTH = 4;
 const SHORT_CODE_KEY_GAP_MS = 30;
@@ -81,11 +73,7 @@ function inKeptBlock(target: HTMLElement): boolean {
   return target.closest(`[${SCANNER_KEEP_ATTRIBUTE}]`) !== null;
 }
 
-/**
- * The code a burst closes. In a field marked `SCANNER_WHOLE_ATTRIBUTE` the
- * field holds the whole of it when a person typed its start slowly and only
- * the end came under the key gap: the burst alone would be a cut code.
- */
+/** In a `SCANNER_WHOLE_ATTRIBUTE` field the whole value is the code. */
 function wholeCode(target: EventTarget | null, burst: string): string {
   if (!(target instanceof HTMLInputElement)) return burst;
   if (!target.hasAttribute(SCANNER_WHOLE_ATTRIBUTE)) return burst;
@@ -120,23 +108,16 @@ function restoreValue(field: TextField, value: string) {
 }
 
 /**
- * Hear a keyboard-wedge barcode scanner on the whole page.
- *
- * A USB or Bluetooth scanner presents itself as a keyboard: a code arrives as
- * a burst of keys a few ms apart, closed by Enter (or Tab). A burst of at
- * least four characters, each under 50 ms after the previous one, is a scan,
- * and so is a shorter one whose every key came under 30 ms:
- * `onScan` gets the code once and the terminator is swallowed, so no form
- * submits and no button under the focus fires. Keys typed into an editable
- * field are the field's, unless it carries `SCANNER_INPUT_ATTRIBUTE`; there
- * the hook also takes the path Android scanning keyboards use, which insert
- * the whole code as one text insertion and then press Enter (one character,
- * when the code is one letter). A field with
- * `SCANNER_KEEP_ATTRIBUTE` is taken the same way and then given back the value
- * it held before the scan. The same code
- * read again within 300 ms is a double read: its terminator is swallowed and
- * the code is not emitted a second time. The separator of a GS1 code, which a
- * scanner types as Ctrl+], stays in the code it is part of.
+ * Page-wide keyboard-wedge (USB/Bluetooth) scanner: a burst of keys closed by
+ * Enter or Tab is a scan when it has 4+ characters under 50 ms apart, or any
+ * length with every gap under 30 ms. `onScan` gets the code once and the
+ * terminator is swallowed.
+ * - Keys in editable fields are the field's unless it has
+ *   `SCANNER_INPUT_ATTRIBUTE`; there Android scanning keyboards' single text
+ *   insertion plus Enter (even one letter) counts too.
+ * - A `SCANNER_KEEP_ATTRIBUTE` field also gets its earlier value back.
+ * - The same code within 300 ms is swallowed, not re-emitted.
+ * - A GS1 separator (Ctrl+]) stays in the code.
  */
 export function useScannerInput(
   onScan: (code: string) => void,
@@ -214,10 +195,9 @@ export function useScannerInput(
       }
       const typed = burstCharacter(event);
       if (typed === null) {
-        // An IME keydown ("Unidentified", keyCode 229) belongs to the
-        // insertion that follows it, and a scanner presses Shift for every
-        // capital it sends and Control for a separator; any other key ends
-        // a burst.
+        // Keep the burst through IME keydowns (229, "Unidentified", their
+        // insertion follows), Shift for capitals and Control for separators;
+        // other keys end it.
         if (!BURST_KEYS.has(event.key)) reset();
         return;
       }

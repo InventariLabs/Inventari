@@ -22,13 +22,10 @@ export default function FieldBuilderFieldRow({
   const { t } = useTranslation(["common", "items"]);
   const nameId = useId();
 
-  // A system field is named by the catalog (items:fields.*): the label stored
-  // on the field is whatever language the seeding ran in, and every screen
-  // that reads the field shows the catalog's word instead. So the row shows
-  // that word too — the builder and the form must not name one field two
-  // ways. The server refuses a rename and the platform re-declares the field's
-  // type and requirement whenever its module is enabled, so the row offers no
-  // controls: edits made here would be undone, not kept.
+  // A system field takes the catalog's name (items:fields.*), as every screen
+  // does; its stored label is in the seeding language. No controls: the server
+  // refuses a rename and re-declares type and requirement when the module is
+  // enabled.
   const locked = Boolean(field.is_system);
   const name = locked
     ? t(`items:fields.${field.key}`, { defaultValue: field.label })

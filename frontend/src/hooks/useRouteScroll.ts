@@ -6,11 +6,9 @@ const KEPT_ENTRIES = 60;
 // About two seconds at 60 fps: long enough for a list to fetch and paint,
 // short enough not to fight a reader who has long since moved on.
 const RESTORE_FRAMES = 120;
-// How long the page must keep one height, with the position in reach, before
-// the position counts as restored (about 160 ms). For a frame or two after
-// going back the shell still holds the header of the screen that was left, and
-// when the list's own replaces it at another height, the browser moves the view
-// with the content above it.
+// Frames of stable height, with the position in reach, before it counts as
+// restored (~160 ms): the header of the screen just left lingers for a frame or
+// two and its replacement shifts the view.
 const SETTLED_FRAMES = 10;
 
 type Positions = Record<string, number>;
@@ -39,21 +37,11 @@ function remember(entry: string, y: number) {
 }
 
 /**
- * Where the page is scrolled on each screen, for the whole app shell.
- *
- * The page scrolls as a whole and the shell outlives every route, so a new
- * screen must not open where the last one was scrolled: a product's name above
- * the fold, the journal's newest move out of sight.
- *
- * - A link or a button (PUSH, REPLACE) opens a screen at its top. Only a
- *   change of path counts — a filter written to the query string must not
- *   throw the reader to the top — and an address with a hash scrolls to its
- *   anchor instead.
- * - Going back (POP) returns to where the earlier entry was left. The browser
- *   cannot do it: it restores before the list has been fetched and painted,
- *   clamps to the short page it finds and gives up, so the position is kept
- *   here and applied for as long as the page is still growing to it, and
- *   then held until its height stops changing.
+ * Scroll position per screen for the app shell, as the page scrolls as a whole.
+ * - PUSH and REPLACE to a new path open at the top (a query-string change does
+ *   not move; a hash scrolls to its anchor).
+ * - POP restores the position. The browser gives up before the list is painted,
+ *   so it is applied while the page grows and held until the height settles.
  */
 export function useRouteScroll() {
   const location = useLocation();
@@ -76,9 +64,8 @@ export function useRouteScroll() {
       if (!restoring.current) remember(current.current, window.scrollY);
     };
     window.addEventListener("scroll", record, { passive: true });
-    // A scroll is reported with the next frame, so a tap on a busy phone can
-    // arrive first. The position is read at the tap too, in the capture phase:
-    // before the screen it opens replaces this one.
+    // Read at the tap too (capture): a scroll is reported a frame late, after the
+    // next screen may have replaced this one.
     window.addEventListener("click", record, true);
     return () => {
       window.removeEventListener("scroll", record);
@@ -86,9 +73,8 @@ export function useRouteScroll() {
     };
   }, []);
 
-  // Before the new screen paints (and before the browser reports the scroll it
-  // clamps to when the old one shrinks), so that report is filed under it.
-  // A replaced entry (a filter written to the address) carries its position on.
+  // Before the new screen paints, so the browser's clamping scroll is filed under
+  // it. A replaced entry carries its position on.
   useLayoutEffect(() => {
     current.current = entry;
     if (navigationType === "REPLACE") remember(entry, window.scrollY);

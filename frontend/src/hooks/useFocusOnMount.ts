@@ -1,9 +1,8 @@
 import { useEffect, useState, type RefObject } from "react";
 
 /**
- * Moves the focus into a field as it mounts: the first field of a sheet, so
- * the header's Close does not take it. A field's effect runs before the
- * sheet's focus trap, which then leaves the focus where it is.
+ * Focuses a sheet's first field on mount, so Close does not get it: this effect
+ * runs before the focus trap's, which then leaves focus there.
  */
 export function useFocusOnMount(
   ref: RefObject<HTMLElement>,

@@ -13,14 +13,9 @@ const AlertDialog = AlertDialogPrimitive.Root;
 const AlertDialogTrigger = AlertDialogPrimitive.Trigger;
 
 /**
- * The layer this dialog stands on.
- *
- * "confirm" (UI_GUIDELINES §4.1) is above the modals it is normally raised
- * from. A question asked by a surface on the fullscreen layer needs that
- * layer instead: pinned to `--z-confirm` it would render *behind* the wizard
- * that raised it — invisible, and modal all the same, which is the worst of
- * both. Radix portals it to the end of `body`, so equal tiers paint in that
- * order and the question lands on top of the surface asking it.
+ * The dialog's z-layer. "confirm" (UI_GUIDELINES §4.1) is above the modals that
+ * raise it; a fullscreen surface needs "fullscreen", or its question renders
+ * behind it, invisible yet modal. Equal tiers paint in portal order.
  */
 type ConfirmDialogZTier = "confirm" | "fullscreen";
 
@@ -43,10 +38,8 @@ const AlertDialogContent = React.forwardRef<
     <AlertDialogPrimitive.Content
       ref={ref}
       className={cn(
-        // The panel keeps a margin on a phone and stays centred: a fixed
-        // width alone let a long word push it past the right edge. The
-        // entrance animates the fade only — a scale keyframe owns
-        // `transform` and would drop the translate that centres it.
+        // `w-[calc(100vw-2rem)]` keeps a phone margin. Fade-only entrance: a
+        // scale keyframe owns `transform` and drops the centring translate.
         "fixed left-1/2 top-1/2 w-[calc(100vw-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 bg-surface-card rounded-2xl shadow-xl p-6 space-y-4 animate-in fade-in duration-150",
         className,
       )}
@@ -137,32 +130,21 @@ export interface ConfirmDialogProps {
   variant?: "danger" | "warning" | "default";
   /** When true, only the cancel button is rendered (informational dialogs). */
   hideConfirm?: boolean;
-  /**
-   * Blocks confirming while the dialog still needs an answer from the user —
-   * a target to move items to, a reason, a typed-out name.
-   */
+  /** Blocks confirming while the dialog needs input (a target, a reason, a name). */
   confirmDisabled?: boolean;
   /** Labels of the required fields still empty, said above the buttons. */
   missing?: readonly string[];
   /**
-   * The operation to run. Returning a promise changes what the dialog does
-   * with it: instead of closing on the click, it waits, and a rejection keeps
-   * the dialog open with the fields as typed and the reason shown inside it.
+   * If it returns a promise, the dialog waits, and on rejection stays open with
+   * the fields kept and the reason shown, so a failure never looks like success.
    *
-   * A dialog that closed on failure looked exactly like one that succeeded —
-   * the typed reason and note were gone, the delete had not happened, and the
-   * only trace was a toast on its way out.
-   *
-   * Reject with a `ReadableError` when the server said `200` and still did
-   * nothing the reader asked for; its message is shown as written instead of
-   * being put through `extractApiError`.
+   * Reject with a `ReadableError` when a `200` did nothing asked; its message is
+   * shown as is, not through `extractApiError`.
    */
   onConfirm: () => unknown;
   /**
-   * Lets Enter in a child text field submit the question through the same
-   * path as the confirm button, so a refused Enter keeps the dialog open
-   * with its reason. Opt-in: dialogs that hold a form with several controls
-   * keep Enter for their fields.
+   * Enter in a child text field confirms through the button's path. Opt-in: forms
+   * with several controls keep Enter for their fields.
    */
   submitOnEnter?: boolean;
   /** What to say when the operation fails and the API sends no reason. */
@@ -170,9 +152,8 @@ export interface ConfirmDialogProps {
   onCancel: () => void;
   children?: React.ReactNode;
   /**
-   * Which layer the question is asked on (UI_GUIDELINES §4.1). Leave it at
-   * "confirm" for a dialog raised from a modal; a surface on the fullscreen
-   * layer passes "fullscreen", or the question renders behind it.
+   * Layer (UI_GUIDELINES §4.1): pass "fullscreen" from a fullscreen surface, or
+   * the question renders behind it.
    */
   zIndex?: ConfirmDialogZTier;
 }
@@ -195,35 +176,21 @@ export function ConfirmDialog({
   zIndex = "confirm",
 }: ConfirmDialogProps) {
   const { t } = useTranslation("common");
-  // Audit note (PL): the shared dialog had hardcoded English defaults —
-  // resolve them through i18n so every confirm dialog follows the UI
-  // language, not just the ones passing explicit labels.
+  // Default labels come from i18n.
   const confirmText = confirmLabel ?? t("actions.confirm");
   const cancelText = cancelLabel ?? t("actions.cancel");
 
   const missingId = React.useId();
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
-  // The element focus came from, captured while the question opens — before
-  // Radix moves focus into it. Its own default is to hand the focus back to
-  // that element, which is only useful while the element still exists: a
-  // question asked from a list that closed meanwhile left the reader on
-  // `body`, outside the sheet, where the next Tab walks the page behind it.
+  // The focused element, captured before Radix moves focus. Radix restores only
+  // to it, and if it closed meanwhile focus drops to `body`, outside the sheet.
   const restoreFocusTo = React.useRef<HTMLElement | null>(null);
-  // A synchronous confirm lets Radix close the dialog on the same click, and
-  // that close arrives through onOpenChange like any other. It is an answer,
-  // not a dismissal — onCancel means the reader left the question unanswered
-  // (Escape, the cancel button), so a close the confirm caused is not one.
-  //
-  // The suppression window is exactly the confirming click, not "until the
-  // dialog closes": a synchronous confirm can also start work whose close
-  // rides on a later success (a mutation that closes in onSuccess). When that
-  // work fails the dialog stays open, and a flag still held from the confirm
-  // would swallow the next cancel too — a modal question with no way out.
+  // A synchronous confirm closes through onOpenChange too, which must not call
+  // onCancel. The flag covers only the confirming click: if the work fails later
+  // and the dialog stays open, the next cancel must still count.
   const answeredRef = React.useRef(false);
-  // The focus hand-back is delayed work on the global timer queue: the id
-  // lives in a ref and unmount takes it back, so the restore never fires on
-  // an environment that has already been torn down.
+  // Kept so unmount can clear the focus timer.
   const focusTimerRef = React.useRef<number | null>(null);
   // Radix reports the close on a task of its own, so that report can arrive
   // after unmount — past the cleanup below. A timer started then has no owner.
@@ -261,10 +228,8 @@ export function ConfirmDialog({
   const handleCloseAutoFocus = (event: Event) => {
     const previous = restoreFocusTo.current;
     restoreFocusTo.current = null;
-    // Radix hands the focus back on a task of its own, not inside the click;
-    // doing this work synchronously in the unmount path moved it in front of
-    // the flush a navigation rides on. The target is ours, the timing is the
-    // primitive's.
+    // Restore on our own timer: Radix hands focus back on a later task, and doing
+    // it synchronously on unmount ran ahead of a navigation's flush.
     event.preventDefault();
     if (!mountedRef.current) return;
     if (focusTimerRef.current !== null) {
@@ -286,11 +251,8 @@ export function ConfirmDialog({
     if (confirmDisabled || busy) return;
     const returned: unknown = onConfirm();
     if (!isPromise(returned)) {
-      // Radix closes on this click; mark the answer first, so the close does
-      // not read as a cancellation. The mark holds for this click only — the
-      // close it excuses arrives synchronously within the same task, and any
-      // later close is a separate action the reader took on a question that
-      // stayed open, which is a cancellation again.
+      // Mark the answer before Radix closes on this click, so it is not a cancel.
+      // The close arrives synchronously; any later one is a cancel again.
       if (event) {
         answeredRef.current = true;
         queueMicrotask(() => {

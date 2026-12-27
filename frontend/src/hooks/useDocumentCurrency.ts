@@ -1,10 +1,8 @@
 import { useOrganizationCurrency } from "@/hooks/useOrganizationCurrency";
 
 /**
- * Resolve the currency to render for a document / PO / line.
- *
- * Resolution chain: explicit value → organization default → undefined
- * (formatMoney treats undefined as "no currency; locale-formatted number only").
+ * The currency for a document or line: explicit, else the organization's, else
+ * `undefined` (`formatMoney` then has no currency).
  */
 export function useDocumentCurrency(
   documentCurrency?: string | null,

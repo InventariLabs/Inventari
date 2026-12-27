@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 /**
- * Returns ``value`` after it has not changed for ``delay`` ms. Useful for
- * deferring expensive operations (e.g. API calls) until the user stops typing.
+ * Returns `value` once it has not changed for `delay` ms.
  *
  * @example
  * const [search, setSearch] = useState("");
@@ -13,9 +12,8 @@ export function useDebounce<T>(value: T, delay = 300): T {
   const [debounced, setDebounced] = useState(value);
 
   useEffect(() => {
-    // The timer exists to publish a *changed* value; firing it for a value
-    // already settled only schedules a bail-out update — one that lands
-    // outside every test's act() and spams the run with act warnings.
+    // Skip a settled value: the no-op update lands outside test `act()` and
+    // warns.
     if (Object.is(value, debounced)) return;
     const timeout = setTimeout(() => setDebounced(value), delay);
     return () => clearTimeout(timeout);
@@ -25,16 +23,8 @@ export function useDebounce<T>(value: T, delay = 300): T {
 }
 
 /**
- * Defer a *call* until it stops being made for ``delay`` ms.
- *
- * The sibling of `useDebounce`, for the imperative case: a lookup fired
- * from an `onChange` rather than a value read during render. Every caller
- * that needed it had written the same ref-plus-clearTimeout by hand, and
- * none of them cancelled on unmount — the callback still ran, into a
- * component that had gone.
- *
- * The latest callback is read from a ref, so an inline arrow function does
- * not reset the timer on every render.
+ * Debounce a *call* (a lookup from `onChange`); cancelled on unmount. The
+ * callback is read from a ref, so an inline arrow does not reset the timer.
  */
 export function useDebouncedCallback<A extends unknown[]>(
   callback: (...args: A) => void,

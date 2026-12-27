@@ -15,9 +15,10 @@ export interface NativeSelectProps extends React.SelectHTMLAttributes<HTMLSelect
   /** Words with a chevron and no box, for a choice that stands on a line of
    *  text over a phone's list. */
   plain?: boolean;
-  /** The frameless picker of a list row: this icon, the chosen words and the
-   *  chevron, on the left and only as wide as they are. Without support for
-   *  `field-sizing` it is as wide as the longest option. */
+  /**
+   * A frameless list-row picker (icon, chosen words, chevron), content-sized;
+   * without `field-sizing` support it is as wide as the longest option.
+   */
   rowIcon?: React.ReactNode;
 }
 
@@ -53,9 +54,7 @@ const NativeSelect = React.forwardRef<HTMLSelectElement, NativeSelectProps>(
     // See Input.tsx — a hint a screen reader cannot reach is decoration,
     // not documentation: the select points at it through aria-describedby.
     const descriptionId = `${selectId}-description`;
-    // See Input.tsx — an error a screen reader cannot reach is not reported:
-    // the message carries an id, the select points at it and says it is
-    // invalid.
+    // As Input: the message has an id the invalid select points at.
     const errorId = `${selectId}-error`;
     const invalid = isMarkedInvalid(error, ariaInvalid);
     const describedByIds =
@@ -63,12 +62,8 @@ const NativeSelect = React.forwardRef<HTMLSelectElement, NativeSelectProps>(
         .filter(Boolean)
         .join(" ") || undefined;
 
-    // The chevron is drawn here rather than left to the platform. A bare
-    // `<select>` renders whatever arrow the OS and browser agree on, so the
-    // same form showed three different disclosure indicators side by side —
-    // a system arrow, `Select`'s lucide chevron and `FieldBuilder`'s. Only the
-    // *indicator* is ours: the control stays a native `<select>`, so a phone
-    // still opens the system picker (UI_GUIDELINES §2.10).
+    // Our chevron for one look across selects; the control stays native, so a
+    // phone opens the system picker (UI_GUIDELINES §2.10).
     const select = (
       <div className="relative">
         <select
@@ -121,11 +116,7 @@ const NativeSelect = React.forwardRef<HTMLSelectElement, NativeSelectProps>(
       </div>
     );
 
-    // The box is always here, labelled or not. When it appeared only with a
-    // label, `wrapperClassName` was silently dropped on every other call site
-    // — the prop was accepted, type-checked, and thrown away, which is the
-    // worst of the three. `Input`, `Textarea` and `Select` never had the
-    // conditional; this one is now the same shape as its siblings.
+    // Always boxed, so `wrapperClassName` applies without a label too.
     return (
       <div
         className={cn(
@@ -138,9 +129,7 @@ const NativeSelect = React.forwardRef<HTMLSelectElement, NativeSelectProps>(
           <label
             htmlFor={selectId}
             className={cn(
-              // See Input.tsx — `block` keeps the label out of an inherited
-              // line box, so the field starts at the same height as its
-              // neighbours.
+              // `block`, as Input, keeps the field level with its neighbours.
               FIELD_LABEL_CLASS,
               labelClassName,
             )}

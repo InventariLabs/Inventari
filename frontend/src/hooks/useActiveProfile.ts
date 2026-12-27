@@ -3,12 +3,8 @@ import { useProfiles } from "@/modules/onboarding/hooks/useOnboarding";
 import type { ProductProfile } from "@/types";
 
 /**
- * Resolves the organization's active product profile.
- *
- * Shared by the shell branding and `useProfileTheme` so the
- * org + profiles lookup stays in one place — and so core components import
- * a core hook instead of module internals (eslint `no-restricted-imports`
- * forbids `@/modules/*` imports in `src/components/`).
+ * The organization's active product profile. A core hook, as `src/components/`
+ * may not import from `@/modules/*`.
  */
 export function useActiveProfile(): ProductProfile | null {
   const { data: org } = useOrganization();

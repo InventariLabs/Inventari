@@ -17,10 +17,8 @@ interface DemoEntryProps {
 }
 
 /**
- * The public demo's way in: an organization of the visitor's own, one click.
- *
- * Its button is the page's one main action; the sign-in form for the
- * operator's own account opens from the line beneath it.
+ * The demo's one-click entry into a new organization; the operator's sign-in form
+ * opens from the line beneath.
  */
 export function DemoEntry({
   onTry,

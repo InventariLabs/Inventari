@@ -12,40 +12,21 @@ import { setSheetFocusReturn } from "@/components/ui/overlayStack";
 import { cn } from "@/lib/utils";
 
 /**
- * The "⋯" overflow menu: actions that belong to a record rather than to what
- * the user is doing to it right now.
+ * The "⋯" menu for actions on the record (delete, archive), beside the close
+ * button, so the form footer stays one row (§4.3). Non-destructive actions come
+ * first, then a separator, then destructive ones. Popover-based: it stays
+ * interactive inside a hand-rolled `Sheet`, unlike a portal under a modal Radix
+ * dialog.
  *
- * A form footer speaks about the current edit — save it, abandon it. Deleting
- * or archiving speaks about the record, and lives past the dialog that opened
- * it. Those two scopes do not share a row, so the record's actions come here,
- * beside the close button, and the footer keeps a single row (§4.3).
- *
- * Ordering is the component's job, not the call site's: non-destructive
- * actions first, then a separator, then the destructive ones. A call site that
- * has to remember the order gets it wrong on the screen nobody re-checks.
- *
- * Built on Popover rather than a dropdown primitive because that is the one
- * this project already depends on. `Sheet` is hand-rolled rather than a Radix
- * modal dialog, so a popover inside it stays interactive — a portal under a
- * modal Radix dialog does not.
- *
- * An action that opens a window of its own sets state in the caller and the
- * caller renders the window beside the menu, never inside it. The popper
- * wrapper carries a `transform`, which turns it into the containing block of
- * anything `position: fixed` within — a sheet mounted in the menu was laid
- * out against the 224 px menu instead of the screen — and the menu unmounting
- * on close would take the window with it. The menu takes no children for
- * that reason.
+ * A window an action opens must be rendered by the caller beside the menu: the
+ * popper's `transform` would contain its `position: fixed`, and closing the menu
+ * would unmount it. Hence no children.
  */
 export interface ActionMenuAction {
   /** Stable identity for React and for tests. */
   id: string;
   label: string;
-  /**
-   * Why the action cannot be taken, shown under its label while `disabled`.
-   * A greyed-out row with no word on it leaves the reader guessing whether
-   * the permission, the data or a server is missing.
-   */
+  /** Why the action is disabled, shown under its label. */
   description?: string;
   icon?: React.ReactNode;
   /** A count after the label. */
@@ -54,18 +35,14 @@ export interface ActionMenuAction {
   disabled?: boolean;
   /** Danger colour, and placed after the separator regardless of input order. */
   destructive?: boolean;
-  /**
-   * Extra classes for the row — `sm:hidden` for an action that has a button of
-   * its own from `sm` up and only needs the menu on a phone.
-   */
+  /** Row classes, e.g. `sm:hidden` for an action with its own button from `sm`. */
   className?: string;
   testId?: string;
 }
 
 /**
- * `popover` is the layer for a menu anchored on ordinary page content. A menu
- * whose trigger lives inside a sheet has to name that sheet's tier instead,
- * or it opens behind the surface that owns it.
+ * "popover" for page content; a trigger inside a sheet must name that sheet's
+ * tier, or the menu opens behind it.
  */
 export type ActionMenuLayer = "popover" | SheetZTier;
 
@@ -82,10 +59,7 @@ export interface ActionMenuProps {
   layer?: ActionMenuLayer;
   triggerClassName?: string;
   contentClassName?: string;
-  /**
-   * `sheet` opens the rows from the bottom of the screen, each a full thumb
-   * high: the page header's menu on a phone. A row's own menu stays a popover.
-   */
+  /** `sheet` opens from the bottom with thumb-high rows (the page header's menu on a phone). */
   presentation?: "popover" | "sheet";
 }
 
@@ -219,12 +193,8 @@ function PopoverMenu({
   const close = React.useCallback(() => setOpen(false), []);
   const trigger = React.useRef<HTMLButtonElement>(null);
 
-  // Every surface this menu opens on — `Sheet`, `ItemEditModal` — closes
-  // itself on Escape from its own `document` listener, registered when the
-  // surface mounted and therefore ahead of the menu's. Without this, one press
-  // takes down the editor along with the menu. The capture phase runs before
-  // any of those listeners, so stopping propagation there leaves the menu the
-  // only thing that closes.
+  // Surfaces under the menu close on Escape from earlier `document` listeners;
+  // stop propagation in the capture phase so only the menu closes.
   React.useEffect(() => {
     if (!open) return;
     const handleEscape = (event: KeyboardEvent) => {
@@ -247,11 +217,9 @@ function PopoverMenu({
           align={align}
           sideOffset={4}
           style={{ zIndex: LAYER_TO_VAR[layer] }}
-          // Closing returns the focus to the trigger in a step of its own. An
-          // action that opened a window has put the focus there by then, and
-          // taking it back would leave that window's field unreachable by
-          // keyboard. The window is told where to hand the focus back when it
-          // closes: the item that opened it is gone with the menu.
+          // If an action's window has taken focus, do not return it to the
+          // trigger, or the window is unreachable by keyboard; tell the window
+          // where to restore focus, as the opening item is gone.
           onCloseAutoFocus={(event) => {
             const active = document.activeElement;
             if (active && active !== document.body) {

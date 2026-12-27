@@ -2,11 +2,7 @@ import { Link } from "react-router-dom";
 import { DynamicIcon } from "@/components/ui/DynamicIcon";
 import { cn } from "@/lib/utils";
 
-/**
- * The colour a segment is drawn in. `ok` is the neutral mass — the part of a
- * row with nothing to report — and is most of the bar on most days; the
- * others are the anomalies a reader scans the bars for.
- */
+/** `ok` is the neutral mass of a row; the others are anomalies to scan for. */
 export type CompositionTone =
   "ok" | "active" | "warning" | "danger" | "info" | "success";
 
@@ -41,24 +37,15 @@ interface SegmentGeometry {
 export interface CompositionBarGeometry {
   /** The fill's length as a percentage of the track. */
   fillPercent: number;
-  /**
-   * The fill never gets narrower than the minimums of the segments inside
-   * it. Without this, a row of 7 on a scale of 412 drew about ten pixels of
-   * fill and three four-pixel segments spilling past it.
-   */
+  /** The fill is at least its segments' minimums, or a small row's segments spill past it. */
   fillMinWidthPx: number;
   segments: SegmentGeometry[];
 }
 
 /**
- * Where the bar's pieces go. Pure, so the proportions and the clamp are
- * tested without a layout engine.
- *
- * Length is linear in the row's count against the largest row on the card,
- * so two bars compare at a glance. Inside the fill, each segment grows in
- * proportion to its count and is held at `SEGMENT_MIN_PX` at least — flexbox
- * takes the difference from the segments that can spare it, which in practice
- * is the neutral mass.
+ * Bar geometry, pure for testing. Length is linear in count against the card's
+ * largest row; segments grow by count but are at least `SEGMENT_MIN_PX`, flexbox
+ * taking it from those that can spare it.
  */
 export function compositionBarGeometry(
   count: number,
@@ -87,18 +74,12 @@ interface CompositionBarProps {
   /** The largest count among the rows this bar is compared with. */
   maxCount: number;
   segments: readonly CompositionSegment[];
-  /**
-   * A sentence with the numbers ("58 items: 4 expiring, 1 expired"). Colour
-   * is never the only carrier of what the bar says.
-   */
+  /** A sentence with the numbers: colour is never the only carrier. */
   ariaLabel: string;
   className?: string;
 }
 
-/**
- * A horizontal bar whose length is a row's size and whose colours are what
- * that row is made of. Presentation only — the caller counts.
- */
+/** Bar length is a row's size, colours its make-up. Presentation only. */
 export function CompositionBar({
   count,
   maxCount,
@@ -163,11 +144,7 @@ interface CompositionLegendProps {
   className?: string;
 }
 
-/**
- * The key to a card of composition bars. It names only the colours that
- * appear on the card: a legend promising "expired" in red above bars with
- * no red in them sends the reader looking for something that is not there.
- */
+/** The legend names only colours that appear on the card. */
 export function CompositionLegend({
   entries,
   bars,
@@ -218,12 +195,9 @@ interface CompositionRowProps {
 }
 
 /**
- * One row of a composition card: icon, name, bar, count. Below `sm` the bar
- * takes a line of its own under the name; above it, the bar sits beside the
- * name and the count follows the bar's own end. The bar stops at a readable
- * length: stretched across a wide card it put the count a screen away from
- * the name it belongs to. An empty row keeps its track, so a zero reads as a
- * zero and not as a gap in the card.
+ * One card row: icon, name, bar, count. Below `sm` the bar has its own line. The
+ * bar has a max width so the count stays near the name; an empty row keeps its
+ * track so zero reads as zero.
  */
 export function CompositionRow({
   icon,

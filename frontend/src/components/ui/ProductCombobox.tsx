@@ -34,10 +34,9 @@ function samePlace(a: DOMRect, b: DOMRect): boolean {
 }
 
 /**
- * A name past the search limit is searched by its opening, so a product that
- * only shares that opening is listed and the "add as new" panel would
- * otherwise be gone, leaving a long name with a different ending uncreatable.
- * It stays unless a result is that very name.
+ * A name past the search limit is searched by its opening, so results sharing
+ * only that opening must not hide "add as new"; it stays unless a result has that
+ * very name.
  */
 function createPanelBelow<T extends ProductComboboxOption>({
   query,
@@ -68,11 +67,9 @@ function createPanelBelow<T extends ProductComboboxOption>({
 }
 
 /**
- * Whether the panel has an empty answer to give: a finished search that found
- * nothing, or text too short to search at all. The latter has nothing to look
- * for and so nothing to find; if the caller can create from a name it is
- * offered once the typing pauses, since a one-character name is a valid
- * product that the search cannot reach.
+ * Whether there is an empty answer to show: a finished search with no match, or
+ * text too short to search. The latter can still be created, as a one-character
+ * name is valid.
  */
 function hasEmptyAnswer({
   searching,
@@ -102,10 +99,7 @@ function visibleSignature(product: ProductComboboxOption): string {
   ]);
 }
 
-/**
- * A generated SKU is hidden, so two products with the same name would read
- * the same. Only such twins get their brand and the tail of their id.
- */
+/** Generated SKUs are hidden, so same-named products get their brand and id tail. */
 function twinHint(
   product: ProductComboboxOption,
   results: ProductComboboxOption[],
@@ -126,23 +120,15 @@ interface ProductComboboxProps<T extends ProductComboboxOption> {
   /** Server-side product search, called with the debounced query. */
   search: (query: string) => Promise<T[]>;
   /**
-   * Rendered inside the popover when a finished search matched nothing, when
-   * the text is too short to search at all (a one-character name can still be
-   * created), and under the results when the text runs past the search limit
-   * and no result is that very name. Receives the query and the combobox's
-   * own select handler, so an
-   * "add as new" flow can hand the fresh record straight into the pick.
-   * Optional — without it a finished search with no matches closes.
+   * Panel content when a finished search matched nothing, the text is too short
+   * to search, or it is past the search limit and no result is that name.
+   * `select` picks the new record. Without it, an empty search closes.
    */
   renderNoResults?: (
     query: string,
     select: (product: T) => void,
   ) => React.ReactNode;
-  /**
-   * Extra content at the end of each result row (a badge, a marker). The
-   * combobox knows nothing about what it marks; the caller decides what a
-   * row should say beyond the product's own names.
-   */
+  /** Extra content at the end of a result row; the caller decides what it marks. */
   renderOptionMeta?: (product: T) => React.ReactNode;
   /** Takes the focus as it mounts: the first field of a sheet. */
   focusOnMount?: boolean;
@@ -158,9 +144,8 @@ interface ProductComboboxProps<T extends ProductComboboxOption> {
   /** Debounce in ms — one query per this many ms of typing (default 250). */
   debounceMs?: number;
   /**
-   * Text the box opens with, searched at once. For a caller that already
-   * knows what the person is looking for (an ingredient's own name), so the
-   * answer — a match, or the "add as new" panel — is there without typing.
+   * Text the box opens with and searches at once, for a caller that already knows
+   * what is wanted (an ingredient's name).
    */
   initialQuery?: string;
   /** Longest text the box takes — a caller that creates from it passes the
@@ -175,12 +160,7 @@ interface ProductComboboxProps<T extends ProductComboboxOption> {
   onQueryChange?: (query: string) => void;
 }
 
-/**
- * The non-result branches of the panel: a search in flight says so, and an
- * empty one always answers instead of leaving the field looking broken.
- * Lives outside the combobox so its branches do not count against the
- * component's ESLint complexity gate.
- */
+/** Searching, failed and empty states; separate to keep the component under the complexity gate. */
 function ProductComboboxMessage<T extends ProductComboboxOption>({
   showLoading,
   failed,
@@ -363,10 +343,9 @@ const PANEL_TABBABLE =
   'button:not(:disabled):not([role="option"]), select:not(:disabled), input:not(:disabled), a[href]';
 
 /**
- * A panel that outlives the focus holds Escape for a box nobody is typing in
- * (`hasListboxOpen`), so a sheet around it could not be closed from anywhere
- * else on the form. `setDismissed(true)` runs when focus or a press goes outside both
- * the box and the panel; a press inside the panel is a pick.
+ * A panel left open after focus leaves holds Escape (`hasListboxOpen`), so the
+ * sheet around it could not be closed; focus or a press outside the box and panel
+ * dismisses it.
  */
 function useDismissOnOutside(
   open: boolean,
@@ -400,11 +379,8 @@ function useDismissOnOutside(
 }
 
 /**
- * Where the panel stands, and when it goes. It lives in a portal positioned
- * against the input in the viewport: as an absolutely positioned child it
- * ended at the modal's scroll edge, opened downwards regardless of the space
- * left, and inherited the modal's pointer-events freeze. Fixed against the
- * rect fixes all three.
+ * The panel is portalled and fixed against the input's rect: absolute inside a
+ * modal it is clipped, cannot flip and inherits the pointer-events freeze.
  */
 function usePanelPlacement({
   open,
@@ -454,27 +430,13 @@ function usePanelPlacement({
     return () => window.removeEventListener("resize", update);
   }, [open, inputRef, resultCount, loadingOrEmpty, inputMoves]);
 
-  // Close when the form scrolls under the fixed panel — otherwise the
-  // suggestions drift away from the input they belong to. Only a scroll of
-  // something holding the input moves it: the panel's own list does not, nor
-  // does the input scrolling its own text sideways, which a long name does
-  // when the focus comes back to it — that must not wipe the name the reader
-  // had just been refused on.
-  //
-  // "Holding the input" is not enough: a scroll event reaches the listener a
-  // frame after the layout move that caused it (a sheet settling under the
-  // box, a focus scroll-into-view), so it can arrive for a list that opened
-  // after the move, with the input exactly where it was. Closing then wiped a
-  // correct query. The list closes only when the input really moved.
-  //
-  // Nor can a scroll be judged while the input is on its way somewhere. A sheet
-  // slides in from below the fold with the focus already in it, so the browser
-  // scrolls the document to the input and takes that back frame by frame as the
-  // sliding sheet stops overflowing it: real scroll events and a real move, with
-  // nobody scrolling, and a box filled at machine speed can have its list open
-  // by then. So a frame checks whether the input came to rest, and carries the
-  // panel along if not. A scroll closes the list only when it finds an input
-  // that stands still, which the first scroll of a reader's always does.
+  // Closes the list when the form scrolls, but only if the input really moved and
+  // was at rest:
+  // - only scrolls of the input's ancestors count, not the list's own or the
+  //   input's sideways text scroll;
+  // - a scroll event can arrive a frame after the move, for a list opened since;
+  // - while a sheet slides in, the browser scrolls with nobody scrolling, so
+  //   frames carry the panel along until the input rests.
   useEffect(() => {
     if (!open) return;
     let lastSeen = inputRef.current?.getBoundingClientRect();
@@ -508,11 +470,9 @@ function usePanelPlacement({
 }
 
 /**
- * The panel is portalled to the body, so Tab from the input would skip past
- * it to the next field of the form. Tab from the input enters the panel's own
- * controls (the caller's "add as new" button); Shift+Tab off the first one
- * comes back to the input, and Tab off the last one hands the focus back to
- * it with the panel closed, so the next Tab moves on to the next field.
+ * The portalled panel would be skipped by Tab: Tab from the input enters its
+ * controls, Shift+Tab off the first returns, Tab off the last returns with it
+ * closed so the next Tab leaves the field.
  */
 function usePanelTabbing(
   open: boolean,
@@ -563,19 +523,9 @@ function useReportedQuery(query: string, report?: (query: string) => void) {
 }
 
 /**
- * A single product is the smallest unit every inventory module manipulates,
- * so the search for it was implemented three times — the pricelist and
- * reorder-rule forms, the maker's BoM editor and the putaway rule editor each
- * had their own dropdown, and each had its own flavour of the same bugs (a
- * list clipped by the modal that owned it, no keyboard, no screen-reader
- * vocabulary). This is the shared one: an async server-side combobox that
- * asks the caller's `search` function (debounced at 250ms) and paints the
- * results in a portal so no parent's `overflow` can cut them off.
- *
- * It owns none of the product vocabulary — the caller decides what "search"
- * means (documents API, maker API) and whether picking a product that does
- * not exist yet is possible (`renderNoResults`, the shared home of every
- * "add as new" flow).
+ * Shared async product picker: `search` is debounced 250ms and results are
+ * portalled so no `overflow` clips them. The caller decides what "search" means
+ * and whether a missing product can be created (`renderNoResults`).
  */
 export function ProductCombobox<T extends ProductComboboxOption>({
   value,
@@ -603,10 +553,8 @@ export function ProductCombobox<T extends ProductComboboxOption>({
   // A changed query must not be answered by the results of the query before
   // it — a slow response arriving late would overwrite a fast newer one.
   const requestSeq = useRef(0);
-  // Callers pass their module's search; some inline it, so the identity can
-  // change on every render. The debounce effect must not reset on identity
-  // alone, or nothing would ever fire — keep the latest in a ref and read it
-  // from the effect.
+  // In a ref: callers may inline `search`, and depending on its identity would
+  // reset the debounce on every render.
   const searchRef = useRef(search);
   searchRef.current = search;
   const listboxId = useId();
@@ -694,10 +642,8 @@ export function ProductCombobox<T extends ProductComboboxOption>({
   const showLoading = searching && isLoading;
   const showResults = searching && results.length > 0;
 
-  // `query.trim() === searchedQuery` already pins this to a finished search
-  // (the query only matches once its results have landed), so the explicit
-  // `!isLoading` here was redundant; dropping it keeps the panel below the
-  // ESLint complexity gate. `showLoading` wins when both are true.
+  // `query.trim() === searchedQuery` implies the search finished; `showLoading`
+  // wins when both are true.
   const showEmpty = hasEmptyAnswer({
     searching,
     typed: trimmedQuery,
@@ -706,11 +652,7 @@ export function ProductCombobox<T extends ProductComboboxOption>({
     resultCount: results.length,
     canCreate: !!renderNoResults,
   });
-  // The panel now opens for the in-between state too: a search that is still
-  // running says "searching" instead of silently leaving the field looking
-  // broken, and a search that finished empty always says so (/).
-  // The reader moved on — focus went elsewhere or a press landed outside —
-  // while the text stays where they left it. Typing or returning to the box
+  // Focus or a press moved outside: the text stays, and typing or returning
   // brings the list back.
   const [dismissed, setDismissed] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -745,9 +687,8 @@ export function ProductCombobox<T extends ProductComboboxOption>({
       e.preventDefault();
       select(results[selectedIndex]);
     } else if (e.key === "Escape") {
-      // Escape closes the list and leaves the typed name in the box: a name
-      // being typed for a new product is the reader's work, and the next
-      // keystroke brings the list back.
+      // Escape closes the list and keeps the typed name; the next keystroke
+      // reopens it.
       setSelectedIndex(-1);
       setDismissed(true);
     }
@@ -839,16 +780,12 @@ export function ProductCombobox<T extends ProductComboboxOption>({
               left: panelPos.left,
               width: panelPos.width,
               maxHeight: panelPos.maxHeight,
-              // A modal Radix dialog freezes the page by setting
-              // `pointer-events: none` on <body> and re-enabling it on its own
-              // layer. This list is portalled to <body> and is not one of
-              // those layers, so without its own it inherited the freeze and
-              // every suggestion went dead to the mouse.
+              // A modal Radix dialog sets `pointer-events: none` on <body>; this
+              // portalled list must re-enable its own or the mouse cannot use it.
               pointerEvents: "auto",
             }}
-            // Every open state of the panel — results, searching, empty —
-            // carries the marker `Sheet` reads to leave Escape to the picker;
-            // the listbox role alone covers only the one holding results.
+            // Every state carries this marker so `Sheet` leaves Escape to the
+            // picker; the listbox role covers only results.
             data-line-item-dropdown
             className="bg-surface-card border border-border rounded-lg shadow-lg z-[var(--z-modal-nested)] overflow-y-auto overflow-x-hidden ring-1 ring-black/5"
           >
@@ -860,9 +797,7 @@ export function ProductCombobox<T extends ProductComboboxOption>({
                   refused={searchRefused}
                   onRetry={() => {
                     setRetryCount((n) => n + 1);
-                    // The button unmounts with the alert; without this the
-                    // focus falls to the page and typing no longer reaches
-                    // the box.
+                    // The button unmounts with the alert; keep focus in the box.
                     inputRef.current?.focus();
                   }}
                   query={query.trim()}

@@ -13,70 +13,44 @@ export interface QuantityInputProps extends Omit<
   InputProps,
   "type" | "step" | "min"
 > {
-  /**
-   * UoM id resolves the step/precision constraints.
-   * Falls back to permissive defaults (step="any") when null or undefined.
-   */
+  /** Unit id for step and precision; permissive (step="any") when absent. */
   uomId?: string | null;
   /**
-   * The unit's symbol, for a screen that has no id to hand. The WMS lines
-   * carry `uom_symbol` and nothing else — the whole surface speaks in
-   * symbols, down to the label beside the number. Ignored when `uomId` is
-   * given.
+   * Unit symbol, for callers with no id (WMS lines carry only `uom_symbol`).
+   * Ignored when `uomId` is given.
    */
   uomSymbol?: string | null;
   /**
-   * Floor this particular field allows, when its own domain reaches lower
-   * than the unit's. The execution screen is the case: a line nobody has
-   * received yet sits at zero, and zero is what "Clear" means there, while
-   * the unit refuses a quantity that small anywhere one is *entered*; a
-   * correction delta's lower bound is what the line executed and may sit
-   * below zero. Defaults to the unit's own minimum, and the unit still
-   * decides the step and the decimals.
+   * This field's own floor, when lower than the unit's: zero clears an unreceived
+   * line, and a correction delta may be negative. Defaults to the unit's minimum;
+   * step and decimals stay the unit's.
    */
   min?: number;
   /**
-   * The field names a record that may be an opened package, so it takes the
-   * fraction below one that is left in it. Mirrors the server's
-   * `allow_open_remainder`: a sealed record keeps the whole-number rule, and
-   * a whole piece plus a fraction is still refused. Defaults to false.
+   * The record may be an opened package, so a fraction below one is allowed (a
+   * whole piece plus a fraction is not), mirroring the server's
+   * `allow_open_remainder`. Default false.
    */
   allowOpenRemainder?: boolean;
-  /**
-   * A picker or a caption right beside the field names the unit, so the field
-   * does not say it a second time.
-   */
+  /** The unit is already named beside the field. */
   unitShownBeside?: boolean;
   value: number | string;
   onChange?: React.ChangeEventHandler<HTMLInputElement>;
   /**
-   * The committed-value alternative to `onChange`, for callers whose state
-   * is a number. It receives the number the text holds — or `null` while
-   * the text holds none yet, which is every incomplete step of a fraction
-   * being typed: a number input reports the half-typed "12." as an empty
-   * string, and the caller that answered `onChange` with
-   * `Number("") === 0` rewrote the field to "0" mid-typing, destroying the
-   * dot the reader was still holding. While this prop is given
-   * the field keeps the typed text itself and shows `value` again on blur —
-   * or sooner, when the value moves while the text only repeats it — so
-   * `onChange` is not called. The two props are mutually exclusive.
+   * Alternative to `onChange` for numeric state: the number held, or `null` while
+   * the text holds none (a half-typed "12." reports as "", and `Number("") === 0`
+   * would rewrite the field). While given, the field keeps the typed text and
+   * shows `value` again on blur, or sooner if `value` moves while the text only
+   * repeats it; `onChange` is not called. Mutually exclusive with it.
    */
   onQuantityChange?: (quantity: number | null) => void;
 }
 
 /**
- * Number input that enforces UoM quantity precision rules.
- *
- * - Prints the unit inside the field, unless `unitShownBeside`.
- * - Sets `step` and `min` attributes based on `uom.rounding`.
- * - Shows an inline validation error for fractional values when the UoM
- *   requires whole numbers (rounding >= 1), except the part below one for a
- *   caller that opts into `allowOpenRemainder`.
- * - Falls back to `step="any"` when the unit is absent or not yet loaded.
- *
- * The value it is *given* is checked too, not only the one somebody types:
- * a field showing a number its own `min` forbids has to say so, and `Input`
- * turns an error into `aria-invalid` plus a message a screen reader reaches.
+ * Number input enforcing the unit's precision: unit inside the field (unless
+ * `unitShownBeside`), `step` and `min` from `uom.rounding`, `step="any"` without
+ * a loaded unit, and an error for fractions in a whole-number unit (except with
+ * `allowOpenRemainder`). A given value is checked too, not only typed ones.
  */
 export function QuantityInput({
   uomId,
@@ -104,11 +78,9 @@ export function QuantityInput({
     [unitPrecision, min],
   );
   const [typedError, setTypedError] = useState<string>("");
-  // The text of a field in committed-value mode, from the first change
-  // until blur. Echoing the browser's report verbatim — including the empty
-  // one of a half-typed fraction — is what lets React leave the input's
-  // editing buffer alone; rewriting it to a number would eat the
-  // dot. `null` means nobody is typing: the field shows `value`.
+  // Typed text in committed-value mode, from first change to blur. Echoing the
+  // browser's value verbatim keeps React from eating a half-typed dot; `null`
+  // means show `value`.
   const [draft, setDraft] = useState<string | null>(null);
   const ownsTyping = onQuantityChange !== undefined;
   const displayed = ownsTyping ? (draft ?? value) : value;
@@ -140,12 +112,9 @@ export function QuantityInput({
     [displayed, precision, t, allowOpenRemainder],
   );
 
-  // A parent may clamp what was typed — a line you can still receive two of
-  // takes 2, not the 2.5 somebody tried — and the sentence about the typed
-  // text must not outlive the value it described: "2" under "whole numbers
-  // only" is the field contradicting itself. In committed-value mode the
-  // sentence is computed from the displayed text each render and needs no
-  // state; this effect belongs to the `onChange` mode only.
+  // A parent may clamp the typed value (2.5 to 2), and the old error must not
+  // survive. Only `onChange` mode: committed-value mode derives the error each
+  // render.
   useEffect(() => {
     if (ownsTyping) return;
     setTypedError((current) =>
@@ -156,12 +125,8 @@ export function QuantityInput({
   }, [ownsTyping, value, precision, t, allowOpenRemainder]);
 
   const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    // A field showing 0 takes the next digit after the zero: "09". A
-    // number input keeps that buffer on its own, since "09" and "9" are
-    // the same number to React, so the text is rewritten on the element.
-    // A digit typed in front of that zero ("90", caret left of it) is the
-    // same replacement, not a ten times larger number. Both modes do it:
-    // a caller that stores the raw text shows the same field.
+    // Typing next to a shown 0 gives "09" or "90"; "09" equals 9 to React, so the
+    // text is rewritten to the typed digit in both modes.
     const typed = event.target.value;
     const text =
       String(displayed) === "0" && /^[1-9]0$/.test(typed)
@@ -203,11 +168,7 @@ function countOf(value: number | string): number | undefined {
   return parseDraftedQuantity(String(value)) ?? undefined;
 }
 
-/**
- * The number a quantity text holds, or null while it holds none. The empty
- * report of a half-typed fraction and an emptied field are both null — a
- * zero the reader actually typed is a number the caller must hear about.
- */
+/** Null for a half-typed or emptied field; a typed zero is a number. */
 function parseDraftedQuantity(text: string): number | null {
   const trimmed = text.trim();
   if (trimmed === "") return null;

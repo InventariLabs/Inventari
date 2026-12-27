@@ -4,12 +4,9 @@ import { Button } from "./ui/Button";
 import { useAuthStore } from "@/store/authStore";
 
 /**
- * Shown in place of a protected screen when the session check got no answer.
- *
- * A failure of `/auth/me` is not read as "nobody is signed in", which would
- * send the reader to the sign-in form, where signing in fails for the same
- * reason. Naming the outage keeps the route, keeps the token, and gives the one
- * action that can change the outcome — asking again.
+ * Replaces a protected screen when `/auth/me` got no answer. That is not "signed
+ * out": the sign-in form would fail the same way, so keep route and token and
+ * offer a retry.
  */
 export default function BackendUnavailable() {
   const { t } = useTranslation("common");

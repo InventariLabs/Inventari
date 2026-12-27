@@ -7,15 +7,10 @@ import { PageContainer } from "@/components/ui/PageContainer";
 import { Button } from "@/components/ui/Button";
 
 /**
- * Screens that browse or switch what the workspace is made of — the launcher
- * grid, the App Store — contradict the single-module view's promise of one module. While
- * the single-module view is on they say so and point at the way back, instead of offering
- * profile switches and activations that would silently end the focus.
- *
- * "Not focused" is an answer the server has to give. While the focus read is
- * pending the screen waits, and after it failed the screen says so and offers
- * a retry and the settings link: guessing "not focused" would put the App
- * Store's activations in front of a workspace that is, in fact, focused.
+ * Blocks the launcher grid and App Store in single-module view, pointing to the
+ * way back, so activations do not silently end focus. While focus is pending it
+ * waits, and on failure offers retry and settings rather than guessing "not
+ * focused".
  */
 export function FocusLockGate({ children }: { children: ReactNode }) {
   const { t } = useTranslation("common");

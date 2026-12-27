@@ -37,16 +37,9 @@ interface CommandPaletteProps {
 }
 
 /**
- * Relevance gate for navigation items (module switcher, recent items,
- * quick actions). cmdk's built-in fuzzy matcher is too loose — it returns
- * a "best" match even for completely unrelated queries (e.g. "milk" →
- * "Shopping lists"). We filter those sections ourselves and only render
- * what actually matches.
- *
- * Every word of the query has to be the start of a word of the value: a
- * scattered in-order subsequence matched "tuna" to "equipment tracking"
- * (t-u-n-a, letter by letter), and Enter then opened that module instead of
- * the product the reader had typed.
+ * Relevance filter for navigation items: cmdk's fuzzy matcher is too loose. Every
+ * query word must start a word of the value; a scattered subsequence matched
+ * "tuna" to "equipment tracking", and Enter opened it.
  */
 function matchesQuery(value: string, query: string): boolean {
   const words = value.toLowerCase().split(/[^\p{L}\p{N}]+/u);
@@ -138,9 +131,8 @@ function quickActionsFor(
 }
 
 /**
- * "New order", or the switch that makes one possible. The offer to switch
- * Sales on answers a search only: an empty palette does not advertise it.
- * `value` carries the words a reader types for it in their own language.
+ * "New order", or the offer to turn Sales on, which only answers a search.
+ * `value` holds the words a reader types in their language.
  */
 function orderActionFor(
   entry: OrderEntry | null,
@@ -195,9 +187,8 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
   const navigate = useNavigate();
   const location = useLocation();
   const { enabledModules: allEnabledModules, hiddenModules } = useModules();
-  // Focus mode hides a module's screens without turning the module off, and
-  // the palette must not be the side door back into them: every source below
-  // works from the modules the reader can see.
+  // Focus mode hides modules without disabling them; the palette shows only
+  // visible ones.
   const enabledModules = allEnabledModules.filter(
     (name) => !hiddenModules.includes(name),
   );
@@ -215,12 +206,9 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
   } = useCommandPaletteSearch(deferredSearch, enabledModules);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
-  // The highlighted option. cmdk picks the first one when the text changes,
-  // and at that moment only the navigation entries exist — the hits arrive
-  // from the server a moment later, rendered above them, and the highlight
-  // stays on whatever was first before. Enter then opened a module instead of
-  // the product the reader had just typed. So the highlight moves to the
-  // first hit when the hits arrive.
+  // cmdk highlights the first option when the text changes, before server hits
+  // render above it, so move the highlight to the first hit when hits arrive;
+  // else Enter opens a module.
   const [highlighted, setHighlighted] = useState("");
   const firstHit =
     !isSearching && searchResults.length > 0 ? searchResults[0] : undefined;
@@ -261,16 +249,12 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
     }
   }, [location.pathname, onClose]);
 
-  // Jumping somewhere from the palette walks the same gate as clicking a
-  // module tab: a dirty form asks, and one address gives one answer no
-  // matter which control carried the request.
+  // Navigating from the palette asks a dirty form, like the module tabs.
   const { guardNavigate, confirmDialogProps } = useNavLeaveGuard();
 
   const handleSelect = useCallback(
     (path: string) => {
-      // The question, if there is one, hands the focus back to whatever held
-      // it when it opened. A clicked option leaves it on the list, which is
-      // no place to type from; the input is.
+      // The leave question returns focus to where it was; make that the input.
       inputRef.current?.focus();
       guardNavigate(() => {
         navigate(path);
@@ -284,13 +268,8 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
     moduleRegistry.getModulesWithLauncher(enabledModules);
 
   /**
-   * The module a result came from, named the way the launcher names it.
-   *
-   * A result is named the way the launcher names its module, not by the
-   * technical name run through `capitalize`, so it reads the same as the tile
-   * and the navigation entry beside it. The launcher's own label comes first because
-   * that is the string the reader has already seen; the module catalogue
-   * name covers a module with no tile.
+   * Name a result's module as the launcher does, else by the module catalogue
+   * name (for a module with no tile).
    */
   const moduleName = (technicalName: string): string => {
     const tile = modulesWithLauncher.find(
@@ -314,11 +293,8 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
     const cfg = mod.launcher!;
     return matchesQuery(`${mod.name} ${tDyn(cfg.displayName)}`, query);
   });
-  // A record a hit already answers for is not repeated under "Recently
-  // visited", even under another address: an asset visited on its product
-  // page left a recent entry at /inventory/items/<id> beside the equipment
-  // hit at /equipment/<id>, and the palette listed the same laptop twice.
-  // The last segment of a result's path is the record id in every source.
+  // A recent item that a hit already covers is hidden, matched by the record id
+  // (the path's last segment), as one record can have two addresses.
   const hitIds = new Set(
     searchResults.map((result) => result.path.split("/").pop()),
   );
@@ -350,13 +326,9 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
     searchResults.length === 0 &&
     nothingListed;
 
-  // The palette opens from anywhere, over whatever is on screen — a sheet on
-  // the confirm tier, a fullscreen wizard. On the modal tier it opened under
-  // those: invisible and pointer-dead, while Enter still navigated the route
-  // behind the form. So it takes the highest sheet tier and renders at the
-  // end of `body`, where an equal tier paints in that order and the palette,
-  // opened last, lands on top. Its own question about a dirty form stands on
-  // the same tier, or it would open under the palette that raised it.
+  // The palette opens over anything, so it takes the highest sheet tier and
+  // portals to `body`, landing on top; on the modal tier it opened invisible
+  // while Enter still navigated. Its leave question uses the same tier.
   return (
     <>
       {open &&
@@ -449,11 +421,8 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
                             size={15}
                             className="text-on-muted shrink-0"
                           />
-                          {/* The name takes the row's free width. A 220 px
-                              subtitle and the module label beside it left
-                              "Włóczka me…" on a phone; below `sm` the
-                              subtitle moves under the name, which wraps
-                              instead of truncating. */}
+                          {/* The name gets the free width; below `sm` the subtitle
+                              moves under it and the name wraps instead of truncating. */}
                           <div className="flex min-w-0 flex-1 flex-col">
                             <span className="row-name">{result.title}</span>
                             {result.subtitle && (
@@ -483,9 +452,8 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
                     >
                       {visibleModules.map((mod) => {
                         const cfg = mod.launcher!;
-                        // Same target the launcher tile and the ModuleSwitcher
-                        // compute — a module that routes nothing (Settings)
-                        // still has a launcher.linkTo to land on.
+                        // Same target as the launcher tile; a module with no routes
+                        // (Settings) still has `launcher.linkTo`.
                         const dest = resolveModuleTarget(mod);
                         const Icon = cfg.icon;
                         return (

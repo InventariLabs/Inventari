@@ -17,13 +17,12 @@ interface ImportProgressStepProps {
   waitText: string;
   /** "Added N …" — the entity counts itself. */
   addedText: (count: number) => string;
-  /** The sentence under the title, when the entity counts more than
-   *  additions — an import that also overwrote rows must not open with
-   *  "Added 1 product." alone. Falls back to `addedText`. */
+  /**
+   * Title subline when an import counts more than additions (overwrites); falls
+   * back to `addedText`.
+   */
   summaryText?: string;
-  /** How far a long import has got, once the server reports it. A sheet
-   *  that runs in the background takes minutes; without a number the reader
-   *  cannot tell a slow import from a stuck one. */
+  /** Progress of a background import, once the server reports it. */
   progress?: ImportProgress | null;
   /** What the import founded beside the records, when the entity has any. */
   children?: ReactNode;
@@ -95,9 +94,7 @@ export function ImportProgressStep({
 
   if (!importResult) return null;
 
-  // The server counts: total rows read, rows imported, rows refused. `failed`
-  // is the server's number — the errors list is capped at ten, so counting it
-  // under-reported mass failures.
+  // `failed` is the server's count; the errors list is capped at ten.
   const errorCount = importResult.failed;
   const { updated = 0, skipped = 0 } = importResult;
   const plain = {
@@ -152,9 +149,9 @@ export function ImportProgressStep({
         </p>
       </div>
 
-      {/* Every row read lands in one tile after the total, so the tiles add up
-          to it. Each column starts from its own label, so a long word takes
-          the room a short one leaves; more than three stand in pairs on a phone. */}
+      {/* Every read row lands in one tile after the total, so they add up.
+          Three columns are `auto`, so a long label takes room a short one
+          leaves; more than three tiles pair up on a phone. */}
       <div
         className={
           tiles.length > 3

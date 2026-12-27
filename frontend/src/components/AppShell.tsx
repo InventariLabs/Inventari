@@ -45,9 +45,8 @@ const SESSION_END_KEYS = [
 ] as const;
 
 /**
- * Whether `pathname` is the start screen of the module the workspace is
- * narrowed to — the screen `/` redirects to, and so the one a Back to home
- * cannot leave.
+ * Whether `pathname` is the focused module's start screen, where `/` redirects,
+ * so Back to home cannot leave it.
  */
 function isFocusHome(focusModule: string | null, pathname: string): boolean {
   const focused = focusModule ? moduleRegistry.getModule(focusModule) : null;
@@ -57,10 +56,8 @@ function isFocusHome(focusModule: string | null, pathname: string): boolean {
 }
 
 /**
- * A request that shows no toast of its own (a picker's search, a background
- * read) would end the session without a word, so the shell says that what a
- * form held was not kept — unless a toast already says so, which the callers'
- * catch blocks raise right after the logout event.
+ * A request with no toast of its own would end the session silently, so the shell
+ * says form work was not kept, unless a catch block's toast already does.
  */
 function sayWorkWasNotKept(t: (key: string) => string): void {
   const sentences = SESSION_END_KEYS.map((key) => t(key));
@@ -117,10 +114,7 @@ import { useInitStatus } from "@/hooks/useInitStatus";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/utils";
 
-/**
- * What is fixed to the bottom of a phone's screen: a screen with a step that
- * is due puts it there, in the place of the module's navigation.
- */
+/** A screen with a step due takes the bottom of a phone screen, replacing the module navigation. */
 function useBottomBar(hasNav: boolean) {
   const actionBarShown = useActionBarStore((state) => state.claims.length > 0);
   return {
@@ -152,10 +146,8 @@ export default function AppShell() {
   // Per-profile branding subtitle: "Inventari
   // for Home" / "Inventari for Business" — resolved from the active profile.
   const activeProfile = useActiveProfile();
-  // Showing just one module narrows the workspace: the profile's label would
-  // name a scope the shell no longer has, and the module switcher already
-  // names the focused module.
-  // Until the focus state is known the shell cannot tell which of the two it is in, so it claims neither.
+  // In a one-module workspace the profile label would name a scope that is gone;
+  // with focus state unknown, claim neither.
   const subtitleKey =
     focusModule || (focusStatus ?? "ready") !== "ready"
       ? null
@@ -175,23 +167,17 @@ export default function AppShell() {
     return () => window.removeEventListener("auth:logout", handleLogout);
   }, [logout, navigate, t]);
 
-  // Owner recognition searches every enabled module, hidden ones included:
-  // a route opened by direct link still needs its shell and header even when
-  // focus mode keeps the module out of the navigation listings. On top of
-  // that, a core section the focus module adopted (the label pool, the
-  // scanner) renders under the focus module's banner — including printing's
-  // flat `/labels/scan/:code`, the one entry a physical sticker has.
+  // Searches every enabled module, hidden ones too: a direct link needs its shell
+  // and header. A core section the focus module adopted (labels, scanner,
+  // including `/labels/scan/:code` on stickers) renders under its banner.
   const activeModule = moduleRegistry.getShellModule(
     location.pathname,
     enabledModules,
     focusModule,
   );
 
-  // The header's own exits — the logo home link, the settings link, the links
-  // inside the user menu and the module switcher — ask a dirty form before
-  // they navigate. The module tabs and the mobile bar already route through
-  // this gate, so the header gives the same address the same answer whichever
-  // control carries it.
+  // The header's exits (logo, settings, user menu, module switcher) ask a dirty
+  // form before navigating, as the module tabs and mobile bar do.
   const { guardNavigate, guardClick, confirmDialogProps } = useNavLeaveGuard();
 
   const visibleModules = moduleRegistry.getVisibleModules(
@@ -200,9 +186,8 @@ export default function AppShell() {
   );
 
   const moduleNav = activeModule?.moduleNav ?? null;
-  // The page header's arrow is hidden on a phone, so the shell's must do what
-  // it does: go back to the screen the person came from. A screen opened by a
-  // direct link climbs to the nearest screen above it that exists.
+  // A phone hides the page header's arrow, so the shell's goes back, or for a
+  // direct link up to the nearest existing screen.
   const routeExists = useMemo(
     () => screensOf(enabledModules, moduleNav),
     [enabledModules, moduleNav],
@@ -224,9 +209,8 @@ export default function AppShell() {
     // The focus module's tabs gain its adopted core sections (deduped by
     // path); every other module keeps exactly its own items.
     const items = moduleRegistry.getShellNavItems(activeModule, focusModule);
-    // The same two gates the module's desktop tabs pass (ModuleShell): the
-    // bar checks the module one too, so a tab whose screen needs another module
-    // stays off the phone while that module is off.
+    // Same two gates as ModuleShell's desktop tabs, the module one included: a
+    // tab needing a disabled module stays off the phone too.
     return applyNavOverrides(items, navOverrides)
       .filter((item) => canSee(item.roles))
       .filter(
@@ -310,24 +294,16 @@ export default function AppShell() {
     mobileNavItems.bar.length > 1,
   );
 
-  // The root's scroll padding keeps a focused field clear of the fixed bar,
-  // and it belongs to the shell: outside it (the first-day setup, the sign-in
-  // form) there is no bar to clear, and a focused row near the top must stay
-  // where it was tapped rather than be dragged under one. See `html.app-shell`
-  // in index.css.
+  // Scroll padding for the fixed bar applies only inside the shell; setup and
+  // sign-in have no bar. See `html.app-shell` in index.css.
   useEffect(() => {
     const root = document.documentElement;
     root.classList.add("app-shell");
     return () => root.classList.remove("app-shell");
   }, []);
 
-  // The strip under the bar (demo notice, `global_notifications`) is as tall
-  // as what it holds, and zero when it holds nothing. The sticky bars of the
-  // module below it stack under it by that height, so neither covers the
-  // other once the page scrolls — see `--app-notice-height` in ModuleShell.
-  // On a phone the strip scrolls away with the page instead of sticking (it
-  // would cover a third of the screen, the camera viewfinder included), so it
-  // takes nothing from the bars there: the height is published from `md:` up.
+  // Publishes the notice strip's height (`--app-notice-height`) so module sticky
+  // bars stack under it. From `md:` only: on a phone the strip scrolls away.
   const noticeStripRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const strip = noticeStripRef.current;
@@ -352,11 +328,8 @@ export default function AppShell() {
     };
   }, []);
 
-  // `overflow-x-clip`, not `-hidden`: both cut off what runs past the side, but
-  // `hidden` also turns the root into a scroll container that never scrolls (it
-  // grows with its content), and every `sticky` element below it then sticks to
-  // that box instead of the window — the module nav and the footer of a
-  // full-page form scrolled away with the page.
+  // `overflow-x-clip`, not `-hidden`: `hidden` makes a scroll container, and
+  // `sticky` descendants would stick to it instead of the window.
   return (
     <div className="min-h-dvh bg-surface overflow-x-clip">
       <a
@@ -386,11 +359,8 @@ export default function AppShell() {
                 </Button>
               )}
 
-              {/* `py-2.5` is the hit area, not the wordmark: on a phone
-                  the bare link around the logo measured 151x24 — the wordmark's own
-                  line box — on all 20 routes that show one. Ten pixels above
-                  and below it fit inside the 56px header, so the logo keeps its
-                  size and the thumb gets the 44px floor. */}
+              {/* `py-2.5` gives the logo link a 44px touch area within the
+                  56px header. */}
               <Link
                 to={homePath}
                 className="hidden md:flex items-center gap-2 py-2.5 text-base font-semibold text-primary-600 shrink-0 mr-1"
@@ -415,15 +385,13 @@ export default function AppShell() {
           <FocusModeMarker />
         </div>
 
-        {/* Below md the left group already grows to push the actions right;
-            a second growing box would split the free room with it and cut
-            the single-module marker down to a letter. */}
+        {/* Below md the left group already grows; a second growing box would
+            squeeze the single-module marker to a letter. */}
         <div className="hidden md:block flex-1" />
 
         {/* ── Right: actions ── */}
-        {/* A phone's header spends its width on the module's name: the
-            gaps close up there, and the 44 px targets keep their icons
-            apart. */}
+        {/* On a phone the gaps close so the module name gets the width; 44 px
+            targets keep icons apart. */}
         <div className="flex items-center sm:gap-1 shrink-0">
           <Button
             onClick={() => setCmdOpen(true)}
@@ -433,9 +401,9 @@ export default function AppShell() {
             aria-keyshortcuts="Control+K Meta+K"
           >
             <Search size={15} />
-            {/* The words it shows are its name, read below `lg:` too, where
-                the button is an icon: an `aria-label` that left them out
-                named it something a voice user could not see to say. */}
+            {/* The visible words are its name, also below `lg:`; an
+                `aria-label` omitting them could not be spoken by a voice
+                user. */}
             <span className="sr-only lg:not-sr-only">
               {t("commandPalette.placeholder")}
             </span>
@@ -469,10 +437,8 @@ export default function AppShell() {
             to="/settings"
             className={cn(
               "hidden sm:flex min-h-touch min-w-touch items-center justify-center p-2 rounded-lg transition-colors md:min-h-0 md:min-w-0",
-              // `primary-50` is already a dark tint under `.dark`; the icon
-              // keeps `primary-600`, which clears the 3:1 graphics threshold in
-              // both themes, unlike the `primary-400` step the override used
-              // (it flips to a dark shade in dark mode).
+              // `primary-600` keeps 3:1 on `primary-50` in both themes;
+              // `primary-400` turns dark in dark mode.
               location.pathname.startsWith("/settings")
                 ? "bg-primary-50 text-primary-600"
                 : "text-on-muted hover:bg-surface-raised hover:text-on",
@@ -501,9 +467,8 @@ export default function AppShell() {
       <main
         id="main-content"
         className={cn(
-          // Clears the home indicator and, on a phone, the fixed bar over it,
-          // so the last list row or form control is never hidden behind them.
-          // A panel docked at the right edge takes its width from the page.
+          // Clears the home indicator and the phone's bottom bar, and a docked
+          // right panel's width.
           "pt-14 pb-[env(safe-area-inset-bottom,0px)] pr-[var(--dock-width,0px)]",
           hasBottomBar &&
             "pb-[calc(var(--mobile-nav-height)+env(safe-area-inset-bottom,0px))] md:pb-[env(safe-area-inset-bottom,0px)]",
@@ -521,24 +486,19 @@ export default function AppShell() {
             // The scanner fills a phone's screen edge to edge; from `lg:` up it
             // is a page like any other and starts where they do.
             isNopad ? "lg:p-4 2xl:p-6 3xl:p-8" : "p-3 lg:p-4 2xl:p-6 3xl:p-8",
-            // A screen that fills the window must count the bars and the page
-            // title above it: a panel sized to the viewport alone pushed its
-            // bottom past the fold and grew a scrollbar the height of the
-            // stack. On the window's height, the panel takes what is left.
+            // A full-height screen subtracts the app bar, notice strip and safe
+            // area, or it overflows by their height.
             isNopad &&
               "lg:h-[calc(100dvh-var(--app-bar-height)-var(--app-notice-height,0px)-env(safe-area-inset-bottom,0px))] lg:min-h-[calc(100dvh-var(--app-bar-height)-var(--app-notice-height,0px)-env(safe-area-inset-bottom,0px))] lg:flex lg:flex-col",
-            // The screen below the app bar — and above the bottom bar, whose
-            // room `main` already pads in: counted twice, every short page
-            // on a phone scrolled by the bar's height.
+            // Below the app bar, and above the phone's bottom bar; `main` pads
+            // for it, so counting it twice would scroll short pages.
             hasBottomBar
               ? "min-h-[calc(100dvh-var(--app-bar-height)-var(--mobile-nav-height)-env(safe-area-inset-bottom,0px))] md:min-h-[calc(100dvh-var(--app-bar-height)-env(safe-area-inset-bottom,0px))]"
               : "min-h-[calc(100dvh-var(--app-bar-height)-env(safe-area-inset-bottom,0px))]",
           )}
         >
-          {/* The list of enabled modules is the map of what this organization
-              can do. Unread, no screen is offered in its place: the list is
-              empty, the outage is named here, and the header stays for the
-              account menu and signing out. */}
+          {/* With the module list unread, show the outage instead of a
+              screen; the header stays for signing out. */}
           {modulesError ? (
             <ModulesUnavailable onRetry={refreshModules} />
           ) : (

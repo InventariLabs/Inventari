@@ -8,24 +8,13 @@ import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { PageHeaderContext } from "@/hooks/useModulePageHeader";
 
 /**
- * The screen a detail route shows when its record is not there.
- *
- * A 404 is an answer, not a hiccup: the server understood the request and said
- * the record is gone. The reader needs two things from that answer — a sentence
- * naming what was not found, and one way onwards — and gets both in
- * one shape. Detail screens must not each answer the same condition in their
- * own words: that is how a bare sentence with no exit, or a spinner that never
- * stops, reaches the reader.
- *
- * Pair it with `isNotFoundError` so a failed request keeps its own branch:
+ * The shared screen for a detail route whose record is gone (404): what was not
+ * found and one way onwards. No retry, as a 4xx will not change. Pair with
+ * `isNotFoundError` so a failed request keeps its own branch:
  *
  *     if (isLoading) return <LoadingSpinner />;
  *     if (isError && !isNotFoundError(error)) return <QueryError onRetry={refetch} />;
  *     if (!record) return <RecordNotFound title={…} backTo="/…" pageTitle={…} />;
- *
- * Retrying is deliberately not offered here — `shouldRetryQuery` already stops
- * repeating a 4xx, and a button that repeats a doomed request sends the reader
- * back to the same wall.
  */
 export interface RecordNotFoundProps {
   /** Names what was not found, in the module's own noun. */
@@ -38,9 +27,8 @@ export interface RecordNotFoundProps {
   backLabel?: string;
   icon?: LucideIcon;
   /**
-   * The page's name, for a screen that hands the shell no header of its own
-   * here: the shell then draws the heading and the back arrow above this
-   * block. A screen that does set a header leaves it out.
+   * Page name for a screen that sets no shell header here; the shell then draws
+   * heading and back arrow. Omit when the screen sets a header.
    */
   pageTitle?: string;
 }
@@ -61,10 +49,8 @@ export function RecordNotFound({
     setHeader({ title: pageTitle, backTo });
     return () => setHeader({});
   }, [pageTitle, backTo, setHeader]);
-  // Some detail screens keep the shell's PageHeader above this block, others
-  // leave it empty; either way the sentence naming what is missing names the
-  // tab, and the hook hands the tab back to a header still mounted when this
-  // block goes away.
+  // Names the tab whether or not a header sits above; the hook returns it to a
+  // still-mounted header on unmount.
   useDocumentTitle(title);
   return (
     <EmptyState

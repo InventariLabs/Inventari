@@ -6,19 +6,12 @@ import { useSearchParams } from "react-router-dom";
 let unrendered: string[] = [];
 
 /**
- * The address's query parameters and the one safe way to edit them.
- *
- * Each write edits "the address as rendered" — the functional form of
- * `setSearchParams` included — and the router commits an address in a
- * transition: several controls cleared in one go, or a second chip tapped
- * while a busy phone is still rendering the first, would each start from the
- * same old address and the last write would undo the others. So a write here
- * builds on the writes the screen has not caught up with yet. They are
- * forgotten once it shows the last of them, or an address that is none of
- * them: somebody else navigated, and that address wins.
- *
- * `writeParams` replaces the entry on screen; `{ push: true }` adds one, for a
- * state Back should leave (a dialog).
+ * Query parameters with safe writes. The router commits in a transition, so
+ * writes in quick succession would each start from the old address and undo each
+ * other; each builds on the pending ones, which are dropped once the screen shows
+ * the last of them, or an address that is none of them (someone else navigated,
+ * and wins). `writeParams` replaces the entry; `{ push: true }` adds one, for a
+ * state Back should leave.
  */
 export function useQueuedSearchParams() {
   const [searchParams, setSearchParams] = useSearchParams();

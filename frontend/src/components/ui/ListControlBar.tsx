@@ -25,8 +25,8 @@ export interface ListControlBarPrimaryTabsProps {
   onChange: (value: string) => void;
   options: ListControlBarTabOption[];
   /**
-   * What the row filters by ("Type", "Status", …). Two unlabelled rows that
-   * both start with "All" read as one filter in two states — name them.
+   * What the row filters by ("Type", "Status"): two unlabelled rows starting with
+   * "All" read as one filter.
    */
   label?: string;
   /** From `md:` up, let the tabs break onto another line (`TabsList`). */
@@ -49,9 +49,8 @@ export interface ListControlBarFilterButtonProps {
   activeCount: number;
   onClick: () => void;
   /**
-   * The filters do not apply to the view on show. The button keeps its room,
-   * unseen and out of reach, so the tabs after it stay where they were when
-   * the view changes.
+   * The filters do not apply to this view: the button keeps its room, hidden and
+   * unreachable, so the tabs do not move.
    */
   held?: boolean;
 }
@@ -69,22 +68,16 @@ export interface ListControlBarProps {
   /** The list stopped counting at `resultCount`: it says "more than". */
   resultCountCapped?: boolean;
   /**
-   * Action(s) rendered at the end of the first row — "Add", "Import",
-   * "Export" and friends.
-   *
-   * A single node rather than a typed action list: callers already build
-   * their own buttons, and one of them (`NutritionToolbar`) needs a
-   * `<label>` wrapping a hidden file input, which no button-shaped API
-   * would express. Pass a fragment for several actions.
+   * Actions at the end of the first row; a node, so a caller can pass e.g. a
+   * `<label>` wrapping a file input. Use a fragment for several.
    */
   primaryAction?: ReactNode;
   className?: string;
 }
 
 /**
- * Small caption naming what a filter row filters by. Exported because a module
- * that builds its own phone-only filter row still has to label it the same way
- * — two rows that both open with "All" read as one filter otherwise.
+ * Caption naming what a filter row filters by; exported for modules that build
+ * their own phone-only filter row.
  */
 export function RowLabel({ children }: { children: ReactNode }) {
   return (
@@ -107,16 +100,13 @@ export function SearchField({
   const { t } = useTranslation("common");
   return (
     <Input
-      // `flex-1` alone has a 0% basis: in an overfull row the field was left
-      // with no width at all and collapsed to a square around its icon. The
-      // field keeps a floor (~14 rem on desktop) and the row stacks below
-      // `sm:`, where full width beats any floor.
+      // A floor width: `flex-1` alone (0% basis) collapsed the field to its icon
+      // in a full row. Below `sm:` the row stacks.
       wrapperClassName="min-w-0 flex-1 sm:min-w-56 sm:basis-56"
       className={className}
       data-testid="list-search-input"
-      // The bar has no room for a visible label, and the placeholder vanishes
-      // on the first keystroke — so name the field for assistive technology
-      // explicitly.
+      // No visible label, and the placeholder vanishes on typing, so name the
+      // field.
       aria-label={search.placeholder ?? t("common:actions.search")}
       enterKeyHint="search"
       value={search.value}
@@ -162,11 +152,9 @@ function FilterButton({
         // On a phone as high as what it stands beside: tabs, or buttons.
         besideTabs ? "h-control-sm text-xs" : "h-control text-sm",
         button.held && "invisible",
-        // Active state: brand tint + brand border carry the signal, the label
-        // stays on the neutral text token. Brand-coloured text on a brand tint
-        // is what broke in dark mode (1.55:1) and cannot be fixed centrally,
-        // because product profiles repaint the `primary-*` ramp with their own
-        // hues.
+        // Active: brand tint and border, label in the neutral text token. Brand
+        // text on brand tint fails contrast in dark mode, and product profiles
+        // repaint `primary-*`.
         active
           ? "border-primary-500 bg-primary-50 text-on font-semibold"
           : "border-border bg-surface-card text-on-secondary hover:text-on",
@@ -225,11 +213,7 @@ function ViewToggle({ toggle }: { toggle: ListControlBarViewToggleProps }) {
   );
 }
 
-/**
- * How many rows the filters left. It sits in the first row on a bar with no
- * search field and in the second one otherwise, so it is a component rather
- * than a span written twice.
- */
+/** Sits in the first row without a search field, else in the second. */
 function ResultCount({
   count,
   label,
@@ -262,13 +246,8 @@ function ResultCount({
 }
 
 /**
- * The chip row and the count that follows it.
- *
- * The chips scroll instead of wrapping. Wrapping made the row's
- * height a function of how many modules are installed: a fourth chip pushed
- * the list down by a whole band, and the count — competing for the same width
- * — landed on a band of its own. The row is one band now, whatever the chip
- * count, and the count sits outside the track so it never widens it.
+ * The chips scroll instead of wrapping, so the row is one band whatever the chip
+ * count, with the count outside the track.
  */
 function SecondaryRow({
   filters,
@@ -284,12 +263,9 @@ function SecondaryRow({
   countCapped?: boolean;
 }) {
   return (
-    // `gap-3`, not `gap-2`: the track's fade needs room to read as "there is
-    // more to scroll" rather than as a chip glued to the count.
-    // Below `sm:` the count takes a band of its own above the chips. The chips
-    // stay one scrolling band on a phone as well: wrapped, seven chips
-    // took three rows and pushed the first record of the list below the fold
-    // of a 360x800 screen, so the list opened on controls only.
+    // `gap-3` gives the fade room to read as "more to scroll". Below `sm:` the
+    // count sits above the chips, which still scroll: wrapped, they pushed the
+    // list below the fold.
     <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
       {filters?.length ? (
         <ScrollRow
@@ -332,14 +308,11 @@ export function FilterChip({
       aria-pressed={filter.active}
       onClick={filter.onToggle}
       className={cn(
-        // A small control on a phone, a compact chip for a mouse. `shrink-0` keeps a
-        // long label from being squashed under its own text when the row runs
-        // out of width.
+        // A small control on a phone, a compact chip on desktop; `shrink-0` keeps
+        // a long label from being squashed.
         "hit-y inline-flex shrink-0 items-center justify-center h-control-sm min-w-touch md:h-7 md:min-w-0 px-3 text-xs",
         "rounded-full transition-colors whitespace-nowrap",
-        // No outline on the chips: a filter bar of six outlined pills above an
-        // outlined list is where the screen's border count runs away. The state
-        // is a fill, not a frame.
+        // No outline: outlined chips above an outlined list are too many borders.
         filter.active
           ? "bg-primary-50 text-on font-medium ring-1 ring-primary-500 md:font-semibold"
           : "bg-surface-raised text-on-secondary hover:text-on",
@@ -351,10 +324,8 @@ export function FilterChip({
 }
 
 /**
- * The filter button and the tabs beside it. The tabs scroll within what the
- * button leaves them, so the button never scrolls away. Renders nothing when
- * neither exists, so an empty box cannot take the row's gap and push the view
- * toggle off the left edge.
+ * Filter button and tabs; the tabs scroll, the button stays. Renders nothing when
+ * both are absent, so an empty box takes no gap.
  */
 function PrimaryTrack({
   filterButton,
@@ -419,13 +390,8 @@ export function ListControlBar({
     filterButton ||
     primaryAction
   );
-  // Without a search field the first row holds only the tabs, so it ends at
-  // whatever they measure and the count sits alone on a row below — a strip
-  // hugging the left and a number hugging the right, with a band of nothing
-  // between them. The count moves up to close the row.
-  //
-  // Only when the second row would otherwise be empty: a search field already
-  // takes the slack in row 1, and chips belong beside their count.
+  // Without a search field or chips the count moves up to close the first row,
+  // instead of sitting alone below.
   const countInRow1 =
     resultCount !== undefined && !search && !secondaryFilters?.length;
   const hasRow2 = !!(
@@ -450,18 +416,12 @@ export function ListControlBar({
         <div className="flex flex-col sm:flex-row sm:field-row gap-2">
           {search && <SearchField search={search} />}
 
-          {/* The tabs' box may be narrower than its content — that is what
-              makes an overlong tab list scroll instead of widening the
-              page (`min-w-0`, no `shrink-0`, no `flex-wrap`: wrapping was
-              what broke the scroll in the first place). The primary
-              action stands outside the track, so a scroller can never carry
-              it out of reach — and everything here but the track wraps, so
-              an action row wider than a phone falls to a band of its own
-              and folds its buttons there instead of being clipped
-              unreachable by the root's overflow-x-hidden. */}
-          {/* Only where there is something to hold: an empty sibling still
-              takes the row's gap off the search field, which then ends short
-              of the cards under it. */}
+          {/* `min-w-0` without `shrink-0` or `flex-wrap` makes overlong tabs
+              scroll; the primary action stays outside the scroller and
+              everything else wraps, so nothing is clipped by the root's
+              `overflow-x-hidden`. */}
+          {/* Only when it has content: an empty sibling still takes the
+              search field's gap. */}
           {hasTabsRow && (
             <div className="flex flex-wrap field-row gap-2 min-w-0">
               <PrimaryTrack
@@ -469,9 +429,8 @@ export function ListControlBar({
                 primaryTabs={primaryTabs}
               />
 
-              {/* Outside the scroller: behind four tabs on a phone it started
-                  past the screen's edge and was clipped by the strip. Here it
-                  wraps to a line of its own instead. */}
+              {/* Outside the scroller, so it wraps instead of being clipped
+                  past the edge. */}
               {viewToggle && (
                 // Centred on a control's height, wherever the row's bottom is.
                 <div className="flex h-control md:h-10 items-center">

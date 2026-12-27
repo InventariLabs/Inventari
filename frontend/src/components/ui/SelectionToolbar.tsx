@@ -8,42 +8,23 @@ interface SelectionToolbarProps {
   /** How many rows are selected. Zero renders nothing. */
   count: number;
   /**
-   * How many rows the list holds beyond this page, when the selection cannot
-   * reach them. Given, the bar says the selection is of this page — "50
-   * selected" over a filtered result of 150 is true of the page and false of
-   * the list, and the difference only surfaced during a bulk edit.
+   * Rows beyond this page that the selection cannot reach; given, the bar says
+   * the selection is of this page.
    */
   totalBeyondPage?: number;
   onClear: () => void;
   /** The actions that apply to the selection, in a row after the count. */
   children: ReactNode;
-  /**
-   * A sentence about the selection's scope, on its own line under the count
-   * and the actions — never squeezed beside them, where a phone left it one
-   * word per line.
-   */
+  /** A sentence about the selection's scope, on its own line. */
   note?: ReactNode;
-  /**
-   * `wide` for a bar with three actions or more, whose last one would
-   * otherwise start out of sight behind the scroll on every desktop.
-   */
+  /** `wide` for three or more actions, so the last is not hidden behind scroll on desktop. */
   width?: "default" | "wide";
   className?: string;
 }
 
 /**
- * The bar that appears once rows are selected: a floating pill with the count
- * on one side and the actions on the other.
- *
- * It floats rather than sitting in the page flow, and that is the whole point.
- * A selection is a temporary state, so its actions cannot take a permanent
- * band of the layout — the labels pool put two of them in the page header as
- * `flex-1` siblings, which on a desktop is two buttons each half the screen
- * wide, above a filter row and below a title that also has a button.
- *
- * On a phone it stands on whatever is at the bottom of the screen, the module's
- * navigation or the action bar; `max-w-lg` keeps the pill readable on a wide
- * screen instead of stretching a toolbar across 1400px.
+ * Floating pill shown while rows are selected, so a temporary state takes no
+ * layout band. On a phone it sits above the module navigation or action bar.
  */
 export function SelectionToolbar({
   count,
@@ -91,13 +72,8 @@ export function SelectionToolbar({
             </span>
           </div>
 
-          {/* The actions wrap rather than scroll. A scrolled row hid its last
-            action behind the screen edge on a phone — the labels pool's Print
-            Preview sat out of sight beside a visible Delete — and nothing on
-            the bar said more followed. Wrapping puts every action on screen:
-            beside the count when they fit, on a line of their own when they
-            do not. A contributed label is a phrase more often than a word, so
-            a single action never breaks across lines. */}
+          {/* Actions wrap, not scroll: a scrolled row hid the last action
+              with no cue. A single action never breaks across lines. */}
           <div className="flex min-w-0 flex-wrap items-center gap-1 [&>*]:whitespace-nowrap">
             {children}
           </div>

@@ -65,13 +65,9 @@ function usePublishedHeight(
 }
 
 /**
- * The bar itself, fixed to the bottom of a phone's screen in the place of the
- * module's navigation. It takes over that navigation's height variable, so
- * the page's bottom padding, the scroll padding and everything stacked on the
- * navigation clear the bar without knowing about it.
- *
- * Drawn outside the page: an ancestor with a transform would otherwise become
- * the box it is fixed to.
+ * The bar fixed at the bottom of a phone screen in place of the module
+ * navigation, taking over its height variable so page padding and stacked
+ * elements clear it. Portalled: a transformed ancestor would capture `fixed`.
  */
 export function PhoneActionBar({ next, second, children, label }: BarContent) {
   const { t } = useTranslation("common");
@@ -133,9 +129,8 @@ interface ActionBarProps extends BarContent {
 }
 
 /**
- * The buttons a page ends in: the step that is due, and at most one beside
- * it. On a phone they are the bar at the bottom of the screen; from `md` up,
- * a card that stays in reach under a long page.
+ * The buttons a page ends in: the due step and at most one more; a bottom bar on
+ * a phone, a sticky card from `md` up.
  */
 export function ActionBar({
   next,
@@ -150,9 +145,8 @@ export function ActionBar({
   const pinned = useActionBarClaim("page", isPhone && pinnedOnPhone);
   const card = useRef<HTMLDivElement>(null);
   const floats = !isPhone && !inline;
-  // The card floats over the page, so a field the browser scrolls into view
-  // would land beneath it: the shell's scroll padding reads this height plus
-  // the half-rem gap under the card.
+  // The shell's scroll padding reads the card's height plus the gap, so a focused
+  // field is not hidden under it.
   usePublishedHeight(card, "--sticky-action-clearance", 8, floats);
 
   if (pinned) {

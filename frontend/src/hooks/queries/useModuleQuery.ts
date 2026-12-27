@@ -6,18 +6,8 @@ import {
 import { useModules } from "@/contexts/ModulesContext";
 
 /**
- * Drop-in replacement for `useQuery` that automatically disables the
- * query when the given module is not enabled.
- *
- * Eliminates the repeated pattern:
- * ```ts
- * const { isModuleEnabled } = useModules();
- * return useQuery({ ..., enabled: isModuleEnabled("xxx") });
- * ```
- *
- * For queries that need an extra condition beyond module enablement
- * (e.g. `enabled: isModuleEnabled("recipes") && !!id`), pass the
- * additional condition as `extraEnabled`.
+ * `useQuery` that is disabled while the module is not enabled; put any further
+ * condition in `extraEnabled`.
  *
  * @example
  * // Simple
@@ -50,9 +40,8 @@ export function useModuleQuery<
 
   return useQuery<TData, TError, TData, TQueryKey>({
     ...queryOptions,
-    // A module list still loading is the default install's guess, not this
-    // organization's answer. Firing on it asks endpoints of modules the org
-    // may not have — a 403 the reader never caused and cannot fix.
+    // While the module list loads it is only the default guess; firing on it can
+    // 403 a module the org lacks.
     enabled:
       !isLoading && isModuleEnabled(moduleName) && (extraEnabled ?? true),
   });
