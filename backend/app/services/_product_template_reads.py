@@ -6,7 +6,7 @@ from collections.abc import Iterable
 from typing import cast
 from uuid import UUID
 
-from sqlalchemy import Select, func, or_, select
+from sqlalchemy import Select, case, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.db_utils import in_ids
@@ -17,6 +17,7 @@ from app.models.item import Item
 from app.models.label_pool import LabelPool
 from app.models.product_template import ProductTemplate
 from app.models.uom import Uom
+from app.services.product_barcodes import names_product
 
 
 async def list_templates_for_org_async(
@@ -185,9 +186,10 @@ async def template_exists_for_org_async(
 def template_by_code_query(org_id: UUID, code: str) -> Select[tuple[ProductTemplate]]:
     """The catalogue rows a scanned code can name: by barcode, else by SKU.
 
-    SKU counts because small warehouses print labels from it. A barcode match
-    precedes a SKU match (a global template may share the SKU), then the
-    organization's own row precedes a global one.
+    SKU counts because small warehouses print labels from it. A barcode match,
+    main or further, precedes a SKU match (a global template may share the
+    SKU), then the organization's own row precedes a global one, and a main
+    barcode a further one.
     """
     return (
         select(ProductTemplate)
@@ -196,11 +198,12 @@ def template_by_code_query(org_id: UUID, code: str) -> Select[tuple[ProductTempl
                 ProductTemplate.organization_id == org_id,
                 ProductTemplate.organization_id.is_(None),
             ),
-            or_(ProductTemplate.barcode == code, ProductTemplate.sku == code),
+            or_(names_product(org_id, code), ProductTemplate.sku == code),
         )
         .order_by(
-            func.coalesce(ProductTemplate.barcode, '') != code,
+            case((names_product(org_id, code), 0), else_=1),
             ProductTemplate.organization_id.is_(None),
+            ProductTemplate.barcode.is_distinct_from(code),
         )
     )
 

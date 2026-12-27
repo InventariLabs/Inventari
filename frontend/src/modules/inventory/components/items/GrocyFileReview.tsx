@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import type { GrocyFileAnalysis } from "@/lib/api/items";
+import { GrocyBarcodeJoins } from "./GrocyBarcodeJoins";
 import { GrocyLeftBehindList } from "./GrocyLeftBehindList";
 
 interface Props {
@@ -11,8 +12,9 @@ interface Props {
 }
 
 /** The step before a Grocy move: what the file holds, what the move would
- *  create, what an earlier move already brought, the currency the prices are
- *  read in, and what stays in Grocy. Nothing has been written yet. */
+ *  create, what an earlier move already brought, what a barcode puts under a
+ *  product of another name, the currency the prices are read in, and what
+ *  stays in Grocy. Nothing has been written yet. */
 export function GrocyFileReview({
   fileName,
   analysis,
@@ -92,6 +94,8 @@ export function GrocyFileReview({
           </ul>
         </div>
       )}
+
+      <GrocyBarcodeJoins joins={analysis.joined_by_barcode} beforeTheMove />
 
       {analysis.currency && (
         <p className="text-sm text-on-secondary">

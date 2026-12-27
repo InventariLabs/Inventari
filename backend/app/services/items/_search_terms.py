@@ -2,8 +2,9 @@
 
 One predicate for every item search (the items list and its cursor-paginated
 twin, the stock summary, the filtered query, the trash), so none misses a code
-the others find. A product code can sit on the record or on its template, and
-a scanned one is written to the template, so the search asks both.
+the others find. A product code can sit on the record or on its template (its
+main barcode or a further one), and a scanned one is written to the template,
+so the search asks them all.
 """
 
 from __future__ import annotations
@@ -16,6 +17,7 @@ from sqlalchemy.orm import aliased
 
 from app.core.db_utils import SUBSTRING_MIN_LENGTH, typed_fragment_pattern
 from app.models.item import Item
+from app.models.product_barcode import ProductBarcode
 from app.models.product_template import ProductTemplate
 
 
@@ -50,9 +52,18 @@ def item_matches_text(
         return _matches_a_short_fragment(text, pattern, organization_id)
     record = aliased(Item)
     own_fields = select(record.id).where(_own_fields_match(record, pattern))
+    further_codes = select(ProductBarcode.template_id).where(
+        ProductBarcode.barcode.ilike(pattern)
+    )
+    if organization_id is not None:
+        further_codes = further_codes.where(
+            ProductBarcode.organization_id == organization_id
+        )
     by_product_code = select(record.id).where(
         record.template_id.in_(
-            select(ProductTemplate.id).where(ProductTemplate.barcode.ilike(pattern))
+            select(ProductTemplate.id)
+            .where(ProductTemplate.barcode.ilike(pattern))
+            .union(further_codes)
         )
     )
     if organization_id is not None:
@@ -77,17 +88,25 @@ def _matches_a_short_fragment(
     matched whole, as in the picker: its first digits are the country's (every
     Polish EAN begins 590), and a prefix would name most of a catalogue.
     """
-    product_codes = select(ProductTemplate.id).where(ProductTemplate.barcode == text)
+    main_codes = select(ProductTemplate.id).where(ProductTemplate.barcode == text)
+    further_codes = select(ProductBarcode.template_id).where(
+        ProductBarcode.barcode == text
+    )
     if organization_id is not None:
-        product_codes = product_codes.where(
+        main_codes = main_codes.where(
             ProductTemplate.organization_id == organization_id
         )
+        further_codes = further_codes.where(
+            ProductBarcode.organization_id == organization_id
+        )
+    products = main_codes.union(further_codes).subquery()
     return or_(
         _own_fields_match(Item, pattern),
         Item.template_id
         == any_(
             func.array(
-                product_codes.scalar_subquery(), type_=ARRAY(ProductTemplate.id.type)
+                select(products.c.id).scalar_subquery(),
+                type_=ARRAY(ProductTemplate.id.type),
             )
         ),
     )

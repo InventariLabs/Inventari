@@ -33,6 +33,7 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.barcode import PRODUCT_CODE_MAX_LENGTH
 from app.core.contracts import StockMoveReferenceType, UserContextDTO
 from app.core.exceptions import ServiceRejectionError
 from app.core.grocy_file import GrocyFile, GrocyProduct, GrocyStockEntry
@@ -56,8 +57,10 @@ from app.models.storage_type import StorageType
 from app.schemas.item import ItemCreate
 from app.schemas.validators import PRICE_SCALE
 from app.services.audit_service import log_action_async
+from app.services.product_barcodes import set_extra_barcodes_async
 
 from ._create import _default_piece_uom_id_async, create_item_async
+from ._grocy_joins import foresee_joins_async, joined_under
 from ._import_locations import default_storage_type_id
 from ._template import find_template_async
 
@@ -140,13 +143,15 @@ def left_behind(
     units_as_pieces: list[str],
     taken: set[str] | frozenset[str] = frozenset(),
     failed: set[str] | frozenset[str] = frozenset(),
+    refused_barcodes: int = 0,
 ) -> list[dict[str, Any]]:
     """What the file holds that a move does not bring, by kind and count.
 
     ``units_as_pieces`` names the units nothing here matched, whose stock is
     counted in pieces. ``taken`` names the kinds a switched-on module brings
     (:mod:`app.core.move_contributors`); ``failed`` the kinds whose module's
-    part failed, listed as staying and marked so.
+    part failed, listed as staying and marked so. ``refused_barcodes`` counts
+    the codes no product here can take, on top of the packs' codes.
     """
     products = _active_products(grocy)
     counts: dict[str, int] = {
@@ -156,7 +161,8 @@ def left_behind(
             1 for g in grocy.groups.values() if not g.active
         ),
         'inactive_stores': sum(1 for s in grocy.stores.values() if not s.active),
-        'extra_barcodes': sum(max(0, len(p.barcodes) - 1) for p in products),
+        'extra_barcodes': sum(len(p.pack_barcodes) for p in products)
+        + refused_barcodes,
         'days_after_thawing': sum(1 for p in products if p.has_thawing_days),
         'pictures': sum(1 for p in products if p.has_picture),
         'parent_products': sum(1 for p in products if p.has_parent),
@@ -356,6 +362,17 @@ async def analyze_grocy_file_async(
     currency = await db.scalar(
         select(Organization.currency).where(Organization.id == org_id)
     )
+    stamped = await imported_product_ids_async(db, org_id)
+    foreseen = await foresee_joins_async(
+        db,
+        org_id,
+        [
+            (p, p.id in stock)
+            for p in products
+            if str(p.id) not in stamped
+            and not (p.id in stock and all(e.stock_id in already for e in stock[p.id]))
+        ],
+    )
     return {
         'products': len(products),
         'stock_entries': len(entries),
@@ -369,7 +386,13 @@ async def analyze_grocy_file_async(
         'new_suppliers': plan.new_suppliers,
         'currency': currency,
         'steps': grocy_import_steps(grocy),
-        'left_behind': left_behind(grocy, plan.units_as_pieces, plan.taken),
+        'joined_by_barcode': foreseen.joined,
+        'left_behind': left_behind(
+            grocy,
+            plan.units_as_pieces,
+            plan.taken,
+            refused_barcodes=len(foreseen.refused_barcodes),
+        ),
     }
 
 
@@ -399,6 +422,11 @@ class _Run:
     #: Products this run minted, so a later batch of one is not counted as
     #: joining a product the organization had before the move.
     minted: set[UUID] = field(default_factory=set)
+    #: Further codes another product here already has.
+    refused_barcodes: set[str] = field(default_factory=set)
+    #: Grocy's product id → the pair to name, where a barcode put the product
+    #: under one of another name.
+    joined_by_barcode: dict[int, dict[str, str]] = field(default_factory=dict)
     skipped: int = 0
     failed: int = 0
     errors: list[dict[str, Any]] = field(default_factory=list)
@@ -522,27 +550,67 @@ class _Run:
     ) -> tuple[UUID | None, bool]:
         """The product this Grocy product already is, and whether it existed.
 
-        One an earlier run stamped wins; else the one the form would match, by
-        the first barcode, then by name, which is stamped now. ``None`` when
-        there is none, and the first batch mints it.
+        One an earlier run stamped wins; else the one any of its barcodes
+        names, then the one of its name, which is stamped now. ``None`` when
+        there is none, and the first batch mints it. A code names a product
+        whatever its name, and one of another name is told in the summary.
         """
         known = self.templates.get(str(product.id))
         if known is not None:
             return known, True
-        template = await find_template_async(
+        template = await self._own_product_async(product)
+        if template is None:
+            return None, False
+        self._tell_join(template, product)
+        self._stamp(template, product)
+        await self._keep_barcodes_async(template, product)
+        self.templates[str(product.id)] = template.id
+        return template.id, True
+
+    async def _own_product_async(self, product: GrocyProduct) -> ProductTemplate | None:
+        for code in product.barcodes:
+            named = await find_template_async(self.db, self.org_id, barcode=code)
+            if named is not None and named.organization_id == self.org_id:
+                return named
+        # No code names one of its own, so the form's own match decides: a
+        # shared product the first code names comes before one of the same name.
+        matched = await find_template_async(
             self.db,
             self.org_id,
             name=product.name,
             barcode=product.barcodes[0] if product.barcodes else None,
         )
-        if template is None or template.organization_id != self.org_id:
-            return None, False
-        self._stamp(template, product)
-        self.templates[str(product.id)] = template.id
-        return template.id, True
+        if matched is None or matched.organization_id != self.org_id:
+            return None
+        return matched
+
+    def _tell_join(self, template: ProductTemplate, product: GrocyProduct) -> None:
+        if pair := joined_under(product.name, template.name):
+            self.joined_by_barcode[product.id] = pair
 
     def _stamp(self, template: ProductTemplate, product: GrocyProduct) -> None:
         template.meta_data = {**(template.meta_data or {}), **import_stamp(product.id)}
+
+    async def _keep_barcodes_async(
+        self, template: ProductTemplate, product: GrocyProduct
+    ) -> None:
+        """Add the Grocy codes the product does not carry yet.
+
+        One the product may not take, because another here has it or it names a
+        carton, stays behind and is counted, not refused with the product.
+        """
+        for code in product.barcodes:
+            if template.carries_barcode(code):
+                continue
+            if len(code) > PRODUCT_CODE_MAX_LENGTH:
+                self.refused_barcodes.add(code)
+                continue
+            try:
+                await set_extra_barcodes_async(
+                    self.db, self.org_id, template, [*template.extra_barcodes, code]
+                )
+            except ServiceRejectionError:
+                self.refused_barcodes.add(code)
 
     async def catalogue_only_async(self, product: GrocyProduct, step: int) -> None:
         """A product with no stock: a product of the catalogue only.
@@ -578,6 +646,7 @@ class _Run:
                     frozen_shelf_life_days=product.frozen_days,
                 ),
             )
+            await self._keep_barcodes_async(created, product)
             self.templates[str(product.id)] = created.id
             self.minted.add(created.id)
             return True
@@ -628,14 +697,15 @@ class _Run:
         """Run one step in a savepoint; a refused step is reported, not fatal.
 
         ``None`` when the step was refused: its writes are rolled back, and a
-        product it minted is forgotten, so the next batch mints it again.
+        product it minted or joined is forgotten, so the next batch finds it
+        again.
         """
-        known = dict(self.templates)
+        known, told = dict(self.templates), dict(self.joined_by_barcode)
         try:
             async with self.db.begin_nested():
                 return await work()
         except Exception as exc:  # noqa: BLE001 — a refused step is reported (explained_row() logs the unforeseen) and the move goes on
-            self.templates = known
+            self.templates, self.joined_by_barcode = known, told
             self.failed += 1
             row = explained_row(exc, {}, row=step)
             row['error'] = f'{product.name}: {row["error"]}'
@@ -753,13 +823,18 @@ class _Run:
     async def _adopt_async(self, template_id: UUID, product: GrocyProduct) -> None:
         """The product the first batch minted takes Grocy's id and description."""
         template = await self.db.get(ProductTemplate, template_id)
-        # A shared catalogue product the batch matched is not this
-        # organization's to stamp.
-        if template is None or template.organization_id != self.org_id:
+        if template is None:
+            return
+        if template.organization_id != self.org_id:
+            # A shared catalogue product the batch matched is not this
+            # organization's to stamp, and takes no further code.
+            self._tell_join(template, product)
+            await self._keep_barcodes_async(template, product)
             return
         self._stamp(template, product)
         if product.description and not template.description:
             template.description = product.description
+        await self._keep_barcodes_async(template, product)
         await self.db.flush()
         self.templates[str(product.id)] = template_id
         self.minted.add(template_id)
@@ -784,8 +859,13 @@ class _Run:
             'created_locations': self.created_locations,
             'created_categories': self.created_categories,
             'created_suppliers': self.created_suppliers,
+            'joined_by_barcode': list(self.joined_by_barcode.values()),
             'left_behind': left_behind(
-                self.grocy, self.plan.units_as_pieces, self.plan.taken, moved.failed
+                self.grocy,
+                self.plan.units_as_pieces,
+                self.plan.taken,
+                moved.failed,
+                refused_barcodes=len(self.refused_barcodes),
             ),
             'brought_by_modules': [
                 {'module': b.module, 'sentence': b.sentence} for b in moved.brought

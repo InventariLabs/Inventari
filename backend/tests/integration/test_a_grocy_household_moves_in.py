@@ -34,6 +34,7 @@ from app.services.items._grocy_import import (
     import_grocy_file_async,
     imported_product_ids_async,
 )
+from app.services.product_barcodes import set_extra_barcodes_async
 from tests.integration._grocy import GrocyDb
 
 pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
@@ -75,6 +76,7 @@ def _household(soon: date | None = None) -> tuple[GrocyDb, dict[str, int]]:
     )
     g.barcode(ids['cookies'], '5901234123457')
     g.barcode(ids['cookies'], '5901234123464')
+    g.barcode(ids['cookies'], '5901234123471', amount=6, unit=ids['piece'])
     g.conversion(ids['cookies'], ids['pack'], ids['piece'], 6)
     g.stock(
         ids['cookies'],
@@ -191,8 +193,52 @@ class TestAHouseholdMovesIn:
         assert sealed.category is not None and sealed.category.name == 'Grocy sweets'
         assert sealed.partner is not None and sealed.partner.name == 'Grocy corner shop'
         assert sealed.template.min_quantity == 4
-        # The first barcode is the product's; a product keeps one.
+        # A code Grocy counts as six would scan here as one, so it stays.
         assert sealed.template.barcode == '5901234123457'
+        assert sealed.template.extra_barcodes == ['5901234123464']
+
+    async def test_the_barcodes_join_the_product_one_of_them_names(
+        self, real_async_db_session, async_test_user, async_test_storage_location
+    ) -> None:
+        """The code another product here has stays behind and is counted.
+
+        The step before the move says both already, and what it says is so.
+        """
+        db = real_async_db_session
+        org_id = async_test_user.organization_id
+        here = ProductTemplate(
+            organization_id=org_id, name='Biscuits', barcode='5901234123464'
+        )
+        other = ProductTemplate(
+            organization_id=org_id, name='Wafers', barcode='5901234123488'
+        )
+        db.add_all([here, other])
+        await db.flush()
+        g, ids = _household()
+        g.barcode(ids['cookies'], '5901234123488')
+        g.barcode(ids['saffron'], '5901234123495')
+        g.barcode(ids['saffron'], '5901234123501')
+        grocy = read_grocy_file(g.content())
+
+        analysis = await analyze_grocy_file_async(db, _ctx(async_test_user), grocy)
+        result = await import_grocy_file_async(db, grocy, _ctx(async_test_user))
+
+        await db.refresh(here)
+        assert here.barcode == '5901234123464'
+        assert here.extra_barcodes == ['5901234123457']
+        assert {r.template_id for r in await _records(db, 'Grocy cookies')} == {here.id}
+        for summary in (analysis, result):
+            assert summary['joined_by_barcode'] == [
+                {'name': 'Grocy cookies', 'product': 'Biscuits'}
+            ]
+            left = {e['what']: e['count'] for e in summary['left_behind']}
+            assert left['extra_barcodes'] == 2
+        saffron = await db.scalar(
+            select(ProductTemplate).where(ProductTemplate.name == 'Grocy saffron')
+        )
+        assert saffron is not None
+        assert saffron.barcode == '5901234123495'
+        assert saffron.extra_barcodes == ['5901234123501']
 
     async def test_a_unit_is_matched_by_its_word_and_an_unknown_one_counts_pieces(
         self, real_async_db_session, async_test_user, async_test_storage_location
@@ -354,6 +400,173 @@ class TestAHouseholdMovesIn:
         assert result['created_locations'] == []
         (record,) = await _records(db, 'Grocy tea')
         assert record.storage_location_id == async_test_storage_location.id
+
+
+class TestABarcodeOfAProductOfAnotherName:
+    """A code names one product, so the stock goes there, and both steps say so."""
+
+    async def _here(self, db: AsyncSession, user) -> ProductTemplate:
+        org_id = user.organization_id
+        milk = ProductTemplate(
+            organization_id=org_id, name='Milk', barcode='5901234123457'
+        )
+        db.add(milk)
+        await db.flush()
+        await set_extra_barcodes_async(db, org_id, milk, ['ABC-123'])
+        return milk
+
+    async def test_each_such_product_is_named_before_the_move_and_after_it(
+        self, real_async_db_session, async_test_user, async_test_storage_location
+    ) -> None:
+        db = real_async_db_session
+        milk = await self._here(db, async_test_user)
+        g = GrocyDb()
+        shelf, piece = g.location('Grocy fridge'), g.unit('Piece')
+
+        def product(name: str, *codes: str, stock: int = 1) -> None:
+            made = g.product(name, location=shelf, unit=piece)
+            for code in codes:
+                g.barcode(made, code)
+            for _ in range(stock):
+                g.stock(made, 1, location=shelf)
+
+        product('Grocy soy sauce', 'ABC-123', stock=2)
+        product('Grocy yoghurt', '5901234123457')
+        # The first two stand on Milk by now, so a code of theirs names Milk.
+        product('Grocy soy', 'ABC-124', 'ABC-123')
+        product('Grocy tamari', 'ABC-124')
+        product('Grocy cream', '5901234123457', stock=0)
+        product(' milk ', '5901234123457')
+        # Neither was here: the second goes under the one the first makes.
+        product('Grocy tea', 'TEA-1')
+        product('Grocy black tea', 'TEA-2', 'TEA-1')
+        product('Grocy salt', 'SALT-1')
+        # A carton's code is refused as a further one, not as a first one.
+        product('Grocy crate', '15901234123454')
+        product('Grocy red crate', '15901234123454')
+        grocy = read_grocy_file(g.content())
+        ctx = _ctx(async_test_user)
+
+        analysis = await analyze_grocy_file_async(db, ctx, grocy)
+        result = await import_grocy_file_async(db, grocy, ctx)
+
+        assert result['failed'] == 0, result['errors']
+        for summary in (analysis, result):
+            assert summary['joined_by_barcode'] == [
+                {'name': 'Grocy soy sauce', 'product': 'Milk'},
+                {'name': 'Grocy yoghurt', 'product': 'Milk'},
+                {'name': 'Grocy soy', 'product': 'Milk'},
+                {'name': 'Grocy tamari', 'product': 'Milk'},
+                {'name': 'Grocy cream', 'product': 'Milk'},
+                {'name': 'Grocy black tea', 'product': 'Grocy tea'},
+                {'name': 'Grocy red crate', 'product': 'Grocy crate'},
+            ]
+        (sauce, _) = await _records(db, 'Grocy soy sauce')
+        assert sauce.template_id == milk.id
+
+        # Imported batches are known by their own ids. The cream has none, and
+        # Milk keeps the id of the last product that joined it.
+        analysis = await analyze_grocy_file_async(db, ctx, grocy)
+        again = await import_grocy_file_async(db, grocy, ctx)
+        assert again['imported'] == 0
+        for summary in (analysis, again):
+            assert summary['joined_by_barcode'] == [
+                {'name': 'Grocy cream', 'product': 'Milk'}
+            ]
+
+    async def test_a_code_that_cannot_be_added_is_counted_in_both_steps(
+        self, real_async_db_session, async_test_user, async_test_storage_location
+    ) -> None:
+        db = real_async_db_session
+        await self._here(db, async_test_user)
+        db.add(
+            Item(
+                organization_id=async_test_user.organization_id,
+                name='Vinegar',
+                barcode='WORN-1',
+                quantity=1,
+                storage_location_id=async_test_storage_location.id,
+            )
+        )
+        await db.flush()
+        g = GrocyDb()
+        shelf, piece = g.location('Grocy fridge'), g.unit('Piece')
+        tea = g.product('Grocy tea', location=shelf, unit=piece)
+        for code in ('TEA-1', 'WORN-1', '15901234123454', 'T' * 51, 'TEA-2'):
+            g.barcode(tea, code)
+        g.stock(tea, 1, location=shelf)
+        grocy = read_grocy_file(g.content())
+        ctx = _ctx(async_test_user)
+
+        analysis = await analyze_grocy_file_async(db, ctx, grocy)
+        result = await import_grocy_file_async(db, grocy, ctx)
+
+        for summary in (analysis, result):
+            left = {e['what']: e['count'] for e in summary['left_behind']}
+            assert left['extra_barcodes'] == 3
+            assert summary['joined_by_barcode'] == []
+
+    async def test_a_shared_product_takes_the_stock_but_no_product_without_any(
+        self, real_async_db_session, async_test_user, async_test_storage_location
+    ) -> None:
+        db = real_async_db_session
+        shared = ProductTemplate(
+            organization_id=None, name='Shared cocoa', barcode='SHARED-1'
+        )
+        db.add(shared)
+        await db.flush()
+        g = GrocyDb()
+        shelf, piece = g.location('Grocy fridge'), g.unit('Piece')
+        cocoa = g.product('Grocy cocoa', location=shelf, unit=piece)
+        g.barcode(cocoa, 'SHARED-1')
+        g.barcode(cocoa, 'COCOA-2')
+        g.stock(cocoa, 1, location=shelf)
+        dark = g.product('Grocy dark cocoa', location=shelf, unit=piece)
+        g.barcode(dark, 'SHARED-1')
+        grocy = read_grocy_file(g.content())
+        ctx = _ctx(async_test_user)
+
+        analysis = await analyze_grocy_file_async(db, ctx, grocy)
+        result = await import_grocy_file_async(db, grocy, ctx)
+
+        assert result['failed'] == 0, result['errors']
+        (record,) = await _records(db, 'Grocy cocoa')
+        assert record.template_id == shared.id
+        for summary in (analysis, result):
+            assert summary['joined_by_barcode'] == [
+                {'name': 'Grocy cocoa', 'product': 'Shared cocoa'}
+            ]
+            # A shared product takes no code of one organization's.
+            left = {e['what']: e['count'] for e in summary['left_behind']}
+            assert left['extra_barcodes'] == 1
+
+    async def test_a_refused_batch_is_not_told_as_joined(
+        self,
+        real_async_db_session,
+        async_test_user,
+        async_test_storage_location,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        async def refuse(*_args, **_kwargs):
+            raise ServiceRejectionError('import_line_name_missing')
+
+        monkeypatch.setattr(
+            'app.services.items._grocy_import.create_item_async', refuse
+        )
+        db = real_async_db_session
+        await self._here(db, async_test_user)
+        g = GrocyDb()
+        shelf = g.location('Grocy fridge')
+        sauce = g.product('Grocy soy sauce', location=shelf, unit=g.unit('Piece'))
+        g.barcode(sauce, 'ABC-123')
+        g.stock(sauce, 1, location=shelf)
+
+        result = await import_grocy_file_async(
+            db, read_grocy_file(g.content()), _ctx(async_test_user)
+        )
+
+        assert result['failed'] == 1
+        assert result['joined_by_barcode'] == []
 
 
 class TestTheSameFileTwice:

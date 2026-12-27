@@ -92,8 +92,21 @@ class GrocyDb:
             parent_product_id=parent,
         )
 
-    def barcode(self, product: int, code: str) -> int:
-        return self._insert('product_barcodes', product_id=product, barcode=code)
+    def barcode(
+        self,
+        product: int,
+        code: str,
+        *,
+        amount: float | None = None,
+        unit: int | None = None,
+    ) -> int:
+        return self._insert(
+            'product_barcodes',
+            product_id=product,
+            barcode=code,
+            amount=amount,
+            qu_id=unit,
+        )
 
     def conversion(
         self, product: int, from_unit: int, to_unit: int, factor: float

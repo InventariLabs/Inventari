@@ -101,24 +101,25 @@ export interface ItemFormData {
   shelf_life_days?: string;
   opened_shelf_life_days?: string;
   frozen_shelf_life_days?: string;
+  /** The further barcodes the product scans by — the template's. Unset on a
+   * form that creates a product, which has none yet. */
+  extra_barcodes?: string[];
   image_url?: string;
 }
 
-/** The order the product's stock leaves in, as the form edits it — the
- * template's, or empty (read as FIFO) when it sets none. */
-function templateStrategy(data: UseItemFormProps["initialData"]): string {
-  return data?.template?.removal_strategy ?? "";
-}
-
-/** How long the product keeps, as the form edits it — the template's three
- * numbers, each empty when it names none. */
-function templateShelfLife(data: UseItemFormProps["initialData"]) {
+/** What the form edits on the product itself, read off its template: the order
+ * its stock leaves in (empty reads as FIFO), how long it keeps (empty where it
+ * names no number) and the further barcodes it scans by. */
+function templateFacts(data: UseItemFormProps["initialData"]) {
+  const template = data?.template;
   const days = (value: number | null | undefined) =>
     value == null ? "" : String(value);
   return {
-    shelf_life_days: days(data?.template?.shelf_life_days),
-    opened_shelf_life_days: days(data?.template?.opened_shelf_life_days),
-    frozen_shelf_life_days: days(data?.template?.frozen_shelf_life_days),
+    removal_strategy: template?.removal_strategy ?? "",
+    shelf_life_days: days(template?.shelf_life_days),
+    opened_shelf_life_days: days(template?.opened_shelf_life_days),
+    frozen_shelf_life_days: days(template?.frozen_shelf_life_days),
+    extra_barcodes: template?.extra_barcodes,
   };
 }
 
@@ -148,6 +149,7 @@ interface UseItemFormProps {
       shelf_life_days?: number | null;
       opened_shelf_life_days?: number | null;
       frozen_shelf_life_days?: number | null;
+      extra_barcodes?: string[];
     };
   };
   // The categories endpoints answer CategoryDTO; the form narrows its
@@ -320,8 +322,7 @@ function initialFormState(
       serial_number: initialData?.serial_number || "",
       min_quantity:
         initialData?.min_quantity ?? initialData?.template?.min_quantity ?? "",
-      removal_strategy: templateStrategy(initialData),
-      ...templateShelfLife(initialData),
+      ...templateFacts(initialData),
     };
   }
 
@@ -464,8 +465,7 @@ function useRefillFromRecord(
         initialData.template?.min_quantity ??
         before.min_quantity ??
         "",
-      removal_strategy: templateStrategy(initialData),
-      ...templateShelfLife(initialData),
+      ...templateFacts(initialData),
     };
     pristineRef.current = filled;
     // The record is refetched under an open form whenever something else

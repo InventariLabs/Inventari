@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.item import Item
 from app.models.product_template import ProductTemplate
 from app.services.items._module_owner import resolve_module_owner
+from app.services.product_barcodes import another_product_carries_async
 
 
 def code_belongs_to_the_record(
@@ -76,8 +77,9 @@ async def place_product_code_async(
 
     * the template carries a *different* code;
     * it is a *unit's* code (:func:`code_belongs_to_the_record`;
-      ``card_named`` says the caller named the card itself), unless the card
-      wears the very same code, since a code keeps one carrier;
+      ``card_named`` says the caller named the card itself), unless the very
+      same code is one of the card's, main or further, since a code keeps one
+      carrier;
     * a live record of a *different* product already wears it: a second carrier
       would take over the scan's answer and hide the older record, so the
       uniqueness check below refuses it by name. A record of the *same*
@@ -93,7 +95,7 @@ async def place_product_code_async(
     changes: dict[str, tuple[Any, Any]] = {}
     rides_with_the_record = code_belongs_to_the_record(item_data, card_named=card_named)
 
-    if template.barcode == scanned_barcode:
+    if template.carries_barcode(scanned_barcode):
         item_data.pop('barcode')
     elif (
         not rides_with_the_record
@@ -132,6 +134,10 @@ async def place_edited_product_code_async(
     A code another product's row carries is refused. A module-owned record's
     unit tag, and a code that differs from the row's, stay on the record.
 
+    A further code of the product is not copied onto the record: it takes the
+    place of the main one when the row has none, and is no change otherwise.
+    One that the same edit takes off the further codes is typed like any other.
+
     An emptied field clears the product's code too, because the form shows it
     when the record has none and would go on showing it after the save. A
     module-owned record is the exception: emptying its unit tag must not take
@@ -149,18 +155,12 @@ async def place_edited_product_code_async(
     template = await db.get(ProductTemplate, item.template_id)
     if template is None:
         return {}
-    if template.barcode == code:
+    further = update_data.get('extra_barcodes', template.extra_barcodes) or []
+    if template.barcode == code or (template.barcode and code in further):
         update_data.pop('barcode')
         return {}
 
-    taken = await db.scalar(
-        select(ProductTemplate.id).where(
-            ProductTemplate.organization_id == org_id,
-            ProductTemplate.barcode == code,
-            ProductTemplate.id != template.id,
-        )
-    )
-    if taken is not None:
+    if await another_product_carries_async(db, org_id, code, template.id):
         from ._create import refuse_taken_barcode
 
         refuse_taken_barcode(code)
@@ -174,6 +174,9 @@ async def place_edited_product_code_async(
     template.barcode = code
     db.add(template)
     update_data.pop('barcode')
+    if code in template.extra_barcodes:
+        # Writing the list leaves the main code out of it.
+        update_data.setdefault('extra_barcodes', template.extra_barcodes)
     return {'barcode': (None, code)}
 
 

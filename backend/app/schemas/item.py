@@ -22,6 +22,7 @@ from app.schemas.product_template import ProductTemplate
 from app.schemas.uom import UomInfoWithCategory
 from app.schemas.validators import (
     QUANTITY_MAX,
+    ProductBarcode,
     ProductMeasure,
     RemovalStrategy,
     ShelfLifeDays,
@@ -240,6 +241,9 @@ class ItemUpdate(_QuantityAsNamed):
     weight_value: ProductMeasure | None = None
     weight_uom_id: UUID | None = None
     removal_strategy: RemovalStrategy | None = None
+    #: The further barcodes the product scans by, beside its own: the whole
+    #: list, changed on its card. An empty one (or ``None``) clears them.
+    extra_barcodes: list[ProductBarcode] | None = None
     #: The product's SKU, changed on its card. ``None`` (or blank) clears it.
     sku: str | None = None
     #: How long the product keeps sealed, opened and frozen, changed on its
@@ -354,6 +358,14 @@ class ImportLeftBehind(BaseModel):
     failed: bool = False
 
 
+class ImportBarcodeJoin(BaseModel):
+    """A product of the file that a barcode puts under one of another name."""
+
+    name: str
+    #: The product that has the barcode, by its own name.
+    product: str
+
+
 class ImportBrought(BaseModel):
     """A module's part of a move, as one sentence in the reader's language."""
 
@@ -402,8 +414,9 @@ class ItemImportResponse(BaseModel):
 
     A Grocy database file answers in the same shape, its products and batches standing
     for rows: ``skipped`` counts what an earlier run brought, ``created_suppliers`` the
-    stores it created, ``left_behind`` what the move did not bring, and ``rows`` stays
-    empty. A sheet leaves ``created_suppliers`` and ``left_behind`` empty.
+    stores it created, ``left_behind`` what the move did not bring, ``joined_by_barcode``
+    the products a barcode put under one of another name, and ``rows`` stays empty. A
+    sheet leaves ``created_suppliers``, ``left_behind`` and ``joined_by_barcode`` empty.
     """
 
     total: int
@@ -420,6 +433,7 @@ class ItemImportResponse(BaseModel):
     created_locations: list[str] = []
     created_categories: list[str] = []
     created_suppliers: list[str] = []
+    joined_by_barcode: list[ImportBarcodeJoin] = []
     left_behind: list[ImportLeftBehind] = []
     #: What switched-on modules brought from the same file (a Grocy move's
     #: shopping lists); empty for a sheet.
@@ -459,6 +473,8 @@ class GrocyFileAnalysis(BaseModel):
     the move would create. ``currency`` is the organization's: Grocy keeps its own
     outside the file, so prices are read in this one. ``steps`` is what the move's
     progress counts: every batch, and every product without stock.
+    ``joined_by_barcode`` names the products the move would put under one of another
+    name, because it has their barcode.
     """
 
     products: int
@@ -473,6 +489,7 @@ class GrocyFileAnalysis(BaseModel):
     new_suppliers: list[str]
     currency: str | None
     steps: int
+    joined_by_barcode: list[ImportBarcodeJoin]
     left_behind: list[ImportLeftBehind]
 
 

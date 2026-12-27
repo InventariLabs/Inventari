@@ -19545,6 +19545,8 @@ export interface components {
          *     the move would create. ``currency`` is the organization's: Grocy keeps its own
          *     outside the file, so prices are read in this one. ``steps`` is what the move's
          *     progress counts: every batch, and every product without stock.
+         *     ``joined_by_barcode`` names the products the move would put under one of another
+         *     name, because it has their barcode.
          */
         GrocyFileAnalysis: {
             /** Products */
@@ -19571,6 +19573,8 @@ export interface components {
             currency: string | null;
             /** Steps */
             steps: number;
+            /** Joined By Barcode */
+            joined_by_barcode: components["schemas"]["ImportBarcodeJoin"][];
             /** Left Behind */
             left_behind: components["schemas"]["ImportLeftBehind"][];
         };
@@ -19744,6 +19748,16 @@ export interface components {
             suggested_mapping?: {
                 [key: string]: string;
             };
+        };
+        /**
+         * ImportBarcodeJoin
+         * @description A product of the file that a barcode puts under one of another name.
+         */
+        ImportBarcodeJoin: {
+            /** Name */
+            name: string;
+            /** Product */
+            product: string;
         };
         /**
          * ImportBrought
@@ -21370,8 +21384,9 @@ export interface components {
          *
          *     A Grocy database file answers in the same shape, its products and batches standing
          *     for rows: ``skipped`` counts what an earlier run brought, ``created_suppliers`` the
-         *     stores it created, ``left_behind`` what the move did not bring, and ``rows`` stays
-         *     empty. A sheet leaves ``created_suppliers`` and ``left_behind`` empty.
+         *     stores it created, ``left_behind`` what the move did not bring, ``joined_by_barcode``
+         *     the products a barcode put under one of another name, and ``rows`` stays empty. A
+         *     sheet leaves ``created_suppliers``, ``left_behind`` and ``joined_by_barcode`` empty.
          */
         ItemImportResponse: {
             /** Total */
@@ -21428,6 +21443,11 @@ export interface components {
              * @default []
              */
             created_suppliers: string[];
+            /**
+             * Joined By Barcode
+             * @default []
+             */
+            joined_by_barcode: components["schemas"]["ImportBarcodeJoin"][];
             /**
              * Left Behind
              * @default []
@@ -21660,6 +21680,8 @@ export interface components {
             weight_uom_id?: string | null;
             /** Removal Strategy */
             removal_strategy?: ("FIFO" | "FEFO") | null;
+            /** Extra Barcodes */
+            extra_barcodes?: string[] | null;
             /** Sku */
             sku?: string | null;
             /** Shelf Life Days */
@@ -28340,6 +28362,11 @@ export interface components {
             id: string;
             /** Organization Id */
             organization_id?: string | null;
+            /**
+             * Extra Barcodes
+             * @default []
+             */
+            extra_barcodes: string[];
             /** Meta Data */
             meta_data?: {
                 [key: string]: unknown;

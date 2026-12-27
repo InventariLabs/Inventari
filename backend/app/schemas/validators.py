@@ -4,7 +4,7 @@ import re
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from typing import Annotated, Any, Literal
 
-from pydantic import AfterValidator, Field
+from pydantic import AfterValidator, BeforeValidator, Field, StringConstraints
 
 from app.core.scan_links import scanned_code
 from app.core.shelf_life import SHELF_LIFE_MAX_DAYS
@@ -100,6 +100,14 @@ def normalize_barcode(v: Any) -> Any:
     from app.core.barcode import normalize_barcode as _normalize
 
     return _normalize(v) if isinstance(v, str) else v
+
+
+#: A barcode in the shape its column keeps, for a list of them.
+ProductBarcode = Annotated[
+    str,
+    BeforeValidator(normalize_barcode),
+    StringConstraints(min_length=1, max_length=50),
+]
 
 
 def normalize_sku(v: Any) -> Any:

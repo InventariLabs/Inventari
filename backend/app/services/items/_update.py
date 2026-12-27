@@ -44,6 +44,7 @@ from app.services.audit_service import (
     log_action_async,
     quantity_unit_of,
 )
+from app.services.product_barcodes import set_extra_barcodes_async
 from app.services.valuation_service import ValuationService
 
 from ._consumed_place import (
@@ -215,8 +216,10 @@ async def update_item(
             entered_quantity=entered_quantity,
             user_id=user.id,
         )
-    template_changes = code_change | await _sync_template_fields(
-        db, item, update_data, user
+    template_changes = (
+        code_change
+        | await _sync_template_fields(db, item, update_data, user)
+        | await _sync_extra_barcodes_async(db, item, update_data, user)
     )
     await stamp_card_change_async(db, item, template_changes, version_read=version_read)
     await _log_and_emit(
@@ -784,6 +787,29 @@ async def _sync_template_fields(
             setattr(template, field, value)
         db.add(template)
     return changed
+
+
+async def _sync_extra_barcodes_async(
+    db: AsyncSession, item: Item, update_data: dict[str, object], user: UserContextDTO
+) -> dict[str, tuple[list[str], list[str]]]:
+    """Write the further barcodes the payload names to the record's product.
+
+    The list is the whole of them: an empty one, or null, clears them. Runs
+    after the main code is placed, which the list leaves out.
+    """
+    if 'extra_barcodes' not in update_data:
+        return {}
+    codes = cast('list[str] | None', update_data.pop('extra_barcodes')) or []
+    if user.organization_id is None or (item.template_id is None and not codes):
+        return {}
+    if item.template_id is None:
+        await adopt_card_with_opening_async(
+            db, item, holding=item.quantity or Decimal('0'), user_id=user.id
+        )
+    template = await db.get(ProductTemplate, item.template_id)
+    if template is None:
+        return {}
+    return await set_extra_barcodes_async(db, user.organization_id, template, codes)
 
 
 async def stamp_card_change_async(

@@ -275,6 +275,8 @@
       "newLocations": "Miejsca: {{names}}",
       "newCategories": "Kategorie: {{names}}",
       "newSuppliers": "Dostawcy: {{names}}",
+      "joinedByBarcode": "Trafi do produktu z tym samym kodem kreskowym",
+      "joinedByBarcodeCheck": "Jeśli któryś z nich to inny produkt, popraw przed przeniesieniem jego kod kreskowy w Grocy albo tutaj: jego stan zostałby doliczony do produktu po prawej.",
       "currency": "Ceny zostaną odczytane w walucie {{currency}}. Grocy trzyma swoją walutę w ustawieniach, nie w tym pliku.",
       "stays": "Zostaje w Grocy",
       "leftBehind": {
@@ -282,7 +284,7 @@
         "inactive_locations": "Miejsca wyłączone w Grocy",
         "inactive_product_groups": "Grupy produktów wyłączone w Grocy",
         "inactive_stores": "Sklepy wyłączone w Grocy",
-        "extra_barcodes": "Dodatkowe kody kreskowe (produkt ma tu jeden)",
+        "extra_barcodes": "Kody kreskowe opakowań zbiorczych albo należące już do innego produktu",
         "unit_conversions": "Przeliczniki jednostek, np. opakowanie = 6 sztuk",
         "units_as_pieces": "Jednostki liczone w sztukach",
         "prices_below_a_cent": "Ceny poniżej setnej części grosza za jednostkę (cena jest zapisywana z dokładnością do czterech miejsc po przecinku)",
@@ -770,6 +772,13 @@
   "addStorage": "Dodaj nowe miejsce",
   "restoreItemNamed": "Przywróć {{name}}",
   "purgeItemNamed": "Usuń trwale {{name}}",
+  "otherBarcodes": {
+    "label": "Inne kody kreskowe",
+    "hint": "Ten sam produkt od innego dostawcy albo w nowym opakowaniu. Skan każdego z tych kodów go znajdzie.",
+    "add": "Dodaj",
+    "scan": "Skanuj kolejny kod",
+    "remove": "Usuń kod {{code}}"
+  },
   "shelfLife": {
     "title": "Przydatność",
     "hint": "Jak długo produkt się przechowuje. Każda liczba podpowiada datę — przy dodaniu lub przyjęciu, po otwarciu i po włożeniu do zamrażarki — a datę zawsze możesz zmienić.",

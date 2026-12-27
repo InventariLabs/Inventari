@@ -406,6 +406,11 @@ function useItemFields({
       label: t("items:fields.barcode"),
       value: productCode(item),
     },
+    {
+      key: "otherBarcodes",
+      label: t("items:otherBarcodes.label"),
+      value: item.template?.extra_barcodes?.join(", "),
+    },
     { key: "sku", label: "SKU", value: itemSku(item) },
     {
       key: "label",

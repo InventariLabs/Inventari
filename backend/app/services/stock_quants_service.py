@@ -39,6 +39,7 @@ from app.core.contracts import StockQuantRowDTO
 from app.core.db_utils import count_window, escape_ilike, in_ids
 from app.models.item import Item
 from app.models.partner import Partner
+from app.models.product_barcode import ProductBarcode
 from app.models.product_template import ProductTemplate
 from app.models.stock_anchor import StockAnchor
 from app.models.stock_lot import (
@@ -97,10 +98,14 @@ def searched_products(organization_id: UUID, pattern: str) -> CompoundSelect[Any
             _product_matches(pattern),
         )
         .union(
+            select(ProductBarcode.template_id).where(
+                ProductBarcode.organization_id == organization_id,
+                ProductBarcode.barcode.ilike(pattern),
+            ),
             select(StockLot.product_template_id).where(
                 StockLot.organization_id == organization_id,
                 StockLot.name.ilike(pattern),
-            )
+            ),
         )
     )
 

@@ -21,7 +21,6 @@ from app.core.scan_providers import LABEL_CODE_PATTERN
 from app.models.item import Item
 from app.models.item_history import ItemAction
 from app.models.label_pool import LabelPool
-from app.models.product_template import ProductTemplate
 from app.models.storage_location import StorageLocation
 from app.schemas.label_pool import LabelAssignRequest
 from app.services._stock_lot_ops import get_lot_by_name_async, set_lot_expiry_async
@@ -33,6 +32,7 @@ from app.services.items._stock_quant import (
 )
 from app.services.items._template import find_template_async
 from app.services.items.history import log_history_async
+from app.services.product_barcodes import names_product
 
 logger = get_logger(__name__)
 
@@ -150,6 +150,7 @@ async def _settle_known_lot_async(
 
 async def _find_existing_item_by_barcode(
     db: AsyncSession,
+    org_id: UUID,
     barcode: str,
     data: LabelAssignRequest,
     expiry_date_obj: date | None,
@@ -176,7 +177,7 @@ async def _find_existing_item_by_barcode(
                 Item.is_deleted.is_(False),
                 or_(
                     Item.barcode == barcode,
-                    Item.template.has(ProductTemplate.barcode == barcode),
+                    Item.template.has(names_product(org_id, barcode)),
                 ),
             )
             .order_by(
@@ -345,7 +346,7 @@ async def assign_label_or_barcode(
     # A batch not on record yet has no record to add to.
     if barcode and (lot_id or not data.lot_name):
         existing_item = await _find_existing_item_by_barcode(
-            db, barcode, data, expiry_date_obj, lot_id
+            db, org_id, barcode, data, expiry_date_obj, lot_id
         )
 
     if existing_item:

@@ -251,6 +251,8 @@
       "newLocations": "Ubicaciones: {{names}}",
       "newCategories": "Categorías: {{names}}",
       "newSuppliers": "Proveedores: {{names}}",
+      "joinedByBarcode": "Se añade a un producto con el mismo código de barras",
+      "joinedByBarcodeCheck": "Si alguno es un producto distinto, corrige su código de barras en Grocy o aquí antes de la mudanza: sus existencias se contarían en el producto de la derecha.",
       "currency": "Los precios se leen en {{currency}}. Grocy guarda su moneda en sus propios ajustes, no en este archivo.",
       "stays": "Se queda en Grocy",
       "leftBehind": {
@@ -258,7 +260,7 @@
         "inactive_locations": "Ubicaciones desactivadas en Grocy",
         "inactive_product_groups": "Grupos de productos desactivados en Grocy",
         "inactive_stores": "Tiendas desactivadas en Grocy",
-        "extra_barcodes": "Códigos de barras adicionales (aquí un producto tiene uno)",
+        "extra_barcodes": "Códigos de barras de paquetes, o que ya tiene otro producto",
         "unit_conversions": "Conversiones de unidades como un paquete de seis",
         "units_as_pieces": "Unidades contadas en piezas",
         "prices_below_a_cent": "Precios de menos de una centésima de céntimo por unidad (un precio se guarda con cuatro decimales)",
@@ -707,6 +709,13 @@
   "addStorage": "Añadir ubicación",
   "restoreItemNamed": "Restaurar {{name}}",
   "purgeItemNamed": "Eliminar {{name}} permanentemente",
+  "otherBarcodes": {
+    "label": "Otros códigos de barras",
+    "hint": "El mismo producto de otro proveedor o en un envase nuevo. Al escanear cualquiera de estos códigos, se encuentra.",
+    "add": "Añadir",
+    "scan": "Escanear otro código de barras",
+    "remove": "Quitar el código de barras {{code}}"
+  },
   "shelfLife": {
     "title": "Conservación",
     "hint": "Cuánto dura el producto. Cada número propone una fecha — al añadir o recibir, al abrir y al congelar — y la fecha siempre se puede cambiar.",

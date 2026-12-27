@@ -322,6 +322,7 @@ apart.
 | `ATTESTATION_SCOPE_EXCEEDS_LIMIT` | The scope covers more than {limit} items. Narrow it, or split the attestation into smaller ones. |
 | `BARCODE_ALREADY_EXISTS` | Barcode {barcode} already exists |
 | `BARCODE_IN_USE` | Barcode already in use: {barcode} |
+| `BARCODE_IS_A_CARTON_CODE` | {barcode} is a carton code: it names a pack, not one piece of this product, and would count as one. |
 | `BARCODE_NAMES_ONE_RECORD` | One barcode cannot name {count} records: {barcode} |
 | `BARCODE_OR_ITEM_ID_REQUIRED` | barcode or item_id required |
 | `BARCODE_OR_SKU_REQUIRED` | Either barcode or sku query parameter is required |

@@ -224,6 +224,60 @@ class TestTheBatchWritesWhatItAccepts:
             ('kg', 'g')
         ]
 
+    def test_further_barcodes_land_on_the_card_of_the_records_product(
+        self,
+        client: TestClient,
+        auth_headers: dict[str, str],
+        db_session: Session,
+        test_household,
+        test_storage_location: StorageLocation,
+    ) -> None:
+        record = _carded_record(
+            db_session, test_household.id, test_storage_location, 'Oat drink'
+        )
+
+        response = _bulk(
+            client, auth_headers, [record], {'extra_barcodes': ['4006381333931']}
+        )
+
+        assert response.status_code == status.HTTP_200_OK, response.text
+        db_session.expire_all()
+        card = db_session.get(ProductTemplate, record.template_id)
+        assert card is not None
+        assert card.extra_barcodes == ['4006381333931']
+        entry = _journal(db_session, record)[-1]
+        assert entry['before'] == {'extra_barcodes': []}
+        assert entry['after'] == {'extra_barcodes': ['4006381333931']}
+
+    def test_one_barcode_for_two_products_refuses_the_whole_batch(
+        self,
+        client: TestClient,
+        auth_headers: dict[str, str],
+        db_session: Session,
+        test_household,
+        test_storage_location: StorageLocation,
+    ) -> None:
+        first = _carded_record(
+            db_session, test_household.id, test_storage_location, 'Oat drink'
+        )
+        second = _carded_record(
+            db_session, test_household.id, test_storage_location, 'Soy drink'
+        )
+
+        response = _bulk(
+            client,
+            auth_headers,
+            [first, second],
+            {'extra_barcodes': ['4006381333931']},
+        )
+
+        assert response.status_code == status.HTTP_409_CONFLICT, response.text
+        db_session.expire_all()
+        for record in (first, second):
+            card = db_session.get(ProductTemplate, record.template_id)
+            assert card is not None
+            assert card.extra_barcodes == []
+
 
 class TestTheTraceNamesWhatTheRecordTook:
     def test_a_batch_that_changes_nothing_leaves_no_row(
@@ -284,7 +338,7 @@ def test_every_field_the_batch_accepts_has_a_way_onto_the_record() -> None:
     routed = (
         set(_AUDITED_TEMPLATE_FIELDS)
         | set(LEGACY_DATE_FIELDS)
-        | {_UNIT_CONFIRMATION_FIELD, 'metadata'}
+        | {_UNIT_CONFIRMATION_FIELD, 'metadata', 'extra_barcodes'}
     )
 
     # A field is written under its column's name (``keyed_by_column``):
