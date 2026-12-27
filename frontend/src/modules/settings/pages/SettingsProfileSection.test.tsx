@@ -106,6 +106,33 @@ describe("SettingsProfileSection", () => {
     await act(() => i18next.changeLanguage("en"));
   });
 
+  it("offers no password form where there is no password to change", async () => {
+    act(() =>
+      useAuthStore.setState({ user: { ...ANNA, has_password: false } }),
+    );
+    renderProfile();
+
+    expect(await screen.findByText(/has no password/i)).toBeInTheDocument();
+    expect(screen.queryByLabelText(/Current password/)).toBeNull();
+  });
+
+  it("offers no password form while passwords are off", async () => {
+    server.use(
+      http.get("*/auth/init-status", () =>
+        HttpResponse.json({
+          is_initialized: true,
+          is_demo: false,
+          demo_inbox_url: null,
+          passwords_enabled: false,
+        }),
+      ),
+    );
+    renderProfile();
+
+    expect(await screen.findByText(/turned off/i)).toBeInTheDocument();
+    expect(screen.queryByLabelText(/Current password/)).toBeNull();
+  });
+
   describe("the name", () => {
     it("shows the new name in the user menu as soon as it is saved", async () => {
       const sent = servePatch(200, { ...ANNA, full_name: "Anna Kowalska" });

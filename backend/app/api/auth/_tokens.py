@@ -24,8 +24,12 @@ from app.schemas._common import LogoutResponse
 from app.schemas.user import Token
 from app.services.auth_service import authenticate_user_async
 from app.services.outside_identity_service import (
+    Newcomer,
     OutsideIdentity,
     account_for_outside_identity_async,
+)
+from app.services.sign_in_provider_service import (
+    refuse_while_passwords_are_off_async,
 )
 from app.services.token_service import (
     create_access_token,
@@ -65,6 +69,7 @@ async def login(
     db: AsyncSession = Depends(get_async_db, scope='function'),
 ) -> Any:
     """User login (returns JWT token and sets refresh cookie)."""
+    await refuse_while_passwords_are_off_async(db)
     user = await authenticate_user_async(
         db,
         form_data.username,
@@ -116,10 +121,17 @@ async def start_session(response: Response, user_id: str) -> Token:
 
 
 async def start_session_for_outside_identity(
-    response: Response, db: AsyncSession, identity: OutsideIdentity
+    response: Response,
+    db: AsyncSession,
+    identity: OutsideIdentity,
+    *,
+    invite_code: str | None = None,
+    newcomer: Newcomer | None = None,
 ) -> Token:
     """Sign in the person a verified outside identity belongs to."""
-    user = await account_for_outside_identity_async(db, identity)
+    user = await account_for_outside_identity_async(
+        db, identity, invite_code=invite_code, newcomer=newcomer
+    )
     return await start_session(response, str(user.id))
 
 

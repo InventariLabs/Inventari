@@ -449,6 +449,25 @@ async def _announce_membership_change(
     )
 
 
+async def admit_new_member_async(
+    db: AsyncSession, user: User, organization_id: UUID, role: str
+) -> None:
+    """Put a new account, one that belongs nowhere yet, in an organization."""
+    user.organization_id = organization_id
+    user.role = role
+    await log_action_async(
+        db,
+        organization_id=organization_id,
+        user_id=user.id,
+        action=AuditAction.CREATE,
+        target_type=AuditTargetType.ORG_MEMBER,
+        target_id=user.id,
+        snapshot={'name': user.email, 'role': role},
+    )
+    await _announce_membership_change(db, user, organization_id, None)
+    await db.flush()
+
+
 async def join_organization(db: AsyncSession, code: str, user_id: UUID) -> Organization:
     now = datetime.now(UTC)
     user = await db.scalar(select(User).where(User.id == user_id))

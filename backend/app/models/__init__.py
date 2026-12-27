@@ -26,6 +26,7 @@ from app.models.partner import Partner
 from app.models.product_barcode import ProductBarcode
 from app.models.product_template import ProductTemplate
 from app.models.role import Role, UserRole
+from app.models.sign_in_provider import SignInProvider
 from app.models.stock_anchor import StockAnchor
 from app.models.stock_ledger_total import StockLedgerTotal
 from app.models.stock_lot import StockLot
@@ -65,6 +66,7 @@ __all__ = [
     'ProductBarcode',
     'ProductTemplate',
     'Role',
+    'SignInProvider',
     'UserIdentity',
     'UserRole',
     'StockAnchor',

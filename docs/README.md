@@ -30,6 +30,7 @@ Most of the guides below are also readable on the website, in six languages:
 | [HOME_INSTALL.md](HOME_INSTALL.md) | Install on a Linux computer at home in one command: through Tailscale, or with Caddy's own authority; why the phone camera needs HTTPS |
 | [DEPLOYMENT.md](../DEPLOYMENT.md) | Full deployment guide — [updating](../DEPLOYMENT.md#updating), [database backups](../DEPLOYMENT.md#database-backups), [putting a backup back](../DEPLOYMENT.md#putting-a-backup-back), [rebuilding on a new server](../DEPLOYMENT.md#rebuilding-on-a-new-server), [troubleshooting](../DEPLOYMENT.md#troubleshooting) |
 | [SECURITY.md](../SECURITY.md) | Reporting a vulnerability, supported versions, responsible disclosure |
+| [SIGN_IN_PROVIDER.md](SIGN_IN_PROVIDER.md) | Signing in with Google, Microsoft Entra ID, Keycloak or authentik, and the way back in when the provider fails |
 | [SCALING.md](SCALING.md) | Running more than one backend replica |
 | [SCALE_REPORT.md](SCALE_REPORT.md) | What one organization of a hundred thousand products costs in response time, measured on a 4-core VPS |
 | [CLI.md](CLI.md) | Command-line reference for `manage.py` |

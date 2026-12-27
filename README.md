@@ -199,7 +199,7 @@ The table below compares the included functionality. The examples in
 | Product recognition from a photograph | ✅ | — | — | — | — | third-party only |
 | Third-party module system | ✅ | barcode-lookup plugins only | — | ✅ | — | — |
 | Multi-organization tenancy | ✅ | — | companies (shared catalog) | — | separate accounts, one login (Enterprise plan) | collections |
-| Single sign-on (LDAP · SAML · OIDC) | — | LDAP | LDAP · SAML | ✅ | Enterprise plan | OIDC |
+| Single sign-on (LDAP · SAML · OIDC) | OIDC | LDAP | LDAP · SAML | ✅ | Enterprise plan | OIDC |
 | Native mobile app | — | community apps (Android · iOS) | official app in beta · third-party apps | ✅ | ✅ | third-party only |
 
 The table counts built-in features; where one is not — behind a paid plan,
@@ -209,8 +209,9 @@ Homebox is the maintained fork, sysadminsmedia/homebox; the original project has
 had no release since January 2024.
 
 The last two rows are where Inventari is behind: it signs people in with its own
-accounts only, and on a phone it has no native app: it runs in the browser, or
-as a web app installed from it.
+accounts or through one OpenID Connect provider, not LDAP or SAML, and on a
+phone it has no native app: it runs in the browser, or as a web app installed
+from it.
 
 **InvenTree** is a close alternative for parts, assemblies and manufacturing,
 with suppliers, stock locations, orders and plugins. Compare the actual

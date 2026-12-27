@@ -11,7 +11,7 @@ import {
   CardTitle,
 } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
-import { useInitStatus } from "@/hooks/useInitStatus";
+import { passwordsAreOff, useInitStatus } from "@/hooks/useInitStatus";
 import { extractApiError, extractApiErrorField } from "@/lib/errors";
 import { firstBrokenRule } from "@/lib/passwordPolicy";
 import { PasswordRules } from "@/pages/PasswordRules";
@@ -24,8 +24,10 @@ type FieldErrors = { current?: string; next?: string; confirm?: string };
  * A new password, asked for together with the current one.
  *
  * A success ends the session (the server has invalidated it), so the sign-in
- * screen gives the confirmation. On the public demo the server refuses a
- * change, so the card says that instead of offering the form.
+ * screen gives the confirmation. Where there is no password to change (the
+ * public demo, passwords turned off, an account that signs in through the
+ * provider only) the card says so instead of offering a form the server would
+ * refuse.
  */
 export default function ProfilePasswordCard({
   onDirtyChange,
@@ -36,6 +38,7 @@ export default function ProfilePasswordCard({
   const { t: tAuth } = useTranslation("auth");
   const { data: initStatus, isPending } = useInitStatus();
   const changePassword = useAuthStore((state) => state.changePassword);
+  const hasPassword = useAuthStore((state) => state.user?.has_password);
 
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
@@ -86,21 +89,28 @@ export default function ProfilePasswordCard({
     }
   };
 
+  const provider = initStatus?.sign_in_provider?.name ?? "";
+  let locked: string | null = null;
+  if (initStatus?.is_demo) locked = t("settings.profile.password.demoLocked");
+  else if (passwordsAreOff(initStatus))
+    locked = t("settings.profile.password.turnedOff", { provider });
+  else if (hasPassword === false) locked = t("settings.profile.password.none");
+
   return (
     <Card>
       <CardHeader>
         <CardTitle>{t("settings.profile.password.title")}</CardTitle>
-        {!isPending && !initStatus?.is_demo && (
+        {!isPending && !locked && (
           <CardDescription>
             {t("settings.profile.password.hint")}
           </CardDescription>
         )}
       </CardHeader>
       <CardContent>
-        {isPending ? null : initStatus?.is_demo ? (
+        {isPending ? null : locked ? (
           <div className="flex items-start gap-2.5 rounded-lg bg-blue-50 px-3 py-2.5 text-sm text-on-info">
             <Lock size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
-            <p>{t("settings.profile.password.demoLocked")}</p>
+            <p>{locked}</p>
           </div>
         ) : (
           <form

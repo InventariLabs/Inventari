@@ -72,6 +72,26 @@ function renderAt(path: string, role: string, permissions: string[] = []) {
   );
 }
 
+describe("SettingsShell and the sign-in provider", () => {
+  it("lists it for the installation's administrator alone", () => {
+    const { rerender } = renderAt("/settings", "admin", ["admin:manage"]);
+    expect(screen.queryByRole("link", { name: "Sign-in" })).toBeNull();
+
+    authState.user = { role: "admin", is_superuser: true, permissions: [] };
+    rerender(
+      <MemoryRouter key="superuser" initialEntries={["/settings"]}>
+        <Routes>
+          <Route path="/settings" element={<SettingsShell />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(screen.getAllByRole("link", { name: "Sign-in" })[0]).toHaveAttribute(
+      "href",
+      "/settings/sign-in",
+    );
+  });
+});
+
 describe("SettingsShell access", () => {
   it.each(["manager", "viewer"])(
     "answers %s with a sentence instead of the audit log",

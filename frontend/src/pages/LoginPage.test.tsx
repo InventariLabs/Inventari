@@ -107,6 +107,80 @@ describe("LoginPage", () => {
     ).toBeInTheDocument();
   });
 
+  describe("with a sign-in provider", () => {
+    const serveProvider = (passwords_enabled: boolean) =>
+      server.use(
+        http.get("/api/v1/auth/init-status", () =>
+          HttpResponse.json({
+            is_initialized: true,
+            demo_inbox_url: null,
+            passwords_enabled,
+            sign_in_provider: {
+              name: "Company login",
+              start_url: "/api/v1/auth/provider/start",
+            },
+          }),
+        ),
+      );
+    const renderAt = (entry: string | { pathname: string; state: object }) =>
+      render(
+        <QueryClientProvider client={queryClient}>
+          <MemoryRouter initialEntries={[entry]}>
+            <LoginPage />
+          </MemoryRouter>
+        </QueryClientProvider>,
+      );
+
+    it("offers its button beside the password form", async () => {
+      serveProvider(true);
+      renderAt("/login");
+
+      expect(
+        await screen.findByRole("link", { name: "Sign in with Company login" }),
+      ).toHaveAttribute("href", "/api/v1/auth/provider/start");
+      expect(screen.getByLabelText(/Password/i)).toBeInTheDocument();
+    });
+
+    it("carries where the person was going", async () => {
+      serveProvider(true);
+      renderAt({ pathname: "/login", state: { from: "/items?q=salt" } });
+
+      expect(
+        await screen.findByRole("link", { name: "Sign in with Company login" }),
+      ).toHaveAttribute(
+        "href",
+        "/api/v1/auth/provider/start?next=%2Fitems%3Fq%3Dsalt",
+      );
+    });
+
+    it("is the only way in once passwords are off", async () => {
+      serveProvider(false);
+      renderAt("/login");
+
+      await screen.findByRole("link", { name: "Sign in with Company login" });
+      expect(screen.queryByLabelText(/Password/i)).toBeNull();
+      expect(
+        screen.queryByRole("link", { name: /request access/i }),
+      ).toBeNull();
+    });
+
+    it("says in the server's words why it did not let the person in", async () => {
+      serveProvider(true);
+      server.use(
+        http.get("/api/v1/auth/provider/refusal", ({ request }) =>
+          HttpResponse.json({
+            message: `Refused: ${new URL(request.url).searchParams.get("code")}`,
+          }),
+        ),
+      );
+      renderAt("/login?signInError=sign_in_cancelled");
+
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "Refused: sign_in_cancelled",
+      );
+    });
+  });
+
   it("opens with the address registration just created", async () => {
     render(
       <QueryClientProvider client={queryClient}>

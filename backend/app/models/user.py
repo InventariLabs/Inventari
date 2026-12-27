@@ -121,6 +121,10 @@ class User(Base):
         """Helper to get organization name for admin views."""
         return self.organization.name if self.organization else None
 
+    @property
+    def has_password(self) -> bool:
+        return self.hashed_password != UNUSABLE_HASH
+
 
 class RegistrationRequest(Base):
     __tablename__ = 'registration_requests'

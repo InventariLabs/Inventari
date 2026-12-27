@@ -68,6 +68,127 @@
         ]
       }
     },
+    "/api/v1/admin/sign-in-provider": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Get Sign In Provider",
+        "description": "The installation's sign-in provider; its secret is never returned.",
+        "operationId": "get_sign_in_provider_api_v1_admin_sign_in_provider_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignInProviderOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Save Sign In Provider",
+        "description": "Save the sign-in provider.\n\nA connection that is turned on is tested first, and refused if the test\nfails. Turning passwords off needs a superuser who has already signed in\nthrough this connection.",
+        "operationId": "save_sign_in_provider_api_v1_admin_sign_in_provider_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignInProviderIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignInProviderOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/sign-in-provider/test": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Test Sign In Provider",
+        "description": "Try a connection without saving it.",
+        "operationId": "test_sign_in_provider_api_v1_admin_sign_in_provider_test_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignInConnection"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ]
+      }
+    },
     "/api/v1/admin/stats/activity": {
       "get": {
         "tags": [
@@ -3107,6 +3228,209 @@
                 }
               }
             }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/provider/callback": {
+      "get": {
+        "tags": [
+          "Authentication"
+        ],
+        "summary": "Finish Provider Sign In",
+        "description": "Check the provider's answer and open a session for the person it names.",
+        "operationId": "finish_provider_sign_in_api_v1_auth_provider_callback_get",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Code"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "State"
+            }
+          },
+          {
+            "name": "error",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Error"
+            }
+          },
+          {
+            "name": "iss",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Iss"
+            }
+          },
+          {
+            "name": "sign_in_flow",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sign In Flow"
+            }
+          }
+        ],
+        "responses": {
+          "303": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/provider/refusal": {
+      "get": {
+        "tags": [
+          "Authentication"
+        ],
+        "summary": "Read Sign In Refusal",
+        "description": "The sentence for a refusal code the sign-in screen was opened with.\n\nThe address carries a code, not the sentence, so a crafted link cannot put\nwords of its own on the sign-in screen.",
+        "operationId": "read_sign_in_refusal_api_v1_auth_provider_refusal_get",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Code"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignInRefusal"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/provider/start": {
+      "get": {
+        "tags": [
+          "Authentication"
+        ],
+        "summary": "Start Provider Sign In",
+        "description": "Send the browser to the sign-in provider.",
+        "operationId": "start_provider_sign_in_api_v1_auth_provider_start_get",
+        "parameters": [
+          {
+            "name": "next",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "/",
+              "title": "Next"
+            }
+          },
+          {
+            "name": "invite",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Invite"
+            }
+          }
+        ],
+        "responses": {
+          "303": {
+            "description": "Successful Response"
           },
           "422": {
             "description": "Validation Error",
@@ -71463,6 +71787,21 @@
             "type": "integer",
             "title": "Log Retention Days",
             "default": 30
+          },
+          "sign_in_provider": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SignInOption"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "passwords_enabled": {
+            "type": "boolean",
+            "title": "Passwords Enabled",
+            "default": true
           }
         },
         "type": "object",
@@ -108269,6 +108608,244 @@
         "title": "ShortageStockReading",
         "description": "A shortage's figures in the ingredient's stock unit."
       },
+      "SignInConnection": {
+        "properties": {
+          "issuer": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Issuer",
+            "description": "The provider's address, exactly as its discovery document names it."
+          },
+          "client_id": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Client Id"
+          },
+          "client_secret": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 4096
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Secret",
+            "description": "Left out, the stored secret is used."
+          }
+        },
+        "type": "object",
+        "required": [
+          "issuer",
+          "client_id"
+        ],
+        "title": "SignInConnection",
+        "description": "What the connection test needs."
+      },
+      "SignInOption": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "start_url": {
+            "type": "string",
+            "title": "Start Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "start_url"
+        ],
+        "title": "SignInOption",
+        "description": "The button on the sign-in screen."
+      },
+      "SignInProviderIn": {
+        "properties": {
+          "issuer": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Issuer",
+            "description": "The provider's address, exactly as its discovery document names it."
+          },
+          "client_id": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Client Id"
+          },
+          "client_secret": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 4096
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Secret",
+            "description": "Left out, the stored secret is used."
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "is_enabled": {
+            "type": "boolean",
+            "title": "Is Enabled"
+          },
+          "passwords_enabled": {
+            "type": "boolean",
+            "title": "Passwords Enabled",
+            "default": true
+          },
+          "creates_members": {
+            "type": "boolean",
+            "title": "Creates Members",
+            "default": false
+          },
+          "member_role": {
+            "type": "string",
+            "enum": [
+              "user",
+              "viewer"
+            ],
+            "title": "Member Role",
+            "default": "user"
+          },
+          "member_domains": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Member Domains"
+          }
+        },
+        "type": "object",
+        "required": [
+          "issuer",
+          "client_id",
+          "name",
+          "is_enabled"
+        ],
+        "title": "SignInProviderIn"
+      },
+      "SignInProviderOut": {
+        "properties": {
+          "is_configured": {
+            "type": "boolean",
+            "title": "Is Configured"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "issuer": {
+            "type": "string",
+            "title": "Issuer"
+          },
+          "client_id": {
+            "type": "string",
+            "title": "Client Id"
+          },
+          "has_client_secret": {
+            "type": "boolean",
+            "title": "Has Client Secret"
+          },
+          "is_enabled": {
+            "type": "boolean",
+            "title": "Is Enabled"
+          },
+          "passwords_enabled": {
+            "type": "boolean",
+            "title": "Passwords Enabled"
+          },
+          "is_proved": {
+            "type": "boolean",
+            "title": "Is Proved"
+          },
+          "creates_members": {
+            "type": "boolean",
+            "title": "Creates Members"
+          },
+          "member_role": {
+            "type": "string",
+            "title": "Member Role"
+          },
+          "member_domains": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Member Domains"
+          },
+          "organization_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Organization Name"
+          },
+          "redirect_uri": {
+            "type": "string",
+            "title": "Redirect Uri"
+          },
+          "people_not_connected": {
+            "type": "integer",
+            "title": "People Not Connected"
+          },
+          "start_url": {
+            "type": "string",
+            "title": "Start Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "is_configured",
+          "name",
+          "issuer",
+          "client_id",
+          "has_client_secret",
+          "is_enabled",
+          "passwords_enabled",
+          "is_proved",
+          "creates_members",
+          "member_role",
+          "member_domains",
+          "organization_name",
+          "redirect_uri",
+          "people_not_connected",
+          "start_url"
+        ],
+        "title": "SignInProviderOut",
+        "description": "``is_configured`` is False while nothing has been saved yet."
+      },
+      "SignInRefusal": {
+        "properties": {
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "message"
+        ],
+        "title": "SignInRefusal"
+      },
       "SkuSchemaResponse": {
         "properties": {
           "sku_schema": {
@@ -115679,6 +116256,17 @@
             "type": "array",
             "title": "Permissions",
             "default": []
+          },
+          "has_password": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Has Password"
           }
         },
         "type": "object",

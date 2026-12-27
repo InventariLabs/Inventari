@@ -793,6 +793,22 @@ class ErrorMessages(TypedDict):
     outside_identity_not_invited: str
     outside_identity_several_invitations: str
     outside_identity_other_subject: str
+    passwords_turned_off: str
+    sign_in_issuer_insecure: str
+    sign_in_issuer_unreachable: str
+    sign_in_issuer_unsuitable: str
+    sign_in_issuer_needs_tenant: str
+    sign_in_issuer_mismatch: str
+    sign_in_client_refused: str
+    sign_in_answer_invalid: str
+    sign_in_expired: str
+    sign_in_cancelled: str
+    sign_in_provider_off: str
+    sign_in_proof_required: str
+    sign_in_secret_required: str
+    sign_in_secret_unreadable: str
+    sign_in_domains_required: str
+    sign_in_domain_invalid: str
     storage_own_parent: str
     storage_short_code_in_use: str
     storage_would_cycle: str

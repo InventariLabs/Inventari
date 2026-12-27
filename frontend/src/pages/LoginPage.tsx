@@ -16,7 +16,9 @@ import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { queryKeys } from "@/hooks/queries/keys";
-import { useInitStatus } from "@/hooks/useInitStatus";
+import { passwordsAreOff, useInitStatus } from "@/hooks/useInitStatus";
+import { ProviderSignIn } from "@/components/signIn/ProviderSignIn";
+import { SignInRefusal } from "@/components/signIn/SignInRefusal";
 import { DemoEntry, ACCOUNT_FORM_ID } from "@/components/demo/DemoEntry";
 import { AuthLayout } from "./AuthLayout";
 import { joinCodeFromPath, signInInvitationContext } from "./invitationContext";
@@ -29,6 +31,38 @@ import { joinCodeFromPath, signInInvitationContext } from "./invitationContext";
  * registered, and the page comes back as a new instance.
  */
 let landing = "/";
+
+/** Why the session before this one ended, when nobody signed out. */
+function SignOutNotice() {
+  const { t } = useTranslation("auth");
+  const signOutReason = useAuthStore((state) => state.signOutReason);
+  return (
+    <>
+      {/* The profile screen ends the session after a password change, because
+          the server refuses every token minted before it. The confirmation is
+          said here, where the reader lands. */}
+      {signOutReason === "passwordChanged" && (
+        <div
+          role="status"
+          className="mb-4 md:mb-6 flex items-start gap-2.5 rounded-lg bg-blue-50 px-3 py-2.5 text-sm text-on-info"
+        >
+          <KeyRound size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+          <p>{t("login.passwordChanged")}</p>
+        </div>
+      )}
+      {/* A session the server ended leaves the reader here unasked. */}
+      {signOutReason === "sessionEnded" && (
+        <div
+          role="status"
+          className="mb-4 md:mb-6 flex items-start gap-2.5 rounded-lg bg-blue-50 px-3 py-2.5 text-sm text-on-info"
+        >
+          <LogOut size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+          <p>{t("common:errors.sessionEndedRead")}</p>
+        </div>
+      )}
+    </>
+  );
+}
 
 export default function LoginPage() {
   const { t, i18n } = useTranslation("auth");
@@ -62,8 +96,7 @@ export default function LoginPage() {
   const [demoFailure, setDemoFailure] = useState<DemoSandboxFailure | null>(
     null,
   );
-  const { login, openDemoSandbox, isAuthenticated, signOutReason } =
-    useAuthStore();
+  const { login, openDemoSandbox, isAuthenticated } = useAuthStore();
   const navigate = useNavigate();
   // Set by PrivateRoute: the address the reader was sent away from. Only an
   // in-app path is followed, never a scheme or protocol-relative address.
@@ -133,6 +166,8 @@ export default function LoginPage() {
   const showAccountForm =
     !awaitingStatus && (!initStatus?.is_demo || accountFormOpen);
 
+  const passwordsOff = passwordsAreOff(initStatus);
+
   return (
     <AuthLayout title={t("login.title", { defaultValue: "Welcome back" })}>
       <Card className="p-6 sm:p-8 border border-transparent shadow-lg">
@@ -145,32 +180,8 @@ export default function LoginPage() {
             onToggleAccountForm={() => setAccountFormOpen((open) => !open)}
           />
         )}
-        {/* The profile screen ends the session after a password change, because
-            the server refuses every token minted before it. The confirmation is
-            said here, where the reader lands. */}
-        {signOutReason === "passwordChanged" && (
-          <div
-            role="status"
-            className="mb-4 md:mb-6 flex items-start gap-2.5 rounded-lg bg-blue-50 px-3 py-2.5 text-sm text-on-info"
-          >
-            <KeyRound
-              size={16}
-              className="mt-0.5 shrink-0"
-              aria-hidden="true"
-            />
-            <p>{t("login.passwordChanged")}</p>
-          </div>
-        )}
-        {/* A session the server ended leaves the reader here unasked. */}
-        {signOutReason === "sessionEnded" && (
-          <div
-            role="status"
-            className="mb-4 md:mb-6 flex items-start gap-2.5 rounded-lg bg-blue-50 px-3 py-2.5 text-sm text-on-info"
-          >
-            <LogOut size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
-            <p>{t("common:errors.sessionEndedRead")}</p>
-          </div>
-        )}
+        <SignOutNotice />
+        <SignInRefusal />
         {awaitingStatus && <LoadingSpinner />}
         {showAccountForm && (
           <div id={ACCOUNT_FORM_ID}>
@@ -180,7 +191,7 @@ export default function LoginPage() {
               </h2>
               {/* A demo takes no access requests: the server refuses them, and
                   the one-click sandbox above is the way in. */}
-              {!initStatus?.is_demo && (
+              {!initStatus?.is_demo && !passwordsOff && (
                 <p className="flex flex-wrap items-center justify-center gap-x-1 text-xs font-medium text-on-muted sm:justify-start">
                   {t("login.noAccount", { defaultValue: "No account yet?" })}
                   <Link
@@ -206,55 +217,65 @@ export default function LoginPage() {
               )}
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-3.5 md:space-y-5">
-              <Input
-                id="email"
-                label={t("login.emailLabel", { defaultValue: "Email" })}
-                type="email"
-                autoComplete="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="name@example.com"
-                leftIcon={<Mail size={16} />}
-                className="h-control-lg font-semibold"
-              />
-              <Input
-                id="password"
-                label={t("login.passwordLabel", { defaultValue: "Password" })}
-                type="password"
-                autoComplete="current-password"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                leftIcon={<Lock size={16} />}
-                className="h-control-lg font-semibold"
-              />
+            {!passwordsOff && (
+              <form
+                onSubmit={handleSubmit}
+                className="space-y-3.5 md:space-y-5"
+              >
+                <Input
+                  id="email"
+                  label={t("login.emailLabel", { defaultValue: "Email" })}
+                  type="email"
+                  autoComplete="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="name@example.com"
+                  leftIcon={<Mail size={16} />}
+                  className="h-control-lg font-semibold"
+                />
+                <Input
+                  id="password"
+                  label={t("login.passwordLabel", { defaultValue: "Password" })}
+                  type="password"
+                  autoComplete="current-password"
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••••"
+                  leftIcon={<Lock size={16} />}
+                  className="h-control-lg font-semibold"
+                />
 
-              <div className="flex justify-end">
-                <Link
-                  to="/forgot-password"
-                  className="inline-flex min-h-touch items-center md:min-h-0 text-xs font-medium text-primary-700 hover:text-primary-800 dark:text-primary-500 dark:hover:text-primary-500 transition-colors underline decoration-2 underline-offset-4"
-                >
-                  {t("login.forgotPassword", {
-                    defaultValue: "Forgot password?",
-                  })}
-                </Link>
-              </div>
+                <div className="flex justify-end">
+                  <Link
+                    to="/forgot-password"
+                    className="inline-flex min-h-touch items-center md:min-h-0 text-xs font-medium text-primary-700 hover:text-primary-800 dark:text-primary-500 dark:hover:text-primary-500 transition-colors underline decoration-2 underline-offset-4"
+                  >
+                    {t("login.forgotPassword", {
+                      defaultValue: "Forgot password?",
+                    })}
+                  </Link>
+                </div>
 
-              <div className="pt-2">
-                <Button
-                  size="content"
-                  type="submit"
-                  disabled={isLoading}
-                  isLoading={isLoading}
-                  className="w-full h-control-lg text-sm md:text-base shadow-md shadow-accent-600/10 font-semibold tracking-tight"
-                >
-                  {t("login.submitButton", { defaultValue: "Log in" })}
-                </Button>
-              </div>
-            </form>
+                <div className="pt-2">
+                  <Button
+                    size="content"
+                    type="submit"
+                    disabled={isLoading}
+                    isLoading={isLoading}
+                    className="w-full h-control-lg text-sm md:text-base shadow-md shadow-accent-600/10 font-semibold tracking-tight"
+                  >
+                    {t("login.submitButton", { defaultValue: "Log in" })}
+                  </Button>
+                </div>
+              </form>
+            )}
+            <ProviderSignIn
+              status={initStatus}
+              next={from}
+              invite={inviteCode}
+            />
           </div>
         )}
 

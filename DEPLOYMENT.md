@@ -536,6 +536,17 @@ organization stay as they were. `--lang pl` (or `en`, `de`, `fr`, `es`, `pt`)
 also sets the language the account opens in; without it the account keeps the
 one it has. The sign-in screen says the same when it finds no mail to send.
 
+Where people sign in through an outside provider and passwords are turned off,
+turn them back on first:
+
+```bash
+docker compose -f docker-compose.prod.yml exec backend \
+  python manage.py user allow-passwords
+```
+
+[Signing in through a provider](docs/SIGN_IN_PROVIDER.md) covers the setup and
+what else can go wrong with it.
+
 ### Outgoing mail
 
 Invitations, purchase orders and notifications go out through the SMTP server
@@ -1337,7 +1348,8 @@ server it is what reaches the remote.
 ## Rotating the encryption key
 
 Organization secrets — mail passwords, AI connection keys, module settings
-marked secret, webhook signing secrets — are encrypted under `ENCRYPTION_KEY`,
+marked secret, webhook signing secrets — and the sign-in provider's client
+secret are encrypted under `ENCRYPTION_KEY`,
 or under `SECRET_KEY` on an install that left it empty. A new key leaves every
 stored value under the old one, so a rotation keeps the old key readable while
 one command rewrites them:

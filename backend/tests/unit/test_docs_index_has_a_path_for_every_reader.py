@@ -56,6 +56,7 @@ _GUIDES = {
         'HOME_INSTALL.md',
         '../DEPLOYMENT.md',
         '../SECURITY.md',
+        'SIGN_IN_PROVIDER.md',
         'SCALING.md',
         'SCALE_REPORT.md',
         'CLI.md',

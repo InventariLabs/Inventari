@@ -1,0 +1,163 @@
+# Signing in through a provider
+
+People can sign in to Inventari with the account they already have at Google,
+Microsoft Entra ID, Keycloak, authentik or another provider that speaks OpenID
+Connect. One provider serves the whole installation, beside passwords or instead
+of them. LDAP, SAML, copying people from a directory and mapping its groups to
+roles are not supported.
+
+## Setting it up
+
+Only the administrator of the installation (the account the installer or
+`create-admin` made first) sees **Settings → Sign-in**.
+
+1. Open **Settings → Sign-in** and copy the redirect address. It is built from
+   `FRONTEND_URL` and ends with `/api/v1/auth/provider/callback`. If it does not
+   begin with the address people open Inventari at, correct `FRONTEND_URL`
+   first.
+2. Register Inventari at the provider as a web application with that address, as
+   described below for each provider. You get an issuer address, a client ID and
+   a client secret.
+3. Enter them, press **Test connection**, turn on **Show its button on the
+   sign-in screen** and save. The secret is stored encrypted.
+4. Press **Try it** on the same page. You sign in through the provider and come
+   back to the settings.
+
+The backend asks the provider directly, so the provider's address has to be
+reachable from the server, with a certificate a public authority signed. A
+provider with a certificate of your own authority is not supported. Plain
+`http://` is accepted only for an address on your own network; the client secret
+then travels unencrypted there.
+
+### Google
+
+1. In the [Google Cloud console](https://console.cloud.google.com/), open
+   **Google Auth Platform** and fill in the consent screen. Choose **Internal**
+   if everybody has an account in your Google Workspace.
+2. Under **Clients**, create a client of the type **Web application** and add
+   the redirect address to **Authorized redirect URIs**.
+3. In Inventari the issuer address is `https://accounts.google.com`.
+
+A Google Workspace is told apart by its domain, not by the ending of the email
+address: a personal Google account never counts as belonging to a domain you
+let in.
+
+### Microsoft Entra ID
+
+1. In the [Entra admin center](https://entra.microsoft.com/), register an
+   application for **Accounts in this organizational directory only**, with a
+   redirect URI of the type **Web**.
+2. Under **Certificates & secrets**, create a client secret and copy its value,
+   not its ID. It expires: note the date, and enter the new one in Inventari
+   before then.
+3. Microsoft does not say by itself whether an email address is verified, and
+   Inventari refuses an unverified one. Under **Token configuration**, add the
+   optional claim `email` for the ID token. Then open **Manifest** and add
+   `xms_edov` beside it:
+
+   ```json
+   "optionalClaims": {
+     "idToken": [
+       { "name": "email", "essential": false },
+       { "name": "xms_edov", "essential": false }
+     ]
+   }
+   ```
+
+4. The issuer address is
+   `https://login.microsoftonline.com/<tenant ID>/v2.0`. The addresses with
+   `common` or `organizations` in place of the tenant ID are refused.
+
+`xms_edov` is true only for an address on a domain your directory has verified.
+
+### Keycloak
+
+1. In your realm, create a client of the type **OpenID Connect** and turn on
+   **Client authentication** and **Standard flow**.
+2. Add the redirect address to **Valid redirect URIs**. The secret is on the
+   **Credentials** tab.
+3. The issuer address is `https://<host>/realms/<realm>`.
+
+A person can sign in only if **Email verified** is on in their Keycloak account.
+
+### authentik
+
+1. Create an application with an **OAuth2/OpenID** provider of the type
+   **Confidential**, with the redirect address in **Redirect URIs** and a signing
+   key chosen. Without a signing key the test refuses the provider.
+2. authentik reports every email address as unverified unless told otherwise.
+   Under **Customization → Property Mappings**, create a scope mapping with the
+   scope name `email`:
+
+   ```python
+   return {"email": request.user.email, "email_verified": True}
+   ```
+
+   In the provider's advanced settings, select it in place of the default
+   `email` scope. Do this only where people cannot type an email address of
+   their own choosing into their authentik account: whoever has an address there
+   signs in as the member with that address.
+3. The issuer address is `https://<host>/application/o/<application slug>/`, with
+   the slash at the end.
+
+## Who gets in
+
+- **A member** is recognized by their email address the first time. From then on
+  Inventari remembers their account at the provider, so either address may
+  change.
+- **An invited person** joins the organization that invited them, with the role
+  in the invitation and without choosing a password.
+- **Anybody else** is refused. To let in a whole company, turn on **Create
+  accounts for people nobody invited** and name its email domains. They join the
+  organization shown there, as a member or a viewer. The person limit of a plan
+  still applies.
+- **Somebody removed from an organization** comes back only by a new invitation.
+
+An address the provider does not call verified is never used to find an account.
+
+## Turning passwords off
+
+Passwords keep working until you turn off **Allow signing in with a password**.
+That is possible only after you have signed in through the provider yourself.
+Password reset, registering with a password and requests for access are then
+refused as well.
+
+Changing the issuer, the client ID or the secret, or hiding the provider's
+button, turns passwords back on until you have signed in through the provider
+again. A new issuer or client ID also makes Inventari recognize everybody by
+their email address once more.
+
+Turning passwords off ends no session that is already open. Neither does
+blocking a person at the provider: block them in Inventari too, which ends their
+sessions there.
+
+## When nobody can sign in
+
+If the provider is down, the secret has expired or somebody locked themselves
+out, turn passwords back on from the server:
+
+```bash
+docker compose -f docker-compose.prod.yml exec backend \
+  python manage.py user allow-passwords
+```
+
+It changes no password. An administrator who has none, or has forgotten it, sets
+one with `create-admin`
+([Locked out](../DEPLOYMENT.md#locked-out-the-administrator-forgot-the-password)).
+
+If a person's account at the provider was deleted and made again, Inventari
+refuses the new one, because it is a different account with a known address.
+After checking who it is, let them connect again:
+
+```bash
+docker compose -f docker-compose.prod.yml exec backend \
+  python manage.py user disconnect-sign-in --email person@example.com
+```
+
+## What is checked
+
+Inventari uses the authorization code flow with PKCE (S256). Every sign-in
+carries a state and a nonce of its own, kept in a signed cookie for ten minutes
+in the browser that started it. The ID token has to be signed with a key the
+provider publishes, by an asymmetric algorithm, and name the configured issuer,
+this client as its audience, a time that has not passed and that nonce.

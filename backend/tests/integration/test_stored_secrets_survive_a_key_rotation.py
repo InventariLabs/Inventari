@@ -20,6 +20,7 @@ from app.config import settings
 from app.core.module_registry import module_registry
 from app.models.ai_connection import AiConnection
 from app.models.email_job import EmailJob
+from app.models.sign_in_provider import SignInProvider
 from app.modules.webhooks.models import WebhookEndpoint
 from app.services import crypto_service
 from app.services.crypto_service import (
@@ -103,6 +104,12 @@ def stored(db_session, test_household, keys, monkeypatch):
             html_content='<p>Queued</p>',
             smtp_config_enc=encrypt_app_secret(json.dumps({'password': 'override'})),
         ),
+        'provider': SignInProvider(
+            name='Company login',
+            issuer='https://sso.example.com',
+            client_id='inventari',
+            client_secret_enc=encrypt_app_secret('client-secret'),
+        ),
     }
     db_session.add_all(rows.values())
     db_session.commit()
@@ -123,6 +130,7 @@ def _read_everything(db_session, org, rows) -> dict[str, str]:
         'mail': json.loads(decrypt_app_secret(rows['mail'].smtp_config_enc))[
             'password'
         ],
+        'provider': decrypt_app_secret(rows['provider'].client_secret_enc),
     }
 
 
@@ -133,6 +141,7 @@ EXPECTED = {
     'connection': 'connection-key',
     'endpoint': 'hmac-key',
     'mail': 'override',
+    'provider': 'client-secret',
 }
 
 

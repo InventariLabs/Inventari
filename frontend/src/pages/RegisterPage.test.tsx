@@ -79,6 +79,48 @@ describe("RegisterPage", () => {
     ).toBeInTheDocument();
   });
 
+  describe("with a sign-in provider and passwords off", () => {
+    const renderWithoutPasswords = (path: string) => {
+      server.use(
+        http.get("/api/v1/auth/init-status", () =>
+          HttpResponse.json({
+            is_initialized: true,
+            passwords_enabled: false,
+            sign_in_provider: {
+              name: "Company login",
+              start_url: "/api/v1/auth/provider/start",
+            },
+          }),
+        ),
+      );
+      render(
+        <QueryClientProvider client={queryClient}>
+          <MemoryRouter initialEntries={[path]}>
+            <Routes>
+              <Route path="/register" element={<RegisterPage />} />
+              <Route path="/login" element={<p>sign-in screen</p>} />
+            </Routes>
+          </MemoryRouter>
+        </QueryClientProvider>,
+      );
+    };
+
+    it("sends an invited person through it with the invitation", async () => {
+      renderWithoutPasswords("/register?invite=ABC123");
+
+      expect(
+        await screen.findByRole("link", { name: "Sign in with Company login" }),
+      ).toHaveAttribute("href", "/api/v1/auth/provider/start?invite=ABC123");
+      expect(screen.queryByLabelText(/Password/i)).toBeNull();
+    });
+
+    it("sends anybody else to the sign-in screen", async () => {
+      renderWithoutPasswords("/register");
+
+      expect(await screen.findByText("sign-in screen")).toBeInTheDocument();
+    });
+  });
+
   function SignInArrival() {
     return <p>{JSON.stringify(useLocation().state)}</p>;
   }

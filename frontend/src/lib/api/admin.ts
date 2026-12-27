@@ -29,6 +29,30 @@ export const usersApi = {
   },
 };
 
+export type SignInProvider = components["schemas"]["SignInProviderOut"];
+export type SignInProviderDraft = components["schemas"]["SignInProviderIn"];
+type SignInConnection = components["schemas"]["SignInConnection"];
+
+export const signInProviderApi = {
+  get: async (): Promise<SignInProvider> => {
+    const response = await api.get<SignInProvider>("/admin/sign-in-provider");
+    return response.data;
+  },
+
+  save: async (draft: SignInProviderDraft): Promise<SignInProvider> => {
+    const response = await api.put<SignInProvider>(
+      "/admin/sign-in-provider",
+      draft,
+    );
+    return response.data;
+  },
+
+  /** Resolves when the provider accepts the connection as typed; saves nothing. */
+  test: async (connection: SignInConnection): Promise<void> => {
+    await api.post("/admin/sign-in-provider/test", connection);
+  },
+};
+
 export const uomsApi = {
   getAll: async (): Promise<Uom[]> => {
     return getEveryPage<Uom>("/uoms");

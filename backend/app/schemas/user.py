@@ -148,6 +148,8 @@ class User(UserBase):
     # The caller's computed permissions, filled by GET /auth/me only: other endpoints
     # leave it empty rather than pay for the role join on every user row.
     permissions: list[str] = []
+    #: False for an account that has only ever signed in through an outside provider.
+    has_password: bool | None = None
     model_config = ConfigDict(from_attributes=True)
 
 

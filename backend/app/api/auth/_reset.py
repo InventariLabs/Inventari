@@ -11,6 +11,9 @@ from app.schemas.auth import EmailDeliveryCoverage, PasswordResetRequestOut
 from app.schemas.user import validate_password_byte_ceiling
 from app.services.auth_service import AuthService, refuse_credential_change_in_demo
 from app.services.email_service import EmailService
+from app.services.sign_in_provider_service import (
+    refuse_while_passwords_are_off_async,
+)
 
 router = APIRouter()
 
@@ -56,6 +59,7 @@ async def request_password_reset(
     user.
     """
     refuse_credential_change_in_demo()
+    await refuse_while_passwords_are_off_async(db)
     result = await AuthService.request_password_reset_async(db, data.email)
     if result is not None:
         token, lang, organization_id = result
@@ -89,6 +93,7 @@ async def check_password_reset_token(
 
     The reset page asks this on arrival, to catch a link that is spent or expired.
     """
+    await refuse_while_passwords_are_off_async(db)
     await AuthService.check_password_reset_token_async(db, data.token)
 
 
@@ -100,6 +105,7 @@ async def confirm_password_reset(
     db: AsyncSession = Depends(get_async_db, scope='function'),
 ) -> dict[str, str]:
     """Verify a reset token and replace the user's password."""
+    await refuse_while_passwords_are_off_async(db)
     await AuthService.confirm_password_reset_async(db, data.token, data.new_password)
     return {'status': 'success'}
 

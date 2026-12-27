@@ -91,6 +91,9 @@ _OPEN = {
     'POST /api/v1/auth/password-reset/request': 'before sign-in',
     'POST /api/v1/auth/password-reset/check': 'before sign-in',
     'POST /api/v1/auth/password-reset/confirm': 'before sign-in',
+    'GET /api/v1/auth/provider/start': 'signing in',
+    'GET /api/v1/auth/provider/callback': 'signing in',
+    'GET /api/v1/auth/provider/refusal': 'asked before sign-in',
     'GET /public/invitation/{code}': 'asked before sign-in',
     # The reference module's shared link: the sealed token is the authority.
     'GET /public/example-widgets/{token}': 'the token is the authority',

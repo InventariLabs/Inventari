@@ -8,6 +8,7 @@ import {
   Brain,
   Mail,
   History,
+  KeyRound,
   LayoutGrid,
   ChevronLeft,
   ChevronDown,
@@ -181,6 +182,16 @@ export default function SettingsShell() {
           to: "/settings/email",
           icon: Mail,
         },
+        // The whole installation's, so not every organization's administrator's.
+        ...(user?.is_superuser
+          ? [
+              {
+                label: t("settings.tabs.signIn"),
+                to: "/settings/sign-in",
+                icon: KeyRound,
+              },
+            ]
+          : []),
         {
           label: t("settings.tabs.ai"),
           to: "/settings/ai",
