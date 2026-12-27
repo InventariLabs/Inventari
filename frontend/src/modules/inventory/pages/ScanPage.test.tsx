@@ -696,7 +696,7 @@ describe("ScanPage", () => {
   });
 
   /**
-   * The sheet's primary button says "Remove 1 kg (opened pack first)" and
+   * The sheet's primary button says "Remove 1 kg (opened first)" and
    * takes one unit from the record that leaves first, never the whole of it.
    * The per-location "−" beside it takes one.
    */
@@ -741,7 +741,7 @@ describe("ScanPage", () => {
     );
 
     const consumeButton = await screen.findByRole("button", {
-      name: "Remove 1 kg (opened pack first)",
+      name: "Remove 1 kg (opened first)",
     });
     await userEvent.click(consumeButton);
     await confirmRemoval();
@@ -804,7 +804,7 @@ describe("ScanPage", () => {
     );
 
     const consumeButton = await screen.findByRole("button", {
-      name: "Remove 1 kg (opened pack first)",
+      name: "Remove 1 kg (opened first)",
     });
     await userEvent.click(consumeButton);
     await confirmRemoval();
@@ -866,7 +866,7 @@ describe("ScanPage", () => {
     );
 
     const consumeButton = await screen.findByRole("button", {
-      name: "Remove 1 kg (opened pack first)",
+      name: "Remove 1 kg (opened first)",
     });
     await userEvent.click(consumeButton);
     await confirmRemoval();
@@ -926,7 +926,7 @@ describe("ScanPage", () => {
     );
 
     const consumeButton = await screen.findByRole("button", {
-      name: "Remove 1 kg (opened pack first)",
+      name: "Remove 1 kg (opened first)",
     });
     await userEvent.click(consumeButton);
     await confirmRemoval();

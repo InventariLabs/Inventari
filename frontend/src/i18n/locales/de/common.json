@@ -833,7 +833,7 @@
         "production_run": "Produktionscharge",
         "production_run_reversed": "Produktionscharge zurückgenommen",
         "production_run_unused": "Produktionscharge — nicht verbraucht, zurückgelegt",
-        "package_opened": "Packung geöffnet",
+        "package_opened": "Verpackung geöffnet",
         "mcp_create": "Über den MCP-Server angelegt",
         "mcp_correction": "Über den MCP-Server korrigiert",
         "circuit_breaker": "Nach wiederholten Zustellfehlern automatisch abgeschaltet",
