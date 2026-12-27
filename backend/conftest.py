@@ -700,7 +700,9 @@ def db_session(engine, setup_test_db) -> Generator[Session]:
     finally:
         # Only what this start added comes off (see release_subscriptions).
         hygiene.release_subscriptions(event_bus, started_subscriptions)
-        session.close()
+        # Through the class: a test may still have `close` patched out on the
+        # instance here, and an open transaction blocks the next TRUNCATE.
+        Session.close(session)
         with engine.connect() as conn:
             trans = conn.begin()
             try:
