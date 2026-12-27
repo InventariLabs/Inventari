@@ -225,11 +225,11 @@ const ANSWERED: {
   },
   {
     path: "/settings/audit-log",
-    rows: 7,
+    rows: 9,
     url: "**/api/v1/audit-log?*",
     json: {
       ...listOf(
-        HOW_MANY.map((n) => ({
+        [...HOW_MANY, 8, 9].map((n) => ({
           id: id(n),
           organization_id: id(1, 2),
           user_id: id(n, 1),
@@ -468,7 +468,9 @@ test.describe("Phone lists: six ordinary records on one screen", () => {
         .getByRole("main")
         .getByRole("listitem")
         .filter({ has: page.getByRole("heading", { level: 3 }) });
-      await expect(listed).toHaveCount(HOW_MANY.length, { timeout: 15000 });
+      await expect(listed).toHaveCount(Math.max(HOW_MANY.length, rows), {
+        timeout: 15000,
+      });
       await expectRowsAboveFold(page, path, listed, rows);
     });
   }
