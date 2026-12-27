@@ -5,6 +5,7 @@
 import axios from "axios";
 import { api } from "./client";
 import type { components } from "@/types/api-generated";
+import { dayRangeInstants } from "@/utils/zonedDay";
 
 export type StockMoveRow = components["schemas"]["StockMoveRowDTO"];
 export type StockMovesPage =
@@ -22,7 +23,10 @@ export interface StockMoveFilters {
   reference_id?: string;
   user_id?: string;
   direction?: StockMoveDirection;
-  /** ISO instant — when the goods moved, not when the row was written. */
+  /**
+   * First and last day of the range ("yyyy-MM-dd"), both included: when the
+   * goods moved, not when the row was written.
+   */
   since?: string;
   until?: string;
   /**
@@ -37,7 +41,10 @@ export interface StockMoveFilters {
 
 function toParams(filters: StockMoveFilters): Record<string, unknown> {
   const params: Record<string, unknown> = {};
-  for (const [key, value] of Object.entries(filters)) {
+  for (const [key, value] of Object.entries({
+    ...filters,
+    ...dayRangeInstants(filters),
+  })) {
     if (value !== undefined && value !== "") params[key] = value;
   }
   return params;
