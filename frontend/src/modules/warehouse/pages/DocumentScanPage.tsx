@@ -35,9 +35,8 @@ export default function DocumentScanPage() {
   const { t: tScan } = useTranslation("scan");
   const navigate = useNavigate();
   const [manualNumber, setManualNumber] = useState("");
-  // The code nothing recognized: the card says so and offers it to the search.
-  // A carton's code names a pack, not a product, so the card explains it and
-  // leads to the product list instead of searching for the pack's GTIN.
+  // A carton's code names a pack, not a product: it is explained and leads to
+  // the product list instead of a search for the pack's GTIN.
   const [missedCode, setMissedCode] = useState<{
     code: string;
     cartonMessage?: string;
@@ -46,8 +45,7 @@ export default function DocumentScanPage() {
   const [location, setLocation] = useState<{ id: string; name: string } | null>(
     null,
   );
-  // The example under the manual field is written from the organization's own
-  // numbering format — the same cached read the settings and register do.
+  // The manual field's example uses the organization's numbering format.
   const { data: profile } = useDocumentProfile();
   const { data: typeFormats } = useDocumentTypeFormats();
 
@@ -73,10 +71,7 @@ export default function DocumentScanPage() {
     };
   }, []);
 
-  // The read goes through the same registry as every other scanning
-  // screen. The registry resolves a label, a location or a product code like
-  // any other scan, and this screen's printed QR, which wraps the number in a
-  // `?code=` URL, resolves too, because the unwrapping lives in the registry.
+  // The shared registry resolves this screen's printed `?code=` QR too.
   const { resolve, isResolving } = useScanResolver({
     handle: (result) => {
       // A location label answers what is on the place, not "not a document".
@@ -116,17 +111,14 @@ export default function DocumentScanPage() {
   });
   // The torch is offered only by a camera whose track has one.
   const hasTorch = useTorchAvailable();
-  // A hardware scanner reads the same codes the camera does. What it typed
-  // into the field, if it had the focus, is the scan itself, not a draft.
+  // Text a hardware scanner typed into the field is the scan, not a draft.
   useScannerInput((code) => {
     setManualNumber("");
     void resolve(code);
   });
 
-  // The switch shows what the device is doing, and does what it shows. While
-  // the camera is refusing, it reads as off and pressing it asks the device
-  // again — instead of a blue "Skanowanie…" over the refusal, which is what
-  // the wish to scan painted there.
+  // The switch reads off while the camera is refusing, and pressing it then
+  // asks the device again.
   const handleCameraSwitch = () => {
     if (isCameraRunning) setIsCameraActive(false);
     else if (isCameraActive) restartCamera();
@@ -151,10 +143,8 @@ export default function DocumentScanPage() {
         </div>
       )}
 
-      {/* No-camera fallback — surfaces when the browser does not expose
-          a videoinput device (insecure context, desktop without a webcam,
-          permission denied by browser policy). Hides the camera toggle
-          and redirects the user straight to the manual entry path. */}
+      {/* No videoinput (insecure context, no webcam, permission denied): send
+          the user to manual entry. */}
       {!cameraAvailable && !scannerError && (
         <div
           data-testid="scan-no-camera-fallback"
@@ -192,21 +182,14 @@ export default function DocumentScanPage() {
         )}
       </div>
 
-      {/* Camera view. html5-qrcode makes the reader `position: relative`
-          when it starts, so the reader keeps this box's size by width and
-          height, and the picture is centred in it, as is the region the
-          library decodes. Its own shading is sized for the whole picture,
-          which the box crops, so it is switched off; the frame is drawn from
-          --aim-w / --aim-h, the size the camera hook publishes for that
-          region. The box is as tall as 4:3 makes it, up to what is left of the
-          window under the bars and the controls: in a low window the whole
-          aiming frame is then on screen without scrolling. The cap has a
-          floor: with the keyboard open the window is a few hundred pixels
-          and the cap would reach 0, collapsing the view under the 50 px
-          html5-qrcode needs for its box (it throws). 4rem is the smallest
-          box whose frame (90% of its height, 57 px) clears that minimum, and
-          it stays under the ~104 px a 360 px-high phone leaves, so the frame
-          still fits there. */}
+      {/* Camera view. html5-qrcode makes the reader `position: relative`, so it
+          is sized by width and height, with picture and decode region centred.
+          The library's shading is sized for the cropped-off picture too, so it
+          is off and the frame is drawn from the camera hook's --aim-w/--aim-h.
+          Height is 4:3 capped to the window left, so the whole frame shows. The
+          4rem floor keeps the frame (90% of height) over the 50 px
+          html5-qrcode needs (else it throws, keyboard open) and still fits a
+          360 px-high phone (~104 px left). */}
       {isCameraActive && (
         <div className="relative aspect-[4/3] w-full max-h-[max(4rem,calc(100dvh-16rem))] rounded-xl overflow-hidden bg-black [&_#qr-reader>div]:!border-0 [&_#qr-reader>div]:!bg-transparent">
           <div
@@ -236,8 +219,7 @@ export default function DocumentScanPage() {
               </div>
             </div>
           )}
-          {/* Below the frame: the frame leaves a tenth of the box's width
-              under it, and a line any higher crosses its bottom edge. */}
+          {/* Below the frame, which leaves a tenth of the box under it. */}
           {!scannerError && (
             <div className="absolute inset-0 flex items-end justify-center pb-2 pointer-events-none">
               <p className="text-white/60 text-xs">{t("scan.aimText")}</p>
@@ -266,10 +248,8 @@ export default function DocumentScanPage() {
             )}
           </Button>
         </form>
-        {/* This field reads document numbers, not barcodes — which the screen
-            said only by rejecting what was typed. */}
-        {/* Without the profile there is no format to take an example from, and
-            the default one would name a number this organization never gives. */}
+        {/* This field reads document numbers, not barcodes. No example without
+            the profile: the default format may be one never used here. */}
         {profile && (
           <p className="text-xs text-on-muted">
             {t("scan.numberHint", {

@@ -19,11 +19,8 @@ const STATUS_KEYS: Record<DocumentStatus, string> = {
   CANCELLED: "warehouse:status.CANCELLED",
 };
 
-/**
- * The chosen documents as the list names them: kinds and statuses in words,
- * the moment in the reader's zone and the amount with their decimal mark,
- * beside the currency it is in.
- */
+/** The chosen documents as the list words them, in the reader's zone and
+ * decimal mark, the currency beside the amount. */
 export function exportDocumentsCsv(
   docs: WarehouseDocumentRow[],
   t: TFunc,

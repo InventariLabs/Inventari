@@ -1,10 +1,5 @@
-/**
- * Settling with a partner whose place holds the organization's goods.
- *
- * The partner reports what sold, or what is still on the shelf, and the sold
- * quantity leaves their place as one dispatch to them. The same dispatches
- * are read back as what sold there over a period.
- */
+/** Settling with a partner whose place holds the organization's goods: what
+ * sold leaves as one dispatch to them, and is read back per period. */
 import { api } from "@/lib/api/client";
 import type { components } from "@/types/api-generated";
 import type { WarehouseDocument } from "@/modules/warehouse/types";

@@ -58,11 +58,8 @@ const EMPTY_LINE: Omit<ReceiptDraftLine, "_key"> = {
   tax_rate: "",
 };
 
-/**
- * The blank row a new form opens with, still untouched: no product chosen
- * and nothing typed into any other field. A row with only a quantity or a
- * price entered is somebody's work and stays.
- */
+/** The untouched blank row a new form opens with. A row with only a quantity or
+ * price entered is somebody's work and stays. */
 function isPlaceholderLine(line: ReceiptDraftLine): boolean {
   return (
     !line.item_id &&
@@ -78,16 +75,14 @@ function isPlaceholderLine(line: ReceiptDraftLine): boolean {
   );
 }
 
-/** A line has arrived: the untouched blank row it was meant to replace goes. */
+/** Drops untouched blank rows, once a real line arrives. */
 function withoutPlaceholders(lines: ReceiptDraftLine[]): ReceiptDraftLine[] {
   return lines.filter((line) => !isPlaceholderLine(line));
 }
 
 /**
- * The lines the list holds: every row on it, blank ones included, except
- * the untouched row a new form opens with. A blank row somebody added looks
- * the same, so the opening one is known by its mark. The phone's list shows
- * the same rows, a half-filled one included, so that none is counted unseen.
+ * Every row except the untouched opening one (known by its mark: an added blank
+ * looks the same). The phone lists the same rows, so none is counted unseen.
  */
 export function listedLines(lines: ReceiptDraftLine[]): ReceiptDraftLine[] {
   return lines.filter((line) => !line.opening);
@@ -172,12 +167,8 @@ function mapDocumentLineToReceiptLine(line: LineSource): ReceiptDraftLine {
     barcode: line.barcode ?? undefined,
     sku: line.sku ?? undefined,
     image_url: undefined,
-    // The wire carries a Decimal as text (the generated schema says
-    // `quantity: string`) while a line in this module holds a number, so
-    // the text has to become a number before the consolidation below adds
-    // two of them — otherwise two and three come out as "2.0003". The
-    // conversion belongs here, at the one door a document's lines come
-    // through.
+    // The wire sends a Decimal as text: convert here, the one door lines come
+    // through, or consolidation concatenates "2" and "3" into "2.0003".
     quantity: Number(line.quantity) || 0,
     uom_id: line.uom_id ?? null,
     batch_number: line.batch_number ?? "",
@@ -185,8 +176,7 @@ function mapDocumentLineToReceiptLine(line: LineSource): ReceiptDraftLine {
     expiry_date: line.expiry_date ?? "",
     notes: line.notes ?? "",
     unit_price: line.unit_price ?? "",
-    // A rate is a percentage typed by hand, not a money amount: "23", not
-    // the column's "23.00".
+    // A typed percentage: "23", not the column's "23.00".
     tax_rate: formatDecimalQty(line.tax_rate),
     // Other modules' fields ride along, or saving the draft would erase them.
     meta_data: line.meta_data ?? undefined,
@@ -237,9 +227,9 @@ function sameMetaData(a?: DocumentMetaData, b?: DocumentMetaData): boolean {
 }
 
 /**
- * Whether *line* folds into *kept* when the lines are consolidated: the same
- * record, product or typed name, and the same traceability, value and other
- * modules' fields — two lots, two prices or two certificates stay two lines.
+ * Whether *line* folds into *kept*: same record, product or typed name, and
+ * same traceability, value and module fields; two lots or prices stay two
+ * lines.
  */
 function consolidatesWith(kept: ReceiptDraftLine, line: ReceiptDraftLine) {
   const sameItem = line.item_id && kept.item_id === line.item_id;
@@ -271,9 +261,8 @@ function consolidatesWith(kept: ReceiptDraftLine, line: ReceiptDraftLine) {
 }
 
 /**
- * Goods coming in go into stock as a product on the list: a line typed by
- * hand is made a product before the receipt is saved. Mirrors the receipt
- * types of `is_receipt` in document_types.py.
+ * A line typed by hand is made a product before a receipt is saved. Mirrors the
+ * receipt types of `is_receipt` in document_types.py.
  */
 const RECEIPT_TYPES: ReadonlySet<string> = new Set(["IN", "INTERNAL_IN"]);
 
@@ -305,8 +294,8 @@ function withLineReplaced(
           _key: key,
           unit_price: line.unit_price,
           tax_rate: line.tax_rate,
-          // Kept for goods typed by hand that now get their product; a line
-          // that named a product before stands for other goods now.
+          // Kept for typed goods becoming a product; a line that already named
+          // one now stands for other goods.
           held:
             line.product_template_id || line.item_id ? undefined : line.held,
         }
@@ -315,8 +304,8 @@ function withLineReplaced(
 }
 
 /**
- * The shelf the line's record stands on, when the pick or the scan named one.
- * A saved or imported line names none, so it is nobody's disagreement.
+ * The shelf of the line's record, when a pick or scan named one. A saved or
+ * imported line names none, so it cannot disagree with the source.
  */
 function shelfOf(line: ReceiptDraftLine): string | undefined {
   return (line.item_id && line.onHand?.location_id) || undefined;
@@ -339,12 +328,10 @@ export function useDocumentWorkspaceState({
 }: UseDocumentWorkspaceStateOptions) {
   const isEdit = !!document;
 
-  // The type is chosen before the workspace opens (the "New document" menu)
-  // and never changes inside it — except on the issue screen, which asks what
-  // the goods are for and picks the type from the answer. Its lines name
-  // stock records under every type it offers, so they survive the change.
+  // Fixed once the workspace opens, except on the issue screen, whose lines
+  // name stock records under every type it offers and so survive the change.
   const [docType, setDocType] = useState<DocumentType>(
-    // The contract types a document's type as a plain string; the server only sends the members.
+    // The contract types it as a plain string; the server sends only members.
     (document?.type ?? initialType ?? "IN") as DocumentType,
   );
   const [partnerId, setPartnerId] = useState(document?.partner_id ?? "");
@@ -371,27 +358,21 @@ export function useDocumentWorkspaceState({
     docType === "IN" || docType === "INT" || docType === "INTERNAL_IN";
   const requiresPartner =
     (docType === "IN" || docType === "OUT") && partnersEnabled;
-  // Anything that takes goods off a shelf names a specific record — the
-  // stock executor moves stock by record and refuses a line without one.
-  // These are the types whose line search offers the stock standing in the
-  // source location rather than the product catalogue. Transfer and scrap
-  // were missing: their search answered with catalogue entries, so the form
-  // produced documents their own executors could not carry out — a transfer
-  // that refused at the last step, and a scrap that quietly moved nothing
-  // and closed as done. Mirrors `requires_stock_row` in document_types.py.
+  // Types that take goods off a shelf name a stock record (the executor refuses
+  // a line without one), so their search offers stock in the source location,
+  // not the catalogue. Mirrors `requires_stock_row` in document_types.py.
   const requiresItemId =
     docType === "OUT" ||
     docType === "INTERNAL_OUT" ||
     docType === "INT" ||
     docType === "SCRAP";
-  // The record stands somewhere, so the same types ask where it leaves from.
+  // These also ask where the goods leave from.
   const requiresSource = requiresItemId;
 
   const linesNameAProduct = RECEIPT_TYPES.has(docType);
 
-  // A dispatch and a scrap pull across the records on a shelf, so their
-  // picker may fold identical records into one row. A transfer moves the
-  // single record the line names and would leave its twin behind.
+  // Dispatch and scrap pull across a shelf's records, so their picker may fold
+  // identical ones; a transfer moves the one record the line names.
   const splitsAcrossRecords =
     docType === "OUT" || docType === "INTERNAL_OUT" || docType === "SCRAP";
 
@@ -433,14 +414,11 @@ export function useDocumentWorkspaceState({
         index === existingIndex
           ? {
               ...currentLine,
-              // Both sides through Number(): the line in state came from
-              // the door above, but a caller may hand this one a quantity
-              // straight off a response of its own.
+              // Number() on both: a caller may hand in a quantity straight off
+              // a response.
               quantity:
                 Number(currentLine.quantity) + (Number(line.quantity) || 1),
-              // A marker holds only when every piece merged into the line
-              // carried it: a later picked row or scan does not keep the
-              // line an unpicked scan or a summed row it stopped being.
+              // A marker holds only when every merged piece carried it.
               meta_data: withStockMarkers(currentLine.meta_data, {
                 scanned_product:
                   hasStockMarker(
@@ -465,10 +443,9 @@ export function useDocumentWorkspaceState({
     setLines((prev) => prev.filter((_, lineIndex) => lineIndex !== index));
   }, []);
 
-  // The phone lists only rows with goods named, so a blank row added on a
-  // wider screen would count and block with nothing on screen to show it.
-  // The opening row stays: it is not counted, and a wider screen shows it again.
-  // A row with a quantity, a note or a price typed in is work, and stays too.
+  // The phone lists only rows naming goods, so a blank row added on a wider
+  // screen would block with nothing to show. The opening row (not counted) and
+  // rows with anything typed stay.
   const removeBlankLines = useCallback(() => {
     setLines((prev) => {
       const kept = prev.filter(
@@ -501,9 +478,8 @@ export function useDocumentWorkspaceState({
     [],
   );
 
-  // A dispatch or a scrap takes its product from the document's source, not
-  // from the shelf of the record its line names; a zone holds the shelves
-  // below it.
+  // Dispatch and scrap take from the document's source, which includes the
+  // shelves below a zone, not from the shelf of the line's record.
   const { off: shelvesOffSource, waiting: shelvesWaiting } =
     useShelvesOffSource(
       shelvesTakenFrom(lines, requiresSource),
@@ -511,9 +487,8 @@ export function useDocumentWorkspaceState({
     );
 
   /**
-   * The lines whose record stands off the source, each under its line's
-   * record field. Shown as soon as the place changes, not after a press:
-   * the line went on reading the other shelf's stock.
+   * Lines whose record stands off the source, shown as soon as the source
+   * changes: the line still reads the other shelf's stock.
    */
   const placeErrors = useMemo(() => {
     const errors: Record<string, string> = {};
@@ -557,10 +532,8 @@ export function useDocumentWorkspaceState({
   const toUpdatePayload = useCallback((): DocumentUpdate => {
     const cleanLines = lines.map(mapReceiptLineToPayload);
 
-    // An empty field the user emptied is a clearing instruction, and a null
-    // is how the wire spells one (backend/AGENTS.md §2b). Turning it into
-    // undefined dropped the key, so the save answered "updated" over a value
-    // that never changed.
+    // An emptied field sends null, the wire's "clear" (backend/AGENTS.md §2b);
+    // undefined would drop the key and leave the old value.
     return {
       partner_id: partnerId || null,
       source_location_id: sourceLocationId || null,
@@ -586,11 +559,9 @@ export function useDocumentWorkspaceState({
   ]);
 
   /**
-   * `partnerOffered` is whether the picker can offer the partner held — the
-   * role set and the active flag. A required field holding one it cannot
-   * offer shows its placeholder, and validation has to call it empty the way
-   * the reader sees it, not the way the state does. Left out (or while still
-   * unknown) the check reads the id alone.
+   * `partnerOffered`: whether the picker can offer the held partner (role,
+   * active). A required field showing its placeholder validates as empty. Left
+   * out or unknown, only the id is read.
    */
   const validateForm = useCallback(
     (partnerOffered?: boolean): Record<string, string> => {
@@ -694,13 +665,9 @@ export function useDocumentWorkspaceState({
     });
   }, []);
 
-  /** Take the lines the server has now, discarding the ones on screen.
-   *
-   * The line import writes straight to the document, beside this form. The
-   * form went on showing the lines it opened with — and saving sends the
-   * whole list, so "Save" after an import deleted every imported line and
-   * put the one stale row back. Reloading is the only reading of "Save"
-   * that does not lose work somebody just did.
+  /** Replace the lines with the server's. The import writes straight to the
+   * document, and "Save" sends the whole list, so keeping the old rows would
+   * delete every imported line.
    */
   const replaceLinesFrom = useCallback((source: WarehouseDocument) => {
     setLines(
@@ -710,11 +677,7 @@ export function useDocumentWorkspaceState({
     );
   }, []);
 
-  /** Add the lines an import read for a document not saved yet.
-   *
-   * They join the lines already typed; the blank line the form opens with
-   * gives way, or every import would start with an empty row to delete.
-   */
+  /** Add imported lines to an unsaved document; the blank line gives way. */
   const appendImportedLines = useCallback((imported: LineSource[]) => {
     setLines((prev) => [
       ...prev.filter(

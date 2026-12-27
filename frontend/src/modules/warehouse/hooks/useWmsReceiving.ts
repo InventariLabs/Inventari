@@ -17,10 +17,8 @@ type WmsReceivingPhase =
   "idle" | "active" | "short_receive" | "completed" | "cancelled";
 
 /**
- * Which action failed last. The hook carries only what the API said — for
- * a 5xx that is nothing — and names the action so the view can speak the
- * namespace's sentence for it. An English literal here is one the reader
- * would meet on a Polish screen.
+ * Which action failed last. The view supplies the namespace's sentence: a 5xx
+ * says nothing, and an English literal here would reach a Polish screen.
  */
 export type WmsReceivingFailureContext =
   "scan" | "short_receive" | "skip" | "undo" | "complete" | "cancel";
@@ -33,12 +31,9 @@ interface WmsReceivingState {
 }
 
 /**
- * A count the server asked about rather than refused, as the answer the
- * view reads. Past the over-receipt tolerance a worker who may receive over
- * it is answered 409 SURPLUS_NEEDS_CONFIRMATION with a sentence naming the
- * surplus: nothing was recorded, and the view asks the question and sends
- * the same count again with the answer — the way it asks for a lot and
- * expiry. Null for every other failure.
+ * A surplus past the over-receipt tolerance is a question, not a refusal (409
+ * SURPLUS_NEEDS_CONFIRMATION): nothing was recorded, and the view resends the
+ * count with the answer. Null for every other failure.
  */
 function surplusQuestionOf(error: unknown): WmsReceiveScanResult | null {
   if (extractApiErrorCode(error) !== "SURPLUS_NEEDS_CONFIRMATION") return null;
@@ -71,8 +66,8 @@ const TRANSPORT: WmsSessionTransport<WmsReceiveSession, WmsReceiveLine> = {
   takeOver: (documentId, sessionId) =>
     documentsReceivingApi.wmsReceivingTakeOver(documentId, sessionId),
   linesOf: (session) => session.lines,
-  // The part this session set aside goes with the count. What the receipt
-  // stated before it is read back from the server after an undo.
+  // Held goods set aside in this session go with the count; what the receipt
+  // held before it is read back after an undo.
   clearedLine: (line, status) => ({
     ...line,
     status,
@@ -91,9 +86,7 @@ export function useWmsReceiving(documentId: string) {
   );
   const { state, setState, setIsLoading, setError, setErrorContext } = session;
 
-  // The scan is where the two sessions genuinely differ: receiving's
-  // carries the quantity that arrived, and reads it back. So it is written
-  // here rather than parameterised into the shared machine.
+  // Not in the shared machine: a receiving scan carries the arrived quantity.
   const scan = useCallback(
     async (
       barcode: string,
@@ -118,9 +111,8 @@ export function useWmsReceiving(documentId: string) {
           result.status === "shelf_confirmed" ||
           result.status === "wrong_shelf"
         ) {
-          // The shelf the server accepted — none once it refuses another —
-          // kept on the session so every row can say whether its own shelf is
-          // the one the worker stands at.
+          // The shelf the server accepted (none once it refuses another), so
+          // each row can say whether it is where the worker stands.
           setState((prev) =>
             prev.session
               ? {
@@ -138,13 +130,9 @@ export function useWmsReceiving(documentId: string) {
         }
 
         if (result.status === "received") {
-          // "received" is what the server answers for every accepted scan,
-          // including a partial one — 5 of 12.5 comes back with the same word
-          // as 12.5 of 12.5. Reading it as the line's status marked a
-          // half-delivered line complete: the scan field disappeared, and with
-          // it "Short receive" and "Skip", in the one situation they exist for.
-          // The quantities are the only honest source, and the short-receive
-          // branch below has always read them.
+          // The server says "received" for partial scans too, so only the
+          // quantities give the status; a half-delivered line keeps its scan
+          // field, "Short receive" and "Skip".
           setState((prev) => {
             const line = prev.lines.find((ln) => ln.id === result.line_id);
             const isFullReceive =
@@ -174,8 +162,7 @@ export function useWmsReceiving(documentId: string) {
         const question = surplusQuestionOf(e);
         if (question) return question;
         setErrorContext("scan");
-        // Past the per-minute ceiling the API's own "try again later" says
-        // nothing a scanner can act on; the scan screens share one sentence.
+        // The API's rate-limit text means nothing to a scanner.
         setError(scanLookupError(e, "", t) || null);
         return null;
       } finally {
@@ -224,18 +211,15 @@ export function useWmsReceiving(documentId: string) {
             if (question) return question;
             throw e;
           });
-        // A dated product asks for its lot and expiry first, as its scan
-        // does, a lot known with another date asks which is right, and a
-        // surplus past the tolerance asks its holder: nothing was recorded,
-        // so the rows and the dialog stay.
+        // A lot and expiry, a lot date conflict or a surplus is asked first:
+        // nothing was recorded, so rows and dialog stay.
         if (
           result.status === "needs_lot_expiry" ||
           result.status === "lot_expiry_conflict" ||
           result.status === "needs_surplus_confirmation"
         )
           return result;
-        // The server refused the quantity because the location was not
-        // scanned: nothing was recorded, so the rows stay as they are.
+        // Refused because the location was not scanned: nothing recorded.
         if (result.status === "shelf_required") {
           setState({
             phase: "active",
@@ -245,18 +229,16 @@ export function useWmsReceiving(documentId: string) {
           });
           return result;
         }
-        // a full receive is a full receive — the backend answers
-        // "short_receive_confirmed" for every quantity this route accepts,
-        // so derive the line status from the quantities instead of
-        // hardcoding "short".
+        // The backend answers "short_receive_confirmed" for any quantity, so
+        // the status comes from the quantities.
         const line = state.lines.find((ln) => ln.id === lineId);
         const isFullReceive =
           line !== undefined && receivedQty >= line.expected_quantity;
         const lineStatus: WmsReceiveLine["status"] = isFullReceive
           ? "received"
           : "short";
-        // A count that says nothing about held goods keeps what the line
-        // holds, as far as the count reaches: what the server does.
+        // Unstated held goods stay, as far as the count reaches, as on the
+        // server.
         const held =
           heldQuantity ??
           Math.min(Number(line?.held_quantity ?? 0), receivedQty);
@@ -272,7 +254,7 @@ export function useWmsReceiving(documentId: string) {
                   status: lineStatus,
                   received_quantity: receivedQty,
                   held_quantity: held,
-                  // The reason travels with the quantity it explains.
+                  // The reason travels with its quantity.
                   discrepancy_code: (held > 0
                     ? (heldCode ?? null)
                     : null) as WmsReceiveLine["discrepancy_code"],
@@ -289,16 +271,9 @@ export function useWmsReceiving(documentId: string) {
   );
 
   /**
-   * Read the session again, keeping the rows the worker has since resolved.
-   *
-   * A row's planned shelf is computed from the document's lines, not stored
-   * on the session's — so naming a shelf changes the plan without touching
-   * anything this state machine holds, and the rows would keep showing the
-   * old address until the screen was reopened. Statuses and counts are
-   * carried over rather than taken from the response, because for a row
-   * taken a moment ago the local machine is ahead of the server: the phone
-   * names a shelf and confirms the count at once, and a read answered
-   * before the count put the line back to nothing received.
+   * Read the session again for the planned shelves, which are computed from the
+   * document's lines. Local statuses and counts are kept: a read answered
+   * before a just-made count would reset that row to nothing received.
    */
   const refreshPlans = useCallback(async () => {
     if (!state.session) return;
@@ -322,9 +297,7 @@ export function useWmsReceiving(documentId: string) {
         }),
       }));
     } catch {
-      // A failed refresh leaves the previous plan on screen. That is the
-      // honest fallback here: the picker still shows what the worker chose,
-      // and the next action reads the session again anyway.
+      // A failed refresh leaves the previous plan on screen.
     }
   }, [documentId, state.session, setState]);
 
@@ -340,17 +313,10 @@ export function useWmsReceiving(documentId: string) {
   );
 
   /**
-   * "The rest did not come": close every open line with what arrived of it,
-   * but those in `keepOpen`, and read the session back as the server stored
-   * it.
-   *
-   * Every line is answered as a short receive, a line nothing of which
-   * arrived with a count of nothing. The skip it would be otherwise records
-   * no reason, which is for the summary to ask, and this button is the
-   * answer already: the missing quantity stays expected on the order. The
-   * rows are taken from the server afterwards, also after a refusal halfway,
-   * because the lines closed before it are closed whatever the screen
-   * assumed.
+   * "The rest did not come": short-receive every open line (zero included)
+   * except `keepOpen`; a skip would record no reason, and the missing quantity
+   * stays expected on the order. Rows are re-read even after a refusal halfway,
+   * since earlier lines are already closed.
    */
   const finishWithoutRest = useCallback(
     async (keepOpen?: ReadonlySet<string>): Promise<boolean> => {

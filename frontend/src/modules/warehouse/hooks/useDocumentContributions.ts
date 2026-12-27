@@ -25,10 +25,9 @@ export interface DocumentContributions {
 }
 
 /**
- * What the named modules add to the documents, each tagged with the module it
- * came from — which a filter needs to name itself to the server. Read here,
- * from the modules' declarations, rather than by the registry: the documents
- * are this module's, and the registry ships on every screen's first paint.
+ * What the enabled modules add to documents, tagged by module (a filter names
+ * it to the server). Read here, not in the registry, which ships on every
+ * screen's first paint.
  */
 function documentContributions(
   enabledModules: string[],
@@ -52,19 +51,15 @@ function documentContributions(
 }
 
 /**
- * What enabled modules add to the documents: the list's columns and filter
- * chips and the document page's actions. Recomputed only when the set of
- * enabled modules changes, so the arrays keep their identity between renders.
+ * The modules' columns, filter chips and page actions; the arrays keep their
+ * identity while the enabled modules do.
  */
 export function useDocumentContributions(): DocumentContributions {
   const enabledModules = useEnabledModulesOptional();
   return useMemo(() => documentContributions(enabledModules), [enabledModules]);
 }
 
-/**
- * The module filters a documents list has on, each `<module>:<name>`; the
- * list sends them to the server, which narrows by them.
- */
+/** The active module filters, each `<module>:<name>`, sent to the server. */
 export function useModuleFilters() {
   const [active, setActive] = useState<string[]>([]);
   return {
@@ -79,12 +74,8 @@ export function useModuleFilters() {
   };
 }
 
-/**
- * What enabled modules add to one page of a documents list: the columns
- * some document on it fills, and the filters, each with whether it is on.
- * Both lists — History and Documents — read it, so a module's contribution
- * reaches every list of documents.
- */
+/** The columns some document on the page fills and the module filters, for both
+ * History and Documents. */
 export function useDocumentListContributions(
   documents: WarehouseDocumentRow[],
   moduleFilters: ReturnType<typeof useModuleFilters>,
@@ -119,13 +110,8 @@ function metaData(value: unknown): DocumentMetaData {
   return (value ?? {}) as DocumentMetaData;
 }
 
-/**
- * The document as a module's contribution reads it (`DocumentView`).
- *
- * A row of a documents list carries only the lines a module can read
- * something on — those with a module's fields (`module_lines`); the
- * document's own screen carries all of them.
- */
+/** The document as a module's `DocumentView` reads it. A list row carries only
+ * the lines with a module's fields (`module_lines`). */
 export function toDocumentView(
   doc: WarehouseDocument | WarehouseDocumentRow,
 ): DocumentView {

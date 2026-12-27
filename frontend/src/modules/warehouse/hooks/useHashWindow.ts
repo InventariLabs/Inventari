@@ -2,16 +2,11 @@ import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
 /**
- * Whether one of the document page's windows is open, for a window an address
- * hash can open (see `useDocumentDetailHashOpen`).
- *
- * Closing it also takes its own hash off the address, in place: a link to the
- * same hash works again, and neither reloading nor going back reopens a window
- * the reader has closed. Another hash, such as the packing step's, is left
- * alone.
- *
- * The setter keeps its identity, and does not touch the address once the page
- * is gone: a save may answer after the reader has moved on.
+ * Open state of a document-page window an address hash can open. Closing it
+ * takes its own hash off the address in place, so the link works again and a
+ * reload or back does not reopen it; another hash stays. The setter keeps its
+ * identity and leaves the address alone once the page is gone: a save may
+ * answer late.
  */
 export function useHashWindow(hash: string) {
   const [open, setOpen] = useState(false);

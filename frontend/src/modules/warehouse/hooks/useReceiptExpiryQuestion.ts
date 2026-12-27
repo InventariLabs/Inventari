@@ -23,8 +23,9 @@ interface AskedLine {
   conflict?: { lotName: string; known: string; stated: string };
 }
 
-/** Which door asked: a completion resends its payload, a one-step posting
- * resends only the lot and expiry. */
+/** A completion resends its payload, a one-step posting only the lot and
+ * expiry.
+ */
 type ExpiryMode = "complete" | "post";
 
 interface Question {
@@ -34,9 +35,8 @@ interface Question {
   answers: Record<string, ExpiryAnswer>;
 }
 
-/** What the page needs to render the question: one line at a time. The line
- * id lets the sheet start blank for each line — the same product twice is
- * still two packs to read, never the previous answer carried over. */
+/** One line at a time; the line id makes the sheet start blank for each, so the
+ * same product twice is two packs to read. */
 export interface ReceiptExpiryPrompt {
   prompt: AskedLine;
   onConfirm: (batchNumber: string, expiryDate: string) => void;
@@ -94,13 +94,9 @@ function trackingOf(answer: ExpiryAnswer) {
 }
 
 /**
- * The payload a completion is retried with once the lot and expiry are read.
- *
- * It starts from the lines the caller answered. A completion that named none
- * — a finished session's close — keeps every line's quantity from the
- * document, because a payload naming only the dated lines would book the
- * others as delivered in full. A date lands only on the lines the server
- * named, exactly as the receiving screen keeps a scan's.
+ * A completion's retry payload with the read lots and expiries. One that named
+ * no lines (a session's close) keeps every line's quantity, or unnamed lines
+ * would book as delivered in full. Dates land only on lines the server named.
  */
 function linesWithDates(
   doc: WarehouseDocument | undefined,
@@ -131,8 +127,7 @@ function linesWithDates(
     if (!answer) return line;
     return { ...line, ...trackingOf(answer) };
   });
-  // A line the body left out but the refusal named — a session wrote its
-  // quantity before this completion — keeps that quantity and gains a date.
+  // A named line the body left out keeps the document's quantity, plus a date.
   for (const [lineId, answer] of Object.entries(answers)) {
     if (dated.some((line) => line.line_id === lineId)) continue;
     const docLine = doc?.lines.find((line) => line.id === lineId);
@@ -168,15 +163,9 @@ function askedLinesFrom(err: unknown): AskedLine[] {
 }
 
 /**
- * The questions a receipt raises about its lots: what the lot and expiry are,
- * when a FEFO line has no date, and which date is right, when a lot is on
- * record with another.
- *
- * The refusal names every such line; the sheet asks for one line at a
- * time, and the last answer resends the door that asked — the completion
- * with its payload, a one-step posting with the tracking body it accepts.
- * The state and the retry live here so the two doors share one copy of the
- * wording and the logic.
+ * The questions a receipt raises about its lots: the lot and expiry of an
+ * undated FEFO line, or which of two dates is right. Asked one line at a time;
+ * the last answer resends the door that asked.
  */
 export function useReceiptExpiryQuestion({
   doc,
@@ -225,8 +214,7 @@ export function useReceiptExpiryQuestion({
       const [current, ...remaining] = question.remaining;
       if (!current) return;
       const answers = { ...question.answers, [current.lineId]: given };
-      // Another undated line keeps the sheet up; the last answer resends the
-      // call that asked with every date that was read.
+      // More lines to ask about; the last answer resends with every date.
       if (remaining.length > 0) {
         setQuestion({ ...question, remaining, answers });
         return;

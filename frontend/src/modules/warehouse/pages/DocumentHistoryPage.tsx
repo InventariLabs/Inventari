@@ -24,12 +24,8 @@ import { useDocumentProfile } from "@/modules/warehouse/hooks/useDocumentProfile
 import { HISTORY_CHIPS } from "@/modules/warehouse/historyEntry";
 import type { DocumentType } from "@/modules/warehouse/types";
 
-/**
- * Everything that moved goods, in plain words, with the document that proves
- * it. The floor's actions write their documents in the background; this is
- * where a person finds one again — and where the office finds its register,
- * the month's close and the document it has to write by hand.
- */
+/** Everything that moved goods, with the document that proves it; also where
+ * the office finds its register, month close and hand-written documents. */
 export default function DocumentHistoryPage() {
   const { t } = useTranslation("warehouse");
   const navigate = useNavigate();
@@ -40,8 +36,8 @@ export default function DocumentHistoryPage() {
   const isPhone = useMediaQuery(PHONE_QUERY);
   const [newDocType, setNewDocType] = useState<DocumentType | null>(null);
 
-  // Money in a row follows two rules: the organization tracks value, and
-  // the document is one whose lines carry a price.
+  // Money in a row needs value tracking and a document whose lines carry
+  // prices.
   const tracksValue = profile?.value_tracking_enabled ?? false;
 
   const kinds = HISTORY_CHIPS.map((chip) => ({

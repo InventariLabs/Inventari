@@ -51,9 +51,8 @@ const SECTIONS = [
 type Section = (typeof SECTIONS)[number];
 
 /**
- * The section a page-Save part lives in, for the parts that live in exactly
- * one. The profile form spreads over several sections, so a refusal of it
- * names none: the toast carries the server's sentence.
+ * The section of a page-Save part, where it has exactly one; the profile form
+ * spans several, so its refusal names none.
  */
 const SECTION_OF_PART: Record<string, Section> = {
   "moduleSettings:warehouse": "receiving",
@@ -63,9 +62,8 @@ const SECTION_OF_PART: Record<string, Section> = {
   trackingLinks: "tracking",
 };
 
-/** The screen when the profile did not load. The receiving tolerance is its
- * own query: the profile failing says nothing about it, so it stays where it
- * was. If it failed too, the page's one block speaks for both. */
+/** The profile did not load. The receiving tolerance is its own query and
+ * stays; if it failed too, the page's one block speaks for both. */
 function ProfileLoadFailed({
   error,
   onRetry,
@@ -92,8 +90,8 @@ function ProfileLoadFailed({
 }
 
 export default function DocumentProfileSettingsPage() {
-  // The provider is the page's one Save: every section below registers its
-  // edit with it, and `SettingsSaveBar` writes them together.
+  // Every section registers its edit here; `SettingsSaveBar` writes them
+  // together.
   return (
     <PageSaveProvider>
       <ConfigurationPage />
@@ -105,7 +103,7 @@ function ConfigurationPage() {
   const { t } = useTranslation("warehouse");
   const { setHeader } = useModulePageHeader();
   const canManage = useCanManage("warehouse");
-  // The per-warehouse receiving choice is written under the module's write grant.
+  // The per-warehouse receiving choice needs only the write grant.
   const canWrite = useCanWrite("warehouse");
   const wide = useMediaQuery("(min-width: 768px)");
   const [params, setParams] = useSearchParams();
@@ -133,17 +131,15 @@ function ConfigurationPage() {
   const draft = useDocumentProfileDraft(profile);
   const { selectedPreset, setSelectedPreset, isDirty, syncLocalState } = draft;
 
-  // Sections that keep their own state (the print layout pick) are not reached
-  // by `syncLocalState`; a counter in their `key` makes them start over when
-  // the row is rewritten under them, as the apply question promises.
+  // A counter in their `key` restarts sections keeping their own state (print
+  // layout), which `syncLocalState` does not reach, when the row is rewritten.
   const [rowRewrites, setRowRewrites] = useState(0);
   const syncAfterRewrite = (saved: Parameters<typeof syncLocalState>[0]) => {
     syncLocalState(saved);
     setRowRewrites((n) => n + 1);
   };
 
-  // A section whose edit the server refused is marked in the navigation: the
-  // reader may be looking at another one when the answer comes.
+  // Marked in the navigation: the reader may be in another section.
   const { failedKeys } = usePageSave();
   const refusedSections = new Set(
     [...failedKeys].map((key) => SECTION_OF_PART[key]).filter(Boolean),
@@ -163,15 +159,13 @@ function ConfigurationPage() {
     updateMutation,
   });
 
-  // The select already shows the picked name — the change fired before the
-  // question — so a refusal has to put it back to the row that still stands.
+  // The select already shows the new name, so a refusal restores the old one.
   const handleApplyPreset = async (presetName: string) => {
     const { declined, restoredName } = await applyPreset(presetName);
     if (declined) setSelectedPreset(restoredName);
   };
 
-  // The profile form's share of the page's Save. The request's own refusal is
-  // reported by the bar, through extractApiError.
+  // The bar reports the refusal.
   usePageSavePart("profile", isDirty, async () => {
     const saved = await updateMutation.mutateAsync(
       buildProfileUpdate(draft.draft, profile?.type_labels),
@@ -225,11 +219,9 @@ function ConfigurationPage() {
   };
 
   return (
-    // no ad-hoc max-w at the view root — ModuleShell owns padding;
-    // like the rest of the module, the page spans the available width.
+    // No ad-hoc max-w: ModuleShell owns padding.
     <div className="space-y-4 md:space-y-6 pb-8 animate-in fade-in duration-300">
-      {/* The form below stays readable — knowing how the organization has
-          its documents set up is not administration. Only the Save is. */}
+      {/* The form stays readable to everyone; only Save is administration. */}
       <ReadOnlyNotice module="warehouse" right="manage" />
       <Tabs
         defaultValue="receiving"
@@ -266,19 +258,17 @@ function ConfigurationPage() {
           ))}
         </TabsList>
         <div className="min-w-0 flex-1">
-          {/* One fieldset rather than a `disabled` on every control, because
-              the next control added is disabled by having been added. Every
-              panel stays mounted (`forceMount`): an edit made in one section
-              must still be waiting for Save after the reader moves to another.
-              `min-w-0` because a fieldset defaults to min-content. */}
+          {/* One fieldset, so later controls are disabled too. Panels stay
+              mounted (`forceMount`) so edits wait for Save across sections.
+              `min-w-0`: a fieldset defaults to min-content. */}
           <fieldset disabled={!canManage} className="m-0 min-w-0 border-0 p-0">
             {SECTIONS.map((key) => (
               <TabsContent
                 key={key}
                 value={key}
                 forceMount
-                // Radix leaves a force-mounted panel visible; the attribute is
-                // what takes the other sections off the screen.
+                // Radix leaves a force-mounted panel visible; `hidden` hides
+                // it.
                 hidden={key !== section}
                 className="mt-4 space-y-4 md:space-y-6 md:mt-0"
               >

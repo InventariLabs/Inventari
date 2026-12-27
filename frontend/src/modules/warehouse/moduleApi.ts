@@ -1,10 +1,7 @@
 /**
- * What the warehouse module publishes to the modules that depend on it.
- *
- * `check:boundaries` counts every import of a module's internals as an edge;
- * this file is the one it lets through. A name is added here when a second
- * module needs it, and removing or renaming one is a breaking change for
- * them — the same rule the backend's `warehouse_api` follows.
+ * What the warehouse module publishes to modules that depend on it: the one
+ * import `check:boundaries` lets through. Removing or renaming a name breaks
+ * them, as with the backend's `warehouse_api`.
  */
 export { useProductSearch } from "./hooks/useProductSearch";
 export { useDocumentProfile } from "./hooks/useDocumentProfile";

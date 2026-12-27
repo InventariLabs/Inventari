@@ -114,12 +114,8 @@ async function saveCategories(
 }
 
 /**
- * The tax-rate table and the categories naming a rate, as one draft the
- * page's Save writes.
- *
- * Rates are written before the categories, because a category may name a
- * rate added in the same edit: the row's key stands for it until the server
- * gives it an id.
+ * The tax rates and category assignments as one draft. Rates are written first:
+ * a category may name a new rate by its row key until it has an id.
  */
 export function useTaxRatesDraft() {
   const queryClient = useQueryClient();
@@ -152,8 +148,7 @@ export function useTaxRatesDraft() {
       const ids = await saveRates(rates, savedRates);
       await saveCategories(categories, savedCategories, ids);
     } finally {
-      // Whatever part was written is what the server holds now; the form
-      // is read again from it rather than kept as the draft that half-failed.
+      // Also after a partial failure: show what the server now holds.
       await queryClient.invalidateQueries({
         queryKey: queryKeys.documents.taxRates,
       });

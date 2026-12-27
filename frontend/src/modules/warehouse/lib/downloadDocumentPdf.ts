@@ -5,11 +5,8 @@ import { extractApiError } from "@/lib/errors";
 import { documentsApi } from "@/modules/warehouse/api/documents";
 
 /**
- * Build the document's PDF and hand it to the browser, saying so where the
- * reader is looking. It lives outside the detail page's action hook because
- * the posted-result screen downloads the same PDF, and importing the hook
- * for this one function dragged the whole document detail machinery into
- * that screen's bundle.
+ * Builds the document's PDF and hands it to the browser. Outside the detail
+ * page's action hook so the posted-result screen does not bundle that hook.
  */
 export async function downloadDocumentPdf(
   doc: { id: string; number: string } | undefined,

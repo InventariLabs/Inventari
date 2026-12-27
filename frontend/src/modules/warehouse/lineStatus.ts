@@ -31,9 +31,8 @@ export function lineCorrectionDelta(line: {
 }
 
 /**
- * What a line executed, restated by completed corrections when the server
- * names the resulting quantity. A corrected receipt keeps its booked
- * ``done_quantity``; the line's figure on screen is what it stands at now.
+ * What a line executed, as completed corrections restated it when the server
+ * names the result: a corrected receipt keeps its booked `done_quantity`.
  */
 export function lineExecutedQuantity(
   line: LineQuantities,
@@ -50,8 +49,8 @@ export function lineExecutedQuantity(
 /** The quantities a line prints, as numbers: a plan until the line moves. */
 function printedQuantities(line: LineQuantities, documentStatus: string) {
   const expected = Number(line.expected_quantity ?? line.quantity);
-  // Quantities ride the wire as decimal strings; "3.000" < "10.000" is false
-  // lexicographically, so every comparison below is numeric.
+  // Quantities are decimal strings on the wire and "3.000" < "10.000" is false
+  // as text, so every comparison below is numeric.
   const done = Number(
     line.done_quantity ??
       (documentStatus === "DRAFT" || documentStatus === "CANCELLED"
@@ -77,9 +76,7 @@ export function getDocumentLineStatus(
   if (line.discrepancy_code) {
     return "EXCEPTION";
   }
-  // Quantities ride the wire as decimal strings and become numbers above:
-  // both sides as strings compare lexicographically ("3.000" >= "10.000"
-  // is false), so the line reads as pending forever.
+  // Numeric comparison: as strings the line would read as pending forever.
   if (doneQuantity >= expectedQuantity) {
     return "DONE";
   }
@@ -102,15 +99,15 @@ export function documentShowsLineStatus(document: {
 
 /**
  * Whether a line has been handled: executed in full or closed with a
- * discrepancy code. Pending and partly executed lines still await work.
+ * discrepancy code.
  */
 export function isHandledLineStatus(status: DocumentLineStatus): boolean {
   return status === "DONE" || status === "EXCEPTION";
 }
 
 /**
- * "3 of 3 picked", once any line of a receipt, a dispatch or a move was
- * worked on. Null before that, and for a type nobody picks or receives.
+ * "3 of 3 picked", once any line was worked on. Null before that, and for a
+ * type nobody picks or receives.
  */
 export function linesProgress(
   t: TranslateFn,
@@ -125,8 +122,7 @@ export function linesProgress(
   );
   const count = statuses.filter(isHandledLineStatus).length;
   const exceptions = statuses.filter((status) => status === "EXCEPTION").length;
-  // A line closed with a discrepancy was handled, but nobody can say its
-  // goods were received or picked.
+  // A line closed with a discrepancy was handled, not received or picked.
   if (exceptions > 0) {
     return handledLinesSummary(t, count, total, exceptions);
   }
@@ -184,11 +180,9 @@ export function getDocumentLineStatusVariant(status: DocumentLineStatus) {
 }
 
 /**
- * True when the lines' shortfall is a fact the reader has to see per line:
- * either a line has moved (so an untouched neighbour owes its own
- * "done 0"), or the document completed and a zero is the run's result, not
- * the absence of one. A draft or a cancelled document has no result yet,
- * and a column of zeros there is noise the status badge covers.
+ * True when done quantities are worth showing per line: a line has moved (so an
+ * untouched one owes its "done 0") or the document completed. A draft or a
+ * cancelled document has no result.
  */
 export function documentHasExecution(document: {
   status: string;
@@ -203,15 +197,9 @@ export function documentHasExecution(document: {
 }
 
 /**
- * True when the amount printed beside a line is its plan's, not the value of
- * the quantity printed with it.
- *
- * Until the document is posted, its lines are worth what they plan — the
- * figure the register and the approval threshold read. A line that has moved
- * prints what was done beside it, and where that is not the plan the planned
- * amount would otherwise read as the value of the goods on the screen. The
- * label says which figure the reader is looking at. A posted document has its
- * values recomputed from what was done, so it owes no label.
+ * True when a line's amount is its plan's while a different done quantity is
+ * printed beside it, so it needs a label. A posted document's values are
+ * recomputed from what was done.
  */
 export function linePrintsPlannedValue(
   document: { status: string; lines: LineQuantities[] },
@@ -224,9 +212,8 @@ export function linePrintsPlannedValue(
 }
 
 /**
- * True when a count somebody typed on the receive sheet was raised by what
- * arrived. That figure was never a plan, so no screen prints it as one beside
- * what came in.
+ * True when a count typed on the receive sheet was raised by what arrived: that
+ * figure was never a plan, so no screen prints it as one.
  */
 export function isRaisedTypedCount(
   line: { expected_is_count?: boolean },
@@ -237,12 +224,8 @@ export function isRaisedTypedCount(
 }
 
 /**
- * What a line is short of its plan, when the shortfall is a declared fact
- * rather than work left.
- *
- * While the document is still being worked, done < planned is work left, not
- * a shortage: only a line the receiver marked SHORTAGE, or a completed
- * document, declares one.
+ * A line's shortfall when it is declared rather than work left: the receiver
+ * marked SHORTAGE, or the document completed.
  */
 function declaredShortfall(
   line: Pick<DocumentLine, "discrepancy_code">,
@@ -289,8 +272,8 @@ export function shortageQuantitySummary(
 }
 
 /**
- * What a completed line that holds goods back still misses, or null. Its
- * reason speaks of the held goods, so the shortfall is named beside it.
+ * What a completed line holding goods back still misses, or null. Named beside
+ * the line because its reason speaks of the held goods.
  */
 export function heldLineShortfall(
   t: TranslateFn,
@@ -314,14 +297,9 @@ export function heldLineShortfall(
 }
 
 /**
- * What a line's lot is short of its plan, when the line names a lot and the
- * shortfall is a fact rather than work left.
- *
- * A delivery that arrived short in several lots keeps the whole shortfall on
- * the first lot's line, so that line plans more than its lot brought. Its plan
- * alone then read as a plan for the lot; naming the shortfall beside it says
- * where the rest of the plan is owed. A line with no lot keeps the plain pair,
- * because there is no lot to attribute the rest to.
+ * A lot line's declared shortfall. A delivery short across lots keeps the whole
+ * shortfall on the first lot's line, which then plans more than its lot
+ * brought. A line with no lot keeps the plain pair.
  */
 export function shortfallOnLot(
   line: Pick<

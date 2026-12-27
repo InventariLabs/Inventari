@@ -113,11 +113,8 @@ function pickedWithoutCarrier(rows: WorkItem[], ids: string[]): boolean {
   );
 }
 
-/**
- * The start screen's heading: a greeting on a phone, the question on a desktop.
- * An account with no tile to press is asked nothing and is told what the
- * screen holds instead.
- */
+/** A greeting on a phone, a question on a desktop; an account with no tile to
+ * press is told what the screen holds instead. */
 function startHeading(
   t: TranslateFn,
   phone: boolean,
@@ -233,9 +230,9 @@ function offeredNames(
   return [...new Set([t("todo.unassigned"), ...names])];
 }
 
-/** The tasks themselves, or what a filter that finds none says. A desktop's
- * rows and the bar under them share one grid area, so that the bar stays in
- * reach at the window's edge while the list scrolls past it. */
+/** The tasks, or the empty filter's text. A desktop's rows and selection bar
+ * share a grid area, keeping the bar at the window's edge while the list
+ * scrolls. */
 function TaskRows({
   filter,
   phone,
@@ -332,8 +329,8 @@ function useReplenishmentSheet(
   const loadAll = useCallback(() => setLimit(MAX_TASKS), [setLimit]);
   const canWrite = useCanWrite("warehouse");
   const writes = useModuleWrites();
-  // An address is not a button the list offered, so it asks the same question
-  // the button does: an account that may not post the move gets no sheet.
+  // A link asks what the button does: no sheet for an account that may not
+  // post.
   const openAllowed = useCallback(
     (task: WorkItem) => {
       if (canAct(task, canWrite, writes)) open(task);
@@ -343,8 +340,7 @@ function useReplenishmentSheet(
   useOpenReplenishmentLink(tasks, total, openAllowed, loadAll);
 }
 
-/** The task card's heading on a desktop: it names the queue, counts it and lets
- * it be narrowed. */
+/** The task card's heading on a desktop: the count and the filter. */
 function TaskListHeader({
   filter,
   onFilterChange,
@@ -388,8 +384,7 @@ function TaskListHeader({
   );
 }
 
-/** Over a phone's list: the filters, the list it is showing and in what order,
- * and the warehouse it is narrowed to. */
+/** Over a phone's list: the filters, what is listed and the warehouse. */
 function PhoneListHead({
   approvals,
   filter,
@@ -441,8 +436,7 @@ function PhoneListHead({
             <span>{t("start.phone.tasksOrder")}</span>
           </div>
         )}
-        {/* The choice takes what the line has left: a long warehouse name
-            among the options must not push it off the screen. */}
+        {/* A long warehouse name must not push the choice off the screen. */}
         <div className="flex min-w-0 flex-1 basis-48 justify-end">
           {warehouse}
         </div>
@@ -480,8 +474,8 @@ function ListNotes({
           {t("start.warehouse.scopeNote")}
         </p>
       )}
-      {/* The badge counts everything, whatever the list is narrowed to: only
-          an un-narrowed list can say the same number. */}
+      {/* The badge counts everything, so only an un-narrowed list matches
+          it. */}
       {filter === "all" && !locationChosen && holds > 0 && total > 0 && (
         <p className="border-b border-border px-4 py-2 text-sm tabular-nums text-on-secondary">
           {t("todo.waitingSum", { total: total + holds, tasks: total, holds })}
@@ -491,8 +485,8 @@ function ListNotes({
   );
 }
 
-/** On a phone the approvals queue stands behind the header's menu, so a queue
- * with something in it is also said on the screen. */
+/** A phone's approvals queue is behind the header menu, so waiting approvals
+ * are also said on screen. */
 function WaitingApprovals() {
   const { t } = useTranslation("warehouse");
   const { data, isError, error, refetch } = useAwaitingApprovalDocuments({
@@ -573,16 +567,15 @@ function RelatedScreens({
  * the one the list is narrowed to.
  */
 function useWarehouses() {
-  // Never a place another module owns (a server rack, a workshop bench): the
-  // stock screens leave them out, and a filter by one would show nothing.
+  // Without places another module owns: the stock screens leave them out, so
+  // filtering by one would show nothing.
   const { data, isError, error } = useStoragesTree(undefined, {
     excludeModuleContexts: true,
     depth: 1,
     counts: false,
   });
-  // A role that may not read locations has no warehouse to choose, one read
-  // before the access was taken away included: that is an answer, not a failed
-  // load.
+  // A role that may not read locations has no warehouse to choose, even with a
+  // list cached from before: not a failed load.
   const refused = isForbiddenError(error);
   const warehouses = useMemo(
     () => (refused ? [] : (data ?? [])),
@@ -599,19 +592,9 @@ function useWarehouses() {
 }
 
 /**
- * The warehouse's start screen: the four things a day is made of, the tasks
- * that came in from the records behind them, and what has already moved
- * today. The actions write their documents in the background, so the screen
- * asks a person what they are doing rather than which document type they
- * want. Each task is one the system read from the record that asks for it —
- * a delivery to receive, an order to ship, production planned, an approval
- * waiting, a count that has fallen due — or one the boss added by hand, with
- * the one button that moves it on. Tasks can be given to a person and
- * filtered to the reader's own or the overdue ones; a phone opens on the whole
- * floor's list and takes an unassigned task for the reader when they tap it.
- * Goods held in quarantine wait below with a way into the screen that decides
- * them. A warehouse selector appears when the organization has more than one,
- * and narrows the day's feed to the shelves under it.
+ * The warehouse's start screen: the four actions, the tasks read from the
+ * records behind them or added by hand, held goods and what moved today. It
+ * asks what a person is doing, not which document type they want.
  */
 /** Whether the Start screen offers the approvals queue: the module is on and
  * the account holds the right to decide what is in it. */
@@ -622,18 +605,11 @@ function useOffersApprovalsQueue(): boolean {
 }
 
 /**
- * A phone takes the work the reader taps: an unassigned task is claimed for
- * them before its screen opens, so two people on the floor do not both
- * start the same delivery. The row's assignee is only a hint, and it may be
- * stale, so the claim asks the server for the task only while nobody holds
- * it: losing that claim leaves the task with its holder, says so and opens
- * nothing rather than reassigning somebody else's work. Work already given
- * to somebody is opened as it is — tapping never takes it away from them.
- * An order's delivery opens the receive screen, where nothing has begun yet
- * and a press can still be refused: it is taken when its receiving starts
- * there, not on the tap. A task with a session open over it may be a
- * colleague's, and its screen asks before handing it over: the server gives
- * the task to the reader when the session becomes theirs.
+ * A phone claims an unassigned task before opening it, so two people do not
+ * start the same delivery. The claim succeeds only while nobody holds the task
+ * (the row's assignee may be stale); a lost claim is said and opens nothing,
+ * and assigned work opens as it is. An order's delivery and a task with an open
+ * session are taken later, by their own screens.
  */
 function useTakeOnPhone(
   userId: string | null,
@@ -704,9 +680,8 @@ function DiscardDraftDialog({
   );
 }
 
-/** Opening a task's screen is not a promise to do the work, and backing out
- *  leaves the task under the reader's name: the toast says so and gives it
- *  back in one tap. */
+/** Backing out leaves the task under the reader's name, so the toast offers to
+ *  give it back. */
 function announceTaken(
   t: TranslateFn,
   task: WorkItem,
@@ -733,16 +708,13 @@ export default function DocumentsTodoPage() {
   const { t } = useTranslation("warehouse");
   const { setHeader } = useModulePageHeader();
   const canWrite = useCanWrite("warehouse");
-  // A batch is released through the stock register, whose write key is the
-  // items module's — not the documents grant this page answers to.
+  // Releasing a batch needs the items module's write key.
   const canWriteItems = useCanWrite("items");
   const offersActions = useOffersStartActions(canWrite);
   const { isModuleEnabled } = useModules();
   const navigate = useNavigate();
-  // A phone is one person's day rather than the whole floor's queue: a
-  // greeting instead of "What are we doing?", and the same filters, opened on
-  // everything so that work nobody has taken yet is not invisible. Tapping a
-  // task takes it for the reader before its screen opens.
+  // A phone is one person's day: a greeting, and the list opened on everything
+  // so that untaken work is visible.
   const isPhone = useMediaQuery("(max-width: 767px)");
   const firstName = useAuthStore(
     (state) => state.user?.full_name?.split(" ")[0],
@@ -773,20 +745,9 @@ export default function DocumentsTodoPage() {
     assign.mutate,
   );
 
-  // A warehouse is only a choice when the organization keeps more than one;
-  // the feed then follows the chosen one's shelves on the server. A failed
-  // location tree is said out loud rather than passed off as a single-warehouse
-  // organization with nothing to choose.
-  //
-  // Approvals wait as tasks in the list below; the count beside the link says
-  // how many, and the link opens the queue where several can be decided in
-  // one pass. Both live in the page header so the list itself stays one thing;
-  // on a phone the header has room for its title and menu alone, and the
-  // choice of warehouse stands over the list it narrows.
-  //
-  // The queue lists what waits on *this* account's decision, so it is offered
-  // to an account that may approve: no link leads to a page that says
-  // "Approving is not something your account can do".
+  // A warehouse is a choice only with more than one; a failed location tree is
+  // said, not passed off as a single warehouse. The approvals link is offered
+  // only to an account that may approve.
   const approvalsEnabled = useOffersApprovalsQueue();
   const warehouse = useMemo(() => {
     if (storageTreeFailed)
@@ -837,9 +798,8 @@ export default function DocumentsTodoPage() {
   const quarantine = data?.decisions.quarantine;
   const { byPath, holdByPath } = useTaskPlaces(tasks, quarantine);
 
-  // Dispatches ticked for one shared session, and the session once started:
-  // its ids are fixed at the start so that ticking behind the sheet cannot
-  // change what it covers.
+  // The session's ids are fixed at its start, so ticking behind the sheet
+  // cannot change what it covers.
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [pickingIds, setPickingIds] = useState<string[] | null>(null);
   const toggleSelect = (id: string) =>
@@ -853,9 +813,7 @@ export default function DocumentsTodoPage() {
     .filter((task) => selectedIds.has(task.source_id) && isPickableTask(task))
     .map((task) => task.source_id);
 
-  // The ticks describe the list in view. A filter change takes rows out of
-  // it, and a tick carried off the screen came back ticked the next time the
-  // reader widened the list — a selection they had already left behind.
+  // A tick on a row the filter hid would come back when the list widens.
   useEffect(() => {
     setSelectedIds((prev) => {
       if (prev.size === 0) return prev;
@@ -956,9 +914,8 @@ export default function DocumentsTodoPage() {
       ) : (
         <div className="flex flex-wrap items-start gap-3 md:gap-6">
           <section
-            // From `md` up the list and the form under it stand in these
-            // columns: mark, sentence, person, action. The basis sends the
-            // day's feed below where the sentences would have no room.
+            // From `md` the list and the form under it share these columns. The
+            // basis sends the day's feed below when sentences lack room.
             className="min-w-0 flex-[999_1_48rem] space-y-3 md:grid md:grid-cols-[auto_minmax(0,1fr)_auto_auto] md:[&>*]:col-span-full"
             aria-label={t("todo.tasksTitle")}
           >
@@ -969,7 +926,7 @@ export default function DocumentsTodoPage() {
                 description={t("todo.emptySubtitle")}
               />
             ) : (
-              // Clipped, not hidden: a scroll container would hold the
+              // Clipped, not hidden: a scroll container would hold the sticky
               // selection bar instead of the window.
               <Card className="overflow-hidden p-0 md:grid md:grid-cols-subgrid md:overflow-clip md:[&>*]:col-span-full">
                 {!isPhone && (

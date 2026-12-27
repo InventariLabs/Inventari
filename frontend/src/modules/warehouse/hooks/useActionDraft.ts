@@ -26,10 +26,9 @@ import type {
 } from "@/modules/warehouse/types";
 
 /**
- * Where a new action takes goods from before anyone chose: the place the last
- * one of its kind used, else the organization's only warehouse. A dispatch
- * or a move from a warehouse takes each line from the shelf it stands on, so
- * the whole warehouse is a sound default, not a guess at a shelf.
+ * A new action's source: the one last used, else the only warehouse. A dispatch
+ * or move takes each line from its own shelf, so a whole warehouse is a sound
+ * default.
  */
 function defaultSource(
   remembered: string | undefined,
@@ -41,19 +40,16 @@ function defaultSource(
 }
 
 /**
- * The press may have landed with the answer lost on the way back: no answer
- * at all (the connection dropped) or a gateway that could not reach the
- * server (it is restarting). Sent again under the same key, it posts once.
+ * No response, or a 502/503/504 gateway answer: the press may have landed.
+ * Resent under the same key, it posts once.
  */
 function answerWasLost(error: unknown): boolean {
   const status = apiErrorStatus(error);
   return status === null || status === 502 || status === 503 || status === 504;
 }
 
-/**
- * The draft lines a stock refusal is about, marked on their quantity: the
- * server names a line by its stock record, else by its product.
- */
+/** Marks the quantity of the lines a stock refusal names, by stock record, else
+ * by product. */
 function shortLineErrors(
   error: unknown,
   lines: ReturnType<typeof useDocumentWorkspaceState>["lines"],
@@ -75,7 +71,7 @@ function shortLineErrors(
   );
 }
 
-/** Move focus to the first field the check refused, so the way to fix it is where the reader is. */
+/** Focus the first refused field. */
 function focusFirstInvalid() {
   requestAnimationFrame(() => {
     document.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
@@ -83,14 +79,10 @@ function focusFirstInvalid() {
 }
 
 /**
- * The state of a one-screen action (issue, move) from the first line to the
- * posted document: the lines and places of the document form's workspace,
- * the partner picker, the check that runs once posting was asked for, and
- * the one call that creates and posts the document.
- *
- * Only what the chosen type carries is sent: the issue screen keeps one
- * draft while its purpose — and with it the type — changes, so a customer
- * picked for a delivery must not ride along on a write-off.
+ * A one-screen action (issue, move), from the first line to the posted
+ * document. Only what the chosen type carries is sent: the issue screen keeps
+ * one draft while its type changes, so a delivery's customer must not ride on a
+ * write-off.
  */
 export function useActionDraft(initialType: DocumentType) {
   const { t } = useTranslation("warehouse");
@@ -99,13 +91,9 @@ export function useActionDraft(initialType: DocumentType) {
   const workspace = useDocumentWorkspaceState({ initialType, partnersEnabled });
   const { docType, partnerId, sourceLocationId, setSourceLocationId } =
     workspace;
-  // An issue and a move take stock off a shelf and put it down on another:
-  // they are offered the places that may hold stock, never one another
-  // module claims (a server rack, a workshop bench), whatever the
-  // organization says its general lists should mix. Goods put there lie
-  // where Occupancy and the labels never show them. The pickers search those
-  // places on the server; this hook reads only the top of the tree, for the
-  // default source.
+  // Only places that may hold stock, never one another module claims (goods
+  // there never show in Occupancy or labels). Only the tree's top is read, for
+  // the default source; pickers search on the server.
   const { data: roots } = useStoragesTree(undefined, {
     excludeModuleContexts: true,
     depth: 1,
@@ -122,27 +110,23 @@ export function useActionDraft(initialType: DocumentType) {
   const [postError, setPostError] = useState<string | null>(null);
   const [postErrorCode, setPostErrorCode] = useState<string | null>(null);
   const [shortLines, setShortLines] = useState<Record<string, string>>({});
-  // "No lines" is a fact about the list, not a failed post: it holds only
-  // while the list is empty, and goes the moment a line exists.
+  // Holds only while the list is empty, unlike a failed post.
   const [noLinesAsked, setNoLinesAsked] = useState(false);
   const post = usePostNewDocument();
   // What other modules' fields on the screen save before the press is sent.
   const extensions = useDraftExtensions();
-  // A press is named by a key the server remembers: the same body sent again
-  // (a double click, a retry after the answer was lost) is answered with the
-  // document the first send made, not a second one. Changing a line makes
-  // another press, with a key of its own.
+  // The server remembers a press's key: the same body sent again (double click,
+  // lost answer) returns the first document. A changed line gets a new key.
   const press = useRef<{ key: string; body: string } | null>(null);
-  // A press that is waiting for a module to save its fields has sent nothing
-  // yet, so the posting call cannot tell it is under way. The ref closes the
-  // second press at once; the state is what the button shows.
+  // While a module saves its fields nothing is sent yet: the ref blocks a
+  // second press at once, the state shows on the button.
   const preparing = useRef(false);
   const [isPreparing, setIsPreparing] = useState(false);
 
   // Once, when the places arrive: a later choice of "none" is the reader's.
   const sourceDefaulted = useRef(false);
-  // A check that failed does not say the place is gone: it stays the default,
-  // and the server refuses a place that may not be used when the press is sent.
+  // A failed check does not say the place is gone: keep it as the default; the
+  // server refuses an unusable one.
   const rememberedKnown =
     !remembered || rememberedOffered !== undefined || offeredFailed;
   useEffect(() => {
@@ -180,7 +164,8 @@ export function useActionDraft(initialType: DocumentType) {
   const lineCount = listedLineCount(workspace.lines);
   const errors: Record<string, string> = {
     ...shortLines,
-    // A line whose record stands off the chosen place says so at once.
+    // A line whose record stands off the chosen place is marked before any
+    // attempt to post.
     ...workspace.placeErrors,
     ...(attempted ? workspace.validateForm(picker.selectedPartnerOffered) : {}),
   };
@@ -194,8 +179,7 @@ export function useActionDraft(initialType: DocumentType) {
     target_location_id: target || undefined,
   };
   const body = JSON.stringify(data);
-  // A refusal answers what was sent. Once a line is removed or a place
-  // changed it would be read as an answer about the new draft.
+  // A refusal answers what was sent, not a draft changed since.
   const [shownFor, setShownFor] = useState(body);
   if (shownFor !== body) {
     setShownFor(body);

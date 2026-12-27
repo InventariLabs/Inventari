@@ -9,9 +9,8 @@ import { documentsApi } from "@/modules/warehouse/api/documents";
 import type { WorkItem } from "@/modules/warehouse/types";
 import { useQueuedSearchParams } from "@/module-sdk";
 
-/** Give a task to a person, or to nobody. With `onlyIfUnassigned` the task
- * is claimed only while nobody holds it, and a task somebody took first is
- * refused instead of being taken from them. */
+/** Give a task to a person, or nobody. With `onlyIfUnassigned` a task somebody
+ * took first is refused, not taken from them. */
 export function useAssignWorkItem() {
   return useAppMutation(
     (vars: {
@@ -98,20 +97,15 @@ export function usePostReplenishmentProposal() {
   return useAppMutation(documentsApi.postReplenishmentProposal, (qc) => {
     invalidation.documents(qc);
     invalidation.storages(qc);
-    // The alert that raised the task is gone with the shortage; the
-    // replenishment screen reads its own cache and would keep offering it.
+    // The replenishment screen's own cache would keep offering the alert.
     qc.invalidateQueries({
       queryKey: queryKeys.purchaseOrders.replenishmentAlerts(),
     });
   });
 }
 
-/** Opens the task an address names: the work board's card links back here
- * with the replenishment rule, and the sheet opens over the same queue. The
- * parameter is dropped once the sheet is up, so closing it leaves an ordinary
- * To do page. The queue lists a page of tasks at a time, so a task that lies
- * past the loaded ones is looked for by asking for the rest of the list
- * (`loadAll`) rather than waiting for a "Show more" nobody pressed. */
+/** Opens the task the address names (the board links here), then drops the
+ * parameter. A task past the loaded page is found by `loadAll`. */
 export function useOpenReplenishmentLink(
   tasks: WorkItem[],
   total: number,
@@ -136,15 +130,10 @@ export function useOpenReplenishmentLink(
 }
 
 /**
- * The people a task can be given to, by the grant its action needs — a member
- * who can only read is on the list of members and cannot do any of them, and
- * a count is not offered to someone who writes only the warehouse.
- *
- * The cache entry holds the full member records, the shape every other reader
- * of this key stores (the approvals pickers, the audit-log filters); the
- * `{ id, name }` view is made here, so no reader sees another's shape. Until
- * the holders are known nobody is offered, and a failure of either call is
- * reported as one.
+ * Who a task can be given to, by the grant its action needs. The cache holds
+ * full member records, the shape other readers of this key expect, so the
+ * `{ id, name }` view is made here. Nobody is offered until holders are known,
+ * and a failure of either call is reported.
  */
 export function useAssignableMembers(enabled: boolean) {
   const members = useQuery({

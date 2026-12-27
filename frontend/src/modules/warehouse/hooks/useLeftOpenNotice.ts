@@ -3,17 +3,10 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
 /**
- * Says the work is kept when a scan session's screen goes away with the
- * session still open — the close button, Escape, the browser's back arrow or
- * any route change alike — and calls *onLeave*, which pauses the session so
- * it stops holding its document. Nothing is put back by leaving; the next
- * start hands the session back, to whoever opens the document.
- *
- * `phase` is the session's phase and `openPhases` those in which it is in
- * progress. Resetting to "idle" is how the screen's own close tidies up, so it
- * says nothing about whether the session ended; the phases that did end it
- * (completed, cancelled) disarm the notice, and so does the returned function,
- * which the exit that discards the scans calls before it resets.
+ * When a scan session's screen goes away by any route with the session open,
+ * says the work is kept and calls *onLeave* to pause it. A reset to "idle" says
+ * nothing about an ending; completed and cancelled disarm, as does the returned
+ * function, called by the discarding exit before it resets.
  */
 export function useLeftOpenNotice(
   phase: string,

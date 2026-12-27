@@ -12,9 +12,8 @@ import { extractApiError } from "@/lib/errors";
 import { queryKeys } from "@/hooks/queries/keys";
 
 /**
- * Where a receipt's lines have to name a catalogue product. The panel then
- * makes the product it describes before the line is added, and the line it
- * was opened from gives way to the one it adds.
+ * For receipts, whose lines must name a product: the panel makes it, and the
+ * line it was opened from gives way to the one added.
  */
 export interface QuickAddCatalogue {
   /** Off for the documents whose lines may stay as typed. */
@@ -64,11 +63,7 @@ function describesSameProduct(
   );
 }
 
-/**
- * Quick-add-line flow of the document form: draft state, open/close, and
- * submit (appends the draft as a new line). Extracted from
- * DocumentFormModal to keep the modal focused on the form itself.
- */
+/** The quick-add line flow: draft, open/close, submit. */
 export function useQuickAddLine(
   appendLine: (line: ReceiptDraftLine) => void,
   receipt?: QuickAddCatalogue,
@@ -82,8 +77,7 @@ export function useQuickAddLine(
     createEmptyQuickAddLineDraft(),
   );
 
-  // What the open panel holds. A scan is answered after a lookup, so its
-  // answer reads this rather than what stood there when the code was read.
+  // A scan is answered after a lookup, so it reads the panel as it is by then.
   const onPanel = useRef<QuickAddLineDraft | null>(null);
   onPanel.current = quickAddOpen ? quickAddDraft : null;
 
@@ -95,10 +89,9 @@ export function useQuickAddLine(
     setQuickAddOpen(true);
   }, []);
 
-  // A scan's answer. An open panel is not written over: one more read of its
-  // product is one more piece of it, and anything else is said to be left out.
-  // While the product is being made the line is already read from the panel,
-  // so a piece counted then would not reach it.
+  // An open panel is not written over: the same product is one more piece,
+  // anything else is reported left out. While the product is being made the
+  // line is already read, so a count then would be lost.
   const openQuickAdd = useCallback(
     (prefill: Partial<QuickAddLineDraft> = {}) => {
       const held = onPanel.current;
@@ -121,9 +114,8 @@ export function useQuickAddLine(
     [creating, startQuickAdd, t],
   );
 
-  // Everything the typed line already says carries into the panel, so making
-  // the product neither asks for it a second time nor drops it: the code and
-  // brand go onto the product, the serial stays with the line.
+  // What the typed line says carries over: code and brand go to the product,
+  // the serial stays on the line.
   const openForTypedLine = (key: string, name: string) => {
     const line = catalogue?.lines.find((candidate) => candidate._key === key);
     startQuickAdd({
@@ -146,9 +138,8 @@ export function useQuickAddLine(
     setQuickAddDraft(createEmptyQuickAddLineDraft());
   }, []);
 
-  // The product a receipt line names: the one the draft already carries, or
-  // one made now from its name and unit. Undefined when the make failed —
-  // the reader keeps the panel and what they typed into it.
+  // The line's product, made now if needed. Undefined when making failed: the
+  // panel stays.
   const productFor = async (
     draft: QuickAddLineDraft,
   ): Promise<string | null | undefined> => {
@@ -184,8 +175,7 @@ export function useQuickAddLine(
       return;
     }
 
-    // An emptied quantity field is a decision to name none, not a silent
-    // single piece — the field reports null and the line stops here.
+    // An emptied quantity is not a silent single piece.
     if (quickAddDraft.quantity === null) {
       toast.error(t("common:validation.quantityRequired"));
       return;

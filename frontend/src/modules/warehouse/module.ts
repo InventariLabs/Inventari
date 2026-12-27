@@ -88,8 +88,7 @@ moduleRegistry.register({
     color: "bg-cyan-600",
     category: "business",
     order: 70,
-    // The module opens on the work of the floor, not on the register of documents
-    // the office edits. The document list is the next item in the module bar.
+    // Opens on the floor's work, not the office's register of documents.
     linkTo: "/warehouse/todo",
   },
   useStatusBadge: useDocumentsStatusBadge,
@@ -97,12 +96,9 @@ moduleRegistry.register({
   searchProvider: searchDocumentsByNumber,
   readPermission: ["warehouse:read"],
   routes: [
-    // The list this module opens on lives in History; the address of the former
-    // list keeps working for bookmarks, query string included.
+    // The former list's address redirects to History, query string included.
     { path: "/warehouse", component: DocumentsLegacyRedirect },
-    // The former document list stays reachable from the office panel in History:
-    // it is where the type, status and date filters and the opening-stock
-    // import live.
+    // The former document list, with the filters and opening-stock import.
     { path: "/warehouse/all", component: DocumentsPage },
     { path: "/warehouse/todo", component: DocumentsTodoPage },
     { path: "/warehouse/board", component: DocumentsBoardPage },
@@ -119,8 +115,7 @@ moduleRegistry.register({
     { path: "/warehouse/occupancy", component: OccupancyPage },
     // One location's level, where a phone goes through the warehouse.
     { path: "/warehouse/occupancy/:locationId", component: OccupancyPage },
-    // Configuration keeps the address the settings screen has always had:
-    // the tab is renamed, the old bookmark keeps landing on it.
+    // The tab is renamed; the address stays for old bookmarks.
     { path: "/warehouse/settings", component: DocumentProfileSettingsPage },
     { path: "/warehouse/profile", component: DocumentsLegacyRedirect },
     { path: "/warehouse/periods", component: InventoryPeriodPanel },
@@ -141,8 +136,7 @@ moduleRegistry.register({
         mobileOrder: 10,
         mobileBar: true,
         showOnMobile: true,
-        // Approvals are tasks on this screen; the count tells the reader
-        // there is a decision waiting without a tab of its own.
+        // Counts the decisions waiting, without a tab of their own.
         Badge: ApprovalsQueueBadge,
       },
       {
@@ -150,8 +144,7 @@ moduleRegistry.register({
         icon: Columns3,
         labelKey: "warehouse:navigation.board",
         order: 20,
-        // The board is the view of the desk; a phone keeps Start,
-        // Scan and History.
+        // A desk view; a phone keeps Start, Scan and History.
         showOnMobile: false,
       },
       {
@@ -182,8 +175,7 @@ moduleRegistry.register({
         mobileOrder: 20,
         mobileBar: true,
         showOnMobile: true,
-        // Scanning is the middle tab of a phone; on a desktop it opens from the
-        // action a person is already in, and from the related screens on Start.
+        // The middle tab of a phone; a desktop scans from the current action.
         showOnDesktop: false,
       },
       {
@@ -199,13 +191,11 @@ moduleRegistry.register({
         // Configuration sits last in the module bar (UI_GUIDELINES §2.14a).
         order: 90,
         mobileOrder: 90,
-        // On a phone it is one entry in the module menu, after the three
-        // working tabs.
+        // On a phone, one entry in the module menu.
         showOnMobile: true,
       },
       {
-        // Not a tab: the former document list is reached from the office panel
-        // in History, and this entry only names the page for the shell.
+        // Not a tab: only names the page for the shell.
         path: "/warehouse/all",
         icon: FileCheck,
         labelKey: "warehouse:navigation.documents",
@@ -216,12 +206,8 @@ moduleRegistry.register({
         showOnMobile: false,
       },
       {
-        // The places themselves are the shelf map every warehouse flow picks
-        // from: a new place made from the picker is edited here, and a
-        // warehouse-focused workspace can reach the list without leaving the
-        // module. It links to the shared locations screen directly, the same
-        // path `keepCoreNav` appends in focus mode, so the shell's path
-        // dedupe keeps one Places entry rather than two.
+        // Warehouse-focused workspaces reach the places the pickers use. Same
+        // path as `keepCoreNav` appends in focus mode, so the shell dedupes it.
         path: "/inventory/locations",
         icon: Package,
         labelKey: "inventory:nav.storages",
@@ -233,10 +219,7 @@ moduleRegistry.register({
         showOnMobile: true,
       },
       {
-        // Browsing the shelves with their codes and printing their labels is
-        // daily work (a new shelf, a torn sticker), so it sits in the bar
-        // rather than behind Configuration. A phone reaches it from the module
-        // menu, after the three working tabs.
+        // Shelf codes and label printing are daily work, so it sits in the bar.
         path: "/warehouse/location-settings",
         icon: Tags,
         labelKey: "warehouse:navigation.codesAndLabels",
@@ -248,8 +231,7 @@ moduleRegistry.register({
       },
 
       {
-        // Not a tab either: Configuration links here, and the entry names the
-        // page for the shell.
+        // Not a tab: Configuration links here.
         path: "/warehouse/occupancy",
         icon: Gauge,
         labelKey: "warehouse:occupancy.navLabel",
@@ -310,8 +292,7 @@ moduleRegistry.register({
       // After the purchases: a partner's orders lead to the documents.
       slot: "partner_tab",
       component: slotComponent(PartnerDocumentsTab),
-      // Its own number: two tabs on one would stand in whichever order the
-      // modules happened to load.
+      // Unique, or two tabs would stand in module load order.
       priority: 25,
       tab: {
         key: "documents",

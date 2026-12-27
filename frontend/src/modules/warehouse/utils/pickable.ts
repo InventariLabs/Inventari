@@ -1,7 +1,6 @@
-/** A dispatch a picking session can be opened over: confirmed, leaving the
- *  warehouse and still to be picked — once a pick is recorded, the server's
- *  next action for it is to pack or complete. The document list's selection
- *  bar and the floor's queue ask the same question, so they ask it here. */
+/** A dispatch a picking session can open over: confirmed and unpicked (a
+ * recorded pick makes `next_action` pack or complete). Shared by the list's
+ * selection bar and the floor queue. */
 export function isPickable(doc: {
   type?: string | null;
   status?: string | null;

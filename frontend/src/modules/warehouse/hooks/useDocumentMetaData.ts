@@ -3,10 +3,9 @@ import type { DocumentMetaData, SetMetaData } from "@/lib/moduleRegistry";
 import { withModuleValues } from "@/modules/warehouse/components/documentFormShared";
 
 /**
- * Other modules' fields on the document a screen is building — starting from
- * the saved *document*'s when one is edited — and the setter its form slot
- * hands them. Each module writes under its own name; the screen sends the
- * whole object with the document.
+ * Other modules' fields on the document being built (from the saved
+ * *document*'s when editing) and their setter. Each module writes under its own
+ * name.
  */
 export function useDocumentMetaData(document?: {
   meta_data?: DocumentMetaData | null;

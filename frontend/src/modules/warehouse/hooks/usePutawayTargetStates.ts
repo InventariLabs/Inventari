@@ -9,15 +9,10 @@ import {
 } from "@/modules/warehouse/api/putaway";
 
 /**
- * What one target of a putaway rule holds, as the shared fill response
- * states it: the rule's product's pair where the product is limited, the
- * shelf's whole fill, and the mixing and limit count a rule that matches no
- * product reads instead.
- *
- * Nothing is computed here. The limit, the quantity standing against it and
- * the state (`nearly_full`, `over`, …) all arrive from the same reads the
- * Locations tab shows, so this screen can never call a target roomy that
- * the planner sends a delivery past.
+ * What one target of a putaway rule holds, as the shared fill response states
+ * it. Nothing is computed here: it comes from the reads the Locations tab
+ * shows, so a target the planner passes over as full does not read as roomy
+ * here.
  */
 export interface PutawayTargetState {
   /** The rule's product's limit here and the unit it is counted in. */
@@ -39,10 +34,8 @@ export interface PutawayTargetState {
 }
 
 /**
- * A target whose reads have not all arrived is absent from the map rather
- * than present with empty values: an unread limit is not "no limit", an
- * unread fill is not an empty shelf, so a summary or an overflow note drawn
- * from it would be a claim nobody checked.
+ * A target with reads still out is absent, not empty: an unread limit is not
+ * "no limit", nor an unread fill an empty shelf.
  */
 
 function stateOf(
@@ -83,13 +76,8 @@ function stateOf(
 }
 
 /**
- * The state of every target on a rule's list whose reads have all arrived,
- * keyed by location.
- *
- * Three reads serve it: the organization's limits (also the unit symbols and
- * the limit counts), the chosen mixes, and the shared fill read per target.
- * All three refresh when the settings panel saves, which is how a limit
- * raised there shows in the rule editor without a reload.
+ * The state of each listed target whose reads have arrived, by location. All
+ * three reads refresh when the settings panel saves.
  */
 export function usePutawayTargetStates(
   locationIds: string[],

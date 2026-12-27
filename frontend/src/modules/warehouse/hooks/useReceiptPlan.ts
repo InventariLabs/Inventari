@@ -22,13 +22,9 @@ interface PlanRequestEntry {
 }
 
 /**
- * Where the lines on the receive sheet will land, as the reader fills it in.
- *
- * The planner runs on the server — the same decision the posting will run —
- * and this hook only decides *when* to ask. Rows without a catalogue product
- * or without a count are left out: they are not a delivery yet, and asking
- * about them would produce a shelf for an empty line. The debounce is what
- * keeps typing a quantity from being one request per keystroke.
+ * Where the receive sheet's lines will land, by the server's planner. Rows
+ * without a product or a count are left out; debounced so typing is not one
+ * request per keystroke.
  */
 export function useReceiptPlan(
   lines: ReceiveDraftLine[],
@@ -65,8 +61,7 @@ export function useReceiptPlan(
     queryFn: () =>
       putawayApi.previewReceiptPlan(targetLocationId!, settled.inputs),
     extraEnabled: Boolean(targetLocationId) && settled.inputs.length > 0,
-    // A plan that failed is a sentence under the table, not a page error;
-    // retrying on every focus would hide the failure behind churn.
+    // Retrying on every focus would hide the failure behind churn.
     retry: false,
     staleTime: 10_000,
   });

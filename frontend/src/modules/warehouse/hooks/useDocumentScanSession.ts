@@ -11,9 +11,8 @@ export interface DocumentScanSession {
   kind: ScanSessionKind;
   id: string;
   /**
-   * `finished`: the session resolved every line and ended, but the document
-   * it ran over was never completed — the summary that completes it was left
-   * by the back arrow or a closed tab, and nothing is booked yet.
+   * `finished`: every line resolved, but the summary that completes the
+   * document was left, so nothing is booked yet.
    */
   status: "active" | "paused" | "finished";
   started_at: string | null;
@@ -26,14 +25,11 @@ export interface DocumentScanSession {
   /** Lines put off that still wait for the summary's answer. */
   skippedLines: number;
   /**
-   * No receiving line has anything counted: completing the document would
-   * settle every line as a shortage and send the goods to a backorder.
+   * No receiving line is counted: completing would book every line as a
+   * shortage into a backorder.
    */
   nothingCounted: boolean;
-  /**
-   * The lines counted below what the document expects, each with the amount
-   * completing the document would record as a shortage.
-   */
+  /** Lines under expectation, each with what completing would book as short. */
   shortLines: { name: string; missing: number; unit: string | null }[];
 }
 
@@ -61,23 +57,13 @@ const OPEN_STATUSES = new Set(["active", "paused"]);
 const FINISHED_STATUSES = new Set(["completed", "short_pick", "short_receive"]);
 
 /**
- * The scanning session this document still has open — or, when none is, the
- * latest one, if it finished over a document nobody completed since.
+ * The document's open scanning session, else the latest one that finished over
+ * it without completion. Both directions' server lists are read, so the type
+ * rule is not copied here; the picking list shows receiving sessions too, which
+ * keep their name. A finished session started before *confirmedAt* belongs to
+ * an earlier version, as the server's next start treats it.
  *
- * The two directions keep their own lists on the server, so both are read
- * and the session is taken from them: which direction a document takes is
- * the type's business, and asking both means the answer does not depend on
- * a second copy of that rule here. The picking list filters on nothing, so
- * a receiving session shows up in both and keeps its receiving name.
- *
- * A finished session is the server's own answer to the next start, and it
- * keeps the server's limit too: one that started before the document's
- * current confirmation (*confirmedAt*) belongs to an earlier version of the
- * document, and the next start counts afresh.
- *
- * The result nests under the document's own key, so the invalidation every
- * document write already fires (and the receiving view fires when a session
- * ends) refreshes this notice without a call of its own.
+ * Keyed under the document, so its invalidations refresh this.
  */
 export function useDocumentScanSession(
   documentId: string,
@@ -110,8 +96,8 @@ export function useDocumentScanSession(
         ...picking
           .filter((s) => !inbound.has(s.id))
           .map((s) => {
-            // One picking session can walk several documents; the page shows
-            // one, so its share is counted and not the whole session.
+            // One picking session can walk several documents: count only this
+            // one's share.
             const documents = s.documents ?? [];
             const own = documents.find((d) => d.document_id === documentId);
             const lines = (s.lines ?? []).filter(

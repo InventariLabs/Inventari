@@ -11,23 +11,15 @@ interface UseProductSearchOptions {
   onSelect?: (product: ProductSearchResult) => void;
   /** Narrows a stock search to this location: a shelf is exact, a zone also offers the shelves below it. */
   locationId?: string | null;
-  /**
-   * Answer with the stock on hand rather than the product catalogue.
-   *
-   * A document with no location of its own, such as a scrap, gets stock on hand
-   * rather than catalogue entries, since a line built from one could not be carried out.
-   */
+  /** Answer with stock on hand, not the catalogue: for a document with no
+   * location, such as a scrap, a catalogue line could not be carried out. */
   stockOnly?: boolean;
   /**
-   * Fold records nothing on a row can tell apart into one row per shelf.
-   * Only honest where the executor pulls across records — set it for
-   * dispatch and scrap, never for a transfer.
+   * One row per shelf for indistinct records. Only where the executor pulls
+   * across records: dispatch and scrap, never a transfer.
    */
   merge?: boolean;
-  /**
-   * The partner the document serves. The stock at places that stand at any
-   * other partner is not offered: those goods go to that partner only.
-   */
+  /** The document's partner: stock at other partners' places is not offered. */
   partnerId?: string | null;
 }
 
@@ -62,12 +54,9 @@ export function useProductSearch({
   const [results, setResults] = useState<ProductSearchResult[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // Where the product stands when the location the search is narrowed to
-  // holds none of it — see ELSEWHERE_LIMIT.
+  // Where the product stands when the narrowed location holds none.
   const [elsewhere, setElsewhere] = useState<ProductSearchResult[]>([]);
-  // Every keystroke is its own request and the answers do not arrive in
-  // order: only the last one asked may write, or a slow answer to "ba" puts
-  // its list back over the one for "bar".
+  // Only the latest request writes: a slow "ba" must not overwrite "bar".
   const latestRequest = useRef(0);
   // An empty stock answer about goods that are there, all of them reserved.
   const [reserved, setReserved] = useState(false);
@@ -100,9 +89,8 @@ export function useProductSearch({
         if (request !== latestRequest.current) return;
         setResults(namingPartners(data, atPartner));
         if (ofStock && data.length === 0) {
-          // A product stocked only in another place, or with all of its stock
-          // reserved, is not "not found": the picker says which. A failure
-          // here costs the hint, not the search.
+          // "Elsewhere" or "all reserved" is not "not found"; a failure here
+          // costs only the hint.
           const [found, held] = await Promise.all([
             locationId
               ? documentsApi

@@ -8,13 +8,9 @@ import type {
 } from "@/modules/warehouse/types";
 
 /**
- * The places a document form works with, asked of the server one question at
- * a time instead of read from a list of every location: what a stock flow
- * offers (a count and the first two, enough to take the only one there is),
- * and the name of the place the line search is limited to.
- *
- * The pickers search the places themselves; this is only what the form needs
- * to know before the reader opens one.
+ * What a document form needs about places before a picker opens (the count and
+ * first two offered, the search source's name), asked of the server instead of
+ * a list of every location.
  */
 export function useDocumentPlaces({
   stockLocationId,
@@ -32,10 +28,8 @@ export function useDocumentPlaces({
 }
 
 /**
- * Names every place a document's page prints, its two ends and each line's
- * shelves, by path and from one lookup. Returns the function that rewrites
- * the document's place names; a place the lookup has not answered for keeps
- * the name the server sent.
+ * Names every place a document page prints by path, from one lookup; a place
+ * not answered yet keeps the server's name.
  */
 export function useDocumentByPath(doc: WarehouseDocument | undefined) {
   const placeName = useStorageLocationLabels([
@@ -78,12 +72,8 @@ export function useDocumentByPath(doc: WarehouseDocument | undefined) {
   );
 }
 
-/**
- * Names the places of a screen's tasks and quarantine holds by path, from one
- * lookup. A task rewritten by `byPath` says the same place in its sentence,
- * on its shelf line and in the sheet it opens; `holdByPath` does that for a
- * hold's row and its write-off.
- */
+/** The places of a screen's tasks and quarantine holds, by path, from one
+ * lookup: `byPath` for a task, `holdByPath` for a hold. */
 export function useTaskPlaces(
   tasks: ReadonlyArray<WorkItem>,
   quarantine?: { items: ReadonlyArray<QuarantineHold> },

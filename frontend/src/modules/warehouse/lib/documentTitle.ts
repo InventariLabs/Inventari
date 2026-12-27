@@ -1,10 +1,9 @@
 type Translate = (key: string, options?: Record<string, unknown>) => string;
 
 /**
- * The identifier a draft carries until confirmation gives it its number:
- * `DRAFT-` and eleven hex characters, the last one a letter (see
- * `temporary_number` in the backend). A number the register issues ends on a
- * digit, so the shape never catches one.
+ * A draft's temporary identifier (see `temporary_number` in the backend):
+ * `DRAFT-`, eleven hex characters, the last a letter. A register number ends on
+ * a digit.
  */
 const DRAFT_IDENTIFIER = /^DRAFT-[0-9A-F]{11}[A-F]$/;
 
@@ -26,10 +25,8 @@ export function documentTypeWord(t: Translate, doc: { type: string }): string {
 }
 
 /**
- * What a document is called on screen. A confirmed document is its number; a
- * draft has none yet, and its raw identifier ("DRAFT-3CB4B1BD5F1C") reads as
- * an error. The draft is named by its kind instead, with the tail of the
- * identifier so two drafts of one kind in a list stay apart.
+ * A confirmed document is called by its number; a draft by its kind and the
+ * tail of its identifier, since the raw one reads as an error.
  */
 export function documentTitle(
   t: Translate,

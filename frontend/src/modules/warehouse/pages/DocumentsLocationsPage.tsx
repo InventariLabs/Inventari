@@ -60,8 +60,9 @@ async function numberWalkOrder({
   t,
   onDone,
 }: {
-  /** Reads the warehouse's places in walk order — the ticked ones may stand
-   *  outside the page the table shows, so the order is not the table's. */
+  /**
+   * Read in walk order: ticked places may be outside the page the table shows.
+   */
   walk: () => Promise<FlatLocation[]>;
   selected: Set<string>;
   confirm: ReturnType<typeof useConfirm>["confirm"];
@@ -88,10 +89,8 @@ async function numberWalkOrder({
   const failures = results.filter(
     (result): result is PromiseRejectedResult => result.status === "rejected",
   );
-  // The writes land one at a time, so a refusal cannot take back the ones
-  // before it. Refresh whenever anything landed: the table reads a page of
-  // the `storages` list, and leaving the old order on screen while the server
-  // holds the new one is the same defect whether the batch fully succeeded or half did.
+  // Writes land one at a time, so refresh when any landed, even in a failed
+  // batch.
   if (failures.length < results.length) {
     invalidation.storages(queryClient);
   }
@@ -130,8 +129,8 @@ const flatLocation = (row: StorageLocationSummary): FlatLocation => ({
   path: row.full_path ?? row.name,
 });
 
-/** What a row says under its name: its code, else where it stands — nothing
- * for a top-level place, whose path is the name again. */
+/** A row's code, else its path; nothing for a top-level place, whose path is
+ * its name. */
 const underName = (row: FlatLocation) =>
   row.shortCode ?? (row.path === row.name ? null : row.path);
 
@@ -139,10 +138,7 @@ const underName = (row: FlatLocation) =>
 const ROWS_PAGE = 100;
 const SEARCH_DEBOUNCE_MS = 300;
 
-/**
- * Where the table starts when the reader has not chosen: the first top-level
- * place, asked as a one-row page without record counts.
- */
+/** The table's default: the first top-level place, read as a one-row page. */
 function useFirstTopLevelPlace() {
   return useQuery({
     queryKey: [...queryKeys.storages.all, "shelf-settings", "first"],
@@ -157,13 +153,8 @@ function useFirstTopLevelPlace() {
 }
 
 /**
- * The places of one warehouse, a page at a time.
- *
- * The warehouse itself comes by id and what stands below it from the
- * locations list (`under`), in the order the walk goes, with the search
- * answered by the server — so the table costs the rows it shows, not the
- * organization's tree. Record counts are not asked for: the occupancy beside
- * each row is its own read.
+ * A warehouse's places in walk order, a page at a time, searched by the server,
+ * so the table costs the rows it shows and not the whole tree.
  */
 function useWarehouseRows(warehouseId: string | null, search: string) {
   const needle = useDebounce(search.trim(), SEARCH_DEBOUNCE_MS).toLowerCase();
@@ -207,8 +198,8 @@ function useWarehouseRows(warehouseId: string | null, search: string) {
       ),
     ];
   }, [head, below.data]);
-  // The rows of the last search stay up until this one is answered; when it
-  // had none, its emptiness says nothing about what is typed now.
+  // The last search's rows stay up until this one is answered; their emptiness
+  // says nothing about the text typed now.
   const searching =
     below.isPlaceholderData || needle !== search.trim().toLowerCase();
   const error = root.error ?? below.error;
@@ -225,9 +216,8 @@ function useWarehouseRows(warehouseId: string | null, search: string) {
       if (root.isError) void root.refetch();
       if (below.isError) void below.refetch();
     },
-    /** Every place the search names (every place when `matching` is false),
-     *  past the pages shown, in walk order: a printed sheet of "the list" and
-     *  a numbering of the ticked ones must not stop where the table does. */
+    /** Every match (every place when `matching` is false) past the pages shown:
+     *  printing and numbering must not stop where the table does. */
     every: async (matching: boolean) => {
       const all = await getEveryPage<StorageLocationSummary>("/locations", {
         under: warehouseId,
@@ -250,13 +240,8 @@ function useWarehouseRows(warehouseId: string | null, search: string) {
 const ELSEWHERE_LIMIT = 10;
 
 /**
- * The places a search names outside the chosen one.
- *
- * The place filter narrows the table, not the answer to "where is this
- * shelf?": a search answered only under the chosen place would report a shelf
- * that stands elsewhere as missing. This read runs only when that place has no
- * match, and only when something is searched, so an ordinary page pays nothing
- * for it.
+ * Places a search names outside the chosen one, so a shelf standing elsewhere
+ * is not reported missing. Read only when a search has no match here.
  */
 function useElsewhereMatches(
   needle: string,
@@ -289,24 +274,18 @@ function useElsewhereMatches(
     enabled: enabled && search.length > 0,
   });
   return {
-    // The chosen place itself can come back when the search names a part of
-    // its path; offering it would move the filter nowhere.
+    // The chosen place can match by its path; offering it would move nowhere.
     rows: (data?.items ?? []).filter((row) => row.id !== chosenId),
     more: Boolean(data?.has_more),
-    // The empty answer is written only once every place has answered the
-    // text on screen: while the debounced search still trails it, or this
-    // read runs, "nothing matches" would be a guess.
+    // "Nothing matches" only once every place has answered the text on screen.
     checking: enabled && (search !== needle || checking),
     failed: enabled && search === needle && checkFailed,
   };
 }
 
 /**
- * The ticked rows, and the "all of them" box above the column.
- *
- * A tick outlives the search that showed it, so the rows are kept with their
- * ids: an action on the selection needs the path of a row the table no
- * longer holds.
+ * The ticked rows and the "all" box. A tick outlives the search, so rows are
+ * kept with their ids: actions need the paths of rows the search has hidden.
  */
 function useRowSelection(rows: FlatLocation[]) {
   const [ticked, setTicked] = useState<Map<string, FlatLocation>>(new Map());
@@ -334,9 +313,8 @@ function useRowSelection(rows: FlatLocation[]) {
       return next;
     });
   };
-  // The current row wins over the copy kept when it was ticked: a code given
-  // after the tick is what the print action must judge. A row the table no
-  // longer holds keeps the copy stored with its id.
+  // The current row wins over the stored copy: a code given after the tick is
+  // what printing must judge.
   const selectedRows = useMemo(
     () =>
       [...ticked.entries()].flatMap(([id, stored]) => {
@@ -357,9 +335,8 @@ function useRowSelection(rows: FlatLocation[]) {
 }
 
 /**
- * What a scanned shelf label does here: find the shelf by id, move the
- * filter to the warehouse it stands in unless the table already holds it, and
- * open its settings.
+ * A scanned shelf label: moves the filter to its warehouse unless the table
+ * already holds it, and opens its settings.
  */
 function useShelfScan({
   warehouse,
@@ -377,8 +354,7 @@ function useShelfScan({
     handle: async (result) => {
       const location = result.location;
       if (!location) return false;
-      // An archived place is still named by the shared offer; it is not a row
-      // whose settings this page can open.
+      // An archived place has no row whose settings could open.
       if (result.action === "show_archived_info") return false;
       const page = await storagesApi.getPage({
         ids: [location.id],
@@ -412,22 +388,16 @@ function useShelfScan({
 }
 
 /**
- * The shelf-settings tab: the locations of one warehouse, with the walk
- * order, product mixing and per-product limits that this tab gathers from
- * three screens — the location's Edit dialog and two cards at the very
- * bottom of its detail page, thousands of pixels under the contents.
- *
- * Reading is open to the module's readers; the panel only offers its
- * controls to accounts that may write.
+ * The shelf-settings tab: a warehouse's locations with their walk order,
+ * product mixing and per-product limits. Module readers see it; only writers
+ * get the controls.
  */
 export default function DocumentsLocationsPage() {
   const { t } = useTranslation(["warehouse", "common"]);
   const canWrite = useCanWrite("warehouse");
-  // Walk order lives on the storage register, not in this module: PUT
-  // /storages/{id} checks `locations:write`, while the limits and the mix flag
-  // below are documents endpoints. Each control asks for the key its own
-  // request will be checked against, so none of them offers a write the
-  // server would refuse.
+  // Walk order is written to the storage register (`locations:write`), limits
+  // and mixing to documents endpoints: each control asks for its own request's
+  // key.
   const canWriteStorages = useCanWrite("locations");
   const queryClient = useQueryClient();
   const { confirm, confirmDialogProps } = useConfirm();
@@ -516,9 +486,7 @@ export default function DocumentsLocationsPage() {
     [occupancy],
   );
 
-  // Every location of the warehouse, not only its leaves: a location that
-  // holds others can hold stock itself, and its walk order and limits are the
-  // same settings this table exists to edit.
+  // Non-leaf locations too: they can hold stock and have the same settings.
   const {
     rows,
     count,
@@ -555,8 +523,7 @@ export default function DocumentsLocationsPage() {
     setPanelTarget(null);
   };
 
-  // A match elsewhere moves the filter to the place that holds it, the way a
-  // scanned label does, so the row arrives with its own occupancy and limits.
+  // Moves the filter like a scan does, so the row arrives with its occupancy.
   const openElsewhere = async (locationId: string) => {
     try {
       const [top] = await storagesApi.getBreadcrumb(locationId);
@@ -572,8 +539,7 @@ export default function DocumentsLocationsPage() {
     }
   };
 
-  // A scanned shelf label opens that shelf's settings, wherever the filter
-  // currently stands: the scan is the reader naming the row.
+  // A scan names the row, wherever the filter stands.
   const { resolve } = useShelfScan({
     warehouse,
     onWarehouse: setChosenId,
@@ -743,12 +709,9 @@ export default function DocumentsLocationsPage() {
 }
 
 /**
- * What the table says when the chosen place holds nothing to show.
- *
- * An empty search answer names the place it was limited to. When the search
- * names places elsewhere, they are offered as the way there: the reader who
- * came for a shelf label must not read the filter's silence as the shelf not
- * existing.
+ * The table's empty state. A search names the place it was limited to and
+ * offers matches elsewhere, so the filter's silence does not read as "no such
+ * shelf".
  */
 function LocationsEmpty({
   needle,
@@ -817,9 +780,8 @@ function LocationsEmpty({
 }
 
 /**
- * The warehouse picker and, beside it, the print button for the list as it
- * stands. Printing a sticker is not a write to the register, so the button is
- * open to every reader; the row checkboxes narrow it to a selection.
+ * The warehouse picker and the print button. Printing writes nothing, so every
+ * reader has it.
  */
 function WarehouseAndPrint({
   warehouseId,
@@ -957,8 +919,7 @@ function LocationsTable({
   onOpen,
 }: LocationsTableProps) {
   const { t } = useTranslation("warehouse");
-  // Five columns do not fit a phone: the table scrolled sideways inside its
-  // card and cut the mixing column. A phone gets one card per place instead.
+  // Five columns do not fit a phone, so it gets one card per place.
   const isPhone = useMediaQuery("(max-width: 639px)");
   if (isPhone) {
     return (
@@ -1123,13 +1084,9 @@ function LocationsTable({
 }
 
 /**
- * One shelf's occupancy as the shared fill response reads it: the bar is the
- * sum of every limited product's share, so a shelf several products share
- * shows that sum rather than one product's pair. One product's pair alone
- * would call a half-full shelf half empty, and the bar and the number would
- * disagree. Stock without a limit takes no share, and the cell says so rather
- * than letting the percentage pass for the whole shelf. An unlimited shelf's
- * fill is undefined, not zero, and this never draws one.
+ * A shelf's fill: the sum of every limited product's share, since one product's
+ * pair would call a shared half-full shelf half empty. Stock without a limit is
+ * flagged; an unlimited shelf's fill is undefined, not zero.
  */
 function OccupancyCell({
   cell,
@@ -1148,9 +1105,8 @@ function OccupancyCell({
     );
   }
   const shared = cell.capped_products > 1;
-  // The pair speaks the unit its limit was declared in, the one the settings
-  // panel writes beside the limit; a product with no unit recorded gets the
-  // dash and the reason, never a unit made up for it.
+  // In the limit's own unit; a product with none recorded gets a dash, never a
+  // made-up unit.
   const unitSymbol = cell.entries.find(
     (entry) => entry.share !== null,
   )?.product_unit_symbol;

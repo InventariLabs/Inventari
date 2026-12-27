@@ -11,10 +11,8 @@ type WmsPickingPhase =
   "idle" | "active" | "short_pick" | "completed" | "cancelled";
 
 /**
- * Which action failed last. The hook carries only what the API said — for
- * a 5xx that is nothing — and names the action so the view can speak the
- * namespace's sentence for it. An English literal here is one the reader
- * would meet on a Polish screen.
+ * Which action failed last. The view supplies the namespace's sentence: a 5xx
+ * says nothing, and an English literal here would reach a Polish screen.
  */
 export type WmsPickingFailureContext =
   "scan" | "short_pick" | "skip" | "undo" | "complete" | "cancel";
@@ -57,9 +55,8 @@ const TRANSPORT: WmsSessionTransport<WmsPickSession, WmsPickLine> = {
 };
 
 /**
- * `documentIds` starts one session over several dispatches. The session is
- * reached through any of its documents afterwards, so `documentId` (the
- * first of them) keeps addressing every later call.
+ * `documentIds` starts one session over several dispatches. Any of them reaches
+ * it, so later calls keep using `documentId`, the first.
  */
 export function useWmsPicking(documentId: string, documentIds?: string[]) {
   const { t } = useTranslation();
@@ -82,12 +79,8 @@ export function useWmsPicking(documentId: string, documentIds?: string[]) {
   );
   const { state, setState, setIsLoading, setError, setErrorContext } = session;
 
-  /**
-   * The state after a scan the server accepted: the line carries its new
-   * quantity, and the session closes when the server says so. Shared by
-   * both scan paths — barcode and quant — which answered the same result
-   * the same way, twice.
-   */
+  /** The state after an accepted scan, barcode or quant; the server says when
+   * the session closes. */
   const scanned = useCallback(
     (result: {
       line_id: string | null;
@@ -104,8 +97,7 @@ export function useWmsPicking(documentId: string, documentIds?: string[]) {
           ln.id === result.line_id
             ? {
                 ...ln,
-                // a partial scan leaves the line open — the picker is
-                // expected to come back with the rest of it.
+                // A partial scan leaves the line open.
                 status:
                   result.picked_quantity >= result.expected_quantity
                     ? ("picked" as const)
@@ -126,9 +118,8 @@ export function useWmsPicking(documentId: string, documentIds?: string[]) {
     [setState],
   );
 
-  // The shelf the server accepted (null once it refuses another), kept on the
-  // session so every row can say whether its own shelf is the one the worker
-  // stands at.
+  // The shelf the server accepted (null once it refuses another), so each row
+  // can say whether it is where the worker stands.
   const rememberShelf = useCallback(
     (shelfId: string | null | undefined) => {
       setState((prev) =>
@@ -143,9 +134,7 @@ export function useWmsPicking(documentId: string, documentIds?: string[]) {
     [setState],
   );
 
-  // The scan is where the two sessions genuinely differ: picking's answers
-  // with the line it picked. So it is written here rather than
-  // parameterised into the shared machine.
+  // Not in the shared machine: a picking scan answers with the line it picked.
   const scan = useCallback(
     async (barcode: string, quantity = 1, lotName?: string) => {
       if (state.phase !== "active" || !state.session) return null;
@@ -176,8 +165,7 @@ export function useWmsPicking(documentId: string, documentIds?: string[]) {
         return result;
       } catch (e: unknown) {
         setErrorContext("scan");
-        // Past the per-minute ceiling the API's own "try again later" says
-        // nothing a scanner can act on; the scan screens share one sentence.
+        // The API's rate-limit text means nothing to a scanner.
         setError(scanLookupError(e, "", t) || null);
         return null;
       } finally {
@@ -216,8 +204,7 @@ export function useWmsPicking(documentId: string, documentIds?: string[]) {
           reason,
           replaceScans,
         );
-        // The server refused the quantity because the location was not
-        // scanned: nothing was recorded, so the rows stay as they are.
+        // Refused because the location was not scanned: nothing recorded.
         if (result.status === "shelf_required") {
           setState({
             phase: "active",
@@ -227,10 +214,8 @@ export function useWmsPicking(documentId: string, documentIds?: string[]) {
           });
           return result;
         }
-        // A full pick is a full pick. This dialog is not only for shortages —
-        // a product with no barcode can be picked no other way — and the
-        // server derives the line status from the quantities either way.
-        // Hardcoding "short" here reported a shortage that never happened.
+        // The dialog also picks goods with no barcode, so a full count is a
+        // full pick, not "short".
         const line = state.lines.find((ln) => ln.id === lineId);
         const isFullPick =
           line !== undefined && pickedQty >= line.expected_quantity;
