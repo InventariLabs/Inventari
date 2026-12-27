@@ -460,7 +460,7 @@
     "md_placeholder_bold": "Text",
     "md_placeholder_italic": "Text",
     "md_empty": "Noch keine Anleitung …",
-    "review_parse_warning": "Die KI-Analyse ist fehlgeschlagen – es wurde ein einfacher Parser verwendet. Zutatennamen und Einheiten wurden NICHT übersetzt; bitte sorgfältig prüfen.",
+    "review_parse_warning": "Die KI konnte die Zutaten nicht vollständig lesen, daher wurde eine einfachere Methode verwendet. Namen sind möglicherweise nicht übersetzt und Einheiten können fehlen; bitte Namen, Mengen und Allergene prüfen.",
     "unit_not_recognized": "Einheit nicht erkannt — manuell wählen",
     "review_unit_unrecognized_label": "Nicht erkannt",
     "review_unit_unread": "„{{unit}}“ ist eine Einheit, die diese Instanz nicht kennt – wählen Sie eine andere",
