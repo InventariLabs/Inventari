@@ -73,6 +73,7 @@ _GUIDES = {
         'MODULE_ADVANCED_GUIDE.md',
         'MODULE_TESTING_GUIDE.md',
         'MODULE_CAPABILITIES.md',
+        'MODULE_CERTIFICATION.md',
         'MODULE_VERSIONING.md',
         'MODULE_NAMES.md',
         'subsystems/CONTRACTS_STABILITY.md',

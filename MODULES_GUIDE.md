@@ -1376,7 +1376,7 @@ by HTTP method, as `equipment` does.
 
 > **`module_type` trust levels:** the field is what the store shows for a module this repository ships; every other module is shown as `community` whatever its manifest says, and a module from outside the repository that claims `core`, `official` or `cloud` is refused at discovery. So the field can keep a module from loading but cannot raise its trust, and it does **not** change the import rules. How far the AST safety scan relaxes for a given module is decided by name-keyed tables in `backend/app/core/module_safety.py`: `TRUSTED_SHIPPED_MODULES` (the trusted names that have a directory in this repository) lifts the `app.`-internal import bans, `REPO_SHIPPED_MODULES` exempts the modules this repository ships from the module import-surface rule, and `CORE_EXEMPTIONS` grants named modules specific imports the scan would otherwise refuse (Core model paths for `equipment`, `approvals` and `maker`), which the trusted list alone never allows. Two more things shape the scan: the capabilities a module declares, and a `requires` entry that names a module this repository ships. Files under a `tests/` directory are not scanned. A module can sit on one table, on several, or on none: `equipment`, `approvals` and `maker` carry named exemptions without being on the trusted list, and every module outside the tables meets the full vocabulary whatever its `module_type`. Populating `module_type` honestly is the author's job: no signature verifies the field (ADR-019).
 
-> **`module_type` and the three trust levels (ADR-019) name different things, and nothing maps one onto the other.** ADR-019 names *who certified* a module — Core (shipped in this repository), Certified (reviewed and signed for the catalog), Foreign (installed from anywhere else) — and that certification is a signature plus identity fields in the tracking file, not a manifest value. The four `module_type` spellings are a label its author writes and the store card prints; the readers in the codebase that decide something from it are the i18n validator (`app/cli/module_validator.py`), where `core` and `official` owe all six maintained languages and the other two owe `en`; the discovery refusal of a module from outside the repository that claims `core`, `official` or `cloud` (`app/core/_registry_class.py`); and the store and `module list` displays (`app/api/modules.py`, `app/cli/commands_module.py`). No level is spelled by this field, and a module's trust does not rise when its author retypes it.
+> **`module_type` and the three trust levels (ADR-019) name different things, and nothing maps one onto the other.** ADR-019 names *who certified* a module — Core (shipped in this repository), Certified (checked against the [certification checklist](docs/MODULE_CERTIFICATION.md) and signed with an Inventari key), Foreign (installed from anywhere else) — and that certification is a signature plus identity fields in the tracking file, not a manifest value. The four `module_type` spellings are a label its author writes and the store card prints; the readers in the codebase that decide something from it are the i18n validator (`app/cli/module_validator.py`), where `core` and `official` owe all six maintained languages and the other two owe `en`; the discovery refusal of a module from outside the repository that claims `core`, `official` or `cloud` (`app/core/_registry_class.py`); and the store and `module list` displays (`app/api/modules.py`, `app/cli/commands_module.py`). No level is spelled by this field, and a module's trust does not rise when its author retypes it.
 
 ---
 
@@ -1388,8 +1388,8 @@ filesystem access as the Core. Three levels are named ([ADR-019](docs/adr/ADR-01
 
 ### 1. Core, Certified, Foreign
 - **Core modules** live in `backend/app/modules/`, are reviewed like the rest of the codebase and released with it.
-- **Certified modules** are external modules reviewed and signed for the catalog. Signing and verification are built (`module sign`, the installer's signature check, `MODULE_SIGNING_PUBLIC_KEYS`); there is no certification review, Inventari signing key or catalogue, so an external module is foreign — trusted only through its author's key listed in `MODULE_SIGNING_PUBLIC_KEYS`.
-- **Foreign modules** are installed from any other source, on the operator's own responsibility. Pin the revision (`--rev`, required for git sources), read the diff when you bump it, and install only sources you would trust with your database.
+- **Certified modules** are external modules whose exact version was checked against the [certification checklist](docs/MODULE_CERTIFICATION.md) and signed with an Inventari key. The application ships the public keys, so a certified module installs without any setting. Certified means "checked against this list", not "made by Inventari" and not "contained". There is no catalogue of them.
+- **Foreign modules** are installed from any other source, on the operator's own responsibility. A signature by a key listed in `MODULE_SIGNING_PUBLIC_KEYS` says who made one, not that anybody checked it. Pin the revision (`--rev`, required for git sources), read the diff when you bump it, and install only sources you would trust with your database.
 
 ### 2. Capabilities Manifest
 If your module uses the network or filesystem, declare it in `manifest.json`. The AST safety scan matches your import statements against the declared vocabulary and refuses the module at load time when an import sits outside it — a review aid and architecture gate, not resource guarding. Relaxations come from three places: the capabilities you declare (an import the scan would report as undeclared is allowed when its capability is listed); the name-keyed tables in `app/core/module_safety.py` (`TRUSTED_SHIPPED_MODULES`, `REPO_SHIPPED_MODULES`, `CORE_EXEMPTIONS`), which a package cannot join and which are described under Module Capabilities below; and a `requires` entry that names a module this repository ships, which opens that module's `<name>_api` package to yours.
@@ -1507,19 +1507,24 @@ docker compose exec backend uv run python manage.py module install https://githu
 ```
 
 The installer verifies the package signature **before a single file is
-copied**, against the keys this deployment trusts
-(`MODULE_SIGNING_PUBLIC_KEYS`, comma- or newline-separated
-`key_id=<base64 public key>` entries in the backend environment /
-`.env.example`; always give the id — a key listed without one is not
-trusted). Three outcomes:
+copied**, against the Inventari keys the release ships and the keys this
+deployment lists itself (`MODULE_SIGNING_PUBLIC_KEYS`, comma- or
+newline-separated `key_id=<base64 public key>` entries in the backend
+environment / `.env.example`; always give the id — a key listed without one is not
+trusted). An entry that repeats an Inventari key id, or an Inventari key
+under another id, is refused with a warning and the shipped key stays. Three
+outcomes:
 
 - **verified** — the package content matches a signature from a trusted
-  key; the tracking record stores who signed and when it was verified.
+  key; the tracking record stores who signed and when it was verified. The
+  installer says "Certified by Inventari" only when that key is a shipped one.
 - **unsigned** — no `module.sig` in the package. Installs only with the
   explicit `--allow-unsigned` switch: nobody vouched for the code, and it
   runs in-process with full access to the database and the filesystem.
 - **invalid** — the content does not match what was signed, the signing
-  key is not trusted, or the signature is unreadable. **Refused, and
+  key is not trusted or was
+  [withdrawn](docs/MODULE_CERTIFICATION.md#when-a-key-is-withdrawn), or the
+  signature is unreadable. **Refused, and
   `--allow-unsigned` does not override it** — that switch accepts the
   absence of a vouch, never evidence against one.
 

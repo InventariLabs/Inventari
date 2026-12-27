@@ -55,7 +55,7 @@ The password must be at least 8 characters with an uppercase letter, a lowercase
 | Command | Description |
 |---------|-------------|
 | `manage.py module create <name>` | Scaffold a new in-tree module directory |
-| `manage.py module install <source> [--rev REV] [--signature FILE] [--allow-unsigned]` | Install a community module from a local path or git URL; a git source needs `--rev`, and a package with no signature is refused unless `--allow-unsigned`. Refused on an installation that runs the published images, which carry no module trees (see *Community modules* in `DEPLOYMENT.md`) |
+| `manage.py module install <source> [--rev REV] [--signature FILE] [--allow-unsigned]` | Install a community module from a local path or git URL; a git source needs `--rev`, and a package with no signature is refused unless `--allow-unsigned`, and one [certified by Inventari](MODULE_CERTIFICATION.md) needs no setting. Refused on an installation that runs the published images, which carry no module trees (see *Community modules* in `DEPLOYMENT.md`) |
 | `manage.py module upgrade <source> [--rev REV] [--signature FILE] [--allow-unsigned] [--force]` | Upgrade an installed community module to a newer package — files replaced, its migrations run, data left alone. Refused on the published images, as `install` is |
 | `manage.py module sign <source> --key <file> --key-id <id>` | Sign a community module package (Ed25519) so installers can verify it |
 | `manage.py module uninstall <name> [--force] [--drop-data]` | Remove a previously installed community module. Its data is kept unless `--drop-data` (which asks you to type `data`, unless `--force`) |

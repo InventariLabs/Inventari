@@ -30,13 +30,23 @@ interface ModuleStoreCardProps {
 /** What the registry writes as the author of a module that came with the tree. */
 const CORE_TEAM_AUTHOR = "Core Team";
 
+/** What a verified signature lets the card say, by whose key made it. */
+const SIGNER_LINES = {
+  inventari: { line: "appStore.certified", hint: "appStore.certifiedHint" },
+  inventari_withdrawn: {
+    line: "appStore.certificationWithdrawn",
+    hint: "appStore.certificationWithdrawnHint",
+  },
+  operator: { line: "appStore.signedBy", hint: "appStore.signedByHint" },
+} as const;
+
 /**
  * The manifest facts under the description, and who vouches for them.
  *
  * The author and the licence come from the package's own `module.yaml`, so
  * alone they are the package vouching for itself. A signature covers that file,
- * so a verified install names the key and an unsigned one says these are the
- * package's own words. A module of this repository claims neither.
+ * so a verified install names whose key it is and an unsigned one says these are
+ * the package's own words. "Certified" is only ever the server's finding. A module of this repository claims neither.
  */
 function ModuleMetaLine({
   version,
@@ -44,12 +54,14 @@ function ModuleMetaLine({
   license,
   signatureStatus,
   signedBy,
+  authority,
 }: {
   version?: string;
   author?: string | null;
   license?: string | null;
   signatureStatus?: "verified" | "unsigned" | null;
   signedBy?: string | null;
+  authority?: ModuleInfo["signature_authority"];
 }) {
   const { t } = useTranslation("common");
   // "Core Team" is a value the registry stamps, not a name, so it is
@@ -72,12 +84,17 @@ function ModuleMetaLine({
           {parts.join(" · ")}
         </p>
       )}
-      {signatureStatus === "verified" && signedBy && (
+      {signedBy && authority && (
         <p
-          className="text-[10px] text-on-secondary mt-0.5 truncate"
-          title={t("appStore.signedByHint")}
+          className={cn(
+            "text-[10px] mt-0.5",
+            authority === "inventari_withdrawn"
+              ? "text-on-warning"
+              : "text-on-secondary truncate",
+          )}
+          title={t(SIGNER_LINES[authority].hint, { key: signedBy })}
         >
-          {t("appStore.signedBy", { key: signedBy })}
+          {t(SIGNER_LINES[authority].line, { key: signedBy })}
         </p>
       )}
       {signatureStatus === "unsigned" && (
@@ -388,6 +405,7 @@ function ModuleFacts({
         license={module.license}
         signatureStatus={module.signature_status}
         signedBy={module.signed_by}
+        authority={module.signature_authority}
       />
       <CapabilitiesLine capabilities={module.capabilities} />
       <ModuleHomepageLink homepage={module.homepage} />

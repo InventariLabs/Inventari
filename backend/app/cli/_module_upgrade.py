@@ -280,9 +280,7 @@ def _do_upgrade(
         declares_frontend=declares_frontend,
         requires=meta.get('requires', []),
         inventari_min_version=meta['inventari_min_version'],
-        signature_status=signature_record['signature_status'],
-        signature_key_id=signature_record['signature_key_id'],
-        signature_verified_at=signature_record.get('signature_verified_at'),
+        **signature_record,
         previous_version=installed,
         upgraded_at=datetime.now(UTC).isoformat(),
     )

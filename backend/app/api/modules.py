@@ -30,6 +30,7 @@ from app.core.module_safety import (
     is_withheld,
 )
 from app.core.public_api import core_api
+from app.core.shipped_module_keys import signature_authority
 from app.i18n.service import get_current_lang, get_error_message
 from app.schemas._common import (
     ModuleEnablePreview,
@@ -107,6 +108,7 @@ def _signature_of(name: str, tracked: dict[str, Any]) -> dict[str, Any]:
         'signed_by': entry.get('signature_key_id') or None
         if status == 'verified'
         else None,
+        'signature_authority': signature_authority(entry),
     }
 
 

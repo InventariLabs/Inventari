@@ -742,7 +742,8 @@ with the same arguments, and it needs the build from source: on the published
 images `module install` and `module upgrade` refuse
 ([DEPLOYMENT.md](DEPLOYMENT.md#community-modules), *Community modules*).
 
-Your key has to be in their `MODULE_SIGNING_PUBLIC_KEYS` for that to verify,
+Your key has to be in their `MODULE_SIGNING_PUBLIC_KEYS` for that to verify
+(only a module [certified by Inventari](docs/MODULE_CERTIFICATION.md) needs no entry),
 listed under the same key id you gave `module sign --key-id` (`my-releases`
 above). The id is written into `module.sig`; an installation that lists the key
 under another id refuses the package with "signing key 'my-releases' is not

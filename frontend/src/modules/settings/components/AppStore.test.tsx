@@ -1235,7 +1235,11 @@ describe("AppStore — who vouches for the author line", () => {
       http.get("/api/v1/modules/available", () =>
         HttpResponse.json(
           onePage([
-            pkg({ signature_status: "verified", signed_by: "publisher-1" }),
+            pkg({
+              signature_status: "verified",
+              signed_by: "publisher-1",
+              signature_authority: "operator",
+            }),
           ]),
         ),
       ),
@@ -1245,6 +1249,60 @@ describe("AppStore — who vouches for the author line", () => {
 
     expect(await screen.findByText(/publisher-1/)).toBeInTheDocument();
     expect(screen.getByText(/Jan Kowalski/)).toBeInTheDocument();
+    expect(
+      screen.queryByText(tFor("common")("appStore.certified")),
+    ).not.toBeInTheDocument();
+  });
+
+  it("calls a module certified when an Inventari key signed it", async () => {
+    server.use(
+      http.get("/api/v1/modules/available", () =>
+        HttpResponse.json(
+          onePage([
+            pkg({
+              signature_status: "verified",
+              signed_by: "inventari-test",
+              signature_authority: "inventari",
+            }),
+          ]),
+        ),
+      ),
+    );
+
+    render(<AppStore />, { wrapper: Wrapper });
+
+    expect(
+      await screen.findByText(tFor("common")("appStore.certified")),
+    ).toBeInTheDocument();
+  });
+
+  it("names the withdrawn key instead of calling the module certified", async () => {
+    server.use(
+      http.get("/api/v1/modules/available", () =>
+        HttpResponse.json(
+          onePage([
+            pkg({
+              signature_status: "verified",
+              signed_by: "inventari-test",
+              signature_authority: "inventari_withdrawn",
+            }),
+          ]),
+        ),
+      ),
+    );
+
+    render(<AppStore />, { wrapper: Wrapper });
+
+    expect(
+      await screen.findByText(
+        tFor("common")("appStore.certificationWithdrawn", {
+          key: "inventari-test",
+        }),
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(tFor("common")("appStore.certified")),
+    ).not.toBeInTheDocument();
   });
 
   it("marks the identity as the package's own when nobody signed it", async () => {
