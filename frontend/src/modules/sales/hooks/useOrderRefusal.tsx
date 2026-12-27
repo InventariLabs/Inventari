@@ -31,12 +31,11 @@ type PendingDispatch = {
 /**
  * How a refused order action is answered.
  *
- * A missing dispatch location opens the choice where the refusal appeared,
- * saves it as the module setting and retries the action, for someone allowed
- * to save the setting; a seller without that right is told who can choose it.
- * A missing customer tax ID links to the customer whose number is filled in,
- * asking before that link leaves typed work. Anything else is said as the API
- * wrote it.
+ * - A missing dispatch location: whoever may save the setting chooses it where the
+ *   refusal appeared, and the action is retried; anyone else is told who can choose it.
+ * - A missing customer tax ID: a link to that customer, asking before it leaves typed
+ *   work.
+ * - Anything else is said as the API wrote it.
  */
 export function useOrderRefusal(partnerId?: string | null) {
   const { t } = useTranslation("sales");

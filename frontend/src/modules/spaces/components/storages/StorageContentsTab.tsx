@@ -26,14 +26,9 @@ interface StorageContentsTabProps {
 }
 
 /**
- * What stands directly inside the selected location.
- *
- * A table rather than the grid of identical cards the zone page had
- * (UI_GUIDELINES §14.1): five things per row — name, code, type, what is
- * inside it and how many products — read as columns, and a row is the way
- * into that location. A leaf says plainly that it has nothing inside and
- * points at the tab where its products are, instead of offering an empty
- * table that reads as a broken screen.
+ * What stands directly inside the selected location, as a table (UI_GUIDELINES §14.1).
+ * A leaf says it has nothing inside and points at the Products tab instead of showing
+ * an empty table.
  */
 export function StorageContentsTab({
   parent,
@@ -55,8 +50,8 @@ export function StorageContentsTab({
     },
   );
   const children = data?.items ?? [];
-  // A checked location that has moved away, or belongs to a location no
-  // longer selected, is not in this table — so it is not part of the action.
+  // A checked location that has moved away, or belongs to a location other than the
+  // selected one, is not in this table and not part of the action.
   const selected = new Set(
     children.map((child) => child.id).filter((id) => checked.has(id)),
   );
@@ -77,8 +72,7 @@ export function StorageContentsTab({
     return (
       <EmptyState
         icon={PackageOpen}
-        // A place that holds products is not empty: it has no locations
-        // inside, and its products are on the Products tab.
+        // No locations inside, but its products are on the Products tab.
         title={
           parent.items_count > 0
             ? t("locations:contents.noLocationsInside")

@@ -28,24 +28,16 @@ interface RentalHistorySectionProps {
   viewAllTo: string;
   /** An asset's card names who borrowed it; a partner's card is about them. */
   showBorrower?: boolean;
-  /**
-   * In the partner sheet the sheet's own name is the `h2`, so the section is
-   * an `h3`; on an asset page the section is the first level of content.
-   */
+  /** `h3` in the partner sheet, whose own name is the `h2`; `h2` on an asset page. */
   headingLevel?: "h2" | "h3";
 }
 
 /**
- * A partner's or an asset's rentals, read through the module's own list.
- *
- * Shared by the two slots so the two cards cannot drift: the only differences
- * are the heading, the empty sentence, whether the borrower is named and the
- * address of the full list. The list itself stays the authority on history —
- * this card shows the loans out now, then the next few bookings, soonest
- * first, then the latest past ones, and opens it. The active ones are read on
- * their own, so the next pickup is on the card however many bookings come
- * after it. A handed-out loan stands apart from the reservations: it has
- * already started, so it is not upcoming.
+ * A partner's or an asset's rentals, shared by the two slots so the cards cannot drift:
+ * the loans out now, then the next few bookings, soonest first, then the latest past
+ * ones, with a link to the full list. Active ones are read on their own, so the next
+ * pickup is there however many bookings come after it. A handed-out loan has started,
+ * so it stands apart from the reservations.
  */
 export function RentalHistorySection({
   sectionLabel,

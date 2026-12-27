@@ -1,6 +1,6 @@
 /**
- * React Query keys of the signed-in screens; every one starts with
- * `order_link`, so one invalidation reaches them all.
+ * Query keys of the signed-in screens. Each starts with `order_link`, so one
+ * invalidation reaches them all.
  */
 export const queryKeys = {
   order_link: {

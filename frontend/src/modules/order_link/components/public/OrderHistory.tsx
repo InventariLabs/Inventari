@@ -44,8 +44,8 @@ const STATE_COLOURS = {
 const COLUMNS =
   "grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_15rem]";
 
-// Only an order the seller took on was answered; one that waits, or was
-// withdrawn or refused, holds nothing to compare with what was asked.
+// Only these states hold an answer to compare with what was asked: a waiting, withdrawn
+// or refused order has none.
 const CONFIRMED = ["confirmed", "partly_shipped", "shipped", "closed"];
 
 /** Whether the seller confirmed something other than what was asked for. */
@@ -175,8 +175,8 @@ function DocumentButton({
 }
 
 /**
- * The confirmation while the order stands, and a packing list for each shipment
- * sent in packages, which stays after the rest of the order was cancelled.
+ * The confirmation while the order stands, and a packing list for each shipment sent in
+ * packages, which stays when the rest of the order is cancelled.
  */
 function Documents({ token, order }: { token: string; order: PageOrder }) {
   const { t } = useTranslation("order_link");
@@ -268,10 +268,7 @@ export function OrderLines({ order }: { order: PageOrder }) {
   );
 }
 
-/**
- * What a waiting order allows: changing it, and taking it back. Withdrawing is
- * asked twice; the second press does it.
- */
+/** What a waiting order allows: changing it, and withdrawing it on a second press. */
 export function WaitingActions({
   token,
   order,
@@ -290,8 +287,8 @@ export function WaitingActions({
   const refusal = useRefusalText();
   const [asking, setAsking] = useState(false);
 
-  // The refusal outlives the controls: a 409 refetches the order and it may
-  // leave waiting, and the customer still has to read why it was not withdrawn.
+  // Outlives the controls: a 409 refetches the order, which may leave waiting, and the
+  // customer still has to read why it was not withdrawn.
   const refusalLine = withdraw.error ? (
     <p role="alert" className="m-0 text-sm text-on-danger">
       {refusal(withdraw.error)}
@@ -310,8 +307,8 @@ export function WaitingActions({
   return (
     <div className="flex flex-col gap-2">
       {asking ? (
-        // The question takes its own line, so the two answers stay together
-        // on a phone, and each has an edge: a bare word reads as text.
+        // The question takes its own line so the two answers stay together on a phone;
+        // each has an edge, since a bare word reads as text.
         <div className="flex flex-col gap-2">
           <span className="text-sm text-on">
             {t("orders.withdrawQuestion")}

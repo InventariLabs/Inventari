@@ -5,12 +5,8 @@ import type { SlotDataMap } from "@/module-sdk";
 import { RentalHistorySection } from "./RentalHistorySection";
 
 /**
- * A partner's rentals — the rentals module's tab on the partner page.
- *
- * A slot, not an import: the partner page belongs to Partners and the
- * bookings belong to Rentals, and modules do not reach into each other
- * (frontend/AGENTS.md §7). The page renders `partner_tab` and this is the
- * rentals module's contribution to it.
+ * A partner's rentals, contributed to the partner page through the `partner_tab` slot
+ * because modules do not import each other (frontend/AGENTS.md §7).
  */
 export function PartnerRentalHistory({
   data,

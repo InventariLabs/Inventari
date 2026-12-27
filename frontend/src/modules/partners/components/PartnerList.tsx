@@ -33,8 +33,8 @@ interface Props {
 }
 
 /**
- * The partner list: a `<table>` where a row has columns (§14.1), framed rows on
- * a phone, where a row is a touch target rather than a line to scan.
+ * A `<table>` where a row has columns (§14.1); framed rows on a phone, where a row is a
+ * touch target.
  */
 export function PartnerList(props: Props) {
   return (
@@ -76,10 +76,9 @@ function InactiveBadge() {
 }
 
 /**
- * Edit | Deactivate. Deactivation is destructive and sat flush against Edit in
- * the same weight; the divider and the danger colour make the boundary visible
- * before the tap, not after (§2.13a). Icon-only, so each carries `aria-label`
- * and `title` with the same words (§11.4).
+ * Edit | Deactivate. The divider and the danger colour set the destructive one apart
+ * before the tap (§2.13a). Icon-only, so each carries `aria-label` and `title` with the
+ * same words (§11.4).
  */
 function PartnerActions({
   partner,
@@ -217,9 +216,8 @@ function PartnerTable({ partners, canWrite, onOpen, ...actions }: Props) {
 }
 
 /**
- * The rows of a phone: who the partner is, and beside it the turnover of one
- * that has documents. Its phone number, tax ID, last activity and the buttons
- * that change it are in the sheet a tap opens.
+ * A phone's rows: who the partner is and, with documents, the turnover. The rest and
+ * the buttons are in the sheet a tap opens.
  */
 function PartnerRows({ partners, onOpen }: Pick<Props, "partners" | "onOpen">) {
   const { t } = useTranslation("partners");

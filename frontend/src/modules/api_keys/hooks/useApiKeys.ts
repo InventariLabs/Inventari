@@ -12,11 +12,8 @@ export function useApiKeys() {
 }
 
 /**
- * What a key may carry — read from the server, never written on the screen.
- *
- * Not cached for good: what the reader may grant follows their own
- * permissions and the organization's modules, so the issuing form reads it
- * again when it opens.
+ * What a key may carry. Not cached for good: it follows the reader's own permissions
+ * and the organization's modules, so the issuing form reads it again when it opens.
  */
 export function useApiKeyCapabilities() {
   return useQuery({

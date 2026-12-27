@@ -41,8 +41,8 @@ function StatsSpinner() {
 
 export default function StatsPage() {
   const { t } = useTranslation(["stats", "common"]);
-  // Several routes, one page. Only the first is a nav item, and the header is no
-  // longer lent to nested routes, so the page says what it is on both.
+  // Several routes share this page and only the first is a nav item, so the page sets
+  // its own header on each.
   const { setHeader } = useModulePageHeader();
   useEffect(() => {
     setHeader({ title: t("stats:title"), subtitle: t("stats:subtitle") });
@@ -56,24 +56,16 @@ export default function StatsPage() {
     return "overview";
   }, [location.pathname]);
   const [showOverviewDetails, setShowOverviewDetails] = useState(false);
-  // The analytics tab exists only where the organization has the
-  // history to feed it — the profile presets the toggle (off for food_home),
-  // an admin can flip it in module settings. Fail-open matches the backend
-  // default, so a failed config fetch changes nothing for existing users.
+  // Fails open like the backend default, so a failed config read hides nothing.
   const { data: statsConfig, isLoading: isLoadingConfig } = useStatsConfig();
   const analyticsEnabled = statsConfig?.enable_analytics ?? true;
-  // Same gate, other surface: the value signal on the overview is a business
-  // metric, and the home profile presets it off. Read through the one hook
-  // every other screen uses, so the figure stays hidden until the setting
-  // has answered instead of showing for a moment and being taken back.
+  // Through the shared hook, which keeps the value hidden until the setting has
+  // answered, so it never flashes.
   const showInventoryValue = useShowInventoryValue();
   const showAnalytics = activeTab === "analytics" && analyticsEnabled;
 
-  // The overview and the attention count the dashboard's heading reads too —
-  // one endpoint, one number, whichever screen asks. They arrive as one unit:
-  // one spinner until both are in, one failure card when either is not, and
-  // one retry that asks both again (see `useStatsHeadline`). The module-data
-  // setting travels with the count so both screens narrow to the same rows.
+  // The dashboard's heading reads the same attention count; the module-data setting
+  // goes with it so both screens count the same rows.
   const excludeModuleContexts = !useShowModuleData();
   const {
     data: headline,
@@ -83,9 +75,8 @@ export default function StatsPage() {
     refetch: refetchHeadline,
   } = useStatsHeadline(excludeModuleContexts);
 
-  // The overview's four supporting queries. Each one reports its own
-  // failure: a tab renders only when *every* one of them has arrived, so one
-  // 500 does not blank the page (see StatsSectionFailure).
+  // Each query reports its own failure, so one 500 does not blank the page (see
+  // StatsSectionFailure).
   const {
     data: storageStats,
     isLoading: isLoadingStorage,
@@ -111,8 +102,8 @@ export default function StatsPage() {
     refetch: refetchCost,
   } = useCostAnalysis();
 
-  // Analytics queries — gated on the module toggle too, so a visit that is
-  // about to be redirected away does not fire four requests on the way out.
+  // Gated on the module toggle too, so a visit about to be redirected fires no
+  // requests.
   const {
     data: rotationAnalysis,
     isLoading: isLoadingRotation,
@@ -196,9 +187,8 @@ export default function StatsPage() {
     ],
   );
 
-  // One failure card per analytics section that did not arrive, the same
-  // shape the overview tab renders. A section without its own card stood
-  // blank, which read as "nothing to show" rather than "we could not ask".
+  // One failure card per section that did not arrive; a blank would read as "nothing to
+  // show".
   const analyticsFailures = useMemo<StatsSectionFailure[]>(
     () =>
       [
@@ -251,14 +241,13 @@ export default function StatsPage() {
     return <LoadingSpinner />;
   }
 
-  // Route gate: the tab is hidden, and the route itself refuses — a deep
-  // link lands back on the overview, not on a blank analytics pane.
+  // The tab is hidden and the route refuses too: a deep link lands on the overview, not
+  // on a blank pane.
   if (activeTab === "analytics" && !analyticsEnabled) {
     return <Navigate to="/inventory/stats" replace />;
   }
 
-  // The headline numbers; a failed half leaves the health card unable to say
-  // anything true, so neither is allowed to render a zero over it.
+  // Without both headline answers the health card would show a false zero.
   if (isHeadlineError) {
     return (
       <div className="space-y-4 md:space-y-6">
@@ -315,8 +304,6 @@ export default function StatsPage() {
             isLoadingForecastAdvanced ||
             isLoadingPatterns) && <StatsSpinner />}
 
-          {/* What failed, and the one action that can change it. Each block
-              names the failure and gives the reader something to press. */}
           {analyticsFailures.map((failure) => (
             <QueryError
               key={failure.key}

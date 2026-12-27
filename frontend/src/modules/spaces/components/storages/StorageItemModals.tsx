@@ -2,8 +2,7 @@ import { TypedSlot } from "@/components/Slot";
 import { ProductCard } from "@/modules/inventory/moduleApi";
 import type { Item } from "@/types";
 
-/** From this width the list keeps its columns readable beside the location
- * tree and the card together. */
+/** From this width the list stays readable beside both the location tree and the card. */
 const DOCK_FROM = "(min-width: 1536px)";
 
 interface StorageItemModalsProps {
@@ -14,9 +13,8 @@ interface StorageItemModalsProps {
 }
 
 /**
- * What a product row opens on a location's page: the product's card, and the
- * edit form over it. A location's own editor is not one of them — its settings
- * live on the page beside the tree.
+ * What a product row opens on a location's page: the product's card and the edit form
+ * over it.
  */
 export default function StorageItemModals({
   editingItemId,

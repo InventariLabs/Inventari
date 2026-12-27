@@ -382,9 +382,8 @@ export function usePriceLists() {
 
 export function useCreatePriceList() {
   return useAppMutation(salesApi.createPriceList, (qc, created) => {
-    // Show the list the server just made from the answer already in hand.
-    // The list read is marked stale for the next visit instead of refetched
-    // now: a read that lags the write must not take the list off the screen.
+    // Show the new list from the answer in hand and only mark the read stale: a refetch
+    // that lags the write would take the list off the screen.
     qc.setQueryData<{ items: PriceList[] }>(
       queryKeys.sales.priceLists(),
       (old) =>
@@ -504,8 +503,8 @@ export function useSaveSettings() {
   return useAppMutation(
     salesApi.saveSettings,
     (qc, _saved, dispatchLocationId) => {
-      // The picker shows the stored place, which must not read as the previous
-      // one while the settings are fetched again.
+      // Otherwise the picker would show the previous place while the settings are
+      // refetched.
       qc.setQueryData<SalesSettings>(
         queryKeys.sales.settings(),
         (old) => old && { ...old, dispatch_location_id: dispatchLocationId },

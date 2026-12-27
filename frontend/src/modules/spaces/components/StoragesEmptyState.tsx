@@ -12,16 +12,12 @@ interface StoragesEmptyStateProps {
 }
 
 /**
- * What the locations list says when it has no rows to show.
+ * The locations list with no rows. Having no locations and having only ones hidden as
+ * module-owned read differently: "no storages defined" would look like lost data and
+ * its create button would invite duplicates.
  *
- * Two different facts wear the same zero, and the screen may not render
- * them as one: an organization that has no locations yet, and one whose
- * locations all belong to a module the policy keeps off general lists.
- * Answering the second with "no storages defined" read as the app losing
- * data, and its create button read as an invitation to make duplicates.
- *
- * Both carry the way to the archived locations: the tree, which holds that
- * link otherwise, is not drawn without a row.
+ * Both link to the archived locations, since the tree with that link is not drawn
+ * without a row.
  */
 export function StoragesEmptyState({
   hasHidden,

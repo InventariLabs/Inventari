@@ -26,8 +26,7 @@ moduleRegistry.register({
   },
   moduleNav: {
     basePath: "/sales",
-    // A phone's bottom bar takes the first three views; the rest open from
-    // its More sheet.
+    // A phone's bottom bar takes the first three; the rest open from its More sheet.
     items: SALES_VIEWS.map((view, index) => ({
       path: view.to,
       icon: view.icon,

@@ -20,9 +20,8 @@ interface Props {
 }
 
 /**
- * A product already in the inventory, a sticker already on the shelf: pick
- * the free label from the pool (or make one) and it becomes the product's
- * code — the same binding a scan makes for a new product.
+ * Binds a free label from the pool (or a new one) to a product already in the
+ * inventory, the same binding a scan makes for a new product.
  */
 export function AttachLabelToExistingItemSheet({
   item,
@@ -56,8 +55,8 @@ export function AttachLabelToExistingItemSheet({
         title={t("labels:attachToItem.itemAction")}
         onClose={onClose}
       />
-      {/* The picker's list opens downward over the body; without room under
-          it the body's own scroll cuts the list off. */}
+      {/* The picker's list opens downward; without room under it the body's own
+          scroll cuts it off. */}
       <SheetBody className="p-5 space-y-3 min-h-80">
         <p className="text-sm text-on-secondary">
           {t("labels:attachToItem.pickLabelHint", { name: item.name })}

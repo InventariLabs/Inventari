@@ -17,12 +17,11 @@ interface SheetSlotData {
 }
 
 /**
- * The hand-entry block of the product sheet: the figures being typed, their
- * save to the product, and the two things the sheet needs to know about them.
+ * The product sheet's hand-entry block and its save to the product.
  *
- * Typed figures are the sheet's unsaved edit like any other field: its Save
- * changes saves them first (a refusal stops the whole save), and closing the
- * sheet over them asks.
+ * Typed figures are the sheet's unsaved edit like any other field: its Save changes
+ * saves them first (a refusal stops the whole save), and closing the sheet over them
+ * asks.
  */
 export function useManualNutrition(data?: SheetSlotData) {
   const { item, registerBeforeSubmit, reportDirty } = data ?? {};

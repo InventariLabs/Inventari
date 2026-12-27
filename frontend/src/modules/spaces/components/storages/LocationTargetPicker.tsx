@@ -23,16 +23,22 @@ type LocationTargetPickerProps = Omit<
   "options" | "loading" | "onSearchChange"
 > & {
   scope?: LocationScope;
-  /** Places that cannot be chosen, nor anything standing inside them: the
-   *  place being moved, which cannot go into its own subtree. */
+  /**
+   * Places that cannot be chosen, nor anything inside them: a moved place cannot go
+   * into its own subtree.
+   */
   excludeSubtreeOf?: readonly string[];
-  /** Places that cannot be chosen themselves while what stands inside them
-   *  can: an archived place, whose inner places stay active. */
+  /**
+   * Places that cannot be chosen while what stands inside them can: an archived place,
+   * whose inner places stay active.
+   */
   excludePlaces?: readonly string[];
 };
 
-/** Whether `path` is `inside` or a place below it. Names are unique within a
- *  parent, so a full path names one place and the prefix is the subtree. */
+/**
+ * Whether `path` is `inside` or a place below it. Names are unique within a parent, so
+ * a full path names one place.
+ */
 export function isInsidePath(path: string | null | undefined, inside: string) {
   return (
     !!path &&
@@ -41,13 +47,9 @@ export function isInsidePath(path: string | null | undefined, inside: string) {
 }
 
 /**
- * A destination for a location or its records: searched on the server, with
- * the places that cannot be one left out.
- *
- * The server answers for what was typed; the place being moved and what stands
- * inside it are taken out of that answer by path, so the picker never offers a
- * destination the move would be refused for, and never loads the tree to know
- * which ones those are. Virtual counterparts are never offered.
+ * A destination for a location or its records, searched on the server. Excluded
+ * subtrees are taken out of the answer by path, without loading the tree; virtual
+ * counterparts are never offered.
  */
 export function LocationTargetPicker({
   scope = {},
@@ -75,15 +77,14 @@ export function LocationTargetPicker({
     !isVirtualUsage(row.usage) &&
     !excludedPaths.some((path) => path && isInsidePath(row.full_path, path));
 
-  // The exclusions are read from the places being moved: without them the
-  // picker would offer destinations the move is refused for, so a failed read
-  // of either is a failed search, not a shorter list.
+  // A failed read of the excluded places is a failed search: without their paths the
+  // picker would offer destinations the move is refused for.
   const failed = list.isError || excluded.isError;
   const rows = failed ? [] : (list.data?.items ?? []).filter(offered);
   const options = rows.map((row) => locationOption(row, atPartner));
   const held = chosen.byId.get(value ?? "");
-  // The chosen place leads the list while nothing is typed, so the field can
-  // name it even when it is not on this page.
+  // The chosen place leads the list while nothing is typed, so the field can name it
+  // even when it is not on this page.
   if (held && !typed && !rows.some((row) => row.id === held.id)) {
     options.unshift(locationOption(held, atPartner));
   }

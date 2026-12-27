@@ -12,12 +12,9 @@ interface AddToShoppingListButtonProps {
 }
 
 /**
- * The product sheet's "Add to shopping list", contributed to the quick-action
- * slot. Its only act is adding a row to a list, which the shopping-lists
- * router guards with `shopping_lists:write` — the module's key, not the one
- * the page around it asks about. The caller cannot ask it: the slot hands the
- * component the item and nothing else, so a read-only account is not
- * offered the button and refused on click.
+ * The product sheet's "Add to shopping list", in the quick-action slot. The slot passes
+ * only the item, so the button itself checks `shopping_lists:write`, which the server
+ * asks for; the page around it checks another module's right.
  */
 export default function AddToShoppingListButton({
   data,

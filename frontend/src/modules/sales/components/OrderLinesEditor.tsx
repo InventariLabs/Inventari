@@ -63,16 +63,15 @@ function focusQuantity(key: number) {
   const field = document.getElementById(quantityFieldId(key));
   if (field instanceof HTMLInputElement) {
     field.focus();
-    // A pick prefills the quantity with 1. Selecting it means a scan's digits
-    // replace it, rather than landing after it as "130".
+    // A pick prefills the quantity with 1; selected, so a scan's digits replace it
+    // instead of making "130".
     field.select();
   }
 }
 
 /**
- * The lines of the order being typed, entered from the keyboard: choose the
- * product (a code, a name or a scan), Enter takes the quantity, type it, Enter
- * for the next line.
+ * The lines of the order being typed, entered from the keyboard: choose the product (a
+ * code, a name or a scan), Enter, type the quantity, Enter for the next line.
  */
 export function OrderLinesEditor({
   lines,
@@ -99,8 +98,8 @@ export function OrderLinesEditor({
   const money = useMoney();
   const mayPrice = useHasPermission("sales:manage");
   const ownCurrency = useOrganizationCurrency();
-  // A product's price is in the organization's currency, so an order in
-  // another one has none to keep.
+  // A product's price is in the organization's currency, so an order in another one has
+  // none to keep.
   const canKeep =
     mayPrice && !standing && (!currency || currency === ownCurrency);
   /** The price kept from this form for each product, by product id. */
@@ -129,8 +128,8 @@ export function OrderLinesEditor({
       ),
     );
 
-  // A standing order asks no discount, and until one of its lines has a price
-  // the price column would only squeeze the product's name.
+  // A standing order has no discounts, and until one of its lines has a price the price
+  // column would only squeeze the product's name.
   const priced =
     !standing || lines.some((line) => hasPrice(line, standing, currency));
   const columns = !priced
@@ -166,17 +165,16 @@ export function OrderLinesEditor({
                   partnerId={partnerId}
                   currency={currency}
                   onPick={(product) => {
-                    // A price typed for the product picked before belongs to it,
-                    // not to the one picked now.
+                    // A price typed for another product must not pass to this one.
                     update(line.key, {
                       product,
                       unitPrice: "",
                       pricePending: false,
                     });
                   }}
-                  // The scanner's next keystrokes are the quantity. The pick
-                  // hands the focus there once the panel is gone, and the
-                  // panel's own hand-back is skipped so nothing takes it back.
+                  // The scanner's next keystrokes are the quantity: the pick moves the
+                  // focus there once the panel is gone, and the panel's own focus
+                  // return is skipped.
                   onAfterSelect={() => focusQuantity(line.key)}
                 />
               ) : (
@@ -190,14 +188,13 @@ export function OrderLinesEditor({
                 />
               )}
             </div>
-            {/* One field per row on a phone, so each starts where the
-                product does. */}
+            {/* One field per row on a phone, so each starts where the product does. */}
             <div className="field-row col-span-2 col-start-2 row-start-2 grid grid-cols-1 gap-2 md:contents">
               <div
                 className={cn(
                   "min-w-0 md:col-start-3 md:row-start-1",
-                  // Holds the column on a wide screen; on a phone an empty
-                  // cell would add a gap above the quantity.
+                  // Holds the column on a wide screen; on a phone an empty cell would
+                  // add a gap above the quantity.
                   !hasPrice(line, standing, currency) && "hidden md:block",
                   !priced && "md:hidden",
                 )}

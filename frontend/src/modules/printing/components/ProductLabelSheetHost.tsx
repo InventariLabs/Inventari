@@ -3,11 +3,9 @@ import { useProductLabelRequest } from "@/modules/printing/hooks/useProductLabel
 import { BarcodeLabelSheet } from "@/modules/shared/components/BarcodeLabelSheet";
 
 /**
- * The product label sheet, wherever a bulk action asked for it.
- *
- * Portalled to the body: the slot it is mounted in is the shell's sticky
- * notice strip, whose own stacking layer would otherwise hold the sheet
- * under the top bar and the list's selection toolbar.
+ * The product label sheet a bulk action asked for. Portalled to the body: its slot is
+ * the shell's sticky notice strip, whose stacking layer would hold the sheet under the
+ * top bar and the list's selection toolbar.
  */
 export default function ProductLabelSheetHost() {
   const itemIds = useProductLabelRequest((s) => s.itemIds);

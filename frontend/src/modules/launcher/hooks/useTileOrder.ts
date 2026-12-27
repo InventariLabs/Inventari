@@ -14,8 +14,8 @@ function getStorageKey(
 }
 
 function loadOrder(key: string): string[] | null {
-  // readJson cannot vouch for the shape, so the guard stays here: a
-  // hand-edited or stale value must not be handed to the sorter as-is.
+  // readJson does not check the shape: a hand-edited or stale value must not reach the
+  // sorter.
   const parsed = readJson<unknown>(key, null);
   if (Array.isArray(parsed) && parsed.every((x) => typeof x === "string")) {
     return parsed as string[];
@@ -27,10 +27,7 @@ function saveOrder(key: string, order: string[]): void {
   writeJson(key, order);
 }
 
-/**
- * Sorts module names according to persisted order.
- * Unknown modules (newly enabled) are appended at the end.
- */
+/** Sorts module names by the saved order; modules missing from it go last. */
 function applyOrder(modules: string[], savedOrder: string[]): string[] {
   const orderMap = new Map(savedOrder.map((id, idx) => [id, idx]));
   return [...modules].sort((a, b) => {
@@ -41,11 +38,8 @@ function applyOrder(modules: string[], savedOrder: string[]): string[] {
 }
 
 /**
- * Reads the arrangement the desktop sections persist, without owning it.
- *
- * The mobile grid cannot be reordered, so it has no business sorting by a rule
- * of its own: it reads the same store the sections write to, and shows the same
- * arrangement the same person made on a wider screen.
+ * Reads the arrangement the desktop sections persist, without changing it: the mobile
+ * grid cannot be reordered but shows the same order.
  */
 export function useSavedTileOrder(): (
   moduleNames: string[],
@@ -53,10 +47,8 @@ export function useSavedTileOrder(): (
 ) => string[] {
   const { user } = useAuthStore();
   const userId = user?.id ? String(user.id) : "anon";
-  // The middle segment has read "default" since the key was invented: the
-  // user record has never carried an organization id, so the old
-  // `user.organization_id` read was the fallback branch and nothing else.
-  // The constant keeps every stored key byte-for-byte what it was.
+  // Part of the stored keys: changing it would lose every saved arrangement. The user
+  // record carries no organization id.
   const orgId = "default";
 
   return useCallback(
@@ -71,10 +63,8 @@ export function useSavedTileOrder(): (
 export function useTileOrder(moduleNames: string[], category?: string) {
   const { user } = useAuthStore();
   const userId = user?.id ? String(user.id) : "anon";
-  // The middle segment has read "default" since the key was invented: the
-  // user record has never carried an organization id, so the old
-  // `user.organization_id` read was the fallback branch and nothing else.
-  // The constant keeps every stored key byte-for-byte what it was.
+  // Part of the stored keys: changing it would lose every saved arrangement. The user
+  // record carries no organization id.
   const orgId = "default";
   const storageKey = getStorageKey(userId, orgId, category);
 

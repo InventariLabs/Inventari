@@ -10,9 +10,8 @@ import { cn } from "@/lib/utils";
 const DEFAULT_TILE_COLOR = "bg-primary-600";
 
 /**
- * Whether a word of the phone label is wider than its tile at the regular
- * size. Measured, because letters do not say it: two names of thirteen can
- * differ by a fifth in width.
+ * Whether a word of the phone label is wider than its tile at the regular size.
+ * Measured: two names of equal length can differ by a fifth in width.
  */
 function useLabelTooWide(text: string) {
   const ref = useRef<HTMLSpanElement>(null);
@@ -23,9 +22,8 @@ function useLabelTooWide(text: string) {
     let live = true;
     const measure = () => {
       if (!live) return;
-      // At the regular size, with no break inside a word, the narrowest the
-      // label can be is its longest word. In fractions of a pixel: a word a
-      // hair wider than the box still breaks.
+      // With no break inside a word the label's min-content width is its longest word.
+      // In fractions of a pixel, since a word a hair wider than the box still breaks.
       el.style.cssText =
         "font-size:0.75rem;overflow-wrap:normal;word-break:normal;hyphens:manual;width:min-content";
       const word = el.getBoundingClientRect().width;
@@ -53,22 +51,17 @@ interface ModuleTileProps extends HTMLAttributes<HTMLAnchorElement> {
   module: FrontendModule;
   statusBadge?: StatusBadge | null;
   /**
-   * The tile can be dragged to reorder it. The caller spreads `useSortable`'s
-   * attributes and listeners on this component, and they land on the link —
-   * the tile's one interactive element and the node the reader lands on. On
-   * the `<li>` around it they made a `role="button"` holding a link, two tab
-   * stops per tile, in a list that may hold only list items. All the flag
-   * itself adds is the cursor: the whole card is the handle.
+   * The whole card is the drag handle; the flag itself adds only the cursor. The caller
+   * spreads `useSortable`'s attributes and listeners here and they land on the link,
+   * the tile's one interactive element. On the `<li>` they would make a `role="button"`
+   * holding a link and two tab stops per tile.
    */
   sortable?: boolean;
 }
 
 /**
- * ModuleTile — single module entry in the Launcher.
- *
- * Responsive dual layout:
- *   • Mobile (< md): compact vertical tile (app-drawer style).
- *   • Desktop (≥ md): square card — icon on top, name, description, status badge at bottom.
+ * One module in the launcher: a compact vertical tile on mobile (< md), a square card
+ * with description and status badge on desktop.
  */
 export function ModuleTile({
   module,
@@ -91,10 +84,9 @@ export function ModuleTile({
     ? tDyn(statusBadge.labelKey, { count: statusBadge.count })
     : "";
   const failedNote = t("launcher.badgeUnavailable");
-  // The hover title. The link takes its name from its content — the name,
-  // the description, the count or the failed note it shows — because an
-  // `aria-label` of the name alone left the rest out of what a voice user
-  // can call it by (WCAG 2.5.3).
+  // The hover title only. The link takes its name from its content: an `aria-label` of
+  // the name alone would hide the rest of the visible text from voice users (WCAG
+  // 2.5.3).
   const badgeLabel = badgeFailed
     ? `${displayName}, ${failedNote}`
     : hasStatusBadge
@@ -146,10 +138,9 @@ export function ModuleTile({
           ref={labelRef}
           className={cn(
             "font-medium text-on text-center leading-tight line-clamp-2 w-full hyphens-auto break-words",
-            // A word wider than the label box has no hyphenation dictionary
-            // on every browser, and the break-words fallback then leaves its
-            // last letter alone on a line: such a label steps down to the
-            // micro size so the word stays whole.
+            // Hyphenation dictionaries are missing in some browsers, where break-words
+            // would leave a word's last letter alone on a line; a label too wide for
+            // its tile steps down to the micro size so the word stays whole.
             labelTooWide ? "text-[10px]" : "text-xs",
           )}
         >
@@ -189,8 +180,7 @@ export function ModuleTile({
           <span className="text-sm font-semibold text-on leading-tight mt-1 line-clamp-2">
             {displayName}
           </span>
-          {/* The whole sentence: a tile grows rather than cut it, and the
-              grid keeps a row's tiles level. */}
+          {/* Not clamped: the tile grows, and the grid keeps a row's tiles level. */}
           {description && (
             <span className="text-xs text-on-muted leading-tight">
               {description}

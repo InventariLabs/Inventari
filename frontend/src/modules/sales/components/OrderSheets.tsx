@@ -441,8 +441,8 @@ export function AddLinesSheet({
     t("guardName"),
   );
 
-  // One line at a time, each on the version the last one left; a refusal is
-  // toasted by the mutation and stops the rest.
+  // One line at a time, each on the version the last one left; a refusal is toasted by
+  // the mutation and stops the rest.
   const save = () => {
     const queue = [...payloads];
     const next = (version: number) => {

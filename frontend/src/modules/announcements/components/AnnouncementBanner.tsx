@@ -23,10 +23,6 @@ const AnnouncementBanner: React.FC = () => {
 
   if (activeAnnouncements.length === 0) return null;
 
-  // Each theme also carried a `border` — `border-l-red-500 border-b-gray-100`
-  // and two siblings — that the banner never rendered and that named a palette
-  // value rather than a token, so in the dark theme it would have drawn a pale
-  // line. Gone rather than fixed: nothing read it.
   const getTheme = (type: string) => {
     switch (type) {
       case "critical":
@@ -95,8 +91,7 @@ const AnnouncementBanner: React.FC = () => {
               <span
                 className={`text-[10px] font-medium uppercase tracking-[0.15em] ${theme.color} hidden sm:inline`}
               >
-                {/* The type is translated: a raw code such as `warning` or `downtime`
-                    would show in English on a screen with six catalogs. */}
+                {/* Translated: the raw code (`warning`, `downtime`) is English. */}
                 {t(`types.${a.type}` as "types.info", {
                   defaultValue: a.type,
                 })}
@@ -112,9 +107,8 @@ const AnnouncementBanner: React.FC = () => {
               </div>
             </div>
 
-            {/* `iconSm` is the 24 px touch floor with room to spare; the
-                negative margins keep the pill as slim as the 14 px glyph made
-                it. */}
+            {/* `iconSm` clears the 24 px touch floor; the negative margins keep the
+                pill slim. */}
             <Button
               variant="ghost"
               size="iconSm"

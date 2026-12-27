@@ -1,11 +1,8 @@
 import type { components, WithServerDefaults } from "@/module-sdk";
 /**
- * The colours a widget may have.
- *
- * A closed set, declared once and enforced on both sides: the form offers only
- * these, and `WidgetColor` in the module's backend schemas rejects anything
- * else. `color` on a stored widget stays a plain string so a row written before
- * the set existed still reads back.
+ * The colours a widget may have. `WidgetColor` in the module's backend schemas rejects
+ * anything else; `color` on a stored widget stays a plain string, so a row written
+ * before the set existed still reads back.
  */
 export const WIDGET_COLORS = [
   "blue",

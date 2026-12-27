@@ -17,11 +17,9 @@ interface OfferContext {
 /**
  * Whether the country's document preset is on offer, and the answer to it.
  *
- * The offer is made where it can be kept: the organization will run the
- * warehouse module and its country has a preset. A mode with a second step
- * shows it on the step that settles the module set; one without shows it at
- * once. The country's paperwork is offered, not assumed — it sits on top of
- * the working style the mode brings.
+ * Offered only where it can be kept: the organization will run the warehouse module and
+ * its country has a preset. A mode with a second step shows it there, once the module
+ * set is settled; one without shows it at once.
  */
 export function useCountryPresetOffer({
   country,

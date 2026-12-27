@@ -10,8 +10,8 @@ import { useDraftInputs } from "../hooks/useSales";
 import { MessageSheet } from "./MessageSheet";
 
 /**
- * The customer card's heading on the new order, with the way to draft it from a
- * message. Without a connection that can read one there is no button.
+ * The customer card's heading on the new order, with drafting from a message when a
+ * connection can read one.
  */
 export function MessageEntry({
   partnerId,

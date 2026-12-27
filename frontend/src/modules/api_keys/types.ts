@@ -6,12 +6,9 @@ export type ApiKeyCreate = components["schemas"]["ApiKeyCreate"];
 export type ApiKeyCreated = components["schemas"]["ApiKeyCreatedResponse"];
 
 /**
- * What a key issued here may carry, and how it authenticates.
- *
- * Comes from the server rather than from a sentence written on the screen:
- * what the reader may grant depends on what they hold, and what no key may
- * hold is a constant in the authentication path — anything the screen states
- * about either has to be read from there or it will drift.
+ * What a key issued here may carry, and how it authenticates. Read from the server:
+ * what the reader may grant depends on what they hold, and what no key may hold is a
+ * constant of the authentication path.
  */
 export type ApiKeyCapabilities = components["schemas"]["ApiKeyCapabilities"];
 

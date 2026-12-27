@@ -16,9 +16,8 @@ import { usePartnerTurnover } from "@/modules/partners/hooks/usePartnerTurnover"
 import type { Partner, PartnerType } from "@/types";
 
 /**
- * What the partner's quick-view sheet and the partner page both show: the
- * badges beside the name, the partner's own fields and the three numbers
- * the list row carries.
+ * Shared by the partner's quick-view sheet and page: the badges beside the name, the
+ * partner's own fields and the three numbers the list row carries.
  */
 
 /** Each partner type's badge colour and the catalogue key naming it. */
@@ -81,10 +80,10 @@ function DetailRow({
       <span className="text-xs font-medium uppercase tracking-wide text-on-muted shrink-0">
         {label}
       </span>
-      {/* The value is a flex item, so `min-w-0` lets it shrink below its
-          longest word. `overflow-wrap:anywhere` lowers the min-content width
-          the text hands the row; `break-words` alone leaves it at the longest
-          word, which pushes a long e-mail or address past the sheet's edge. */}
+      {/* A long e-mail or address must not push past the sheet's edge: `min-w-0`
+          lets this flex item shrink below its longest word, and
+          `overflow-wrap:anywhere` lowers its min-content width, which `break-words`
+          does not. */}
       <span className="text-sm text-on text-right min-w-0 [overflow-wrap:anywhere]">
         {children}
       </span>
@@ -96,9 +95,8 @@ const LINK_CLASS = "text-on-primary hover:underline";
 const ICON_PAIR_CLASS = "inline-flex items-start gap-1";
 
 /**
- * An icon and its value, the two items of an `ICON_PAIR_CLASS` box. A flex
- * pair, because in running text a first word wider than the space beside the
- * icon moves to the next line and leaves the icon alone above it.
+ * An icon and its value, the two items of an `ICON_PAIR_CLASS` box. Flex, because in
+ * running text a long first word wraps and leaves the icon alone above it.
  */
 function IconPair({
   icon: Icon,

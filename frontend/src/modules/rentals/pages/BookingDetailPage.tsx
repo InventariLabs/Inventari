@@ -158,8 +158,8 @@ function BookingHeader({
 
   return (
     <header className="flex flex-wrap items-center gap-3">
-      {/* The basis makes the buttons wrap under the title on a narrow screen
-          instead of squeezing it to a word per line. */}
+      {/* The basis makes the buttons wrap under the title on a narrow screen instead
+          of squeezing it to a word per line. */}
       <div className="min-w-0 flex-1 basis-64">
         <h2 className="m-0 break-words text-lg md:text-xl font-semibold">
           {booking.borrower_name}
@@ -218,8 +218,8 @@ function BookingHeader({
           {t("detail.printFailed")}
         </span>
       ) : null}
-      {/* A reservation stops being one that can be handed out when its window
-          ends; without a word the missing button reads as a fault. */}
+      {/* Once its window has ended a reservation cannot be handed out; without a
+          word the missing button reads as a fault. */}
       {booking.status === "RESERVED" && !booking.can_pickup ? (
         <p className="m-0 basis-full rounded-lg bg-amber-50 p-3 text-sm text-on-warning">
           {canWrite
@@ -292,8 +292,8 @@ function printKindOf(booking: Booking): PrintKind | null {
 }
 
 /**
- * A reservation is handed out; once its window has passed it is extended
- * first. The list to pack from stands beside the hand-out.
+ * A reservation is handed out, with the packing list beside it; once its window has
+ * passed it is extended first.
  */
 function phoneActions(
   t: TFunction<"rentals">,
@@ -560,8 +560,8 @@ function ReturnForm({
     mutationFn: (payload: ReturnRequest) =>
       rentalsApi.returnUnits(booking.id, payload),
     onSuccess: () => {
-      // A partial return leaves the form on the page for the units still
-      // out; what was typed for the returned ones is saved, not pending.
+      // A partial return keeps the form for the units still out; what was typed for the
+      // returned ones is saved, so clear it.
       setSelected(allSelected(units));
       setState(blankReturns(units));
       setConflicts([]);
@@ -592,9 +592,8 @@ function ReturnForm({
     },
   });
 
-  // A unit can join the booking after the form was seeded — another scanner
-  // resolves it, or a refetch brings it in. It starts selected and blank,
-  // exactly as it would have if it had been there from the beginning.
+  // A unit can join the booking after the form was seeded (another scanner, a refetch);
+  // it starts selected and blank like the rest.
   const isSelected = (unit: UnitSchema) => selected[unit.id] ?? true;
   const entryFor = (unit: UnitSchema) => state[unit.id] ?? BLANK_RETURN;
 
@@ -947,8 +946,7 @@ function UnitReturnBlock({
               date={value.serviceDate}
               time={value.serviceTime}
               onDateChange={(date) =>
-                // The time follows the date: offered once there is a day,
-                // gone with it.
+                // The time is offered once there is a day, and goes with it.
                 onChange({
                   serviceDate: date,
                   serviceTime: date
@@ -1238,12 +1236,12 @@ type HistoryEntry = {
 };
 
 /**
- * The booking's card, oldest first: the promise, the hand-out, every partial
- * return and extension the journal recorded, and the final return.
+ * The booking's card, oldest first: the reservation, the hand-out, every partial return
+ * and extension, and the final return.
  *
- * A partial return leaves the booking out, so it has no field of its own to
- * read; an extension overwrites the end it moved from. Both are read from the
- * audit rows the actions wrote, which is what makes them survive a reload.
+ * Partial returns and extensions are read from the audit rows: a partial return leaves
+ * the booking out, so no field holds it, and an extension overwrites the end it moved
+ * from.
  */
 function historyRows(
   booking: Booking,

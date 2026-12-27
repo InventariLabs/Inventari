@@ -16,8 +16,7 @@ import { usePublicPage, useRefusalText } from "../hooks/usePublicOrder";
 
 /** What a customer's private link opens; `../public.ts` declares it. */
 export default function PublicOrderPage() {
-  // The document is the application's shared index.html; this page asks
-  // crawlers not to index it while it is open.
+  // Set here because index.html is shared with the application.
   useEffect(() => {
     const robots = document.createElement("meta");
     robots.name = "robots";
@@ -33,10 +32,8 @@ export default function PublicOrderPage() {
   const page = usePublicPage(token);
   const refusal = useRefusalText();
 
-  // The page is branded by the seller, not by the app's default palette: a
-  // customer opening the link sees the seller's own primary colours like
-  // everyone signed in to the app does. A public page has no theme toggle of
-  // its own, so the profile's light palette is the one a customer sees.
+  // The seller's primary colours, as the signed-in app shows them. A public page has no
+  // theme toggle, so it takes the profile's light palette.
   useEffect(() => {
     const theme = page.data?.seller.theme;
     if (!theme || Object.keys(theme).length === 0) return;

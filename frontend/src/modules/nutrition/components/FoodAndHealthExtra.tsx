@@ -49,9 +49,8 @@ interface Props {
 }
 
 /**
- * Both routes in — the camera and typing the values — write the product, so a
- * reader who may only look is shown the values, or the plain "no data",
- * without a button that does nothing.
+ * Both the camera and typing the values write the product, so a reader who may only
+ * look gets the values, or the plain "no data", without a button.
  */
 function useRoutesIn() {
   const { enabledModules } = useModules();
@@ -70,9 +69,11 @@ function writableTemplate(
   return canWrite ? templateId : null;
 }
 
-/** Whether the section has a place on this form: a location for food or
- *  medicine, and a picked category that counts as food. Stored figures stay
- *  under any category, where they can be corrected. */
+/**
+ * Whether the section has a place on this form: a location for food or medicine, or a
+ * category that counts as food. Stored figures stay under any category, where they can
+ * be corrected.
+ */
 function useIsShown(data: Props["data"]): (hasData: boolean) => boolean {
   const categoryId = data?.formData?.category_id as string | undefined;
   const countsAsFood = useCountsAsFood({
@@ -92,10 +93,8 @@ const FoodAndHealthExtra: React.FC<Props> = ({ data }) => {
   const [showScanner, setShowScanner] = useState(false);
   const [showFullIngredients, setShowFullIngredients] = useState(false);
 
-  // Reading a photo belongs to the vision module, which can be switched off.
-  // Where it is off the camera is a dead end — the request behind it comes
-  // back refused — so both entries hide (the same gate applied to
-  // quick add).
+  // Reading a photo belongs to the vision module. Where it is off the request would be
+  // refused, so both camera entries hide.
   const { visionEnabled, canWrite } = useRoutesIn();
   const isShown = useIsShown(data);
 
@@ -113,9 +112,8 @@ const FoodAndHealthExtra: React.FC<Props> = ({ data }) => {
   const nutrition = metadata.nutrition || {};
   const nutrientLevels =
     nutrition.nutrient_levels || metadata.nutrient_levels || {};
-  // The product's figures with the record's enrichment under them — a value
-  // typed in below is saved to the product, so reading the record alone
-  // answered every manual save with "No data".
+  // The product's figures with the record's enrichment under them. Typed values are
+  // saved to the product, so the record alone would miss them.
   const values = productNutrition(item);
   const hasData = Boolean(metadata.off_enriched || values || ingredients);
   if (!isShown(hasData)) return null;
@@ -179,9 +177,8 @@ const FoodAndHealthExtra: React.FC<Props> = ({ data }) => {
     },
   ];
 
-  // The same form in both branches, so the empty state is not a closed loop:
-  // typing values in by hand does not first require values, and a camera, a
-  // legible label and an AI provider an admin configured are not the only way out.
+  // The same form in both branches, so typing values in is open from the empty state
+  // too, without a camera or a configured AI provider.
   const editForm = writableTemplate(item.template_id, canWrite) ? (
     <NutritionEditForm
       nutritionFields={nutritionFields}
@@ -311,8 +308,7 @@ const FoodAndHealthExtra: React.FC<Props> = ({ data }) => {
       {isFromOpenFoodFacts(metadata as Record<string, unknown>) ? (
         <div className="flex items-center gap-1.5 text-[10px]">
           <Leaf size={11} className="text-accent-600" />
-          {/* The database's own name stays as it is written — a source is
-              cited, not translated. The invitation to read about it is ours. */}
+          {/* The database's own name is cited, not translated. */}
           <span className="text-accent-700 font-medium">Open Food Facts</span>
           <span className="text-on-muted">·</span>
           <a

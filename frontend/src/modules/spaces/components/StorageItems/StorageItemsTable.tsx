@@ -17,9 +17,10 @@ import { openOnRowClick, ProductNameLink } from "@/modules/inventory/moduleApi";
 interface Props {
   t: TranslateFn;
   filteredItems: Item[];
-  /** ``StorageType.behavior_mode`` of the location — what it does, not what
-      it is called. A type code would tie this table to one vertical's
-      vocabulary; the mode is a property every type carries. */
+  /**
+   * ``StorageType.behavior_mode`` of the location. Every type carries a mode; a type
+   * code would tie the table to one vertical's vocabulary.
+   */
   behaviorMode?: string;
   onItemClick: (item: Item) => void;
   /** The record whose card is open. */
@@ -69,10 +70,8 @@ function ExpiryValue({ item }: { item: Item }) {
 }
 
 /**
- * The amount and its unit. The unit slot says "—" for a product that records
- * no unit, the way the products list does. Standing "pcs" in for a missing
- * unit reads 500 g of something as 500 pieces — and 2661 of 3243 products
- * record none.
+ * "—" when no unit is recorded, as on the products list: "pcs" would turn 500 g into
+ * 500 pieces, and most products record no unit.
  */
 function QuantityValue({ t, item }: { t: TranslateFn; item: Item }) {
   return (
@@ -118,8 +117,8 @@ export function StorageItemsTable({
   const dateLabel = isFreezing
     ? t("locations:detail.table.freezeDate")
     : t("locations:detail.table.storageDate");
-  // Beside the location tree the list is narrower than all the columns. The
-  // dates fold under the name first, then the amount and the picture go.
+  // Beside the location tree not all columns fit: the dates fold under the name first,
+  // then the amount and the picture go.
   const dateColumns = !useMediaQuery("(max-width: 1279px)");
   const quantityColumn = !useMediaQuery("(max-width: 1023px)");
 
@@ -128,8 +127,8 @@ export function StorageItemsTable({
       <div className="overflow-x-auto">
         <table className="w-full">
           <thead className="bg-surface border-b">
-            {/* The products list fixes its header row on the row, not on
-                every cell — the same one class, read once (§1.2). */}
+            {/* Header classes sit on the row, not on every cell, as on the products
+                list (§1.2). */}
             <tr className="text-xs font-medium uppercase tracking-wider text-on-muted whitespace-nowrap">
               {/* Spare width goes to the names, not to the figures. */}
               <th className="w-full px-3 py-3 text-left">
@@ -152,8 +151,8 @@ export function StorageItemsTable({
           </thead>
           <tbody className="divide-y">
             {filteredItems.map((item: Item) => {
-              // Outside a freezer the column is "Added", and the date it means
-              // is the one the detail page shows under that name.
+              // Outside a freezer the column is "Added": the date the detail page shows
+              // under that name.
               const date = isFreezing ? item.freeze_date : item.added_date;
               return (
                 <tr
@@ -206,8 +205,7 @@ export function StorageItemsTable({
                             {item.brand}
                           </p>
                         )}
-                        {/* Under the name: columns of their own do not fit
-                            beside the location tree. */}
+                        {/* Columns of their own do not fit beside the location tree. */}
                         <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-on-secondary">
                           <span className="inline-flex items-center gap-1 rounded bg-surface-raised px-1.5 py-0.5">
                             <Tag size={12} className="shrink-0" />

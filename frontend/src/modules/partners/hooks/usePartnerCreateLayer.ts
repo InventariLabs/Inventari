@@ -2,13 +2,11 @@ import { useCallback, useState } from "react";
 import type { Partner, PartnerType } from "@/types";
 
 /**
- * The inline partner-create layer's plumbing: open/query state and the
- * handlers the host form wires to it.
+ * The inline partner-create layer's open/query state and handlers for the host form.
  *
- * `handleCreated` refuses a partner of a role the host field does not list —
- * such a partner would sit beneath the placeholder looking empty while the
- * form read the field as filled. The layer stays open: its type select is
- * the way to a role that fits.
+ * `handleCreated` refuses a partner of a role the host field does not list: the picker
+ * could not show it while the form counted the field as filled. The layer stays open,
+ * so its type select can fix the role.
  */
 export function usePartnerCreateLayer({
   roleTypes,

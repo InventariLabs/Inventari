@@ -13,9 +13,8 @@ interface FrozenListNoticeProps {
 }
 
 /**
- * One line saying a list is closed, in place of the buttons that would end in
- * the server's refusal. A completed or archived list takes no new lines and no
- * ticks until it is reactivated, so the page names that and offers the way out.
+ * Shown instead of buttons the server would refuse: a completed or archived list takes
+ * no new lines and no ticks until it is reactivated.
  */
 export function FrozenListNotice({
   status,

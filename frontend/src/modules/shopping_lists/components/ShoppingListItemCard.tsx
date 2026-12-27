@@ -74,8 +74,7 @@ export function ShoppingListItemCard({
             )}
           </Button>
         ) : (
-          /* Not a control any more, but still the answer to "is this one
-             bought?" — the mark carries the state either way. */
+          /* Not a control here, but the mark still says whether the line is bought. */
           <span
             className="shrink-0 text-on-muted"
             role="img"
@@ -108,13 +107,9 @@ export function ShoppingListItemCard({
             {item.name}
           </div>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1 text-[10px] font-medium text-on-muted uppercase tracking-tighter">
-            {/* `normal-case` because a unit symbol is not a word: the row's
-                uppercase turned "500 g" into "500 G", which is 500 giga-. */}
-            {/* A line with no unit shows the number alone, never "pcs". An
-                ingredient the recipe records without a measure reaches the
-                list without one — the backend stopped borrowing the
-                product's unit — and printing "pcs" here put back the unit
-                that was removed one screen earlier. */}
+            {/* `normal-case`: the row's uppercase would turn "500 g" into "500 G". */}
+            {/* A line with no unit shows the number alone, never "pcs": a recipe
+                ingredient without a measure arrives without one. */}
             <span className="flex items-center gap-1 normal-case">
               <Package size={10} />
               {formatQuantityValue(item.quantity, item.uom?.rounding)}{" "}

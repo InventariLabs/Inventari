@@ -6,7 +6,7 @@ import { usePermissionLabel } from "@/modules/shared/hooks/permissionLabel";
 import { scopeLabel } from "../scopes";
 import type { ApiKey } from "../types";
 
-/** What sets a key apart beside its name: the scopes it is confined to, and whether it was revoked or has expired. */
+/** The scopes a key is confined to, and whether it was revoked or has expired. */
 export function ApiKeyBadges({ apiKey }: { apiKey: ApiKey }) {
   const { t } = useTranslation("api_keys");
   return (
@@ -32,10 +32,8 @@ export function ApiKeyBadges({ apiKey }: { apiKey: ApiKey }) {
 }
 
 /**
- * What a listed key may do, in words: read off the key itself.
- *
- * The labels come from the capabilities answer the page's card already
- * holds, so every row asks the cache, not the server.
+ * What a listed key may do, in words. The labels come from the capabilities answer the
+ * page's card already holds, so a row asks the cache, not the server.
  */
 export function ApiKeyPermissionsLine({
   apiKey,

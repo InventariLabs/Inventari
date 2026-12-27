@@ -186,8 +186,8 @@ function BookingPartnerField({
   const create = usePartnerCreateLayer({
     roleTypes: PARTNER_TYPES,
     onAccepted: (id) => {
-      // The typed query narrowed the list the created partner is not on yet;
-      // clearing it lets the field name the partner it now holds.
+      // The typed query filters out the partner just created; clearing it lets the
+      // field show their name.
       onPartnerSearch?.("");
       onPartnerId(id);
     },
@@ -358,9 +358,8 @@ export function LinesSection({
   return (
     <fieldset className="flex flex-col gap-3">
       <legend className="mb-2 text-sm font-semibold">{t("form.what")}</legend>
-      {/* The kit explanation sits with the section, not inside a line: it is
-          shown before any kit is picked, so choosing that tab neither grows a
-          card nor moves the Add equipment line under it. */}
+      {/* In the section, before any kit is picked, so choosing the kit tab neither
+          grows a card nor moves the Add equipment line. */}
       {kits.length ? (
         <p className="-mt-1 text-xs text-on-muted">{t("form.kitHint")}</p>
       ) : null}
@@ -420,9 +419,8 @@ function LineEditor({
     (option) => option.model === line.model,
   )?.total_units;
   const selectedKit = kits.find((kit) => kit.id === line.kitId);
-  // One hint row under the picker in every kind. The block's height then does
-  // not depend on which kind is chosen. A kit's contents occupy this row
-  // rather than adding a second one.
+  // One hint row in every kind, so the block's height does not depend on the kind; a
+  // kit's contents take this row.
   const lineHint =
     line.kind === "model" && check?.ok && modelTotal
       ? t("form.freeOf", {
@@ -483,10 +481,8 @@ function LineEditor({
             </Button>
           ) : null}
         </div>
-        {/* The count sits on the picker's own line and keeps its place in
-            every kind, so switching to a unit or a kit does not re-shape the
-            row the picker sits on. The hint row under it exists in every kind
-            for the same reason. */}
+        {/* The count keeps its place in every kind, so switching to a unit or a kit
+            does not reshape the picker's row. */}
         <div className="grid grid-cols-1 gap-2 xs:grid-cols-[minmax(0,1fr)_auto] xs:items-start">
           <div className="min-w-0">
             <LinePicker
@@ -497,11 +493,10 @@ function LineEditor({
               onUpdate={onUpdate}
             />
           </div>
-          {/* The count keeps the picker's height on a desktop row. On a phone
-              it drops under the picker instead of taking a fixed 144px beside
-              it: a stepper there left the model name clipped. */}
-          {/* The shared actions name the buttons: on a phone the navigation
-              bar also carries a More button, so the stepper never shares it. */}
+          {/* On a phone the count drops under the picker: beside it a 144px stepper
+              clipped the model name. */}
+          {/* Named by the shared actions: "More" would clash with the phone
+              navigation bar's button. */}
           <div className="flex h-control items-center justify-end gap-1 justify-self-end md:h-10 xs:w-[7.5rem] xs:justify-self-auto">
             {canAdd ? (
               <>
@@ -603,10 +598,8 @@ function LinePicker({
       </NativeSelect>
     );
   }
-  // A kit's name is chosen whole, not cut at the width of a phone: the
-  // trigger wraps the record it names, the same way every combobox trigger
-  // does. A native select clipped the name silently, and the name is the only
-  // place the sheet says which set is booked.
+  // Not a native select, which cuts a long name silently: this trigger wraps it, and
+  // the name is the only place the sheet says which set is booked.
   return (
     <SearchableCombobox
       aria-label={t("form.chooseKit")}
@@ -645,8 +638,8 @@ function LineConflict({
   const { t } = useTranslation("rentals");
   const units = useUnitNames();
   const maxQuantity = check?.max_quantity ?? 1;
-  // The same unit asked for twice is a defect of the form, not a shortage:
-  // the count sentence would read "Only 0 of 1 are free" and explain nothing.
+  // The same unit asked for twice is an error in the form, not a shortage: "Only 0 of 1
+  // are free" would explain nothing.
   const duplicateUnit = conflicts.some(
     (conflict) => conflict.kind === "duplicate_unit",
   );
@@ -667,8 +660,7 @@ function LineConflict({
           .map((conflict, conflictIndex) => {
             let text: string;
             const outOfUse = conflict.kind === "out_of_use";
-            // What the register's own status holds, nobody gave an end: there
-            // is no date to name.
+            // A hold by the register's own status has no end date to name.
             const heldByStatus = outOfUse || conflict.kind === "maintenance";
             const unitName = conflict.item_name
               ? units.label(conflict.item_id ?? "", {
@@ -688,14 +680,12 @@ function LineConflict({
             } else if (conflict.kind === "model_booking") {
               text = t("form.heldBy", {
                 name: conflict.label,
-                // The count picks the plural form: i18next stops pluralising
-                // when the count is a string, and the API sends the number as
-                // one (a conflict's reason is text for the other kinds).
+                // i18next pluralises only on a number, and the API sends the count as a
+                // string (a conflict's reason is text for the other kinds).
                 count: Number(conflict.reason ?? 0),
               });
             } else {
-              // A hold that says when it began and not when it ends lasts
-              // until the return.
+              // A hold with a start and no end lasts until the return.
               const open = conflict.held_from && !conflict.held_until;
               text = holdText(
                 t,

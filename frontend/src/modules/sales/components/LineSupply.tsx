@@ -37,8 +37,8 @@ const WORDS = {
 const quantityOf = (value: number) => String(Math.round(value * 1000) / 1000);
 
 /**
- * What the shelf says about a line being typed. A short line chooses where the
- * rest comes from: a dated run or delivery, a run planned for it, or a backorder.
+ * What the shelf says about a line being typed. A short line chooses where the rest
+ * comes from: a dated run or delivery, a run planned for it, or a backorder.
  */
 export function LineSupply({
   line,

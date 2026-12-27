@@ -10,8 +10,7 @@ const TONE = {
   danger: "text-on-danger",
 };
 
-/** One thing to do with an order, as a phone's row: the whole row opens the
- * order, and its status is a coloured word under the facts. */
+/** One thing to do with an order, as a phone's row; the whole row opens the order. */
 export function PhoneTodoRow({
   orderId,
   title,

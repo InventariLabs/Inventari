@@ -35,13 +35,12 @@ export default function LabelScanPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const { t } = useTranslation(["labels", "common", "scan"]);
-  // The line under the status arrives as a catalogue key and its values —
-  // the server cannot know which language the reader holds in their hand.
+  // The line under the status arrives as a catalogue key and its values, since the
+  // server does not know the reader's language.
   const tDynamic = makeTDynamic(t);
-  // Assigning a label is creating the product it will name; the label pool
-  // rides on `items:write` (a sticker is inventory data). The button is offered
-  // only to readers who can assign, because the scan screen refuses before the
-  // form opens: an offer whose only end is "you can view this, not change it".
+  // Assigning a label creates the product it will name, and the label pool rides on
+  // `items:write`. Offered only to readers who can assign: the scan screen would refuse
+  // the others before the form opens.
   const canWrite = useCanWrite("items");
 
   const { data, isLoading, error, refetch } = useLabelScan(code!);
@@ -51,9 +50,8 @@ export default function LabelScanPage() {
       ? null
       : scanTitle(code, data?.label_code, error, t("labels:scanNotFound")),
   );
-  // A printed QR code opens this screen in a fresh tab, as the first entry
-  // of its history — popping it did nothing, and the one button on the dead
-  // end did not move. With nothing to go back to, Back goes home.
+  // A printed QR code opens this screen in a fresh tab, with nothing in its history to
+  // go back to: Back then goes home.
   const goBack = () =>
     hasHistoryToPop(location) ? navigate(-1) : navigate("/", { replace: true });
 
@@ -73,9 +71,8 @@ export default function LabelScanPage() {
     );
   }
 
-  // This is the one entry a printed QR code has. Telling its reader the label
-  // does not exist — and offering to make a new one — when the request merely
-  // failed puts a second sticker on a thing that already has one.
+  // A failed request must not say the label does not exist: offering to make a new one
+  // would put a second sticker on a thing that already has one.
   if (error && !isNotFoundError(error) && !data) {
     return (
       <div className="min-h-[60vh] flex items-center justify-center bg-surface p-6">
@@ -83,8 +80,8 @@ export default function LabelScanPage() {
           <p className="text-on-secondary mb-4 text-center font-mono text-sm">
             {code}
           </p>
-          {/* Past the per-minute allowance a retry right away is refused
-              again: the reader is told to wait, in the scanner's words. */}
+          {/* Past the per-minute allowance an immediate retry is refused too, so say
+              to wait. */}
           <QueryError
             error={error}
             onRetry={refetch}
@@ -162,8 +159,7 @@ export default function LabelScanPage() {
               isAssigned ? "text-accent-600" : "text-amber-600"
             }`}
           >
-            {/* The pool calls a label whose product was archived "Archived";
-                the scan says the same. */}
+            {/* "Archived" is what the pool calls a label whose product was archived. */}
             {isAssigned
               ? t("labels:statusAssigned")
               : data.status === "archived"
@@ -194,8 +190,8 @@ export default function LabelScanPage() {
         )}
 
         <div className="flex flex-col gap-3 mt-4 md:mt-6">
-          {/* "View / Actions" on an assigned label reads the item's quick
-              actions; only the unassigned case is a write. */}
+          {/* On an assigned label the button opens the item's quick actions, a read;
+              only the unassigned case is a write. */}
           {(isAssigned || canWrite) && (
             <Button
               data-testid="label-assign-btn"

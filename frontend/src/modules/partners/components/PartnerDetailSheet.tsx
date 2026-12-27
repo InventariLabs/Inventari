@@ -37,9 +37,8 @@ export function PartnerDetailSheet({
   canWrite = true,
 }: PartnerDetailSheetProps) {
   const { t } = useTranslation("partners");
-  // The sheet opens from a list row, so the list item is the initial data;
-  // GET /partners/{id} refetches it in the background so the sheet never
-  // shows stale contact details or counts.
+  // The list row is the initial data, refetched in the background so contact details
+  // and counts are not stale.
   const { data: fresh } = usePartner(partner.id, partner);
   const p = fresh ?? partner;
 
@@ -92,11 +91,8 @@ const LINK_ROW =
   "flex items-center justify-between gap-3 rounded-lg border border-border px-3 py-2.5 text-sm text-on hover:bg-surface-raised";
 
 /**
- * The way from the quick view to the partner's page, and to each tab an
- * enabled module puts on it, with the number the module counts for it.
- *
- * The sheet is the quick look from the list; the page holds what the
- * partner's records add up to — the documents, the orders.
+ * Links to the partner's page and to each tab an enabled module puts on it, with the
+ * number the module counts for it.
  */
 function PartnerPageLinks({ partner }: { partner: Partner }) {
   const { t } = useTranslation("partners");
@@ -139,13 +135,6 @@ function PartnerPageLinks({ partner }: { partner: Partner }) {
   );
 }
 
-/**
- * The sheet's own actions, on their own.
- *
- * Split out because the sheet had reached the complexity ceiling reading a
- * partner's fields; deciding what a reader may do with one is a separate
- * question from displaying it.
- */
 function PartnerSheetFooter({
   partner,
   onEdit,

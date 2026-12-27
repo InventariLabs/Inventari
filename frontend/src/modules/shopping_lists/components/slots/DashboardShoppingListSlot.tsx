@@ -3,9 +3,8 @@ import { useActiveShoppingList } from "../../hooks/useShoppingLists";
 import DashboardShoppingList from "../DashboardShoppingList";
 
 /**
- * The active list's progress beside the dashboard's recent moves. Nothing
- * until the list is read, so the card never flashes an empty state that the
- * answer then contradicts.
+ * The active list's progress on the dashboard. Renders nothing until the list is read,
+ * so no empty state flashes first.
  */
 export default function DashboardShoppingListSlot() {
   const { t } = useTranslation("common");

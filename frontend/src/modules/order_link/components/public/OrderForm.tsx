@@ -150,8 +150,8 @@ export function OrderForm({
     (order) => order.state === "waiting" && order.id !== replaces?.id,
   );
 
-  // A refusal answers the order's contents as they were sent; changing them
-  // asks again. A refused day keeps its warning until the day changes.
+  // A refusal is about the contents as sent, so changing them clears it. A refused day
+  // keeps its warning until the day changes.
   const clearOrderRefusal = () => {
     if (send.error && !dayRefused) send.reset();
   };
@@ -169,8 +169,8 @@ export function OrderForm({
       {
         onSuccess: onSent,
         onError: (error) => {
-          // This key already names an order with other contents: the key is
-          // spent, so the next try is a new order under a new key.
+          // This key already names an order with other contents, so the next try is a
+          // new order under a new key.
           if (extractApiErrorCode(error) === "ORDER_LINK_ORDER_CHANGED") {
             setOrderKey(sendingKey());
           }
@@ -181,8 +181,8 @@ export function OrderForm({
 
   return (
     <form
-      // The narrower side column below `xl` leaves the offer's table room for
-      // long product names.
+      // The narrower side column below `xl` leaves the offer's table room for long
+      // names.
       className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[minmax(0,1fr)_360px]"
       onSubmit={(event) => {
         event.preventDefault();

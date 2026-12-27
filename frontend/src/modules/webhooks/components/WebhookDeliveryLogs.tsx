@@ -17,11 +17,7 @@ import { formatDateTime, formatDateTimePrecise } from "@/utils/helpers";
 import { formatQuantityLocale } from "@/module-sdk";
 import { cn } from "@/lib/utils";
 
-/**
- * A target that answers with a full HTML page puts the whole document in the
- * delivery row. Enough of it to recognise the answer, not enough to bury the
- * log under someone else's page template.
- */
+/** Enough of a target's HTML page to recognise the answer without burying the log. */
 const MAX_BODY_CHARS = 600;
 
 function shorten(text: string): string {
@@ -83,11 +79,9 @@ function StatusBadge({
   );
 }
 
-// The row dates the attempt that produced its status, not the enqueue: a
-// retry answering after minutes of backoff wears its own attempt's time, so it
-// never reads as a result that arrived before the event it describes. Seconds stay,
-// because telling two attempts apart is still what this log is read for.
-// Rows written before attempts were dated fall back to the enqueue time.
+// The time of the attempt that produced the status, not of the enqueue, so a retry does
+// not read as answered before its event. Seconds stay, to tell two attempts apart. Rows
+// without an attempt time fall back to the enqueue time.
 
 function abandonReasonText(t: (key: string) => string, reason: string): string {
   // Inline keys, not a composed one: the i18n gates read the literals here.
@@ -106,11 +100,9 @@ function abandonReasonText(t: (key: string) => string, reason: string): string {
 }
 
 /**
- * The reason a delivery got no answer, in the reader's language. The stored
- * sentence is English; the API names its cause as a code. A code this build
- * does not know leaves the stored sentence on screen. *values* carry what the
- * stored sentence named (the host, the address it resolved to) for the
- * sentences that show it.
+ * Why a delivery got no answer, in the reader's language. The API names the cause as a
+ * code; an unknown one leaves the stored English sentence. *values* carry what that
+ * sentence named (the host, the address it resolved to).
  */
 export function causeText(
   t: (key: string, values?: Record<string, string>) => string,
@@ -160,9 +152,9 @@ function isAmount(value: unknown): value is number | string {
 }
 
 /**
- * What tells one row of an event type from the next: the record its payload
- * names, for a stock change the number, and which try it is on. Empty for an
- * event never tried whose payload names nothing.
+ * What tells one row of an event type from the next: the record its payload names, for
+ * a stock change the number, and the try. Empty for an event never tried whose payload
+ * names nothing.
  */
 function rowDetail(
   t: (key: string, values?: Record<string, string>) => string,
@@ -212,10 +204,9 @@ function NotSentByApp({ delivery }: { delivery: WebhookDelivery }) {
   if (!delivery.abandon_reason) return null;
   return (
     <div>
-      {/* An abandonment is Inventari's own stop and says so with a
-          translated reason. What the target answered to the last attempt
-          stays on the row (status badge, "Response from the target" below);
-          "never answered" is only true when no attempt got a status code. */}
+      {/* An abandonment is Inventari's own stop, with a translated reason. What the
+          target answered last stays on the row; "never answered" is true only when
+          no attempt got a status code. */}
       <p className="text-xs font-medium text-red-600 dark:text-red-400 mb-1">
         {delivery.status_code
           ? t("delivery.abandonedByAppAnswered")
@@ -231,9 +222,8 @@ function NotSentByApp({ delivery }: { delivery: WebhookDelivery }) {
 function DeliveryRow({ delivery }: { delivery: WebhookDelivery }) {
   const { t } = useTranslation("webhooks");
   const [expanded, setExpanded] = useState(false);
-  // What the expanded row says about a failure: our own cause in the reader's
-  // language, else what the target sent back, else — a refusal whose body was
-  // empty — the fact that it gave no reason, so the row is never silent.
+  // What the expanded row says about a failure: our own cause, else what the target
+  // sent back, else (an empty body) that it gave no reason.
   const translatedCause = causeText(
     t,
     delivery.error_cause,
@@ -303,9 +293,8 @@ function DeliveryRow({ delivery }: { delivery: WebhookDelivery }) {
           )}
           {reason && (
             <div>
-              {/* A status code means the target answered — what follows is its
-                  reply, not our failure. Labelling a 405 page "Error" sent the
-                  reader looking for the cause inside someone else's HTML. */}
+              {/* A status code means the target answered: this is its reply, not our
+                  error. */}
               <p
                 className={cn(
                   "text-xs font-medium mb-1",

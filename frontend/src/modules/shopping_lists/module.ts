@@ -8,14 +8,11 @@ const ShoppingListDetailPage = lazy(
   () => import("./pages/ShoppingListDetailPage"),
 );
 
-// Written for the item quick-action sheet — it already takes the `{ item }`
-// that slot hands out — and never registered, so the only way to put an item
-// on a list was to leave the item and go looking for one.
 const AddToShoppingListButton = lazy(
   () => import("./components/AddToShoppingListButton"),
 );
-// What the inventory dashboard offers when lists are on: the replenish door
-// and the modal behind it, and the active list beside the recent moves.
+// What the inventory dashboard shows when lists are on: the replenish button with its
+// modal, and the active list beside the recent moves.
 const ReplenishActionSlot = lazy(
   () => import("./components/slots/ReplenishActionSlot"),
 );

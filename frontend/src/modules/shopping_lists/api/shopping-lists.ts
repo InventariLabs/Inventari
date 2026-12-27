@@ -18,10 +18,9 @@ export type RecipeOption = Pick<
 >;
 
 export const shoppingListsApi = {
-  // ── Recipes, as the "from recipes" sheet reads them ──
-  // The recipes module's HTTP routes: that module prices a recipe against
-  // stock and owns the route that does it. Its files are not this module's
-  // to import — recipes may be off, and an import cannot be.
+  // The recipes module's routes, for the "from recipes" sheet: it prices a recipe
+  // against stock. Called over HTTP, since recipes may be off and its files cannot be
+  // imported.
   listRecipes: async (params: {
     search?: string;
     limit: number;
@@ -60,9 +59,10 @@ export const shoppingListsApi = {
     return response.data;
   },
 
-  /** The lists a new item can go on, newest first. A completed list is
-   *  frozen and an archived one is gone, so every "put this on the list"
-   *  door asks this, never `getAll`, which still returns completed lists. */
+  /**
+   * The lists a new item can go on, newest first. Use it, not `getAll`, for every "put
+   * this on the list": `getAll` still returns completed lists, which are frozen.
+   */
   getTargets: async (): Promise<ShoppingList[]> => {
     return getEveryPage<ShoppingList>("/shopping-lists", { status: "active" });
   },
@@ -156,9 +156,7 @@ export const shoppingListsApi = {
     return response.data;
   },
 
-  /** What the app would propose buying, with no list to propose it onto.
-   *  The dashboard creates no empty list simply to have an id for
-   *  this read, so Cancel has no list to take back. */
+  /** What the app would propose buying, without creating a list for it. */
   previewSuggestions: async (params?: {
     include_low_stock?: boolean;
     include_frequent?: boolean;
@@ -171,9 +169,10 @@ export const shoppingListsApi = {
     return response.data;
   },
 
-  /** The active list to put things on, making one only if there is none.
-   *  Nothing calls this while a reader is merely looking: a preview
-   *  creates nothing, and this runs when they have chosen to buy. */
+  /**
+   * The active list to put things on, created only if there is none. Call it when the
+   * reader has chosen to buy, not for a preview.
+   */
   ensureActiveList: async (): Promise<ShoppingList> => {
     const active = await shoppingListsApi.getTargets();
     return active[0] ?? (await shoppingListsApi.create({}));

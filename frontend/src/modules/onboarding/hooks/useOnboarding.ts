@@ -60,11 +60,8 @@ export function useOnboardingSetup() {
 }
 
 /**
- * Preview a profile switch without committing it.
- *
- * Uses a plain `useMutation` (not `useAppMutation`) because the request is
- * read-only: no caches need invalidation. The caller decides what to do
- * with the returned diff.
+ * Previews a profile switch without committing it. Plain `useMutation`, not
+ * `useAppMutation`: the request is read-only, so no cache needs invalidating.
  */
 export function useProfileSwitchPreview() {
   return useMutation<ProfileSwitchResponse, Error, string>({
@@ -74,10 +71,8 @@ export function useProfileSwitchPreview() {
 }
 
 /**
- * Apply a profile switch. After a successful response, invalidates:
- *   - organization (active_profile_id, enabled_modules)
- *   - my-modules (modules enabled/disabled by the switch)
- *   - all ["stats"] caches (counts may shift)
+ * Applies a profile switch, which changes the active profile, the enabled modules and
+ * the counts in stats.
  */
 export function useProfileSwitchApply() {
   const { t } = useTranslation("onboarding");

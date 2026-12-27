@@ -202,16 +202,15 @@ export default function NewOrderPage() {
     termsValid: paymentDays.valid,
   });
 
-  // The first empty line is the sheet's starting point, not work; a customer
-  // or anything typed anywhere in the sheet is.
+  // The first empty line is the starting point, not work; a chosen customer or anything
+  // typed is.
   const dirty =
     partnerId !== initialPartner.current || draftIsDirty(form, lines);
   useFormGuard(dirty && !create.isSuccess, t("guardName"));
 
   const submit = (asOffer: boolean) => {
     if (!ready) return;
-    // A home's form shows no address for an order the customer collects, so
-    // none is saved with it.
+    // A home's form shows no address for a collected order, so none is saved with it.
     const address =
       home && isPickup(form.fulfillment)
         ? null
@@ -237,8 +236,7 @@ export default function NewOrderPage() {
     send();
   };
 
-  // A draft fills what is still empty and adds its lines after the typed ones:
-  // nothing the person entered is replaced.
+  // A draft fills only what is empty and adds its lines after the typed ones.
   const applyDraft = (draft: OrderDraft) => {
     if (draft.partner_id && partnersEnabled)
       setPartnerId((current) => current || (draft.partner_id as string));
@@ -278,8 +276,7 @@ export default function NewOrderPage() {
     void salesApi.asLastTime(partnerId).then(takeLastTime);
   }, [wantsLastTime, partnerId, takeLastTime]);
 
-  // The page is nothing but the form: an account that cannot save an order is
-  // told so before it types one.
+  // An account that cannot save an order is told before it types one.
   if (!canWrite) {
     return (
       <div className="flex flex-col gap-3.5 md:gap-5">
@@ -305,9 +302,8 @@ export default function NewOrderPage() {
           {t("new.fromMessage")}
         </p>
       ) : null}
-      {/* One fieldset rather than a `disabled` on every control: while the
-          save is in flight the sheet cannot change, so what it shows is what
-          the order being written holds. */}
+      {/* Disabled while the save is in flight, so the sheet shows what is being
+          written. */}
       <fieldset
         disabled={create.isPending}
         className="m-0 flex min-w-0 flex-col gap-3.5 md:gap-5 border-0 p-0"

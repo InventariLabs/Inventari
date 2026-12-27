@@ -50,10 +50,8 @@ export function ActionItemsFeed() {
   const providers = moduleRegistry.getActionItemProviders(enabledModules);
   const [byModule, setByModule] = useState<Record<string, ActionItem[]>>({});
 
-  // A module is named where the reader has already seen it named: the
-  // launcher tile's own label first (shell modules like inventory have no
-  // catalogue entry), the `modules.<name>.name` catalogue entry second — the
-  // registry identifier itself never reaches the screen.
+  // The tile's own label first (shell modules like inventory have no catalogue entry),
+  // then the `modules.<name>.name` entry; the registry identifier is never shown.
   function moduleName(technicalName: string): string {
     const tile = moduleRegistry.getModule(technicalName)?.launcher;
     if (tile) return tDyn(tile.displayName);
@@ -83,11 +81,9 @@ export function ActionItemsFeed() {
   const allItems = Object.entries(byModule).flatMap(([moduleName, items]) =>
     items.map((item) => ({ ...item, moduleName })),
   );
-  // The subtitle and the row badges must agree: both count things to do, not
-  // rows. A provider can pack several pending requests into one row, so
-  // `allItems.length` understated the real total. A row that says a count
-  // could not be taken (severity "error") is not a pending thing: counting it
-  // made the subtitle claim one pending item beside "could not be checked".
+  // Counts things to do, not rows, so the subtitle agrees with the row badges: one row
+  // can pack several requests. A row saying a count could not be taken (severity
+  // "error") is not a pending thing.
   const totalCount = allItems.reduce(
     (sum, item) => sum + (item.severity === "error" ? 0 : (item.count ?? 1)),
     0,
@@ -97,9 +93,8 @@ export function ActionItemsFeed() {
     return null;
   }
 
-  // The collectors are what discovers whether there is anything to show, so
-  // they mount whether or not the card does — and outside it, since a card
-  // that is not rendered cannot host them. They render nothing themselves.
+  // The collectors discover whether there is anything to show, so they mount even when
+  // the card does not. They render nothing.
   const collectors = providers.map((provider) => (
     <ModuleActionItemsCollector
       key={provider.moduleName}
@@ -109,14 +104,11 @@ export function ActionItemsFeed() {
     />
   ));
 
-  // Nothing to do is not news. The card shows no "All caught up" before a
-  // provider has answered: no rows is the loading state as much as the empty
-  // one, and the two are indistinguishable from here.
+  // No "All caught up": here no rows may also mean still loading.
   //
-  // The collectors sit beside the card, never inside the branch that decides
-  // whether it shows: a parent that changed with the card remounted them, and
-  // every remount refetched a failed read, which cleared its error and
-  // dropped the card again.
+  // The collectors sit beside the card, never inside the branch that decides whether it
+  // shows: a changed parent would remount them, and each remount refetches a failed
+  // read, which clears its error and drops the card again.
   return (
     <>
       {collectors}

@@ -10,9 +10,8 @@ const StatsWastePage = lazy(() => import("./pages/StatsWastePage"));
 
 moduleRegistry.register({
   name: "stats",
-  // The analytics toggles live on the generic settings screen; the sidebar
-  // builds its entries from this list — without a declaration here, the
-  // screen was reachable only by typing its address.
+  // The sidebar builds its entries from this list; without one the settings are
+  // reachable only by address.
   settingsSections: [
     {
       title: "stats:navigation.settings",

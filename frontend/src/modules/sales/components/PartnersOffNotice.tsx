@@ -9,12 +9,9 @@ interface PartnersOffNoticeProps {
 }
 
 /**
- * What a customer field says while the Partners module is switched off.
- *
- * Sales reads its customers from the partners register, and that register is
- * closed while the module is off. A picker left empty reads as "there are no
- * customers" rather than "the module is off", so the field names the switch
- * that opens it, in the same shape the warehouse's partner field uses.
+ * What a customer field says while the Partners module is off. An empty picker would
+ * read as "there are no customers", so the field names the module to switch on, in the
+ * shape of the warehouse's partner field.
  */
 export function PartnersOffNotice({ label }: PartnersOffNoticeProps) {
   const { t } = useTranslation("sales");

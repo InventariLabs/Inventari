@@ -23,9 +23,8 @@ export function useActiveShoppingList() {
 }
 
 /**
- * The recipes the "from recipes" sheet offers, under the key the recipes
- * module's own list uses for the same question, so the two share a cache
- * entry.
+ * The recipes the "from recipes" sheet offers, under the recipes module's own key for
+ * the same question, so the two share a cache entry.
  */
 export function useRecipeOptions(params: { search?: string; limit: number }) {
   return useModuleQuery("recipes", {
@@ -65,16 +64,9 @@ export function useQuickAddToShoppingList() {
 }
 
 /**
- * What the app would propose buying, asked without a list.
- *
- * The dashboard's button reaches this answer without creating a list first, so
- * opening a preview leaves no empty active list that nobody asked for, and
- * Cancel did not take it back.
- *
- * `sources` is here because the button hangs on the tile counting
- * shortages: the engine returns every source it knows unless it is asked
- * otherwise, which is how a low-stock button opened a screenful of
- * expired products.
+ * What the app would propose buying, asked without a list, so a cancelled preview
+ * leaves no empty list behind. Without `sources` the engine returns every source it
+ * knows, expired products included.
  */
 export function useShoppingSuggestionsPreview(
   enabled: boolean,
@@ -92,9 +84,8 @@ export function useShoppingSuggestionsPreview(
 }
 
 /**
- * Adds to a list named at the moment of adding, not at the moment of
- * looking. The preview above creates nothing, so which list the rows land
- * on is only known once somebody has decided to buy something.
+ * Takes the list when adding, since it may be created only once the reader decides to
+ * buy.
  */
 export function useAddShoppingItemsToAList() {
   return useAppMutation(
@@ -155,9 +146,8 @@ export function useShoppingListStats(lists: ShoppingList[]) {
     })),
   });
 
-  // The names come from the same answer the counts do; the card must not draw
-  // four identical box glyphs from `total` alone, so six lists of six things
-  // each looked like the same six things.
+  // The names come from the same answer as the counts, so cards with equal counts still
+  // tell their lists apart.
   const stats: Record<string, ShoppingListPreview> = {};
   results.forEach((result, i) => {
     if (result.data) {

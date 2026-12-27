@@ -141,10 +141,7 @@ function handoverAvailable(order: Order): boolean {
 
 type Step = "confirm" | "send" | "refuse" | "handover" | "reserve" | "payment";
 
-/**
- * The step that is due in the order's state, and the one beside it: what a
- * phone's bottom bar holds.
- */
+/** The step due in the order's state and the one beside it, for a phone's bottom bar. */
 function dueSteps(
   order: Order,
   canHandOver: boolean,
@@ -509,8 +506,8 @@ function OrderState({
 }
 
 /**
- * Where the order stands on a phone, with what holds it up, then its figures.
- * The step each notice asks for is in the bar at the bottom.
+ * Where the order stands on a phone, with what holds it up, then its figures. The step
+ * each notice asks for is in the bottom bar.
  */
 function StatePhone({
   order,

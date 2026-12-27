@@ -89,9 +89,8 @@ export default function WebhooksPage() {
     });
   }, [t, isAdmin, setHeader]);
 
-  // "No webhooks configured" is a claim about the installation. When the
-  // list could not be read it is a guess, and the reader's next move — wiring
-  // the integration again — is the expensive one.
+  // A failed read must not say "No webhooks configured": the reader might set the
+  // integration up again.
   if (isError) {
     return <QueryFailure error={error} onRetry={() => refetch()} />;
   }
@@ -135,9 +134,8 @@ export default function WebhooksPage() {
               testMutation.mutate(wh.id, {
                 onSuccess: (result) => {
                   if (result.success && !wh.is_active) {
-                    // A test is not a switch: the receiver answers, the
-                    // endpoint stays off, and the toast must not let the
-                    // reader think deliveries resumed.
+                    // A test does not switch the endpoint on, so the toast says it is
+                    // still off.
                     toast.success(
                       t("testResult.successStillOff", {
                         status: result.status_code,
@@ -154,10 +152,9 @@ export default function WebhooksPage() {
                       t("testResult.success", { status: result.status_code }),
                     );
                   } else {
-                    // A receiver that answered is named by its status, in the
-                    // reader's language; the page it sent back is in the
-                    // delivery log. No status means it never answered, and
-                    // the reason (a timeout, a refused connection) says so.
+                    // An answer is named by its status; the page it sent back is in the
+                    // delivery log. No status means it never answered, and the reason
+                    // (a timeout, a refused connection) says so.
                     toast.error(
                       result.status_code
                         ? t("testResult.rejected", {
@@ -176,8 +173,8 @@ export default function WebhooksPage() {
                     );
                   }
                 },
-                // The test request itself failed, so nothing was heard
-                // from the receiver.
+                // The test request itself failed, so nothing was heard from the
+                // receiver.
                 onError: (err: unknown) =>
                   toast.error(
                     extractApiError(err, t("testResult.serverFailed")),
@@ -190,9 +187,8 @@ export default function WebhooksPage() {
         ))}
       </div>
 
-      {/* One visible line instead of a tooltip on every Test button: a
-          touch screen has no hover and a tooltip is not a control. Under the
-          cards it explains, not between the header and the first of them. */}
+      {/* A visible line instead of a tooltip on every Test button: a touch screen
+          has no hover. */}
       {isAdmin && webhooks.length > 0 && (
         <p id={TEST_HINT_ID} className="text-sm text-on-secondary">
           {t("testHint")}

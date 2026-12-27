@@ -18,8 +18,8 @@ import type { OrderDraft } from "../api/sales";
 import { useDraftOrder } from "../hooks/useSales";
 
 /**
- * A customer's message pasted, or their list photographed, to be read into the
- * new order. Each input is offered only when a connection can read it.
+ * Reads a customer's pasted message or photographed list into the new order. Each input
+ * is offered only when a connection can read it.
  */
 export function MessageSheet({
   text,

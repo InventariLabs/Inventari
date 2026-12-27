@@ -6,8 +6,8 @@ import { Card } from "@/module-sdk";
 import type { Order } from "../api/sales";
 
 /**
- * How to reach a link customer no mail can reach: they have no e-mail address,
- * or there is no mail server to send through.
+ * How to reach a link customer without e-mail: they have no address, or there is no
+ * mail server.
  */
 export function LinkNoEmailHint({ order }: { order: Order }) {
   const { t } = useTranslation("sales");

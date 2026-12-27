@@ -18,8 +18,8 @@ import { PARTNER_TYPES } from "@/modules/partners/partnerRoles";
 import type { Partner, PartnerAddress, PartnerCreate } from "@/types";
 import { useFocusOnMount } from "@/module-sdk";
 
-// Deliberately loose: these guard against a typo, not against every address
-// the RFCs allow. Anything stricter starts rejecting valid addresses.
+// Loose on purpose: they catch typos, while anything stricter would reject valid
+// addresses.
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const WEBSITE_PATTERN = /^(https?:\/\/)?[^\s.]+\.[^\s]{2,}$/i;
 const NAME_FIELD_ID = "partner-form-name";
@@ -52,8 +52,8 @@ function toForm(partner?: Partner): PartnerCreate {
   return {
     name: partner?.name ?? "",
     code: partner?.code ?? "",
-    // A new partner's type stays unchosen: it decides which pickers show the
-    // record, so the person picks it instead of the form assuming one.
+    // A new partner's type starts unchosen: it decides which pickers show the partner,
+    // so the person must pick it.
     type: partner?.type ?? "",
     tax_id: partner?.tax_id ?? "",
     is_consumer: partner?.is_consumer === true,
@@ -80,8 +80,7 @@ export default function PartnerFormModal({ partner, onClose }: Props) {
   }>({});
   const [form, setForm] = useState<PartnerCreate>(() => toForm(partner));
 
-  // Expanded by default: a supplier being created must see that an
-  // address exists, rather than having to guess at a collapsed section.
+  // Open by default, so whoever creates a supplier sees that an address exists.
   const [showAddress, setShowAddress] = useState(true);
 
   const isEmployee = form.type === "EMPLOYEE";
@@ -97,8 +96,7 @@ export default function PartnerFormModal({ partner, onClose }: Props) {
   const isLoading = createMutation.isPending || updateMutation.isPending;
 
   const set = (field: keyof PartnerCreate, value: string) => {
-    // Name is the one field that is never null: it stays a string here and is
-    // trimmed on submit.
+    // Name is never null; it is trimmed on submit.
     setForm((prev) => ({
       ...prev,
       [field]: field === "name" ? value : value || null,
@@ -116,11 +114,10 @@ export default function PartnerFormModal({ partner, onClose }: Props) {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    // The browser's own validation speaks the operating system's language and
-    // cannot be translated or styled, so an app shipping six languages must
-    // not delegate to it (the form carries noValidate for the same reason).
-    // Each refusal sits on its field, and the first of them takes the focus;
-    // a toast alone names nothing on the form and is gone before it is read.
+    // Not the browser's own validation (the form is noValidate): it speaks the
+    // operating system's language and cannot be translated or styled. Each refusal sits
+    // on its field and the first takes the focus; a toast alone would not name the
+    // field.
     const email = form.email?.trim() ?? "";
     const website = form.website?.trim() ?? "";
     const nextErrors: {
@@ -240,9 +237,8 @@ export default function PartnerFormModal({ partner, onClose }: Props) {
             <div className="space-y-1.5">
               <NativeSelect
                 id={TYPE_FIELD_ID}
-                // The component draws the star from `required` and announces the
-                // requirement, so the label string carries no star for a screen
-                // reader to read as the word "star".
+                // `required` draws the star and announces the requirement, so the label
+                // carries none for a screen reader to read as "star".
                 label={t("fields.type")}
                 required
                 value={form.type}
@@ -376,8 +372,8 @@ export default function PartnerFormModal({ partner, onClose }: Props) {
           )}
         </div>
 
-        {/* Actions: outside the scrolling body, so a phone never has to
-            swipe past the last field to find Save. */}
+        {/* Outside the scrolling body, so a phone need not swipe past the last field
+            to find Save. */}
         <SheetFooter>
           <SheetActions>
             <Button type="button" variant="outline" onClick={onClose}>

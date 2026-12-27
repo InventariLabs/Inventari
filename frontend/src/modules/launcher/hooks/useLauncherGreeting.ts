@@ -11,14 +11,9 @@ import {
 const greetedKey = (userId: string) => `inventari:greeted:${userId}`;
 
 /**
- * The first-visit answer per person, held for the life of the page.
- *
- * The launcher is free to be thrown away and mounted again inside one visit —
- * finishing onboarding changes the enabled modules, which rebuilds the router
- * and remounts it — so the answer cannot live in a component's state: the
- * remount would re-read a flag the first mount had already written and find
- * the visit spent. A page load starts with the map empty, which is what makes
- * the next load a "welcome back".
+ * The first-visit answer per person, for the life of the page. Not component state:
+ * finishing onboarding rebuilds the router and remounts the launcher, and the remount
+ * would re-read the flag the first mount had written.
  */
 const firstVisitThisPage = new Map<string, boolean>();
 
@@ -40,21 +35,16 @@ function isFirstVisit(userId: string | null): boolean {
 /**
  * The launcher's title and the line under it.
  *
- * "Welcome back" says there was an earlier visit, and the first one has none
- * to refer to — so that visit is welcomed instead, and told which organization
- * the person has just joined — or, for the one who created it, set up. The answer is read once, on mount, and written
- * afterwards, and remembered for the page (see above), so neither a re-render
- * nor a remount within the visit turns the welcome into a welcome back.
+ * The first visit is welcomed instead of "Welcome back", and told which organization
+ * the person joined or, for its creator, set up. The answer is read once on mount and
+ * kept for the page (see above), so a re-render or remount does not change it.
  *
- * "Afterwards" means once the organization has settled and its onboarding is
- * done: on a first login the launcher can mount for a beat while the
- * organization loads, just before the person is sent to onboarding, and that
- * mount delivered no welcome worth counting. The flag stays unset until the
- * welcome that names the organization has actually been on screen.
+ * The flag is written only once the organization has settled and its onboarding is
+ * done: on a first login the launcher can mount for a moment before the person is sent
+ * to onboarding, and that is no welcome.
  *
- * A public demo greets one way only. Its visitor neither set the organization
- * up nor joined it, and "the first visit on this device" would greet the same
- * sandbox differently on a phone and on a desktop.
+ * A public demo greets one way only: its visitor neither set the organization up nor
+ * joined it, and the flag is per device.
  */
 export function useLauncherGreeting(): { title: string; subtitle: string } {
   const { t } = useTranslation();
@@ -67,8 +57,8 @@ export function useLauncherGreeting(): { title: string; subtitle: string } {
 
   const [firstVisit] = useState(() => isFirstVisit(userId));
   const isDemo = useIsDemo();
-  // Right after onboarding the organization is refetched; until that settles
-  // the cached copy may still say onboarding is open.
+  // Right after onboarding the cached organization may still say onboarding is open,
+  // until the refetch settles.
   const settled = !!org && !isFetching && org.onboarding_completed !== false;
   useEffect(() => {
     if (userId && settled) writeJson(greetedKey(userId), true);
@@ -81,8 +71,7 @@ export function useLauncherGreeting(): { title: string; subtitle: string } {
       : t("launcher:launcher.welcomeBack", "Welcome back, {{name}}", {
           name: firstName,
         });
-  // The founder did not join anything: registration made the organization for
-  // them, and the line says so rather than greeting them as a newcomer.
+  // The founder did not join: registration made the organization for them.
   const founded = !!org?.created_by && String(org.created_by) === userId;
   const subtitle =
     firstVisit && orgName && !isDemo

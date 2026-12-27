@@ -24,8 +24,6 @@ export default function CreateShoppingListModal({ onClose, onSuccess }: Props) {
 
     setSubmitting(true);
     try {
-      // The fallback is a translated string, so a Polish interface names its
-      // lists in Polish.
       const defaultName = t("modal.defaultName", {
         date: formatDate(new Date().toISOString()),
       });
@@ -36,8 +34,6 @@ export default function CreateShoppingListModal({ onClose, onSuccess }: Props) {
       toast.success(t("modal.createSuccess"));
       onSuccess();
     } catch (err) {
-      // show a friendly, extracted message instead of the raw
-      // axios/pydantic error string.
       toast.error(extractApiError(err, t("modal.createFailed")));
     } finally {
       setSubmitting(false);

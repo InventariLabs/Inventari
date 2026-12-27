@@ -33,15 +33,11 @@ interface StorageTreeProps {
 }
 
 /**
- * The location tree beside the selected location.
+ * The location tree beside the selected location, a real tree for the keyboard and the
+ * screen reader (`role="tree"`, roving tabindex, arrow keys).
  *
- * A real tree for the keyboard and the screen reader (`role="tree"` /
- * `treeitem` / `group`, roving tabindex, arrow keys), not a nested list that
- * only looks like one: the owner's screen had three levels of cards with no
- * single place to see the shape of the warehouse.
- *
- * Dragging is the desktop shortcut for what "Move to…" does with a tap; HTML5
- * drag events never fire on a touchscreen, so the menu is the only path there.
+ * Dragging is a desktop shortcut for "Move to…"; HTML5 drag events never fire on a
+ * touchscreen, so the menu is the only path there.
  */
 export function StorageTree({
   nodes,
@@ -70,9 +66,8 @@ export function StorageTree({
     return shown(nodes);
   }, [nodes, expanded]);
 
-  // The roving tab stop follows the last row the reader touched; when that
-  // row folds away the first one takes the tab, so Tab always lands inside
-  // the tree instead of skipping it.
+  // The roving tab stop follows the last focused row; when that row folds away the
+  // first one takes it, so Tab never skips the tree.
   const tabStop =
     focusedId && visibleNodes.some((node) => node.id === focusedId)
       ? focusedId
@@ -105,15 +100,14 @@ export function StorageTree({
       }
       return;
     }
-    // Only a row that is an open branch folds; a leaf can sit in `expanded`
-    // (selecting or searching adds it) without being one.
+    // Only an open branch folds; a leaf can sit in `expanded` (selecting or searching
+    // adds it).
     if (rows[index]?.getAttribute("aria-expanded") === "true") {
       onToggle(id);
       return;
     }
-    // The parent is the nearest row above one level up; the row right above
-    // is a sibling, or the last row of a sibling's open subtree, for every
-    // child but the first.
+    // The parent is the nearest row above one level up; the row right above may be a
+    // sibling or part of a sibling's open subtree.
     const parent = rows
       .slice(0, index)
       .reverse()
@@ -176,10 +170,9 @@ export function StorageTree({
     !isVirtualUsage(target.usage) &&
     !excludedTargets.has(target.id);
 
-  // The rows are memoized, so what they are handed has to keep its identity
-  // across renders: these forward to the latest closures, which change with
-  // every selection, drag and keystroke. Without them one click redraws every
-  // row of a level with thousands of places.
+  // The rows are memoized, so their handlers must keep their identity: these forward to
+  // the latest closures, which change with every selection, drag and keystroke.
+  // Otherwise one click redraws every row of a level with thousands of places.
   const latest = useRef({
     onToggle,
     onSelect,
@@ -319,9 +312,9 @@ interface TreeRowProps extends Omit<TreeLevelProps, "nodes"> {
 }
 
 /**
- * A row repaints only when its own look changed. `view` is the whole tree's
- * state, which only an open branch passes on to its children, so a closed
- * row ignores it: choosing a row among thousands touches two of them.
+ * A row repaints only when its own look changed. `view` is the whole tree's state,
+ * which only an open branch passes on, so a closed row ignores it: choosing a row among
+ * thousands touches two of them.
  */
 function sameRow(prev: TreeRowProps, next: TreeRowProps): boolean {
   return (
@@ -378,12 +371,9 @@ const TreeRow = memo(function TreeRow({
         data-tree-node={node.id}
         tabIndex={tabbable ? 0 : -1}
         onClick={(event) => {
-          // The row's menu renders in a portal, outside this element in the
-          // DOM, yet React still bubbles its clicks here; its trigger sits
-          // inside the row. Both are the row's actions, not a request to open
-          // the row, so neither may re-select it — doing so moves the URL,
-          // resets the tab and drops the reader's place before they chose
-          // anything.
+          // The row's menu renders in a portal, yet React bubbles its clicks here, and
+          // its trigger sits inside the row. Neither may select the row: that moves the
+          // URL and resets the tab before the reader has chosen anything.
           if (!event.currentTarget.contains(event.target as Node)) return;
           if ((event.target as HTMLElement).closest("[data-tree-menu]")) return;
           onSelect(node.id);

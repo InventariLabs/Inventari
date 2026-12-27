@@ -24,8 +24,10 @@ interface PhonePricesTopProps {
   children: ReactNode;
 }
 
-/** The top of the prices on a phone: the search with the filter button, the
- *  price lists in one row, and whose prices the rows show. */
+/**
+ * The top of the prices on a phone: search and filter button, the price lists in one
+ * row, and whose prices the rows show.
+ */
 export function PhonePricesTop({
   search,
   scopeFields,

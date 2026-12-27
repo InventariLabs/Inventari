@@ -2,8 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router-dom";
 
-// A page without an account imports from the public SDK, never from
-// `@/module-sdk`: that one carries the application with it.
+// A page without an account imports from the public SDK: `@/module-sdk` carries the
+// whole application with it.
 import {
   apiErrorStatus,
   Button,
@@ -20,8 +20,8 @@ import {
 type PublicWidget = components["schemas"]["PublicWidgetSchema"];
 
 /**
- * What a link to one widget opens: the reference page without an account. Its
- * declaration is `../public.ts`, its endpoint `router_public.py`.
+ * What a link to one widget opens: the reference page without an account. It is
+ * declared in `../public.ts`; its endpoint is in `router_public.py`.
  */
 export default function PublicWidgetPage() {
   const { t } = useTranslation("example_widgets");

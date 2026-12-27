@@ -41,10 +41,9 @@ const NutritionScanner: React.FC<Props> = ({
   onClose,
 }) => {
   const { t } = useTranslation(["nutrition", "common", "labels"]);
-  // Same promise rule as the quick-add camera, including the silence: only
-  // a registry that ANSWERED rules the sentences — answered and bound, the
-  // promise; answered and unbound, the how-to and a capture control that
-  // does not lead into the backend's refusal; unanswered, neither.
+  // As in the quick-add camera, only a registry that answered rules the sentences.
+  // Bound: the promise. Unbound: the how-to and a disabled capture, since the backend
+  // would refuse. Unanswered: neither.
   const {
     data: purposes,
     isSuccess: registryAnswered,
@@ -186,9 +185,7 @@ const NutritionScanner: React.FC<Props> = ({
                 </p>
               )}
               {registryAnswered && !visionConfigured && (
-                // The same door the quick-add camera offers: the refusal
-                // sentence names what is missing, the link names where to
-                // fix it.
+                // The refusal names what is missing; the link leads to where to fix it.
                 <Link
                   to="/settings/ai"
                   className="inline-flex items-center gap-1 text-sm font-medium text-on-primary hover:underline mt-1"
@@ -214,8 +211,8 @@ const NutritionScanner: React.FC<Props> = ({
                 accept="image/*"
                 capture="environment"
                 className="hidden"
-                // The attribute makes the refusal real for the control itself:
-                // CSS alone would hide a disabled state from assistive technology.
+                // The attribute, because CSS alone would hide the disabled state from
+                // assistive technology.
                 disabled={registryAnswered && !visionConfigured}
                 onChange={handleCapture}
               />
