@@ -310,6 +310,7 @@ class TestAModuleCorrectsItsOwnReceipt:
 
         assert stand.stock() == [4, 0, 0]
 
+    @pytest.mark.usefixtures('frozen_clock')
     def test_a_receipt_of_a_closed_month_is_corrected_today(
         self,
         stand: _Stand,
@@ -481,6 +482,7 @@ class TestWhatItRefuses:
         assert refused.key == 'document_correction_type_not_correctable'
         assert stand.stock() == [3, 0, 0]
 
+    @pytest.mark.usefixtures('frozen_clock')
     def test_a_closed_current_month(
         self,
         stand: _Stand,
