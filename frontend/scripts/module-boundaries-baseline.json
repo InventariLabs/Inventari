@@ -497,6 +497,7 @@
     "settings → @/hooks/useModulePageHeader",
     "settings → @/i18n/languages",
     "settings → @/lib/api/about",
+    "settings → @/lib/api/admin",
     "settings → @/lib/api/aiConnections",
     "settings → @/lib/api/auditLog",
     "settings → @/lib/api/auth",
