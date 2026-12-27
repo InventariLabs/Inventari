@@ -7,9 +7,8 @@ import { formatQuantityLocalized } from "@/lib/i18nHelpers";
 import { formatDate } from "@/utils/formatters";
 
 /**
- * What will be asked for over the coming weeks although no order says it yet
- * (a customer's standing order, say), so it can be planned in time. Nothing
- * is drawn while nobody expects anything.
+ * Demand of the coming weeks that no order states yet (a customer's standing
+ * order, say). Draws nothing when there is none.
  */
 export function ComingDemandList() {
   const { t } = useTranslation("maker");

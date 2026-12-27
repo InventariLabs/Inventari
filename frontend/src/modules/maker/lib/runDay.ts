@@ -1,12 +1,10 @@
 import type { ProductionOrder } from "@/modules/maker/types/maker";
 
 /**
- * The day a list shows under a run, and what that day means.
- *
- * A planner reads a draft's day as the day it is planned for, a run under way
- * as the day it was started, a finished or reversed one as the day it was
- * made, a cancelled one as the day it was planned or started. A run without a
- * day of its own (a draft nobody dated) falls back to the day it was created.
+ * The day a list shows under a run, and what that day means: planned for a
+ * draft, started for a run under way, made for a finished or reversed one,
+ * planned or started for a cancelled one. A run without a day falls back to the
+ * day it was created.
  */
 export type RunDay = {
   day: string;

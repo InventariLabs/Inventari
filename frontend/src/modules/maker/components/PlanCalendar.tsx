@@ -28,14 +28,12 @@ interface PlanCalendarProps {
 }
 
 /**
- * The planned batches of a week or a month, by day, and the batches already
- * started on each day they still take — a cure of ten days is on the plan
- * for ten days, not only on the day it began.
+ * The planned batches of a week or a month, by day. A batch already started
+ * stays on each day it still takes, so a ten-day cure is drawn on ten days.
  *
- * A grid of days from `md` up; on a phone it is a list by day, the days with
- * nothing planned left out — a month of empty rows says nothing. A run is
- * moved to another day from here, which also moves it in the queue the plan
- * counts the shelf in.
+ * A grid of days from `md` up; on a phone a list that leaves out the days with
+ * nothing planned. Moving a run to another day also moves it in the queue the
+ * plan counts the shelf in.
  */
 export function PlanCalendar({
   period,
@@ -51,7 +49,7 @@ export function PlanCalendar({
     span: runSpan(order, today),
   }));
   const weekday = new Intl.DateTimeFormat(i18n.language, { weekday: "short" });
-  // Seven days running name the seven columns, whichever day the month opens on.
+  // Any seven days in a row name the columns, whichever day the month opens on.
   const weekColumns = period.days.slice(
     7 - period.leading,
     14 - period.leading,
@@ -71,7 +69,7 @@ export function PlanCalendar({
         className="grid grid-cols-1 md:grid-cols-7 gap-2"
         data-testid="maker-plan-calendar"
       >
-        {/* A month is read in weeks: its columns are named once, on top. */}
+        {/* A month's columns are named once, on top. */}
         {period.days.length > 7 &&
           weekColumns.map((day) => (
             <li
@@ -146,10 +144,10 @@ export function PlanCalendar({
                         order.output_uom_symbol,
                       )}
                     </div>
-                    {/* In a day column the button keeps its own line, so
-                        that no badge's length decides where it stands. Below
-                        `xl` the column is narrower than a long label: the
-                        badge wraps and the button gives up its icon. */}
+                    {/* The button keeps its own line, so no badge's length
+                        decides where it stands. Below `xl` the column is
+                        narrower than a long label: the badge wraps and the
+                        button gives up its icon. */}
                     <div className="mt-1 flex flex-wrap items-center gap-1 md:flex-col md:items-start md:max-xl:*:whitespace-normal">
                       <ProductionCoverageBadge coverage={order.coverage} />
                       {canWrite && (
@@ -195,7 +193,7 @@ function MoveRunSheet({
   const update = useUpdateProductionOrder(t("planning.move.failed"));
   const [day, setDay] = useState("");
   const [seen, setSeen] = useState<string | null>(null);
-  // Start from the run's own day each time the sheet opens on another run.
+  // Start from the run's own day when the sheet opens on another run.
   if (order && seen !== order.id) {
     setSeen(order.id);
     setDay(order.production_date ?? "");

@@ -11,9 +11,9 @@ import {
 } from "@/modules/maker/lib/duration";
 
 interface StepDurationInputProps {
-  /** The visible label: what the time is (work, waiting). */
+  /** What the time is (work, waiting). */
   label: string;
-  /** The field's name for a screen reader, with the step it belongs to. */
+  /** The name for a screen reader, with the step it belongs to. */
   ariaLabel?: string;
   /** The time as stored, in minutes; "" for none. */
   minutes: string;
@@ -22,14 +22,13 @@ interface StepDurationInputProps {
 }
 
 /**
- * A step's time typed in minutes, hours or days and kept in minutes: ten
- * days of curing is typed as 10 days, not worked out as 14400 minutes. The
- * unit opens on the one the stored time fills.
+ * A step's time typed in minutes, hours or days and kept in minutes. The unit
+ * opens on the one the stored time fills.
  *
- * The field shows what was typed, key by key ("1.0" on the way to "1.05"),
- * and the time is that number in the unit beside it: a unit chosen after the
- * number reads the same number in the new unit. A time set from outside —
- * the add row cleared once its step is added — replaces what the field shows.
+ * The field shows what was typed, key by key ("1.0" on the way to "1.05"); a
+ * unit chosen after the number reads the same number in the new unit. A time
+ * set from outside (the add row cleared once its step is added) replaces what
+ * it shows.
  */
 export function StepDurationInput({
   label,

@@ -34,12 +34,8 @@ interface RecipeBulkBarProps {
 }
 
 /**
- * RecipeBulkBar — floating action bar for multi-select mode.
- *
- * Shows the selected count plus Select all / Tag / Add to collection /
- * Delete / Clear actions. The tag modal (bottom sheet on mobile,
- * centered on desktop), the collection picker and the delete confirmation
- * all live here with the bar.
+ * The floating action bar of multi-select mode, with the tag modal, the
+ * collection picker and the delete confirmation it opens.
  */
 export function RecipeBulkBar({
   open,
@@ -80,8 +76,8 @@ export function RecipeBulkBar({
       ),
     ];
     if (tags.length === 0) return;
-    // Refused here, in the reader's words, rather than by the server's
-    // schema in its own.
+    // Refused here in the reader's words, before the server's schema refuses it
+    // in its own.
     if (tags.length > MAX_TAGS_PER_APPLY) {
       setTagError(
         t("recipes:bulk.too_many_tags", {
@@ -109,15 +105,14 @@ export function RecipeBulkBar({
       setPickedCollectionId(null);
       setCollectionPickerOpen(false);
     } catch {
-      // toast handled by the parent
+      // The parent shows the toast.
     }
   };
 
   return (
     <>
-      {/* The bar sits above the phone's module nav, not over it, and stays
-          one row: below `md` the actions are icon-only, so the bars of text
-          that wrapped into three rows and covered the nav are gone. */}
+      {/* Sits above the phone's module nav, not over it, and stays one row:
+          below `md` the actions are icon-only. */}
       <div className="fixed left-0 right-0 z-[var(--z-modal)] pl-[calc(1rem+env(safe-area-inset-left,0px))] pr-[calc(1rem+env(safe-area-inset-right,0px))] bottom-[calc(var(--mobile-nav-height)+env(safe-area-inset-bottom,0px)+0.5rem)] md:bottom-0 md:pb-4">
         <div
           role="toolbar"
@@ -240,8 +235,8 @@ export function RecipeBulkBar({
             <p className="text-xs text-on-secondary mb-3">
               {t("recipes:bulk.pick_collection")}
             </p>
-            {/* `p-1` gives the picked row's focus ring room inside the
-                scroll box; at the edge it was clipped in half. */}
+            {/* `p-1` gives the picked row's focus ring room inside the scroll
+                box, whose edge would clip it. */}
             <div className="space-y-1 max-h-64 overflow-y-auto p-1.5">
               {collections.map((collection) => (
                 <Button
@@ -249,10 +244,9 @@ export function RecipeBulkBar({
                   type="button"
                   variant="ghost"
                   onClick={() => setPickedCollectionId(collection.id)}
-                  // `active:scale-100` on purpose: picking one of
-                  // these rows marks it, and the mark is the feedback. A 2%
-                  // shrink of a full-width row on top of that reads as a
-                  // wobble in the list.
+                  // `active:scale-100` on purpose: the mark is the feedback,
+                  // and a 2% shrink of a full-width row on top of it reads as a
+                  // wobble.
                   className={`w-full flex items-center gap-2 rounded-xl border px-3 py-2.5 text-sm justify-start font-normal active:scale-100 ${
                     pickedCollectionId === collection.id
                       ? "border-primary-500 bg-primary-50 text-on font-semibold"

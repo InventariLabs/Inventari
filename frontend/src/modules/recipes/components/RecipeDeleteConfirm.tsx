@@ -24,8 +24,8 @@ interface RecipeDeleteConfirmProps {
 
 /**
  * Asks before a recipe goes. Its meal-plan entries go with it, so the question
- * names the plans, days and meals it will empty; while that is unknown (the
- * read is on its way or failed) it says only that plans lose such meals.
+ * names the plans, days and meals it empties; until that is known (the read is
+ * on its way or failed) it says only that plans lose such meals.
  */
 export function RecipeDeleteConfirm({
   recipeId,

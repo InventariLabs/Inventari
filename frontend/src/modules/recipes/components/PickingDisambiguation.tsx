@@ -102,9 +102,9 @@ function CandidateButton({
 }
 
 /**
- * The packs a scan could mean — the same product on two shelves, or an open
- * pack beside a sealed one that expires earlier. The recommended pack is the
- * one the cook would be sent to; the cook may choose another.
+ * The packs a scan could mean: the same product on two shelves, or an open pack
+ * beside a sealed one that expires earlier. The recommended one is where the
+ * cook would be sent; another may be chosen.
  */
 export function DisambiguationOverlay({
   scanResult,

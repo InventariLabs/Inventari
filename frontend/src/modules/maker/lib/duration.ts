@@ -1,7 +1,7 @@
 import type { TFunction } from "i18next";
 import { formatQuantityValue } from "@/utils/formatters";
 
-/** The units a step's time is written in, as minutes in one of each. */
+/** The units a step's time is written in, with the minutes in one of each. */
 export const DURATION_UNITS = [
   { id: "minutes", minutes: 1 },
   { id: "hours", minutes: 60 },
@@ -16,7 +16,7 @@ function minutesIn(unit: DurationUnit): number {
 
 /**
  * The unit a stored number of minutes reads best in: whole days, else whole
- * hours, else minutes — ten days of curing is "10 days", not "14400 min".
+ * hours, else minutes.
  */
 export function unitOf(
   minutes: string | number | null | undefined,
@@ -48,10 +48,7 @@ export function toMinutes(typed: string, unit: DurationUnit): string {
   return String(Number((value * minutesIn(unit)).toFixed(2)));
 }
 
-/**
- * A stored time as a person says it, in the unit it fills: "1 h",
- * "10 days". Empty for no time.
- */
+/** A stored time in the unit it fills: "1 h", "10 days". Empty for no time. */
 export function formatDuration(
   t: TFunction<"maker">,
   minutes: string | number | null | undefined,

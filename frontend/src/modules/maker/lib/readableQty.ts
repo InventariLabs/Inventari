@@ -6,9 +6,9 @@ const FINER: Record<string, { symbol: string; factor: number }> = {
 };
 
 /**
- * A quantity as a cook reads it: an amount under one kilogram (or litre) in
- * grams (or millilitres) — 18 g of salt, not 0.018 kg. Other quantities, and
- * units with nothing finer, stay as they are; ``finer`` says whether it moved.
+ * A quantity as a cook reads it: under one kilogram (or litre) in grams (or
+ * millilitres), 18 g of salt rather than 0.018 kg. Other quantities, and units
+ * with nothing finer, stay as they are; ``finer`` says whether it moved.
  */
 export function readableQty(
   qty: string | number | null | undefined,
@@ -34,16 +34,15 @@ export function readableQty(
   };
 }
 
-/** The finer unit of ``coarse`` — grams for kilograms — or null. */
+/** The finer unit of ``coarse`` (grams for kilograms), or null. */
 export function finerUnitOf(coarse: string | null): string | null {
   return (coarse && FINER[coarse]?.symbol) || null;
 }
 
 /**
- * The coarse unit a fine one is read in — kilograms for grams — and how many
- * of the fine one make one; null for a unit with no coarse neighbour. A price
- * for a gram is quoted per kilogram the same way a small amount reads in
- * grams: a receipt says 6.99 for a kilogram, not 0.00699 a gram.
+ * The coarse unit a fine one is priced in (kilograms for grams) and how many of
+ * the fine one make one; null for a unit with no coarse neighbour. A receipt
+ * says 6.99 for a kilogram, not 0.00699 a gram.
  */
 export function coarserUnitOf(
   fine: string | null | undefined,
@@ -53,8 +52,8 @@ export function coarserUnitOf(
   return found ? { symbol: found[0], factor: found[1].factor } : null;
 }
 
-/** What the records count for a quantity typed in the finer unit of
- *  ``coarse``: 1000 g typed for salt kept in kilograms is 1. */
+/** A quantity typed in the finer unit of ``coarse``, in ``coarse``: 1000 g
+ * typed for salt kept in kilograms is 1. */
 export function fromFinerQty(typed: string, coarse: string): string {
   if (typed === "") return typed;
   return String(Number((Number(typed) / FINER[coarse].factor).toFixed(9)));

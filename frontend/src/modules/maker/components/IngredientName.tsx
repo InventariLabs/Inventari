@@ -5,8 +5,8 @@ import { useCanWrite } from "@/hooks/useCanWrite";
 import { cn } from "@/lib/utils";
 import { ProductDefinitionSheet } from "@/modules/shared/components/ProductDefinitionSheet";
 
-// A phone gives the name the row beside the thumbnail, so the figures go
-// under it; a longer name takes a second line.
+// A phone gives the name the row beside the thumbnail, so the figures go under
+// it.
 const NAME_BOX =
   "flex-1 min-w-[7rem] basis-[calc(100%-2.5rem)] sm:basis-0 text-sm text-on break-words";
 
@@ -16,9 +16,8 @@ interface IngredientNameProps {
 }
 
 /**
- * The product a line takes, by name. For an account that may change products
- * the name opens it: a product made from a line, with nothing on a shelf, is
- * not on the product list to be fixed there.
+ * The product a line takes, by name. The name opens it for an account that may
+ * change products: with nothing on a shelf it is not on the product list.
  */
 export function IngredientName({ templateId, name }: IngredientNameProps) {
   const { t } = useTranslation("common");

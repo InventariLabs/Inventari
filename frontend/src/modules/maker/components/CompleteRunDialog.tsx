@@ -32,13 +32,11 @@ interface CompleteRunDialogProps {
 }
 
 /**
- * Closing a draft: how much came out, the day it was made, the batch it goes
- * into, until when it keeps, what each ingredient really used and which batch
- * it is taken from. The quantity is asked, never taken from the plan: what
- * came out is weighed or counted. The day opens on today, whatever day the
- * run was planned for; the batch on the one the run was planned with; the
- * best-before on that day plus the product's shelf life; each ingredient on
- * what the run takes; the batches on the draw the run makes by default.
+ * Closing a draft. The quantity is asked, never taken from the plan: what came
+ * out is weighed or counted. The other fields start from a proposal: the day is
+ * today, whatever day was planned; the batch the planned one; the best-before
+ * that day plus the product's shelf life; each ingredient what the run takes,
+ * from the batches it draws by default.
  */
 export function CompleteRunDialog({
   order,
@@ -56,8 +54,7 @@ export function CompleteRunDialog({
     order.planned_qty,
     order.output_uom_symbol,
   );
-  // An empty field keeps the batch the run was planned with, so that is the
-  // name the hold has to be read for too.
+  // An empty field keeps the planned batch, so the hold is read for that name.
   const effectiveLot =
     run.lotName.trim() || (order.output_lot_name ?? "").trim();
   const heldBatch = heldBatchNamed(order, effectiveLot);
@@ -101,10 +98,8 @@ export function CompleteRunDialog({
       {bomIsEmpty && (
         <EmptyBomNotice recipeId={order.recipe_id} className="mt-2" />
       )}
-      {/* The dialog keeps its title and its buttons in view; a run with
-          many ingredients kept in batches scrolls between them. What the
-          confirm button waits for, and would be out of view among them,
-          stays beside the buttons. */}
+      {/* The run's fields scroll between the title and the buttons. What the
+          confirm button waits for stays beside it, or it would be out of view. */}
       <div className="flex max-h-[55vh] flex-col gap-4 py-2">
         <div className="min-h-0 space-y-4 overflow-y-auto pr-1">
           <div className="space-y-2">

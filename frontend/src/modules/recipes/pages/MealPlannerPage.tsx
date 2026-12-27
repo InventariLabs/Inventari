@@ -50,9 +50,9 @@ const DEFAULT_SLOTS: MealSlot[] = ["BREAKFAST", "LUNCH", "DINNER"];
 const SLOT_ORDER: MealSlot[] = [...DEFAULT_SLOTS, "SNACK"];
 
 /**
- * A new plan runs from the reader's today through six days later — both
- * ends saved, so both ends are calendar days: `toISOString()` answers in
- * UTC, which east of Greenwich just after midnight is yesterday.
+ * A new plan runs from the reader's today through six days later. Both ends are
+ * calendar days: `toISOString()` answers in UTC, which east of Greenwich just
+ * after midnight is yesterday.
  */
 function getDefaultDates() {
   const start = todayIso();
@@ -89,12 +89,12 @@ export default function MealPlannerPage() {
   const addEntry = useAddMealPlanEntry();
   const navigate = useNavigate();
   const [searchParams, writeParams] = useQueuedSearchParams();
-  // A recipe that sent the reader here to make its first plan ("?recipe=")
-  // goes onto that plan once it exists.
+  // The recipe that sent the reader here to make a first plan ("?recipe=") goes
+  // onto that plan once it exists.
   const [recipeForNewPlan, setRecipeForNewPlan] = useState<string | null>(null);
   // The plan that exists once its first write has succeeded, and where the
-  // recipe goes on it. While the recipe is not placed the form stays open
-  // and "Create" retries the placement — never a second plan.
+  // recipe goes on it. While the recipe is not placed the form stays open and
+  // "Create" retries the placement, never a second plan.
   const [placement, setPlacement] = useState<{
     planId: string;
     recipeId: string;
@@ -103,8 +103,8 @@ export default function MealPlannerPage() {
   } | null>(null);
   const deletePlan = useDeleteMealPlan();
   const generateList = useGenerateMealPlanShoppingList();
-  // the shopping-list actions write to a possibly disabled module —
-  // gate them so they cannot "succeed" into an unreachable list.
+  // A shopping-list write "succeeds" into an unreachable list while its module
+  // is off, so the actions are offered only with it on.
   const { isModuleEnabled } = useModules();
   const shoppingListsEnabled = isModuleEnabled("shopping_lists");
 
@@ -120,9 +120,8 @@ export default function MealPlannerPage() {
     setShowCreateModal(true);
   }
 
-  // A screen that cannot place a recipe because no plan exists sends the
-  // reader here with "?new=1" — the form opens on arrival instead of asking
-  // them to find the button they were just promised.
+  // A screen that cannot place a recipe because no plan exists sends the reader
+  // here with "?new=1", and the form opens on arrival.
   useEffect(() => {
     if (searchParams.get("new") !== "1") return;
     if (canWrite) {
@@ -139,7 +138,7 @@ export default function MealPlannerPage() {
   useEffect(() => {
     setHeader({
       title: t("meal_planner.page_title"),
-      // Header CTA only when there are plans — the empty state has its own
+      // Only when there are plans: the empty state has its own button.
       actions:
         plans.length > 0 && canWrite ? (
           <PageActions
@@ -302,7 +301,6 @@ export default function MealPlannerPage() {
         />
       )}
 
-      {/* Create Modal */}
       {showCreateModal && (
         <Sheet
           open
@@ -408,8 +406,8 @@ function PlanList({
     );
   }
   return (
-    // auto-fit — a single plan stretches across the width instead of leaving
-    // two empty columns; more plans wrap into equal tracks.
+    // auto-fit: a single plan stretches across the width instead of leaving two
+    // empty columns; more plans wrap into equal tracks.
     <div className="grid grid-cols-[repeat(auto-fit,minmax(340px,1fr))] gap-4">
       {plans.map((plan) => (
         <MealPlanCard

@@ -21,10 +21,8 @@ import type { RecipeCollection } from "@/modules/recipes/types/core";
 import { DND_LABEL } from "@/lib/dndA11y";
 
 /**
- * Shared collection CRUD state.
- *
- * A phone's filter sheet and the desktop sidebar both create, rename and
- * delete collections; this hook owns the state they drive.
+ * The create, rename and delete state that a phone's filter sheet and the
+ * desktop sidebar share.
  */
 export interface CollectionManager {
   modal: { mode: "create" | "rename"; collection?: RecipeCollection } | null;
@@ -55,8 +53,8 @@ export function useCollectionManager(options: {
   const updateMutation = useUpdateRecipeCollection();
   const deleteMutation = useDeleteRecipeCollection();
 
-  // Stable: the page header registers this as an action, and a fresh
-  // function every render would re-register the whole header with it.
+  // Stable: the page header registers this as an action, and a fresh function
+  // every render would re-register the whole header.
   const openCreate = useCallback(() => {
     setName("");
     setModal({ mode: "create" });
@@ -127,8 +125,8 @@ interface CollectionsSidebarProps {
 }
 
 /**
- * Desktop-only hierarchical collection tree. First child of the page's
- * flex row; nodes are droppable targets for recipe cards.
+ * Desktop-only collection tree, the first child of the page's flex row. Its
+ * nodes are drop targets for recipe cards.
  */
 export function CollectionsSidebar({
   collections,
@@ -139,10 +137,8 @@ export function CollectionsSidebar({
   canWrite = true,
   t,
 }: CollectionsSidebarProps) {
-  // With zero collections the 224px panel held "All recipes" (meaningless
-  // without collections) and a lone "+ New collection" floating in
-  // whitespace. Creating the first one is a header action now, so the panel
-  // simply waits until there is something to list.
+  // With no collections the panel would hold only "All recipes"; creating the
+  // first one is a header action.
   if (collections.length === 0) return null;
 
   return (
@@ -206,8 +202,8 @@ function countDescendants(collection: RecipeCollection): number {
 }
 
 /**
- * The delete confirmation. The sub-collections go with the collection (the
- * backend cascades), so a collection that has some says how many.
+ * The delete confirmation. Sub-collections go with the collection (the backend
+ * cascades), so it says how many there are.
  */
 function deleteMessage(target: RecipeCollection | null, t: TFunction): string {
   const name = target?.name ?? "";
@@ -218,10 +214,9 @@ function deleteMessage(target: RecipeCollection | null, t: TFunction): string {
 }
 
 /**
- * Shared create/rename/delete dialogs for both collection surfaces.
- * Rendered once at page level; the Sheet and ConfirmDialog escape their
- * parents visually, so they stay usable from a phone's filter sheet and
- * the desktop tree alike.
+ * Create, rename and delete dialogs for both collection surfaces. Rendered once
+ * at page level, since they escape their parents visually and serve the phone's
+ * filter sheet and the desktop tree alike.
  */
 export function CollectionDialogs({
   manager,

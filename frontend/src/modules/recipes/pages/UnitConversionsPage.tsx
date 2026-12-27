@@ -89,7 +89,6 @@ export default function UnitConversionsPage() {
     });
   }, [t, setHeader, isPhone, canWrite]);
 
-  // Filter + group by category
   const grouped = useMemo(() => {
     if (!conversions) return {};
     const lq = q.toLowerCase();
@@ -108,7 +107,6 @@ export default function UnitConversionsPage() {
       if (!groups[cat]) groups[cat] = [];
       groups[cat].push(c);
     }
-    // Sort each group by ingredient_name then source_unit
     for (const arr of Object.values(groups)) {
       arr.sort((a, b) =>
         a.ingredient_name === b.ingredient_name
@@ -256,16 +254,13 @@ export default function UnitConversionsPage() {
         />
       )}
 
-      {/* Loading */}
       {isLoading && <LoadingSpinner />}
 
-      {/* Empty state */}
       {isError && <QueryFailure error={error} onRetry={() => void refetch()} />}
       {!isLoading && !isError && totalFiltered === 0 && (
         <UnitConversionsEmptyState t={t} />
       )}
 
-      {/* Grouped tables */}
       {!isLoading &&
         CATEGORY_ORDER.filter((cat) => grouped[cat]?.length).map((cat) => (
           <div key={cat}>
@@ -293,12 +288,11 @@ export default function UnitConversionsPage() {
               </PhoneList>
             ) : (
               <div className="overflow-x-auto rounded-lg border border-border">
-                {/* One set of column widths for every category: each group
-                  sized by its own contents put the same column in five
-                  places down the page. The name takes what is left; on a
-                  phone the unit and badges columns fold into the name cell,
-                  so the value field, its unit select and the row's actions
-                  share the screen without a sideways scroll. */}
+                {/* One set of column widths for every category, so the same
+                    column stands in one place down the page. The name takes
+                    what is left; on a phone the unit and badges columns fold
+                    into the name cell, so the value field, its unit select and
+                    the row's actions fit without a sideways scroll. */}
                 <table className="w-full table-fixed text-sm [overflow-wrap:anywhere]">
                   <colgroup>
                     <col />
@@ -531,7 +525,6 @@ export default function UnitConversionsPage() {
           </div>
         ))}
 
-      {/* Footer count */}
       {!isPhone && !isLoading && totalFiltered > 0 && (
         <p className="text-xs text-on-muted text-center">
           {t("unit_conversions.showing", { count: totalFiltered })}

@@ -31,7 +31,7 @@ interface ImportModalProps {
   titleText: string;
   urlTabText: string;
   jsonTabText: string;
-  /** Real field labels — a placeholder is an example, never a name. */
+  /** Real field labels: a placeholder is an example, never a name. */
   urlLabel: string;
   jsonLabel: string;
   urlPlaceholder: string;
@@ -40,13 +40,13 @@ interface ImportModalProps {
   cancelText: string;
   submitText: string;
   parsingText: string;
-  /** Why the last attempt failed — stays on screen, unlike a toast. */
+  /** Why the last attempt failed. It stays on screen, unlike a toast. */
   errorText?: string | null;
-  /** True when the AI purpose behind URL import has no bound connection.
-   * The URL tab then explains itself instead of letting the click travel
-   * to a refusal the backend already knows is coming. */
+  /** True when the AI purpose behind URL import has no bound connection. The
+   * URL tab then explains itself instead of offering a click the backend would
+   * refuse. */
   urlNeedsAi?: boolean;
-  /** What the URL tab says when {@link urlNeedsAi} — who is missing and why. */
+  /** What the URL tab says when {@link urlNeedsAi}: who is missing and why. */
   urlNeedsAiNotice?: string | null;
   /** Label of the link to the screen that binds a connection. */
   urlNeedsAiCtaText?: string;
@@ -83,8 +83,8 @@ export function ImportModal({
   if (!isOpen) return null;
 
   const urlTabBlocked = urlNeedsAi && Boolean(urlNeedsAiNotice);
-  // A typed address stays in view: a late registry answer explains the block
-  // under the field instead of replacing what the reader wrote.
+  // A typed address stays in view: a registry answer that comes late explains
+  // the block under the field instead of replacing what the reader wrote.
   const showUrlField = !urlTabBlocked || importUrl.trim() !== "";
   const canSubmit = isPreviewPending
     ? false
@@ -112,13 +112,12 @@ export function ImportModal({
           </TabsList>
 
           {/* Both panels share one cell, so the sheet keeps the height of the
-              taller one: the JSON tab is 48px taller than the URL tab, and the
-              sheet would otherwise jump, centred, on every switch. */}
+              taller one instead of jumping, centred, on every switch. */}
           <TabsPanels className="mt-4">
             <TabsContent value="url" stacked className="mt-0">
-              {/* A field that cannot be imported is not offered: the tab
-                  explains what is missing and where to set it up. A typed
-                  address keeps its field, with the explanation beneath. */}
+              {/* A field that cannot be imported is not offered: the tab says
+                  what is missing and where to set it up. A typed address keeps
+                  its field, with the explanation beneath. */}
               {showUrlField && (
                 <Input
                   type="url"

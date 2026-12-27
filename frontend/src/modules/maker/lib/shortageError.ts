@@ -1,22 +1,19 @@
 import type { ShortageEntry } from "@/modules/maker/types/maker";
 
-/** Shape of the shortage payload from a maker 422 response. */
 interface ShortageErrorInfo {
   error: "shortage_blocked" | "shortage_warning" | "insufficient_stock";
   shortages: ShortageEntry[];
   /**
-   * Whether the run was born over stock — the server recorded the fact at
-   * creation, so the refusal can say "never enough" instead of inventing
-   * history. Undefined when an older backend omits it.
+   * Whether the run was already short when created, as the server recorded it.
+   * Undefined when an older backend omits it.
    */
   shortAtCreate?: boolean;
 }
 
 /**
- * Extracts the shortage payload from an API error, if present.
- * Maker endpoints return 422 with `detail: {error, shortages}` for
- * shortage_blocked / shortage_warning (create) and insufficient_stock
- * (complete). Returns null for any other error shape.
+ * The shortage payload of an API error, or null for any other shape. Maker
+ * endpoints return 422 with `detail: {error, shortages}` for shortage_blocked /
+ * shortage_warning (create) and insufficient_stock (complete).
  */
 export function parseShortageError(err: unknown): ShortageErrorInfo | null {
   const axiosErr = err as {
@@ -58,9 +55,8 @@ export interface EmptyBomErrorInfo {
 }
 
 /**
- * Extracts the `empty_bom` payload from an API error, if present.
- * Completing a run whose formula lists no ingredients is refused — the
- * response names the formula so the operator can be sent to compose it.
+ * The `empty_bom` payload of an API error, if present: completing a run whose
+ * formula lists no ingredients is refused, and the response names the formula.
  */
 export function parseEmptyBomError(err: unknown): EmptyBomErrorInfo | null {
   const axiosErr = err as {

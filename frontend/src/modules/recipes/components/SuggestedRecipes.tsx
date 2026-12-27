@@ -20,11 +20,8 @@ interface SuggestedRecipesProps {
 }
 
 /**
- * The suggestion's ingredient coverage, written as the recipe cards write it.
- *
- * The badge is the ratio the cards write, with a title and an accessible name,
- * so a screen reader says what the number counts. The percentage comes from the
- * same count the card shows as a ratio.
+ * The suggestion's ingredient coverage: the ratio the recipe cards write, with
+ * a title and an accessible name that say what the number counts.
  */
 export function AvailabilityBadge({
   available,

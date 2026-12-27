@@ -6,7 +6,7 @@ interface ConversionToolbarProps {
   q: string;
   onSearch: (value: string) => void;
   onToggleAdd: () => void;
-  /** Whether to offer the add form — creating a conversion is a write. */
+  /** Whether to offer the add form: creating a conversion is a write. */
   canWrite?: boolean;
   t: (key: string) => string;
 }

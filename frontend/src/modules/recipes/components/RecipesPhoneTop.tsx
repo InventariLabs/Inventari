@@ -32,8 +32,8 @@ interface RecipesPhoneTopProps {
 }
 
 /**
- * The recipe book's search and filters on a phone. The chips are the four
- * views of the book; the order, the collection and the tags are in the sheet.
+ * The recipe book's search and filters on a phone. The chips are the book's
+ * four views; the order, the collection and the tags are in the sheet.
  */
 export function RecipesPhoneTop({
   controlsVisible,
@@ -51,8 +51,8 @@ export function RecipesPhoneTop({
 }: RecipesPhoneTopProps) {
   // A book with collections and no recipe left keeps the way to manage them.
   if (!controlsVisible && collections.tree.length === 0) return null;
-  // Only the whole book is narrowed by a collection, and the server orders
-  // what is on the shelf by itself.
+  // Only the whole book is narrowed by a collection, and the server orders what
+  // is on the shelf by itself.
   const collection = tab === "all" ? collections.active : null;
   const ordered = tab !== "available";
   const count =

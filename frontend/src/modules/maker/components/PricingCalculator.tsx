@@ -27,23 +27,22 @@ interface PricingCalculatorProps {
   onClose: () => void;
   templateId: string | undefined;
   producedQty: string;
-  /** The word for the product's unit, which the quantity is counted in. */
+  /** The product's unit, which the quantity is counted in. */
   unit?: string | null;
   /**
-   * The product the price is about — when it turns out to have no formula,
-   * the notice can open the catalog's create sheet pointed at it.
+   * When this product has no formula, the notice can open the create sheet on
+   * it.
    */
   product?: ProductOption | null;
-  /** The formula the run takes, when the form opened from one. */
   recipeId?: string | null;
   /**
-   * What went into a run sized by its ingredients. The price then rests on
+   * What went into a run sized by its ingredients: the price then rests on
    * those quantities, not on the formula scaled to ``producedQty``.
    */
   fromIngredients?: IngredientRunInput | null;
   /**
-   * The form sizes the run by its ingredients, but they cannot be estimated
-   * yet: the calculation falls back to the formula, and says so.
+   * The form sizes the run by its ingredients but they cannot be estimated yet:
+   * the formula is priced instead, and the sheet says so.
    */
   pricesRecipe?: boolean;
   /** Where the run would draw its sub-assemblies, for the same cost. */
@@ -58,9 +57,8 @@ function clamp(value: number, min: number, max: number): number {
 const STORED_MARGIN_ID = "maker-pricing-stored-margin";
 
 /**
- * The stored margin, in a line that names the product it is the default for,
- * so the save button below can stay short: a name runs to any length, and a
- * line of text wraps where a button cannot.
+ * The stored margin and the product it is the default for. Named here because a
+ * name of any length wraps in text but not on the save button below.
  */
 function StoredMarginLine({
   margin,
@@ -88,8 +86,8 @@ function StoredMarginLine({
 }
 
 /**
- * A margin saved after a failed calculation would set a default for a price
- * nobody saw, so the action waits for a result with something to price.
+ * Saving waits for a result with something to price, or the default would be
+ * set for a price nobody saw.
  */
 function marginDefaultSavable(
   templateId: string | undefined,
@@ -100,9 +98,8 @@ function marginDefaultSavable(
 }
 
 /**
- * Pricing calculator — live preview of unit cost → sale price given margin.
- * Optionally persists the chosen margin as a per-template default
- * (lives in ``meta_data['maker']['target_margin_pct']``).
+ * Live preview of unit cost → sale price at a margin. The margin can be saved
+ * as the template's default (``meta_data['maker']['target_margin_pct']``).
  */
 export function PricingCalculator({
   open,
@@ -127,11 +124,9 @@ export function PricingCalculator({
 
   const [marginInput, setMarginInput] = useState<string>("30");
   const [qtyInput, setQtyInput] = useState<string>(producedQty);
-  // The stored margin seeds the field once per opening. It must not be
-  // reapplied when the reader types "30" — that is the field's own default,
-  // not a request for the stored value — nor after the reader has chosen a
-  // margin before the answer arrived: a default is a starting point, not an
-  // override of a number already on screen.
+  // The stored margin seeds the field once per opening. It is not reapplied
+  // when the reader types "30" (the field's own default) or chose a margin
+  // before the answer arrived.
   const storedMarginAppliedFor = useRef<string | null>(null);
   const marginTouchedFor = useRef<string | null>(null);
 
@@ -141,8 +136,7 @@ export function PricingCalculator({
     }
   }, [open, producedQty]);
 
-  // A result belongs to the product it was computed for: another product, or
-  // the sheet opened again, starts from "nothing computed yet".
+  // A result belongs to the product and the opening it was computed for.
   const { reset: resetCompute } = computeMutation;
   useEffect(() => {
     resetCompute();
@@ -156,8 +150,8 @@ export function PricingCalculator({
     }
     if (!storedMargin || marginLoading) return;
     if (storedMarginAppliedFor.current === templateId) return;
-    // The reader's own number stands, even when it arrived before the stored
-    // one did.
+    // The reader's own number stands, even one typed before the stored margin
+    // arrived.
     if (marginTouchedFor.current === templateId) return;
     storedMarginAppliedFor.current = templateId;
     setMarginInput(storedMargin.target_margin_pct);
@@ -207,9 +201,8 @@ export function PricingCalculator({
     setMarginMutation.isPending,
   );
 
-  // An ingredient with no rate is priced at zero so the sum can finish, and
-  // all three figures came out 0.00 — including a suggested sale price, at
-  // whatever margin. A price derived from no cost is not a suggestion.
+  // An ingredient with no rate is priced at zero, so with nothing priced a
+  // suggested sale price of 0.00 would be no suggestion.
   const unpriced = result?.unrated_ingredient_count ?? 0;
   const priced = (result?.ingredient_count ?? 0) - unpriced;
 
@@ -229,8 +222,8 @@ export function PricingCalculator({
       </div>
 
       <div className="flex-1 overflow-y-auto p-6 space-y-3.5 md:space-y-5">
-        {/* The form says what went in, but it cannot be estimated: price the
-            formula only in plain words, never as if it were the batch. */}
+        {/* Say plainly that this prices the formula, not the batch being
+            entered. */}
         {pricesRecipe && (
           <Card
             className="p-3 bg-amber-50 border-amber-100 text-on-warning text-sm"
@@ -279,9 +272,8 @@ export function PricingCalculator({
             className="w-full accent-accent-600"
             data-testid="maker-pricing-slider"
           />
-          {/* The slider and the field edit one value, so both carry the same
-              name: the label points at the slider, the field names itself
-              from it. */}
+          {/* The slider and the field edit one value: the label points at the
+              slider, the field takes its name from it. */}
           <Input
             type="number"
             step="any"
@@ -295,8 +287,7 @@ export function PricingCalculator({
           />
         </div>
 
-        {/* The calculation is what this sheet exists for; saving the margin
-            as the default is the side action. */}
+        {/* Saving the margin is the side action of this sheet. */}
         <Button
           onClick={handlePreview}
           disabled={qty <= 0 || computeMutation.isPending}
@@ -308,10 +299,9 @@ export function PricingCalculator({
             : t("pricing.preview")}
         </Button>
 
-        {/* A 30% margin on nothing is 0.00, and a price of zero
-            reads as an answer. Say there was nothing to price — and which
-            nothing it is: no formula leads where one is created, an
-            unfilled one leads to its composition. */}
+        {/* A margin on nothing is 0.00, which reads as an answer. Say which
+            nothing it is: no formula leads to creating one, an unfilled one to
+            its composition. */}
         {result && result.recipe_state === "no_recipe" && (
           <MissingRecipeNotice product={product} />
         )}
@@ -323,12 +313,9 @@ export function PricingCalculator({
 
         {result && result.ingredient_count > 0 && (
           <Card className="p-4 bg-accent-50 space-y-2">
-            {/* Three figures, one gap sentence: the CostGapNote at the bottom
-                of the card prints it visibly, so the figures above stay quiet
-                instead of reading it to a screen reader three times. Each
-                figure points at that note (describedBy), which is how the
-                reader still gets figure and explanation as one announcement
-                without the sentence being said twice. */}
+            {/* The CostGapNote below prints the gap once for all three figures,
+                so they point at it (describedBy) instead of each reading it to
+                a screen reader. */}
             <div className="flex items-baseline justify-between">
               <span className="text-xs uppercase tracking-widest text-on-muted font-medium">
                 {t("pricing.totalCost")}
@@ -343,9 +330,8 @@ export function PricingCalculator({
                 />
               </span>
             </div>
-            {/* What the total is made of: a cost that leaves one of the
-                three out would otherwise pass unseen. Fixed costs and labour
-                appear when the formula has them. */}
+            {/* What the total is made of. Fixed costs and labour appear when
+                the formula has them. */}
             <dl
               className="space-y-0.5 text-xs text-on-muted"
               data-testid="maker-pricing-cost-parts"
@@ -377,8 +363,8 @@ export function PricingCalculator({
             </dl>
             <div className="flex items-baseline justify-between">
               <span className="text-xs uppercase tracking-widest text-on-muted font-medium">
-                {/* Today's rates, not a measurement: the card above the tab
-                    says "estimated" and this figure is the same number. */}
+                {/* Today's rates, not a measurement, so it says "estimated"
+                    like the card above the tab. */}
                 {t("pricing.unitCostEstimated")}
               </span>
               <span className="font-mono text-sm text-on-secondary">
@@ -438,7 +424,7 @@ export function PricingCalculator({
           onClick={handleSaveDefault}
           leftIcon={<Save size={16} />}
           disabled={!canSaveDefault}
-          // Whose margin it saves is said in the stored margin's line.
+          // The stored margin's line says whose margin it saves.
           aria-describedby={storedShown ? STORED_MARGIN_ID : undefined}
           data-testid="maker-pricing-save-default"
         >

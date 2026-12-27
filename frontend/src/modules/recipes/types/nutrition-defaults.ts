@@ -2,10 +2,9 @@
 import type { components } from "@/types/api-generated";
 
 /**
- * One default row. Taken from the schema rather than retyped: the
- * hand-written copy typed every nutrition figure a number, where the wire
- * carries Decimals as strings (TECHNICAL_DECISIONS §18) — readers convert
- * with the formatters instead of trusting arithmetic that concatenates.
+ * One default row. Its figures cross the wire as Decimal strings
+ * (TECHNICAL_DECISIONS §18): convert them with the formatters, since adding
+ * them would concatenate.
  */
 export type IngredientDefault =
   components["schemas"]["IngredientDefaultSchema"];
@@ -22,8 +21,7 @@ export type IngredientDefaultCreate =
 export type ImportDefaultsResult =
   components["schemas"]["ImportDefaultsResult"];
 
-/** One conversion. A mirror of `UnitConversionSchema` under the shorter
- *  name; `metric_quantity` crosses the wire as a Decimal string. */
+/** One conversion; `metric_quantity` crosses the wire as a Decimal string. */
 export type UnitConversion = components["schemas"]["UnitConversionSchema"];
 
 export type UnitConversionCreate =

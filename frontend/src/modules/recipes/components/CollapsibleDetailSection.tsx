@@ -13,15 +13,8 @@ interface CollapsibleDetailSectionProps {
 }
 
 /**
- * A titled section on the recipe detail that folds away.
- *
- * The page grew three of these — history, nutrition, cost — as separate copies,
- * and they had already drifted: one titled itself `text-on`, the others
- * `text-on-secondary`; one had a transition, the others did not; all three
- * hand-rolled `bg-surface-card rounded-2xl border` instead of `<Card>`, at the
- * 2xl radius that belongs to modals rather than the xl that belongs to cards.
- *
- * On a phone it is a row of the frame the page puts the sections in.
+ * A titled section on the recipe detail that folds away. On a phone it is a row
+ * of the frame the page puts the sections in.
  */
 export function CollapsibleDetailSection({
   title,

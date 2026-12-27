@@ -19,10 +19,9 @@ export interface GoodBatchHandle extends RunActionHandle {
 
 /**
  * What a closed run offers the cook: marking it as an especially good batch,
- * and making it again like this — a run from its ingredients again from what
- * goes in, each line starting at what this batch put in and following the
- * meat on the scale; a run sized by its output again by its output, at the
- * quantity every ingredient of it was counted from.
+ * and making it again. A run from ingredients repeats from what this batch put
+ * in, following the meat on the scale; a run sized by its output repeats at the
+ * quantity its ingredients were counted from.
  */
 export function GoodBatchActions({
   order,
@@ -34,7 +33,7 @@ export function GoodBatchActions({
   const update = useUpdateProductionOrder(t("detail.saveFailed"));
   const [again, setAgain] = useState(false);
   const good = order.good_batch ?? false;
-  // One object while the sheet is open: the form reads a new one as a new
+  // Stable while the sheet is open: the form reads a new object as a new
   // product picked.
   const like = useMemo<PreselectedProduct>(() => {
     const reference = referenceOf(order);
@@ -82,8 +81,7 @@ export function GoodBatchActions({
           </Button>
         </>
       )}
-      {/* Mounted only when asked: the form reads locations and estimates
-          that a closed run's page has no use for otherwise. */}
+      {/* Mounted only when asked: the form reads locations and estimates. */}
       {again && (
         <ProductionCreateSheet
           open

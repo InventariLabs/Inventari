@@ -52,9 +52,8 @@ const ImportIngredientRow = memo(function ImportIngredientRow({
   const handleLinkSelect = (templateId: string, templateName: string) => {
     onUpdate(ing._key, "template_id", templateId);
     onUpdate(ing._key, "template_name", templateName);
-    // The name is what reaches the database and what every downstream
-    // lookup matches on, so the field and the chip beside it must not
-    // disagree about what this ingredient is called.
+    // The name is what is saved and what later lookups match on, so the field
+    // and the chip beside it must agree on it.
     onUpdate(ing._key, "name", templateName);
     setLinkOpen(false);
   };
@@ -66,8 +65,8 @@ const ImportIngredientRow = memo(function ImportIngredientRow({
         </div>
       )}
 
-      {/* Name row. The name keeps a floor and the chip and actions wrap
-          under it on a phone — in one line they leave it 81px at 390. */}
+      {/* The name keeps a floor, and on a phone the chip and actions wrap under
+          it: in one line they leave it 81px at 390. */}
       <div className="flex flex-wrap items-center gap-2 px-3 pt-2.5 pb-1.5 border-b border-border">
         <span className="w-5 h-5 rounded-full bg-surface-raised flex items-center justify-center text-xs font-medium text-on-secondary shrink-0">
           {idx + 1}
@@ -138,9 +137,8 @@ const ImportIngredientRow = memo(function ImportIngredientRow({
             />
           </>
         </InlinePopover>
-        {/* ui-pattern: destructive-as-neutral — this row belongs to an
-            import nobody has accepted yet, so removing it destroys no recipe
-            and no ingredient */}
+        {/* ui-pattern: destructive-as-neutral — this import is not accepted
+            yet, so removing the row destroys no recipe and no ingredient */}
         <Button
           type="button"
           variant="ghost"
@@ -222,10 +220,10 @@ const ImportIngredientRow = memo(function ImportIngredientRow({
             </span>
           }
         />
-        {/* A checkbox like "Optional" beside it: a chip with a flame read as a
-            status of the line. A small amount is a spice whatever the stored
-            mark says, so there the box is ticked and locked, and the line
-            under the row says why (a touch screen never shows a `title`). */}
+        {/* A checkbox like "Optional" beside it: a chip with a flame reads as a
+            status. A small amount is a spice whatever the stored mark says, so
+            there the box is ticked and locked, and the line under the row says
+            why (a touch screen never shows a `title`). */}
         <Checkbox
           checked={spiceByAmount || ing.is_spice_forced}
           disabled={spiceByAmount}
@@ -253,8 +251,8 @@ const ImportIngredientRow = memo(function ImportIngredientRow({
           </span>
         )}
       </div>
-      {/* Under the line it explains: once above the whole list, the note
-          read as a remark about the first line, whatever that was. */}
+      {/* Under the line it explains: above the whole list it would read as a
+          remark about the first line. */}
       {spiceByAmount && (
         <p id={spiceHintId} className="px-3 pb-2 text-xs text-on-muted">
           {t("recipes:import_export.review_spice_hint")}

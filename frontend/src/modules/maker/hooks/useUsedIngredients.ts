@@ -10,13 +10,11 @@ import {
 import type { ConsumptionRule } from "@/modules/maker/types/maker";
 
 /**
- * What each ingredient of a closing run really used, as the person types it.
- *
- * Every field starts at what the run takes; only a field that ends up
- * different is sent. The recipe's rule decides what a difference does:
- * `ALLOW` takes it, `WARN` holds the dialog's confirm button until the person
- * ticks the box for those very differences (typing another number asks
- * again), `BLOCK` offers no field to change.
+ * What each ingredient of a closing run really used. Every field starts at what
+ * the run takes, and only a field that ends up different is sent. The recipe's
+ * rule decides what a difference does: `ALLOW` takes it, `WARN` holds the
+ * confirm button until the person ticks the box for those very differences
+ * (typing another number asks again), `BLOCK` offers no field.
  */
 export function useUsedIngredients(
   rows: UsedRow[],
@@ -47,7 +45,7 @@ export function useUsedIngredients(
     setValue(templateId: string, value: string) {
       setValues((current) => ({ ...current, [templateId]: value }));
     },
-    /** Every field back at what the run takes — a dialog opened afresh. */
+    /** Every field back at what the run takes, for a dialog opened afresh. */
     reset() {
       setValues({});
       setAcknowledged("");

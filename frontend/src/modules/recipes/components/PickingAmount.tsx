@@ -17,9 +17,8 @@ import { fmtQty } from "../utils";
 const toStep = (value: number) => Math.round(value * 1000) / 1000;
 
 /**
- * The cook takes more or less than the recipe says. The field opens on what
- * the line still needs, so the recipe's amount is the proposal and what is
- * typed over it is what leaves the shelf.
+ * The cook takes more or less than the recipe says. The field opens on what the
+ * line still needs, and what is typed over it leaves the shelf.
  */
 function PickingAmountForm({
   item,

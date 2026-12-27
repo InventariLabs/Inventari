@@ -28,9 +28,7 @@ export function RecipeCover({
 }: RecipeCoverProps) {
   const { t } = useTranslation(["recipes", "common"]);
   const imageInputRef = useRef<HTMLInputElement>(null);
-  // A cover that will not load leaves a frame with nothing in it and no
-  // reason given. Covers are the app's own files now, so this is rare — but
-  // a file can still be missing, and an empty frame explains nothing.
+  // A cover's file can be missing, and an empty frame explains nothing.
   const [coverBroken, setCoverBroken] = useState(false);
   useEffect(() => setCoverBroken(false), [recipe.image_url]);
   const hasCover = Boolean(recipe.image_url) && !coverBroken;
@@ -43,10 +41,8 @@ export function RecipeCover({
           alt={recipe.name}
           loading="lazy"
           onError={() => setCoverBroken(true)}
-          // A photo's shape, not a strip. A fixed 176px band on a wide card
-          // is nearer 3:1 than anything a camera produces, so every cover
-          // was shown as a slice through its middle — which is how one
-          // picture came to look like two side by side.
+          // A photo's shape: a fixed-height strip on a wide card would show
+          // only a slice through its middle.
           className="w-full aspect-[16/9] max-h-72 object-cover"
         />
       ) : (

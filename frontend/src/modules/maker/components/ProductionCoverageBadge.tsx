@@ -3,11 +3,10 @@ import { Badge } from "@/components/ui/Badge";
 import type { PlanCoverage } from "@/modules/maker/types/maker";
 
 /**
- * How far the shelf covers a planned run once the runs planned before it
- * (by day, then by creation) have taken their share. Not the verdict
- * completion gives — that one is `ProductionShortageSignal`, read on the
- * shelf as it stands — but the plan's: two runs that each fit on the shelf
- * alone are not both covered.
+ * How far the shelf covers a planned run once the runs planned before it (by
+ * day, then by creation) have taken their share: two runs that each fit alone
+ * are not both covered. Completion's own verdict is `ProductionShortageSignal`,
+ * read on the shelf as it stands.
  */
 export function ProductionCoverageBadge({
   coverage,

@@ -6,9 +6,8 @@ import { ProductionCoverageBadge } from "@/modules/maker/components/ProductionCo
 import type { ProductionOrder } from "@/modules/maker/types/maker";
 
 /**
- * A draft run's place in the plan: whether the shelf still covers it after
- * the runs planned before it, which ingredients fall short of what is left for
- * it, and the one click that orders them.
+ * Whether the shelf still covers a draft run after the runs planned before it,
+ * which ingredients fall short of what is left for it, and a way to order them.
  */
 export function RunCoverageCard({ order }: { order: ProductionOrder }) {
   const { t } = useTranslation("maker");

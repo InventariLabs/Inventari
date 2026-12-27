@@ -11,8 +11,8 @@ interface SelectedProductCardProps {
 }
 
 /**
- * The output product the create sheet stands on once the search has been
- * answered — its name and SKU, with the one way back to the search.
+ * The output product picked in the create sheet, with the way back to the
+ * search.
  */
 export function SelectedProductCard({
   product,

@@ -33,17 +33,13 @@ import {
 
 /**
  * Whether the list behind the button buys this ingredient for this recipe
- * alone: the backend adds a line exactly when the recipe asks for more than
- * the shelf covers, and these are the statuses that say so.
+ * alone. The button and the list read one set of statuses: the backend adds a
+ * line exactly when the recipe asks for more than the shelf covers.
  *
- * The button and the list behind it answer one question, so they read one
- * set of statuses. "Not enough" belongs on this side of the line: a short
- * ingredient still has to be topped up. "Similar" does not — goods found by
- * the ingredient's name cover it as the meal plan counts them, so the
- * button adds what the legend's buy counts say, never "Missing 1" over a
- * click that also lists the similar ones. Neither does "cannot compare":
- * the goods are on the shelf and nothing says they fall short, so the list
- * does not send the reader to buy them.
+ * "Not enough" counts, since it still has to be topped up. "Similar" does not:
+ * goods found by the ingredient's name cover it, as the meal plan counts them.
+ * Nor does "cannot compare": the goods are on the shelf and nothing says they
+ * fall short.
  */
 function needsBuying(status: IngredientAvailability["status"]): boolean {
   return (
@@ -52,12 +48,10 @@ function needsBuying(status: IngredientAvailability["status"]): boolean {
 }
 
 /**
- * What is short, by name and how much: "Missing 1" beside an ingredient in
- * grams read as one gram, or one of something unsaid. One list holds every
- * ingredient the shelf cannot cover, the part-covered ones with what is still
- * lacking, so the line and the list behind the button name the same goods in
- * the same amounts — and leave out what the list leaves out, the "Always at
- * home" ones.
+ * What is short, by name and amount ("Missing 1" beside grams reads as one
+ * gram): every ingredient the shelf cannot cover, part-covered ones with what
+ * is still lacking. It names what the list behind the button does, so it leaves
+ * out the "Always at home" ones too.
  */
 function shortageLines(
   ingredients: IngredientAvailability[] | undefined,
@@ -121,8 +115,8 @@ function LegendEntry({
       : status === "incomparable"
         ? t("availability.incomparable_tooltip")
         : undefined;
-  // "Unknown 3" alone does not say what it means — unlinked ingredients get a
-  // self-explanatory label, and a shortage names what is short and how much.
+  // "Unknown 3" alone does not say what it means, so unlinked ingredients get
+  // their own label, and a shortage names what is short and how much.
   const label =
     status === "unknown"
       ? t("availability.unknown_inline", { count })
@@ -165,36 +159,31 @@ function AddMissingToList({
     isError: listsFailed,
     isLoading: listsLoading,
   } = useOpenShoppingLists();
-  // The newest open list is the default; with several, the reader can name
-  // another, and that choice is remembered for the next recipe opened in this
-  // browser. A choice that has since left the open lists falls back to it.
+  // The newest open list is the default. A list the reader picks is remembered
+  // in this browser; once it is not open any more, the default applies again.
   const [pickedListId, setPickedListId] = useLocalStorage<string | null>(
     PICKED_LIST_STORAGE_KEY,
     null,
   );
   const targetListId =
     openLists.find((list) => list.id === pickedListId)?.id ?? openLists[0]?.id;
-  // writing to a disabled module succeeded silently — the button
-  // confirmed data the user could never reach. Gate the action on the
-  // target module being enabled (the API write itself stays permissive so
-  // existing integrations keep working).
+  // Only with the shopping lists on: the API accepts the write with the module
+  // off, so the button would confirm data the user could never reach.
   const { isModuleEnabled } = useModules();
   const shoppingListsEnabled = isModuleEnabled("shopping_lists");
-  // Adding to a shopping list writes through `recipes:write`; the button was
-  // offered to every reader whose installation has the module.
+  // Adding to a shopping list writes through `recipes:write`.
   const canWrite = useCanWrite("recipes");
 
   const handleAddToShoppingList = async () => {
     try {
       const result = await addToShoppingListMutation.mutateAsync({
         servings: activeServings,
-        // reuse the chosen (by default the newest) open list instead of
-        // letting the backend create a new one on every click; when there is
-        // no open list the id is omitted and the backend creates the first one.
+        // Without an id the backend makes a new list, which is wanted only when
+        // none is open.
         ...(targetListId ? { shopping_list_id: targetListId } : {}),
       });
-      // Nothing written because it is all on the list already: "Added 0
-      // items" read as "nothing was missing" or as a failure.
+      // Nothing written because it is all on the list already: "Added 0 items"
+      // would read as "nothing was missing" or as a failure.
       const counts = shoppingWriteCounts(result);
       if (counts.written === 0 && counts.listed > 0) {
         toast.info(
@@ -257,8 +246,8 @@ function AddMissingToList({
         // As tall as the list select beside it.
         className="shrink-0 max-md:min-w-full md:h-10"
         onClick={handleAddToShoppingList}
-        // Until the open lists are known the target is unknown: a click
-        // now would omit the list id and start a new list.
+        // Until the open lists are known, a click would omit the list id and
+        // start a new list.
         disabled={
           !hasMissing || addToShoppingListMutation.isPending || listsLoading
         }
@@ -350,9 +339,7 @@ export default function RecipeAvailabilityChecker({
   const avail = availabilityQuery.data;
 
   // Live exactly when the backend would put a line on the list: the same
-  // statuses, and the "Always at home" flag closes the last gap — the backend
-  // skips those lines after the predicate, and with it the door stayed open
-  // over a click that added zero lines.
+  // statuses, without the "Always at home" lines, which it skips.
   const hasMissing = avail?.ingredients.some(
     (i) => !i.excluded && needsBuying(i.status),
   );
@@ -367,9 +354,9 @@ export default function RecipeAvailabilityChecker({
     const main: IngredientAvailability[] = [];
     const spices: IngredientAvailability[] = [];
     for (const ing of avail.ingredients) {
-      // The fold is by portion size, not by need: a seasoning that is not on
-      // the shelf stays in view, or the footer says "Missing 1" about a name
-      // that is only found behind a section labelled for its size.
+      // The fold is by portion size, not by need: a seasoning that is short
+      // stays in view, or the footer names something found only behind a
+      // section labelled for its size.
       const short =
         !ing.excluded &&
         (ing.status === "missing" || ing.status === "insufficient");
@@ -438,7 +425,6 @@ export default function RecipeAvailabilityChecker({
 
   return (
     <Card className="p-0 shadow-sm">
-      {/* Header: title + serving adjuster */}
       <div className="px-5 py-3 border-b border-border flex items-center justify-between gap-3">
         <h2 className="text-sm font-semibold text-on-secondary">
           {t("recipe.ingredients")}
@@ -446,7 +432,6 @@ export default function RecipeAvailabilityChecker({
         {servings}
       </div>
 
-      {/* Ingredient rows */}
       <div className="px-5 py-1">
         {availabilityQuery.isLoading && (
           <div className="py-4 flex justify-center">
@@ -466,7 +451,6 @@ export default function RecipeAvailabilityChecker({
           />
         ))}
 
-        {/* Spices / seasonings — collapsible section */}
         {spiceIngredients.length > 0 && (
           <div className="mt-1">
             <Button
@@ -497,12 +481,8 @@ export default function RecipeAvailabilityChecker({
         )}
       </div>
 
-      {/* Legend + shopping list */}
       {footer && (
-        <div className="px-5 pb-3 pt-1 flex flex-col gap-2">
-          {/* Subtle stock legend (only statuses present on the list) + compact CTA */}
-          {footer}
-        </div>
+        <div className="px-5 pb-3 pt-1 flex flex-col gap-2">{footer}</div>
       )}
     </Card>
   );

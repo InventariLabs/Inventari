@@ -30,8 +30,8 @@ interface CostLinesEditorProps {
   recipeId: string;
   lines: RecipeCostLine[];
   /**
-   * The batch's labour, from the timed steps at the organization's hourly
-   * rate. Computed by the server, so this line and the estimate agree.
+   * The timed steps at the organization's hourly rate. Computed by the server,
+   * so this line and the estimate agree.
    */
   labourCost?: string | null;
   /** How many minutes the labour is for, when the formula was timed. */
@@ -44,7 +44,7 @@ export interface DraftLine {
   kind: RecipeCostLineKind;
   label: string;
   amount: string;
-  /** The server's refusal of the amount, shown beside the field it names. */
+  /** The server's refusal of the amount, shown beside the field. */
   amountError?: string;
 }
 
@@ -66,8 +66,8 @@ const EMPTY_DRAFT: DraftLine = {
 };
 
 /**
- * The door to a new line. It asks maker:manage itself, like the reference
- * price next door, since both write through endpoints guarded by that right.
+ * Asks for maker:manage itself: the endpoint it writes through is guarded by
+ * that right.
  */
 function CostLineAddButton({ onAdd }: { onAdd: () => void }) {
   const { t } = useTranslation("maker");
@@ -87,7 +87,7 @@ function CostLineAddButton({ onAdd }: { onAdd: () => void }) {
   );
 }
 
-/** What the labour of the timed steps leaves a reader to know. */
+/** What a reader has to know about the labour of the timed steps. */
 function LabourNotes({
   lines,
   draft,
@@ -104,9 +104,8 @@ function LabourNotes({
   const { t } = useTranslation("maker");
   return (
     <>
-      {/* The computed row already holds the labour of the timed steps; a
-          Labor line typed by hand is added on top of it, so say so while one
-          is being typed or exists. */}
+      {/* A Labor line typed by hand is added on top of the timed steps' labour,
+          so say so while one is being typed or exists. */}
       {Number(labourCost) > 0 &&
         (draft?.kind === "LABOR" ||
           lines.some((line) => line.kind === "LABOR")) && (
@@ -118,9 +117,8 @@ function LabourNotes({
           </p>
         )}
 
-      {/* Timed steps but no labour line: the rate is zero or unset, and the
-          line's absence must not read as "this formula has no labour". Say
-          where the rate lives instead of leaving the reader to guess. */}
+      {/* Timed steps but no labour line: the rate is zero or unset. Say where
+          it lives, or the formula reads as having no labour. */}
       {(labourMinutes ?? 0) > 0 && !(Number(labourCost) > 0) && (
         <p
           className={cn("text-xs text-on-muted", className)}
@@ -178,9 +176,8 @@ function CostLineForm({
           </option>
         ))}
       </NativeSelect>
-      {/* The description takes a line of its own on a phone: sharing
-          one with the kind, the amount and two buttons left it 26 px
-          wide, so a cost line could not be typed. */}
+      {/* A line of its own on a phone: sharing one leaves the description 26
+          px. */}
       <Input
         wrapperClassName="order-first basis-full min-w-0 sm:order-none sm:basis-0 sm:grow"
         value={draft.label}
@@ -204,9 +201,6 @@ function CostLineForm({
         }}
         error={draft.amountError}
         aria-label={t("detail.cost.lineAmount")}
-        // The only money field in the app that did not say which
-        // currency it was in — while the line it saves is rendered
-        // right above with the organization's, three characters away.
         rightIcon={
           currency ? (
             <span className="text-on-muted text-xs">{currency}</span>
@@ -245,9 +239,8 @@ export function CostLinesEditor({
 }: CostLinesEditorProps) {
   const { t, i18n } = useTranslation("maker");
   const currency = useOrganizationCurrency();
-  // The cost lines are the formula's own price, and the endpoints guard them
-  // with maker:manage, as they guard the reference price above. They stay
-  // readable for everybody; only their controls ask this.
+  // The endpoints guard cost lines with maker:manage. Everybody may read them;
+  // only the controls ask this.
   const canManage = useCanManage("maker");
   const isPhone = useRecordOnPhone();
   const { mutateAsync: addLine } = useAddCostLine();
@@ -258,11 +251,8 @@ export function CostLinesEditor({
     null,
   );
 
-  // The sum lives beside the lines it sums: the tab above does not repeat
-  // this section's heading on a summary card of its own, since the reader
-  // would meet the same label and the same figure twice on one screen. The heading
-  // already says "/ batch", so the sum does not repeat the unit; and one
-  // line is its own sum, so the figure is not printed a second time.
+  // The heading already says "/ batch", so the sum does not repeat the unit;
+  // one line is its own sum, so it is not printed twice.
   const totalFixed = lines.reduce((sum, line) => sum + Number(line.amount), 0);
 
   async function saveDraft() {
@@ -401,11 +391,9 @@ export function CostLinesEditor({
         </div>
       </div>
 
-      {/* The computed labour line sits beside the fixed ones: it is part of
-          what the batch costs, but nobody types it — it is the steps' time at
-          the rate in production settings. Read-only, and only while there is
-          something to read: an untimed formula says so by leaving the row
-          out, not by claiming its labour was free. */}
+      {/* Computed from the steps' time and the rate in production settings, so
+          read-only. Left out for an untimed formula rather than claiming free
+          labour. */}
       {labourCost !== null &&
         labourCost !== undefined &&
         Number(labourCost) > 0 && (
@@ -451,9 +439,8 @@ export function CostLinesEditor({
                 <span className="flex-1 min-w-[7rem] break-words text-sm text-on">
                   {line.label}
                 </span>
-                {/* The amount and the actions travel as one group: on a
-                    320px row they drop under the label together rather
-                    than leaving it a few pixels wide. */}
+                {/* One group, so on a 320px row the amount and the actions drop
+                    under the label together instead of squeezing it. */}
                 <div className="ml-auto flex items-center gap-2">
                   <span className="text-sm font-medium text-on">
                     {formatMoney(line.amount, currency, i18n.language)}

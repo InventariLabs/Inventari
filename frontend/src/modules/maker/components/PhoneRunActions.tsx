@@ -117,7 +117,7 @@ function recordActions(
   ]);
 }
 
-/** Cancelling and taking back, which only a manager may carry out. */
+/** Cancelling and taking back, for a manager only. */
 function undoActions(
   t: Translate,
   run: {
@@ -160,8 +160,8 @@ function undoActions(
 
 /**
  * The actions of a run in a phone's header: the step that finishes it in the
- * bar, the rest behind the three dots. Who may do what is as in
- * `ProductionRunActions`, which draws the same run from `md` up and holds the
+ * bar, the rest behind the three dots. The same rights as
+ * `ProductionRunActions`, which draws the run from `md` up and holds the
  * dialogs opened here through `handles`.
  */
 export function PhoneRunActions({
@@ -209,7 +209,7 @@ export function PhoneRunActions({
       onMakeAgain: () => handles.goodBatch.current?.open(),
       onDuplicate: () => duplicate(order.id),
     }),
-    // A run from before recipes had identities names none.
+    // A run from before recipes had identities has no recipe_id.
     ...listed([
       Boolean(order.recipe_id) && {
         id: "recipe",

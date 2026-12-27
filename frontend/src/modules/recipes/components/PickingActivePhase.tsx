@@ -55,8 +55,7 @@ interface Props {
 
 /**
  * The sheet's title row: the recipe, the resumed badge when an open session
- * came back, and how far the checklist is. Extracted from the phase component
- * to keep its branch count under the lint cap.
+ * came back, and how far the checklist is.
  */
 function SheetHeaderRow({
   recipeName,
@@ -84,9 +83,9 @@ function SheetHeaderRow({
               recipe: session?.recipe_name ?? recipeName,
             })}
           </p>
-          {/* An open session comes back with its own servings and its own
-              half-ticked list; the toast that said so is gone in seconds, and
-              the sheet is read for as long as the cooking takes. */}
+          {/* An open session comes back with its own servings and half-ticked
+              list. The toast that says so is gone in seconds; the sheet is read
+              for as long as the picking takes. */}
           {session?.resumed && (
             <Badge variant="warning" className="shrink-0">
               {t("picking.resumed_badge")}
@@ -127,8 +126,8 @@ function EmptyList({ items, t }: { items: PickingItem[]; t: TFunction }) {
   );
 }
 
-/** The lines a partly picked list leaves short: the ingredient and what the
- *  shelf did not cover, named in the question before the cooking is saved. */
+/** What a partly picked list leaves short, by ingredient, named before the
+ * cooking is saved. */
 function ShortfallList({ items, t }: { items: PickingItem[]; t: TFunction }) {
   if (items.length === 0) return null;
   return (
@@ -148,8 +147,8 @@ function ShortfallList({ items, t }: { items: PickingItem[]; t: TFunction }) {
   );
 }
 
-/** The question the finish button asks: whether every line is in, and when
- *  not, that the rest stays behind. */
+/** The finish button's question: whether every line is in and, when not, that
+ * the rest stays behind. */
 function completeMessage(
   t: TFunction,
   pickedAny: boolean,
@@ -198,9 +197,8 @@ export default function PickingActivePhase({
 
   const trackableItems = items.filter((i) => i.status !== "skipped");
   const skippedItems = items.filter((i) => i.status === "skipped");
-  // Only a row with its whole requirement collected counts as picked: a
-  // partial take still has something left to reach for, and the count above
-  // the list must not say otherwise.
+  // Only a row with its whole requirement collected counts as picked: a partial
+  // take still has something left to reach for.
   const pickedCount = items.filter(
     (i) => i.status === "picked" && !isPickingItemPartial(i),
   ).length;
@@ -208,11 +206,10 @@ export default function PickingActivePhase({
   const partialItems = trackableItems.filter(isPickingItemPartial);
   const partialCount = partialItems.length;
   // One notice for the whole list: the fact is collective, and the way out of
-  // it costs the session, so it is stated once instead of in every row.
+  // it costs the session.
   const unlinkedCount = trackableItems.filter(needsProductLink).length;
-  // A recipe none of whose ingredients is on the shelf is still given a
-  // session, not refused on a guess made from `template_id`. The session
-  // starts and the sheet says the true reason it is empty.
+  // A recipe with none of its ingredients on the shelf still gets a session,
+  // and the sheet says why it is empty.
   const nothingInStock =
     trackableItems.length > 0 &&
     trackableItems.every((i) => i.recommended_item_id == null);
@@ -225,8 +222,8 @@ export default function PickingActivePhase({
         })
       : null;
 
-  // A session that picked everything has nothing left to skip, and was still
-  // being warned that the remainder would be marked as skipped — over 1 of 1.
+  // A session that picked everything has nothing left to skip, so it gets no
+  // warning about the remainder.
   const allPicked =
     trackableItems.length > 0 &&
     trackableItems.every(
@@ -271,7 +268,6 @@ export default function PickingActivePhase({
           t={t}
         />
 
-        {/* Barcode input */}
         {phase === "active" && items.length > 0 && (
           <div className="px-5 py-3 border-b border-border shrink-0">
             <div className="flex gap-2">
@@ -293,16 +289,14 @@ export default function PickingActivePhase({
           </div>
         )}
 
-        {/* Error */}
         {error && (
           <div className="px-5 py-2.5 bg-red-50 text-sm text-on-danger font-medium shrink-0 border-b border-red-100">
             {error}
           </div>
         )}
 
-        {/* Ingredients list */}
         <div className="flex-1 overflow-y-auto divide-y divide-border">
-          {/* Nothing here can reach stock — said once, above the list */}
+          {/* Nothing here can reach stock: said once, above the list. */}
           {noticeText && (
             <div className="flex items-start gap-2.5 px-5 py-3 border-b border-amber-200 bg-amber-50">
               <Link2 size={15} className="text-on-warning mt-0.5 shrink-0" />
@@ -327,17 +321,16 @@ export default function PickingActivePhase({
 
           <EmptyList items={items} t={t} />
 
-          {/* Collapsed spices / auto-skipped section */}
+          {/* Spices and auto-skipped rows, collapsed. */}
           {skippedItems.length > 0 && (
             <div>
               <Button
                 size="content"
                 variant="ghost"
                 onClick={() => setSkippedExpanded((v) => !v)}
-                // `active:scale-100` on purpose: this is a full-width
-                // row in a list, and shrinking the whole strip by 2% reads as a
-                // glitch rather than a press. The `active:` background is the
-                // feedback here, as it is for the item rows above it.
+                // `active:scale-100` on purpose: shrinking a full-width row by
+                // 2% reads as a glitch, not a press. The `active:` background
+                // is the feedback, as for the item rows above.
                 className="w-full justify-between px-5 py-2.5 text-xs text-on-secondary hover:bg-surface active:bg-surface rounded-none active:scale-100"
               >
                 <span>
@@ -364,7 +357,6 @@ export default function PickingActivePhase({
           )}
         </div>
 
-        {/* Overlays */}
         {phase !== "active" && (
           <div className="absolute inset-0 bg-surface-card/[0.97] flex flex-col z-10 animate-in fade-in zoom-in-95 duration-200 motion-reduce:animate-none">
             {phase === "disambiguation" && scanResult && (
@@ -375,7 +367,6 @@ export default function PickingActivePhase({
               />
             )}
 
-            {/* Opened suggestion overlay */}
             {phase === "opened_suggestion" && scanResult?.opened_suggestion && (
               <div className="flex flex-col h-full p-5">
                 <div className="flex-1">
@@ -412,7 +403,7 @@ export default function PickingActivePhase({
               </div>
             )}
 
-            {/* FEFO mismatch overlay */}
+            {/* The scanned pack is not the one that expires first. */}
             {phase === "fefo_mismatch" && scanResult && (
               <div className="flex flex-col h-full p-5">
                 <div className="flex-1">
@@ -434,8 +425,8 @@ export default function PickingActivePhase({
                     })}
                   </p>
                 </div>
-                {/* The recommended button carries a date: alone on its row it is
-                    still wider than a phone, so these labels may wrap. */}
+                {/* The recommended button carries a date and is wider than a
+                    phone even alone on its row, so these labels may wrap. */}
                 <SheetActions className="shrink-0 mt-3.5 md:mt-5 [&>button]:whitespace-normal">
                   <Button
                     variant="outline"
@@ -465,8 +456,8 @@ export default function PickingActivePhase({
           </div>
         )}
 
-        {/* `bg-surface` (not `-card`) keeps the recessed footer tint the
-            original `bg-surface/50` gave it — and inverts correctly in dark. */}
+        {/* `bg-surface`, not `-card`: a recessed footer tint that inverts
+            correctly in dark. */}
         <SheetFooter className="bg-surface">
           <SheetActions>
             <Button

@@ -34,8 +34,7 @@ import type {
 
 const PAGE_LIMIT = 50;
 
-/** Cards or rows — remembered, because a view switched on every visit is a
- *  preference the reader has to re-state instead of one they hold. */
+/** Cards or rows, remembered between visits. */
 const VIEW_STORAGE_KEY = "maker:catalog-view";
 
 /** The three orderings the catalog endpoint understands. */
@@ -46,12 +45,11 @@ export default function RecipeCatalogPage() {
   const { t } = useTranslation("maker");
   const navigate = useNavigate();
   const { setHeader } = useModulePageHeader();
-  // Writing a formula is the manager's side of the split the purpose card
-  // promises: a BOM decides what production takes from stock. The floor
-  // reads the catalog and produces from it.
+  // Writing a formula is the manager's: a BOM decides what production takes
+  // from stock. The floor reads the catalog and produces from it.
   const canManage = useCanManage("maker");
-  // Producing is the floor's write — a draft run, no stock moves until it is
-  // completed. Without it the catalog is the read both views show.
+  // Producing is the floor's write: a draft run, which moves no stock until it
+  // is completed.
   const canWrite = useCanWrite("maker");
 
   const isPhone = useMediaQuery(PHONE_QUERY);
@@ -118,8 +116,8 @@ export default function RecipeCatalogPage() {
     });
   }, [t, setHeader, navigate, canManage, isPhone]);
 
-  // One literal t() per key: a template literal hides all three from the
-  // i18n scanner, which then reports them as orphans.
+  // One literal t() per key: the i18n scanner cannot see keys in a template
+  // literal and reports them as orphans.
   const sortLabels: Record<Sort, string> = {
     newest: t("catalog.sort.newest"),
     oldest: t("catalog.sort.oldest"),
@@ -173,8 +171,8 @@ export default function RecipeCatalogPage() {
       {controlsVisible && !isPhone && (
         <ListControlBar
           search={searchField}
-          // Search was the only tool on a catalog that can hold hundreds of
-          // BOMs; the endpoint has always accepted these three orderings.
+          // Search alone is not enough on a catalog that can hold hundreds of
+          // BOMs. The endpoint accepts these three orderings.
           secondaryFiltersLabel={t("catalog.sortLabel")}
           secondaryFilters={SORTS.map((key) => ({
             key,
@@ -187,16 +185,14 @@ export default function RecipeCatalogPage() {
         />
       )}
 
-      {/* The month's production result, on production's start. On a phone it
-          sits after the recipes: above them it would fill the first screen and
-          push the first recipe below the fold. */}
+      {/* The month's production result. On a phone it sits after the recipes,
+          or it would fill the first screen and push the first recipe below the
+          fold. */}
       <div className="order-last md:order-none">
         <MakerResultWidget />
       </div>
 
-      {/* Loading, error-with-retry and empty are the shared components now:
-          the page renders all three through them, so the error state has a way
-          to try again. */}
+      {/* The shared component draws loading, error-with-retry and empty. */}
       <QueryResult<RecipeCatalogResponse> query={query}>
         {(data) =>
           data.items.length === 0 ? (

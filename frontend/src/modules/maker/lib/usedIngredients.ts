@@ -7,16 +7,15 @@ import type {
 } from "@/modules/maker/types/maker";
 
 /**
- * One ingredient a closing run lists: what the run takes of it — the figure
- * the field starts from — in the unit it reads in: its stock unit, or the
- * finer one for a small amount, as the run's list of ingredients does.
+ * One ingredient a closing run lists: what the run takes of it, where the field
+ * starts, in its stock unit or the finer one for a small amount.
  */
 export interface UsedRow {
   templateId: string;
   name: string;
   unit: string | null;
   taken: number;
-  /** How many of ``unit`` make one stock unit, the one that is sent. */
+  /** How many of ``unit`` make one stock unit, which is what is sent. */
   perStock: number;
 }
 
@@ -47,7 +46,7 @@ function usedRow(
   };
 }
 
-/** The places the server compares a quantity at: the run's lines keep four. */
+/** The server compares quantities at the four places a run's lines keep. */
 const PLACES = 4;
 
 function same(a: number, b: number): boolean {
@@ -127,8 +126,7 @@ export function usedPayload(
 }
 
 /**
- * Ingredient → the quantity, in stock units, the run takes of it after what
- * was typed.
+ * Ingredient → what the run takes of it, in stock units, after what was typed.
  */
 export function usedAmounts(
   rows: UsedRow[],

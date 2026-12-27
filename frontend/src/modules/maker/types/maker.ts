@@ -18,8 +18,8 @@ export type ProductionOrderLine =
   components["schemas"]["ProductionOrderLineRead"];
 
 /**
- * A stock move of a production run, as the maker module serves it: the core
- * StockMove identifiers plus the names needed to render them.
+ * A stock move of a production run: the core StockMove identifiers plus the
+ * names needed to render them.
  */
 export type StockMove = components["schemas"]["ProductionStockMoveRead"];
 
@@ -110,8 +110,8 @@ export type ProductionOrderListResponse =
 /** One month of the aggregated financial result (dashboard widget). */
 export type MonthlyResultItem = components["schemas"]["MonthlyResultItem"];
 
-/** One shelf a planned draw would take from, and how much of it — the
- * same plan completion draws by, read before anything leaves stock. */
+/** One shelf a planned draw would take from, and how much of it: the plan
+ * completion draws by, read before anything leaves stock. */
 export type PlannedDraw = components["schemas"]["CostBreakdownPlannedDraw"];
 
 export type CostBreakdownEntry = components["schemas"]["CostBreakdownEntry"];
@@ -145,9 +145,7 @@ export type PlanIntermediatesResult =
 export type ComingDemandPage =
   components["schemas"]["PaginatedResponse_ComingDemandRead_"];
 
-// ---------------------------------------------------------------------------
 // Recipes
-// ---------------------------------------------------------------------------
 
 export type MakerRecipe = components["schemas"]["RecipeRead"];
 
@@ -183,9 +181,7 @@ export type CreateOnShortageStrategy =
 
 export type MakerSettingsUpdate = components["schemas"]["MakerSettingsUpdate"];
 
-// ---------------------------------------------------------------------------
 // Availability
-// ---------------------------------------------------------------------------
 
 export type AvailabilityResponse =
   components["schemas"]["AvailabilityResponse"];
@@ -194,17 +190,16 @@ export type AvailabilityResponse =
 export type ShortageEntry = components["schemas"]["ShortageItemRead"];
 
 /**
- * Router state the recipe catalog accepts: an entry point elsewhere in the
- * app (item edit modal) sends a product that has no formula yet, and the
- * new recipe page opens with it already chosen.
+ * Router state the recipe catalog accepts: the item edit modal sends a product
+ * that has no formula yet, and the new recipe page opens with it chosen.
  */
 export interface RecipeCatalogLocationState {
   createRecipeFor?: ProductOption;
 }
 
 /**
- * What a caller sends for the three bodies whose server defaults the contract
- * marks as required: a field it leaves out is the server's default.
+ * What a caller sends for the bodies whose server defaults the contract marks
+ * as required: a field left out takes the server's default.
  */
 export type RecipeCostLineCreateInput = WithServerDefaults<
   RecipeCostLineCreate,

@@ -21,21 +21,20 @@ interface BatchYieldEditorProps {
   recipe: MakerRecipe;
 }
 
-// The yield read-out with its inline editor, and the loss that goes with it.
+// The yield with its inline editor, and the loss that goes with it.
 export function BatchYieldEditor({ recipe }: BatchYieldEditorProps) {
   const { t } = useTranslation("maker");
   const updateRecipe = useUpdateMakerRecipe();
   // null = not editing; otherwise the draft yield value.
   const [yieldDraft, setYieldDraft] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
-  // A new yield leaves an open draft's planned amount where it is, while the
-  // ingredients it takes are read from the BOM when it closes. The person is
-  // asked first, with the count, and told which of the two moves.
+  // A new yield leaves an open draft's planned amount alone, while its
+  // ingredients are read from the BOM when it closes. The person is asked
+  // first.
   const openDrafts = useOpenDraftsOfRecipe(recipe, yieldDraft !== null);
 
   // The server names the unit: the BOM's own, or its product's when the BOM
-  // stores none — looking up batch_yield_uom_id alone left the second case,
-  // the common one, as a bare number. The figure is the one a run plans at.
+  // stores none (the common case). The figure is the one a run plans at.
   const yieldText = formatQuantityLocalized(
     t,
     plannedYieldQty(recipe.batch_yield_qty),
@@ -46,8 +45,8 @@ export function BatchYieldEditor({ recipe }: BatchYieldEditorProps) {
     if (yieldDraft === null) return;
     const value = typedDecimal(yieldDraft);
     if (value === "" || Number.isNaN(Number(value)) || Number(value) <= 0) {
-      // Closing the field on an invalid value looked exactly like a save: the
-      // old number came back and nothing said why. Keep the field open and say it.
+      // Closing the field on an invalid value looks like a save, so keep it
+      // open.
       toast.error(t("composition.errors.yieldInvalid"));
       return;
     }

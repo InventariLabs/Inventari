@@ -19,7 +19,7 @@ import { productUnderName } from "@/modules/maker/lib/productUnderName";
 
 interface RecipeTableProps {
   recipes: RecipeCatalogItem[];
-  /** Ordering the catalog is currently in — reflected as `aria-sort` (§14.1). */
+  /** The catalog's current order, reflected as `aria-sort` (§14.1). */
   sort: "newest" | "oldest" | "name";
   /** Given, the name heading is a button that orders the catalog by name. */
   onSortByName?: () => void;
@@ -27,12 +27,9 @@ interface RecipeTableProps {
 }
 
 /**
- * The catalog as rows.
- *
- * The cards answer "what is this BOM" one at a time; the table answers "which
- * of them costs the most" by putting the numbers in a column the eye can run
- * down. Same data, same actions — only the arrangement differs, so nothing
- * here may be information the card does not carry.
+ * The catalog as rows, so costs can be compared down a column. Same data and
+ * actions as the cards: nothing here may be information the card does not
+ * carry.
  */
 export function RecipeTable({
   recipes,
@@ -43,21 +40,20 @@ export function RecipeTable({
   const { t, i18n } = useTranslation("maker");
   const navigate = useNavigate();
   const currency = useOrganizationCurrency();
-  // Same split as the card: producing is the page's `onProduce` (absent for
-  // an account that may not), adding ingredients is the manager's.
+  // Producing is the page's `onProduce` (absent for an account that may not);
+  // adding ingredients is the manager's.
   const canManage = useCanManage("maker");
   const several = productsWithSeveralRecipes(recipes);
 
-  // The direction is an organisation-level setting, so the column has one
-  // heading for every row; the first row that carries it decides the word.
+  // The direction is an organisation-level setting, so one heading fits every
+  // row; the first row that carries it decides the word.
   const resultTerm = resultTerms(
     t,
     recipes.find((r) => r.reference_direction !== null)?.reference_direction,
   );
   const resultDefinitionId = useId();
 
-  // Headings stay on one line: "Unit cost" broken over two lines made the
-  // header band twice as tall as the rows it labels.
+  // A heading broken over two lines makes the band twice as tall as its rows.
   const headerClass = "whitespace-nowrap";
 
   return (
@@ -117,10 +113,9 @@ export function RecipeTable({
                         </span>
                       )}
                       <span className="font-medium text-on break-words">
-                        {/* The name is the row's one way in — a real link, so
-                            Enter, the middle button and "open in a new tab"
-                            all reach the recipe. The row-wide click it used
-                            to carry ate all three. */}
+                        {/* The row's one way in is a real link, so Enter, the
+                            middle button and "open in a new tab" work. A click
+                            on the row itself would eat all three. */}
                         <Link
                           to={`/maker/recipes/${recipe.id}`}
                           className="rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background hover:text-accent"
@@ -187,14 +182,10 @@ export function RecipeTable({
                       )}
                   </td>
                   <td className="px-4 py-2.5 text-right whitespace-nowrap">
-                    {/* Same rule as the card: a formula with no ingredients
-                        cannot be produced, so the row offers the step that
-                        unblocks it instead of an action that can only fail. */}
-                    {/* Outline here too. The grid view stopped filling this
-                        button; a list of 796 rows with a filled green button
-                        on every one of them is the same wall by another
-                        layout, and the screen's one primary CTA is in the
-                        header (§11.4). */}
+                    {/* As on the card: a formula with no ingredients cannot be
+                        produced, so the row offers to add them. */}
+                    {/* Outline: the screen's one primary CTA is in the header
+                        (§11.4). */}
                     {hasIngredients && onProduce ? (
                       <Button
                         size="sm"
@@ -220,8 +211,8 @@ export function RecipeTable({
           </tbody>
         </Table>
       </div>
-      {/* Said under the table, not in a hover title: a title never reaches
-          a keyboard or a finger. */}
+      {/* Under the table, not in a title, which never reaches a keyboard or a
+          finger. */}
       <p
         id={resultDefinitionId}
         className="border-t border-border px-4 py-2 text-xs text-on-muted"

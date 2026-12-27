@@ -23,10 +23,9 @@ interface RecipeIngredientPriceProps {
     value: IngredientDraft[keyof IngredientDraft],
   ) => void;
   /**
-   * The measure the conversion table states this line's household unit in.
-   * A tablespoon of flour is grams, so the price is asked per kilogram even
-   * though the line itself is written in tablespoons; without a row the
-   * price is asked in the line's own unit.
+   * The measure the conversion table states this line's household unit in. A
+   * tablespoon of flour is grams, so its price is asked per kilogram; without a
+   * row it is asked in the line's own unit.
    */
   measureUomId?: string | null;
 }
@@ -38,10 +37,9 @@ interface OpenedPrice {
 }
 
 /**
- * A stored price as a person knows it. A pack bought is kept as the rate per
- * the unit it was typed in, and 0.125 per gram is not a figure anyone knows:
- * it is read and edited per the unit a thousand times that one, where there is
- * such a unit. Nothing stored is restated until the reader writes in the
+ * A stored price as a person knows it. 0.125 per gram is not a figure anyone
+ * knows, so it is read and edited per the unit a thousand times larger, where
+ * there is one. Nothing stored is restated until the reader writes in the
  * field.
  */
 function readPrice(
@@ -62,11 +60,11 @@ function readPrice(
 /**
  * The ingredient's own price, for the cost of a recipe no stock prices.
  *
- * Asked the way it is known — what was paid for how much of which unit — and
- * kept as the rate per the unit picked: `price` per `price_uom_id`, which the
- * cost estimate converts the line's quantity into. The unit belongs to the
- * price, so writing the line in another unit leaves it where it is. A price
- * with no unit of its own reads per the line's.
+ * Asked as what was paid for how much of which unit, and kept as a rate:
+ * `price` per `price_uom_id`, which the cost estimate converts the line's
+ * quantity into. The unit belongs to the price, so writing the line in another
+ * unit leaves it as it is. A price with no unit of its own reads per the
+ * line's.
  */
 export function RecipeIngredientPrice({
   ing,
@@ -79,10 +77,9 @@ export function RecipeIngredientPrice({
   const [editing, setEditing] = useState(false);
 
   const priced = ing.price !== "";
-  // The amount belongs to the currency it was typed in: a price saved before
-  // the organization changed currency is not the new currency's amount, and
-  // reading it under the new one relabels it. A row stored without a
-  // currency was read in the organization's when it was written.
+  // The amount belongs to the currency it was typed in; read under the
+  // organization's new currency it would be relabelled. A row stored without a
+  // currency was written in the organization's.
   const storedCurrency = ing.price_currency ?? currentCurrency;
   const quotedIn = ing.price_uom_id ?? (priced ? ing.uom_id : null) ?? null;
   const baseUomId = measureUomId ?? ing.uom_id ?? null;
@@ -93,10 +90,9 @@ export function RecipeIngredientPrice({
     ing.price_currency !== currentCurrency
       ? ing.price_currency
       : null;
-  // What the paid field opened with. A figure the reader has not written over
-  // is still the saved amount, and only a new one is money of the current
-  // currency: restating the saved figure per another amount or unit keeps it
-  // in the currency it was saved in.
+  // What the paid field opened with. Until the reader writes a new figure it is
+  // still the saved amount, so restating it per another amount or unit keeps
+  // the currency it was saved in.
   const openedWith = useRef<string | null>(null);
   const shown = readPrice(categories, ing.price, quotedIn);
   const [opened, setOpened] = useState<OpenedPrice | null>(null);
@@ -123,16 +119,16 @@ export function RecipeIngredientPrice({
   }
 
   return (
-    // Focus anywhere in the field holds it open, so the first figure typed
-    // into an empty price does not swap the field for its read-only line.
+    // Focus anywhere in the field holds it open, so the first figure typed into
+    // an empty price does not swap the field for its read-only line.
     <div className="flex flex-col gap-1" onFocus={() => setEditing(true)}>
       <PriceForAmountInput
         baseUomId={baseUomId}
         uomId={opened?.uomId ?? quotedIn}
         initialRate={opened?.rate ?? ing.price}
-        // The figure on screen is money of the organization's currency only
-        // once the reader writes one there; a saved figure names no currency
-        // until then, so the note under the field can say which one it is in.
+        // The figure is money of the organization's currency only once the
+        // reader writes one there. A saved figure names no currency until then,
+        // and the note under the field says which one it is in.
         currency={formerCurrency ? undefined : currentCurrency}
         rateCurrency={storedCurrency}
         label={t("form.ingredient_price_label")}

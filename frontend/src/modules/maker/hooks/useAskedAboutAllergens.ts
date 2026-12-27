@@ -7,8 +7,8 @@ export interface LabelSubject {
   usedIn: LabelFiling[];
 }
 
-/** A category that is not food does not speak for a place that tracks food,
- *  nor the other way round: either one is enough. */
+/** Either is enough: a category that is not food does not speak for a place
+ * that tracks food, nor the other way round. */
 const subjectsOf = ({ own, usedIn }: LabelSubject): FoodSubject[] => [
   ...own,
   ...usedIn.flatMap((use) => [
@@ -19,13 +19,13 @@ const subjectsOf = ({ own, usedIn }: LabelSubject): FoodSubject[] => [
 
 /**
  * Whether a product is asked about its allergens: it counts as food, or goes
- * into something that does. A product filed under no category says nothing
- * about itself, so going into a recipe is enough for it, and it is enough for
- * whatever goes into it.
+ * into something that does. A product under no category says nothing about
+ * itself, so going into a recipe is enough for it, and for whatever goes into
+ * it.
  *
- * The product's card and a recipe's label decide by the same answer: what the
- * label names as not checked has a card that can be answered. `undefined`
- * while what decides is being read.
+ * The product's card and a recipe's label share this answer, so what the label
+ * names as not checked has a card that can be answered. `undefined` while what
+ * decides is being read.
  */
 export function useAskedAboutAllergens(
   products: LabelSubject[],

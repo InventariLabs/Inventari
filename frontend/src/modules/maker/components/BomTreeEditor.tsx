@@ -19,8 +19,7 @@ import type { BomTreeNode } from "@/modules/maker/types/maker";
 
 interface BomTreeEditorProps {
   templateId: string;
-  /** The recipe at the root — a variant's own formula. Without it, the
-   *  template's default recipe. */
+  /** The recipe at the root (a variant's own); without it, the default one. */
   recipeId?: string;
 }
 
@@ -86,8 +85,8 @@ function NodeRow({
           className="text-on-muted cursor-grab active:cursor-grabbing"
         />
         {hasChildren ? (
-          // Inline icon-only toggle inside a row; full <Button> chrome is
-          // too heavy for this micro-interaction and shifts indentation.
+          // Inline icon-only toggle: full <Button> chrome is too heavy for a
+          // row and shifts its indentation.
           // eslint-disable-next-line no-restricted-syntax
           <button
             type="button"
@@ -153,14 +152,13 @@ function NodeRow({
 }
 
 /**
- * Recursive BoM tree editor. Drag a line and drop it onto another line
- * to make it a child of that line's child template (sent as
- * ``new_parent_template_id``). Cycles are detected by the backend.
+ * Recursive BoM tree editor. A line dropped onto another becomes a child of
+ * that line's child template (``new_parent_template_id``). The backend detects
+ * cycles.
  */
 export function BomTreeEditor({ templateId, recipeId }: BomTreeEditorProps) {
   const { t } = useTranslation("maker");
-  // The tree is the manager's view of the formula; the flag it toggles
-  // decides what a run takes off the shelf.
+  // The flag the tree toggles decides what a run takes off the shelf.
   const canManage = useCanManage("maker");
   const [draggedLineId, setDraggedLineId] = useState<string | null>(null);
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
@@ -226,9 +224,7 @@ export function BomTreeEditor({ templateId, recipeId }: BomTreeEditorProps) {
         <h3 className="text-xs uppercase tracking-widest text-on-muted font-medium px-1">
           {t("tree.title")} ({totalLines})
         </h3>
-        {/* Nothing to drag onto nothing: with fewer than two rows the hint
-            describes a gesture that cannot be made, which reads as an
-            instruction the reader is failing to follow. */}
+        {/* With fewer than two rows there is nothing to drag onto. */}
         {totalLines > 1 && (
           <span className="text-xs text-on-muted" data-testid="maker-tree-hint">
             {t("tree.hint")}

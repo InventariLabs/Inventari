@@ -4,21 +4,15 @@ import type { RecipeCatalogItem } from "@/modules/maker/types/maker";
 
 interface RecipeUnitCostProps {
   recipe: RecipeCatalogItem;
-  /** `inline` (cards) puts the label beside the figure; `stacked` (table
-   * cells) puts it under it. */
+  /** `inline` (cards) puts the label beside the figure; `stacked` (table cells)
+   * puts it under it. */
   layout?: "inline" | "stacked";
 }
 
 /**
- * The recipe's unit cost with the label that says which of the two
- * quantities it is.
- *
- * The card grew the label in one view while the table kept printing the
- * bare run figure under a heading that also covered the estimate — the
- * same two quantities met the same word in two views of one page. One
- * component, one rule: a run's figure reads "after last run", a never-run
- * recipe reads "estimated", and the dash survives only where there is
- * nothing to compute from.
+ * The recipe's unit cost with the label that says which quantity it is: "after
+ * last run" for a run's figure, "estimated" for a never-run recipe, and a dash
+ * where there is nothing to compute from. Shared by the card and the table.
  */
 export function RecipeUnitCost({
   recipe,
@@ -26,8 +20,8 @@ export function RecipeUnitCost({
 }: RecipeUnitCostProps) {
   const { t } = useTranslation("maker");
 
-  // How many ingredients the figure has no price for: then there is no cost
-  // per unit, and the line under the dash says so where everyone sees it.
+  // How many ingredients have no price. With any, there is no cost per unit,
+  // and the line under the dash says so.
   const missing =
     recipe.unit_cost != null
       ? recipe.uncosted_ingredients
@@ -50,8 +44,7 @@ export function RecipeUnitCost({
           describedBy={missing > 0 ? gapId : undefined}
         />
       ) : recipe.estimated_unit_cost != null ? (
-        // An estimate is not a run: the unpriced note has to say so instead
-        // of claiming an ingredient of "the last run" that never happened.
+        // An estimate's note must not speak of ingredients of "the last run".
         <UnitCostValue
           value={recipe.estimated_unit_cost}
           uncosted={recipe.estimated_uncosted_ingredients ?? 0}
@@ -66,10 +59,10 @@ export function RecipeUnitCost({
     </span>
   );
 
-  // The figure is the whole batch's cost over what came out: when the run
-  // made more than it planned, that is not what a normal batch costs.
-  // In a table cell (`whitespace-nowrap`) the note wraps within a narrow
-  // box, so one long sentence cannot widen the column toward Availability.
+  // The whole batch's cost over what came out: a run that made more than
+  // planned does not show what a normal batch costs. In a `whitespace-nowrap`
+  // table cell the note wraps within a narrow box, so it cannot widen the
+  // column.
   const overproduced =
     recipe.unit_cost != null && recipe.last_run_overproduced ? (
       <span
@@ -95,7 +88,7 @@ export function RecipeUnitCost({
         }`}
         data-testid="maker-recipe-unit-cost-missing"
       >
-        {/* After a run the gap is in the stock it took, whatever prices are
+        {/* After a run the gap is in the stock it took, whatever prices were
             typed in the recipe since; an estimate reads those too. */}
         {recipe.unit_cost != null
           ? t("catalog.unitCostMissingStockPrices", { count: missing })

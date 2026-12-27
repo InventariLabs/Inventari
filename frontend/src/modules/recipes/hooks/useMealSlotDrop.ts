@@ -20,10 +20,8 @@ export function useMealSlotDrop({
   canWrite: boolean;
   t: (key: string, opts?: Record<string, unknown>) => string;
 }) {
-  // A slot nobody can put a meal in: past, or an account that may not plan.
-  // The two are equally inert, so they share one name here — but only here,
-  // because "you missed it" and "you may not" are different sentences and the
-  // dish still tells them apart.
+  // Past, or an account that may not plan: equally inert for a drop. The dish
+  // itself still tells "you missed it" from "you may not".
   const locked = isPast || !canWrite;
   const day = format(parseISO(date), "EEEE d MMM", {
     locale: dateFnsLocale(),
@@ -44,9 +42,9 @@ export function useMealSlotDrop({
     locked,
     /** Only a slot that would take the dish lights up under it. */
     highlighted: isOver && !locked,
-    // Twenty-one buttons on this screen, each naming its own slot: "Add a meal
-    // to this slot" would be one name for all of them. Which slot is exactly
-    // what a reader who cannot see the plan needs to be told.
+    // Each button names its own slot: "Add a meal to this slot" would be one
+    // name for all of them, and a reader who cannot see the plan needs to know
+    // which.
     addLabel: t("recipes:meal_planner.add_to_slot_named", {
       slot: slotLabel,
       day,

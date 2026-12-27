@@ -7,31 +7,25 @@ import type { ProductOption } from "@/modules/maker/api/products";
 
 interface MissingRecipeNoticeProps {
   /**
-   * The product the recipe is missing for. Given, the new recipe page opens
-   * with it already chosen; without it, the reader picks it there.
+   * The product the recipe is missing for: the new recipe page opens with it
+   * chosen.
    */
   product?: ProductOption | null;
   className?: string;
 }
 
 /**
- * "This product has no recipe yet": the cause, and the way out — add one, or
- * pick another product.
- *
- * The cost preview and the pricing calculator draw the empty-BOM notice here,
- * not a sentence claiming a recipe exists and waits for ingredients, since the
- * product has no recipe at all. The two truths
- * share a shape (zero entries, a total of 0.00) and nothing else: this one
- * leads where a formula is created, the empty one where a formula is
- * filled.
+ * "This product has no recipe yet", with the way out: add one, or pick another
+ * product. Not `EmptyBomNotice`, though both answer with zero entries and a
+ * total of 0.00: that one leads to a formula to fill in, this one to creating
+ * it.
  */
 export function MissingRecipeNotice({
   product,
   className,
 }: MissingRecipeNoticeProps) {
   const { t } = useTranslation("maker");
-  // Formulas are the manager's to write; for anyone else the link would lead
-  // to a sheet that cannot be saved.
+  // Without maker:manage the link would lead to a sheet that cannot be saved.
   const canManage = useCanManage("maker");
 
   return (

@@ -3,14 +3,13 @@ import type { ProductionOrder } from "@/modules/maker/types/maker";
 
 /**
  * What a closed run from its ingredients put in, as the start of a run made
- * again like it: the ingredients as the person wrote them — a class keyed by
- * the line it filled, with the product that filled it.
+ * again: a class is keyed by the line it filled, with the product that filled
+ * it.
  *
- * Undefined for a run sized by its output. Its rows are what the recipe's
- * lines were taken apart into: an ingredient made on the way (a starter made
- * fresh, a brine the shelf was short of) is its own ingredients there, summed
- * with the same ones of the other lines, so the rows cannot be read back as
- * the recipe's lines. Such a run is made again the way it was made.
+ * Undefined for a run sized by its output. An ingredient made on the way (a
+ * brine the shelf was short of) is recorded as its own ingredients, summed with
+ * the same ones of other lines, so its rows cannot be read back as the recipe's
+ * lines.
  */
 export function referenceOf(order: ProductionOrder): Reference | undefined {
   const stated = order.from_ingredients?.ingredients;

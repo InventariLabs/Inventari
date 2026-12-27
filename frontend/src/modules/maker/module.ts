@@ -65,8 +65,8 @@ moduleRegistry.register({
         titleKey: "maker:productionList.title",
         subtitleKey: "maker:productionList.subtitle",
         order: 20,
-        // On a phone the module bar was the catalog alone, so a production
-        // run had no way back to production except the browser's back.
+        // Without it a phone's module bar holds only the catalog, and a
+        // production run has no way back to production but the browser's back.
         mobileBar: true,
       },
       {
@@ -109,7 +109,7 @@ moduleRegistry.register({
     },
     { path: "/maker/settings", component: MakerSettingsPage },
     // Addresses with no screen of their own: the list of recipes is the
-    // catalog, and `/maker/bom` is a removed screen that saved links name.
+    // catalog, and saved links still name `/maker/bom`.
     { path: "/maker/recipes", component: CatalogRedirect },
     { path: "/maker/bom", component: CatalogRedirect },
   ],
@@ -134,9 +134,8 @@ moduleRegistry.register({
       component: slotComponent(CookForStockSlot),
     },
   ],
-  // "Has a formula" as a filter, not only as a badge: the flag was passive,
-  // and a flat list of every product with no way to narrow by it is what made
-  // finished goods, sub-assemblies and raw materials look mixed together.
+  // "Has a formula" as a filter too: one flat list mixes finished goods,
+  // sub-assemblies and raw materials.
   listFilterContributors: [
     {
       key: "maker-has-bom",
@@ -150,15 +149,15 @@ moduleRegistry.register({
   columnContributors: [
     {
       key: "maker-has-bom",
-      // The header names the property, the cell carries the value. With the
-      // same word in both, the column read as "this row is a formula" rather
-      // than "this product has one".
+      // The header names the property and the cell the value. The same word in
+      // both would read as "this row is a formula" rather than "this product
+      // has one".
       label: "maker:bomEntry.columnHeader",
       requiredModule: "maker",
       position: "after-name",
       width: "120px",
-      // Not "does this product have a template" — every product does — but
-      // "does anything on this page actually have a formula".
+      // Not whether the products have a template (every one does), but whether
+      // anything on this page has a formula.
       useHasValues: (items) => {
         const templateIds = [
           ...new Set(
@@ -177,9 +176,9 @@ moduleRegistry.register({
           : null,
     },
   ],
-  // The options live on the module's own settings page, beside the screens
-  // they change; the same page is listed under "Module settings" too, since
-  // that is where an owner looks for a module's options first.
+  // The options live on the module's own settings page, beside the screens they
+  // change. It is listed under "Module settings" too, where an owner looks
+  // first.
   settingsSections: [
     {
       title: "maker:launcher.title",

@@ -25,9 +25,8 @@ interface RecipePrintViewProps {
 }
 
 function formatQty(value: number | string): string {
-  // The printout is read like any other screen: the shared formatter
-  // decides the places and the decimal mark, and takes the wire's Decimal
-  // string as-is.
+  // The shared formatter decides the places and the decimal mark, and takes the
+  // wire's Decimal string as it is.
   return formatQuantityLocale(value, 3);
 }
 
@@ -40,14 +39,14 @@ function scaledIngredients(
     .filter((ing) => ing.name.trim())
     .map((ing) => ({
       ...ing,
-      // The line's quantity crosses the wire as a Decimal string; the
-      // scaled printout keeps that shape (the formatter reads both).
+      // The line's quantity crosses the wire as a Decimal string, and the
+      // scaled one keeps that shape.
       quantity: String((toAmount(ing.quantity) ?? 0) * ratio),
     }));
 }
 
 /**
- * Allergens on paper — the sheet leaves the app, so the caveat travels with it,
+ * Allergens on paper. The sheet leaves the app, so the caveat travels with it,
  * and an empty list says so instead of reading as "contains none".
  */
 function PrintAllergens({ allergens }: { allergens: string[] }) {
@@ -73,8 +72,8 @@ function PrintAllergens({ allergens }: { allergens: string[] }) {
 }
 
 /**
- * Unknown calories are said in words: a zero here is a figure nobody measured,
- * on a sheet with no screen around it to contradict it. A measured 0 stays a 0.
+ * Unknown calories are said in words: a zero would be a figure nobody measured,
+ * on a sheet with no screen beside it to contradict it. A measured 0 stays a 0.
  */
 function PrintCalories({ value }: { value?: number | string | null }) {
   const { t } = useTranslation("recipes");
@@ -107,7 +106,9 @@ function PrintNutritionEstimate({ generic }: { generic?: boolean }) {
   );
 }
 
-/** Print-only recipe card — hidden on screen, full A4 card in print. */
+/**
+ * The recipe card for print only: hidden on screen, a full A4 card on paper.
+ */
 export function RecipePrintView({
   recipe,
   servings,
@@ -128,8 +129,8 @@ export function RecipePrintView({
 
   const nutritionSummary =
     nutrition && nutrition.coverage > 0 ? nutrition.per_serving : null;
-  // The screen's card says so when some ingredients have no nutrition data;
-  // paper is read without the card beside it, so the printout says it too.
+  // Paper is read without the screen's card beside it, so it also says when
+  // some ingredients have no nutrition data.
   const nutritionIsPartial =
     nutritionSummary != null &&
     nutrition != null &&
@@ -142,7 +143,6 @@ export function RecipePrintView({
   return (
     <div className="hidden print:block">
       <div className="p-8 font-sans text-black">
-        {/* Header */}
         <div className="flex items-start justify-between border-b-2 border-black pb-3">
           <div>
             <h1 className="text-xl font-semibold">{recipe.name}</h1>
@@ -165,7 +165,6 @@ export function RecipePrintView({
           </div>
         </div>
 
-        {/* Ingredients */}
         <section className="mt-4">
           <h2 className="text-sm font-semibold uppercase tracking-wide border-b border-border pb-1">
             {t("recipes:recipe.ingredients")}
@@ -186,7 +185,6 @@ export function RecipePrintView({
 
         <PrintAllergens allergens={recipe.allergens ?? []} />
 
-        {/* Nutrition + cost per serving */}
         {(nutritionSummary || costPerServing != null) && (
           <section className="mt-3">
             <h2 className="text-sm font-semibold uppercase tracking-wide border-b border-border pb-1">
@@ -196,10 +194,8 @@ export function RecipePrintView({
               {nutritionSummary && (
                 <>
                   <PrintCalories value={nutritionSummary.calories_kcal} />
-                  {/* The macros are written exactly as the screen writes them
-                      (one decimal, the reader's mark) — paper is read like a
-                      screen, and `Math.round` gave the same number a second
-                      shape on the same path. */}
+                  {/* The macros as the screen writes them: one decimal, the
+                      reader's mark. */}
                   <span>
                     {t("recipes:nutrition.protein")}:{" "}
                     {printGrams(nutritionSummary.protein_g)}
@@ -229,8 +225,6 @@ export function RecipePrintView({
               {costPerServing != null && (
                 <span>
                   {t("recipes:cost.title")}:{" "}
-                  {/* The printout carried a hardcoded "PLN" — the same bug
-                      as on the hero card, on paper. */}
                   {formatMoney(
                     costPerServing,
                     cost?.currency ?? currency,
@@ -255,7 +249,6 @@ export function RecipePrintView({
           </section>
         )}
 
-        {/* Instructions */}
         {recipe.instructions && (
           <section className="mt-3">
             <h2 className="text-sm font-semibold uppercase tracking-wide border-b border-border pb-1">

@@ -1,7 +1,6 @@
 /**
- * The product a recipe makes, for the line under the recipe's name — or
- * nothing when it would repeat the name: a recipe named after its product
- * ("Soy candle" making "Soy candle") has nothing to add under its title.
+ * The product a recipe makes, for the line under the recipe's name; undefined
+ * when it would repeat the name.
  */
 export function productUnderName(recipe: {
   name: string;

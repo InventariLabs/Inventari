@@ -9,8 +9,8 @@ import { formatMoney } from "@/utils/formatters";
 import { formatMonthName } from "@/utils/helpers";
 
 /**
- * Production's start: the monthly financial result (savings / margin) from
- * completed production order snapshots — one entry per calendar month.
+ * The monthly financial result (savings / margin) from completed production
+ * order snapshots, one entry per calendar month.
  */
 export function MakerResultWidget() {
   const currency = useOrganizationCurrency();
@@ -36,12 +36,10 @@ export function MakerResultWidget() {
 
   const months = data.slice().reverse(); // newest first
   const latest = months[0];
-  // The service builds six buckets whether or not anything happened in them,
-  // "including zero months for chart continuity" — so `months.length` is
-  // always six, so the length never decides the empty state. What makes a
-  // month empty is that no run closed in it.
-  // A run a missing price keeps out of the result is still a run: the card
-  // names what lacks the price rather than reading as nothing made.
+  // The service always returns six months, so `months.length` cannot decide the
+  // empty state: a month is empty when no run closed in it. A run left out of
+  // the result for a missing price still counts, and the card names what lacks
+  // it.
   const unpricedRuns = months.reduce(
     (runs, month) => runs + (month.unpriced_orders ?? 0),
     0,
@@ -52,7 +50,7 @@ export function MakerResultWidget() {
   const hasResults =
     months.some((month) => month.orders > 0) || unpricedRuns > 0;
 
-  /** A month whose every run is left out states no figure, not zero. */
+  /** A month whose every run is left out has no figure, not zero. */
   const figureOf = (month: (typeof months)[number]) =>
     month.orders === 0 && month.unpriced_orders
       ? "—"
@@ -70,9 +68,8 @@ export function MakerResultWidget() {
     return value > 0 ? "text-accent-600" : "text-on-danger";
   };
 
-  // The name is the production module's own setting, kept on a screen of
-  // its own — the definition under the title links back to it, so the word
-  // has something to trace it to.
+  // The name is a production setting, so the definition under the title links
+  // there.
   const definition = (
     <Link
       to="/maker/settings"

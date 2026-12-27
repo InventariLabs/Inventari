@@ -25,7 +25,7 @@ interface PhoneCostLinesProps {
 
 /**
  * The batch's extra costs on a phone: a row each, opened for its edit and
- * delete, and the way to add one as the last row.
+ * delete.
  */
 export function PhoneCostLines({
   lines,

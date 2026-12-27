@@ -26,7 +26,7 @@ interface ImportReviewModalProps {
   onSave: (data: RecipeCreateInput) => void;
   onBack: () => void;
   isSaving: boolean;
-  /** Why the save failed — stays on screen, unlike a toast. */
+  /** Why the save failed. It stays on screen, unlike a toast. */
   saveError?: string | null;
 }
 
@@ -111,14 +111,14 @@ export default function ImportReviewModal({
       prev.map((i) => {
         if (i._key !== key) return i;
         const updated = { ...i, [field]: value };
-        // When display quantity changes, scale metric quantity proportionally
+        // The metric quantity follows the displayed one in proportion.
         if (field === "quantity" && i.original_unit_text) {
           const newDisplayQty = parseFloat(String(value)) || 0;
           updated.metric_quantity = String(
             parseFloat((newDisplayQty * i.conversion_ratio).toFixed(3)),
           );
         }
-        // For metric-only ingredients, keep metric in sync
+        // A metric-only ingredient has one quantity, kept in both fields.
         if (field === "quantity" && !i.original_unit_text) {
           updated.metric_quantity = String(value);
         }
@@ -171,7 +171,6 @@ export default function ImportReviewModal({
       maxWidth="3xl"
       aria-label={t("import_export.review_title")}
     >
-      {/* Header */}
       <div className="flex items-center gap-3 px-5 pt-4 pb-3 border-b border-border shrink-0">
         <Button
           type="button"
@@ -202,9 +201,7 @@ export default function ImportReviewModal({
         </div>
       )}
 
-      {/* Scrollable body */}
       <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
-        {/* Recipe metadata */}
         <div className="field-row grid grid-cols-1 sm:grid-cols-3 gap-3">
           <Input
             wrapperClassName="sm:col-span-3"
@@ -337,7 +334,6 @@ export default function ImportReviewModal({
         </p>
       )}
 
-      {/* Footer */}
       <SheetFooter>
         <SheetActions>
           <Button variant="outline" onClick={onBack}>

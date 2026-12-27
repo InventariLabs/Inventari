@@ -13,9 +13,8 @@ import { useTemplateIdsWithBom } from "@/modules/maker/hooks/useBom";
 import type { MakerRecipe } from "@/modules/maker/types/maker";
 
 /**
- * What a recipe is set up with once and read rarely: what one batch makes,
- * what closing a batch with other amounts does, and — for a recipe with an
- * ingredient made from a recipe of its own — the nested view.
+ * What a recipe is set up with once and read rarely. The nested view shows only
+ * for a recipe with an ingredient made from a recipe of its own.
  */
 export function MoreRecipeSettings({
   recipe,
@@ -49,9 +48,8 @@ export function MoreRecipeSettings({
 }
 
 /**
- * Recipes inside recipes: the only view that shows one nested in another, and
- * the only place a line can be re-parented, which writes the recipe — so it
- * is the manager's.
+ * Recipes inside recipes. The only place a line can be re-parented, which
+ * writes the recipe, so it is the manager's.
  */
 function NestedRecipes({ recipe }: { recipe: MakerRecipe }) {
   const { t } = useTranslation("maker");

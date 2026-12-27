@@ -84,7 +84,7 @@ export function useRecordMadeProduction() {
       productionApi.recordMade(data),
     onSuccess: (order: ProductionOrder) => {
       invalidation.maker(queryClient, order.id);
-      // The run wrote stock, like a completion does.
+      // The run wrote stock, as a completion does.
       invalidation.items(queryClient);
       queryClient.invalidateQueries({ queryKey: queryKeys.stockQuants.all });
     },
@@ -127,7 +127,7 @@ export function useDuplicateProductionOrder() {
 
 /**
  * A step is refused when the run has moved on since the page read it, so a
- * refusal reads the run again: the page then shows what the sentence says.
+ * refusal reads the run again.
  */
 function rereadRefused(queryClient: ReturnType<typeof useQueryClient>) {
   return (_error: unknown, { orderId }: { orderId: string }) => {
@@ -148,18 +148,17 @@ export function useCompleteProduction() {
     onError: rereadRefused(queryClient),
     onSuccess: (order: ProductionOrder) => {
       invalidation.maker(queryClient, order.id);
-      // Completing a run writes stock, so the stock screens are invalidated
-      // through the same helper the document paths use. A fourth line here
-      // addressed ["valuation"] — a key no query in this application has
-      // ever used, so it invalidated nothing and read like cover for the
-      // valuation figures it could not refresh.
+      // Completing a run writes stock, so the stock screens are refreshed as
+      // after a document.
       invalidation.items(queryClient);
       queryClient.invalidateQueries({ queryKey: queryKeys.stockQuants.all });
     },
   });
 }
 
-/** What a run that writes stock refreshes: the run, the records and the quants. */
+/**
+ * What a run that writes stock refreshes: the run, the records and the quants.
+ */
 function refreshAfterStockWrite(
   queryClient: ReturnType<typeof useQueryClient>,
   order: ProductionOrder,
@@ -247,8 +246,8 @@ export function useCancelProduction() {
       productionApi.cancel(orderId, reason ? { reason } : undefined),
     onError: rereadRefused(queryClient),
     onSuccess: (order: ProductionOrder) => {
-      // A run that was in progress gives its ingredients back to their
-      // records — it holds what they cost; a cancelled draft moved no stock.
+      // Only a run that was in progress holds a material cost and gives its
+      // ingredients back; a cancelled draft moved no stock.
       if (order.material_cost != null) {
         refreshAfterStockWrite(queryClient, order);
       } else {
@@ -265,7 +264,7 @@ export function useReverseProduction() {
     mutationFn: (orderId: string) => productionApi.reverse(orderId),
     onSuccess: (order: ProductionOrder) => {
       invalidation.maker(queryClient, order.id);
-      // It writes stock as completing did, so the same screens refresh.
+      // It writes stock as completing does.
       invalidation.items(queryClient);
       queryClient.invalidateQueries({ queryKey: queryKeys.stockQuants.all });
     },

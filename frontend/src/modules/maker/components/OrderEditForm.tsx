@@ -17,7 +17,7 @@ interface OrderEditFormProps {
   onDone: () => void;
 }
 
-/** Inline edit form for a DRAFT production order (planned_qty, date, notes). */
+/** Inline edit form for a DRAFT production order. */
 export function OrderEditForm({
   orderId,
   initial,

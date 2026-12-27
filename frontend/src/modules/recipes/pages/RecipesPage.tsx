@@ -71,11 +71,8 @@ import {
 type CookScope = "ready" | "almost";
 
 /**
- * Everything the recipe asks for is on the shelf.
- *
- * The tab shows only what is fully covered, so a recipe reading "3 of 4 in
- * stock" never sits under a heading promising it can be cooked. The two halves
- * are named on screen.
+ * Everything the recipe asks for is on the shelf: a recipe reading "3 of 4 in
+ * stock" never sits under a heading promising it can be cooked.
  */
 const READY_TO_COOK = 1;
 
@@ -85,7 +82,7 @@ const ALMOST_THRESHOLD = 0.5;
 const isReadyToCook = (recipe: RecipeList) =>
   (recipe.match_percentage ?? 0) >= READY_TO_COOK;
 
-/** the two halves of the "I can cook" tab, named and countable. */
+/** The two halves of the "I can cook" tab, named and countable. */
 function cookScopeChips(
   t: TFunction,
   scope: CookScope,
@@ -108,8 +105,7 @@ function cookScopeChips(
   ];
 }
 
-/** sort chips for the all/favorites tabs (kept out of the page
- *  component so its cyclomatic complexity stays under the lint cap). */
+/** Sort chips for the all and favorites tabs. */
 function sortFilterChips(
   t: TFunction,
   sort: RecipeSort,
@@ -197,9 +193,9 @@ function viewChips(
 }
 
 /**
- * Whether the "available" tab's emptiness is about linked-but-out-of-stock or
- * about ingredients never linked at all. The first page of the all-recipes
- * list answers it; the empty state says which, so the two do not read alike.
+ * Whether the "available" tab is empty because ingredients are linked but out
+ * of stock, or because none was ever linked. The first page of the all-recipes
+ * list answers it.
  */
 function hasAnyLinkedIngredients(
   tab: FilterTab,
@@ -209,9 +205,8 @@ function hasAnyLinkedIngredients(
   return (listData?.items ?? []).some((r) => r.ingredients_linked > 0);
 }
 
-/** the list API returns {items, total} — the "available" tab keeps
- *  its own array shape; unwrap both to the same page shape here so the
- *  component stays under the cyclomatic complexity cap. */
+/** The list API returns {items, total}, the "available" tab a plain array; both
+ * come out as one page shape. */
 function unwrapRecipeList(
   tab: FilterTab,
   listData: { items?: RecipeList[]; total?: number } | undefined,
@@ -225,13 +220,7 @@ function unwrapRecipeList(
   return { recipes, total, count: failed ? undefined : total };
 }
 
-/**
- * Whether the reader has narrowed the list themselves.
- *
- * Five ways to narrow this page, so the question lives outside the component —
- * both to keep it under the complexity cap and because "has the reader
- * narrowed it" is one idea, not five conditions in a render body.
- */
+/** Whether the reader has narrowed the list themselves. */
 function isListNarrowed(state: {
   search: string;
   tab: FilterTab;
@@ -262,9 +251,9 @@ function findCollection(
   return null;
 }
 
-/** How many of these recipes carry each tag — the answer a click on the
- *  chip would produce. Used where the server cannot know the view: the
- *  availability query returns the whole list, so its counts are exact. */
+/** How many of these recipes carry each tag, which is what a click on the chip
+ * gives. Used where the server cannot know the view: the availability query
+ * returns the whole list, so its counts are exact. */
 function countTags(recipes: RecipeList[]): Map<string, number> {
   const counts = new Map<string, number>();
   for (const recipe of recipes) {
@@ -297,9 +286,9 @@ function tagScopeFor(state: {
   };
 }
 
-/** In the availability tab the half of the list on screen is on the client,
- *  so the chips count exactly it; the server cannot match stock and would
- *  count strangers, and the other half is not under the chips. */
+/** In the availability tab the half on screen is known only here, so the chips
+ * count exactly it: the server cannot match stock and would count recipes that
+ * are not shown. */
 function tagsForView(
   tags: RecipeTagItem[],
   tab: FilterTab,
@@ -345,7 +334,7 @@ export default function RecipesPage() {
   const [cookScope, setCookScope] = useState<CookScope>("ready");
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [showForm, setShowForm] = useState(false);
-  // The grid hands over a list row, which carries the ingredient count but no
+  // The grid hands over a list row, which has the ingredient count but no
   // ingredients; RecipeEditForm reads the detail before opening.
   const [editRecipe, setEditRecipe] = useState<RecipeList | null>(null);
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
@@ -354,11 +343,9 @@ export default function RecipesPage() {
   const [page, setPage] = useState(0);
   const PAGE_SIZE = 50;
 
-  // Multi-select mode
   const [selectionMode, setSelectionMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
-  // Collections
   const [activeCollectionId, setActiveCollectionId] = useState<string | null>(
     null,
   );
@@ -368,15 +355,14 @@ export default function RecipesPage() {
   const [searchParams, writeParams] = useQueuedSearchParams();
 
   // A screen whose empty state cannot create a recipe sends the reader here
-  // with "?new=1" — the form opens on arrival instead of asking them to find
-  // the button they were just promised. A reader may not open it: the form
-  // would take a whole recipe and answer only at Save with the refusal.
+  // with "?new=1", and the form opens on arrival. Not for a reader without the
+  // write right: they would fill it in and be refused at Save.
   const userLoaded = useAuthStore((s) => s.user !== null);
   useEffect(() => {
     if (searchParams.get("new") !== "1") return;
     // Permissions arrive with the session. A page mounted before /auth/me
-    // cannot tell a reader from a writer, so it waits rather than spending
-    // the link on a guess.
+    // cannot tell a reader from a writer, so it waits rather than spending the
+    // link on a guess.
     if (!userLoaded) return;
     if (canWrite) setShowForm(true);
     writeParams((next) => next.delete("new"));
@@ -389,9 +375,8 @@ export default function RecipesPage() {
   const tagsParam =
     selectedTags.length > 0 ? selectedTags.join(",") : undefined;
 
-  // The chips count the view the list is showing: search, tag, favorite and
-  // collection narrowing go to the server with the same shape the list query
-  // sends, so a chip never promises results the reader cannot see.
+  // The chips count the view the list is showing: the same search, tag,
+  // favorite and collection narrowing goes to the server as in the list query.
   const tagScope = tagScopeFor({ tab, search, tagsParam, activeCollectionId });
   const tagsQuery = useRecipeTags(tagScope);
 
@@ -447,8 +432,8 @@ export default function RecipesPage() {
   const readyRecipes = availableRecipes.filter(isReadyToCook);
   const almostRecipes = availableRecipes.filter((r) => !isReadyToCook(r));
 
-  // In this tab the server counts recipes it cannot match against stock, so
-  // the numbers come from the list the availability query returned instead.
+  // In this tab the server's counts ignore stock, so the numbers come from the
+  // availability query's list.
   const allTags = tagsForView(
     tagsQuery.data ?? [],
     tab,
@@ -457,7 +442,6 @@ export default function RecipesPage() {
   );
   const tagColorMap = new Map(allTags.map((tg) => [tg.name, tg.color ?? null]));
 
-  // unwrap {items, total} (all/favorites) or array (available)
   const { recipes, total, count } = unwrapRecipeList(
     tab,
     activeQuery.data as { items?: RecipeList[]; total?: number } | undefined,
@@ -483,8 +467,8 @@ export default function RecipesPage() {
     setPage(0);
   };
 
-  // Shared create/rename/delete state for a phone's sheet and the desktop
-  // sidebar — one source of truth, both surfaces.
+  // Create, rename and delete state shared by a phone's sheet and the desktop
+  // sidebar.
   const collectionManager = useCollectionManager({
     t,
     activeCollectionId,
@@ -533,9 +517,9 @@ export default function RecipesPage() {
   ) => {
     try {
       const created = await createMutation.mutateAsync(data);
-      // the image endpoint needs an existing recipe id, so a photo
-      // picked in the create form is uploaded right after creation.
-      // The recipe exists by now: a refused photo must not read as "not saved".
+      // The image endpoint needs a recipe id, so the photo is uploaded right
+      // after creation. The recipe exists by now: a refused photo must not read
+      // as "not saved".
       if (imageFile) {
         await uploadImageMutation
           .mutateAsync({ id: created.id, file: imageFile })
@@ -591,7 +575,7 @@ export default function RecipesPage() {
     });
   };
 
-  // select / deselect the whole current page in one tap
+  // Select or deselect the whole current page.
   const allSelected =
     recipes.length > 0 && recipes.every((r) => selectedIds.has(r.id));
   const toggleSelectAll = () => {
@@ -639,8 +623,6 @@ export default function RecipesPage() {
     });
     toast.success(t("bulk.tagged"));
   };
-
-  // ── Collections ───────────────────────────────────────────────────────────
 
   const handleDragStart = useCallback((event: DragStartEvent) => {
     const data = event.active.data.current as
@@ -813,7 +795,6 @@ export default function RecipesPage() {
                           { value: "favorites", label: t("filters.favorites") },
                         ],
                       }}
-                      // sort chips (all/favorites tabs) + the real result count
                       secondaryFilters={secondaryChips(
                         t,
                         { tab, cookScope, sort, failed: isError },
@@ -862,11 +843,10 @@ export default function RecipesPage() {
               t={t}
             />
 
-            {/* Room under the list for the floating bar below, so the last
-                card is not hidden behind it. */}
+            {/* Room for the floating bar below, so the last card is not hidden
+                behind it. */}
             {selectionMode && <div aria-hidden="true" className="h-36" />}
 
-            {/* Batch action bar — multi-select mode */}
             <RecipeBulkBar
               open={selectionMode}
               selectedCount={selectedIds.size}
@@ -928,8 +908,7 @@ export default function RecipesPage() {
         </div>
       </div>
 
-      {/* Shared collection dialogs (create/rename/delete) — one instance
- for the sheet and the sidebar. */}
+      {/* One instance for the sheet and the sidebar. */}
       <CollectionDialogs manager={collectionManager} t={t} />
 
       <CollectionAddRecipesOverlay

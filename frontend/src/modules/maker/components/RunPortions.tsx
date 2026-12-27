@@ -37,7 +37,8 @@ export function RunPortions({
   canWrite: boolean;
 }) {
   const { t } = useTranslation("maker");
-  // A portion lands on the shelf as stock: the endpoint asks for items:write.
+  // A portion lands on the shelf as stock, so the endpoint asks for
+  // items:write.
   const canMoveStock = useCanWrite("items");
   const addPortion = useAddPortion();
   const [qty, setQty] = useState("");
@@ -45,13 +46,13 @@ export function RunPortions({
   const [lot, setLot] = useState("");
   const [acknowledged, setAcknowledged] = useState("");
   const bestBefore = useProposedBestBefore(day, order.shelf_life_days);
-  // An empty field keeps the run's own batch, so that is the name the hold is
-  // read for when the person does not type one.
+  // An empty field keeps the run's own batch, so the hold is read for that
+  // name.
   const effectiveLot = lot.trim() || (order.output_lot_name ?? "").trim();
   const heldBatch = heldBatchNamed(order, effectiveLot);
 
-  // A portion typed but not added is work a navigation started from the
-  // palette would throw away with no word; an untouched form asks nothing.
+  // A navigation from the palette would throw away a portion typed but not
+  // added.
   const holdsWork =
     qty.trim() !== "" ||
     lot.trim() !== "" ||
@@ -75,8 +76,8 @@ export function RunPortions({
         onSuccess: () => {
           toast.success(t("progress.portionAdded"));
           setQty("");
-          // The form starts over: a kept past day would otherwise read as
-          // unsaved work to the guard and ask on the next exit.
+          // A kept past day would read as unsaved work and ask on the next
+          // exit.
           setDay(todayIso());
           setLot("");
           setAcknowledged("");

@@ -14,8 +14,7 @@ interface ConsumptionRuleCardProps {
 /**
  * What closing a run of this BOM with other ingredient quantities does:
  * allowed, allowed once the differences are confirmed (the default), or
- * refused. Saved as soon as it is chosen; a change goes into the BOM's
- * history like any other.
+ * refused. Saved as soon as it is chosen, and recorded in the BOM's history.
  */
 export function ConsumptionRuleCard({
   recipe,

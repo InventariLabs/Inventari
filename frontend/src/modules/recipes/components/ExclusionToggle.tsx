@@ -19,8 +19,8 @@ export function ExclusionToggle({
   templateId?: string | null;
 }) {
   const { t } = useTranslation(["recipes", "common"]);
-  // The exclusion is written through `recipes:write`; a reader gets no toggle
-  // rather than one that ends in a 403.
+  // The exclusion is written through `recipes:write`, so a reader gets no
+  // toggle: it would end in a 403.
   const canWrite = useCanWrite("recipes");
   const {
     data: exclusions = [],

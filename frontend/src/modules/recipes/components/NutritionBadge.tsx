@@ -1,8 +1,8 @@
 import { formatNumberLocale, toAmount } from "@/utils/formatters";
 
 interface NutritionBadgeProps {
-  // The wire carries a nutrition figure as a Decimal string, absent when
-  // the source had none; a computed figure arrives a number.
+  // A Decimal string from the wire, absent when the source had none; a computed
+  // figure is a number.
   value: number | string | null | undefined;
   unit: string;
 }

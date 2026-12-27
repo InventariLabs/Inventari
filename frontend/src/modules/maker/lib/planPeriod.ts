@@ -15,7 +15,9 @@ export interface PlanPeriod {
   from: string;
   to: string;
   days: string[];
-  /** Blank cells before the first day of a month, so weeks line up Monday-first. */
+  /**
+   * Blank cells before the first day of a month, so weeks line up Monday-first.
+   */
   leading: number;
 }
 

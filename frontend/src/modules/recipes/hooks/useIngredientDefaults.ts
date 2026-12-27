@@ -11,10 +11,6 @@ import type {
 import { queryKeys } from "@/hooks/queries/keys";
 import { useModuleQuery } from "@/hooks/queries/useModuleQuery";
 
-// ---------------------------------------------------------------------------
-// List hook
-// ---------------------------------------------------------------------------
-
 export function useIngredientDefaultsList(params?: {
   lang?: string;
   q?: string;
@@ -28,13 +24,7 @@ export function useIngredientDefaultsList(params?: {
   });
 }
 
-// ---------------------------------------------------------------------------
-// Single lookup hook (used in RecipeForm for auto-fill)
-// ---------------------------------------------------------------------------
-
-// ---------------------------------------------------------------------------
-// Debounced lookup helper (for use in RecipeForm onBlur)
-// ---------------------------------------------------------------------------
+// Debounced lookup for the recipe form's onBlur.
 
 export function useDebouncedIngredientLookup(lang = "en") {
   const queryClient = useQueryClient();
@@ -50,15 +40,15 @@ export function useDebouncedIngredientLookup(lang = "en") {
           });
           onResult(result);
         } catch {
-          // silent — lookup is best-effort
+          // The lookup is best-effort.
         }
       })();
     },
     [queryClient, lang],
   );
 
-  // The shared debounce also cancels on unmount, which the hand-rolled timer
-  // here did not: the lookup still landed, in a form that had closed.
+  // The shared debounce also cancels on unmount, so no lookup lands in a form
+  // that has closed.
   const debounced = useDebouncedCallback(fetchLookup, 400);
 
   return useCallback(
@@ -74,9 +64,7 @@ export function useDebouncedIngredientLookup(lang = "en") {
   );
 }
 
-// ---------------------------------------------------------------------------
-// Mutation hooks (for IngredientDefaultsPage)
-// ---------------------------------------------------------------------------
+// Mutations of the ingredient defaults page.
 
 export function useCreateIngredientDefault() {
   return useAppMutation(

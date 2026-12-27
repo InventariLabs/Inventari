@@ -54,7 +54,7 @@ interface FormErrors {
 
 /**
  * The refusals of a batch the server cannot weigh: how much it makes is then
- * asked outright, under the field that asks it.
+ * asked outright, and the refusal shows under that field.
  */
 const ASK_WHAT_IT_MAKES = new Set([
   "RECIPE_YIELD_UNKNOWN",
@@ -218,8 +218,8 @@ interface YieldCardProps {
 }
 
 /**
- * How much a batch makes, last on the page: the loss a weighed batch is
- * expected to have, optional; or how much a batch makes, asked outright.
+ * How much a batch makes, last on the page: the optional expected loss of a
+ * weighed batch, or the quantity itself, asked outright.
  */
 function YieldCard({
   asksLoss,
@@ -271,9 +271,9 @@ function YieldCard({
 }
 
 /**
- * What the product field says above itself: the refusal after a save, or,
- * while a name is being typed, the same instruction as a warning, since typing
- * a name has not picked it yet.
+ * What stands above the product field: the refusal after a save or, while a
+ * name is being typed, the same instruction as a warning, since typing a name
+ * does not pick it.
  */
 function ProductFieldNote({
   error,
@@ -315,7 +315,7 @@ function useCanSaveRecipe(): boolean {
 
 /**
  * The page is only a form: whoever lacks the manage right is told so and
- * offered the recipes to read, and a manager without the write is told that.
+ * offered the recipes to read; a manager without the write right is told that.
  */
 function CannotSaveRecipe() {
   const { t } = useTranslation("maker");
@@ -331,8 +331,8 @@ function CannotSaveRecipe() {
 }
 
 /**
- * The ways out of the form. A role that may not read recipes would meet a
- * refusal on every screen of theirs, so it returns to the one it came from.
+ * The ways out of the form. A role that may not read recipes would be refused
+ * on all their screens, so it returns to the one it came from.
  */
 function useWayOut(canRead: boolean) {
   const navigate = useNavigate();
@@ -348,23 +348,22 @@ function useWayOut(canRead: boolean) {
 }
 
 /**
- * A new recipe, written the way a cook writes one: what it makes, what goes
- * in, how it is done, and — only at the end, and only if known — how much it
- * loses. Nothing is saved until the reader saves the whole recipe, and the
- * save button is never off: a field that is missing says so under itself.
+ * A new recipe in the order a cook writes one: what it makes, what goes in, how
+ * it is done and, last and only if known, how much it loses. Nothing is saved
+ * before the whole recipe is. The save button is never disabled: a missing
+ * field says so under itself.
  *
- * A weighed product is asked its expected loss, from which the yield follows
- * once the ingredients are known; left empty, a batch makes what goes in.
- * A counted product is asked how many pieces a batch makes, and so is a
- * weighed one whose batch the server cannot weigh: nothing stands in for a
- * quantity nobody gave.
+ * A weighed product is asked its expected loss, from which the yield follows;
+ * left empty, a batch makes what goes in. A counted product is asked how many
+ * pieces a batch makes, and so is a weighed one the server cannot weigh: no
+ * quantity is made up.
  */
 export default function RecipeNewPage() {
   const { t } = useTranslation("maker");
   const location = useLocation();
   const { setHeader } = useModulePageHeader();
   const canSave = useCanSaveRecipe();
-  // A role may write recipes without reading them: the list of products that
+  // A role may write recipes without reading them. The list of products that
   // have one is then not asked for, and the server's refusal of a taken name
   // asks for another.
   const canRead = useHasPermission("maker:read");
@@ -412,8 +411,7 @@ export default function RecipeNewPage() {
     steps.some((step) => step.text.trim() !== "");
   useFormGuard(dirty && !createMutation.isSuccess, t("newRecipe.title"));
 
-  // A second recipe for the same product needs a name of its own: two
-  // recipes of one product cannot share one.
+  // Two recipes of one product cannot share a name.
   const askName =
     product !== null &&
     (nameTaken || withRecipe.includes(product.product_template_id));
@@ -456,13 +454,13 @@ export default function RecipeNewPage() {
     });
     setErrors(found);
     setSaveError(null);
-    // This save's refusals stand in place of the last save's, the taken name
-    // included: a cleared name is then asked for, not called taken.
+    // This save's refusals replace the last save's, the taken name included: a
+    // cleared name is then asked for, not called taken.
     setRefusedName(null);
-    // A typed name is not a product until its row in the list is picked; back
-    // in the field, the list comes back with that row in it. The field and the
-    // message above it are brought into view first: a phone's Save stands far
-    // below them, and the focus must not depend on the browser's own scroll.
+    // A typed name is not a product until its row is picked; focusing the field
+    // brings the list back with that row in it. Both are scrolled into view
+    // first: a phone's Save stands far below, and focus must not depend on the
+    // browser's own scroll.
     if (!product) {
       productField.current?.scrollIntoView({ block: "center" });
       productField.current
@@ -569,9 +567,8 @@ export default function RecipeNewPage() {
           </div>
         ) : (
           <div ref={productField}>
-            {/* Above the field, not under it: Save brings the field's list
-              back, and the list opens below the field, over whatever stands
-              there. */}
+            {/* Above the field, not under it: Save reopens the field's list,
+                which covers whatever stands below. */}
             <ProductFieldNote
               error={visibleErrors.product}
               typed={typedProduct !== ""}

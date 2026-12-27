@@ -28,17 +28,13 @@ function shortTemplateId(id: string): string {
 
 function formatPct(pct: string | null): string {
   if (!pct) return "—";
-  // The share is not a measured quantity, but it is still a number the
-  // reader reads: write it the way the shared formatter writes quantities,
-  // not the way the wire sent it ("33.333333%").
+  // The wire sends "33.333333%"; written the way quantities are.
   return `${formatQuantityValue(pct)}%`;
 }
 
 /**
- * Pie chart visualisation of a CostBreakdownResponse.
- *
- * Skips entries with `null` cost (no layer-average rate) — those are
- * already surfaced separately in `missing_cost_lines`.
+ * Pie chart of a CostBreakdownResponse. Entries with a `null` cost (no
+ * layer-average rate) are skipped: `missing_cost_lines` lists them.
  */
 export function BreakdownPieChart({ breakdown }: BreakdownPieChartProps) {
   const { t } = useTranslation("maker");
@@ -53,8 +49,8 @@ export function BreakdownPieChart({ breakdown }: BreakdownPieChartProps) {
         value: Number(e.cost ?? "0"),
         percentage: e.percentage_of_total,
       }));
-    // The shares are of the whole total, so fixed costs and labour take their
-    // own slices — a chart of the ingredients alone would not fill the circle.
+    // The shares are of the whole total, so fixed costs and labour need slices
+    // of their own to fill the circle.
     const overheads = overheadParts(breakdown).map((part) => ({
       name: t(
         part.kind === "fixed" ? "pricing.fixedCost" : "pricing.labourCost",
@@ -114,9 +110,9 @@ export function BreakdownPieChart({ breakdown }: BreakdownPieChartProps) {
           </PieChart>
         </ResponsiveContainer>
       </div>
-      {/* The legend is laid out by the page, not by the chart: a product name
-          that wraps needs the height its lines take, and a fixed chart legend
-          painted over the heading below it. */}
+      {/* Laid out by the page, not the chart: a chart legend has a fixed
+          height, and a product name that wraps would paint over the heading
+          below. */}
       <ul className="flex flex-wrap gap-x-3 gap-y-1 px-1 text-xs text-on-secondary">
         {slices.map((slice) => (
           <li

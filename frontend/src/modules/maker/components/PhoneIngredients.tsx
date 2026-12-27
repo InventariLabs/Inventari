@@ -26,10 +26,7 @@ interface PhoneIngredientsProps {
   intro: ReactNode;
 }
 
-/**
- * The ingredients on a phone: a row each, opened for its edit and remove, and
- * the way to add one as the last row.
- */
+/** The ingredients on a phone: a row each, opened for its edit and remove. */
 export function PhoneIngredients({
   recipe,
   canManage,
@@ -41,7 +38,7 @@ export function PhoneIngredients({
 }: PhoneIngredientsProps) {
   const { t } = useTranslation("maker");
   const lines = recipe.lines ?? [];
-  // An empty recipe arrives with the form open: there is nothing else to do.
+  // An empty recipe opens with the form: there is nothing else to do.
   const [adding, setAdding] = useState(lines.length === 0);
 
   return (

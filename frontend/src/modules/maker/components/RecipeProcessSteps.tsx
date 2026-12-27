@@ -34,30 +34,26 @@ function toDraft(steps: MakerRecipe["process_steps"]): DraftStep[] {
   }));
 }
 
-/** A typed time as the step stores it: none when left empty. */
+/** A typed time as stored; null when left empty. */
 function stored(minutes: string): string | null {
   return minutes.trim() === "" ? null : minutes.trim();
 }
 
 /**
- * Ordered how-to steps for a recipe.
+ * Ordered how-to steps for a recipe, written in the shared Markdown editor and
+ * read rendered. The edit button is labelled, not a bare pencil, or the section
+ * looks read-only.
  *
- * The edit affordance is a labelled button, not a bare pencil icon: the
- * section must not look read-only, or nobody finds the only way to write
- * the process down. A step is an instruction, so it is written in the shared
- * Markdown editor (several lines, bold, lists, a preview) and read rendered.
- * Each step carries how long its work takes, because that time at the
- * production settings' hourly rate is the batch's labour cost — the line the
- * cost tab shows beside the fixed ones — and how long it then waits (curing,
+ * A step carries how long its work takes, which at the production settings'
+ * hourly rate is the batch's labour cost, and how long it then waits (curing,
  * drying, proving), which is not labour and costs nothing. Both are typed in
  * minutes, hours or days and kept in minutes.
  */
 export function RecipeProcessSteps({ recipe }: RecipeProcessStepsProps) {
   const { t } = useTranslation("maker");
   const updateRecipe = useUpdateMakerRecipe();
-  // Steps are part of the formula, and the formula decides what production
-  // consumes — writing them belongs to maker:manage. Reading them stays
-  // with everybody.
+  // Steps are part of the formula, so writing them needs maker:manage.
+  // Everybody may read them.
   const canManage = useCanManage("maker");
   const isPhone = useRecordOnPhone();
   // null = not editing; otherwise the draft step list.
@@ -65,22 +61,18 @@ export function RecipeProcessSteps({ recipe }: RecipeProcessStepsProps) {
   const [newStep, setNewStep] = useState("");
   const [newMinutes, setNewMinutes] = useState("");
   const [newWait, setNewWait] = useState("");
-  // The X with a typed, unadded step in the add row asks before it throws
-  // that text away.
+  // The X asks before it throws away text typed in the add row and not added.
   const [confirmingClose, setConfirmingClose] = useState(false);
 
   const steps = recipe.process_steps ?? [];
-  // The editor holds two fields per step — the text and its time — so leaving
-  // the page mid-edit asks before the whole set is thrown away.
+  // Leaving the page mid-edit asks before the whole set is thrown away.
   useFormGuard(draft !== null, t("detail.processStepsGuard"));
 
   async function save() {
     if (draft === null) return;
-    // A step edited down to nothing is a deletion the operator started and
-    // did not finish — saving a blank line would show as an empty numbered
-    // row forever.
-    // The add row counts as a step: text typed there and never added with
-    // "Add step" is saved with the rest, not dropped under a success toast.
+    // A step edited down to nothing is dropped: a blank line would stay as an
+    // empty numbered row. The add row counts as a step, so text typed there
+    // without "Add step" is saved with the rest.
     const pending: DraftStep[] =
       newStep.trim() === ""
         ? []
@@ -213,16 +205,14 @@ export function RecipeProcessSteps({ recipe }: RecipeProcessStepsProps) {
             <span className="text-on-muted font-medium w-5 flex-shrink-0 text-sm pt-2.5">
               {idx + 1}.
             </span>
-            {/* Editable in place: fixing a typo in a multi-line instruction
-                  does not mean deleting the step and typing the whole thing again. */}
             <MarkdownEditor
               value={step.text}
               onChange={(text) =>
                 setDraft(draft.map((s, i) => (i === idx ? { ...s, text } : s)))
               }
               rows={4}
-              // The text keeps the width it needs; on a phone the times
-              // and the delete button wrap under it instead of squeezing it.
+              // The text keeps the width it needs; on a phone the times and the
+              // delete button wrap under it.
               className="min-w-48 flex-1"
               aria-label={t("detail.processStepsEditStep", {
                 number: idx + 1,
@@ -254,9 +244,8 @@ export function RecipeProcessSteps({ recipe }: RecipeProcessStepsProps) {
                 }
                 testId={`maker-steps-wait-${idx}`}
               />
-              {/* ui-pattern: destructive-as-neutral — the list being edited
-                    is a draft in local state; nothing leaves the recipe until
-                    the whole set is saved */}
+              {/* ui-pattern: destructive-as-neutral — edits a local draft;
+                  nothing leaves the recipe until the whole set is saved */}
               <Button
                 size="icon"
                 variant="ghost"
@@ -269,9 +258,7 @@ export function RecipeProcessSteps({ recipe }: RecipeProcessStepsProps) {
           </div>
         ))}
         <div className="flex flex-wrap items-end gap-2 pt-1">
-          {/* A step is an instruction, not a label — it wraps, and Enter
-                inside it means a new line. Ctrl/⌘+Enter adds the step, so the
-                keyboard shortcut the single-line field had is not lost. */}
+          {/* Enter inside a step means a new line, so Ctrl/⌘+Enter adds it. */}
           <MarkdownEditor
             value={newStep}
             onChange={setNewStep}

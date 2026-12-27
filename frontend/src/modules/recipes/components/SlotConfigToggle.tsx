@@ -12,9 +12,9 @@ interface SlotConfigToggleProps {
   t: (key: string) => string;
   disabled?: boolean;
   /**
-   * Names the whole group, the way `ChoiceGroup` does for a single choice.
-   * A label can only name one form control, so the group is named as a whole and
-   * a reader hears the question before the four meal slots.
+   * Names the whole group, as `ChoiceGroup` does for a single choice: a label
+   * can name only one form control, and a reader hears the question before the
+   * four meal slots.
    */
   label?: string;
 }

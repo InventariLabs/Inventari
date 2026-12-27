@@ -4,17 +4,16 @@ import type { ProductionOrder } from "@/modules/maker/types/maker";
 export interface ClosingLoss {
   inG: number;
   outG: number;
-  /** Of the weight that went in, negative when the output came out heavier. */
+  /** Of the weight that went in; negative when the output came out heavier. */
   percent: number;
 }
 
 /**
  * The loss a run in progress is about to close with: what its ingredients
- * weigh — as the start took them, or as corrected (`used`, ingredient → stock
- * quantity) — against `made` of its output, with the grams per unit the
- * server records the closing with. A line nothing weighs is left out, as the
- * server leaves it out; with no line weighed, an output nothing weighs or
- * nothing made, there is no loss to tell.
+ * weigh, as the start took them or as corrected (`used`, ingredient → stock
+ * quantity), against `made` of its output, with the grams per unit the server
+ * uses. A line nothing weighs is left out, as on the server. Null when no line
+ * or the output has no weight, or nothing was made.
  */
 export function closingLoss(
   order: ProductionOrder,

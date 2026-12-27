@@ -15,8 +15,8 @@ import { formatDateTime } from "@/utils/helpers";
 import type { ProductionOrder } from "@/modules/maker/types/maker";
 
 /**
- * A run on a phone: its figures and what went into it first, then what there
- * is to do or read more rarely, each behind one row.
+ * A run on a phone: its figures and what went into it first, the rest behind
+ * one row each.
  */
 export function PhoneRunBody({
   order,
@@ -43,7 +43,7 @@ export function PhoneRunBody({
   );
 }
 
-/** One frame of rows: the ready part, the records and what the run made. */
+/** The ready part, the records and what the run made, as one frame of rows. */
 function RarelyRead({
   order,
   canWrite,

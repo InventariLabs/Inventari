@@ -20,9 +20,8 @@ interface RecipePhoneRowProps {
 }
 
 /**
- * One recipe of the book on a phone: how many it feeds, how long it takes and
- * how much of it is on the shelf. Its tags, description and the other actions
- * are on its page.
+ * One recipe on a phone: how many it feeds, how long it takes and how much of
+ * it is on the shelf. Tags, description and the other actions are on its page.
  */
 export function RecipePhoneRow({
   recipe,
@@ -101,8 +100,8 @@ export function RecipePhoneRow({
             </>
           )}
         </p>
-        {/* The ratio leaves these out: they are on the shelf in a measure the
-            recipe's own cannot be compared with. */}
+        {/* The ratio leaves these out: they are on the shelf in a measure that
+            cannot be compared with the recipe's. */}
         {recipe.incomparable_names.length > 0 && (
           <p
             className="break-words text-on-warning"

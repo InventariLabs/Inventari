@@ -23,7 +23,6 @@ interface ProductionPhoneTopProps extends ProductionFilterFieldsProps {
   onReset: () => void;
 }
 
-/** The batch list's top on a phone. */
 export function ProductionPhoneTop({
   search,
   statusTabs,

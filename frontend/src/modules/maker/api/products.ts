@@ -2,12 +2,12 @@ import { api } from "@/lib/api/client";
 import { clampProductSearch } from "@/module-sdk";
 
 /**
- * A product the maker module can point at — as an output or an ingredient.
+ * A product the maker module can point at, as an output or an ingredient. Same
+ * shape as the documents picker returns.
  *
- * Same shape the documents picker returns, deliberately. Maker declares
- * `requires: ["items", "locations"]` and nothing more, so it reads and writes
- * product templates through core, not through `/warehouse/product-search`,
- * which 403s for an organization that has the warehouse module switched off.
+ * Read and written through core: maker requires only `items` and `locations`,
+ * and `/warehouse/product-search` answers 403 where the warehouse module is
+ * off.
  */
 export interface ProductOption {
   product_template_id: string;
@@ -17,8 +17,8 @@ export interface ProductOption {
   brand: string | null;
   uom_id: string | null;
   uom_symbol: string | null;
-  /** The units the product states what one stock unit weighs or holds in: a
-   *  line may be written in their kind too. */
+  /** The units the product states one stock unit's weight or volume in; a line
+   * may use any unit of their kind. */
   measure_uom_ids?: string[];
   image_url: string | null;
   is_stub: boolean;
@@ -47,8 +47,8 @@ function toOption(template: ProductTemplateResponse): ProductOption {
     barcode: template.barcode,
     brand: template.brand,
     uom_id: template.uom_id,
-    // Core returns the UoM id, not its symbol; callers that need a symbol
-    // resolve it from the UoM list they already load.
+    // Core returns the UoM id only; callers resolve the symbol from their UoM
+    // list.
     uom_symbol: null,
     measure_uom_ids: [
       template.weight_value ? template.weight_uom_id : null,
@@ -69,7 +69,6 @@ export const makerProductsApi = {
     return response.data.map(toOption);
   },
 
-  /** One product, by id. */
   get: async (templateId: string): Promise<ProductOption> => {
     const response = await api.get<ProductTemplateResponse>(
       `/items/product-templates/${templateId}`,
@@ -78,10 +77,8 @@ export const makerProductsApi = {
   },
 
   /**
-   * Create a product from the formula sheet. Name and unit together are the
-   * whole record here: without a unit every number the module later shows —
-   * batch yield, planned quantity, cost per unit, availability — would be a
-   * bare digit with no measure behind it.
+   * Create a product from the formula sheet. The unit is required: without it
+   * yield, planned quantity and cost per unit would be bare digits.
    */
   create: async (name: string, uomId: string): Promise<ProductOption> => {
     const response = await api.post<ProductTemplateResponse>(

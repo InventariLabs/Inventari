@@ -37,10 +37,9 @@ interface RecipeCostEstimateProps {
 }
 
 /**
- * The header's cost figure with what it is: the estimate for the whole
- * recipe, and how much of it carries a price. A bare amount leaves the reader
- * guessing between the whole recipe, one portion, and the priced ingredients
- * only.
+ * The header's cost figure with what it is: the estimate for the whole recipe,
+ * and how much of it carries a price. A bare amount could be the whole recipe,
+ * one portion, or only the priced ingredients.
  */
 function RecipeCostEstimate({ cost, currency, t }: RecipeCostEstimateProps) {
   const estimatedCost = cost?.estimated_cost;
@@ -51,9 +50,8 @@ function RecipeCostEstimate({ cost, currency, t }: RecipeCostEstimateProps) {
     <span className="flex flex-wrap items-center gap-x-1 text-on-secondary">
       <span className="text-on-muted">{t("recipes:cost.recipe_estimate")}</span>
       <span className="font-medium text-on-secondary">
-        {/* No "PLN" fallback: an organization on USD was shown zlotys on
-            this card. formatMoney renders "0.00 ?" when the currency is
-            unknown, which is honest. */}
+        {/* No fallback currency: formatMoney renders "0.00 ?" when it is
+            unknown. */}
         {formatMoney(estimatedCost, cost?.currency ?? currency)}
       </span>
       {servings != null && (
@@ -136,8 +134,8 @@ export function RecipeHeroCard({
             <span className="flex items-center gap-1">
               <Flame size={12} className="text-amber-500" />
               <span className="font-medium text-on-secondary">
-                {/* A batch's calories run to seven digits; `Math.round`
-                    printed them without a separator in any language. */}
+                {/* A batch's calories run to seven digits, which need the
+                    reader's separators. */}
                 {formatNumberLocale(nutritionCalories, 0)}
               </span>
               kcal {t("recipes:recipe.per_serving")}
@@ -161,7 +159,7 @@ export function RecipeHeroCard({
           )}
         </div>
 
-        {/* Allergens (EU 1169/2011) — union of ingredient allergens */}
+        {/* The union of the ingredients' allergens (EU 1169/2011). */}
         {recipe.allergens && recipe.allergens.length > 0 ? (
           <div className="flex flex-wrap items-center gap-1.5 mt-3">
             <span className="inline-flex items-center gap-1 text-xs font-medium text-amber-800 uppercase tracking-wide shrink-0">
@@ -231,9 +229,8 @@ export function RecipeHeroCard({
               className="inline-flex"
             >
               <Input
-                // `focus-within`, not `focus`: the box is a div and never
-                // takes focus itself, so the field widens when the input
-                // inside it does.
+                // `focus-within`, not `focus`: the box is a div, so the field
+                // widens when the input inside it takes focus.
                 wrapperClassName="w-32 focus-within:w-44 transition-[width]"
                 type="text"
                 value={tagInput}

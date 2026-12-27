@@ -1,15 +1,12 @@
 /**
- * The conversion table as a recipe line reads it.
+ * The conversion table as a recipe line reads it. What a tablespoon or a pinch
+ * amounts to depends on the ingredient, so the table states it per ingredient;
+ * a line offers those units and shows what they come to: "2 łyżki" next to "≈
+ * 20 g".
  *
- * A recipe may be written in the measures a cook uses — a tablespoon of
- * flour, a pinch of salt — and the amount one of those is depends on the
- * ingredient itself. The table says what it is for each ingredient; a line
- * offers those units and shows the amount they come to in the ingredient's
- * own measure, so "2 łyżki" reads next to "≈ 20 g" before it is saved.
- *
- * The matching folds the same way the backend's does — diacritics and case
- * away, punctuation to a space — so a row typed as "Mąka (pszenna)" answers
- * a line reading "mąka pszenna".
+ * Names fold the way the backend's do (diacritics and case away, punctuation to
+ * a space), so a row typed as "Mąka (pszenna)" answers a line reading "mąka
+ * pszenna".
  */
 
 import type { UnitConversion } from "@/modules/recipes/types/nutrition-defaults";
@@ -38,12 +35,10 @@ export function normalizeIngredientName(name: string): string {
 }
 
 /**
- * Whether a row names this line's ingredient.
- *
- * A catalogue row carries a qualifier the line often leaves out — "Mąka
- * (pszenna)" against "mąka pszenna typ 550" — so one name being a whole
- * prefix of the other counts, at a word boundary. "Salt" answers "salt and
- * pepper"; "saltwater" does not answer "salt".
+ * Whether a row names this line's ingredient. Either name may carry a qualifier
+ * the other leaves out ("Mąka (pszenna)" against "mąka pszenna typ 550"), so
+ * one being a prefix of the other counts, at a word boundary: "salt" answers
+ * "salt and pepper" but not "saltwater".
  */
 export function namesTheIngredient(
   rowName: string,
@@ -66,7 +61,10 @@ function uomForRow(row: UnitConversion, uoms: Uom[]): Uom | undefined {
   return uoms.find((uom) => uom.symbol === row.source_unit_symbol);
 }
 
-/** The catalogue unit a row states its amount in — grams for a tablespoon of flour. */
+/**
+ * The catalogue unit a row states its amount in: grams for a tablespoon of
+ * flour.
+ */
 export function metricUomIdForRow(
   row: UnitConversion | null | undefined,
   uoms: Uom[],
@@ -92,14 +90,10 @@ export function conversionForLine(
 }
 
 /**
- * The household units a line's picker offers.
- *
- * The ones the table holds for this ingredient when it names one — offering
- * every measure under the sun beside the two that fit is a choice nobody
- * makes — and all the table's household units otherwise, which is what a
- * line written before its ingredient had a row still needs. The catalogue's
- * units come back by id; a row naming a measure the catalogue has no unit
- * for offers nothing, because there is nothing to pick.
+ * The household units a line's picker offers, as catalogue ids: the ones the
+ * table holds for this ingredient when it names one, otherwise all the table's
+ * household units. A row whose measure the catalogue has no unit for offers
+ * nothing.
  */
 export function householdUomIds(
   rows: UnitConversion[],
@@ -125,12 +119,10 @@ export interface ConvertedAmount {
 }
 
 /**
- * The line's amount in the ingredient's own unit, or null when it has none.
- *
- * The row states what one of its units is in a metric unit. When the line's
- * ingredient is kept in another unit of the same measure — grams against a
- * kilogram card — the amount goes through the catalogue's factors, so the
- * hint says what the shelf will be asked for.
+ * The line's amount in the ingredient's own unit, or null when it has none. The
+ * row states its unit in a metric one; when the ingredient is kept in another
+ * unit of the same measure (a kilogram card), the amount goes through the
+ * catalogue's factors.
  */
 export function convertedAmount(
   quantity: string | number,

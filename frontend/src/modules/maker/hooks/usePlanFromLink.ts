@@ -6,9 +6,8 @@ import { makerProductsApi } from "@/modules/maker/api/products";
 import type { PreselectedProduct } from "@/modules/maker/hooks/useProductionSheet";
 
 /**
- * A reorder task for a product that is made here lands on the production list
- * with the product and the missing quantity named in the link
- * (`?plan=<product>&quantity=<n>`). Once the product is read, the form can open
+ * A reorder task for a product made here links to the production list with
+ * `?plan=<product>&quantity=<n>`. Once the product is read, the form can open
  * as a plan for it; `clearPlan` drops the link when the form closes.
  */
 export function usePlanFromLink(): {

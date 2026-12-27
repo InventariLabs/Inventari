@@ -62,7 +62,7 @@ export function MealPlanDayList({
   const scrollsToToday = useRef(!todayLeads);
   useEffect(() => {
     if (!scrollsToToday.current) return;
-    // A frame later the page's title, which its own effect sets, has taken its
+    // A frame later the page's title, set by its own effect, has taken its
     // height above the plan.
     const frame = requestAnimationFrame(() => {
       scrollsToToday.current = false;

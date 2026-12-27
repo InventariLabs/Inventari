@@ -4,9 +4,9 @@ import { cn } from "@/lib/utils";
 interface InlinePopoverProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** What the panel is — its accessible name. */
+  /** The panel's accessible name. */
   label: string;
-  /** The control the panel hangs off. Rendered as the Radix trigger. */
+  /** The control the panel hangs off, rendered as the Radix trigger. */
   trigger: React.ReactNode;
   children: React.ReactNode;
   align?: "start" | "center" | "end";
@@ -14,21 +14,10 @@ interface InlinePopoverProps {
 }
 
 /**
- * A small panel anchored to a control, on the system layer.
- *
- * The module grew three hand-rolled versions of this — a `fixed inset-0 z-40`
- * backdrop plus an `absolute … z-50` panel — and each one repeated the same two
- * defects. The z-indexes are arbitrary numbers outside the layer scale
- * (UI_GUIDELINES §4.1), so they order themselves against sheets and modals by
- * accident rather than by design; and an `absolute` panel is clipped by any
- * ancestor with `overflow-hidden`, which is what made the import row's
- * suggestions unreachable (fixed once in IngredientTemplateCombobox and
- * then not carried across).
- *
- * A portal puts the panel outside those ancestors, and
- * `z-[var(--z-popover)]` puts it where the layer scale says popovers go. Radix
- * brings the parts the hand-rolled version left out: Escape, outside-click,
- * focus return to the trigger, and `aria-expanded` on the trigger itself.
+ * A small panel anchored to a control. The portal keeps it from being clipped
+ * by an ancestor with `overflow-hidden`, and `z-[var(--z-popover)]` puts it
+ * where the layer scale does (UI_GUIDELINES §4.1). Radix brings Escape,
+ * outside-click, focus return to the trigger and its `aria-expanded`.
  */
 export function InlinePopover({
   open,

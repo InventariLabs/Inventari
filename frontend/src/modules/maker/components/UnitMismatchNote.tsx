@@ -2,12 +2,9 @@ import { AlertTriangle } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 /**
- * The marker on a BOM line whose unit cannot be read as the ingredient's
- * stock unit.
- *
- * A run refuses such a line until it names a unit that converts, so the
- * composition tab says which row needs one — beside the quantity and unit it
- * cannot read — instead of letting the run's refusal be the first word.
+ * The marker on a BOM line whose unit cannot be read as the ingredient's stock
+ * unit. A run refuses such a line until it names a unit that converts, so the
+ * composition tab says which row needs one.
  */
 export function UnitMismatchNote() {
   const { t } = useTranslation("maker");

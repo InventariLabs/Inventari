@@ -15,13 +15,12 @@ interface BoMEntrySlotProps {
   };
 }
 
-/** The product this item is an instance of, in the shape the create sheet wants. */
+/** The item's product, in the shape the create sheet wants. */
 function toProductOption(item: Item, templateId: string): ProductOption {
   return {
     product_template_id: templateId,
     name: item.name,
-    // The catalogue entry carries the SKU (a record of its own has none);
-    // the nullable fields are settled for the create sheet's shape.
+    // The catalogue entry carries the SKU; the record itself has none.
     sku: item.template?.sku ?? null,
     barcode: item.barcode ?? null,
     brand: item.brand ?? null,
@@ -33,14 +32,8 @@ function toProductOption(item: Item, templateId: string): ProductOption {
 }
 
 /**
- * Slot component for `item_edit_extra`. Renders a button linking to the
- * default recipe card for this item's product template
- * (`/maker/recipes/{default_recipe_id}`).
- *
- * When the product has no formula yet it sends the operator to the new
- * recipe page with this product already chosen. The button never links
- * to `/maker/bom?parent=`, a screen that does not exist, because the most common
- * case, a product without a formula, is exactly when someone reaches for it.
+ * The `item_edit_extra` button to the product's default recipe card, or to the
+ * new recipe page with this product chosen when it has no formula yet.
  */
 export function BoMEntrySlot({ data }: BoMEntrySlotProps) {
   const { t } = useTranslation("maker");
@@ -53,17 +46,14 @@ export function BoMEntrySlot({ data }: BoMEntrySlotProps) {
 
   const entry = summary?.items.find((i) => i.template_id === templateId);
   const recipeId = entry?.default_recipe_id;
-  // Opening an existing formula is reading; creating one is `maker:manage`
-  // work, so an account without it is not offered a button that lands on a
-  // catalogue with no way to create anything.
+  // Creating a formula needs `maker:manage`, opening one does not.
   if (!recipeId && !canManage) return null;
   const state: RecipeCatalogLocationState = {
     createRecipeFor: toProductOption(item, templateId),
   };
 
-  // This is the one control in the item form that leaves the item form, and
-  // as a plain link it took whatever had been typed with it. The host decides
-  // whether that is worth a question.
+  // This leaves the item form, so the host decides whether unsaved typing is
+  // worth a question.
   const go = () =>
     navigate(recipeId ? `/maker/recipes/${recipeId}` : "/maker/recipes/new", {
       state: recipeId ? undefined : state,

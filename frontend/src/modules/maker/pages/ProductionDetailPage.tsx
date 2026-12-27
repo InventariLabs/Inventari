@@ -52,9 +52,9 @@ import type { ProductionOrder } from "@/modules/maker/types/maker";
 import { formatQuantityLocalized } from "@/lib/i18nHelpers";
 
 /**
- * What a run under way keeps behind its steps and ingredients: putting a part
- * that is ready on the shelf, and the records. The part opens by itself once
- * one has been put aside.
+ * What a run under way keeps behind its steps and ingredients: putting a ready
+ * part on the shelf (open by itself once one has been put aside), and the
+ * records.
  */
 function UnderWay({
   order,
@@ -104,8 +104,8 @@ function CancelReason({ reason }: { reason: string | null | undefined }) {
 }
 
 /** The row above a run's cards. A phone's header has the status and the
- *  actions, which leaves the row only a run without a number to name; it stays
- *  in place for the dialogs it holds. */
+ * actions, so there the row only names a run without a number; it stays mounted
+ * for the dialogs it holds. */
 function RunToolbar(props: ComponentProps<typeof ProductionRunActions>) {
   const { order, headless } = props;
   const gone = headless && Boolean(order.number);
@@ -117,9 +117,9 @@ function RunToolbar(props: ComponentProps<typeof ProductionRunActions>) {
           : "flex flex-wrap items-start justify-between gap-4"
       }
     >
-      {/* The page title names the product and the batch number. A run
-          without a number is told apart by its id, shortened — the full
-          value stays in the tooltip for anyone tracing a record. */}
+      {/* The page title names the product and the batch number. A run without a
+          number is told apart by its shortened id; the tooltip has the full
+          one. */}
       {order.number ? null : (
         <div
           className="flex items-center gap-2 text-on-muted text-xs font-mono"
@@ -139,8 +139,7 @@ export default function ProductionDetailPage() {
   const { orderId } = useParams<{ orderId: string }>();
   const navigate = useNavigate();
   const { setHeader } = useModulePageHeader();
-  // Taking a run back is the manager's call — the same split the documents
-  // module draws between executing a document and cancelling it. Edit,
+  // Taking a run back is the manager's call, as cancelling a document is. Edit,
   // Complete and Duplicate belong to the floor and stay with maker:write.
   const canManage = useCanManage("maker");
   const canWrite = useCanWrite("maker");
@@ -202,8 +201,8 @@ export default function ProductionDetailPage() {
         day: formatDate(order.started_on),
       });
     }
-    // Name the run by what is being produced, not by a quantity: three screens
-    // of the module would otherwise all be titled by their amount.
+    // Name the run by what is being produced, not by a quantity, or three
+    // screens of the module are all titled by their amount.
     let title = order?.number
       ? t("detail.titleNumbered", { name, number: order.number })
       : name;
@@ -217,7 +216,7 @@ export default function ProductionDetailPage() {
     setHeader({
       title,
       subtitle,
-      // How many pieces the batch is for is said nowhere else on the page.
+      // On a phone nothing else says how many pieces the batch is for.
       subtitleOnPhone: !!order,
       backTo: "/maker/production",
       statusBadge:
@@ -239,9 +238,8 @@ export default function ProductionDetailPage() {
     });
   }, [order, t, setHeader, isPhone, canManage, canWrite, runHandles]);
 
-  // An order that was cancelled away and a request that failed are two
-  // different answers: "failed to load" over a deleted order sends the reader
-  // looking for a fault that is not there.
+  // A deleted order is not a failed request: "failed to load" over it sends the
+  // reader looking for a fault that is not there.
   if (error && !isNotFoundError(error) && !order) {
     return <QueryError error={error} onRetry={() => void refetch()} />;
   }
@@ -330,8 +328,8 @@ export default function ProductionDetailPage() {
             <OrderEditForm
               orderId={order.id}
               initial={{
-                // The rest of the module shows quantities trimmed; the edit form
-                // was the one place that opened on a raw "1.0000".
+                // Trimmed, as the rest of the module shows quantities, not a
+                // raw "1.0000".
                 planned_qty: order.from_ingredients
                   ? null
                   : formatDecimalQty(order.planned_qty),
@@ -417,11 +415,11 @@ export default function ProductionDetailPage() {
             ? t("availability.startShortage")
             : t("availability.completeShortage")
         }
-        // Two different facts share one refusal: the run was born over stock
-        // (the order recorded it), or the stock moved since. Saying the same
-        // sentence for both sent readers looking for a theft of wax that
-        // never happened. A refused finish also says why it is refused, when
-        // a batch recorded as already made is taken over the same shortage.
+        // One refusal, two facts: the run was short when created (the order
+        // recorded it), or the stock has moved since. Each has its own
+        // sentence, or readers look for a theft that never happened. A refused
+        // finish also says why, when a batch recorded as already made meets the
+        // same shortage.
         hint={[
           shortAtCreate
             ? t("availability.completeShortageHintNever")

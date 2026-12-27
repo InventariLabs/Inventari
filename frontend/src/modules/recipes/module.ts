@@ -122,9 +122,9 @@ moduleRegistry.register({
     ],
   },
   // No `settings_ai_module_config` slot: the AI screen already lists every
-  // purpose in its bindings grid, so a module-branded section rendered the
-  // same select twice on one screen. The module-local editor lives on
-  // /recipes/settings (RecipesAiSettings).
+  // purpose in its bindings grid, so a module section would show the same
+  // select twice. The module's own editor is on /recipes/settings
+  // (RecipesAiSettings).
   searchProvider: async (query: string): Promise<SearchResult[]> => {
     const { items } = await recipesApi.list({ search: query, limit: 5 });
     return items.slice(0, 5).map(recipeToResult);

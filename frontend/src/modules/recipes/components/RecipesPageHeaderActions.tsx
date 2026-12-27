@@ -18,18 +18,16 @@ interface RecipesPageHeaderActionsProps {
   onNewCollection: () => void;
   onNewRecipe: () => void;
   /**
-   * Whether the account may write. Every tool in this bar ends in one, so a
-   * reader gets no bar at all rather than a partly disabled one.
+   * Whether the account may write. Every tool in this bar ends in a write, so a
+   * reader gets no bar at all.
    */
   canWrite?: boolean;
 }
 
 /**
- * One secondary action from `md` up: an icon and its name. Four unlabelled
- * icons in a row make the reader guess four times and rank them by nothing;
- * `/maker` and `/inventory/items` both label theirs.
- *
- * The name is also on the button as `aria-label` and `title`.
+ * One secondary action from `md` up, an icon and its name: four unlabelled
+ * icons in a row make the reader guess. The name is also the button's
+ * `aria-label` and `title`.
  */
 function SecondaryAction({
   label,
@@ -58,17 +56,12 @@ function SecondaryAction({
 }
 
 /**
- * RecipesPageHeaderActions — header toolbar actions for the recipes list page
- * (module settings, tags manager, import, multi-select mode, new recipe).
+ * Header actions of the recipes list page. Three weights tell them apart: the
+ * gear is a ghost icon, the list's own tools are outlined, and creating a
+ * recipe is the one filled button.
  *
- * Three weights: the gear is the lightest thing here and stays a ghost icon,
- * the list's own tools are outlined, and creating a recipe is the one filled
- * button, so the weights tell the tools apart.
- *
- * Three of the tools only mean something once there is something to act on:
- * batch selection over zero recipes selects nothing, the tag manager over zero
- * tags opens onto its own empty state, and a collection over zero recipes is a
- * folder for nothing. All three return with the first row.
+ * Batch selection, the tag manager and a collection have nothing to act on over
+ * zero recipes or tags, so each shows only once there is something.
  */
 export function RecipesPageHeaderActions({
   selectionMode,

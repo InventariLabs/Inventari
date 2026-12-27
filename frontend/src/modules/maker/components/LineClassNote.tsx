@@ -13,9 +13,9 @@ const GRAMS: Record<string, number> = {
 };
 
 /**
- * The class a recipe line stands for — any product of that class fills it at
- * the run — or, for a line beside classes, how much of it goes on one
- * kilogram of what the classes add up to: the figure a cook seasons by.
+ * The class a recipe line stands for, which any product of it fills at the run.
+ * For a line beside classes: how much of it goes on one kilogram of what the
+ * classes add up to, the figure a cook seasons by.
  */
 export function LineClassNote({
   line,

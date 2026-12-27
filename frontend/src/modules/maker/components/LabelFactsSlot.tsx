@@ -31,8 +31,8 @@ interface LabelFactsSlotProps {
   data?: { item?: Item; formData?: Record<string, unknown> };
 }
 
-/** The record as the open form has it: a category or a place picked there
- *  answers before it is saved. */
+/** The record as the open form has it, so a category or a place picked there
+ * answers before it is saved. */
 function subjectOf(
   item: Item | undefined,
   formData: Record<string, unknown> | undefined,
@@ -58,7 +58,7 @@ function toggled(list: AllergenKey[], key: AllergenKey): AllergenKey[] {
   return list.includes(key) ? list.filter((k) => k !== key) : [...list, key];
 }
 
-/** Fourteen checkboxes for one list: what the product contains, or may. */
+/** One list as fourteen checkboxes: what the product contains, or may. */
 function AllergenChoice({
   legend,
   value,
@@ -128,7 +128,7 @@ export function DerivedAllergens({
   );
 }
 
-/** What the card says of the allergens, in one line, with the way to check them. */
+/** What the card says of the allergens, with the way to check them. */
 function AllergenSummary({
   facts,
   canManage,
@@ -143,8 +143,8 @@ function AllergenSummary({
   const { t } = useTranslation("maker");
   const name = useAllergenName();
   const names = (keys: string[]) => keys.map(name).join(", ");
-  // A made product's allergens come from its BOM; what its own card adds is
-  // a declaration on top, which nobody owes before the product can be made.
+  // A made product's allergens come from its BOM; its own card only adds a
+  // declaration, which nobody owes before the product can be made.
   const made = Boolean(facts.recipe_id);
   if (!made && (facts.allergens === null || facts.allergens === undefined)) {
     const suggested = facts.suggested_allergens;
@@ -235,8 +235,8 @@ function LabelReadFailed({
   );
 }
 
-/** Whether the card has a label to speak of: the product is asked about its
- *  allergens, is made and filed under no category, or already has facts. */
+/** Whether the card shows a label: the product is asked about its allergens, is
+ * made and filed under no category, or already has facts. */
 function useHasLabel(
   facts: LabelFacts | undefined,
   subject: FoodSubject,
@@ -295,9 +295,8 @@ function AllergenEditor({
 }
 
 /**
- * A made product's allergens as its default BOM brings them, and whose they
- * are. The BOM is named: a product may have several, and a batch made by
- * another one is labelled from the one it was made by.
+ * A made product's allergens as its default BOM brings them. The BOM is named:
+ * a batch made by another one is labelled from that one.
  */
 function FromRecipe({ facts }: { facts: LabelFacts }) {
   const { t } = useTranslation("maker");
@@ -326,14 +325,9 @@ function FromRecipe({ facts }: { facts: LabelFacts }) {
 }
 
 /**
- * What a product's label says of it, on its card: the name it goes under in
- * an ingredient list, the allergens a person confirmed, what it may contain,
- * and — for a made product — the allergens its recipe brings, each with the
- * ingredients that bring it.
- *
- * The facts are the maker module's own record, saved as they change — the
- * card's Save writes the product's Core fields only. See `useHasLabel` for
- * which products show them.
+ * What a product's label says of it, on its card. `useHasLabel` decides which
+ * products show it. The facts are the maker module's own record, saved as they
+ * change: the card's Save writes only the product's Core fields.
  */
 export function LabelFactsSlot({ data }: LabelFactsSlotProps) {
   const { t } = useTranslation("maker");
@@ -349,8 +343,8 @@ export function LabelFactsSlot({ data }: LabelFactsSlotProps) {
   useEffect(() => setName(savedName), [savedName]);
 
   if (!templateId) return null;
-  // Nothing rendered means "no label to speak of"; a failed read must not
-  // pass for it, so it says the answer is missing.
+  // Nothing rendered means "no label to speak of", so a failed read has to say
+  // the answer is missing.
   if (factsQuery.isError) {
     return (
       <LabelReadFailed

@@ -5,11 +5,9 @@ import { Button } from "@/components/ui/Button";
 import { isForbiddenError } from "@/lib/errors";
 
 /**
- * Stands in for the "at home" toggle when the exclusions did not load. The
- * toggle's state comes from that list: without it every ingredient reads as
- * "not excluded", and a press would add an exclusion that is already there or
- * fail to remove one. Takes the toggle as `children` so the caller keeps its
- * own branches out of the way of a failed read.
+ * Stands in for the "at home" toggle (`children`) when the exclusions did not
+ * load. Without them every ingredient reads as "not excluded", and a press
+ * would add an exclusion that is already there or fail to remove one.
  */
 export function ExclusionGate({
   failed,
@@ -18,7 +16,9 @@ export function ExclusionGate({
   children,
 }: {
   failed: boolean;
-  /** The rejected read's error: a refusal shows no retry, it would repeat. */
+  /**
+   * The rejected read's error: a refusal shows no retry, since it would repeat.
+   */
   error: unknown;
   onRetry: () => void;
   children: ReactNode;

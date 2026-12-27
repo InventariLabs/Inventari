@@ -7,12 +7,8 @@ import {
 } from "react";
 
 /**
- * The scroller around the week grid, with a fade on the trailing edge that
- * shows only while there is more grid behind it.
- *
- * The fade is drawn only while there is more grid behind it. At a width where
- * all seven days fit there is nothing to hint at, and no gradient sits over the
- * last column, so its cards are not cut off at the right edge.
+ * The scroller around the week grid. The fade on its trailing edge shows only
+ * while there is more grid behind it, so it never dims the last column.
  */
 export function MealPlanScroller({ children }: { children: ReactNode }) {
   const trackRef = useRef<HTMLDivElement>(null);

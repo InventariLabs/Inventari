@@ -7,9 +7,9 @@ import {
 import type { BomLine, MakerRecipe } from "@/modules/maker/types/maker";
 
 /**
- * The question before an ingredient leaves a BOM. It names how many open
- * drafts take the BOM when they close, because removing the line changes
- * what every one of them takes.
+ * The question before an ingredient leaves a BOM. It names how many open drafts
+ * take the BOM when they close, since removing the line changes what each
+ * takes.
  */
 export function RemoveIngredientDialog({
   recipe,

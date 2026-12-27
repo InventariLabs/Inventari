@@ -37,16 +37,15 @@ import { useAsksBeforeClosing } from "@/module-sdk";
 
 interface Props {
   initial?: Partial<Recipe>;
-  /** create mode can hand the picked photo over — it is uploaded
-   *  after the recipe exists, because the image endpoint needs the id. */
+  /** In create mode the picked photo is handed over and uploaded after the
+   * recipe exists, because the image endpoint needs the id. */
   onSubmit: (data: RecipeCreate, imageFile?: File | null) => void;
   onCancel: () => void;
   isLoading?: boolean;
   /**
    * The record to edit is still on its way. The sheet stands at once with a
-   * spinner in it, and the form takes its place inside the very same sheet
-   * when `initial` lands — a second sheet mounted for the form replayed the
-   * entrance (the backdrop blinked out, the panel slid in again).
+   * spinner and the form takes its place inside it when `initial` lands; a
+   * second sheet would replay the entrance.
    */
   loading?: boolean;
 }
@@ -67,9 +66,9 @@ function RecipeInstructionsEditor(props: {
   );
 }
 
-/** A draft row as the wire carries it: no editor key nor the product name the
- *  row only reads. The picking override keeps its null (auto) — settling it
- *  to false would pin every loaded row. */
+/** A draft row as the wire carries it: without the editor key and the product
+ * name the row only reads. The picking override keeps its null (auto): settled
+ * to false, it would pin every loaded row. */
 function wireRow({
   _key: _ignored,
   template_name: _ignoredTemplateName,
@@ -88,7 +87,7 @@ function formSnapshot(
 }
 
 /** A saved ingredient as the form edits it: the figures as text, the optional
- *  wire fields settled — the row's tri-state keeps its null. */
+ * wire fields settled, the row's tri-state still null. */
 function draftRow(ing: RecipeIngredient, i: number): IngredientDraft {
   return {
     ...ing,
@@ -97,8 +96,8 @@ function draftRow(ing: RecipeIngredient, i: number): IngredientDraft {
     // amount.
     quantity: String(Number(ing.quantity)),
     price: ing.price != null ? String(Number(ing.price)) : "",
-    // A price stored without a unit of its own is per the line's unit as
-    // loaded; pinned here, a later change of the line's unit leaves it be.
+    // A price stored without a unit is per the line's unit as loaded. Pinned
+    // here, so a later change of the line's unit leaves it be.
     price_uom_id:
       ing.price_uom_id ?? (ing.price != null ? (ing.uom_id ?? null) : null),
     picking_skip: ing.picking_skip ?? null,
@@ -110,8 +109,8 @@ function draftRow(ing: RecipeIngredient, i: number): IngredientDraft {
   };
 }
 
-/** A row's price as the wire carries it: the rate as text, as money crosses
- *  the API (TECHNICAL_DECISIONS §18), and its unit only beside a price. */
+/** A row's price as the wire carries it: the rate as text, as money crosses the
+ * API (TECHNICAL_DECISIONS §18), and its unit only beside a price. */
 function wirePrice(price: string, priceUomId: string | null) {
   return price === ""
     ? { price: null, price_uom_id: null }
@@ -128,8 +127,8 @@ function ingredientErrors(
     if (!ing.name.trim()) return;
     if (!ing.quantity || Number(ing.quantity) <= 0)
       errs[`ing_qty_${idx}`] = t("form.errors.ingredient_qty_min");
-    // An amount with no unit is no amount: "Salt 1" could not be weighed
-    // against the shelf, and reached the shopping list as "1 —".
+    // An amount with no unit cannot be weighed against the shelf, and reaches
+    // the shopping list as "1 —".
     if (!ing.uom_id)
       errs[`ing_uom_${idx}`] = t("form.errors.ingredient_unit_required");
   });
@@ -158,13 +157,13 @@ function emptyIngredient(key: number): IngredientDraft {
 /**
  * Auto-fill kcal and inferred allergens for the ingredients of a recipe loaded
  * for editing, looking each name up at most once per form. The effect does not
- * depend on the `ingredients` array identity, so a lookup that answers with
- * allergens but no kcal does not start the lookups again.
+ * depend on the identity of `ingredients`, so an answer with allergens but no
+ * kcal does not start the lookups again.
  *
  * The in-flight promise is held per (recipe, language, name) in a ref that
- * survives StrictMode's throwaway remount, and whichever effect pass is still
- * mounted when it resolves applies the answer. Latching the lookup before it
- * resolves would let the setup-cleanup-setup drop the answer and never re-ask.
+ * survives StrictMode's throwaway remount, and whichever effect pass is mounted
+ * when it resolves applies it. Latching the lookup before it resolves would
+ * drop the answer and never ask again.
  */
 function useIngredientDefaultsAutofill(
   loaded: RecipeIngredient[] | undefined,
@@ -215,7 +214,6 @@ function useIngredientDefaultsAutofill(
                   calories_kcal_per_100g: String(result.calories_kcal),
                 };
               }
-              // Fill inferred allergens for ingredients missing them
               if (hasAllergens && !patched.allergens?.length) {
                 patched = { ...patched, allergens: result.allergens };
               }
@@ -226,7 +224,7 @@ function useIngredientDefaultsAutofill(
           // chose is no change to ask about on the way out.
           recordDefaults(patch);
         } catch {
-          // ignore — lookup failure is non-fatal
+          // A failed lookup is not fatal.
         }
       }
     })();
@@ -237,15 +235,15 @@ function useIngredientDefaultsAutofill(
 }
 
 /**
- * The sheet around the recipe form. It owns the `Sheet` so that one stays
- * mounted from the first frame of a slow edit until the form closes: what
- * changes when the recipe arrives is only what is inside it.
+ * The sheet around the recipe form. It owns the `Sheet`, so one stays mounted
+ * from the first frame of a slow edit until the form closes and only its
+ * contents change.
  */
 export default function RecipeForm({ loading, ...props }: Props) {
   const { t } = useTranslation(["recipes", "common"]);
   const { initial, onCancel } = props;
-  // The form inside knows whether it holds work worth asking about; until it
-  // is mounted there is nothing to lose and the sheet just closes.
+  // The form inside knows whether it holds work worth asking about; until it is
+  // mounted there is nothing to lose and the sheet just closes.
   const leaveRef = useRef<(() => void) | null>(null);
   const editing = loading || !!initial;
   const title = editing ? t("form.edit_title") : t("form.create_title");
@@ -277,12 +275,10 @@ export default function RecipeForm({ loading, ...props }: Props) {
 }
 
 /**
- * What the form owes the sheet that holds it, returning the form's ref.
- *
- * The loading header's close button held the focus and went with it when the
- * form took its place; with it gone the sheet's Tab trap has no end to wrap
- * at, so the first field takes it. And the sheet asks the form before it
- * closes (`leaveRef`), so a filled-in form is not thrown away unasked.
+ * What the form owes the sheet that holds it, returning the form's ref. The
+ * first field takes the focus, which the loading header's close button held
+ * until the form replaced it; without it the sheet's Tab trap has no end to
+ * wrap at. And the sheet asks the form before it closes (`leaveRef`).
  */
 function useSheetHandover(
   leaveRef: React.MutableRefObject<(() => void) | null>,
@@ -315,8 +311,8 @@ const FIELD_IS_VALID: Record<string, (value: string) => boolean> = {
   prep_time_minutes: (v) => v === "" || Number(v) >= 0,
 };
 
-/** An input's change handler: it stores the value and drops the field's
- *  message as soon as the value is valid again, not at the next Save. */
+/** An input's change handler: it stores the value and drops the field's message
+ * as soon as the value is valid, not at the next Save. */
 function onField(
   setValue: (value: string) => void,
   setErrors: React.Dispatch<React.SetStateAction<Record<string, string>>>,
@@ -374,8 +370,8 @@ function RecipeFormContent({
   const [tagsRaw, setTagsRaw] = useState((initial?.tags ?? []).join(", "));
   const [isFavorite, setIsFavorite] = useState(initial?.is_favorite ?? false);
 
-  // photo — edit mode uploads straight to the existing recipe;
-  // create mode keeps the picked file locally until the recipe exists.
+  // Edit mode uploads straight to the recipe; create mode keeps the picked file
+  // until one exists.
   const recipeId = initial?.id ?? null;
   const uploadImageMutation = useUploadRecipeImage();
   const deleteImageMutation = useDeleteRecipeImage();
@@ -421,10 +417,8 @@ function RecipeFormContent({
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [discardConfirmOpen, setDiscardConfirmOpen] = useState(false);
 
-  // The form as it stood when it opened — the yardstick for "is there
-  // anything to lose". The longest form in the module is guarded on Escape, the
-  // cross and a click on the backdrop, so none of them drops it without a word
-  // or a draft.
+  // The form as it stood when it opened, the yardstick for "is there anything
+  // to lose" on Escape, the cross and a click on the backdrop.
   const fields = useMemo(
     () => ({
       name,
@@ -453,8 +447,8 @@ function RecipeFormContent({
   );
   const pristineRef = useRef({ fields, ingredients });
   // The autofill lands after the sheet is open. What it writes goes into the
-  // yardstick too, so a value nobody chose is not a change to ask about; what
-  // the reader writes never does.
+  // yardstick, so a value nobody chose is not a change to ask about; what the
+  // reader writes never does.
   const recordDefaults = useCallback(
     (patch: (rows: IngredientDraft[]) => IngredientDraft[]) => {
       const baseline = pristineRef.current;
@@ -469,9 +463,8 @@ function RecipeFormContent({
     written !==
     formSnapshot(pristineRef.current.fields, pristineRef.current.ingredients);
 
-  // Auto-fill kcal and inferred allergens for the ingredients of a recipe
-  // loaded for editing — each loaded ingredient is looked up at most once per
-  // form. The StrictMode-safe loop lives in the hook.
+  // Each loaded ingredient is looked up at most once per form; the
+  // StrictMode-safe loop is in the hook.
   useIngredientDefaultsAutofill(
     initial?.ingredients,
     recipeId,
@@ -480,16 +473,15 @@ function RecipeFormContent({
     recordDefaults,
   );
 
-  // The palette walks the same gate over this sheet (measured live), so a
-  // typed recipe registers — `requestLeave` below covers only this form's
-  // own exits.
+  // The command palette opens over this sheet, so a typed recipe registers for
+  // its navigation too; `requestLeave` below covers only this form's own exits.
   useFormGuard(isDirty, t("recipes:form.guardName"));
   useAsksBeforeClosing(isDirty);
 
   /**
-   * Every way out of this form goes through here, so a recipe being typed is
-   * never lost without a word: Escape, the cross in the header, the backdrop
-   * and the Cancel button all ask the same question.
+   * Every way out of this form goes through here (Escape, the header's cross,
+   * the backdrop, Cancel), so a recipe being typed is never lost without a
+   * word.
    */
   const requestLeave = () => {
     if (isDirty) {
@@ -529,7 +521,7 @@ function RecipeFormContent({
           String(result.calories_kcal),
         );
       }
-      // Fill inferred allergens unless the user already set some
+      // Inferred allergens never replace ones the user set.
       if (result.allergens?.length && !ing.allergens?.length) {
         updateIngredient(ing._key, "allergens", result.allergens);
       }
@@ -541,7 +533,7 @@ function RecipeFormContent({
     if (!name.trim()) errs["name"] = t("form.errors.name_required");
     if (!servings || Number(servings) < 1)
       errs["servings"] = t("form.errors.servings_min");
-    // prep time must be non-negative (HTML min=0 only blocks the spinner).
+    // HTML min=0 only blocks the spinner, not a typed negative.
     if (prepTime !== "" && Number(prepTime) < 0)
       errs["prep_time_minutes"] = t("form.errors.prep_time_min");
     Object.assign(errs, ingredientErrors(ingredients, t));
@@ -561,10 +553,9 @@ function RecipeFormContent({
     onSubmit(
       {
         name: name.trim(),
-        // Explicit null, never undefined: the sheet always submits every
-        // field, and an absent one would leave the old value on the
-        // server (exclude_unset) — the cleared description that always
-        // came back.
+        // Explicit null, never undefined: the server keeps the old value of an
+        // absent field (exclude_unset), so a cleared description would come
+        // back.
         description: description.trim() || null,
         instructions: instructions.trim() || null,
         servings: Number(servings) || 1,
@@ -614,7 +605,6 @@ function RecipeFormContent({
           className="px-5 py-4 shrink-0"
         />
 
-        {/* Body */}
         <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
           <Input
             label={t("form.name")}
@@ -624,8 +614,8 @@ function RecipeFormContent({
             error={errors["name"]}
           />
 
-          {/* One label variant across the form — the one the field components
- write themselves, this field included. */}
+          {/* One label variant across the form, the one the field components
+              write themselves. */}
           <Textarea
             label={t("form.description")}
             value={description}
@@ -635,8 +625,8 @@ function RecipeFormContent({
             className="resize-none"
           />
 
-          {/* the essence of a recipe first — ingredients and
-              instructions come before photo, tags and the favorite flag. */}
+          {/* The essence of a recipe first: ingredients and instructions before
+              the photo, the tags and the favorite flag. */}
           <RecipeIngredientsSection
             ingredients={ingredients}
             errors={errors}
@@ -651,7 +641,7 @@ function RecipeFormContent({
             onChange={setInstructions}
           />
 
-          {/* Photo — local file in create mode, direct upload in edit */}
+          {/* A local file in create mode, a direct upload in edit. */}
           <div className="space-y-1.5">
             <p className={FIELD_LABEL_CLASS}>{t("form.photo")}</p>
             {imagePreview || initial?.image_url ? (
@@ -694,7 +684,6 @@ function RecipeFormContent({
             </div>
           </div>
 
-          {/* Servings + PrepTime */}
           <div className="field-row grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="flex min-w-0 items-end gap-2">
               <Input
@@ -742,7 +731,6 @@ function RecipeFormContent({
             placeholder={t("form.tags_placeholder")}
           />
 
-          {/* Favorite */}
           <Checkbox
             checked={isFavorite}
             onChange={(e) => setIsFavorite(e.target.checked)}

@@ -49,8 +49,8 @@ export interface IngredientDraft extends Omit<
   calories_kcal_per_100g: string;
   /** The price as a rate per `price_uom_id`; empty when none is typed. */
   price: string;
-  /** The unit the price is per — the price's own, so writing the line in
-   *  another unit never reads the same number per a different unit. */
+  /** The unit the price is per. It is the price's own, so writing the line in
+   * another unit never reads the same number per a different unit. */
   price_uom_id: string | null;
   /** The row's tri-state exclusion: null leaves it to the server's heuristic. */
   picking_skip: boolean | null;
@@ -62,12 +62,10 @@ export interface IngredientDraft extends Omit<
 }
 
 /**
- * The units the narrowed picker offers, as the ids whose categories it keeps.
- *
- * The stock unit's own, and — for a counted stock unit (a piece or a bulk
- * package) whose card states a weight or volume per piece — the units of
- * that measure too, because that is what the maker bridges through to read
- * 100 g as a tenth of a pack. A measured stock unit has no such bridge.
+ * The ids whose categories the narrowed unit picker keeps: the stock unit's own
+ * and, for a counted stock unit (a piece or a bulk package) whose card states a
+ * weight or volume per piece, that measure's too. The maker bridges through it
+ * to read 100 g as a tenth of a pack; a measured stock unit has no such bridge.
  */
 function pickerUnitIds(
   stockUnit: IngredientStockUnit | undefined,
@@ -80,15 +78,10 @@ function pickerUnitIds(
 }
 
 /**
- * What the narrowed unit picker says under itself.
- *
- * A picker narrowed to a counted unit — a piece or a bulk package — says
- * "only pcs" without a word about the way out: the product card's weight or
- * volume per piece, which is what puts ml on one scale with the stocked
- * piece or pack. Once the card carries it, the sentence says that the
- * measure's units are offered too. Every other narrowed picker keeps the
- * plain rule. Outside the component because the branch is about the
- * sentence, not about the row — and the row is at its lint complexity cap.
+ * What the narrowed unit picker says under itself. One narrowed to a counted
+ * unit (a piece or a bulk package) names the way out: the product card's weight
+ * or volume per piece or, once the card has it, that the measure's units are
+ * offered too. Every other narrowed picker keeps the plain rule.
  */
 function unitPickerHint(
   t: TFunction,
@@ -97,8 +90,8 @@ function unitPickerHint(
   categories: UomCategory[],
   unitsFailed: boolean,
 ): string | undefined {
-  // Without the catalogue the sentence would name the unit by its id, and
-  // the picker under it already says the units did not load.
+  // Without the catalogue the sentence would name the unit by its id, and the
+  // picker under it already says the units did not load.
   if (!stockUnit || unitsFailed) return undefined;
   const symbol = unitLabel(
     t,
@@ -125,9 +118,8 @@ interface RecipeIngredientRowProps {
   /**
    * The unit this linked ingredient is kept in (its product template's own),
    * with whether the card carries weight or volume per piece. The maker
-   * converts the line's quantity into the stock unit, so the picker offers
-   * only units that can be read as it — what the guard accepts, rather than
-   * the refusal naming what it does not.
+   * converts the line's quantity into it, so the picker offers only units that
+   * can be read as it.
    */
   stockUnit?: IngredientStockUnit;
   /** The conversion table the picker reads its household measures from. */
@@ -146,9 +138,8 @@ export default function RecipeIngredientRow({
 }: RecipeIngredientRowProps) {
   const { t } = useTranslation(["recipes", "common"]);
   const { data: uoms = [], isError: uomsFailed } = useFlatUoms();
-  // The stock unit's category tells a counted unit from a kilogram, so the
-  // hint can name the card's per-unit measure only where it would unlock a
-  // unit.
+  // The stock unit's category tells a counted unit from a kilogram, so the hint
+  // names the card's per-unit measure only where it would unlock a unit.
   const { data: uomCategories = [], isError: categoriesFailed } = useUoms();
   const convertibleHint = unitPickerHint(
     t,
@@ -160,13 +151,13 @@ export default function RecipeIngredientRow({
   const [kcalEditing, setKcalEditing] = useState<Set<number>>(new Set());
   const [moreOptions, setMoreOptions] = useState<Set<number>>(new Set());
 
-  // The unit the line is written in, by id — the draft's stored symbol is a
-  // convenience, the catalogue is the truth.
+  // By id: the draft's stored symbol is a convenience, the catalogue is the
+  // truth.
   const lineSymbol =
     uoms.find((uom) => uom.id === ing.uom_id)?.symbol ?? ing.uom_symbol ?? null;
   // The table's row for this ingredient in the selected unit, and what the
-  // amount comes to in the ingredient's own measure. A line in grams has no
-  // row and shows nothing.
+  // amount comes to in the ingredient's own measure. A line in grams has no row
+  // and shows nothing.
   const householdConversion = conversionForLine(
     conversions,
     ing.name,
@@ -178,17 +169,16 @@ export default function RecipeIngredientRow({
   const converted = householdConversion
     ? convertedAmount(ing.quantity, householdConversion, uoms, ownSymbol)
     : null;
-  // Every household measure the table holds for this ingredient — or, when
-  // it names none, the ones it holds generally — so the picker can offer a
-  // tablespoon beside the grams it cannot convert into.
+  // Every household measure the table holds for this ingredient or, when it
+  // names none, the ones it holds generally, so the picker offers a tablespoon
+  // beside the grams it cannot convert into.
   const householdIds = householdUomIds(conversions, ing.name, uoms);
-  // The measure the table states this line's household unit in — grams for a
-  // tablespoon of flour. The price is asked in it (or the thousand of it):
-  // nobody knows the price of a tablespoon, and the row is what puts the
-  // tablespoon on the kilogram's scale.
+  // The measure the table states this line's household unit in: grams for a
+  // tablespoon of flour. The price is asked in it (or the thousand of it),
+  // since nobody knows the price of a tablespoon.
   const householdMeasureUomId = metricUomIdForRow(householdConversion, uoms);
-  // The hint as one sentence, built here: the amount goes through the
-  // reader's number format, the unit through the unit catalogue.
+  // The hint as one sentence: the amount goes through the reader's number
+  // format, the unit through the unit catalogue.
   const convertedText = converted
     ? `\u2248 ${formatQuantityLocale(converted.amount)} ${unitLabel(
         t,
@@ -216,10 +206,10 @@ export default function RecipeIngredientRow({
 
   return (
     <div className="rounded-xl border border-border bg-surface-card overflow-hidden">
-      {/* Name row, placed on a grid so the actions never drop to a line of
-          their own, however long the linked product's name is. A phone gives
-          the name the whole first line and puts the chip and the actions on
-          the second — in one line they left the name 72px at 390. */}
+      {/* A grid, so the actions never drop to a line of their own, however long
+          the linked product's name is. On a phone the name has the whole first
+          line and the chip and the actions the second: in one line they leave
+          the name 72px at 390. */}
       <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 px-3 pt-2.5 pb-1.5 border-b border-border sm:grid-cols-[auto_minmax(0,1fr)_auto_auto]">
         <span className="w-5 h-5 rounded-full bg-surface-raised text-on-secondary text-xs font-medium flex items-center justify-center shrink-0">
           {idx + 1}
@@ -234,10 +224,9 @@ export default function RecipeIngredientRow({
               "template_name",
               templateId ? templateName : null,
             );
-            // The name is a read key downstream, not a caption: nutrition
-            // defaults, the shopping list and the shortage modal all match
-            // on it. Linking takes the product's name, so one thing carries one
-            // name: "Mąka pszenna typ 550" on the recipe and in the shortage modal.
+            // The name is a read key downstream: nutrition defaults, the
+            // shopping list and the shortage modal match on it. Linking
+            // therefore takes the product's name.
             if (templateId) onUpdate(ing._key, "name", templateName);
           }}
           onQueryChange={(name) => onUpdate(ing._key, "name", name)}
@@ -270,10 +259,9 @@ export default function RecipeIngredientRow({
             type="button"
             variant="ghost"
             onClick={() => toggleMoreOptions(ing._key)}
-            // 44x44 below `md`: the control is a 16px chevron beside fields the
-            // same row carries, and a thumb landing next to it opens the row
-            // instead. Above `md` the height stays the content's own and the
-            // width returns to the label it shows beside the glyph.
+            // 44x44 below `md`: a thumb landing next to a 16px chevron would
+            // open the row instead. Above `md` the height is the content's own
+            // and the width goes to the label beside the glyph.
             className="p-1 min-h-touch md:min-h-0 min-w-touch md:min-w-0 rounded-md text-xs gap-1 shrink-0 text-on-muted hover:text-on-secondary"
             aria-expanded={moreOptions.has(ing._key)}
             aria-label={t("form.ingredient_more_options")}
@@ -301,20 +289,19 @@ export default function RecipeIngredientRow({
         </div>
       </div>
 
-      {/* Qty + Unit row (always visible) */}
       <div className="flex items-center gap-2 px-3 py-2 flex-wrap">
         <Input
           type="number"
           min={0.01}
           step={0.01}
-          // No visible label in the row — the column position carries the
-          // meaning for the eye, the aria-label carries it into the tree.
+          // No visible label in the row: the column position tells the eye, the
+          // aria-label tells the tree.
           aria-label={t("form.ingredient_quantity")}
           value={ing.quantity}
           onChange={(e) => onUpdate(ing._key, "quantity", e.target.value)}
-          // the shared Input wrapper is w-full by default — pin the
-          // wrapper (not just the inner field) or the flex row wraps each
-          // control onto its own line even with hundreds of px to spare.
+          // The shared Input's wrapper is w-full by default; without pinning
+          // it, not just the inner field, the flex row wraps each control onto
+          // its own line.
           wrapperClassName="w-16 shrink-0"
           className={`w-full text-center py-1.5 px-1 ${errors[`ing_qty_${idx}`] ? "border-red-400 bg-red-50 text-on-danger" : ""}`}
         />
@@ -334,9 +321,9 @@ export default function RecipeIngredientRow({
             alsoOffer={householdIds}
           />
         </div>
-        {/* The household measure the table knows, restated in the unit the
-            ingredient is kept in: "2 łyżki" beside "≈ 19 g". The number in
-            the quantity field stays what the cook wrote. */}
+        {/* The household measure restated in the ingredient's own unit: "2
+            łyżki" beside "≈ 19 g". The quantity field keeps what the cook
+            wrote. */}
         {convertedText && (
           <span
             className="text-xs text-on-muted whitespace-nowrap tabular-nums"
@@ -348,7 +335,6 @@ export default function RecipeIngredientRow({
         )}
       </div>
 
-      {/* More options (optional / kcal / price / always at home) */}
       {moreOptions.has(ing._key) && (
         <div className="flex items-center gap-3 px-3 pb-2.5 flex-wrap border-t border-border pt-2 mt-0">
           <Checkbox
@@ -363,7 +349,6 @@ export default function RecipeIngredientRow({
             }
           />
 
-          {/* Kcal per 100g */}
           <div className="flex items-center gap-1 shrink-0">
             <Flame size={11} className="text-amber-500 shrink-0" />
             {ing.calories_kcal_per_100g !== "" && !kcalEditing.has(ing._key) ? (
@@ -433,7 +418,6 @@ export default function RecipeIngredientRow({
             <ExclusionToggle name={ing.name} templateId={ing.template_id} />
           </span>
 
-          {/* Allergens (EU 1169/2011) */}
           <AllergenPicker
             value={ing.allergens ?? []}
             onChange={(allergens) => onUpdate(ing._key, "allergens", allergens)}

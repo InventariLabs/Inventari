@@ -2,7 +2,7 @@ import { formatDecimalQty, formatQuantityValue } from "@/utils/formatters";
 
 /**
  * A processing loss as the screens word it. Below zero the output outweighs
- * what went in, so it is said as a gain of that size, never as a negative loss.
+ * what went in, which is said as a gain of that size, never as a negative loss.
  */
 export function lossFigure(value: number | string): {
   gain: boolean;

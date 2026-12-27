@@ -13,8 +13,8 @@ interface AllergenPickerProps {
 }
 
 /**
- * Inline popover to pick EU 1169/2011 allergens for one ingredient.
- * Renders as a compact chip list + chevron trigger; opens a checkbox grid.
+ * Picks EU 1169/2011 allergens for one ingredient: a chip list whose trigger
+ * opens a checkbox grid.
  */
 export function AllergenPicker({ value, onChange }: AllergenPickerProps) {
   const { t } = useTranslation("recipes");

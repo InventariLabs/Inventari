@@ -18,7 +18,7 @@ interface RecipeGridProps {
   error?: unknown;
   page: number;
   pageSize: number;
-  /** total number of matching recipes — drives the real last page. */
+  /** Total number of matching recipes, which gives the real last page. */
   total: number;
   tab: string;
   search: string;
@@ -37,17 +37,17 @@ interface RecipeGridProps {
   onDuplicate: (recipe: RecipeList) => void;
   onTagClick: (tag: string) => void;
   onPageChange: (page: number) => void;
-  /** when the "available" tab is empty, distinguish "nothing linked"
-   *  from "linked but out of stock" — only the latter points to inventory. */
+  /** Tells an empty "available" tab with nothing linked from one that is linked
+   * but out of stock; only the latter points to inventory. */
   hasLinkedIngredients?: boolean;
   /** The near misses the availability query returned. An empty "ready" list
-   *  with these on hand is a recipe one ingredient short, not a bare pantry. */
+   * with these on hand is a recipe one ingredient short, not a bare pantry. */
   almostRecipes?: RecipeList[];
   onGoToAllRecipes?: () => void;
   /** "No recipes yet" offers creating one right there. */
   onCreateRecipe?: () => void;
-  /** The collection the grid is showing, if any. Its empty state offers
-   *  adding a recipe that already exists rather than creating a new one. */
+  /** The collection the grid is showing, if any. Its empty state offers adding
+   * an existing recipe rather than creating one. */
   activeCollection?: RecipeCollection | null;
   onAddExistingRecipes?: () => void;
   t: TFunction;
@@ -158,9 +158,8 @@ export function RecipeGrid({
         </div>
       )}
 
-      {/* Pagination — only when there is more than one page.
- the last page comes from the real total, not from
-          guessing "the page is full so there must be another". */}
+      {/* Only with more than one page, by the real total: a full page does not
+          mean there is another. */}
       {tab !== "available" && (page > 0 || total > pageSize) && (
         <div className="flex items-center justify-center gap-3 mt-4 pb-2">
           <Button
@@ -224,9 +223,9 @@ type GridEmptyCase =
   | "noRecipesReadOnly";
 
 /**
- * Which emptiness this is. The order matters: a search or a tag filter inside
- * a collection is the search's emptiness, not the collection's, so those win.
- * The collection only speaks for itself when nothing else narrows the list.
+ * Which emptiness this is; the order matters. A search or a tag filter inside a
+ * collection wins: the collection speaks for itself only when nothing else
+ * narrows the list.
  */
 function gridEmptyCase(input: {
   tab: string;
@@ -237,15 +236,15 @@ function gridEmptyCase(input: {
   canWrite: boolean;
 }): GridEmptyCase {
   if (input.tab === "available") {
-    // An empty "I can cook" list has two causes — nothing linked to stock
-    // (point at linking) vs. linked but out of stock (point at inventory).
+    // Two causes: nothing linked to stock (point at linking), or linked but out
+    // of stock (point at inventory).
     return input.hasLinkedIngredients ? "available" : "availableUnlinked";
   }
   if (input.tab === "favorites") return "favorites";
   if (input.search) return "search";
   if (input.hasTagFilter) return "tags";
-  // A reader who cannot add recipes is not invited to: the invitation has no
-  // button behind it for them.
+  // A reader who cannot add recipes gets no invitation to: there is no button
+  // behind it.
   if (input.hasCollection) {
     return input.canWrite ? "collection" : "collectionReadOnly";
   }
@@ -253,11 +252,8 @@ function gridEmptyCase(input: {
 }
 
 /**
- * One copy per emptiness. Each entry is a function taking `t` rather than a
- * pair of key strings: the catalogue keys have to stand as literals inside
- * real `t()` calls, or the orphan-key gate reads this map as ten keys nobody
- * uses — a map of strings is invisible to it, a map of calls is the usage it
- * checks for.
+ * One copy per emptiness. Functions taking `t`, not key strings: the orphan-key
+ * gate counts a key as used only as a literal inside a real `t()` call.
  */
 const EMPTY_COPY: Record<
   GridEmptyCase,
@@ -302,14 +298,9 @@ const EMPTY_COPY: Record<
 };
 
 /**
- * The "nothing ready" sentence, naming the near misses when there are any.
- *
- * An empty "ready" list with near misses on hand is not a bare pantry: the
- * one recipe is an ingredient short, and the sentence can name it. Several
- * near misses are counted and pointed at the "Almost" half of the tab. The
- * keys stand as literals in real `t()` calls for the same reason as
- * `EMPTY_COPY`: a key assembled elsewhere is a key the orphan gate reads as
- * unused.
+ * The "nothing ready" sentence. One near miss is named with the ingredient it
+ * lacks; several are counted and pointed at the "Almost" half of the tab. The
+ * keys are literals in real `t()` calls, as in `EMPTY_COPY`.
  */
 function almostDescription(t: TFunction, almost: RecipeList[]): string | null {
   if (almost.length === 1 && almost[0].missing_names.length > 0) {
@@ -325,12 +316,9 @@ function almostDescription(t: TFunction, almost: RecipeList[]): string | null {
 }
 
 /**
- * The empties of this grid, told apart.
- *
- * Extracted from `RecipeGrid` because the branch count belongs to the
- * message, not to the list: which sentence to show, whether the "available"
- * tab is empty for want of links or for want of stock, and whether to offer
- * the first recipe at all.
+ * The empties of this grid, told apart: which sentence to show, whether the
+ * "available" tab lacks links or stock, and whether to offer the first recipe
+ * at all.
  */
 function RecipeGridEmpty({
   tab,

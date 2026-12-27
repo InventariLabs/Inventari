@@ -44,9 +44,8 @@ interface MealPlanPickerModalProps {
 }
 
 /**
- * pick plan → day → slot, then add the recipe via
- * useAddMealPlanEntry (the reverse direction of the planner's
- * RecipePickerModal). Visible for all profiles.
+ * Pick plan → day → slot, then add the recipe: the reverse direction of the
+ * planner's RecipePickerModal.
  */
 export function MealPlanPickerModal({
   open,
@@ -80,15 +79,9 @@ export function MealPlanPickerModal({
   );
 
   /**
-   * Answer what can be answered before asking.
-   *
-   * The modal opened on a single question — which plan — and only revealed
-   * the day and the meal once it was answered, so on an installation with
-   * one plan it asked the reader to choose from a list of one before it
-   * would say where the recipe was going. The plan running today is the one
-   * meant most often, and a list of one has only one answer. With the plan
-   * settled, today is the day if the plan covers it, and a plan running one
-   * meal has that meal picked too.
+   * Answer what can be answered before asking: the plan running today or the
+   * only one there is, then today if the plan covers it, and the meal of a plan
+   * that runs just one.
    */
   useEffect(() => {
     if (!open || planId) return;
@@ -103,9 +96,9 @@ export function MealPlanPickerModal({
 
   useEffect(() => {
     if (!plan || date) return;
-    // The day list is calendar days, so "today" has to be read the same
-    // way — `toISOString()` answers in UTC and marked tomorrow's row for
-    // anyone west of Greenwich in the evening.
+    // The day list is calendar days, so "today" is read as one too:
+    // `toISOString()` answers in UTC, which in the evening is tomorrow for
+    // anyone west of Greenwich.
     const today = todayIso();
     setDate(days.includes(today) ? today : (days[0] ?? ""));
   }, [plan, date, days]);
@@ -200,11 +193,8 @@ export function MealPlanPickerModal({
               description={plan ? planLabel(plan) : undefined}
             >
               <option value="">{t("meal_planner.select_plan")}</option>
-              {/* Name and dates, because a plan's name is free text and
-                  nothing makes it say anything about time. "Week 2" and
-                  "Week 3" only tell them apart for whoever wrote them; the
-                  range the plan actually runs over comes down with the list
-                  and this screen keeps it. */}
+              {/* Name and dates: a plan's name is free text and may say nothing
+                  about time. */}
               {plans.map((p) => (
                 <option key={p.id} value={p.id}>
                   {planLabel(p)}
@@ -222,9 +212,8 @@ export function MealPlanPickerModal({
                   data-testid="meal-plan-picker-day"
                 >
                   <option value="">{t("meal_planner.select_day")}</option>
-                  {/* Which weekday it is, since that is the question being
-                      answered here — the calendar beside this modal writes
-                      its columns the same way. */}
+                  {/* With the weekday, which is what the reader chooses by, as
+                      in the calendar's columns. */}
                   {days.map((d) => (
                     <option key={d} value={d}>
                       {format(parseISO(d), "EEE, d MMM", {

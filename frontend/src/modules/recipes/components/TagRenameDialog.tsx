@@ -9,7 +9,7 @@ interface Props {
   onCancel: () => void;
   /** Runs the rename; a rejection keeps the dialog open with the reason. */
   onConfirm: (name: string, next: string) => Promise<unknown>;
-  /** Names of the tags that exist now — a rename onto one of them merges. */
+  /** Names of the tags that exist now; a rename onto one of them merges. */
   existing?: readonly string[];
 }
 
