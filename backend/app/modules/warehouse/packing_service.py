@@ -396,7 +396,7 @@ async def scan_into_package_async(
     if template is None:
         raise ServiceRejectionError('packing_scan_unrecognized', code=code)
     matching = sorted(
-        (ln for ln in doc.lines if _line_matches_scan(ln, template.id, code)),
+        (ln for ln in doc.lines if _line_matches_scan(ln, template, code)),
         key=lambda ln: ln.line_number,
     )
     if not matching:

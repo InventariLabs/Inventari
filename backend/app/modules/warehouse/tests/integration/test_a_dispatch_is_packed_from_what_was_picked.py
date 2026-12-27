@@ -46,6 +46,7 @@ from app.modules.warehouse.models import (
 )
 from app.modules.warehouse.schemas import DocumentComplete, DocumentLineExecution
 from app.modules.warehouse.services import complete_document
+from app.services.product_barcodes import set_extra_barcodes_async
 
 
 @pytest.fixture
@@ -346,6 +347,23 @@ class TestAScanPacksTheLineItNames:
 
         assert refused.value.key == 'packing_exceeds_picked'
         assert refused.value.kwargs == {'name': 'Bolt M8', 'remaining': '0'}
+
+    async def test_a_line_typed_with_another_barcode_of_the_product_is_packed(
+        self, real_async_db_session: AsyncSession, org: Organization, user: User
+    ) -> None:
+        db = real_async_db_session
+        bolt = await _product(db, org, 'Bolt M8')
+        doc = await _dispatch(db, org, user, [('Typed', Decimal(2), Decimal(2))])
+        doc.lines[0].barcode = 'BC-NEW-PACKAGE'
+        await set_extra_barcodes_async(db, org.id, bolt, ['BC-NEW-PACKAGE'])
+
+        package = await svc.scan_into_package_async(
+            db, org.id, doc.id, None, str(bolt.barcode), Decimal(2), user.id
+        )
+
+        assert [(ln.document_line_id, ln.quantity) for ln in package.lines] == [
+            (doc.lines[0].id, Decimal(2))
+        ]
 
     async def test_a_product_the_dispatch_does_not_carry_is_refused(
         self, real_async_db_session: AsyncSession, org: Organization, user: User

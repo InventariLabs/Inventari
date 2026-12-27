@@ -138,9 +138,7 @@ async def _pick_by_barcode_async(
         (
             ln
             for ln in pending_lines
-            if _line_matches_scan(
-                doc_lines.get(ln.document_line_id), template.id, barcode
-            )
+            if _line_matches_scan(doc_lines.get(ln.document_line_id), template, barcode)
         ),
         None,
     )
@@ -160,7 +158,7 @@ async def _pick_by_barcode_async(
         skipped = None
         for done in done_lines:
             if not _line_matches_scan(
-                done_doc_lines.get(done.document_line_id), template.id, barcode
+                done_doc_lines.get(done.document_line_id), template, barcode
             ):
                 continue
             if done.status == 'skipped':
