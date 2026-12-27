@@ -8,7 +8,7 @@ import type { RecipeCreate, RecipeList } from "@/modules/recipes/types/core";
 import RecipeForm from "./RecipeForm";
 
 interface Props {
-  /** The clicked grid row — it carries the ingredient count, not the list. */
+  /** The clicked grid row. It carries the ingredient count, not the list. */
   recipe: RecipeList;
   onSubmit: (data: RecipeCreate) => void;
   onCancel: () => void;
@@ -16,9 +16,8 @@ interface Props {
 }
 
 /**
- * Seeds the edit form from the recipe detail, never from the grid row: the
- * list item has ingredients_total but no ingredients array, so a form seeded
- * from it wrote the empty list back on Save.
+ * Seeds the edit form from the recipe detail, never from the grid row: that has
+ * no ingredients array, so Save would write an empty list back.
  */
 export default function RecipeEditForm({
   recipe,
@@ -35,9 +34,8 @@ export default function RecipeEditForm({
     onCancel();
   }, [detail.isError, detail.error, onCancel, t]);
 
-  // A failed read has already toasted and closed the form; it renders nothing.
-  // A pending one shows the sheet at once, so the click is answered while the
-  // detail travels, and the same sheet then holds the form.
+  // A failed read has already toasted and closed the form. A pending one shows
+  // the sheet at once, and the same sheet then holds the form.
   if (detail.isError) return null;
   return (
     <RecipeForm

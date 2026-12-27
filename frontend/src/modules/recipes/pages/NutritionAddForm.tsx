@@ -10,12 +10,8 @@ interface NutritionAddFormProps {
   form: Partial<IngredientDefaultCreate>;
   isPending: boolean;
   /**
-   * Whether reading a label off a photograph is available here.
-   *
-   * The reading is the vision module asking the nutrition module's questions,
-   * behind the `vision:extract` permission — so where either module is off,
-   * or the permission is not held, the button is not offered and the form is
-   * the one it always was.
+   * Whether reading a label off a photograph is available: it takes the vision
+   * and nutrition modules and the `vision:extract` permission.
    */
   canScanLabel: boolean;
   onFormChange: (updater: FormUpdater) => void;
@@ -41,10 +37,9 @@ export function NutritionAddForm({
         </h2>
         {canScanLabel && (
           <NutritionLabelScan
-            // The reading fills the draft and stops there. What is typed
-            // stays typed: only the values the label actually carried are
-            // replaced, so a photograph that shows six of the seven does not
-            // wipe the seventh.
+            // The reading fills the draft and stops there. Only the values the
+            // label carried replace what is typed, so a photograph showing six
+            // of the seven does not wipe the seventh.
             onRead={(values) => onFormChange((f) => ({ ...f, ...values }))}
             t={t}
           />

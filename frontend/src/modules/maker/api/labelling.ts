@@ -6,9 +6,8 @@ import type {
 } from "@/modules/maker/types/maker";
 
 /**
- * A product's label: what its card says (the name it goes under in an
- * ingredient list, its allergens, what it may contain) and what a recipe
- * computes from its ingredients' cards.
+ * A product's label: what its card says and what a recipe computes from its
+ * ingredients' cards.
  */
 export const labellingApi = {
   facts: async (templateId: string): Promise<LabelFacts> => {

@@ -101,20 +101,20 @@ export default function RecipeDetailPage() {
   const { t } = useTranslation("maker");
   const navigate = useNavigate();
   const { setHeader } = useModulePageHeader();
-  // A formula decides what production takes from stock, so writing it —
-  // including deleting it — belongs to maker:manage, not to the floor.
+  // A formula decides what production takes from stock, so writing and deleting
+  // it belong to maker:manage, not to the floor.
   const canManage = useCanManage("maker");
   // Starting a batch is the floor's write, as in the catalog.
   const canWrite = useCanWrite("maker");
-  // Two ways out of a missing ingredient, each gated by the door it uses:
-  // a stock record needs items:write, and an order needs purchasing on and
-  // its own write right.
+  // Two ways out of a missing ingredient, each with its own right: a stock
+  // record needs items:write; an order needs the purchasing module on and its
+  // write right.
   const canAddStock = useCanWrite("items");
   const canOrderPurchases = useCanWrite("purchase_orders");
   const { isModuleEnabled } = useModules();
   const canOrder = isModuleEnabled("purchase_orders") && canOrderPurchases;
-  // One batch: the notice names what a run of this formula would lack. The
-  // endpoint asks for no batches unless told, and zero of them needs nothing.
+  // One batch: the notice names what a run of this formula would lack. Asked
+  // for no number, the endpoint answers for zero batches, which need nothing.
   const { data: availability } = useMakerRecipeAvailability(recipeId, "1");
   const [activeTab, setActiveTab] = useState<TabKey>("composition");
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
@@ -128,15 +128,12 @@ export default function RecipeDetailPage() {
   );
   const used = (batches.data?.items.length ?? 0) > 0;
 
-  // Deleting a formula lived on the removed /maker/bom screen, where it
-  // deleted "the recipe of this product" — meaningless once a product can
-  // have several. Here it deletes the one on screen.
+  // Deletes the formula on screen, not "the product's recipe": a product can
+  // have several.
   const deleteRecipe = useDeleteMakerRecipe();
-  // The first formula of a product is born default and stays that way until
-  // someone names another one — the flip lives on the update path, under the
-  // same lock that creation takes, so the demotion and the election are one
-  // transaction. This is the door to it; `mutate` is referentially stable
-  // (mutationFactory), which is what lets it sit in this effect.
+  // A product's first formula is its default until someone names another here.
+  // `mutate` is referentially stable (mutationFactory), so it can sit in this
+  // effect.
   const { mutate: setDefaultMutate } = useUpdateMakerRecipe();
 
   useEffect(() => {
@@ -151,10 +148,9 @@ export default function RecipeDetailPage() {
         <PageActions
           size="default"
           actions={recipeActions(t, {
-            // Naming this formula the default demotes the previous one —
-            // the backend does both under one lock. The toast says the
-            // choice landed, because the badge is the only visible
-            // consequence.
+            // The backend demotes the previous default under the same lock. The
+            // toast says the choice landed, since the badge is the only other
+            // visible consequence.
             onSetDefault:
               canManage && !recipe.is_default
                 ? () =>
@@ -212,8 +208,8 @@ export default function RecipeDetailPage() {
     );
   }
 
-  // A recipe that was deleted is not a failed request: one of the two is worth
-  // asking about again, and the other never will be.
+  // A deleted recipe is not a failed request: asking again will not bring it
+  // back.
   if (error && !isNotFoundError(error) && !recipe) {
     return (
       <QueryError
@@ -261,9 +257,8 @@ export default function RecipeDetailPage() {
         </p>
       )}
 
-      {/* At the top, before the tabs: a formula whose ingredients the
-          records do not hold says so on arrival, and the two answers —
-          enter the stock, or order it — are on the same notice. */}
+      {/* Above the tabs, so a formula whose ingredients the records do not hold
+          says so on arrival, with both answers: enter the stock, or order it. */}
       {batches.isError && (
         <QueryFailure
           error={batches.error}
@@ -271,8 +266,8 @@ export default function RecipeDetailPage() {
           onRetry={() => void batches.refetch()}
         />
       )}
-      {/* Which notice is right depends on whether a batch was ever made, so
-          none is drawn until that is known. */}
+      {/* The right notice depends on whether a batch was ever made, so none is
+          drawn until that is known. */}
       {batches.data && (
         <RecipeShortageNotice
           recipeId={recipe.id}
@@ -295,8 +290,8 @@ export default function RecipeDetailPage() {
         value={activeTab}
         onValueChange={(v) => setActiveTab(v as TabKey)}
       >
-        {/* Four tabs with their icons do not fit a 390 px phone, and the last
-            reads as cut off: there the words go alone. */}
+        {/* Four tabs with icons do not fit a 390 px phone and the last reads as
+            cut off, so there the words go alone. */}
         <TabsList className="w-full sm:w-auto [&_[role=tab]_svg]:hidden sm:[&_[role=tab]_svg]:block">
           <TabsTrigger value="composition" icon={<FlaskConical size={16} />}>
             {t("detail.tabs.composition")}

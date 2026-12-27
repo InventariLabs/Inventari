@@ -25,10 +25,7 @@ interface CopyPlanModalProps {
   t: TFunction;
 }
 
-/**
- * CopyPlanModal — bottom sheet (mobile) / centered dialog (desktop) asking for
- * the target date range when copying a meal plan to another week.
- */
+/** Asks for the target date range when copying a meal plan to another week. */
 export function CopyPlanModal({
   copyStart,
   copyEnd,
@@ -42,9 +39,9 @@ export function CopyPlanModal({
   onClose,
   t,
 }: CopyPlanModalProps) {
-  // A range that touches the source plan's own days copies the same meals
-  // onto a second plan; that is allowed, but the reader is told before the
-  // press rather than discovering two plans with the same days afterwards.
+  // Copying onto the source plan's own days is allowed, but the reader is told
+  // before the press rather than finding two plans with the same days
+  // afterwards.
   const overlaps =
     !!copyStart &&
     !!copyEnd &&

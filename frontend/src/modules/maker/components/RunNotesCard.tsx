@@ -13,10 +13,9 @@ interface RunNotesCardProps {
 }
 
 /**
- * A run's notes. A draft's are edited with the rest of its plan; once the run
- * has started they stay writable here — while it runs and after it closed,
- * which is when there is something to note. A change moves no stock and goes
- * into the activity log.
+ * A run's notes. A draft's are edited with the rest of its plan; once started
+ * they stay writable here, after it closed too. A change moves no stock and
+ * goes into the activity log.
  */
 export function RunNotesCard({ order, canWrite }: RunNotesCardProps) {
   const { t } = useTranslation("maker");

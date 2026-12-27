@@ -20,14 +20,13 @@ import { HELD, runBatches } from "@/modules/maker/lib/runBatches";
 import type { ProductionOrder } from "@/modules/maker/types/maker";
 import type { UomCategory } from "@/types";
 
-/** Batch labels a run offers to print: one per unit it made, within the
- *  printing module's two hundred. */
+/** The printing module's limit of batch labels. */
 const MAX_LABELS = 200;
 
-/** One label per unit made: a run of twelve jars prints twelve. The sheet
- *  asks for the copies of every batch, so a run in several batches starts
- *  from its units spread over them. A run kept in a weight or a volume has no
- *  count of packages to start from, so it starts at one label. */
+/** One label per unit made: a run of twelve jars prints twelve. The sheet asks
+ * for copies of every batch, so a run in several batches starts from its units
+ * spread over them. An output measured by weight or volume has no count of
+ * packages, so it starts at one. */
 export function labelsForRun(order: ProductionOrder, measured = false): number {
   if (measured) return 1;
   const made = Number(order.actual_qty ?? order.planned_qty);
@@ -36,8 +35,8 @@ export function labelsForRun(order: ProductionOrder, measured = false): number {
   return Math.min(MAX_LABELS, Math.max(1, Math.ceil(made / batches)));
 }
 
-/** Whether the run's output unit is a weight or a volume, found by its symbol
- *  because the run carries no unit id. */
+/** Whether the output unit is a weight or a volume, found by its symbol because
+ * the run carries no unit id. */
 function isMeasuredOutput(
   categories: UomCategory[] | undefined,
   symbol: string | null | undefined,
@@ -67,12 +66,9 @@ function StatusNote({ status }: { status: string | null | undefined }) {
 }
 
 /**
- * The batch a completed run filed its output under: the code, the day it was
- * made and until when it keeps, and what can be done with it — print its
- * labels, open its batch record, put it on hold and release it.
- *
- * At home the card speaks of jars and their best-before; the batch code is
- * still shown, small, but nothing asks the reader to manage it.
+ * The batch a completed run filed its output under, with its labels, record,
+ * hold and release. At home the batch code is shown small and nothing asks the
+ * reader to manage it.
  */
 export function OutputBatchCard({ order }: { order: ProductionOrder }) {
   const { t } = useTranslation("maker");

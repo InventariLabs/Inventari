@@ -19,8 +19,8 @@ import PickingSummary from "./PickingSummary";
 import { formatQuantityValue, toAmount } from "@/utils/formatters";
 import { unitLabel } from "@/lib/i18nHelpers";
 
-/** What a finished pick says: that everything was collected only when it
- *  was, and otherwise how much of the list. */
+/** What a finished pick says: that everything was collected only when it was,
+ * otherwise how much of the list. */
 function finishedMessage(t: TFunction, items: PickingItem[]): string {
   const wanted = items.filter((item) => item.status !== "skipped");
   const taken = wanted.filter(
@@ -38,7 +38,7 @@ interface Props {
   recipeId: string;
   recipeName: string;
   defaultServings?: number;
-  /** The meal-plan card Cook Now was pressed on. */
+  /** The meal-plan card "Cook now" was pressed on. */
   mealPlanEntryId?: string;
   baseServings?: number;
   ingredients?: RecipeIngredient[];
@@ -102,8 +102,8 @@ export default function PickingView({
       : hint;
   }, [servings, baseServings, recipeIngredients, t]);
 
-  // The amount is written the reader's way and without the column's
-  // padding; the unit is appended only when the line records one.
+  // Written the reader's way, without the column's padding; the unit only when
+  // the line records one.
   const measured = (quantity: number, uom: string | null) => {
     const amount = formatQuantityValue(quantity);
     return uom ? `${amount} ${uom}` : amount;
@@ -121,8 +121,8 @@ export default function PickingView({
         }),
       );
     } else if (result.status === "unit_mismatch" && result.unit_mismatch) {
-      // Nothing left the shelf — say what the two readings were and what
-      // would make them comparable, instead of a bare failure.
+      // Nothing left the shelf: say what the two readings were and what would
+      // make them comparable.
       toast.error(
         t("picking.scan_result.unit_mismatch", {
           ingredient: result.ingredient_name ?? "",
@@ -146,9 +146,9 @@ export default function PickingView({
     }
   };
 
-  // A session that was already open comes back instead of a new one, with the
-  // servings it was started for. Saying nothing would leave the reader looking
-  // at a checklist half ticked off for a number they did not choose.
+  // An open session comes back instead of a new one, with the servings it was
+  // started for. Left unsaid, the reader would face a half-ticked checklist for
+  // a number they did not choose.
   const handleStart = async () => {
     const session = await startSession(servings);
     if (session?.resumed) {
@@ -186,9 +186,9 @@ export default function PickingView({
     }
   };
 
-  // The sheet closes once, whichever path finishes the run: the explicit
-  // buttons and the last ingredient both land on the complete phase, and the
-  // effect below may answer it beside the handler that asked for the close.
+  // The sheet closes once: the buttons and the last ingredient both land on the
+  // complete phase, and the effect below may answer it beside the handler that
+  // asked for the close.
   const closed = useRef(false);
   const finishSheet = useCallback(
     (
@@ -215,11 +215,9 @@ export default function PickingView({
   };
 
   const handleClose = () => {
-    // Closing the sheet is not a decision to put anything back: what was
-    // picked stays on the session, and the next "Take from stock" resumes
-    // it ("Picked up where you left off"), exactly as leaving via the
-    // browser's back arrow always did. Putting things back is the named
-    // Cancel button's job, and it says so with its toast.
+    // Closing the sheet puts nothing back: the picks stay on the session and
+    // the next "Take from stock" resumes it, as leaving by the browser's back
+    // arrow does. Putting back is the Cancel button's job.
     reset();
     onClose();
   };
@@ -242,8 +240,8 @@ export default function PickingView({
         isLoading={isLoading}
         error={error}
         onStart={handleStart}
-        // No arguments on purpose: the idle phase hands its button's click
-        // event to this, and a caller reads the first argument as "completed".
+        // No arguments on purpose: the idle phase passes its click event, and a
+        // caller reads the first argument as "completed".
         onClose={() => onClose()}
         t={t}
       />
@@ -252,10 +250,10 @@ export default function PickingView({
 
   if (state.phase === "cancelled") return null;
 
-  // A finished run, whether the finish button or the last ingredient closed
-  // it: what left the shelf is shown before the caller moves on. The session id
-  // goes back with the close, or the cook offers to take the same ingredients
-  // a second time and the meal plan asks nothing afterwards.
+  // A finished run shows what left the shelf before the caller moves on. The
+  // session id goes back with the close, or the cook would offer to take the
+  // same ingredients a second time and the meal plan would ask nothing
+  // afterwards.
   if (state.phase === "complete") {
     return (
       <PickingSummary

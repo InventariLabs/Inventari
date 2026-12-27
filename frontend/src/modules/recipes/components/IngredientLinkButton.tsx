@@ -15,35 +15,28 @@ import { useLinkIngredientTemplate } from "../hooks/useRecipes";
 interface Props {
   ingredientId: string;
   recipeId: string;
-  /** The ingredient's own name: the search opens on it, and it is the name a
-   *  product created from the dialog starts with. */
+  /** The ingredient's own name: the search opens on it, and a product created
+   * from the dialog starts with it. */
   ingredientName?: string;
-  /** The ingredient's unit symbol, the unit that product starts with. */
+  /** The ingredient's unit symbol, which that product starts with. */
   uomSymbol?: string | null;
-  /** Full weight when linking is the only thing the row can offer, quiet
-   *  weight when the row already says something useful on its own. */
+  /** Full weight when linking is all the row can offer, quiet when the row
+   * already says something useful. */
   primary?: boolean;
   /** The words at every width, where the button has a line of its own. */
   labelled?: boolean;
-  /** Fired after the link lands — the picking sheet re-reads its session. */
+  /** Fired after the link lands: the picking sheet re-reads its session. */
   onLinked?: () => void;
 }
 
 /**
- * Attach a recipe ingredient to a catalogue product by hand.
+ * Attach a recipe ingredient to a catalogue product by hand, for wording that
+ * name matching can do nothing with ("Włoszczyzna" is a bundle of vegetables,
+ * not a product).
  *
- * Name matching answers most rows on its own, but not the ones where the
- * wording gives it nothing to go on ("Włoszczyzna" is a bundle of
- * vegetables, not a product). This is the way out of those, and lives in
- * its own component so the row it hangs off stays readable.
- *
- * The search itself is the shared product search: the hand-rolled one here
- * fired a request per keystroke, could answer a query with an older query's
- * results, and offered no keyboard at all. It also carries the way out of an
- * empty answer — creating the product on the spot — which matters most to
- * someone who starts from recipes, where the catalogue may hold nothing yet.
- * The search opens on the ingredient's name and the unit is the ingredient's,
- * and the product that comes back is linked like any picked one.
+ * The shared product search also creates a product on the spot, which matters
+ * to someone who starts from recipes with an empty catalogue. The new product
+ * is linked like a picked one.
  */
 export default function IngredientLinkButton({
   ingredientId,
@@ -57,8 +50,8 @@ export default function IngredientLinkButton({
   const { t } = useTranslation("recipes");
   const [open, setOpen] = useState(false);
   const linkMutation = useLinkIngredientTemplate(recipeId);
-  // The words on the button are the same on every ingredient; the name that
-  // is read out says which one this links.
+  // The visible words are the same on every ingredient; the name read out says
+  // which one this links.
   const linkName = ingredientName
     ? t("availability.link_to_product_for", { name: ingredientName })
     : t("availability.link_to_product");
@@ -92,7 +85,7 @@ export default function IngredientLinkButton({
           title={linkName}
         >
           <Link2 size={16} />
-          {/* Icon-only below sm so the ingredient name keeps its width */}
+          {/* Icon-only below sm, so the ingredient name keeps its width. */}
           <span className={labelled ? undefined : "hidden sm:inline"}>
             {t("availability.link_to_product")}
           </span>

@@ -29,35 +29,27 @@ export interface CookingModeProps {
   ingredients?: RecipeIngredient[];
   /** Servings this run cooks — the number its history entry carries. */
   servings?: number;
-  /** The picking run this cook continues, when it follows one.
-   *
-   * Picking the ingredients and then cooking them is one dinner. Without
-   * this the cook opened a second history entry beside the picked one: the
-   * picked run stayed unrated and the note landed on an entry reading
-   * "nothing picked". */
+  /** The picking run this cook continues, when it follows one. Picking and then
+   * cooking is one dinner; without this the cook would open a second history
+   * entry and leave the picked one unrated. */
   pickingSessionId?: string;
-  /** Called once the picked run above has been recorded as this dinner.
-   *
-   * One run belongs to one meal: cooking the same recipe again handed the
-   * same run over a second time, and the second rating overwrote the first
-   * evening's. Only this screen knows an entry was actually written, so it
-   * is the one that says the thread is spent — and it stays silent when the
-   * request failed, because then the dinner is still uncooked. */
+  /** Called once the picked run above has been recorded as this dinner, and not
+   * when the request failed, because then the dinner is still uncooked. One run
+   * belongs to one meal: handed over again, a second rating would overwrite the
+   * first evening's. */
   onSessionConsumed?: () => void;
   onClose: () => void;
 }
 
 function formatQty(value: number | string): string {
-  // A quantity on the cooking screen is a quantity anywhere else: the
-  // shared formatter decides the places and the decimal mark, and takes the
-  // wire's Decimal string as-is. Non-numeric input comes back unchanged.
+  // The shared formatter decides the places and the decimal mark, and takes the
+  // wire's Decimal string as it is. Non-numeric input comes back unchanged.
   return formatQuantityLocale(value, 3);
 }
 
-// Time units in EN, PL and their common Polish declined forms
-// ("minucie", "minuty", "minutach", "godzinę", ...). The negative
-// lookahead replaces \b because ę is a non-word char for \b, and the
-// declined forms extend past the bare stem ("minuty" ⊃ "minut").
+// Time units in English and Polish with the common declined forms ("minucie",
+// "minuty"). A negative lookahead ends the unit instead of \b, for which ę is a
+// non-word char; declined forms also extend the bare stem ("minuty" ⊃ "minut").
 const UNIT_ALTERNATION =
   "minutach|minuty|minutę|minucie|minuta|minutes|minute|minut|min" +
   "|sekundach|sekundy|sekundę|sekunda|seconds|second|sekund|sec" +
@@ -71,8 +63,8 @@ const TIME_RE = new RegExp(
 const UNIT_RE = new RegExp(`(?:${UNIT_ALTERNATION})${UNIT_TAIL}`, "i");
 
 // Inline numbered steps like "1. Boil water. 2. Fry onions." on a single line.
-// A segment must start at the text beginning or after a sentence separator
-// (".", ";", ":") and the numbers must be sequential from 1.
+// A segment starts at the text's beginning or after ".", ";" or ":", and the
+// numbers must run from 1.
 const INLINE_STEP_SEP_RE = /(?:^|[.;:])\s*(\d+)[.)]\s+/g;
 
 function splitInlineSteps(text: string): string[] | null {
@@ -161,13 +153,9 @@ export function buildSteps(instructions: string): ParsedBlock[] {
   const onlySteps = parsed.filter((b) => b.type === "step");
   if (onlySteps.length > 0) return onlySteps;
 
-  // The recipe form promises "one step per line (or numbering: 1. 2. 3.)" and
-  // this fallback split on blank lines only, so three lines typed exactly as
-  // asked came out as one step — step-by-step mode with a single step, and a
-  // twelve-hour timer hanging over stirring and baking as well.
-  //
-  // A blank line anywhere means the author is grouping lines into steps
-  // deliberately, and that grouping wins; without one, every line is a step.
+  // The recipe form promises "one step per line". A blank line anywhere means
+  // the author groups lines into steps, and that grouping wins; without one,
+  // every line is a step.
   const groupedByBlankLine = /\n\s*\n/.test(instructions);
   const chunks = instructions
     .split(groupedByBlankLine ? /\n\s*\n/ : /\n/)
@@ -201,12 +189,11 @@ interface CookingStepCardProps {
   onResetTimer: () => void;
 }
 
-/** A single step card in CookingMode — keyboard-reachable and labelled.
- * Extracted to keep CookingMode under the complexity caps. */
+/** A step card in CookingMode, keyboard-reachable and labelled. */
 /**
- * The jump-to-step strip. Each segment is a real button with its own label, so
- * it stays keyboard- and screen-reader-reachable; the 44px touch target lives
- * on the button while the visible bar inside it stays 6px.
+ * The jump-to-step strip. Each segment is a labelled button for the keyboard
+ * and the screen reader; the 44px touch target is the button, the visible bar
+ * inside is 6px.
  */
 function StepProgressBar({
   steps,
@@ -302,16 +289,11 @@ function CookingStepCard({
 /**
  * The history entry this cook records, and the one request that writes it.
  *
- * Finishing a cook records its own entry — its own date and servings —
- * instead of letting the rating borrow whichever session closed last. The
- * entry is asked for when the finished screen resolves rather than the
- * moment the cook ends, because only then is it known WHICH run the entry
- * names: the reader is asked there whether the ingredients come off the
- * shelf, and a confirmed deduction hands the entry its own session. What
- * the finished screen still needs is the request, not its result: holding
- * the promise lets a save wait for a slow answer instead of dropping the
- * note the reader just wrote, and lets a failed request be asked again
- * when they press save.
+ * A cook records its own entry, with its own date and servings. It is asked for
+ * when the finished screen resolves, since only then is it known which run the
+ * entry names: a confirmed deduction hands over its own session. The promise is
+ * held, not its result, so a save waits for a slow answer instead of dropping
+ * the note, and a failed request is asked again on save.
  */
 function useCookingEntry(
   recipeId: string,
@@ -333,9 +315,9 @@ function useCookingEntry(
         if (pickingSessionId) onSessionConsumed?.();
       },
       () => {
-        // A failure must not stay latched onto the ref: the save button asks
-        // again, and a rejected promise would refuse forever. The run stays
-        // unspent too — nothing was written, so it is still this dinner's.
+        // A failure must not stay latched onto the ref, or the save button's
+        // new attempt would be refused forever. The run stays unspent: nothing
+        // was written, so it is still this dinner's.
         if (entryRequest.current === pending) entryRequest.current = null;
       },
     );
@@ -359,9 +341,9 @@ export default function CookingMode({
   onClose,
 }: CookingModeProps) {
   const { t } = useTranslation("recipes");
-  // The run the dinner's entry names: one a picking sheet handed over, or
-  // the deduction the reader confirms on the finished screen. They exclude
-  // each other — the question is only asked when no picking preceded.
+  // The run the dinner's entry names: one a picking sheet handed over, or the
+  // deduction confirmed on the finished screen. They exclude each other,
+  // because that question is asked only when no picking preceded.
   const [deductionSessionId, setDeductionSessionId] = useState<
     string | undefined
   >(undefined);
@@ -374,10 +356,8 @@ export default function CookingMode({
   const steps = useMemo(() => buildSteps(instructions), [instructions]);
   const stepRefs = useRef<(HTMLDivElement | null)[]>([]);
 
-  // the overlay is a modal dialog — focus starts inside it and Tab
-  // cycles through the overlay instead of escaping to the page behind.
-  // Through the shared trap, which also hands focus back to whatever
-  // opened the overlay when it closes; the private copy did not.
+  // The overlay is a modal dialog: the trap starts focus inside it, keeps Tab
+  // there and hands focus back to whatever opened it.
   const dialogRef = useFocusTrap<HTMLDivElement>(true);
 
   const [activeStep, setActiveStep] = useState(0);
@@ -391,14 +371,12 @@ export default function CookingMode({
   const isFirst = activeStep === 0;
   const isLast = activeStep === steps.length - 1;
 
-  // Detect timer in active step
   const detectedTimer = useMemo(() => {
     const step = steps[activeStep];
     const fullText = (step?.title ?? "") + " " + (step?.body ?? "");
     return extractTimerSeconds(fullText);
   }, [steps, activeStep]);
 
-  // Wake Lock
   useEffect(() => {
     let wakeLock: WakeLockSentinel | null = null;
     async function acquire() {
@@ -407,7 +385,7 @@ export default function CookingMode({
           wakeLock = await navigator.wakeLock.request("screen");
         }
       } catch {
-        // not supported or denied
+        // Not supported or denied.
       }
     }
     acquire();
@@ -416,7 +394,6 @@ export default function CookingMode({
     };
   }, []);
 
-  // Timer tick
   useEffect(() => {
     if (timerRunning && timerSeconds !== null && timerSeconds > 0) {
       timerRef.current = setInterval(() => {
@@ -434,7 +411,6 @@ export default function CookingMode({
     };
   }, [timerRunning, timerSeconds]);
 
-  // Timer done — vibrate
   useEffect(() => {
     if (timerSeconds === 0 && timerInitial !== null) {
       if ("vibrate" in navigator) navigator.vibrate([200, 100, 200, 100, 200]);
@@ -453,7 +429,6 @@ export default function CookingMode({
     setTimerInitial(null);
   }, []);
 
-  // Scroll active step into view
   useEffect(() => {
     const el = stepRefs.current[activeStep];
     if (el) {
@@ -471,7 +446,6 @@ export default function CookingMode({
     [activeStep, resetTimer],
   );
 
-  // Keyboard: Escape to close, Up/Down to navigate steps
   useEffect(() => {
     if (finished) return;
     function handleKey(e: KeyboardEvent) {
@@ -513,10 +487,10 @@ export default function CookingMode({
 
   const handleFinish = useCallback(() => {
     resetTimer();
-    // The entry is NOT asked here any more: the finished screen first asks
-    // whether the ingredients come off the shelf, and its answer decides
-    // which run the entry names. Every way out of that screen records the
-    // dinner before it closes.
+    // The entry is not asked for here: the finished screen first asks whether
+    // the ingredients come off the shelf, and the answer decides which run the
+    // entry names. Every way out of that screen records the dinner before it
+    // closes.
     setFinished(true);
   }, [resetTimer]);
 
@@ -543,7 +517,6 @@ export default function CookingMode({
       tabIndex={-1}
       className="fixed inset-0 z-[var(--z-fullscreen)] bg-surface flex flex-col outline-none pt-[env(safe-area-inset-top,0px)] pl-[env(safe-area-inset-left,0px)] pr-[env(safe-area-inset-right,0px)]"
     >
-      {/* Header */}
       <div className="flex items-center justify-between px-4 py-3 border-b border-border bg-surface-card flex-shrink-0">
         <div className="flex items-center gap-2 min-w-0">
           <ChefHat size={18} className="text-primary-500 flex-shrink-0" />
@@ -562,7 +535,6 @@ export default function CookingMode({
         </Button>
       </div>
 
-      {/* Ingredients — collapsible, closed by default */}
       {ingredients && ingredients.length > 0 && (
         <div className="px-4 pt-3 flex-shrink-0">
           <Button
@@ -616,7 +588,7 @@ export default function CookingMode({
         t={t}
       />
 
-      {/* All steps — magnifying glass style */}
+      {/* The steps, the active one magnified. */}
       <div
         className={`flex-1 overflow-y-auto px-4 py-4 space-y-3 ${
           steps.length === 1 ? "flex items-center justify-center" : ""
@@ -643,8 +615,8 @@ export default function CookingMode({
         ))}
       </div>
 
-      {/* Navigation bar — 48px touch targets, clear of the home
-          indicator and the Safari bottom bar. */}
+      {/* 48px touch targets, clear of the home indicator and the Safari bottom
+          bar. */}
       <div className="px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-border bg-surface-card flex items-center gap-2 flex-shrink-0">
         <Button
           size="content"

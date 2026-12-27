@@ -57,8 +57,7 @@ export function LineEditFields({
         aria-label={t("detail.line.yieldLabel")}
       />
       <span className="text-xs text-on-muted">%</span>
-      {/* A line written before classes is put into one here, without removing
-          it and adding it again. */}
+      {/* Puts an existing line into a class without adding it again. */}
       <Input
         wrapperClassName="w-36"
         value={value.group}

@@ -31,32 +31,28 @@ type AvailabilityItem = AvailabilityResponse["ingredients"][number];
 interface RecipeShortageNoticeProps {
   recipeId: string;
   availability: AvailabilityResponse | undefined;
-  /** May this account add stock (items:write)? */
+  /** The account has items:write. */
   canAddStock: boolean;
-  /** Is purchasing on for this organization, and may this account write it? */
+  /** Purchasing is on and the account may write it. */
   canOrder: boolean;
   /**
-   * Has the recipe made a batch yet? Before its first one, an empty pantry is
-   * where every recipe starts, not an alarm: the notice is one quiet line.
+   * The recipe has made a batch. Before its first one an empty pantry is where
+   * every recipe starts, so the notice is one quiet line.
    */
   used: boolean;
   onOrdered?: () => void;
 }
 
 function isShort(item: AvailabilityItem): boolean {
-  // A null shortage is not "nothing missing" — it is "nobody can compare the
-  // formula's measure with the shelf's", and the run is refused for it too.
+  // A null shortage means the formula's measure cannot be compared with the
+  // shelf's, and the run is refused for it too.
   return item.shortage === null || Number(item.shortage) > 0;
 }
 
 /**
  * What one batch needs that the records do not hold, at the top of the
- * formula's page, with the two ways out of it.
- *
- * The page answers a shortage at the formula that causes it, not only when a run
- * is attempted two screens away. The user can enter the stock
- * they have — quantity and price, one record per ingredient — or order what
- * they lack when purchasing is on, without leaving production.
+ * formula's page. The user can enter the stock they have, one record per
+ * ingredient, or order what they lack when purchasing is on.
  */
 export function RecipeShortageNotice({
   recipeId,
@@ -69,8 +65,8 @@ export function RecipeShortageNotice({
   const { t } = useTranslation("maker");
   const orderShortages = useOrderRecipeShortages();
   const [stockOpen, setStockOpen] = useState(false);
-  // What the order made out, once one has: the notice then says the missing
-  // quantity is on order instead of offering to order it again.
+  // What the order made out: the notice then says the missing quantity is on
+  // order instead of offering to order it again.
   const [ordered, setOrdered] = useState<{
     id: string | null;
     number: string | null;
@@ -82,9 +78,8 @@ export function RecipeShortageNotice({
   );
   if (short.length === 0) return null;
 
-  // A line whose unit cannot be compared with the shelf's is not a quantity
-  // that is missing: no stock bought or entered would close it. It is named
-  // apart, and the ways to add or order stock are for the real shortages.
+  // A line whose unit cannot be compared with the shelf's is named apart: no
+  // stock bought or entered would close it.
   const missing = short.filter((item) => item.shortage !== null);
   const mismatched = short.filter((item) => item.shortage === null);
   const namesOf = (items: AvailabilityItem[]) =>
@@ -94,8 +89,8 @@ export function RecipeShortageNotice({
       .filter(Boolean)
       .join(", ");
 
-  // The shortfall reads in the recipe line's own unit: a 20 g ingredient is
-  // missing 20 g, not the whole piece its stock happens to be counted in.
+  // In the recipe line's own unit: a 20 g ingredient is missing 20 g, not the
+  // whole piece its stock is counted in.
   const missingText = (item: AvailabilityItem) => {
     const shown = readableQty(item.shortage, item.uom_symbol);
     return t("shortage.missing", {
@@ -276,10 +271,9 @@ interface StockRow {
 const EMPTY_ROW: StockRow = { quantity: "", paid: "" };
 
 /**
- * A price below zero is not a price: the API refuses one, and sending it
- * through the rate would drop it and record the goods as costing nothing.
- * The field is otherwise optional, and zero is a real answer — goods that
- * came for free still land on the shelf.
+ * The API refuses a negative price, and sending it through the rate would drop
+ * it and record the goods as costing nothing. The field is optional, and zero
+ * is a real answer: goods that came for free.
  */
 function negativePaid(row: StockRow): boolean {
   return row.paid.trim() !== "" && Number(row.paid) < 0;
@@ -287,9 +281,9 @@ function negativePaid(row: StockRow): boolean {
 
 /**
  * How one ingredient is entered: in the unit the shelf counts, or in the
- * recipe's own where that is its finer one — salt written in grams and kept
- * in kilograms is typed in grams. Never by the size of what is missing: 2.4
- * typed for meat must not turn into grams because little of it is short.
+ * recipe's own where that is its finer one (salt written in grams, kept in
+ * kilograms). Never by the size of what is missing: 2.4 typed for meat must not
+ * turn into grams because little of it is short.
  */
 function entryOf(item: AvailabilityItem) {
   const stockUnit = item.to_buy_uom_symbol ?? item.uom_symbol ?? null;
@@ -304,15 +298,13 @@ function entryOf(item: AvailabilityItem) {
 }
 
 /**
- * Enter the stock that is on the shelf for the ingredients a batch lacks.
+ * Enter the stock on the shelf for the ingredients a batch lacks. One record
+ * per ingredient, posting a movement and a cost layer at the price of one unit.
  *
- * One record per ingredient, written through the same door a person uses
- * when they enter stock, so it posts a movement and a cost layer at the
- * price of one unit. People know what a bag cost, not what a gram of it
- * did, so the row asks for the quantity and what it cost and works the rate
- * out: a 20 g bag for 2.50 is 0.125 a gram. The quantity starts empty —
- * the row names the shortfall, but only the person knows what they have.
- * The price is optional: a quantity alone still fixes the shortage.
+ * People know what a bag cost, not a gram of it, so the row asks for the
+ * quantity and what it cost and works out the rate: a 20 g bag for 2.50 is
+ * 0.125 a gram. The quantity starts empty, since only the person knows what
+ * they have. The price is optional.
  */
 function AddIngredientStockSheet({
   onClose,
@@ -320,8 +312,8 @@ function AddIngredientStockSheet({
 }: AddIngredientStockSheetProps) {
   const { t, i18n } = useTranslation("maker");
   const currency = useOrganizationCurrency();
-  // A general picker: the stock goes on the shelves the organization keeps
-  // things in, not on a module's virtual counterparts.
+  // A general picker: the organization's own shelves, not a module's virtual
+  // counterparts.
   const {
     data: listed,
     isLoading: locationsLoading,
@@ -330,8 +322,8 @@ function AddIngredientStockSheet({
     excludeModuleContexts: true,
     excludeHeldBack: true,
   });
-  // Nor on a place at a partner: production does not draw from there, so
-  // stock entered at a café would leave the shortage standing.
+  // Production does not draw from a place at a partner, so stock entered there
+  // would leave the shortage standing.
   const locations = useMemo(
     () => (listed ?? []).filter((location) => !location.at_partner_name),
     [listed],
@@ -339,16 +331,15 @@ function AddIngredientStockSheet({
   const addStock = useAddIngredientStock();
   const [locationId, setLocationId] = useState("");
   const [rows, setRows] = useState<Record<string, StockRow>>({});
-  // Rows already written when a later one failed. A retry must not enter
-  // them a second time — the stock would count twice — so they leave the
-  // sheet as they land.
+  // Rows already written when a later one failed leave the sheet, or a retry
+  // would count their stock twice.
   const [savedIds, setSavedIds] = useState<string[]>([]);
   const remaining = items.filter(
     (item) => !savedIds.includes(item.child_template_id),
   );
 
-  // A single place is the answer; among several, the person says where each
-  // delivery went, and the first one in the list is not taken for them.
+  // A single place is the answer; among several the person says where the
+  // delivery went.
   useEffect(() => {
     if (locationId !== "" || locations.length !== 1) return;
     setLocationId(locations[0].id);
@@ -358,8 +349,7 @@ function AddIngredientStockSheet({
     const row = rows[item.child_template_id];
     return row !== undefined && Number(row.quantity) > 0;
   });
-  // The supplier's price form refuses the same input with a message on the
-  // field; the row says it too, and no stock leaves while it stands.
+  // The row says the refusal too, and no stock is written while it stands.
   const hasNegativePaid = rowsToSave.some((item) =>
     negativePaid(rows[item.child_template_id]),
   );
@@ -388,8 +378,8 @@ function AddIngredientStockSheet({
       toast.success(t("shortage.stockSaved"));
       onClose();
     } catch (err) {
-      // The rows already written stay written and leave the sheet, so a
-      // retry enters only what is left; the message says how many landed.
+      // The rows already written leave the sheet, so a retry enters only what
+      // is left; the message says how many landed.
       const reason = extractApiError(err, t("shortage.stockSaveFailed"), {
         quantity: t("shortage.quantity"),
         purchase_price: t("shortage.paid"),
@@ -496,9 +486,8 @@ interface StockEntryRowProps {
 }
 
 /**
- * One ingredient's entry: the shortfall it names, the quantity and what it
- * cost, side by side so the two fields line up at any width, and the price
- * of one unit worked out from them.
+ * One ingredient's entry: the shortfall, the quantity and what it cost, and the
+ * price of one unit worked out from them.
  */
 function StockEntryRow({
   item,
@@ -509,12 +498,12 @@ function StockEntryRow({
 }: StockEntryRowProps) {
   const { t } = useTranslation("maker");
   const entry = entryOf(item);
-  // 18 g of salt, not 0.018 kg or one piece. The price is said for the unit
-  // the shelf counts in.
+  // 18 g of salt, not 0.018 kg or one piece. The price is per the unit the
+  // shelf counts in.
   const short = readableQty(item.shortage, item.uom_symbol);
   const rate = ratePer(row.paid, entry.stocked(row.quantity));
-  // A gram's price reads per kilogram, as a receipt and the stock screens
-  // quote it: 6.99 for 1000 g is 6.99 a kilogram, not 0.00699 a gram.
+  // A gram's price reads per kilogram, as a receipt and the stock screens quote
+  // it: 6.99 for 1000 g is 6.99 a kilogram, not 0.00699 a gram.
   const coarse = coarserUnitOf(entry.stockUnit);
   const shownRate =
     rate !== null && coarse !== null
@@ -527,9 +516,9 @@ function StockEntryRow({
       data-testid="maker-add-stock-row"
     >
       <div className="flex items-baseline justify-between gap-2">
-        {/* The whole name, broken at a space or a hyphen first and inside a
-            token only where it does not fit: a quantity typed against the
-            wrong ingredient is stock in the wrong product. */}
+        {/* The whole name, broken inside a word only where it does not fit: a
+            quantity typed against the wrong ingredient is stock in the wrong
+            product. */}
         <span className="text-sm text-on min-w-0 [overflow-wrap:anywhere]">
           {item.child_template_name ?? item.child_template_id}
         </span>
@@ -564,8 +553,8 @@ function StockEntryRow({
           data-testid="maker-add-stock-paid"
         />
       </div>
-      {/* The line keeps its height with no price yet, so the centred sheet
-          does not re-centre itself under the pointer as rows grow one. */}
+      {/* Keeps its height with no price yet, or the centred sheet moves under
+          the pointer as rows grow a line. */}
       <div className="min-h-4">
         {shownRate !== null && (
           <p

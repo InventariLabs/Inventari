@@ -15,15 +15,14 @@ interface IngredientBatchPickerProps {
 }
 
 /**
- * Which batch each ingredient is taken from, before the run closes.
+ * Which batch each ingredient is taken from, before the run closes. It starts
+ * at the run's default draw (oldest stock first under FIFO, earliest
+ * best-before first under FEFO) and offers every batch with stock free to take.
+ * Scanning a batch label, or typing its code, picks that batch for its
+ * ingredient.
  *
- * Each ingredient kept in batches shows the draw the run makes by default in
- * its own removal order — oldest stock first under FIFO, earliest best-before
- * first under FEFO — and offers every batch with stock free to take; scanning
- * a batch label (or typing its code) picks that batch for the ingredient it
- * belongs to. Ingredients kept without batches are named once, with nothing
- * to choose. A run none of whose ingredients is kept in batches shows
- * nothing here.
+ * Ingredients kept without batches are only named; a run with no other kind
+ * shows nothing here.
  */
 export function IngredientBatchPicker({ choice }: IngredientBatchPickerProps) {
   const { t } = useTranslation("maker");

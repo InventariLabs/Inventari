@@ -252,9 +252,9 @@ const subjectOf = (each: LabelUnchecked): LabelSubject => ({
   usedIn: each.used_in,
 });
 
-/** What the ingredients bring and what the product may contain. That no card
- *  names an allergen is said only when every ingredient has been checked: a
- *  card nobody has answered is not "contains none". */
+/** What the ingredients bring and what the product may contain. "No card names
+ * an allergen" is said only when every ingredient has been checked: an
+ * unanswered card is not "contains none". */
 function Allergens({ label }: { label: RecipeLabel }) {
   const { t } = useTranslation("maker");
   const contains = label.allergens.length > 0 || label.unchecked.length === 0;
@@ -288,12 +288,11 @@ function Allergens({ label }: { label: RecipeLabel }) {
 }
 
 /**
- * The made product's label as this recipe computes it: the ingredient list
- * heaviest first, the allergens with the ingredients that bring them, what
- * it may contain, and the nutrition per 100 g. Every part is computed from
- * the recipe and its ingredients' cards, and the screen says it is the
- * producer's to check. An ingredient whose card asks nothing about allergens
- * (a screw of a shelf) is not named as unchecked.
+ * The made product's label as this recipe computes it: ingredients heaviest
+ * first, allergens with what brings them, what it may contain, nutrition per
+ * 100 g. The screen says it is the producer's to check. An ingredient whose
+ * card asks nothing about allergens (a screw of a shelf) is not named as
+ * unchecked.
  */
 export function LabelTab({ recipe }: { recipe: MakerRecipe }) {
   const { t } = useTranslation("maker");

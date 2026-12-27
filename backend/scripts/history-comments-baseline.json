@@ -148,7 +148,6 @@
   "frontend/src/modules/recipes/components/RecipeCard.test.tsx": 1,
   "frontend/src/modules/recipes/components/TagFilterChips.test.tsx": 1,
   "frontend/src/modules/recipes/components/importReviewUtils.test.ts": 1,
-  "frontend/src/modules/recipes/pages/IngredientDefaultsPage.tsx": 1,
   "frontend/src/modules/recipes/pages/RecipeDetailPage.test.tsx": 1,
   "frontend/src/modules/settings/components/roles/RolePermissionsSheet.tsx": 1,
   "frontend/src/modules/spaces/components/StorageWizard.test.tsx": 1,

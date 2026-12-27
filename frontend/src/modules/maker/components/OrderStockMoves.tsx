@@ -3,9 +3,8 @@ import { ProductionStockMovesTable } from "@/modules/maker/components/Production
 import { useOrderStockMoves } from "@/modules/maker/hooks/useProduction";
 
 /**
- * The run's stock movements. Reads its own list, so a failed read is said
- * beside the table that is missing rather than left looking like a run that
- * moved nothing.
+ * The run's stock movements. Reads its own list, so a failed read is said here
+ * rather than looking like a run that moved nothing.
  */
 export function OrderStockMoves({ orderId }: { orderId: string | undefined }) {
   const {

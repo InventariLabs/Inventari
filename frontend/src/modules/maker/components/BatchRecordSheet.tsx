@@ -35,7 +35,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-/** The batches the output was filed under, each with how much of it was made, and a batch's hold. */
+/** The batches the output was filed under: how much of each, and its hold. */
 function OutputBatches({
   batches,
   fallbackName,
@@ -72,10 +72,8 @@ function OutputBatches({
 }
 
 /**
- * What the completed run cost: the ingredients, the total, the formula's
- * estimate and the cost per unit. A draw with no recorded rate makes a
- * figure unknown rather than zero; the note under it names the ingredient
- * to price.
+ * What the completed run cost. A draw with no recorded rate makes a figure
+ * unknown rather than zero; the note under it names the ingredient to price.
  */
 function BatchRecordCosts({ record }: { record: BatchRecord }) {
   const { t, i18n } = useTranslation("maker");
@@ -91,8 +89,7 @@ function BatchRecordCosts({ record }: { record: BatchRecord }) {
     .filter((line) => line.unit_cost == null)
     .map((line) => line.template_name)
     .filter((name): name is string => Boolean(name));
-  // The estimate has rates of its own, which need not be what the draw
-  // cost: it is judged by them, not by the actual-cost figures beside it.
+  // The estimate is judged by its own rates, which need not be the draw's.
   const estimateUnpriced = ingredients.filter(
     (line) => line.estimated_unit_cost_snapshot == null,
   );
@@ -106,8 +103,8 @@ function BatchRecordCosts({ record }: { record: BatchRecord }) {
   const estimateKnown = record.estimated_total_cost != null;
   const gapId = "batch-record-cost-gap";
   const estimateGapId = "batch-record-estimate-gap";
-  // The run's cost per unit is money at the currency's places, keeping the
-  // places a gram rate below a grosz needs.
+  // Money at the currency's places, finer only for a rate below the smallest
+  // coin.
   const unitPrice = (value: string | number | null | undefined) => {
     if (value === null || value === undefined) return "—";
     const amount = formatUnitCost(value, currency, i18n.language);
@@ -156,8 +153,8 @@ function BatchRecordCosts({ record }: { record: BatchRecord }) {
           )}
         </Fact>
         <Fact label={t("record.unitCost")}>
-          {/* No known rate behind the total means none behind the unit
-              figure either; a zero would read as free to make. */}
+          {/* No known rate means no unit figure either: a zero would read as
+              free to make. */}
           {uncosted > 0 && pricedLines === 0
             ? "—"
             : unitPrice(record.unit_cost)}
@@ -181,12 +178,9 @@ function BatchRecordCosts({ record }: { record: BatchRecord }) {
 }
 
 /**
- * The batch record of a completed run, one page: what was made and in which
- * batch, of what — every ingredient with the batches and quantities taken —
- * what it cost, who planned and who closed it, and what was noted and filed.
- *
- * One column of blocks rather than a wide table, so it reads at phone width;
- * printed, it is black on white on A4.
+ * The batch record of a completed run on one page. One column of blocks rather
+ * than a wide table, so it reads at phone width; it prints black on white on
+ * A4.
  */
 export function BatchRecordSheet({ record }: { record: BatchRecord }) {
   const { t, i18n } = useTranslation("maker");

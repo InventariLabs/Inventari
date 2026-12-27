@@ -11,14 +11,10 @@ import type { RunActionProps } from "@/modules/maker/lib/runActionHandle";
 import type { ProductionOrder } from "@/modules/maker/types/maker";
 
 /**
- * "Undo run" on a completed run, with the question that comes before it.
- *
- * A completed run stays on record; undoing it writes the way back beside it —
- * the ingredients return to where they were taken from, the output leaves
- * its location — the way a receipt or an issue is undone in the warehouse.
- * Undoing a run is one step, not a hand correction per ingredient and shelf,
- * even for a typo of 20 for 2. Like cancelling a draft it is the manager's call, and a writer who
- * cannot do it is told why rather than shown nothing.
+ * "Undo run" on a completed run, behind a question. The run stays on record:
+ * the ingredients return to where they were taken from and the output leaves
+ * its location. It is the manager's call, and a writer who cannot do it is told
+ * why.
  */
 export function ReverseRunAction({
   order,
@@ -77,9 +73,9 @@ export function ReverseRunAction({
         confirmLabel={t("detail.reverseConfirm.confirm")}
         cancelLabel={t("create.cancel")}
         variant="danger"
-        // The refusal names why — what the run made has been used — and is
-        // shown inside the dialog; the fallback is for a failure without a
-        // sentence of its own.
+        // The refusal names why (what the run made has been used) and shows
+        // inside the dialog; the fallback is for a failure without a sentence
+        // of its own.
         errorFallback={t("detail.reverseFailed")}
         onConfirm={async () => {
           await reverse.mutateAsync(order.id);

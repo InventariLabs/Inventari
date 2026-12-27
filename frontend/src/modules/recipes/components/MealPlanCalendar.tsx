@@ -56,20 +56,15 @@ export function MealPlanCalendar({
   t,
 }: MealPlanCalendarProps) {
   /**
-   * A week laid out across the screen is a desktop shape. At 390px the grid
-   * showed two and a half days of seven — 562 of its 928 pixels off-screen —
-   * and the whole point of this screen is to see the week: where the gaps
-   * are, what repeats. A scroll cue does not fix that; the axis has to turn.
-   *
-   * Rendered once per viewport size (useMediaQuery), the way the
-   * purchase-order row picks between its two shapes, so the desktop grid stays
-   * exactly as it was and stays testable in jsdom.
+   * The week turns its axis on a phone: at 390px the grid shows two and a half
+   * days of seven, and this screen exists to show the whole week. Rendered once
+   * per viewport size (useMediaQuery), so both shapes are testable in jsdom.
    */
   const isNarrow = useMediaQuery("(max-width: 767px)");
   const days = getDaysInRange(plan.start_date, plan.end_date);
   const today = startOfToday();
-  // Today is named as well as tinted: the tint alone says nothing to a reader
-  // who cannot see it, or does not know what it stands for.
+  // Named as well as tinted: the tint alone says nothing to a reader who cannot
+  // see it.
   const todayLabel = t("common:datePresets.today");
   const activeSlots = SLOT_ORDER.filter((s) => plan.enabled_slots.includes(s));
   const slotLabelOf = (slot: MealSlot) =>
@@ -83,23 +78,16 @@ export function MealPlanCalendar({
     entriesBySlotAndDate.set(key, list);
   }
 
-  // This calendar is drag-into-target: entries are useDraggable, cells are
-  // useDroppable, and nothing here is sortable. Asking the keyboard for
-  // sortable coordinates resolves the lifted entry against a SortableContext
-  // that does not exist on this screen, so the getter answered undefined —
-  // the space bar lifted the entry and the arrows never moved it. A
-  // drag-into-target context keeps the library's default coordinates.
+  // No sortable coordinates: entries are useDraggable and cells useDroppable,
+  // and with no SortableContext here that getter answers undefined, so the
+  // arrows would not move a lifted entry.
   const sensors = useDndSensors(6, false);
   const dndA11y = useDndA11y();
 
-  // Where the focus should go back to, and where the entry has to be drawn
-  // before it can: a move to another cell remounts the card there, so the node
-  // the reader was standing on is gone when the drop lands and focus falls to
-  // the body (measured at 1440 and at 390: `document.activeElement` was `BODY`
-  // after the move, while a drop in the same cell left focus on the grip). The
-  // move is optimistic, so the destination is only drawn in a later render —
-  // the cell is remembered too, because until the entry appears in it the old
-  // node is still on screen and focusing that one would be focusing a ghost.
+  // Where the focus goes back to after a move. The card remounts in the other
+  // cell, so the focused node is gone and focus falls to the body. The cell is
+  // remembered too: the move is optimistic and drawn in a later render, and
+  // until then the old node is still on screen.
   const [entryToRefocus, setEntryToRefocus] = useState<{
     id: string;
     date: string;
@@ -134,8 +122,8 @@ export function MealPlanCalendar({
     const entryId = String(active.id);
     const entry = plan.entries.find((candidate) => candidate.id === entryId);
     onMoveEntry(entryId, overData.date, overData.slot);
-    // Only a move to another cell remounts the card. A drop in place leaves the
-    // reader's focus exactly where they had it.
+    // Only a move to another cell remounts the card; a drop in place keeps the
+    // focus.
     if (
       entry &&
       (entry.date !== overData.date || entry.slot !== overData.slot)
@@ -178,14 +166,11 @@ export function MealPlanCalendar({
       onDragEnd={handleDragEnd}
       accessibility={dndA11y}
     >
-      {/* The grid is at least 600px wide and 14 days push it past 1400, so it
-          scrolls inside itself on narrow screens. Without a cue that reads as
-          "there is more this way", a phone shows four days and looks complete —
-          hence the fade on the trailing edge (only while there is more to
-          scroll to), and the shadow that keeps the sticky label column from
-          having cells slide underneath it unannounced. The grid's own
-          padding gives the filled cells' -m-0.5 room: without it
-          the last column ran 2px past the track and made the grid scroll. */}
+      {/* The grid is at least 600px wide and scrolls inside itself. The fade on
+          the trailing edge says there is more that way, and the shadow keeps
+          cells from sliding unannounced under the sticky label column. The
+          padding gives the filled cells' -m-0.5 room, or the last column runs
+          2px past the track and makes the grid scroll. */}
       <MealPlanScroller>
         <div
           className="grid gap-1.5 min-w-[600px] p-0.5"

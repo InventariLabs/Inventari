@@ -48,9 +48,9 @@ export function useRecipe(id: string | undefined) {
 }
 
 /**
- * The plan meals that hold a recipe — read only while a delete is being asked,
- * and read again each time: no plan change invalidates it, and a cached
- * answer would name the meals the recipe held when it was last asked about.
+ * The plan meals that hold a recipe. Read only while a delete is being asked,
+ * and again each time: no plan change invalidates it, so a cached answer could
+ * name meals the recipe has since left.
  */
 export function useRecipePlannedMeals(id: string | undefined, open: boolean) {
   return useQuery({
@@ -109,8 +109,6 @@ export function useBulkTagRecipes() {
   );
 }
 
-// ── Recipe collections ──────────────────────────────────────────────────────
-
 export function useRecipeCollections() {
   return useModuleQuery("recipes", {
     queryKey: queryKeys.recipes.collections,
@@ -153,9 +151,8 @@ export function useAddRecipeToCollection() {
     (qc) => {
       qc.invalidateQueries({ queryKey: queryKeys.recipes.collections });
       qc.invalidateQueries({ queryKey: queryKeys.recipes.all() });
-      // The chips count the collection the reader is in, so a membership
-      // change moves them too — without this the empty state's picker left
-      // the counts it had cached before the first recipe joined.
+      // The chips count the collection the reader is in, so a membership change
+      // moves them too.
       qc.invalidateQueries({ queryKey: queryKeys.recipes.tags });
     },
   );
@@ -264,8 +261,8 @@ export function useUploadRecipeImage() {
     ({ id, file }: { id: string; file: File }) =>
       recipesApi.uploadImage(id, file),
     (qc) => {
-      // The cover is on the cards of the list and the meal plan too: the
-      // detail alone left them showing the old address until a reload.
+      // The cover is on the cards of the list and the meal plan too, not only
+      // on the detail.
       qc.invalidateQueries({ queryKey: queryKeys.recipes.all() });
     },
   );
@@ -351,18 +348,13 @@ export function useExportRecipe() {
 }
 
 /**
- * Mark one recipe as favourite wherever it is cached, whatever shape it is in.
+ * Mark one recipe as favourite wherever it is cached. Two shapes sit under the
+ * `["recipes"]` prefix: the list holds `{ items, total }`, the "what can I
+ * cook" tab a plain array.
  *
- * `["recipes"]` is a prefix, and two different caches sit under it: the list
- * holds `{ items, total }` and the "what can I cook" tab holds a plain array.
- * The optimistic update assumed the array everywhere and called `old.map` on
- * the object — a TypeError inside `onMutate`, which TanStack v5 treats as the
- * mutation having failed. It went straight to `onError` **without calling
- * `mutationFn`**, so every click on the star showed "could not save" and the
- * request never left the browser.
- *
- * Anything else under the prefix is handed back untouched: guessing at a
- * shape is what broke this in the first place.
+ * Any other shape is handed back untouched: a TypeError thrown inside
+ * `onMutate` makes TanStack v5 fail the mutation without calling `mutationFn`,
+ * so the request would never be sent.
  */
 function markFavorite<T>(cached: T, recipeId: string, newValue: boolean): T {
   const mark = (row: { id: string }) =>
@@ -411,8 +403,8 @@ export function useToggleRecipeFavorite() {
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.recipes.all() });
-      // The favorites tab counts its chips within favorites, so the flip
-      // moves those counts too.
+      // The favorites tab counts its chips within favorites, so the flip moves
+      // those counts too.
       queryClient.invalidateQueries({ queryKey: queryKeys.recipes.tags });
     },
   });

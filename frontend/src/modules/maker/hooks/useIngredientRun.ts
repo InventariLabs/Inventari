@@ -23,7 +23,7 @@ export interface StatedRow {
   uomId: string | null;
   /** The product filling a class, when it is not the line's own. */
   product: StandIn | null;
-  /** The person typed this quantity: it stays as typed. */
+  /** The person typed this quantity, so it does not follow the base. */
   edited: boolean;
   /** The rest of the run is counted from this line. */
   isBase: boolean;
@@ -35,9 +35,9 @@ function isStated(row: StatedRow): boolean {
 }
 
 /**
- * Each ingredient as the form shows it: what the person typed stays as
- * typed; every other line follows the base — the meat — in proportion, from
- * one batch of the recipe or from the batch it is made again like.
+ * Each ingredient as the form shows it. What the person typed stays as typed;
+ * every other line follows the base (the meat) in proportion, from one batch of
+ * the recipe or from the batch being made again.
  */
 function rowsOf(
   lines: EstimateIngredient[],
@@ -90,8 +90,8 @@ function statedOf(
 }
 
 /**
- * The estimate of what the fields say: asked a moment after they stop
- * changing, and `planned` only once the answer is of exactly those fields.
+ * The estimate of what the fields say, asked a moment after they stop changing.
+ * `planned` is set only once the answer is of exactly those fields.
  */
 function useLiveEstimate(request: EstimateRequest | null) {
   // Debounced as text: a fresh object every render never settles.
@@ -116,18 +116,17 @@ function useLiveEstimate(request: EstimateRequest | null) {
 }
 
 /**
- * The ingredient side of the production form: one batch of the recipe to
- * start from, what the person changed, the method, and the estimate that
- * follows as they type.
- *
- * `output` names the product and the recipe the run is of, once the form has
- * them; nothing is asked of the server while the run is sized by its output
- * (`active` false), and what was typed is kept for switching back.
+ * The ingredient side of the production form. `output` names the product and
+ * the recipe once the form has them. Nothing is asked of the server while the
+ * run is sized by its output (`active` false), and what was typed is kept for
+ * switching back.
  */
 export function useIngredientRun(
   output: { templateId: string; recipeId: string | null } | null,
   active: boolean,
-  /** Where the lines start instead of one batch: an earlier batch made again. */
+  /**
+   * Where the lines start instead of one batch: an earlier batch made again.
+   */
   reference: Reference = NO_REFERENCE,
 ) {
   const [typed, setTyped] = useState<Record<string, Typed>>({});
@@ -189,10 +188,10 @@ export function useIngredientRun(
     isTouched: Object.keys(typed).length > 0,
     /** The recipe could not be read: there is nothing to state. */
     error: start.error ?? null,
-    /** The quantities as typed were not estimated; the fields stay. */
+    /** The quantities as typed could not be estimated; the fields stay. */
     estimateError: live.error,
-    // Both: a recipe changed while the form was open answers the estimate
-    // with a refusal that only a fresh list of its ingredients resolves.
+    // Both: when the recipe changed while the form was open, only a fresh list
+    // of its ingredients resolves the estimate's refusal.
     retry: () => {
       void start.refetch();
       live.refetch();

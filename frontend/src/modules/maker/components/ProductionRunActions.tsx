@@ -30,16 +30,15 @@ interface Props {
 }
 
 /**
- * The status and the actions of a run from `md` up, by where it stands: a
- * draft is edited, started or completed in one step; a run in progress is
- * finished or cancelled; a completed one is undone. A phone has the same
- * actions in its header (`PhoneRunActions`), which opens the dialogs held
- * here: they stay mounted across a change of width. Every action but the manager's
- * own (cancel, undo) is for an account that may write; a reader sees the
- * status alone, and the page above says why. Starting, completing, finishing,
- * cancelling a run in progress and undoing one move stock, so their endpoints
- * ask for items:write on top of the module's own key, and the buttons ask the
- * same.
+ * The status and the actions of a run from `md` up. A phone has the same
+ * actions in its header (`PhoneRunActions`), which opens the dialogs held here,
+ * so they stay mounted across a change of width.
+ *
+ * Cancel and undo are the manager's; the other actions are for an account that
+ * may write, and a reader sees the status alone. Starting, completing,
+ * finishing, cancelling a run in progress and undoing one move stock: their
+ * endpoints ask for items:write on top of the module's own key, and so do the
+ * buttons.
  */
 export function ProductionRunActions({
   order,

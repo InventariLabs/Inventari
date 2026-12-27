@@ -11,17 +11,15 @@ interface BestBeforeFieldProps {
   id: string;
   value: string;
   onChange: (value: string) => void;
-  /** The day the goods are made: no batch keeps for less than nothing. */
+  /** The day the goods are made: a batch cannot expire before it. */
   min?: string;
   shelfLifeDays?: number | null;
 }
 
 /**
- * The best-before of a batch a run puts on the shelf, with the line that says
- * where the proposed date came from. One field for every door of a run — the
- * dialog that completes it, a portion, the finish. A sausage keeps for days,
- * not months, so the shortcuts count days from the day the goods are made,
- * the product's own keeping time among them.
+ * The best-before of a batch a run puts on the shelf, with the line saying
+ * where the proposed date came from. The shortcuts count days from the day the
+ * goods are made, the product's own keeping time among them.
  */
 export function BestBeforeField({
   id,

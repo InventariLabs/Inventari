@@ -8,14 +8,14 @@ export function useLabelFacts(templateId: string | null | undefined) {
     queryKey: queryKeys.maker.labelFacts(templateId ?? ""),
     queryFn: () => labellingApi.facts(templateId as string),
     enabled: !!templateId,
-    // Carries how the products this one goes into are filed, which changes
-    // on screens that know nothing of labels.
+    // Carries how the products this one goes into are filed, which changes on
+    // screens that know nothing of labels.
     staleTime: 0,
   });
 }
 
-/** Save a product's label facts. Every recipe that uses the product, and
- *  every made product above it, reads them, so every label is read again. */
+/** Save a product's label facts. Every recipe that uses the product, and every
+ * made product above it, reads them, so all labels are read again. */
 export function useSetLabelFacts(templateId: string) {
   const queryClient = useQueryClient();
   return useMutation({

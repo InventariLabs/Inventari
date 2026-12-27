@@ -7,10 +7,9 @@ import { useUpdateBomLine } from "@/modules/maker/hooks/useRecipes";
 import type { BomLine } from "@/modules/maker/types/maker";
 
 /**
- * What an ingredient that has a recipe of its own does in a run: the part its
- * stock covers is taken from the shelf, the rest is made through the recipe —
- * unless the line says it is made fresh every time. Shown beside the line in
- * the formula tree, where the recipe below it is visible.
+ * For an ingredient with a recipe of its own: a run takes what stock covers
+ * from the shelf and makes the rest, unless the line says it is made fresh
+ * every time.
  */
 export function MakeFreshToggle({
   line,

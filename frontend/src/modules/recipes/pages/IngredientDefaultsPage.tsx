@@ -58,8 +58,8 @@ type EditDraft = {
 };
 
 function rowToEditDraft(row: IngredientDefault): EditDraft {
-  // The row's figures cross the wire as Decimal strings; the draft is what
-  // the form edits — the same digits, verbatim.
+  // The figures cross the wire as Decimal strings, and the draft edits the same
+  // digits verbatim.
   const fmt = (v: number | string | null | undefined) =>
     v == null || v === "" ? "" : String(v);
   return {
@@ -86,10 +86,8 @@ async function downloadDictionaryCsv(lang: string, t: TranslateFn) {
 }
 
 /**
- * The dictionary's empty state, and the honesty it owes: an empty table
- * with no search running means "no entries in your language yet" — the
- * 83 English and 85 Polish rows do not translate themselves — while an
- * empty table under a search still means "nothing was found".
+ * An empty table with no search running means "no entries in your language
+ * yet"; under a search it means "nothing was found".
  */
 function EmptyDictionaryState({
   searching,
@@ -196,12 +194,11 @@ export default function IngredientDefaultsPage() {
   const lang = resolveLang(i18n.language);
 
   // Reading a label is the vision module asking the nutrition module's
-  // questions, behind the permission that reads every photograph. Where any of the three
-  // is missing the button is not offered — this screen belongs to recipes and
-  // works without either module.
+  // questions, behind the permission that reads every photograph. Without any
+  // of the three the button is not offered; the screen works without them.
   const { isModuleEnabled } = useModules();
-  // The hook is called before the module check, not inside it: a hook behind
-  // a `&&` is called on some renders and not others.
+  // Called before the module check: a hook behind a `&&` runs on some renders
+  // and not others.
   const mayReadLabels = useHasPermission("vision:extract");
   const canScanLabel =
     mayReadLabels && isModuleEnabled("vision") && isModuleEnabled("nutrition");
@@ -211,8 +208,8 @@ export default function IngredientDefaultsPage() {
   const [page, setPage] = useState(1);
   const [q, setQ] = useState("");
   const debouncedQ = useDebounce(q, 400);
-  // The empty state's import CTA opens the toolbar's hidden file input —
-  // the dialog lives there and the empty state has no input of its own.
+  // The empty state's import button opens the toolbar's hidden file input,
+  // having none of its own.
   const importInputRef = useRef<HTMLInputElement>(null);
 
   const { data, isLoading, isError, error, refetch } =
@@ -223,8 +220,8 @@ export default function IngredientDefaultsPage() {
       offset: (page - 1) * PAGE_SIZE,
     });
 
-  // A new search starts on the first page: the row being looked for is not
-  // on page four of the previous query's results.
+  // A new search starts on the first page, not on page four of the previous
+  // query's results.
   useEffect(() => {
     setPage(1);
   }, [debouncedQ]);
@@ -233,11 +230,9 @@ export default function IngredientDefaultsPage() {
   const deleteDefault = useDeleteIngredientDefault();
   const importDefaults = useImportIngredientDefaults();
 
-  // Add form state
   const [showAdd, setShowAdd] = useState(false);
   const [form, setForm] = useState<Partial<IngredientDefaultCreate>>({ lang });
 
-  // Inline edit state
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editDraft, setEditDraft] = useState<EditDraft | null>(null);
 
@@ -296,8 +291,8 @@ export default function IngredientDefaultsPage() {
   };
 
   const handleAdd = async () => {
-    // A name of only spaces passes a bare truthiness check and comes back
-    // from the server as "Should have at least 1 character", naming no field.
+    // A name of only spaces passes a truthiness check, and the server's refusal
+    // names no field.
     if (!form.name?.trim() || form.calories_kcal == null) {
       toast.error(t("ingredient_defaults.error_required_fields"));
       return;
@@ -327,10 +322,10 @@ export default function IngredientDefaultsPage() {
     if (!file) return;
     try {
       const result = await importDefaults.mutateAsync({ file, lang });
-      // One counted sentence per tally: one string cannot inflect the
-      // words after several different numbers. A new ingredient and an
-      // override founded over a system entry are told apart on purpose.
-      // A tally with errors in it is not a plain success: some rows were lost.
+      // One counted sentence per tally: one string cannot inflect the words
+      // after several numbers. A new ingredient and an override of a system
+      // entry are told apart on purpose. With errors it is no plain success:
+      // some rows were lost.
       const tell = result.errors > 0 ? toast.warning : toast.success;
       tell(
         [
@@ -356,9 +351,8 @@ export default function IngredientDefaultsPage() {
   const handleExport = () => downloadDictionaryCsv(lang, t);
 
   const totalPages = data ? Math.ceil(data.total / PAGE_SIZE) : 1;
-  // An export of an empty dictionary is a file with a header in it. The
-  // button owes the reader a "nothing to export" instead of handing over
-  // the empty artifact without a word.
+  // An empty dictionary would export as a file with only a header, so the
+  // button says there is nothing to export.
   const dictionaryIsEmpty = (data?.total ?? 0) === 0;
 
   const canExport = !isLoading && !isError && !dictionaryIsEmpty;
@@ -472,7 +466,6 @@ export default function IngredientDefaultsPage() {
         />
       )}
 
-      {/* Add form */}
       {showAdd && (
         <NutritionAddForm
           form={form}
@@ -491,8 +484,8 @@ export default function IngredientDefaultsPage() {
       {!isPhone ? (
         <div className="rounded-xl border border-border bg-surface-card overflow-x-auto">
           <table className="w-full text-sm">
-            {/* Every figure in this table shares one denominator, and it was
-              written nowhere: "Protein 12" is a number without a measure. */}
+            {/* Every figure in this table shares one denominator: "Protein 12"
+                is a number without a measure. */}
             <caption className="caption-top px-4 pt-3 pb-1 text-left text-xs text-on-muted">
               {t("ingredient_defaults.per_100g")}
             </caption>

@@ -49,17 +49,14 @@ const STATUS_FILTERS: (ProductionStatus | "ALL")[] = [
   "CANCELLED",
 ];
 
-/** Cards or rows — see the catalog: the choice is remembered per list. */
+/** Cards or rows, remembered per list. */
 const VIEW_STORAGE_KEY = "maker:production-view";
 
 const PAGE_LIMIT = 50;
 
 /**
- * Which of the four things the list has to say.
- *
- * Deriving it in one place beats re-deriving it at each render site: no branch spells
- * out "not failed and not loading and empty", and a new state is subtracted
- * only here.
+ * Which of the four things the list has to say, decided here once so that no
+ * render site spells out "not failed and not loading and empty".
  */
 type ListState = "error" | "loading" | "empty" | "ready";
 
@@ -105,9 +102,8 @@ function CardSize({ order }: { order: ProductionOrder }) {
 }
 
 /**
- * The card's cost line. A snapshot only a completed run can write — drafts
- * read the dash honestly. A run in progress has taken its ingredients but has
- * no total yet, so it reads what it has taken so far, as its page does.
+ * The card's cost line. Only a completed run has a total; a run in progress
+ * shows what it has taken so far, as its page does, and a draft shows the dash.
  */
 function CardCost({ order }: { order: ProductionOrder }) {
   const { t } = useTranslation("maker");
@@ -139,9 +135,8 @@ function CardCost({ order }: { order: ProductionOrder }) {
 }
 
 /**
- * The card's financial result: a snapshot, per unit × actual output, that only
- * a completed run carries. Named and defined the way every production screen
- * names it.
+ * The card's financial result, a snapshot of per unit × actual output that only
+ * a completed run carries. Named and defined as on every production screen.
  */
 function CardResult({
   order,
@@ -186,16 +181,15 @@ function CardResult({
           })}
         </span>
       </p>
-      {/* Written on the card, as on a BOM card: a hover title never
-          reached a finger. */}
+      {/* Written on the card: a finger never reaches a hover title. */}
       <p className="text-on-muted">{resultTerm.definition}</p>
     </div>
   );
 }
 
 /**
- * The sentence under the empty heading. A reader is not told to schedule a
- * run: that is the one thing this account cannot do about the empty list.
+ * The sentence under the empty heading. A reader is not told to schedule a run,
+ * which this account cannot do.
  */
 function EmptyListSubtitle({
   isNarrowed,
@@ -373,8 +367,7 @@ export default function ProductionListPage() {
   const controlsVisible = showListControls({ isLoading, total, isNarrowed });
 
   const { duplicate, isDuplicating } = useDuplicateOrderNavigation();
-  // Duplicating an order writes one, so an account that may only read the list
-  // is not offered the action.
+  // Duplicating an order writes one, so a reader is not offered it.
   const canWrite = useCanWrite("maker");
 
   const filteredOrders = useMemo(() => {
@@ -458,9 +451,8 @@ export default function ProductionListPage() {
           <p className="text-on-secondary mb-5 md:mb-8">
             <EmptyListSubtitle isNarrowed={isNarrowed} canWrite={canWrite} />
           </p>
-          {/* Nothing to create from a search that found nothing — the CTA
-              belongs to the genuinely empty list, and to an account that
-              could submit the form. */}
+          {/* Not offered for a search that found nothing, nor to an account
+              that cannot submit the form. */}
           {!isNarrowed && canWrite && (
             <Button
               // Outline: the header's button is the view's one filled action.
@@ -474,8 +466,8 @@ export default function ProductionListPage() {
         </Card>
       )}
 
-      {/* An empty table is a header over nothing — the empty state above
-          already speaks for a list with no rows. */}
+      {/* Without rows the empty state above speaks; an empty table would be a
+          header over nothing. */}
       {listState === "ready" &&
         (isPhone ? (
           <PhoneList>
@@ -503,11 +495,10 @@ export default function ProductionListPage() {
               >
                 <div className="flex items-start justify-between gap-3">
                   <h2 className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5 font-semibold text-sm">
-                    {/* The number is what tells two runs on the same product
-                        apart; the product name alone never did. A legacy run
-                        without a number falls back to the short UUID. The
-                        name gives way first: the number wraps under it whole
-                        instead of being cut mid-figure on a phone. */}
+                    {/* The number tells two runs of one product apart. A legacy
+                        run without one shows its short UUID. On a phone the
+                        number wraps whole under the name instead of being cut
+                        mid-figure. */}
                     <Link
                       to={`/maker/production/${order.id}`}
                       className="min-w-0 max-w-full break-words py-1 hover:text-accent focus-visible:text-accent"
@@ -557,9 +548,8 @@ export default function ProductionListPage() {
                   </div>
                 </div>
                 <div className="mt-2 flex justify-end gap-2">
-                  {/* Pre-0a orders carry no recipe reference. There is nothing
-                    to open for them now that the by-product editor is gone —
-                    an offer that leads nowhere is worse than no offer. */}
+                  {/* Some old orders carry no recipe reference, so there is
+                      nothing to open for them. */}
                   {order.recipe_id && (
                     <Button
                       size="sm"

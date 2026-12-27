@@ -16,16 +16,9 @@ interface WhereUsedSlotProps {
 }
 
 /**
- * where-used view on the product (ingredient) card.
- *
- * Rendered via the `item_edit_extra` slot next to `BoMEntrySlot` — shows
- * which production BOMs consume this template as an ingredient, with a link
- * to each of them.
- *
- * Nothing to show means nothing rendered, which is what the neighbouring slot
- * does in the same situation. "Not used in any BOM" is true of most products
- * in most organizations, carries no action, and cost a heading and a line in
- * every product form to say.
+ * The production BOMs that use this template as an ingredient, each linked.
+ * Rendered via the `item_edit_extra` slot next to `BoMEntrySlot`; nothing when
+ * no BOM uses it, which is true of most products.
  */
 export function WhereUsedSlot({ data }: WhereUsedSlotProps) {
   const { t } = useTranslation("maker");
@@ -40,8 +33,8 @@ export function WhereUsedSlot({ data }: WhereUsedSlotProps) {
   } = useWhereUsed(templateId ?? undefined);
   if (!templateId) return null;
 
-  // "Not used in any BOM" renders as nothing, so a failed read would pass for
-  // it; say that the answer is missing instead.
+  // Unused renders as nothing, so a failed read has to say the answer is
+  // missing.
   if (isError) {
     return (
       <div className="mt-3" data-testid="maker-where-used">

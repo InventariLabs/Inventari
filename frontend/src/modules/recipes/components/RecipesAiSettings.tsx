@@ -8,26 +8,20 @@ import {
   useAiPurposes,
 } from "@/modules/settings/hooks/useAiConnections";
 
-/** The registry keys of the two purposes recipes owns. Shared with the
- * import flow, which refuses to offer URL import while nothing is bound
- * to the reader. */
+/** The registry keys of the two purposes recipes owns. Shared with the import
+ * flow, which refuses URL import while nothing is bound to the reader. */
 export const RECIPES_PURPOSE_KEY = "recipes.text_parse";
 const RECIPES_URL_FETCH_PURPOSE_KEY = "recipes.url_fetch";
 
 /**
- * Which AI connections parse a pasted recipe and read a page for the
- * URL import.
+ * Which AI connections parse a pasted recipe and read a page for the URL
+ * import. Rendered both on the global AI screen and on the recipes settings
+ * page; both drive the same binding endpoint, so there is one value per
+ * purpose.
  *
- * Rendered in two places on purpose: on the global AI screen next to the other
- * purposes, and on the recipes module settings page next to the options it
- * belongs with. Both drive the same binding endpoint, so there is one value
- * per purpose. The reader key is a connection like the others, not a field that
- * asks a cook what a rate limit is.
- *
- * The connections themselves belong to the installation, not to this module,
- * so they come from the `settings` shared layer (frontend/AGENTS.md §2, Module-First File
- * Placement). Copying the select here to avoid the import would give the two
- * screens two implementations of one setting.
+ * The connections belong to the installation, so the select comes from the
+ * `settings` shared layer (frontend/AGENTS.md §2, Module-First File Placement)
+ * instead of being copied here.
  */
 export function RecipesAiSettings() {
   const { t } = useTranslation(["recipes", "common"]);
@@ -66,7 +60,7 @@ export function RecipesAiSettings() {
       </div>
 
       {connectionsFailed || purposesFailed ? (
-        // Without the registry "bind it in the main settings" and an empty
+        // Without the registry, "bind it in the main settings" and an empty
         // connection list would both be wrong answers about what is set up.
         <InlineQueryError
           error={connectionsFailed ? connectionsError : purposesError}

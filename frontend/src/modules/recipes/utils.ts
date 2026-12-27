@@ -13,10 +13,7 @@ export const COUNTABLE_UOMS = new Set([
   "jajka",
 ]);
 
-/**
- * Fraction map: decimal → vulgar fraction unicode.
- * Tolerance of ±0.02 for matching.
- */
+/** Decimal → vulgar fraction, matched within ±0.02. */
 const FRACTIONS: [number, string][] = [
   [0.125, "⅛"],
   [0.25, "¼"],
@@ -33,9 +30,10 @@ const FRAC_TOLERANCE = 0.02;
 
 /**
  * Format a quantity in recipe-friendly style:
- *  - whole numbers: "3"
- *  - recognized fractions: "½", "1½", "2⅓"
- *  - otherwise: up to 1 decimal ("1.2"), or up to 2 for tiny amounts ("0.15")
+ * - whole numbers: "3"
+ * - recognized fractions: "½", "1½", "2⅓"
+ * - otherwise: up to 1 decimal ("1.2"), or up to 2 for amounts under one
+ *   ("0.15")
  */
 export const fmtQty = (qty: number): string => {
   if (qty <= 0) return "0";
@@ -43,10 +41,8 @@ export const fmtQty = (qty: number): string => {
   const whole = Math.floor(qty);
   const frac = qty - whole;
 
-  // Exact whole number
   if (frac < FRAC_TOLERANCE) return String(whole);
 
-  // Try to match a vulgar fraction
   for (const [val, symbol] of FRACTIONS) {
     if (Math.abs(frac - val) < FRAC_TOLERANCE) {
       return whole > 0 ? `${whole}${symbol}` : symbol;
@@ -56,8 +52,7 @@ export const fmtQty = (qty: number): string => {
   // Close to next whole number (e.g. 2.98 → 3)
   if (1 - frac < FRAC_TOLERANCE) return String(whole + 1);
 
-  // Fallback: smart decimal rounding — the same places the fixed-point
-  // calls kept, written with the reader's decimal mark.
+  // Otherwise one decimal, two under one, with the reader's decimal mark.
   return formatQuantityLocale(String(qty), qty < 1 ? 2 : 1);
 };
 
@@ -73,21 +68,17 @@ export const isFractionalCountable = (
 };
 
 /**
- * Weight/volume units whose small amounts read as seasoning. The recipe
- * card's collapsed section and the import review's "Spice" chip ask the same
- * question, so they read one answer instead of a copy each.
+ * Weight and volume units whose small amounts read as seasoning, for the recipe
+ * card's collapsed section and the import review's "Spice" chip.
  */
 const SPICE_UOMS = new Set(["g", "ml", "mg"]);
 const SPICE_THRESHOLD = 10;
 
 /**
- * Whether an amount is small enough to fold away as seasoning.
- *
- * Pieces are never spices by amount: a countable ingredient at one or less
- * stays out of the collapsed section, so one egg, one onion or half a carton of
- * milk stays under its own heading. A piece the cook means as a spice is marked
- * as one in the import review, and the mark travels with the recipe: the card
- * folds a row in when the mark is set or the amount reads as seasoning.
+ * Whether an amount is small enough to fold away as seasoning. Pieces never
+ * are: one egg or half a carton of milk stays under its own heading. A piece
+ * the cook means as a spice is marked as one in the import review, and the card
+ * folds a row in for the mark as well as for the amount.
  */
 export const isSpiceQuantity = (
   quantity: number,
@@ -98,8 +89,8 @@ export const isSpiceQuantity = (
 };
 
 /**
- * Find serving counts in range [1..max] where all countable ingredients yield whole numbers.
- * Skips `currentServings` itself.
+ * Serving counts in [1..max], other than `currentServings`, at which all
+ * countable ingredients yield whole numbers.
  */
 export function findCleanServings(
   baseServings: number,
@@ -129,9 +120,9 @@ export function findCleanServings(
 
 /**
  * Whether the picking row has no way of reaching stock: the ingredient points
- * at no product and its name matched nothing either. Linking is the answer
- * only here — an ingredient that is linked but sold out is "missing", which
- * the row's badge already says.
+ * at no product and its name matched nothing. Linking is the answer only here;
+ * one that is linked but sold out is "missing", which the row's badge already
+ * says.
  */
 export const needsProductLink = (item: {
   is_linked: boolean;
@@ -139,10 +130,9 @@ export const needsProductLink = (item: {
 }): boolean => item.is_linked === false && item.recommended_item_id == null;
 
 /**
- * A pick that took only part of what the recipe asks. The stored status stays
- * "picked" because stock did leave the shelf; completeness is read from the
- * amounts, the same way the server decides whether the session is over. The
- * rest can still come off another record.
+ * A pick that took only part of what the recipe asks. The status stays "picked"
+ * because stock did leave the shelf, so completeness is read from the amounts,
+ * as the server does. The rest can still come off another record.
  */
 export const isPickingItemPartial = (item: {
   status: string;

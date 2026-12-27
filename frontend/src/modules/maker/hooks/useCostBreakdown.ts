@@ -3,11 +3,9 @@ import { breakdownApi } from "@/modules/maker/api/breakdown";
 import { queryKeys } from "@/hooks/queries/keys";
 
 /**
- * Read-only cost breakdown for a given template at qty (no state mutation).
- *
- * Pass `recipeId` to resolve the formula an order actually runs; without
- * it the template's default formula answers, which is a different question
- * as soon as a product has a second one.
+ * Read-only cost breakdown for a template at qty. Pass `recipeId` for the
+ * formula an order actually runs; without it the template's default answers,
+ * which is a different one once a product has several.
  */
 export function useCostBreakdown(
   templateId: string | undefined,

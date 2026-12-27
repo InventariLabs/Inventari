@@ -17,7 +17,7 @@ import type {
 
 interface MissingIngredientsProps {
   recipe: MakerRecipe;
-  /** May this account write the recipe (maker:manage)? */
+  /** The account has maker:manage. */
   canManage: boolean;
   /** Shown in a sheet: the link form keeps one column in a wide window too. */
   stacked?: boolean;
@@ -26,8 +26,8 @@ interface MissingIngredientsProps {
 }
 
 /**
- * The ingredients the recipe names but has no line for, each with the two
- * ways to answer it: link it to a product, or remove it.
+ * The ingredients the recipe names but has no line for, each to be linked to a
+ * product or removed.
  */
 export function MissingIngredients({
   recipe,

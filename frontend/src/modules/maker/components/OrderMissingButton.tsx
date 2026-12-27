@@ -11,7 +11,7 @@ import type {
   OrderMissingResult,
 } from "@/modules/maker/types/maker";
 
-/** What ordering did, in one sentence the toast can carry. */
+/** What ordering did, in one sentence for the toast. */
 function summary(t: TFunction<"maker">, result: OrderMissingResult): string {
   const orders = result.purchase_orders.length;
   const listed = result.shopping_list_added;
@@ -26,10 +26,9 @@ function summary(t: TFunction<"maker">, result: OrderMissingResult): string {
 }
 
 /**
- * "Order what is missing" for one run or for a period's runs: a draft
- * purchase order per supplier, from each ingredient's best price. Offered only
- * where purchasing is on and the account may write orders — with either
- * missing the screen keeps what it can do without it.
+ * Order what is missing for one run or for a period's runs: a draft purchase
+ * order per supplier, from each ingredient's best price. Shown only where
+ * purchasing is on and the account may write orders.
  */
 export function OrderMissingButton({
   scope,

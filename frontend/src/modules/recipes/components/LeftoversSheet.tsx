@@ -70,8 +70,8 @@ function useDishProduct(recipeId: string) {
   return {
     product,
     setProduct: setChosen,
-    // Whether the cook has made the product their own choice — picked one,
-    // created one, or cleared the recipe's — rather than the recipe's answer.
+    // Whether the cook has picked, created or cleared the product, rather than
+    // kept the recipe's.
     touched: chosen !== undefined,
     recipeName: recipe.data?.name,
     // The search opens on the recipe's name only once it is known that no
@@ -80,8 +80,8 @@ function useDishProduct(recipeId: string) {
   };
 }
 
-/** The unit's symbol when the product is kept in something other than pieces:
- *  then the cook has to say how much a portion count comes to. */
+/** The unit's symbol when the product is not kept in pieces: then the cook has
+ * to say how much the portions come to. */
 function useMeasuredUnit(product: DishProduct | null): string | null {
   const { data: uoms } = useFlatUoms();
   const uomId = product?.template?.uom_id;
@@ -90,8 +90,8 @@ function useMeasuredUnit(product: DishProduct | null): string | null {
 }
 
 /**
- * The record's date: the product's shelf life from today — the frozen one in a
- * freezer — until the cook types another.
+ * The record's date until the cook types another: today plus the product's
+ * shelf life, the frozen one in a freezer.
  */
 function useLeftoverDate(product: DishProduct | null, locationId: string) {
   const { byId } = useLocationsById(locationId ? [locationId] : []);
@@ -133,10 +133,8 @@ export function LeftoversSheet({
   const [locationId, setLocationId] = useState("");
   const date = useLeftoverDate(product, locationId);
 
-  // What the cook typed, against the state the sheet opens with: one portion,
-  // no amount or place, the recipe's product and the date its shelf life
-  // proposes. Picking a product or a place, or typing over any field, is work
-  // a navigation started from the palette would throw away with no word.
+  // What the cook changed from the state the sheet opens with, which a
+  // navigation from the palette would throw away without a word.
   const dirty =
     touched ||
     portions !== "1" ||

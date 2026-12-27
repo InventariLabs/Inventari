@@ -7,16 +7,16 @@ import { UomSelect } from "@/modules/shared/components/UomSelect";
 import { ProductSearchInput } from "@/modules/maker/components/ProductSearchInput";
 import type { ProductOption } from "@/modules/maker/api/products";
 
-/** One ingredient of a recipe not saved yet: what, how much, in what unit. */
+/** One ingredient of a recipe not saved yet. */
 export interface DraftIngredient {
-  /** What tells this row from another that lists the same product. */
+  /** Tells this row from another that lists the same product. */
   key: string;
   product: ProductOption;
   qty: string;
   uomId: string;
 }
 
-/** Why a row cannot be saved as it stands, said under the field it is about. */
+/** Why a row cannot be saved, said under the field it is about. */
 export interface DraftIngredientError {
   qty?: string;
   unitMessage?: string;
@@ -31,10 +31,9 @@ interface NewRecipeIngredientsProps {
 }
 
 /**
- * The ingredients of a recipe being written: a row per ingredient and a
- * search below them that adds the next one. A product typed here that does
- * not exist yet is created in the search's own panel, with its unit asked
- * there, as the product the recipe makes is.
+ * The ingredients of a recipe being written, with a search below that adds the
+ * next one. A product that does not exist yet is created in the search's own
+ * panel, with its unit asked there.
  */
 export function NewRecipeIngredients({
   rows,
@@ -44,8 +43,8 @@ export function NewRecipeIngredients({
 }: NewRecipeIngredientsProps) {
   const { t } = useTranslation("maker");
   const taken = new Set(rows.map((row) => row.product.product_template_id));
-  // A product picked twice is not added a second time; the sentence says why,
-  // and goes when that row does or another ingredient is added.
+  // A product picked twice is not added again; the sentence saying so goes when
+  // that row does or another ingredient is added.
   const [duplicateId, setDuplicateId] = useState<string | null>(null);
   const duplicate = duplicateId !== null && taken.has(duplicateId);
 
@@ -75,8 +74,8 @@ export function NewRecipeIngredients({
             return;
           }
           setDuplicateId(null);
-          // The unit starts empty: preset to the stock unit, a "400" meant
-          // as grams is saved as 400 packs or kilograms.
+          // Not preset to the stock unit, or a "400" meant as grams is saved as
+          // 400 packs or kilograms.
           onChange([
             ...rows,
             { key: crypto.randomUUID(), product, qty: "", uomId: "" },
@@ -116,8 +115,8 @@ function IngredientRow({
       className="flex flex-wrap items-start gap-2"
       data-testid="maker-new-recipe-ingredient"
     >
-      {/* A line of its own on a phone: beside the quantity it left no room
-          for the unit and the remove button, which wrapped under it. */}
+      {/* A line of its own on a phone: beside the quantity it leaves no room
+          for the unit and the remove button. */}
       <p className="w-full text-sm font-medium text-on sm:w-auto sm:min-w-40 sm:flex-1 sm:pt-2">
         {product.name}
       </p>
@@ -148,8 +147,7 @@ function IngredientRow({
           </p>
         )}
       </div>
-      {/* ui-pattern: destructive-as-neutral — the row lives in the
-          unsaved form; nothing is written until the recipe is saved */}
+      {/* ui-pattern: destructive-as-neutral — the row lives in the unsaved form */}
       <Button
         variant="ghost"
         size="icon"

@@ -24,10 +24,8 @@ import { cn } from "@/lib/utils";
 import { resultTerms } from "@/modules/maker/hooks/useResultTerms";
 
 /**
- * The policy switches, folded away. Each has a default that suits a small
- * workshop, and none of them has to be decided before the first order — yet
- * shown at the same weight as the result's name they read as a form to fill
- * in first.
+ * The policy switches, folded away: each has a default, and shown in full they
+ * read as a form to fill in before the first order.
  */
 function AdvancedSection({ children }: { children: ReactNode }) {
   const { t } = useTranslation("maker");
@@ -72,9 +70,8 @@ function AdvancedSection({ children }: { children: ReactNode }) {
 
 export function MakerSettingsPanel() {
   const { t } = useTranslation("maker");
-  // Module settings are configuration the organization lives by — a shortage
-  // strategy decides what production does to stock — so they sit behind
-  // maker:manage, not the floor's maker:write.
+  // Module settings decide what production does to stock, so they need
+  // maker:manage, not maker:write.
   const canManage = useCanManage("maker");
   const {
     data: settings,
@@ -93,7 +90,6 @@ export function MakerSettingsPanel() {
   const currency = useOrganizationCurrency();
   const [initialized, setInitialized] = useState(false);
 
-  // Sync local state when settings load.
   if (settings && !initialized) {
     setDirection(settings.reference_direction);
     setAllowOver(settings.allow_overproduction);
@@ -103,11 +99,9 @@ export function MakerSettingsPanel() {
     setInitialized(true);
   }
 
-  // The neighbouring module already answers this the right way: an account
-  // that cannot change how a module behaves is told so instead of being shown
-  // switches, whose every save the server would refuse. The module bar and the
-  // settings list do not offer this page to such an account; the address can
-  // still be typed, and there are no values to show read-only.
+  // An account that cannot change the settings is told so, not shown switches
+  // whose every save is refused. No screen links here for it, but the address
+  // can be typed.
   if (!canManage) {
     return (
       <ReadOnlyNotice
@@ -118,9 +112,8 @@ export function MakerSettingsPanel() {
     );
   }
 
-  // `!settings` does not stand in for "still loading". After a failed read
-  // `isLoading` is false and `settings` stays undefined, so the error state is
-  // checked first, not a loading card that never ends.
+  // After a failed read `isLoading` is false and `settings` stays undefined, so
+  // the error is checked first, or the loading card would never end.
   if (isError) {
     return (
       <Card className="p-8">
@@ -172,12 +165,10 @@ export function MakerSettingsPanel() {
   }
 
   return (
-    // No heading of its own: the module page header already names this screen,
-    // and two "Maker settings" titles stacked is one title too many.
+    // No heading: the module page header already names this screen.
     <div className="space-y-4 md:space-y-6">
       <p className="text-xs text-on-muted">{t("settings.immediateNote")}</p>
 
-      {/* Reference direction */}
       <Card className="p-4">
         <h3 className="text-sm font-semibold text-on mb-1">
           {t("settings.referenceDirection")}
@@ -230,10 +221,8 @@ export function MakerSettingsPanel() {
         </p>
       </Card>
 
-      {/* Labour rate — what the timed steps cost. Not a shortage rule: it
-          prices every formula, so it stays beside the result direction
-          instead of behind the Advanced disclosure. It saves when the field
-          is left, the same one save model the switches use. */}
+      {/* The rate prices every formula, so it stays outside the Advanced
+          disclosure. Saved when the field is left. */}
       <Card className="p-4">
         <h3 className="text-sm font-semibold text-on mb-1">
           {t("settings.laborHourlyRate")}
@@ -262,7 +251,6 @@ export function MakerSettingsPanel() {
       </Card>
 
       <AdvancedSection>
-        {/* Allow overproduction */}
         <Card className="p-4">
           <div className="flex items-start justify-between gap-4">
             <div>
@@ -273,17 +261,16 @@ export function MakerSettingsPanel() {
                 {t("settings.allowOverproductionHint")}
               </p>
             </div>
-            {/* Toggle switch — custom UI element, not a standard button. Its
-              transparent 2px border is the inset the knob travels within, not a
-              visible frame, so the 1px rule of UI_GUIDELINES §2.10 skips it. */}
+            {/* Its transparent 2px border is the inset the knob travels within,
+                not a visible frame, so the 1px rule of UI_GUIDELINES §2.10 does
+                not apply. */}
             {/* eslint-disable-next-line no-restricted-syntax */}
             <button
               type="button"
               role="switch"
               aria-checked={allowOver}
-              // The heading beside it is visual context, not a name: without
-              // this the rotor read a bare "switch" between bare neighbours.
-              // The generic settings form names its checkbox the same way.
+              // The heading beside it does not name it: without this a screen
+              // reader says a bare "switch".
               aria-label={t("settings.allowOverproduction")}
               disabled={updateMutation.isPending}
               onClick={() => {
@@ -308,7 +295,6 @@ export function MakerSettingsPanel() {
           </div>
         </Card>
 
-        {/* Availability check scope */}
         <Card className="p-4">
           <h3 className="text-sm font-semibold text-on mb-1">
             {t("settings.availabilityCheckScope")}
@@ -352,7 +338,6 @@ export function MakerSettingsPanel() {
           </div>
         </Card>
 
-        {/* Shortage strategy */}
         <Card className="p-4">
           <h3 className="text-sm font-semibold text-on mb-1">
             {t("settings.createOnShortageStrategy")}

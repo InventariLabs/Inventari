@@ -12,12 +12,10 @@ export interface RunSpan {
 const day = (date: Date) => format(date, "yyyy-MM-dd");
 
 /**
- * From the day a batch started to the day its steps are through.
- *
- * A step ticked off waits its own wait from the day it was done; the steps
- * still ahead follow one another from the latest day known, each taking its
- * work and its wait. A batch whose steps say nothing about time lasts until
- * today: it is still in progress, so it is still on the plan.
+ * From the day a batch started to the day its steps are through. A step ticked
+ * off waits from the day it was done; the steps ahead follow one another from
+ * the latest day known, each taking its work and its wait. A batch whose steps
+ * state no time lasts until today, since it is still in progress.
  */
 export function runSpan(order: ProductionOrder, today: string): RunSpan {
   const start = order.started_on ?? order.production_date ?? today;

@@ -11,8 +11,8 @@ import type {
 export const recipesLinkingApi = {
   /**
    * Every ingredient in the organization no recipe has linked yet, and whether
-   * the recipes hold any ingredient at all — an empty backlog means "all
-   * linked" only when they do.
+   * the recipes hold any at all: an empty backlog means "all linked" only when
+   * they do.
    */
   listUnlinkedIngredients: async (): Promise<UnlinkedBacklog> => {
     const items = await getEveryPage<UnlinkedIngredient>(

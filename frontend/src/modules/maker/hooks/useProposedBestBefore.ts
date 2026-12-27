@@ -2,9 +2,8 @@ import { useState } from "react";
 import { keepsUntil } from "@/module-sdk";
 
 /**
- * A best-before that follows the day the goods are made until the person
- * types one: proposed from that day and the product's shelf life, kept as
- * typed once changed (``reset`` hands the proposal back).
+ * A best-before proposed from the day the goods are made and the product's
+ * shelf life until the person types one; ``reset`` hands the proposal back.
  */
 export function useProposedBestBefore(
   madeOn: string,

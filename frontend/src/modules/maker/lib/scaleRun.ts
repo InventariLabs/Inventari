@@ -15,11 +15,10 @@ export interface Typed {
 }
 
 /**
- * Where a line starts when the person has not typed it: a quantity, in the
- * unit it was written in (by id or by symbol; the line's own when neither
- * says), and, for a class, the product that filled it. Without one, a line
- * starts at one batch of the recipe; "make again like this" starts it at what
- * an earlier batch put in.
+ * Where a line starts when the person has not typed it: a quantity in the unit
+ * it was written in (by id or symbol, else the line's own) and, for a class,
+ * the product that filled it. A line without an entry starts at one batch of
+ * the recipe.
  */
 export type Reference = Record<
   string,
@@ -67,8 +66,8 @@ function factorOfSymbol(
 }
 
 /**
- * Where a line starts, in its own unit: the earlier batch's quantity when it
- * names one in a unit the line converts to, else one batch of the recipe.
+ * Where a line starts, in its own unit: the earlier batch's quantity when its
+ * unit converts to the line's, else one batch of the recipe.
  */
 function startOf(line: EstimateIngredient, reference: Reference): number {
   const entry = reference[line.template_id];
@@ -85,8 +84,8 @@ function grams(line: EstimateIngredient, qty: number): number | null {
 
 /**
  * The lines the rest of a run is counted from: the recipe's classes together
- * — the meat — or, in a recipe without classes, its heaviest ingredient (the
- * first one when nothing says what the lines weigh).
+ * (the meat) or, without classes, its heaviest ingredient (the first one when
+ * nothing says what the lines weigh).
  */
 export function baseLines(
   lines: EstimateIngredient[],
@@ -108,10 +107,9 @@ export function baseLines(
 }
 
 /**
- * How many times its start every line not typed by hand is taken: what the
- * person typed of the base lines over what those lines start at — by weight
- * when every base line has one, else in their own units. One while no base
- * line was typed.
+ * How many times its start a line not typed by hand is taken: what was typed of
+ * the base lines over what they start at, by weight when every base line has
+ * one, else in their own units. One while no base line was typed.
  */
 export function scaleFactor(
   lines: EstimateIngredient[],
@@ -141,9 +139,8 @@ export function scaleFactor(
 }
 
 /**
- * *value* on the line's step, rounded up: a run takes salt kept in
- * kilograms in whole grams and casings in whole pieces, and a hair more of
- * either is closer to the recipe than a hair less.
+ * *value* on the line's step, rounded up: a hair more salt or casing is closer
+ * to the recipe than a hair less.
  */
 export function onStep(value: number, step: string | null | undefined): number {
   const size = Number(step);
@@ -154,7 +151,7 @@ export function onStep(value: number, step: string | null | undefined): number {
 
 /**
  * The step of three significant figures of *value*: a cook weighs 11.4 g of
- * pepper and 1.24 kg of meat, not 11.334 g and 1.235 kg.
+ * pepper, not 11.334 g.
  */
 function threeFigures(value: number): string | null {
   if (!(value > 0) || !Number.isFinite(value)) return null;
@@ -166,8 +163,8 @@ function threeFigures(value: number): string | null {
 
 /**
  * What a line not typed by hand reads: its start times *factor*, to three
- * figures and on its step, rounded up, written in *uomId*. Empty when that
- * unit says nothing of the line's.
+ * figures and on its step, rounded up, written in *uomId*. Empty when that unit
+ * does not convert.
  */
 export function scaledQty(
   line: EstimateIngredient,

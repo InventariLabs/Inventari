@@ -12,15 +12,14 @@ import type { RecipeCatalogItem } from "@/modules/maker/types/maker";
 
 interface RecipePhoneRowProps {
   recipe: RecipeCatalogItem;
-  /** The product has another recipe too, so which one is main is worth saying. */
+  /** The product has another recipe too, so the main one is marked. */
   showMain: boolean;
   onProduce?: (recipe: RecipeCatalogItem) => void;
 }
 
 /**
- * One recipe of the catalog on a phone: how much of it there is, whether the
- * ingredients last for a batch, and the button that makes one. Its cost,
- * result and past batches are on the recipe's page.
+ * One recipe of the catalog on a phone. Its cost, result and past batches are
+ * on the recipe's page.
  */
 export function RecipePhoneRow({
   recipe,
@@ -109,8 +108,8 @@ function IngredientsLine({ recipe }: { recipe: RecipeCatalogItem }) {
 }
 
 /**
- * Making a batch, or for a recipe with no ingredients, which cannot be made,
- * the way to add them for an account that may.
+ * Making a batch or, for a recipe with no ingredients, adding them where the
+ * account may.
  */
 function RowAction({
   recipe,

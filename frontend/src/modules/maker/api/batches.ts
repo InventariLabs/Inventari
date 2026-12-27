@@ -9,9 +9,8 @@ import type {
 } from "@/modules/maker/types/maker";
 
 /**
- * What the ingredient batch plan is asked for: the run as its form names it.
- * A saved draft names itself by `order_id`, so a run from ingredients is
- * planned from what it states; one not saved yet sends those ingredients.
+ * The run an ingredient batch plan is asked for. A saved draft names itself by
+ * `order_id`; one not saved yet sends its ingredients.
  */
 export interface IngredientBatchQuery {
   output_template_id: string;
@@ -22,18 +21,15 @@ export interface IngredientBatchQuery {
   from_ingredients?: IngredientRunInput;
 }
 
-/**
- * A run's batches: the output's hold and record, the batches its ingredients
- * are taken from, and the files filed under it.
- */
+/** A run's batches and the files filed under it. */
 export const batchesApi = {
   ingredientBatches: async (
     query: IngredientBatchQuery,
   ): Promise<IngredientBatchPlanResponse> => {
     const { recipe_id, from_ingredients, ...rest } = query;
     const named = recipe_id ? { ...rest, recipe_id } : rest;
-    // A run from ingredients nobody has saved: its list does not fit a query
-    // string, and its preview answers the plan.
+    // The ingredients of an unsaved run do not fit a query string, so its
+    // preview answers the plan.
     if (from_ingredients) {
       const preview = await api.post<ProductionPreviewResponse>(
         "/maker/production/orders/preview",

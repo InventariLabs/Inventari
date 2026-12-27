@@ -13,14 +13,11 @@ function same(a: number, b: number): boolean {
 }
 
 /**
- * What the run is told to take, ingredient by ingredient.
- *
- * A chosen batch gives the ingredient's whole need. An ingredient nobody
- * chose for is sent as the plan the page showed when every part of that plan
- * names a batch and covers the need — so the run takes exactly what the
- * person saw, or is refused when the shelves moved since. A plan with stock
- * kept outside any batch is not sent: there is no batch to name, and the
- * removal order takes it as the page said.
+ * What the run is told to take. A chosen batch gives the ingredient's whole
+ * need. An ingredient nobody chose for is sent as the plan the page showed,
+ * when every part of it names a batch and it covers the need, so the run takes
+ * what the person saw or is refused when the shelves moved since. A plan with
+ * stock outside any batch is not sent: the removal order takes it.
  */
 export function lotChoicesPayload(
   plans: IngredientBatchPlan[],
@@ -87,10 +84,10 @@ export function shortChoices(
 }
 
 /**
- * The batch choice with each ingredient's need at what it really used
- * (`amounts`, from the closing's fields): a chosen batch gives that, the
- * default plan of a changed ingredient is left out — the removal order
- * takes what was used — and a batch is short against it.
+ * The batch choice with each need at what was really used (`amounts`, from the
+ * closing's fields). A chosen batch gives that and is short against it; the
+ * default plan of a changed ingredient is left out, so the removal order takes
+ * what was used.
  */
 export function withUsedAmounts<
   C extends {

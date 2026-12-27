@@ -11,14 +11,9 @@ interface Props {
 }
 
 /**
- * "Cancel this run" — the three permission states stay in one place.
- *
- * Taking a run back is the manager's call, the same split the documents
- * module draws between executing a document and cancelling it; the page above
- * threads the flags in. The author of a draft who cannot take it back is owed
- * the reason: a button that is simply gone reads as a missing feature, not as
- * a boundary. The reason is written out under the row of actions, since a
- * tooltip reaches nobody holding a phone.
+ * "Cancel this run" is the manager's call. The author of a draft who cannot
+ * cancel it reads the reason under the row of actions, since a missing button
+ * looks like a missing feature and a tooltip does not reach a phone.
  */
 export function CancelRunButton({ canManage, canWrite, onCancel }: Props) {
   const { t } = useTranslation("maker");

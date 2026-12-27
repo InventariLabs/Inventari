@@ -12,8 +12,8 @@ interface TagFilterChipsProps {
   showLessText: string;
 }
 
-/** cap the chip rows on small screens — long tag lists push the
- *  first recipe card below the fold, so collapse beyond this many chips. */
+/** Chips shown before the list collapses: more would push the first recipe card
+ * below the fold on a small screen. */
 const VISIBLE_TAG_LIMIT = 8;
 
 export function TagFilterChips({
@@ -29,8 +29,8 @@ export function TagFilterChips({
 
   if (allTags.length === 0) return null;
 
-  // A selected tag outside the collapsed window stays visible — hiding an
-  // active filter would make the current result set look arbitrary.
+  // A selected tag outside the collapsed window stays visible: hiding an active
+  // filter would make the results look arbitrary.
   const beyondLimit = allTags
     .slice(VISIBLE_TAG_LIMIT)
     .filter((tagItem) => selectedTags.includes(tagItem.name));

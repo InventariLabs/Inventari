@@ -5,9 +5,8 @@ import { useDuplicateProductionOrder } from "@/modules/maker/hooks/useProduction
 import { extractApiError } from "@/lib/errors";
 
 /**
- * Shared duplicate-order action used by the production list cards and the
- * order detail page. Duplicates the order, toasts, and navigates to the new
- * order. Pass the originating MouseEvent to stop card-click propagation.
+ * Duplicates an order, toasts, and navigates to the new one. Pass the
+ * originating MouseEvent to stop card-click propagation.
  */
 export function useDuplicateOrderNavigation() {
   const { t } = useTranslation("maker");

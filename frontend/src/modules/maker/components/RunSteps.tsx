@@ -10,10 +10,9 @@ import { formatDuration } from "@/modules/maker/lib/duration";
 import type { ProductionOrder } from "@/modules/maker/types/maker";
 
 /**
- * The formula's process steps on a run that takes days: each is ticked with
- * the day it was done (racked on this day, filtered on that), and the day can
- * be corrected after. A step reads as its formula writes it: Markdown
- * rendered, and the box named by the step's words.
+ * The formula's process steps on a run that takes days: each is ticked with the
+ * day it was done, which can be corrected after. A step reads as rendered
+ * Markdown, and its words name the box.
  */
 export function RunSteps({
   order,

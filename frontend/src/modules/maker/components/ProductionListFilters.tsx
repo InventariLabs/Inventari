@@ -14,12 +14,12 @@ export interface ProductionFilterFieldsProps {
 }
 
 interface ProductionListFiltersProps extends ProductionFilterFieldsProps {
-  /** Whether anything here differs from the default — drives the reset row. */
+  /** Whether anything here differs from the default; shows the reset row. */
   hasActiveFilters: boolean;
   onReset: () => void;
 }
 
-/** The orders the batch list can stand in, with their words. */
+/** The orders the batch list can stand in. */
 export function useProductionSorts() {
   const { t } = useTranslation("maker");
   return [
@@ -29,7 +29,7 @@ export function useProductionSorts() {
   ];
 }
 
-/** The order and the date range, in the drawer and in a phone's sheet. */
+/** The sort and the date range, in the drawer and in a phone's sheet. */
 export function ProductionFilterFields({
   sort,
   dateFrom,
@@ -78,8 +78,8 @@ export function ProductionFilterFields({
 }
 
 /**
- * The expandable filter drawer of the production runs list: ordering and a
- * date range, plus a way back to the defaults once any of them is set.
+ * The filter drawer of the production runs list, with a way back to the
+ * defaults once any is set.
  */
 export function ProductionListFilters({
   hasActiveFilters,

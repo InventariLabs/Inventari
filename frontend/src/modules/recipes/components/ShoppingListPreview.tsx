@@ -29,7 +29,9 @@ interface ShoppingListPreviewProps {
   generationResult?: ShoppingListGenerationResult;
   isGenerating: boolean;
   onGenerate: () => void;
-  /** Whether to offer generating one. The links to an existing list are reads. */
+  /**
+   * Whether to offer generating one. The links to an existing list are reads.
+   */
   canWrite?: boolean;
   t: (key: string, opts?: Record<string, unknown>) => string;
 }
@@ -97,21 +99,19 @@ export function ShoppingListPreview({
   canWrite = true,
   t,
 }: ShoppingListPreviewProps) {
-  // writing to a disabled shopping_lists module "succeeded" into an
-  // unreachable list — hide the whole section when the module is off.
+  // A write to the shopping lists module while it is off "succeeds" into an
+  // unreachable list, so the section goes with it.
   const { isModuleEnabled } = useModules();
   if (!isModuleEnabled("shopping_lists")) return null;
 
-  // Generating a list also stamps `shopping_list_id` on the plan, so a
-  // link-first order made the summary the backend had just computed
-  // unreachable — the freshly generated result is what this run is about.
-  // Until a meal is planned after it: the summary then describes a list
-  // that lacks that meal, so the list's own row below says so and offers
-  // the update.
+  // Generating a list also stamps `shopping_list_id` on the plan, so the fresh
+  // result goes before the link, or its summary would never show. A meal
+  // planned after it makes that summary out of date: the list's own row below
+  // then says so and offers the update.
   if (generationResult && !mealsAddedSinceList) {
     const { buyNow, buyLater } = groupByBuyTiming(generationResult.items || []);
-    // A toast would be gone in seconds; this panel stays, so the overlap
-    // stays with it until the reader has seen which list holds what.
+    // This panel stays, unlike a toast, so the overlap stays until the reader
+    // has seen which list holds what.
     const overlap = onOtherListsMessage(t, generationResult.on_other_lists);
 
     return (
@@ -154,10 +154,9 @@ export function ShoppingListPreview({
                   {t("recipes:meal_planner.buy_now")}
                 </p>
                 <div className="flex flex-wrap gap-1">
-                  {/* Keyed by the line's own key from the backend: since grams
-                      stopped being added to pieces one product leaves two
-                      lines, so the name is not unique and a position moves
-                      with the order. */}
+                  {/* Keyed by the backend's line key: grams are not added to
+                      pieces, so one product can leave two lines and its name is
+                      not unique. */}
                   {buyNow.map((item) => (
                     <span
                       key={item.key}
@@ -256,9 +255,8 @@ export function ShoppingListPreview({
             </DueStepOnPhone>
           )}
         </div>
-        {/* The list was made at a moment; meals planned after it are not on
-            it until this run. Said only when such a meal exists — a line
-            standing under every list stopped being read. */}
+        {/* Said only when a meal was planned after the list was made; a line
+            under every list would not be read. */}
         {mealsAddedSinceList && (
           <p className="text-xs text-on-muted">
             {t("recipes:meal_planner.refresh_shopping_list_hint")}

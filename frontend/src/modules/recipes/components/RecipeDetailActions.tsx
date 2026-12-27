@@ -46,11 +46,8 @@ interface RecipeDetailActionsProps {
   canWrite?: boolean;
   /**
    * Whether it may finish a picking or cooking session (`recipes:consume`).
-   *
-   * Separate from the first: starting a session is an ordinary write, but
-   * the endpoint that takes the stock off the shelf asks for its own key.
-   * Offering the session to an account that cannot finish it is the same
-   * defect one step later — the refusal would arrive at the last screen.
+   * Starting one is an ordinary write, but taking the stock asks for its own
+   * key, and an account without it would be refused at the last screen.
    */
   canConsume?: boolean;
 }
@@ -61,8 +58,8 @@ export function RecipeDetailActions(props: RecipeDetailActionsProps) {
   const { recipe, canWrite = true } = props;
   const { isModuleEnabled } = useModules();
   const isPhone = useMediaQuery(PHONE_QUERY);
-  // The sheets stand beside both layouts: a window that changes width keeps
-  // the open one, and what was typed in it.
+  // The sheets stand beside both layouts, so a window that changes width keeps
+  // the open one and what was typed in it.
   const [sheet, setSheet] = useState<RecipeSheet | null>(null);
   const cookForStock = canWrite && isModuleEnabled("maker");
 
@@ -109,18 +106,17 @@ interface LayoutProps extends RecipeDetailActionsProps {
 }
 
 /**
- * Header actions of the recipe detail page (rendered by the shell via
- * useModulePageHeader). hierarchy:
+ * Header actions of the recipe detail page, rendered by the shell via
+ * useModulePageHeader:
  *
- * - "Cook step by step" is the primary action — the reason a recipe is open.
- *   It reads the recipe and touches no shelf by itself; its final screen asks
- *   whether the ingredients come off the stock.
- * - "Take from stock" is secondary — it moves stock right now, and the name
- *   says so before anyone clicks.
- * - Delete, Duplicate and Print sit behind an overflow menu — the destructive
- *   action is not one misclick away from Edit.
- * - The two production/planning actions stay grouped, each describing its
- *   consequence via a native tooltip.
+ * - "Cook step by step" is primary. It touches no shelf by itself; its final
+ *   screen asks whether the ingredients come off the stock.
+ * - "Take from stock" is secondary: it moves stock right now, and its name says
+ *   so.
+ * - Delete, Duplicate and Print sit behind an overflow menu, so Delete is not
+ *   one misclick from Edit.
+ * - The two production/planning actions are grouped, each naming its
+ *   consequence in a tooltip.
  */
 function FavoriteStar({ recipe }: { recipe: Recipe }) {
   return (
@@ -184,9 +180,9 @@ function WideRecipeActions({
         canWrite={canWrite}
       />
 
-      {/* Production/planning pair — grouped; each action names its effect. The
-          frame is a ring, not a border: a bordered box with vertical padding
-          stands 6 px taller than the 40 px buttons beside it. */}
+      {/* The production/planning pair. The frame is a ring, not a border: a
+          bordered box with vertical padding stands 6 px taller than the 40 px
+          buttons beside it. */}
       {canWrite && (
         <div className="flex items-center gap-1 rounded-lg px-1 bg-surface-card/60 ring-1 ring-inset ring-border">
           {cookForStock && (
@@ -216,8 +212,7 @@ function WideRecipeActions({
         </div>
       )}
 
-      {/* Secondary: pulls ingredients from stock right now — the one of the
-          pair whose name owns up to it */}
+      {/* Secondary: takes ingredients from stock right now. */}
       {canWrite && canConsume && (
         <Button
           variant="secondary"
@@ -241,7 +236,6 @@ function WideRecipeActions({
         </Button>
       )}
 
-      {/* Primary: cook step by step */}
       {hasInstructions && canWrite && canConsume && (
         <Button onClick={onStartCooking} className="gap-2">
           <ChefHat size={16} />
@@ -360,9 +354,9 @@ function OverflowMenu({
 }
 
 /**
- * The same recipe on a phone: cooking it in the bar with taking from stock
- * beside it, and everything else behind the three dots. A picking already
- * open is the step due.
+ * The same recipe on a phone: cooking and taking from stock in the bar,
+ * everything else behind the three dots. A picking already open is the step
+ * due.
  */
 function PhoneRecipeActions({
   recipe,

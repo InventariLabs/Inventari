@@ -6,7 +6,9 @@ import {
   type IngredientBatchQuery,
 } from "@/modules/maker/api/batches";
 
-/** Which batches each ingredient of a run would come from; idle until named. */
+/**
+ * Which batches each ingredient of a run would come from; idle without a query.
+ */
 export function useIngredientBatches(query: IngredientBatchQuery | null) {
   return useQuery({
     queryKey: queryKeys.maker.ingredientBatches(query),
@@ -16,7 +18,7 @@ export function useIngredientBatches(query: IngredientBatchQuery | null) {
   });
 }
 
-/** Hold the run's output batch, or release it: the batch's state changed. */
+/** Hold the run's output batch, or release it. */
 export function useOutputBatchStatus(orderId: string) {
   const queryClient = useQueryClient();
   const refresh = () => {

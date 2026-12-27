@@ -13,10 +13,9 @@ interface RunBatchFieldProps {
 }
 
 /**
- * The batch a closing puts the run's output into, opened on the one the run
- * was planned with. Left empty, the run names it after the day it was made;
- * the line under the field says so, so no batch appears under a name nobody
- * saw.
+ * The batch a closing puts the output into, opened on the planned one. Left
+ * empty, the run names it after the day it was made, and the line under the
+ * field says so.
  */
 export function RunBatchField({
   id,

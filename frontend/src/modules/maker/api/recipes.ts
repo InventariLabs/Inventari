@@ -175,11 +175,8 @@ export const recipeApi = {
   },
 
   /**
-   * Add a record of an ingredient the formula needs, at what it cost.
-   *
-   * The core door a person uses to enter stock: one record on a shelf, its
-   * movement and its cost layer written in the same call. Reachable from the
-   * formula page so a missing ingredient is one dialog away.
+   * Add a stock record of an ingredient, with its movement and cost layer, so a
+   * missing one can be entered from the formula page.
    */
   addIngredientStock: async (data: {
     name: string;

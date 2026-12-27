@@ -3,9 +3,8 @@ import { HELD } from "@/modules/maker/lib/runBatches";
 import type { RunBatch } from "@/modules/maker/types/maker";
 
 /**
- * What a held batch says about itself: the word the Batches list uses for its
- * state and the reason typed when it was put on hold. Nothing for a batch
- * that is not held.
+ * A held batch's state, in the Batches list's word, and the reason typed for
+ * the hold. Nothing for a batch that is not held.
  */
 export function HoldNote({
   batch,

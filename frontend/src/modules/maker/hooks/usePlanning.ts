@@ -9,7 +9,7 @@ import type {
   PlanIntermediatesResult,
 } from "@/modules/maker/types/maker";
 
-/** The combined needs of the runs a scope names; idle until it names some. */
+/** The combined needs of the runs a scope names; idle without one. */
 export function useNeeds(scope: NeedsScope | null) {
   return useQuery({
     queryKey: queryKeys.maker.needs(scope),
@@ -19,12 +19,13 @@ export function useNeeds(scope: NeedsScope | null) {
   });
 }
 
-/** What will be asked for over the coming days that no order says yet. */
+/** Demand of the coming days that no order states yet. */
 export function useComingDemand() {
   return useQuery({
     queryKey: queryKeys.maker.comingDemand(),
     queryFn: planningApi.comingDemand,
-    // Other modules' screens change the answer: a standing order, its customer.
+    // Other modules' screens change the answer (a standing order, its
+    // customer).
     staleTime: 0,
   });
 }

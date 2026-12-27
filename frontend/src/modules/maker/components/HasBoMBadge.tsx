@@ -4,24 +4,15 @@ import { ClipboardList } from "lucide-react";
 import { useBomSummary } from "@/modules/maker/hooks/useBom";
 
 /**
- * Badge shown in the items table for products that have a Bill of Materials.
+ * Badge in the items table for products with BoM lines, linking to the default
+ * recipe card. The lines can sit on a non-default formula; then it opens the
+ * catalog.
  *
- * It carries no word of its own, and that is the point. Every language had it
- * printing a bare noun — "Receptura", "Formel", "Fórmula" — in a cell next to
- * a product name, and a noun in that position names the row: the jam produced
- * by a closed order read as a formula sitting in the stock list. What the
- * column means is already written in its header; the cell only has to answer
- * yes, which the icon does, and offer the way through, which the accessible
- * name does.
+ * An icon with an accessible name and no word: a noun like "Formula" beside a
+ * product name reads as naming the row.
  *
- * The table is virtualized, so only visible rows mount the badge; the summary
- * query is cached (staleTime 60s), keeping repeat renders cheap.
- *
- * Clicking the badge navigates to the default recipe card
- * (`/maker/recipes/{default_recipe_id}`). The badge only shows for products
- * that already have BoM lines, but those lines can sit on a non-default
- * formula, leaving no default to open — then it falls back to the catalog
- * rather than the removed `/maker/bom` editor.
+ * The table is virtualized and the summary query cached (staleTime 60s), so
+ * repeat renders are cheap.
  */
 export function HasBoMBadge({ templateId }: { templateId: string }) {
   const { t } = useTranslation("maker");

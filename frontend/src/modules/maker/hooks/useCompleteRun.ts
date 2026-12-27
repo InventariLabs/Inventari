@@ -19,13 +19,9 @@ import type {
 } from "@/modules/maker/types/maker";
 
 /**
- * Completing a production run, with the three answers the server can give.
- *
- * A refusal here is rarely "it failed": it is a shortage list the operator can
- * act on, or a BOM with nothing in it. Both arrive as a 422 carrying their own
- * payload, and both belong to this one action rather than to the page around
- * it — which is why the confirmation state and the typed-in quantity live here
- * too.
+ * Completing a production run, with its confirmation state and typed fields. A
+ * 422 may carry a shortage list the operator can act on, or say that the BOM
+ * lists no ingredients; both are handled here rather than on the page.
  */
 export function useCompleteRun(order: ProductionOrder | undefined) {
   const { t } = useTranslation("maker");
@@ -33,23 +29,22 @@ export function useCompleteRun(order: ProductionOrder | undefined) {
   const completeMutation = useCompleteProduction();
 
   const [showConfirm, setShowConfirmState] = useState(false);
-  // Kept as typed, decimal comma and all, for the field; read as the API
-  // writes a number everywhere else.
+  // The field keeps what was typed, decimal comma and all; everything else
+  // reads it as the API writes a number.
   const [actualQtyText, setActualQty] = useState("");
   const actualQty = typedDecimal(actualQtyText);
-  // The batch the output goes into: the one the run was planned with until
-  // the person names another.
+  // The batch the output goes into: the planned one until another is named.
   const [lotName, setLotName] = useState("");
-  // The day the goods were made: today until the person names another. The
-  // plan's day is where the run was meant to happen, not where it did.
+  // The day the goods were made: today, not the planned day, until another is
+  // named.
   const [madeOn, setMadeOn] = useState(todayIso());
-  // The output batch's best-before, proposed from the day it was made and the
-  // product's shelf life; the person may change it.
+  // Proposed from the day made and the product's shelf life; the person may
+  // change it.
   const proposed = useProposedBestBefore(madeOn, order?.shelf_life_days);
   const bestBefore = proposed.value;
   const setBestBefore = proposed.set;
-  // The batches the ingredients come from — asked only while the dialog is
-  // open on a draft, since a closed run has taken its batches already.
+  // Asked only while the dialog is open on a draft: a closed run has taken its
+  // batches already.
   const batchQuery = useMemo(
     () =>
       showConfirm && order && order.status === "DRAFT"
@@ -64,8 +59,8 @@ export function useCompleteRun(order: ProductionOrder | undefined) {
     [showConfirm, order],
   );
   const plannedBatches = useBatchChoice(batchQuery);
-  // What each ingredient really used: its field starts at the batch plan's
-  // need, and the batches chosen add up to what was typed.
+  // What each ingredient really used: starts at the batch plan's need, and the
+  // batches chosen add up to what was typed.
   const used = useUsedIngredients(
     useMemo(() => rowsFromPlans(plannedBatches.plans), [plannedBatches.plans]),
     order?.consumption_rule,
@@ -74,9 +69,9 @@ export function useCompleteRun(order: ProductionOrder | undefined) {
 
   function setShowConfirm(open: boolean) {
     if (open) {
-      // Every opening starts from an empty quantity (a refused attempt
-      // leaves nothing behind to be confirmed again by accident), today as
-      // the day made and the best-before proposed from that day.
+      // Every opening starts from an empty quantity, so a refused attempt is
+      // not confirmed again by accident, and from today with its proposed
+      // best-before.
       setActualQty("");
       setLotName(order?.output_lot_name ?? "");
       setMadeOn(todayIso());
@@ -86,18 +81,18 @@ export function useCompleteRun(order: ProductionOrder | undefined) {
     setShowConfirmState(open);
   }
   const [shortages, setShortages] = useState<ShortageEntry[] | null>(null);
-  // Whether the refused run was born over stock — recorded by the server at
-  // creation, so the dialog says "never enough" when it is true and "ran
-  // out since the draft was created" only when that is what happened.
+  // Whether the run was already short when created (recorded by the server):
+  // the dialog says "never enough" rather than "ran out since the draft was
+  // created".
   const [shortAtCreate, setShortAtCreate] = useState<boolean | null>(null);
-  // Which door was refused: starting takes the ingredients off the shelf as
-  // finishing does, and the same list then says it could not start.
+  // Which step was refused: starting takes the ingredients off the shelf as
+  // finishing does, and the list then says it could not start.
   const [refusedAt, setRefusedAt] = useState<"start" | "complete">("complete");
 
   /**
-   * Resolves when the run is closed or when the refusal was handed to its own
-   * surface (the shortage list, the empty-BOM notice); any other refusal
-   * rejects, so the dialog stays open with the reason inside.
+   * Resolves when the run is closed or the refusal has its own surface (the
+   * shortage list, the empty-BOM notice). Any other refusal rejects, so the
+   * dialog stays open with the reason inside.
    */
   async function complete() {
     if (!order) return;
@@ -116,7 +111,6 @@ export function useCompleteRun(order: ProductionOrder | undefined) {
     try {
       await completeMutation.mutateAsync({ orderId: order.id, data: payload });
     } catch (err) {
-      // An actionable shortage list, not a blind generic toast.
       const shortageInfo = parseShortageError(err);
       if (shortageInfo?.error === "insufficient_stock") {
         setShowConfirm(false);
@@ -125,9 +119,8 @@ export function useCompleteRun(order: ProductionOrder | undefined) {
         setRefusedAt("complete");
         return;
       }
-      // A BOM with no ingredients is refused: the run would create the
-      // output against zero consumption. Say so, and offer the one place
-      // where it can be fixed.
+      // A BOM with no ingredients would create the output against zero
+      // consumption. Say so, and link to where it can be fixed.
       const emptyBom = parseEmptyBomError(err);
       if (emptyBom) {
         setShowConfirm(false);
@@ -148,7 +141,7 @@ export function useCompleteRun(order: ProductionOrder | undefined) {
     setActualQty("");
   }
 
-  /** A refusal from another door (starting the run) opens the same dialog. */
+  /** A refusal of starting the run opens the same dialog. */
   const showShortage = useCallback(
     (entries: ShortageEntry[], born: boolean) => {
       setShortages(entries);

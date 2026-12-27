@@ -18,9 +18,8 @@ interface UsedIngredientsFieldsProps {
 /**
  * "Ingredients used" in a dialog that closes a run: one field per ingredient,
  * filled in with what the run takes, a small amount in grams or millilitres.
- * What is typed is what leaves stock. A changed field says by how much; a recipe that
- * warns lists every change before the run closes and asks for a tick; a
- * recipe that refuses shows the quantities without a field to change.
+ * What is typed is what leaves stock. A recipe that warns lists every change
+ * and asks for a tick; one that refuses shows the quantities without a field.
  */
 export function UsedIngredientsFields({
   used,
@@ -112,9 +111,8 @@ export function UsedIngredientsFields({
 }
 
 /**
- * The tick that changed quantities wait for, for a dialog that keeps it
- * beside its buttons: under a long list it would be scrolled out of view
- * while the confirm button stays disabled.
+ * The tick that changed quantities wait for, for a dialog that keeps it beside
+ * its buttons: under a long list it would be scrolled out of view.
  */
 export function UsedConfirmation({ used }: { used: UsedIngredients }) {
   if (used.rule !== "WARN" || used.differences.length === 0) return null;

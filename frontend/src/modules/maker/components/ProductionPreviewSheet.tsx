@@ -25,15 +25,15 @@ interface ProductionPreviewSheetProps {
   isLoading: boolean;
   error: Error | null;
   /**
-   * The output product the preview is about — when it turns out to have no
-   * formula, the notice can open the catalog's create sheet pointed at it.
+   * When this product has no formula, the notice can open the create sheet on
+   * it.
    */
   outputProduct?: ProductOption | null;
 }
 
 /**
- * Read-only cost breakdown sheet for a planned production.
- * Reuses the `/production/orders/preview` endpoint — no state mutation.
+ * Read-only cost breakdown of a planned production, from
+ * `/production/orders/preview`, which writes nothing.
  */
 export function ProductionPreviewSheet({
   open,
@@ -47,9 +47,8 @@ export function ProductionPreviewSheet({
   const money = useMoney();
   const gapSentence = useCostGapSentence();
 
-  // An ingredient with no rate contributes zero, so a formula nobody has
-  // priced totals a clean 0.00 — which this sheet announced in its headline
-  // tile, directly above its own note that no rates exist.
+  // An ingredient with no rate contributes zero, so an unpriced formula must
+  // not announce a clean 0.00.
   const unpriced = breakdown?.missing_cost_lines.length ?? 0;
   const priced = (breakdown?.entries.length ?? 0) - unpriced;
   const overheads = breakdown ? overheadParts(breakdown) : [];
@@ -88,11 +87,9 @@ export function ProductionPreviewSheet({
           </Card>
         )}
 
-        {/* The preview knew this before the order existed: an empty
-            ingredient section, a total of 0.00, and no word about
-            the run being refused four screens later. The two zero-entry
-            truths say which one they are: no formula at all leads where a
-            formula is created, an unfilled one leads to its composition. */}
+        {/* The run would be refused later, so say it here, and which reason it
+            is: no formula leads to creating one, an unfilled one to its
+            composition. */}
         {breakdown && !isLoading && breakdown.recipe_state === "no_recipe" && (
           <MissingRecipeNotice product={outputProduct} />
         )}
@@ -114,12 +111,10 @@ export function ProductionPreviewSheet({
                   value={breakdown.total_cost}
                   priced={priced}
                   unpriced={unpriced}
-                  // The amber card below carries the gap sentence visibly;
-                  // announcing it here too reads it twice to a screen reader.
-                  // The figure points at that sentence instead, so reader and
-                  // explanation stay associated — and when every ingredient
-                  // priced, the card (and the id) is not rendered and the
-                  // reference names nothing.
+                  // The amber card below prints the gap sentence, so the figure
+                  // points at it instead of a screen reader hearing it twice.
+                  // When every ingredient is priced neither the card nor its id
+                  // is rendered.
                   announce={false}
                   describedBy="production-preview-gap"
                 />
@@ -200,8 +195,7 @@ export function ProductionPreviewSheet({
               ))}
             </div>
             {overheads.length > 0 && (
-              // What the total holds besides the ingredients above: without
-              // these the list adds up to less than the figure over it.
+              // Without these the list adds up to less than the figure over it.
               <div
                 className="space-y-2"
                 data-testid="production-preview-cost-parts"

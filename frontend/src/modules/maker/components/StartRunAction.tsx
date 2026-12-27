@@ -23,8 +23,8 @@ import type {
 
 /**
  * "Start run" on a draft: the ingredients leave the records now, on the day
- * named, and the run stays open until it is finished. A refusal arrives as the
- * same shortage list completing a run refuses with.
+ * named, and the run stays open until it is finished. A shortage is refused
+ * with the list completing a run gives.
  */
 export function StartRunAction({
   order,
@@ -40,8 +40,8 @@ export function StartRunAction({
   const start = useStartProduction();
   const [asking, setAsking] = useState(false);
   const [day, setDay] = useState(todayIso());
-  // The batches the ingredients come from, asked only while the dialog is
-  // open: the run takes exactly the ones chosen here.
+  // Asked only while the dialog is open. The run takes exactly the batches
+  // chosen here.
   const batchQuery = useMemo(
     () =>
       asking
@@ -65,8 +65,8 @@ export function StartRunAction({
 
   useImperativeHandle(handle, () => ({ open }));
 
-  // A refusal that is not a list to act on stays inside the dialog, which
-  // keeps the day and the batches as chosen.
+  // A refusal that is not a list to act on stays inside the dialog, which keeps
+  // the day and the batches as chosen.
   async function confirm() {
     try {
       await start.mutateAsync({
@@ -82,8 +82,7 @@ export function StartRunAction({
       const short = shortage?.error === "insufficient_stock" ? shortage : null;
       const emptyBom = short ? null : parseEmptyBomError(err);
       if (!short && !emptyBom) throw err;
-      // Both refusals hand the person to something else to act on — the
-      // shortage list, or the BOM to fill — so the dialog gives way to it.
+      // The dialog gives way to the shortage list, or to the BOM to fill.
       setAsking(false);
       if (short) {
         onShortage(short.shortages, short.shortAtCreate ?? false);
@@ -128,7 +127,8 @@ export function StartRunAction({
         onConfirm={confirm}
         onCancel={() => setAsking(false)}
       >
-        {/* Title and buttons stay in view; many batched ingredients scroll. */}
+        {/* The title and the buttons stay in view; many batched ingredients
+            scroll. */}
         <div className="space-y-4 py-2 max-h-[55vh] overflow-y-auto pr-1">
           <DateInput
             label={t("progress.startDay")}

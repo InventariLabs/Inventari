@@ -53,7 +53,7 @@ export interface PreselectedProduct {
   mode?: ProductionMode;
   /**
    * What an earlier batch put in: the form opens sized by what goes in, each
-   * line starting at that batch's quantity and following the meat typed.
+   * line starting at that batch's quantity.
    */
   like?: Reference;
 }
@@ -113,20 +113,21 @@ function buildPayload({
     output_location_id: storageId,
     notes: notes.trim() || null,
     output_lot_name: outputLotName.trim() || null,
-    // A plan is for a day — the day it appears in To do. A run already
-    // made is dated by its recording.
+    // A plan is for a day, shown in To do. A run already made is dated by its
+    // recording.
     ...(mode === "planned" && productionDate
       ? { production_date: productionDate }
       : {}),
-    // Link the order to the source formula only while the preselected
-    // product is still the selected one — a changed product has no recipe.
+    // A changed product is not made by the source formula.
     ...(recipeOf(selected, preselectedProduct) !== undefined
       ? { recipe_id: recipeOf(selected, preselectedProduct) }
       : {}),
   };
 }
 
-/** The formula the form was opened from, while its product is still selected. */
+/**
+ * The formula the form was opened from, while its product is still selected.
+ */
 function recipeOf(
   selected: ProductOption,
   preselected: PreselectedProduct | undefined,
@@ -163,7 +164,7 @@ function previewRequestOf(
 }
 
 /** What the form still needs of the quantity, or null when it has a usable one.
- *  Nothing is planned in "Already made": the question there is how much came out. */
+ * "Already made" asks how much came out, since nothing is planned there. */
 function missingQuantityHint(
   t: (key: string) => string,
   mode: ProductionMode,
@@ -194,8 +195,8 @@ function missingRequirements(
 }
 
 /**
- * The output's unit as the form shows it, and one batch of the recipe said
- * beside the quantity of a run sized by it.
+ * The output's unit as the form shows it, and one batch of the recipe beside
+ * the quantity.
  */
 function outputWords(
   t: TFunction<"maker">,
@@ -214,8 +215,8 @@ function outputWords(
     fromIngredients: boolean;
   },
 ) {
-  // Until the answer for a newly chosen product lands, the last one stays on
-  // screen; its batch and unit are another product's.
+  // The last answer stays on screen until the newly chosen product's lands, and
+  // its batch and unit are another product's.
   const preview =
     answer?.output_template_id === templateId ? answer : undefined;
   const unit = preview?.planned_uom_symbol ?? symbol;
@@ -225,9 +226,9 @@ function outputWords(
   if (fromIngredients || !batchYield) {
     return { unit: label, batchHint: undefined };
   }
-  // The hint's sentence ends the batch with its own full stop, and a unit
-  // written "szt." brings one of its own: one is enough. The figure is the
-  // yield a run plans at, so it matches the recipe header and the cost tab.
+  // The hint's sentence has its own full stop, so a unit written "szt." drops
+  // its. The figure is the yield a run plans at, as in the recipe header and
+  // the cost tab.
   const batch = formatQuantityLocalized(
     t,
     plannedYieldQty(batchYield),
@@ -243,10 +244,9 @@ function outputWords(
 }
 
 /**
- * What the form's run takes and costs. Asked for the product, the size and
- * the location — what the run needs depends on those, not on the notes or
- * the day — and debounced as text, since a fresh object every render never
- * settles.
+ * What the form's run takes and costs. Asked for the product, the size and the
+ * location, not the notes or the day, and debounced as text, since a fresh
+ * object every render never settles.
  */
 function useRunPreview(
   open: boolean,
@@ -283,14 +283,13 @@ function useRunPreview(
 }
 
 /**
- * Whether a run of the recipe starts from what goes on the scale: its output
- * is weighed, and so is every line the rest follows — 2.4 kg of meat says
- * how much bacon, while nobody sizes a tray of rolls by its flour. Undefined
- * while the recipe has not answered.
+ * Whether a run starts from what goes on the scale: its output is weighed, and
+ * so is every line the rest follows. 2.4 kg of meat says how much bacon, while
+ * nobody sizes a tray of rolls by its flour. Undefined while the recipe has not
+ * answered.
  *
  * One batch of the recipe is asked for as soon as a product is chosen, so its
- * refusal is also the first word that the product has no recipe at all —
- * before a place and an amount let the run's preview say the same.
+ * refusal is also the first word that the product has no recipe.
  */
 function useCountsFromWeight(
   output: { templateId: string; recipeId: string | null } | null,
@@ -321,9 +320,9 @@ function useCountsFromWeight(
 }
 
 /**
- * What the run is sized by: what the person chose, else what the recipe asks
- * for — what goes in for something weighed, what comes out for the rest. A
- * quantity typed before the recipe answered keeps the form as it was typed.
+ * What the run is sized by: the person's choice, else what goes in for
+ * something weighed and what comes out for the rest. A quantity typed before
+ * the recipe answered keeps the form as it was.
  */
 function useRunSize(
   open: boolean,
@@ -398,21 +397,21 @@ function batchMadeAgain(
 }
 
 /**
- * The production sheet's form: what is being recorded, where, how much, and
- * the live preview of what that run takes.
+ * The production sheet's form: what is recorded, where and how much, and the
+ * live preview of what that run takes.
  */
 export function useProductionForm(
   open: boolean,
   /** What the stock picker offers (`useLocationOffer`): how many places, and
-   * the first two — enough to take the only one there is. */
+   * the first two, enough to take the only one there is. */
   offer: { total: number | undefined; first: { id: string }[] },
   preselectedProduct: PreselectedProduct | undefined,
-  /** The mode a fresh form opens in: a screen that is about planning opens it as a plan. */
+  /** The mode a fresh form opens in: a plan on a planning screen. */
   startAs: ProductionMode,
 ) {
   const { t } = useTranslation("maker");
-  // Recording a run already made posts stock, which only an account that may
-  // write items can do; everyone else plans.
+  // Recording a run already made posts stock, which needs the right to write
+  // items; everyone else plans.
   const canRecordMade = useCanWrite("items");
   const [chosenMode, setMode] = useState<ProductionMode>(startAs);
   const mode: ProductionMode = canRecordMade ? chosenMode : "planned";
@@ -426,8 +425,7 @@ export function useProductionForm(
   const [productionDate, setProductionDate] = useState(todayIso);
   const [notes, setNotes] = useState("");
   const [outputLotName, setOutputLotName] = useState("");
-  // The best-before the person typed; null follows the proposal (today plus
-  // the product's shelf life) until they change it.
+  // Null follows the proposal (today plus the product's shelf life).
   const [typedBestBefore, setBestBefore] = useState<string | null>(null);
 
   useEffect(() => {
@@ -441,14 +439,13 @@ export function useProductionForm(
     setOutputLotName("");
   }, [open, startAs]);
 
-  // The only warehouse location is the answer; asking for it is a chore.
+  // The only place there is needs no asking.
   const onlyStorageId = offer.total === 1 ? offer.first[0].id : null;
   useEffect(() => {
     if (open && onlyStorageId && storageId === "") setStorageId(onlyStorageId);
   }, [open, onlyStorageId, storageId]);
 
-  // Pre-select the output product when the sheet was opened from a
-  // formula card. The product stays changeable via the Change button.
+  // Opened from a formula card; the product stays changeable.
   useEffect(() => {
     if (!open || !preselectedProduct) return;
     setSelected(preselectedOption(preselectedProduct));
@@ -483,15 +480,15 @@ export function useProductionForm(
     outputLotName,
     preselectedProduct,
   });
-  // The recipe's own answer: what the run takes, and the rule a difference
-  // from it follows. The list below it is read through what was typed.
+  // The recipe's own answer: what the run takes, and the rule for a difference
+  // from it.
   const { previewPayload, preview: recipePreview } = useRunPreview(
     open,
     payload,
     mode === "made" ? parsedQty : null,
   );
-  // A run already made says which batches it took; a plan decides that when
-  // it closes.
+  // A plan decides its batches when it closes; a run already made says which it
+  // took.
   const plannedBatches = useBatchChoice(
     open && mode === "made" ? batchQueryOf(previewPayload) : null,
   );
@@ -505,9 +502,8 @@ export function useProductionForm(
     recipePreview.data?.consumption_rule,
   );
   const batches = withUsedAmounts(plannedBatches, used.amounts);
-  // The preview the form shows follows the same amounts the save will send,
-  // so "will leave stock" and the cost are not the recipe's answer to a
-  // different question. Typed as text, debounced like the run itself.
+  // The preview follows the amounts the save will send, so "will leave stock"
+  // and the cost match it. Debounced as text, like the run itself.
   const usedKey = useDebounce(JSON.stringify(used.payload), 300);
   const previewRequest = useMemo(
     () => previewRequestOf(previewPayload, usedKey),
@@ -531,7 +527,7 @@ export function useProductionForm(
     setMode,
     canRecordMade,
     selected,
-    /** Another product, sized the way its own recipe asks. */
+    /** Another product is sized the way its own recipe asks. */
     setSelected: (product: ProductOption | null) => {
       setSelected(product);
       setSource(null);
@@ -575,8 +571,8 @@ export interface ShortageState {
 }
 
 /**
- * Saving the sheet: a run already made in one step, a plan as a draft
- * through the shortage strategy (warn, then "create anyway"; block).
+ * Saving the sheet: a run already made in one step, a plan as a draft through
+ * the shortage strategy (warn, then "create anyway"; block).
  */
 export function useProductionSave(
   form: ProductionForm,

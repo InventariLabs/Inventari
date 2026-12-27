@@ -80,7 +80,6 @@ function TagRow({
 
   return (
     <div className="flex items-center gap-2 py-2 border-b border-border last:border-0">
-      {/* Color swatch */}
       <InlinePopover
         open={showPicker}
         onOpenChange={setShowPicker}
@@ -88,8 +87,8 @@ function TagRow({
         align="start"
         className="w-48 flex flex-wrap gap-1.5"
         trigger={
-          // The swatch stays 16 px; the button around it is the 24 px
-          // a finger needs.
+          // The swatch is 16 px; the button around it is the 24 px a finger
+          // needs.
           <Button
             size="inline"
             variant="ghost"
@@ -133,9 +132,8 @@ function TagRow({
         </Button>
       </InlinePopover>
 
-      {/* Tag name + count */}
-      {/* `content`: a long name takes as many lines as it needs and the
-          row grows with it. */}
+      {/* `content`: a long name takes as many lines as it needs and the row
+          grows with it. */}
       <Button
         variant="ghost"
         size="content"
@@ -150,8 +148,8 @@ function TagRow({
           defaultValue: `${tag.count}`,
         })}
       </Badge>
-      {/* Tags are typed into a comma-separated field, so a typo stays until it is
-          fixed here: the panel can colour a tag and merge it into another. */}
+      {/* Tags are typed into a comma-separated field, so a typo stays until it
+          is fixed here. */}
       <ActionMenu
         label={t("recipes:tags_manager.more_for", { name: tag.name })}
         actions={[
@@ -180,7 +178,7 @@ export default function TagManager({
   onMergeDone,
 }: {
   onTagClick?: (name: string) => void;
-  /** Whether the merge form is expanded — owned by the panel header. */
+  /** Whether the merge form is expanded; owned by the panel header. */
   mergeOpen?: boolean;
   /** Called once a merge succeeds, so the header can collapse the form. */
   onMergeDone?: () => void;
@@ -200,7 +198,7 @@ export default function TagManager({
   const tags = tagsQuery.data ?? [];
 
   /** Renaming is a merge into a name that does not exist yet: the merge
-   *  endpoint moves every recipe from the old name to the new one. */
+   * endpoint moves every recipe from the old name to the new one. */
   const handleRename = async (name: string, next: string) => {
     try {
       const result = await mergeMutation.mutateAsync({
@@ -215,8 +213,8 @@ export default function TagManager({
           : t("tags_manager.rename_success", { count }),
       );
     } catch (error) {
-      // Not found means the list is stale: refresh it so the dead row
-      // leaves, then let the dialog say why.
+      // Not found means the list is stale: refresh it so the dead row leaves,
+      // then let the dialog say why.
       if (isNotFoundError(error)) {
         await tagsQuery.refetch();
       }
@@ -253,8 +251,7 @@ export default function TagManager({
       setMergeInto("");
       onMergeDone?.();
     } catch (err) {
-      // The 404 is recognised by its status, not by axios' own sentence
-      // ("Request failed with status code 404"), which is not a contract.
+      // Recognised by its status: axios' own sentence is not a contract.
       if (isNotFoundError(err)) {
         toast.error(t("tags_manager.merge_not_found"));
       } else {
@@ -265,9 +262,8 @@ export default function TagManager({
 
   return (
     <div>
-      {/* Merge form — the toggle sits in the panel header. It needs two tags,
-          so it stays out of the way until there are two: a single one is
-          renamed from its row. */}
+      {/* The merge form, toggled from the panel header. It needs two tags; a
+          single one is renamed from its row. */}
       {mergeOpen && tags.length > 1 && (
         <div className="py-3 border-b border-border space-y-2">
           <div className="flex gap-2">
@@ -287,7 +283,7 @@ export default function TagManager({
               ))}
             </NativeSelect>
             {/* Free text on purpose: merging into a name that does not exist
-                yet is how a tag gets renamed. */}
+                yet renames the tag. */}
             <Input
               wrapperClassName="flex-1"
               id="tag-merge-into"
@@ -332,7 +328,6 @@ export default function TagManager({
         onCancel={() => setConfirmMerge(false)}
       />
 
-      {/* Tag list */}
       <div className="pb-2 relative">
         {tagsQuery.isLoading && (
           <div className="py-4 flex justify-center">

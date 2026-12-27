@@ -8,10 +8,8 @@ interface Props {
 }
 
 /**
- * The plan's default servings — the number every entry falls back to.
- *
- * Left empty, each entry follows the servings written on its own recipe, so a
- * recipe for one lands in a plan as one and the shopping list buys for one.
+ * The plan's default servings. Left empty, each entry takes the servings of its
+ * own recipe, so a recipe for one is planned, and shopped for, as one.
  */
 export function DefaultServingsField({ value, onChange, disabled }: Props) {
   const { t } = useTranslation("recipes");

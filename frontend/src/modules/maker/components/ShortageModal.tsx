@@ -10,14 +10,14 @@ interface ShortageModalProps {
   open: boolean;
   variant: "warning" | "danger";
   shortages: ShortageEntry[];
-  /** When true, shows a confirm button (WARN flow). When false, only close (BLOCK). */
+  /** True shows a confirm button (WARN flow), false only close (BLOCK). */
   canConfirm: boolean;
   /** Overrides for the default title/hint (e.g. complete-time shortage). */
   title?: string;
   hint?: string;
   onConfirm?: () => void;
   onCancel: () => void;
-  /** A way out offered inside the dialog, under the list (ordering what is missing). */
+  /** A way out offered under the list (ordering what is missing). */
   action?: ReactNode;
 }
 
@@ -33,20 +33,16 @@ export function ShortageModal({
   action,
 }: ShortageModalProps) {
   const { t } = useTranslation("maker");
-  // A phone gives the four columns less width than the modal's own padding:
-  // there each ingredient becomes a card, its figures labelled underneath,
-  // so the missing amount — the answer this dialog exists to give — stays
-  // on the screen instead of behind a sideways scroll.
+  // On a phone four columns would push the missing amount behind a sideways
+  // scroll, so each ingredient becomes a card.
   const isPhone = useMediaQuery("(max-width: 639px)");
-  // Read as the run's list of ingredients reads: a small amount in the
-  // finer unit.
+  // A small amount in the finer unit, as in the run's list of ingredients.
   const amount = (qty: string, unit: string | null | undefined) => {
     const shown = readableQty(qty, unit);
     return formatQuantityLocalized(t, shown.qty, shown.symbol);
   };
-  // No quantity is missing when every row is a unit the stock cannot be
-  // compared with: the line's unit is what has to be fixed, so the dialog
-  // says that instead of asking for a restock.
+  // When every row is a unit the stock cannot be compared with, the line's unit
+  // has to be fixed, so the dialog says that instead of asking for a restock.
   const unitMismatchOnly =
     shortages.length > 0 && shortages.every((s) => s.shortage === null);
 
@@ -107,8 +103,8 @@ export function ShortageModal({
                       </div>
                     </div>
                     <div className="min-w-0">
-                      {/* The recipe line's unit, not the stock unit: the preview
-                          beside this dialog asked for the same grams. */}
+                      {/* The recipe line's unit, not the stock unit, as in the
+                          preview beside this dialog. */}
                       <div className="text-[10px] font-medium uppercase tracking-widest text-on-muted">
                         {t("availability.available")}
                       </div>
@@ -179,8 +175,8 @@ export function ShortageModal({
                         {amount(s.needed, s.uom_symbol)}
                       </td>
                       <td className="py-2 px-3 text-right text-on-secondary">
-                        {/* The recipe line's unit, not the stock unit: the preview
-                            beside this dialog asked for the same grams. */}
+                        {/* The recipe line's unit, not the stock unit, as in
+                            the preview beside this dialog. */}
                         {amount(
                           s.available,
                           s.convertible === false

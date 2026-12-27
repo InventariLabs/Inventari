@@ -18,21 +18,19 @@ import { useResultTerms } from "@/modules/maker/hooks/useResultTerms";
 
 interface ProductionTableProps {
   orders: ProductionOrder[];
-  /** Absent for an account that may not write — the action is then not offered. */
+  /**
+   * Absent for an account that may not write; the action is then not offered.
+   */
   onDuplicate?: (orderId: string, event: React.MouseEvent) => void;
   isDuplicating: boolean;
-  /** What the runs are ordered by, as the list asks for them. */
   sort?: string;
   /** Given, the cost heading is a button that orders the runs by cost. */
   onSortByCost?: () => void;
 }
 
 /**
- * Production runs as rows.
- *
- * Same records and same actions as the cards; the table exists because a run
- * is mostly numbers — quantity, cost, result — and columns compare them where
- * a grid of cards cannot.
+ * Production runs as rows: the cards' records and actions, with quantity, cost
+ * and result in columns that can be compared.
  */
 export function ProductionTable({
   orders,
@@ -110,10 +108,9 @@ export function ProductionTable({
                 >
                   <td className="px-4 py-2.5 font-medium text-on">
                     <span className="block break-words">
-                      {/* The name is the row's one way in — a real link, so
-                          Enter, the middle button and "open in a new tab"
-                          all reach the order. The row carries no click of its
-                          own, which would eat all three. */}
+                      {/* The row's one way in is a real link, so Enter, the
+                          middle button and "open in a new tab" work. A click on
+                          the row itself would eat all three. */}
                       <Link
                         to={`/maker/production/${order.id}`}
                         className="rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background hover:text-accent"
@@ -129,8 +126,6 @@ export function ProductionTable({
                   <td className="px-4 py-2.5">
                     <ProductionStatusBadge status={order.status} />
                     <ProductionCoverageBadge coverage={order.coverage} />
-                    {/* The grid card names the blocker; the row the planner
-                        scans in a hurry may not say less. */}
                     <ProductionShortageSignal count={order.shortage_count} />
                   </td>
                   <td className="px-4 py-2.5 text-right whitespace-nowrap">
@@ -139,9 +134,9 @@ export function ProductionTable({
                       : size}
                   </td>
                   <td className="px-4 py-2.5 text-right text-on-secondary tabular-nums max-w-[240px]">
-                    {/* A run whose cost is unknown says so instead of
-                        printing the zero an unpriced draw adds up to; the
-                        note under it names the ingredients to price. */}
+                    {/* An unpriced draw adds up to zero, so an unknown cost is
+                        said rather than printed; the note under it names the
+                        ingredients to price. */}
                     <div className="whitespace-nowrap">
                       <CostFigure
                         value={order.total_cost ?? null}
@@ -183,8 +178,8 @@ export function ProductionTable({
                     <RunDayText order={order} />
                   </td>
                   <td className="px-4 py-2.5 text-right whitespace-nowrap">
-                    {/* Pre-0a orders carry no recipe reference — the same
-                        rule the card follows: no offer that leads nowhere. */}
+                    {/* Older orders carry no recipe reference, so they offer no
+                        link. */}
                     {order.recipe_id && (
                       <Button
                         size="sm"
@@ -212,8 +207,8 @@ export function ProductionTable({
           </tbody>
         </Table>
       </div>
-      {/* Said under the table, not in a hover title: a title never reaches
-          a keyboard or a finger. */}
+      {/* Under the table, not in a title, which never reaches a keyboard or a
+          finger. */}
       <p
         id={resultDefinitionId}
         className="border-t border-border px-4 py-2 text-xs text-on-muted"

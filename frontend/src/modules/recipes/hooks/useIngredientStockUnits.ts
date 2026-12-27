@@ -6,10 +6,9 @@ import { productTemplatesApi } from "@/lib/api/productTemplates";
 /** What a row needs to know about its ingredient's stock unit. */
 export interface IngredientStockUnit {
   uomId: string;
-  /** The units of the weight and the volume the card states per stock unit.
-   *  With them the maker reads a line in g/ml as the stocked pieces — and a
-   *  picker that offers only the piece is hiding a door the guard would
-   *  open. Empty when the card states neither. */
+  /** The units of the weight and the volume the card states per stock unit,
+   * through which the maker reads a line in g/ml as the stocked pieces. Empty
+   * when the card states neither. */
   measureUomIds: string[];
 }
 
@@ -17,16 +16,13 @@ export interface IngredientStockUnit {
  * The unit each linked ingredient is kept in, by template id.
  *
  * The maker refuses a BoM line whose unit cannot be read as the ingredient's
- * stock unit, and the stock unit lives on the product template — not on the
- * ingredient row, which carries only the template id. The recipe editor asks
- * the catalogue for it so the unit picker can offer what the guard accepts
- * rather than letting the refusal be the first word the reader hears of it.
- * Unlinked ingredients have no template and therefore no stock unit; they are
- * simply absent from the map, and their rows keep the free picker.
+ * stock unit, and that unit lives on the product template. With it the picker
+ * offers what the guard accepts. Unlinked ingredients are absent from the map,
+ * and their rows keep the free picker.
  *
- * A failed read is not "no stock units": the rows would offer the free
- * picker and meet the refusal at save, so the failure comes back beside the
- * map for the caller to say.
+ * A failed read is not "no stock units": the rows would offer the free picker
+ * and be refused at save, so the failure comes back beside the map for the
+ * caller to say.
  */
 export function useIngredientStockUnits(templateIds: Array<string | null>): {
   stockUnits: Record<string, IngredientStockUnit>;

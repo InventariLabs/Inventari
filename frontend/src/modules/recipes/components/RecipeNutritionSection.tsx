@@ -9,7 +9,10 @@ import { CollapsibleDetailSection } from "./CollapsibleDetailSection";
 interface RecipeNutritionSectionProps {
   recipeId: string;
   activeServings: number;
-  /** opens the recipe editor so missing per-ingredient data can be filled in. */
+  /**
+   * Opens the recipe editor, where missing per-ingredient data can be filled
+   * in.
+   */
   onEditRecipe?: () => void;
 }
 

@@ -206,10 +206,8 @@ export function useUpdateMakerSettings() {
   return useAppMutation(
     (data: MakerSettingsUpdate) => recipeApi.updateSettings(data),
     (queryClient, settings: MakerSettings) => {
-      // Seed the cache before invalidating so the settings panel renders the
-      // saved values immediately instead of flashing the previous ones while
-      // the refetch is in flight — behaviour carried over from the hand-rolled
-      // mutation this replaced.
+      // Seed the cache before invalidating, or the settings panel flashes the
+      // previous values while the refetch is in flight.
       queryClient.setQueryData(queryKeys.maker.recipeSettings, settings);
       invalidation.maker(queryClient);
     },

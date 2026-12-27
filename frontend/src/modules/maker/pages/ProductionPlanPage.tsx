@@ -27,10 +27,10 @@ import {
 import { PageActions } from "@/module-sdk";
 
 /**
- * Planning several runs at once: the planned runs of a week or a month by
- * day — each marked covered, partly covered or short against the shelf the
- * runs before it leave — and, under them, one list of everything those runs
- * need, with what is on order and what is still missing.
+ * Planning several runs at once: a week's or month's planned runs by day, each
+ * marked covered, partly covered or short against the shelf the runs before it
+ * leave; and one list of everything they need, with what is on order and still
+ * missing.
  */
 export default function ProductionPlanPage() {
   const { t } = useTranslation("maker");
@@ -46,8 +46,8 @@ export default function ProductionPlanPage() {
     setHeader({
       title: t("planning.title"),
       subtitle: t("planning.subtitle"),
-      // Here and not only on an empty list: a week that holds a batch takes
-      // the next one from the plan too.
+      // Here and not only on an empty list: a week that holds a batch takes the
+      // next one from the plan too.
       actions: canWrite ? (
         <PageActions
           size="default"
@@ -120,9 +120,8 @@ export default function ProductionPlanPage() {
             {t("planning.view.month")}
           </Button>
         </div>
-        {/* The arrows belong to the range: a long range on a phone wraps the
-            three together under the view switch instead of leaving the next
-            arrow under the date it moves. */}
+        {/* One group for the arrows and the range: when a long range wraps on a
+            phone, the next arrow stays beside the date it moves. */}
         <div className="flex items-center gap-1">
           <Button
             size="sm"

@@ -11,16 +11,16 @@ interface Props {
 }
 
 /**
- * Per-day macro totals of a plan, one serving of each planned meal; a day built from partly measured recipes says so.
- * Grams carry one decimal and calories none, as on a recipe's own card: the
- * figures are estimates, and two decimals widen the table past a phone.
- * Unlike a recipe's own card there is no "complete enough" threshold: a day sums
- * several dishes, so 90% of its ingredients can still leave a whole dish out.
+ * Per-day macro totals of a plan, one serving of each planned meal. Grams carry
+ * one decimal and calories none, as on a recipe's card: these are estimates,
+ * and two decimals widen the table past a phone. Any day with partly measured
+ * recipes says so, with no "complete enough" threshold: 90% of a day's
+ * ingredients can still leave a whole dish out.
  */
 export function DailyNutritionCard({ days }: Props) {
   const { t } = useTranslation("recipes");
-  // The weekday prefix costs the width the calories column needs on a
-  // 390 px phone; the date alone still tells the days apart.
+  // The weekday prefix takes the width the calories column needs on a 390 px
+  // phone; the date alone still tells the days apart.
   const narrow = useMediaQuery("(max-width: 639px)");
   if (days.length === 0) return null;
   const anyGeneric = days.some((d) => d.generic_values);
@@ -90,8 +90,7 @@ export function DailyNutritionCard({ days }: Props) {
                     colSpan={5}
                     className="px-3 sm:px-5 pb-2 -mt-1 text-xs text-on-muted"
                   >
-                    {/* "For 0% of ingredients" reads as a result; with
-                        nothing measured there is none. */}
+                    {/* "For 0% of ingredients" would read as a result. */}
                     {day.coverage === 0
                       ? t("nutrition.daily_no_data")
                       : t("nutrition.incomplete_warning", {

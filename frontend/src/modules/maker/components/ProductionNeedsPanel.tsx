@@ -48,14 +48,11 @@ function isShort(ingredient: Ingredient): boolean {
 }
 
 /**
- * What the run takes off stock (or will need), before anything is saved.
- *
- * The shortage surfaces here, before "Create draft", and not only at completion,
- * where a run already made would be refused. Each ingredient says what it needs against
- * what the records hold where the run draws; under the list, the cost per
- * unit and what is left of the reference price, and what saving will do
- * about a shortfall — count it when the goods were already used, buy it when
- * the run is a plan.
+ * What the run takes off stock (or will need), before anything is saved, so a
+ * shortage shows here and not only at completion. Under the list: the cost per
+ * unit, what is left of the reference price, and what saving does about a
+ * shortfall. It is counted when the goods were already used, bought when the
+ * run is a plan.
  */
 export function ProductionNeedsPanel({
   mode,
@@ -69,8 +66,8 @@ export function ProductionNeedsPanel({
 }: ProductionNeedsPanelProps) {
   const { t } = useTranslation("maker");
 
-  // Before the place and the amount, and before a preview the server refuses
-  // for the same reason: what is missing is the recipe.
+  // Checked before the place and the amount, and before a preview the server
+  // refuses for the same reason.
   if (noRecipe || preview?.recipe_state === "no_recipe") {
     return <MissingRecipeNotice product={outputProduct} />;
   }
@@ -168,8 +165,8 @@ function IngredientRow({ ingredient }: { ingredient: Ingredient }) {
   );
 }
 
-/** What the result per unit means against the reference price: a sale price
- *  for a margin, the shop's price for savings. */
+/** The result per unit against the reference price: a sale price for a margin,
+ * the shop's price for savings. */
 function referenceSentence(
   t: TFunction<"maker">,
   savings: boolean,
@@ -190,21 +187,18 @@ function CostLine({ preview }: { preview: ProductionPreviewResponse }) {
   const { t, i18n } = useTranslation("maker");
   const currency = useOrganizationCurrency();
   const money = useMoney();
-  // The preview's cost per unit is money at the currency's places once it
-  // reaches a grosz; below one it keeps the places that say what it costs.
+  // The currency's places from a grosz up; finer below it.
   const unitCost = useUnitCost();
   // A reference or result per unit is a rate: 0.125 a gram is not 0.13.
   const unitPrice = useUnitPrice();
-  // The reference price is a sale price for a margin and a shop price for
-  // savings ("Shop price minus the cost to make it"): a savings organization
-  // was told it sells at the shop's price. Margin until the server says.
+  // A sale price for a margin, a shop price for savings. Margin until the
+  // server says.
   const { data: settings } = useMakerSettings();
   const savings = settings?.reference_direction === "SAVINGS";
-  // An ingredient nobody can price adds nothing, so the figure is a floor:
-  // the sentence the cost preview carries says so here too. A per-kilogram
-  // figure built from that floor reads as the product's cost and is set a
-  // margin against, so an incomplete preview states the total only — and
-  // names the ingredients to price.
+  // An ingredient nobody can price adds nothing, so the total is a floor. A
+  // per-unit figure built from it would be read as the product's cost, so an
+  // incomplete preview states the total only and names the ingredients to
+  // price.
   const unpriced = preview.missing_cost_lines.length;
   const priced = Math.max(preview.entries.length - unpriced, 0);
   const missingIds = new Set(preview.missing_cost_lines);
@@ -255,9 +249,8 @@ function CostLine({ preview }: { preview: ProductionPreviewResponse }) {
         {t("create.needs.cost", {
           unitCost: unitCost(preview.unit_cost),
           unit,
-          // The batch's own total, not the rounded rate times the quantity:
-          // a four-place rate multiplied by a large count drifts from the
-          // lines it was costed at.
+          // The batch's own total: a four-place rate multiplied by a large
+          // count drifts from the lines it was costed at.
           total: money(preview.total_cost),
         })}
       </p>
@@ -265,10 +258,9 @@ function CostLine({ preview }: { preview: ProductionPreviewResponse }) {
       {preview.reference_price != null && result != null && (
         <p className="text-on-secondary">
           {referenceSentence(t, savings, result, {
-            // The reference is what one unit of output sells for, a rate
-            // like the cost beside it: 0.001 a gram is not 0.00.
+            // A rate like the cost beside it: 0.001 a gram is not 0.00.
             price: unitPrice(preview.reference_price),
-            // The result is a margin per unit, a rate like the cost.
+            // A margin per unit, so a rate like the cost.
             result: unitPrice(Math.abs(result)),
             unit,
           })}
@@ -330,10 +322,9 @@ function AddShortfallButton({
   const label =
     short.length === 1
       ? t("create.needs.addOne", {
-          // What the list will hold: the preview's own to-buy figure, on the
-          // ingredient's step — the list is asked for a whole piece when the
-          // run is half a piece short. The raw shortage would promise 1,5
-          // szt. beside a line that writes 2.
+          // The preview's to-buy figure, on the ingredient's step: half a piece
+          // short puts a whole piece on the list, so the raw shortage would not
+          // match it.
           quantity: formatQuantityLocalized(
             t,
             short[0].to_buy ?? short[0].shortage,

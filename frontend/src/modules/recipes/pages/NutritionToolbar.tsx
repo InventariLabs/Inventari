@@ -10,26 +10,22 @@ interface NutritionToolbarProps {
   onToggleAdd: () => void;
   onImport: (e: React.ChangeEvent<HTMLInputElement>) => void;
   onExport: () => void;
-  /** Lets an empty state open the import dialog: it holds no input of its
-   *  own, so the toolbar lends it the one it has. */
+  /** Lets an empty state open the import dialog with the toolbar's input,
+   * having none of its own. */
   importInputRef?: Ref<HTMLInputElement>;
   /**
-   * Whether the account may change the dictionary. False leaves the export
-   * — the screen's read — standing alone.
+   * Whether the account may change the dictionary. False leaves only the
+   * export, which is a read.
    */
   canWrite: boolean;
   /**
-   * False while the table has not been read.
-   *
-   * The reader takes "Export CSV" to mean "save what I am
-   * looking at", and above an unread table there is nothing
-   * to look at.
+   * False while the table has not been read: "Export CSV" means "save what I am
+   * looking at".
    */
   canExport: boolean;
   /**
-   * Why the export is unavailable, when the reason is not "still loading":
-   * an empty dictionary. Shows as the disabled button's tooltip, so a dead
-   * button says what it is waiting for instead of just being dead.
+   * Why the export is unavailable when it is not still loading: an empty
+   * dictionary. Shows as the disabled button's tooltip.
    */
   exportHint?: string;
   t: (key: string) => string;
@@ -62,10 +58,8 @@ export function NutritionToolbar({
                 <Plus size={16} />
                 {t("recipes:ingredient_defaults.add")}
               </Button>
-              {/* The import door is a file input behind a label, but its box
-                  is the same outline button as the two beside it: a fixed
-                  `h-8` left it 27 px tall beside neighbours of 43 px on a
-                  phone. */}
+              {/* A file input behind a label, boxed as the outline button
+                  beside it so that both are one height on a phone. */}
               <label
                 className={cn(
                   buttonVariants({ variant: "outline" }),

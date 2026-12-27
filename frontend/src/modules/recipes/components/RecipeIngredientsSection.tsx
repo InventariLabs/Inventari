@@ -33,11 +33,10 @@ export default function RecipeIngredientsSection({
 }: Props) {
   const { t, i18n } = useTranslation(["recipes", "common"]);
   const lang = resolveLang(i18n.language);
-  // The conversion table, read once for the whole sheet: the rows say which
-  // household measures each line may be written in and what they amount to.
-  // A failed read is said beside the stock units' one, with its own retry —
-  // the sheet would otherwise offer no household measure and look like a
-  // table that holds none.
+  // The conversion table, read once for the whole sheet: which household
+  // measures each line may be written in, and what they amount to. A failed
+  // read is said, with its own retry, or the sheet would look like a table that
+  // holds none.
   const {
     data: conversions = [],
     isError: conversionsFailed,

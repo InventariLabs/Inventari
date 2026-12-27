@@ -218,11 +218,10 @@ export const recipesCoreApi = {
   },
 
   /**
-   * The active shopping lists "add to shopping list" can put the ingredients
-   * on, newest first: the first is the one used unless the reader picks
-   * another, and none means the server makes the first. Read over the
-   * shopping lists' HTTP route — that module is optional here, and an import
-   * of its files cannot be.
+   * The active shopping lists "add to shopping list" can use, newest first: the
+   * first is used unless the reader picks another, and with none the server
+   * makes one. Read over HTTP, because the shopping lists module is optional
+   * and cannot be imported here.
    */
   getOpenShoppingLists: async (): Promise<{ id: string; name: string }[]> => {
     const response = await api.get<{ items: { id: string; name: string }[] }>(
@@ -277,7 +276,7 @@ export const recipesCoreApi = {
       {
         ...(options?.servings ? { servings: options.servings } : {}),
         // The cook that follows a picking run is the same dinner: naming the
-        // session closes that entry instead of opening a second one beside it.
+        // session closes that entry instead of opening a second one.
         ...(options?.sessionId ? { session_id: options.sessionId } : {}),
       },
     );

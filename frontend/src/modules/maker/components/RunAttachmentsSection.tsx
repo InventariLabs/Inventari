@@ -15,8 +15,8 @@ import { ownHref } from "@/modules/maker/lib/ownHref";
 import type { ProductionAttachment } from "@/modules/maker/types/maker";
 
 /**
- * The photos and files filed under a run — the filled jars, a thermometer
- * reading, a certificate — with the limits a product's attachments have.
+ * The photos and files filed under a run, with the limits a product's
+ * attachments have.
  */
 export function RunAttachmentsSection({ orderId }: { orderId: string }) {
   const { t } = useTranslation("maker");

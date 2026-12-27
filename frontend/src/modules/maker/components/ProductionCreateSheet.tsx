@@ -31,9 +31,8 @@ interface ProductionCreateSheetProps {
   onClose: () => void;
   onSuccess?: (orderId: string) => void;
   /**
-   * Pre-selects the output product when the sheet opens (e.g. the
-   * [Wyprodukuj] action on a formula card). recipe_id is sent with the
-   * order as long as the user keeps the preselected product.
+   * Pre-selects the output product when the sheet opens. recipe_id is sent with
+   * the order as long as the user keeps that product.
    */
   preselectedProduct?: PreselectedProduct;
   /** The mode a fresh sheet opens in; the plan page opens it as a plan. */
@@ -41,11 +40,9 @@ interface ProductionCreateSheetProps {
 }
 
 /**
- * "I made it" and "I plan to make it" on one sheet.
- *
- * Recording 20 kg made is one step: the quantity is in the product's own unit,
- * what the run takes, what is short and what it costs stand beside the form
- * while it is filled, and "Already made" saves the finished run in one step.
+ * "I made it" and "I plan to make it" on one sheet. What the run takes, what is
+ * short and what it costs stand beside the form while it is filled, and
+ * "Already made" saves the finished run in one step.
  */
 export function ProductionCreateSheet({
   open,
@@ -55,9 +52,9 @@ export function ProductionCreateSheet({
   startAs = "made",
 }: ProductionCreateSheetProps) {
   const { t } = useTranslation("maker");
-  // What may hold stock, never a place a module owns — asked with the
-  // flow's own purpose at the query, or an empty picker here would still
-  // blame the module-data switch, which reveals nothing in a stock flow.
+  // What may hold stock, never a place a module owns. Asked with the flow's own
+  // purpose at the query, or an empty picker would blame the module-data
+  // switch, which reveals nothing in a stock flow.
   const locations = useLocationOffer(OUTPUT_LOCATION_SCOPE);
   const form = useProductionForm(open, locations, preselectedProduct, startAs);
   const { save, isSaving, shortageState, setShortageState } = useProductionSave(
@@ -67,8 +64,8 @@ export function ProductionCreateSheet({
   const [showPreview, setShowPreview] = useState(false);
   const [showPricing, setShowPricing] = useState(false);
   const pricedRun = pricingRun(form);
-  // A run recorded as made from its ingredients closes here in one step, so
-  // the same question the closing dialogs ask is asked of this save too.
+  // A run recorded as made from its ingredients closes in this one step, so the
+  // closing dialogs' question is asked here too.
   const overproduction = useRecordingGuard(form);
 
   useEffect(() => {
@@ -82,11 +79,9 @@ export function ProductionCreateSheet({
     form.mode === "made"
       ? t("create.needs.headingMade")
       : t("create.needs.headingPlanned");
-  // The button must not offer what the server refuses, and the notice beside
-  // the form already says why: no BOM refuses both modes (nothing to plan
-  // from); a BOM that lists no ingredients refuses a run saved as made — it
-  // would create its output out of nothing. A planned draft of it is
-  // accepted, and its completion is refused until ingredients are added.
+  // The button must not offer what the server refuses. No BOM refuses both
+  // modes. A BOM with no ingredients refuses only a run saved as made; its
+  // draft is accepted, and its completion refused until ingredients are added.
   const recipeState = form.preview.data?.recipe_state;
   let blockedReason: string | null = null;
   if (form.noRecipe) blockedReason = t("create.submitNeedsBom");
@@ -227,9 +222,8 @@ export function ProductionCreateSheet({
 }
 
 /**
- * The overproduction question for a run recorded as made from its
- * ingredients: the live estimate of what they give is what it is judged
- * against, and only a made run has an output quantity to judge.
+ * The overproduction question for a run recorded as made from its ingredients,
+ * judged against their live estimate. Only a made run has an output to judge.
  */
 function useRecordingGuard(form: ProductionForm) {
   const estimate = form.ingredients.estimate;
@@ -251,33 +245,33 @@ function producedQuantity(form: ReturnType<typeof useProductionForm>): string {
     form.asksQuantity && form.parsedQty > 0
       ? String(form.parsedQty)
       : (form.ingredients.planned ?? "1");
-  // A planned quantity from the ingredient inputs can carry more places than
-  // a run's quantity column keeps; the calculator takes the same three.
+  // A quantity from the ingredients can carry more places than the three a
+  // run's column keeps; the calculator takes the same three.
   return plannedYieldQty(qty) || "1";
 }
 
-/** The run a price belongs to: a run sized by its ingredients is priced on them. */
+/**
+ * What a price is computed on: a run sized by its ingredients is priced on
+ * them.
+ */
 function pricingRun(form: ReturnType<typeof useProductionForm>) {
   const fromIngredients =
     form.source === "ingredients" ? form.ingredients.input : null;
   return {
     recipeId: form.ingredients.recipeId ?? form.payload?.recipe_id,
     fromIngredients,
-    // The form is sized by its ingredients but they cannot be estimated yet:
-    // the calculator falls back to the formula, and says so.
+    // Sized by ingredients that cannot be estimated yet: the calculator falls
+    // back to the formula, and says so.
     pricesRecipe: form.source === "ingredients" && fromIngredients === null,
     outputLocationId: form.storageId || null,
   };
 }
 
 /**
- * Where the run's output goes.
- *
- * The picker never leaves the form: an organization whose locations are all
- * kept out of general lists still gets the control, and the way forward sits
- * under it — create a location in place, or bring the module's own back via
- * the settings switch the note names. Replacing the field with a banner left
- * the hint below asking for a control that was not on the screen.
+ * Where the run's output goes. The picker stays in the form even with nothing
+ * to offer, or the hint below would ask for a control that is not on the
+ * screen. The way forward sits under it: create a location, or show the
+ * module's own via the settings switch.
  */
 function LocationField({
   locations,
@@ -310,8 +304,8 @@ function LocationField({
           emptyMessage={t("create.storageEmpty")}
         />
       )}
-      {/* On a failed load the list is undefined, so the note cannot show
-          over the QueryFailure — no separate guard needed. */}
+      {/* On a failed load the list is undefined, so this cannot show over the
+          QueryFailure. */}
       {locations.total === 0 && (
         <StorageRequired
           variant="field"
