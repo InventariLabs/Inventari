@@ -72,8 +72,8 @@ function ProductRow({ product }: { product: Product }) {
 }
 
 /**
- * What was thrown away, per product: always the quantities, the weight and
- * volume where they are known, and money where somebody priced the goods.
+ * What was thrown away, per product: quantities always, weight and volume where known,
+ * money where somebody priced the goods.
  */
 export default function WasteReport({ report }: { report: Report }) {
   const { t } = useTranslation(["stats", "common"]);
@@ -116,8 +116,8 @@ export default function WasteReport({ report }: { report: Report }) {
 
       {/* What the totals leave out, said beside them. */}
       <div className="space-y-1 text-xs text-on-muted">
-        {/* About the weight and volume tiles only: the value counts an
-            unweighed product, and with neither tile there is no sum. */}
+        {/* About the weight and volume tiles only: the value counts unweighed
+            products, and with neither tile there is no sum. */}
         {report.unmeasured_count > 0 &&
           (report.weight_kg !== null || report.volume_l !== null) && (
             <p>

@@ -17,9 +17,8 @@ interface Pair {
 }
 
 /**
- * What the previous scheduled pass measured for one of the pairs. A standing
- * gap in either is what the past left (ADR-022), so each is watched against
- * its predecessor rather than read on its own.
+ * What the previous scheduled pass measured. A standing gap is what the past left
+ * (ADR-022), so each figure is watched against its predecessor, not read on its own.
  */
 interface PairPrevious {
   measuredAt: string;
@@ -31,9 +30,8 @@ interface PairPrevious {
 }
 
 /**
- * How a watched figure moved since the previous pass. The screen owes the
- * reader this distinction — "the gap is here by design" is an instruction
- * that only works when a figure that stopped standing is visible as one.
+ * How a figure moved since the previous pass: a gap is expected only while it stands
+ * still.
  */
 type Trend = "grown" | "shrunk" | "standing";
 
@@ -52,14 +50,8 @@ const TREND_VARIANTS: Record<Trend, "warning" | "info" | "secondary"> = {
 const signOf = (delta: number): number => (delta > 0 ? 1 : delta < 0 ? -1 : 0);
 
 /**
- * The two pair comparisons behind the drift warning admins receive.
- *
- * The warning names their counts; until this panel existed it pointed at a
- * screen that showed none of them — and at an address that did not resolve.
- * The pairs are one table because they are one question asked twice, and a
- * reader comparing them needs the columns to line up. The two pairs that
- * compared the records with the quant table ended with it (ADR-022), and so
- * did the verdict badge and the per-location breakdown that were theirs.
+ * The two pair comparisons behind the drift warning admins receive, in one table so
+ * their columns line up.
  */
 export default function StockReconciliationPanel({
   data,
@@ -70,13 +62,11 @@ export default function StockReconciliationPanel({
   checkedAt: number;
 }) {
   const { t } = useTranslation(["stats", "common"]);
-  // Three columns do not fit a phone: the text column was a few words wide and
-  // the total stood off the screen. There the two figures go under the text.
+  // Three columns do not fit a phone, so there the two figures go under the text.
   const isPhone = useMediaQuery("(max-width: 639px)");
 
-  // The keys are written out, not built from `pair.key`: a template literal
-  // makes the catalogue's own gate blind to them, and the price of that is an
-  // allowlist entry saying the consumption is dynamic when it is not.
+  // The keys are written out, not built from `pair.key`: the i18n gate cannot see
+  // through a template literal.
   const pairs: Pair[] = [
     {
       key: "quantMove",
@@ -98,19 +88,16 @@ export default function StockReconciliationPanel({
     },
   ];
 
-  // A figure the server did not send is not a zero. Reads taken before a pair
-  // joined the report carry null, and "—" is the honest rendering of that.
-  // The rest goes through the quantity formatter: the server sends a Decimal
-  // string padded to three places, and printed as it came "12.500" reads as
-  // twelve thousand five hundred on a Polish screen.
+  // Null is a figure the server did not send (a pass from before the pair existed), so
+  // "—", not zero. The rest is formatted: the server's "12.500" would read as twelve
+  // thousand five hundred on a Polish screen.
   const figure = (value: number | string | null | undefined) =>
     value == null ? "—" : formatQuantityValue(value);
   const countFigure = (pair: Pair, count: number | null | undefined) =>
     count == null ? "—" : pair.counted(count);
 
-  // The pairs read their predecessor off the stored pass the drift
-  // warning compares against — one record, so what the screen calls
-  // "previous" is what decided the last warning.
+  // The stored pass the drift warning compares against, so "previous" here is what
+  // decided the last warning.
   const previousOf = (pair: Pair): PairPrevious | null => {
     const stored = data.previous;
     if (!stored) return null;

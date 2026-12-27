@@ -15,8 +15,6 @@ interface StorageQrCodeFieldProps {
   onQrDownload: () => void;
 }
 
-/** QR code field for the storage edit sheet: short code input, generate /
- * download buttons, and the optional "show description on label" toggle. */
 export function StorageQrCodeField({
   shortCode,
   onShortCodeChange,

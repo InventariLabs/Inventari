@@ -6,8 +6,8 @@ import { productCode, itemSku, type Item } from "@/types";
 import { BarcodeLabelSheet } from "@/modules/shared/components/BarcodeLabelSheet";
 
 /**
- * The product page's "Print label": the product's name and its code in bars.
- * Only for a product that has a code — one without gets it on its form first.
+ * The product page's "Print label": the name and the code in bars. Only for a product
+ * that has a code.
  */
 export default function ProductLabelPrintSlot({
   data,

@@ -31,18 +31,17 @@ function forRole(
 interface PartnerInlineCreateProps {
   initialName: string;
   /**
-   * The roles the calling field accepts; the layer starts on the first one
-   * and offers no other. A partner of a foreign role is exactly how a
-   * required field ended up "filled" with a partner its own picker could
-   * not show. Absent, the generic quick set is offered.
+   * The roles the calling field accepts, the only ones offered, starting on the first:
+   * the field's picker could not show a partner of another role. Absent, the generic
+   * quick set is offered.
    */
   roleTypes?: readonly PartnerType[];
   onCreated: (partner: Partner) => void;
   onCancel: () => void;
   /**
-   * Id of the field that opened the layer. The layer unmounts while its
-   * Cancel or Add button holds the focus, which then falls to the page body —
-   * behind a dialog the next Tab would leave. The field gets it back.
+   * Id of the field that opened the layer, which gets the focus back. Otherwise it
+   * falls to the page body as the layer unmounts, and behind a dialog the next Tab
+   * would leave.
    */
   returnFocusId?: string;
 }
@@ -78,16 +77,14 @@ export function PartnerInlineCreate({
   );
   const [name, setName] = useState(initialName);
   const [type, setType] = useState<PartnerType>(offeredTypes[0] ?? "SUPPLIER");
-  // Asked here because a country that requires a partner's tax ID refuses
-  // to confirm the document this layer was opened from without one — unless
-  // the partner is a private person, who has none.
+  // A country that requires a partner's tax ID refuses to confirm the document without
+  // one, unless the partner is a private person, who has none.
   const [taxId, setTaxId] = useState("");
   const [isConsumer, setIsConsumer] = useState(false);
   const nameRef = useRef<HTMLInputElement>(null);
   const layerRef = useRef<HTMLDivElement>(null);
 
-  // The layer opens under the field that asked for it, which on a short
-  // window is below the fold: the click read as dead. Bring the whole box
+  // The layer opens under its field, below the fold on a short window: bring all of it
   // into view, then focus the name without a second scroll.
   useEffect(() => {
     layerRef.current?.scrollIntoView?.({ block: "nearest" });
@@ -95,8 +92,8 @@ export function PartnerInlineCreate({
     nameRef.current?.select();
   }, []);
 
-  // Two frames on, once the layer is gone: if nobody took the focus it is on
-  // the body, and the field that asked for the layer is where it belongs.
+  // Two frames on, once the layer is gone: if nobody took the focus it is on the body,
+  // so give it back to the field.
   useEffect(() => {
     if (!returnFocusId) return;
     return () => {
@@ -127,11 +124,10 @@ export function PartnerInlineCreate({
       },
       {
         onSuccess: (partner) => {
-          // A typed tax ID, or a private person who has none, leaves only the
-          // address to fill in: this layer never asks for one. The field's
-          // role decides the wording when it knows one; otherwise the
-          // created partner's type names the role the sentence speaks in.
-          // Literal calls, so the unused-key check sees every sentence.
+          // With a tax ID, or for a private person, only the address is left to fill
+          // in; this layer never asks for one. The field's role, or else the partner's
+          // type, decides the wording. The calls are literal so the unused-key check
+          // sees every sentence.
           const name = partner.name;
           const addressOnly = Boolean(partner.tax_id || partner.is_consumer);
           const noticeRole = partnerRole ?? partnerRoleOfType(partner.type);

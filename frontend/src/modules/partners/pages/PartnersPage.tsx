@@ -31,10 +31,9 @@ const FILTERS: Filter[] = ["active", "inactive", "all"];
 const PAGE_LIMIT = 25;
 
 /**
- * The list came back empty. It is always narrowed by a tab and often by a
- * search, so only a count of every partner says whether there is none at all
- * or none that match. The API lists active partners unless told otherwise, so
- * that count is the active and the inactive ones, asked for separately.
+ * Tells an account without partners from a tab or search that matches none, by counting
+ * every partner. The API lists active ones unless told otherwise, so active and
+ * inactive are counted separately.
  */
 function EmptyPartnerList({
   canWrite,
@@ -96,8 +95,8 @@ export default function PartnersPage() {
   const [showImportModal, setShowImportModal] = useState(false);
   const [viewingPartner, setViewingPartner] = useState<Partner | null>(null);
 
-  // A link from another screen (a receipt refused for a missing tax ID) opens
-  // the partner's form straight away, once.
+  // A link from another screen (a receipt refused for a missing tax ID) opens the
+  // partner's form, once.
   const [params] = useSearchParams();
   const editId = canWrite ? params.get("edit") : null;
   const { data: linkedPartner } = usePartner(editId);
@@ -247,9 +246,8 @@ export default function PartnersPage() {
           partner={viewingPartner}
           onClose={() => setViewingPartner(null)}
           onEdit={(partner) => {
-            // Editing from the sheet keeps it open underneath: after the form
-            // saves or cancels, `editingPartner` clears and the sheet re-renders
-            // with refreshed data.
+            // The sheet stays open underneath and shows the refreshed data once the
+            // form closes.
             setEditingPartner(partner);
           }}
           onToggleActive={(partner) => {

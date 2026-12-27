@@ -16,13 +16,8 @@ import { StatsCostAnalysis } from "./StatsCostAnalysis";
 import { QueryFailure } from "@/components/ui/QueryResult";
 
 /**
- * One of the tab's sections whose numbers did not arrive.
- *
- * Each section waits on its own query, so a single failing request does not
- * leave the reader with a header, two tabs and
- * nothing else -- no message, no retry, and no sign that the four sections
- * which did arrive existed at all. A section that failed says so and offers
- * the one action that can change it; the rest of the tab renders.
+ * A section whose numbers did not arrive. Each section waits on its own query, so a
+ * failed one says so and offers a retry while the rest of the tab renders.
  */
 export type StatsSectionFailure = {
   key: string;
@@ -44,11 +39,7 @@ type Props = {
   showDetails: boolean;
   onToggleDetails: () => void;
   tracksExpiry: boolean;
-  /**
-   * Whether the total-value signal is on for this organization. The value is
-   * a business metric; the home profile presets it off through the module's
-   * settings, and an admin can flip it back.
-   */
+  /** Whether the total value shows (a module setting, off by default for a home). */
   showInventoryValue: boolean;
 };
 
@@ -66,18 +57,14 @@ export default function StatsOverviewTab({
   tracksExpiry,
   showInventoryValue,
 }: Props) {
-  // From the overview, which sums it over the items. Summing the per-category
-  // subtotals put "$0.00" on a warehouse of ninety priced products the moment
-  // none of them had a category — the state right after an import, and exactly
-  // when somebody asks what the stock is worth for the first time.
-  // "Nobody priced anything" is unknown, not zero.
+  // From the overview, which sums over the items: category subtotals miss products
+  // without a category, e.g. right after an import. Nobody having priced anything is
+  // unknown, not zero.
   const totalInventoryValue =
     overview?.value_known === false ? null : Number(overview?.total_value) || 0;
-  // One source for the count, shared with the dashboard's attention card:
-  // expired, expiring soon, or running low, where "running low" is the
-  // product-level rule. Computing it here from the overview made this tile
-  // read a different number than the dashboard on the very same data; the
-  // two screens now read the one endpoint (see `useAttentionCounts`).
+  // The dashboard's attention card reads the same count (`useAttentionCounts`):
+  // expired, expiring soon or running low by the product-level rule. Computed from the
+  // overview it would differ.
   const needsAttentionCount = attentionCount(attentionCounts);
 
   return (

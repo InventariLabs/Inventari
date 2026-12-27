@@ -24,8 +24,7 @@ interface StorageEditFieldsProps {
   /** Set when the types never arrived: the picker gives way to a retry. */
   typesError?: unknown;
   onRetryTypes?: () => void;
-  /** The location being edited: it and everything inside it are not places
-   *  it may go. */
+  /** The location being edited: neither it nor anything inside it may be its parent. */
   locationId: string;
   isGeneratingCode: boolean;
   onGenerateCode: () => void;
@@ -43,13 +42,8 @@ interface StorageEditFieldsProps {
 }
 
 /**
- * Every setting of a location, in the sections the page shows them in.
- *
- * The fields were the Edit dialog's body before; the dialog is gone and the
- * same controls now sit on the page under one Save. Tracked and custom
- * product fields appear on every level, not only on a leaf: a location that
- * holds both locations and products of its own says what a product placed
- * directly there records. Every level edits them.
+ * Every setting of a location. Tracked and custom product fields appear on every level,
+ * not only on a leaf: they say what a product placed directly there records.
  */
 export function StorageEditFields({
   formData,
@@ -113,9 +107,8 @@ export function StorageEditFields({
           </NativeSelect>
         )}
 
-        {/* "Lies in" — the move with everything inside, on every level. The
-            picker leaves out this location and its whole subtree, because a
-            move into itself is not a move. */}
+        {/* "Lies in" moves the location with everything inside; its own subtree is
+            left out, since it cannot go into itself. */}
         <LocationTargetPicker
           label={t("locations:settings.liesIn")}
           excludeSubtreeOf={[locationId]}
@@ -149,8 +142,8 @@ export function StorageEditFields({
           placeholder={t("locations:onboarding.descriptionPlaceholder")}
         />
 
-        {/* Named for the storage's own whereabouts: where a product sits
-            inside it is the tracked "Shelf / position" field. */}
+        {/* The storage's own whereabouts; a product's position inside it is the
+            tracked "Shelf / position" field. */}
         <Input
           id="edit-storage-location-details"
           label={t("locations:form.location")}
@@ -162,11 +155,8 @@ export function StorageEditFields({
           placeholder={t("locations:form.locationPlaceholder")}
         />
 
-        {/* Walk order is not edited here any more: it belongs to the shelf's
-            warehouse settings, set in Warehouse → Location settings
-            together with the mix and the limits. The form still carries the
-            value it was opened with, so saving this dialog leaves the order
-            exactly as it was. */}
+        {/* Walk order is edited in Warehouse → Location settings; the form carries
+            the value it was opened with, so saving leaves it unchanged. */}
       </section>
 
       <section className="space-y-2">
@@ -216,8 +206,7 @@ export function StorageEditFields({
           <p className={cn(FIELD_LABEL_CLASS, "mb-2")}>
             {t("locations:edit.customFields")}
           </p>
-          {/* Read-only: a level below adds fields, it cannot drop one that
-              a level above set — that is changed where it was set. */}
+          {/* Read-only: a level below adds fields but cannot drop one set above. */}
           {inheritedCustom.length > 0 && (
             <ul
               aria-label={t("locations:settings.inheritedFields")}

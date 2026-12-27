@@ -20,8 +20,7 @@ const TYPE_TO_I18N_KEY: Record<string, string> = {
 
 type Translate = SmartAlertsPanelProps["t"];
 
-// The backend names the sentence (`message_key`) and hands over its numbers;
-// the words are the reader's language, so they are written here.
+// The backend sends `message_key` and its numbers; the sentence is translated here.
 const alertMessage = (alert: SmartAlert, t: Translate): string => {
   const params = alert.message_params ?? {};
   switch (alert.message_key) {
@@ -33,9 +32,8 @@ const alertMessage = (alert: SmartAlert, t: Translate): string => {
       return t("stats:analytics.alerts.messages.staple", {
         count: params.days_since,
       });
-    // The date and how far off it is, in words: two records of one product
-    // differ by their dates, and the colour alone never said which was the
-    // urgent one.
+    // Date and days in words: they tell two records of one product apart, and colour
+    // alone does not say which is urgent.
     case "stats.alerts.expiring_soon": {
       const days = alert.days_until_expiry ?? 0;
       const date = formatDate(alert.expiry_date);
@@ -53,9 +51,7 @@ const alertMessage = (alert: SmartAlert, t: Translate): string => {
   }
 };
 
-// The record an alert is about, where it names one: the service sends
-// `view_item` with the record's id, and a card that could not be opened left
-// the reader to find the product by hand.
+// Link to the record the alert names (`view_item` with its id).
 const alertHref = (alert: SmartAlert): string | null =>
   alert.action === "view_item" && alert.action_param
     ? `/inventory/items?open=${encodeURIComponent(alert.action_param)}`
@@ -107,9 +103,7 @@ function AlertName({ alert }: { alert: SmartAlert }) {
   );
 }
 
-// Where a dated record lies, and its batch. Two records of one product going
-// off on one day read the same sentence twice; the shelf is what tells the
-// reader which one to go to.
+// Location and batch: they tell apart two records of one product expiring on one day.
 function AlertWhere({ alert, t }: { alert: SmartAlert; t: Translate }) {
   const where = [
     alert.location_name,

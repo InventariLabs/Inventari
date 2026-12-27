@@ -1,13 +1,9 @@
 import type { ApiKey } from "./types";
 
 /**
- * Whether a key has stopped authenticating.
- *
- * Compared as an instant rather than as a day. The shared `isExpired` in
- * `@/utils/helpers` rounds "now" down to midnight, which is right for a
- * carton of milk and wrong here: the server refuses a key the moment
- * `now > expires_at`, so a key that lapsed three hours ago is already dead
- * while a day-granularity check would still call it live until tomorrow.
+ * Whether a key has stopped authenticating. Compared as an instant, as the server does
+ * (`now > expires_at`): the shared `isExpired` in `@/utils/helpers` rounds to the day
+ * and would call a key that lapsed three hours ago live until tomorrow.
  */
 export function isKeyExpired(
   expiresAt: string | null,
@@ -18,15 +14,7 @@ export function isKeyExpired(
   return Number.isFinite(expires) && expires < now;
 }
 
-/**
- * Live keys first, then expired, then revoked, each group in the order it
- * arrived.
- *
- * Five keys rendered with identical classes and no badge left the only
- * difference in one date cell the reader had to compare against today. The
- * one they are looking for — the key an integration just stopped
- * authenticating with — is now the one at the bottom.
- */
+/** Live keys first, then expired, then revoked, each group in the order it arrived. */
 export function liveKeysFirst(
   keys: ApiKey[],
   now: number = Date.now(),

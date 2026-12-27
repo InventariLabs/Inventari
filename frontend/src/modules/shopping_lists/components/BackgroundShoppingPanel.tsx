@@ -21,8 +21,8 @@ export default function BackgroundShoppingPanel() {
           />
         ) : (
           <div className="space-y-3">
-            {/* The panel shows the first of possibly several active lists:
-                the name is what says which one this is, empty or not. */}
+            {/* The first of possibly several active lists, so it is named even when
+                empty. */}
             <p className="text-sm font-medium text-on">{list.name}</p>
             {list.items.length === 0 ? (
               <EmptyState

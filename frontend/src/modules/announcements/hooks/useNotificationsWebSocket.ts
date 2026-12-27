@@ -1,33 +1,17 @@
 /**
- * useNotificationsWebSocket — opens a WebSocket to
- * ``/api/v1/ws/notifications``, offering the access token as a subprotocol,
- * and invalidates the TanStack Query notifications cache whenever the BE
- * broadcasts a new notification for the authenticated user.
+ * The notifications WebSocket (`/api/v1/ws/notifications`): each message invalidates
+ * the notifications query.
  *
- * Lifecycle
- * ----------
  * - Connects on mount when an access token is present.
- * - Reconnects with exponential backoff (1s, 2s, 4s, ..., capped at 30s)
- *   on any close except an explicit client-side close or 4xx auth errors.
- *   After an auth refusal it opens nothing until the app holds a different
- *   token, so the refused credential is not retried for the life of the tab.
- * - Disconnects on unmount, on ``auth:logout``, or when the access token is
- *   cleared. On ``auth:token-refreshed`` the hook rebuilds the socket with
- *   the new token instead of leaving the previous one to ride out the
- *   access-token TTL.
+ * - Reconnects with exponential backoff (1s, 2s, 4s, ..., capped at 30s) on any close
+ *   but our own, a policy violation (1008) or a 4xxx code. After a 4xxx refusal it
+ *   opens nothing until the app holds a different token.
+ * - Disconnects on unmount and on `auth:logout`. On `auth:token-refreshed` it rebuilds
+ *   the socket with the new token.
  *
- * Scope
- * -----
- * The BE endpoint at ``app/api/websocket.py:NotificationHub`` authenticates
- * the JWT, registers the socket under the authenticated user id, and forwards
- * every Redis Pub/Sub message on ``notifications:user:{user_id}`` to the
- * socket as JSON. Producer side lives in
- * ``app/core/public_api/notifications.py`` — modules call
- * ``core_api.notifications.publish_async`` after their own ``db.commit()``.
- *
- * This hook is the consumer; we deliberately do not parse the message
- * payload beyond the existence check — TanStack Query refetches via the
- * existing ``useNotifications`` hook and is the SSOT for the UI state.
+ * The server side is `app/api/websocket.py:NotificationHub`, which forwards a user's
+ * own messages; modules publish through `core_api.notifications.publish_async` after
+ * their `db.commit()`.
  */
 
 import { useEffect, useRef, useSyncExternalStore } from "react";
@@ -38,19 +22,17 @@ import { queryKeys } from "@/hooks/queries/keys";
 
 const WS_PATH = "/api/v1/ws/notifications";
 /**
- * Offered just ahead of the token. A browser socket cannot set an
- * `Authorization` header, but its subprotocols travel in one
- * (`Sec-WebSocket-Protocol`); a token in the address would be written into
- * every access log between here and the backend instead.
+ * Offered just ahead of the token. A browser socket cannot set an `Authorization`
+ * header, but its subprotocols travel in one (`Sec-WebSocket-Protocol`); a token in the
+ * address would land in every access log on the way to the backend.
  */
 const BEARER_SUBPROTOCOL = "bearer";
 const RECONNECT_BASE_MS = 1_000;
 const RECONNECT_MAX_MS = 30_000;
 
 /**
- * Whether the notifications socket is open right now. `useNotifications`
- * reads it to stop polling while pushes arrive: a poll beside a live socket
- * asks the server every few minutes for what it would have been told.
+ * Whether the notifications socket is open right now. `useNotifications` reads it to
+ * stop polling while pushes arrive.
  */
 let socketLive = false;
 const liveListeners = new Set<() => void>();
@@ -74,15 +56,9 @@ export function useNotificationsSocketLive(): boolean {
   );
 }
 
-/**
- * Resolve the absolute WebSocket URL for the current origin.
- * Falls back to ws:// on http:// and wss:// on https:// for dev.
- */
 function resolveWsUrl(): string {
   if (typeof window === "undefined") return "";
   const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
-  // Replace only the leading scheme; keep path empty because the path
-  // is rooted at /api/v1 which is what nginx proxies to FastAPI.
   const host = window.location.host;
   return `${proto}//${host}${WS_PATH}`;
 }
@@ -99,21 +75,11 @@ function shouldReconnect(event: CloseEvent): boolean {
 }
 
 interface UseNotificationsWebSocketOptions {
-  /**
-   * Whether the hook should try to connect. Set to false during logout
-   * or before the token is available. Defaults to true.
-   */
+  /** False during logout or before the token is available. */
   enabled?: boolean;
 }
 
-/**
- * Connects to the notifications WebSocket and invalidates the
- * notifications query on every received message.
- *
- * Returns nothing — the side-effect is the TanStack Query invalidation.
- * Mount this hook once at the AppShell level so the socket stays open
- * across route changes inside the SPA.
- */
+/** Mount once, at the AppShell level, so the socket stays open across route changes. */
 export function useNotificationsWebSocket(
   options: UseNotificationsWebSocketOptions = {},
 ): void {
@@ -123,15 +89,13 @@ export function useNotificationsWebSocket(
   const reconnectAttemptRef = useRef(0);
   const reconnectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   /**
-   * Which socket is "the" socket. Every connect and every deliberate close
-   * moves it on, so events arriving from a socket the hook has already
-   * replaced cannot schedule a reconnect for the live one.
+   * Which socket is the live one. Each connect and each deliberate close moves it on,
+   * so an event from a replaced socket cannot schedule a reconnect.
    */
   const generationRef = useRef(0);
   /**
-   * The token a final refusal was about. Such a close says the credential is
-   * dead, so no attempt may go out again until the app holds a different one:
-   * a refresh event that leaves the same token changes nothing.
+   * The token a final refusal was about. No attempt goes out until the app holds a
+   * different one: a refresh event that leaves the same token changes nothing.
    */
   const refusedTokenRef = useRef<string | null>(null);
   const enabledRef = useRef(enabled);
@@ -150,18 +114,16 @@ export function useNotificationsWebSocket(
         clearTimeout(reconnectTimerRef.current);
         reconnectTimerRef.current = null;
       }
-      // Moving the generation on before the socket closes says "this close
-      // is ours": the close event that follows must not be read as a dropped
-      // connection, and the socket it belongs to is no longer the live one.
+      // Moved on before the socket closes, so the close event that follows is not read
+      // as a dropped connection.
       generationRef.current += 1;
       setSocketLive(false);
       const socket = socketRef.current;
       socketRef.current = null;
       if (!socket) return;
-      // Closing a socket whose handshake is still in flight makes the browser
-      // log "WebSocket is closed before the connection is established" — at
-      // sign-out, and whenever a socket is replaced before it opens. Let it
-      // finish connecting, then close it; by then the close is silent.
+      // Closing a socket still in its handshake makes the browser log "WebSocket is
+      // closed before the connection is established". Let it finish connecting, then
+      // close it silently.
       if (socket.readyState === WebSocket.CONNECTING) {
         socket.addEventListener(
           "open",
@@ -198,8 +160,8 @@ export function useNotificationsWebSocket(
 
       socket.addEventListener("open", () => {
         if (generationRef.current !== generation) return;
-        // Pushes sent while the socket was down were never delivered, and
-        // the poll that covered the gap stops now: ask once for the gap.
+        // Pushes sent while the socket was down were not delivered, and the poll that
+        // covered the gap stops now: ask once for the gap.
         if (reconnectAttemptRef.current > 0) {
           queryClient.invalidateQueries({
             queryKey: queryKeys.notifications.all,
@@ -211,9 +173,8 @@ export function useNotificationsWebSocket(
       });
 
       socket.addEventListener("message", (event) => {
-        // Any payload means "something changed for this user". We don't
-        // need to parse the body — the BE NotificationHub already filters
-        // by user id, so receiving anything at all is a signal to refetch.
+        // Any payload means "something changed for this user": the server filters by
+        // user id.
         if (typeof event.data === "string" && event.data.length > 0) {
           queryClient.invalidateQueries({
             queryKey: queryKeys.notifications.all,
@@ -222,16 +183,15 @@ export function useNotificationsWebSocket(
       });
 
       socket.addEventListener("close", (event) => {
-        // A socket the hook has already replaced (logout, token rotation)
-        // fires its close after the new one exists; only the live socket
-        // speaks for the connection.
+        // A replaced socket (logout, token rotation) fires its close after the new one
+        // exists.
         if (generationRef.current !== generation) return;
         socketRef.current = null;
         setSocketLive(false);
         if (!enabledRef.current) return;
         if (!shouldReconnect(event)) {
-          // The server called this credential final. Remember which token it
-          // refused so a later event with the same one cannot reopen it.
+          // Final for this credential: remember it, so a later event with the same
+          // token cannot reopen the socket.
           if (event.code >= 4000 && event.code < 5000) {
             refusedTokenRef.current = currentToken;
           }
@@ -256,8 +216,6 @@ export function useNotificationsWebSocket(
 
     const handleLogout = () => closeSocket();
     const handleTokenRefreshed = () => {
-      // The current socket was opened with the old (now-invalidated) token;
-      // rebuild it with the new one.
       closeSocket();
       if (enabledRef.current) connect();
     };

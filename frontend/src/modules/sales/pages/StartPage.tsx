@@ -218,9 +218,9 @@ function StartBody({
 
       {data.todo.length > 0 ? (
         <Card className="p-0">
-          {/* The hint stays under its heading: the filter stands beside the
-              two, so its height moves neither. A phone has the heading and the
-              filter on one line, and the hint under both. */}
+          {/* The filter stands beside the heading and hint, so its height moves
+              neither. On a phone the heading and the filter share a line, with the
+              hint under both. */}
           <div className="flex flex-wrap items-start justify-between gap-3 px-4 pb-2 pt-4 max-md:items-center max-md:gap-y-0">
             <div className="min-w-0 flex-[1_1_240px] max-md:contents">
               <h2 className="m-0 text-sm md:text-base font-semibold max-md:flex-1 max-md:whitespace-nowrap">
@@ -291,8 +291,8 @@ function StartBody({
                   to={`/sales/orders/${row.order_id}`}
                   className="flex flex-wrap items-center gap-3 px-4 py-3 text-inherit no-underline hover:bg-surface-raised"
                 >
-                  {/* The basis sends the money to its own line on a narrow
-                      phone rather than break the order's number apart. */}
+                  {/* The basis sends the money to its own line on a narrow phone
+                      rather than break the order's number apart. */}
                   <span className="min-w-0 flex-1 basis-32">
                     <span className="block text-sm font-semibold">
                       {row.partner_name ?? "—"}
@@ -322,8 +322,10 @@ function StartBody({
   );
 }
 
-/** The figures over the list: cards from `md` up, one strip on a phone, where
- * a late order is red only while there is one. */
+/**
+ * The figures over the list: cards from `md` up, one strip on a phone, where a late
+ * order is red only while there is one.
+ */
 function Counters({
   counts,
   phone,

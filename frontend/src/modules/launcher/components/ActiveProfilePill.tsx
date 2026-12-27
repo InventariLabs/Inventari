@@ -12,9 +12,8 @@ const ICONS: Record<string, LucideIcon> = {
 };
 
 /**
- * ActiveProfilePill — renders the org's active product profile in the
- * Launcher header (admin-only) and links to /settings/my-modules, the one
- * screen that decides which modules the workspace shows.
+ * The organization's active profile, for admins, linking to /settings/my-modules, where
+ * the workspace's modules are chosen.
  */
 export function ActiveProfilePill() {
   const { t } = useTranslation("launcher");

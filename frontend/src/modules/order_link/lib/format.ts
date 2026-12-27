@@ -31,10 +31,7 @@ export function formatDay(day: string, locale: string): string {
   }).format(new Date(`${day}T00:00:00Z`));
 }
 
-/**
- * An instant as day and time on the reader's own clock, the one the sales
- * screens print the same order on.
- */
+/** Day and time on the reader's own clock, as the sales screens print the same order. */
 export function formatStamp(instant: string, locale: string): string {
   return new Intl.DateTimeFormat(locale, {
     day: "2-digit",
@@ -54,8 +51,8 @@ export function weekdayName(day: number, locale: string): string {
 }
 
 /**
- * A short weekday or a date may end in a dot of its own ("pt.", "16.12."),
- * which doubles the full stop of the sentence it closes.
+ * Drops the doubled full stop after a weekday or date that ends in a dot of its own
+ * ("pt.", "16.12.").
  */
 export function oneFullStop(sentence: string): string {
   return sentence.replace(/(?<!\.)\.\.(?!\.)/g, ".");

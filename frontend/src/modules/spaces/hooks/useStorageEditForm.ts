@@ -84,9 +84,8 @@ export function useStorageEditForm(
 
   function handleSave() {
     if (!formData.name.trim()) return;
-    // A field typed into the builder and not confirmed is part of what the
-    // reader is saving: it joins the list, or the save waits for them to
-    // finish it.
+    // A field typed into the builder but not confirmed joins the list, or the save
+    // waits for the user to finish it.
     const fieldDefinitions = fieldBuilder.commit();
     if (!fieldDefinitions) return;
     if (formData.parent_id !== (editingStorage.parent_id ?? null)) {
@@ -99,8 +98,8 @@ export function useStorageEditForm(
   }
 
   /**
-   * A location filed under another parent asks, when it holds stock, whether
-   * it physically moved; backing out keeps the sheet open as typed.
+   * A location with stock moved to another parent asks whether it physically moved;
+   * backing out keeps the form as typed.
    */
   async function askWhetherItMovedThenSave(
     fieldDefinitions: FieldDefinition[],
@@ -139,8 +138,8 @@ export function useStorageEditForm(
         data: payload,
       });
     } catch (err: unknown) {
-      // A collision is a 409 carrying its own code, so the reader gets a
-      // sentence in their own language, not the service's English one.
+      // A name collision is a 409 with its own code; translate it instead of showing
+      // the service's English sentence.
       const code = extractApiErrorCode(err);
       if (code === "STORAGE_CONFLICT") {
         throw new ReadableError(

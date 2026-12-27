@@ -1,9 +1,8 @@
-/** Which sheet column feeds which partner field.
- *
- * The keys are what the import endpoint reads; the empty string means skip.
- * `suggestPartnerMapping` fills them from the header row, in English and
- * Polish, so a sheet kept the way a small company keeps one — or Odoo's
- * contact export — lands without a click per column. */
+/**
+ * Which sheet column feeds which partner field: the keys are what the import endpoint
+ * reads, an empty string means skip. `suggestPartnerMapping` fills them from English
+ * and Polish headers, Odoo's contact export included.
+ */
 import type { ImportMapping } from "@/components/import/types";
 
 export const PARTNER_IMPORT_FIELDS = [
@@ -24,8 +23,10 @@ export const PARTNER_IMPORT_FIELDS = [
   "notes",
 ] as const;
 
-/** Header shapes per field, tried in this order. Exact words come before
- *  substrings so "Postal code" is the postal code, not the partner code. */
+/**
+ * Header shapes per field, tried in this order. Exact words come before substrings, so
+ * "Postal code" is the postal code, not the partner code.
+ */
 const RULES: {
   field: (typeof PARTNER_IMPORT_FIELDS)[number];
   exact?: string[];

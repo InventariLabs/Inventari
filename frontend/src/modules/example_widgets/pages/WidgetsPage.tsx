@@ -28,15 +28,13 @@ import {
 import { WIDGET_COLORS, type Widget, type WidgetColor } from "../hooks/types";
 
 /**
- * The swatch fill per colour, as static literals.
+ * The swatch fill per colour, as static literals: Tailwind generates only the classes
+ * it sees in the source, so one assembled at runtime (`bg-${color}-500`) is never
+ * emitted.
  *
- * Tailwind only generates the classes it can see in the source, so a class
- * assembled at runtime (`bg-${color}-500`) is never emitted and the swatch
- * renders as an empty circle. A map of literals is the pattern to copy.
- *
- * ui-pattern: palette-identity — the swatch shows a named color the user
- * picked as their widget's identity, not a status, so the success token
- * would be wrong here even though green matches it.
+ * ui-pattern: palette-identity — the swatch shows a named color the user picked as
+ * their widget's identity, not a status, so the success token would be wrong here even
+ * though green matches it.
  */
 const SWATCH: Record<WidgetColor, string> = {
   blue: "bg-blue-500",
@@ -56,12 +54,8 @@ export default function WidgetsPage() {
   const tDyn = makeTDynamic(t);
   const { setHeader } = useModulePageHeader();
   /**
-   * Every module names its permissions the same way, so a page asks about its
-   * own module by name. Ask once, at the top, and pass the answer down — every
-   * write on the screen has to be behind it, not the first one somebody
-   * happened to think of. The API refuses the rest either way; what the reader
-   * gets from a button that reaches a refusal is a form filled to the end for
-   * nothing.
+   * Ask once, at the top, and put every write on the screen behind the answer. The API
+   * refuses the rest either way, but only after the reader has filled the form in.
    */
   const canWrite = useCanWrite("example_widgets");
   const canRead = useHasPermission("example_widgets:read");
@@ -98,8 +92,7 @@ export default function WidgetsPage() {
 
   return (
     <div className="space-y-4 md:space-y-6">
-      {/* Says why the screen has no buttons on it. A page that hides its
-          actions and says nothing reads as broken, not as a boundary. */}
+      {/* Says why the screen has no buttons; without it the page reads as broken. */}
       <ReadOnlyNotice module="example_widgets" />
 
       {/* Create form */}
@@ -111,8 +104,8 @@ export default function WidgetsPage() {
           <CardContent>
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
               <div className="flex-1">
-                {/* `label` on the control, not a `<label>` above it: the
-                  component owns the id both sides need to agree on. */}
+                {/* `label` on the control, not a `<label>` above it: the component
+                    owns the id both sides need to agree on. */}
                 <Input
                   label={t("fields.name")}
                   value={newName}
@@ -122,9 +115,8 @@ export default function WidgetsPage() {
                 />
               </div>
               <div className="flex items-end gap-2 sm:w-44">
-                {/* A closed set of values gets a control with a closed set of
-                  values. A free-text field accepted "grass green" and drew a
-                  blank circle for it. */}
+                {/* A closed set of values gets a closed control, not a free-text
+                    field. */}
                 <NativeSelect
                   label={t("fields.color")}
                   wrapperClassName="flex-1"
@@ -154,10 +146,8 @@ export default function WidgetsPage() {
         </Card>
       )}
 
-      {/* Widget list — QueryResult carries the spinner and the retry, so the
-          module has a loading and an error state without writing either.
-          Without the read permission the notice above has already said why
-          there is no list. */}
+      {/* QueryResult carries the spinner and the retry. Without the read permission
+          the notice above has already said why there is no list. */}
       {canRead && (
         <QueryResult query={widgets}>
           {({ items }) =>
@@ -234,9 +224,8 @@ function WidgetCard({
           <div
             aria-hidden="true"
             className={cn(
-              // shrink-0: a flex child gives up its width before the text
-              // does, so a name long enough to wrap would flatten the dot
-              // beside it.
+              // shrink-0: a flex child gives up its width before the text does, so a
+              // long name would flatten the dot beside it.
               "h-6 w-6 shrink-0 rounded-full border border-border",
               known ? SWATCH[widget.color as WidgetColor] : "bg-surface-inset",
             )}
@@ -245,9 +234,8 @@ function WidgetCard({
         <div className="mt-3 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <span className="text-sm">{t("fields.quantity")}:</span>
-            {/* Changing a quantity is a write like any other. Two steppers
-                and a delete: all three go, or the reader finds the boundary
-                by tripping over it. */}
+            {/* Changing a quantity is a write like any other, so the steppers and
+                the delete all go. */}
             {canWrite && (
               <Button
                 variant="outline"

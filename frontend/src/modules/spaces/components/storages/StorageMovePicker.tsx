@@ -36,9 +36,8 @@ interface StorageMovePickerProps {
 }
 
 /**
- * Drop the moved places from the levels the picker has open. A node that loses
- * nothing is handed on as it is: the tree redraws a row whose node changed
- * identity, and a level can hold thousands.
+ * Drops the moved places from the open levels. A node that loses nothing keeps its
+ * identity: the tree redraws a row whose node changed, and a level can hold thousands.
  */
 function pruneTree(
   nodes: StorageLocationNode[],
@@ -57,14 +56,12 @@ function pruneTree(
 }
 
 /**
- * "Move to…": the destination of one location, or of the rows selected in
- * Contents, chosen from a searchable tree or by scanning its label.
+ * "Move to…": the destination of one location, or of the rows selected in Contents,
+ * picked from a searchable tree or by scanning its label.
  *
- * The location itself and everything inside it are absent rather than shown
- * disabled: a destination that can never be picked is a promise the picker
- * would break, and the server refuses the move anyway. The tree opens one
- * level at a time, so what stands inside a moved place is never loaded: it
- * is recognised by its path, which a search result and a scanned label carry.
+ * The moved places and everything inside them are left out, since the server refuses
+ * such a move. The tree loads one level at a time, so a place inside a moved one is
+ * recognised by its path, which a search result and a scanned label carry.
  */
 export function StorageMovePicker({
   open,
@@ -106,16 +103,15 @@ export function StorageMovePicker({
     limit: 30,
     enabled: debounced.length > 0,
   });
-  // The moved places' own paths are what keeps their subtrees out of the
-  // answer, so a failed read of either is a failed search, not a shorter list.
+  // The moved places' paths keep their subtrees out, so a failed read of either is a
+  // failed search, not a shorter list.
   const searchFailed = found.isError || moving.isError;
   const matches = searchFailed
     ? []
     : (found.data?.items ?? []).filter(isDestination);
 
-  // A label scanned on the floor names the destination as surely as a tap
-  // does — on a phone there is no tree to drag through — but a label of the
-  // location being moved, or of one inside it, names no destination at all.
+  // A scanned label picks the destination like a tap, unless it names the moved
+  // location or one inside it.
   const handleScanned = (id: string, code: string) => {
     void storagesApi
       .getPage({

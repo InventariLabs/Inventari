@@ -6,9 +6,9 @@ import { DynamicIcon } from "@/components/ui/DynamicIcon";
 import { useProfileLabels } from "@/modules/settings/hooks/useProfileLabels";
 import type { ProductProfile } from "@/types";
 
-// The card beside the profiles is not a profile: it stands for one module that
-// is the whole app. The organization still gets a neutral profile underneath,
-// which Settings -> Workspace mode returns to when the mode is left.
+// Not a profile: it stands for one module that is the whole app. The organization still
+// gets a neutral profile, which Settings -> Workspace mode returns to when the mode is
+// left.
 export const CHOSEN_MODULE = "__chosen_module__";
 
 interface ModeCardsProps {
@@ -20,8 +20,6 @@ interface ModeCardsProps {
 /** The first onboarding choice: the product profiles and the one-module card. */
 export function ModeCards({ profiles, selected, onSelect }: ModeCardsProps) {
   const { t } = useTranslation("onboarding");
-  // The cards are the only content this decision rests on — they must not
-  // be the one English thing on a translated first screen.
   const profileLabels = useProfileLabels();
   const isChosenModule = selected === CHOSEN_MODULE;
   return (

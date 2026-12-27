@@ -16,11 +16,8 @@ const MINUTES_PER_HOUR = 60;
 const MINUTES_PER_DAY = 24 * MINUTES_PER_HOUR;
 
 /**
- * How long a loan is late, in the unit that reads naturally for its size.
- *
- * Under an hour reads minutes, under a day hours and minutes, and a day or
- * more days and hours. The reminder mail carries the same rule on the
- * server, so a screen and the mail cannot disagree about nine minutes.
+ * How long a loan is late: minutes under an hour, hours and minutes under a day, then
+ * days and hours. The server's reminder mail uses the same rule.
  */
 function lateDuration(minutes: number, t: TFunction): string {
   if (minutes < MINUTES_PER_HOUR) {

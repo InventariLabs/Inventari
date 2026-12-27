@@ -50,13 +50,11 @@ export default function ApiKeysPage() {
   const revokeMutation = useRevokeApiKey();
 
   const { setHeader } = useModulePageHeader();
-  // Not `api_keys:write`: the module mounts `require_permission` with the
-  // system key instead of the usual read/write pair, because issuing a key
-  // that can act as the organization is an organization setting.
+  // Not `api_keys:write`: issuing a key that can act as the organization is an
+  // organization setting, so the module mounts `require_permission` with that key
+  // instead of the usual read/write pair.
   const canWrite = useHasPermission("org:settings:write");
 
-  // A key that has lapsed is not a key any more, and the list said so with
-  // one date cell the reader had to compare against today.
   const ordered = useMemo(() => liveKeysFirst(keys), [keys]);
 
   useEffect(() => {
@@ -113,13 +111,13 @@ export default function ApiKeysPage() {
   return (
     <div className="space-y-4 md:space-y-6">
       <ReadOnlyNotice module="api_keys" permission="org:settings:write" />
-      {/* With both reads down the list's block speaks for the page, and its
-          retry asks both again: two identical blocks say no more than one. */}
+      {/* With both reads down the list's block speaks for the page, and its retry
+          asks both again. */}
       {!(isError && capabilities.isError) && <ApiKeyCapabilitiesCard />}
 
       {/* Content */}
-      {/* A key that exists and a key that could not be read are not the
-          same thing to say to somebody deciding whether to issue another. */}
+      {/* "No keys" and "keys could not be read" differ for somebody deciding whether
+          to issue another. */}
       {isError ? (
         <QueryFailure
           error={error}
@@ -138,9 +136,7 @@ export default function ApiKeysPage() {
           primaryAction={
             canWrite ? (
               <EmptyStateAction
-                // Outline: the header's generate is the view's one filled
-                // action, and the same label filled twice read as two
-                // competing first moves.
+                // Outline: the header's generate is the view's one filled action.
                 variant="outline"
                 label={t("generateKey")}
                 onClick={() => setModal({ type: "create" })}
@@ -161,8 +157,8 @@ export default function ApiKeysPage() {
                     data-testid="api-key-row"
                     className="p-4 space-y-3"
                   >
-                    {/* The creator stands beside the name only where both
-                        fit whole, else under it. */}
+                    {/* The creator stands beside the name only where both fit whole,
+                        else under it. */}
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <span className="flex min-w-0 items-center gap-2">
                         <span className="min-w-0 font-medium text-on break-words">
@@ -349,8 +345,7 @@ export default function ApiKeysPage() {
             }
           />
 
-          {/* The list says a key is revoked and when; who revoked it is in the
-              audit log, and the screen says so. */}
+          {/* Who revoked a key is only in the audit log, so the screen points there. */}
           <p className="text-xs text-on-muted">
             {t("table.revokedTrace")}{" "}
             <Link

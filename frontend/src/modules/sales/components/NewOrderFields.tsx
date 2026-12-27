@@ -63,9 +63,8 @@ export function BusinessOrderFields(props: FieldsProps) {
 }
 
 /**
- * The new order form of a home: for when, collected or delivered and a note.
- * The rest is folded, and the fold names each value it holds, so nothing is
- * saved with the order that the form does not show.
+ * The new order form of a home: for when, collected or delivered and a note. The rest
+ * is folded, and the fold names each value it holds, so nothing is saved unseen.
  */
 export function HomeOrderFields({
   termsFailed,

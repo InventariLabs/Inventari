@@ -1,10 +1,6 @@
 /**
- * NotificationsWebSocketBridge — mount-once component that owns the
- * notification WebSocket lifetime. Rendered next to <NotificationTray />
- * in AppShell so the socket stays open across SPA route changes.
- *
- * Renders nothing — the side-effect is opening the WebSocket via
- * ``useNotificationsWebSocket``.
+ * Owns the notification WebSocket's lifetime. Mounted once in AppShell, so the socket
+ * stays open across route changes; renders nothing.
  */
 import { useNotificationsWebSocket } from "@/modules/announcements/hooks/useNotificationsWebSocket";
 

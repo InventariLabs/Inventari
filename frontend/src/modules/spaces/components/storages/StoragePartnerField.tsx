@@ -12,15 +12,13 @@ interface StoragePartnerFieldProps {
 const FIELD_ID = "edit-storage-partner";
 
 /**
- * The partner a location stands at — a café selling the goods, a gallery, a
- * client's site. Any partner may be chosen, whatever their role. The goods
- * there and in the locations inside stay in stock and value, but nobody else
- * is offered them; the hint under the field says so. Offered only where the
- * partners module is on.
+ * The partner a location stands at (a café selling the goods, a gallery, a client's
+ * site), whatever their role. The goods there and in the locations inside stay in stock
+ * and value, but nobody else is offered them; the field's hint says so.
  */
 export function StoragePartnerField(props: StoragePartnerFieldProps) {
-  // The picker reads the partners register, which is not there while the
-  // module is off; the form renders without a modules context as well.
+  // The picker reads the partners register, absent while the module is off. The form
+  // also renders without a modules context.
   const enabled = useEnabledModulesOptional().includes("partners");
   return enabled ? <PartnerCombobox {...props} /> : null;
 }

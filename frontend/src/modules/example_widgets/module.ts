@@ -10,8 +10,8 @@ moduleRegistry.register({
   name: "example_widgets",
   readPermission: ["example_widgets:read"],
   routes: [{ path: "/widgets", component: WidgetsPage }],
-  // The launcher lists only modules that declare a tile; a module copied from
-  // this one without it is switched on and then reachable only by its address.
+  // The launcher lists only modules that declare a tile; without one a module is
+  // reachable only by its address.
   launcher: {
     displayName: "modules:modules.example_widgets.name",
     description: "modules:modules.example_widgets.description",
@@ -30,15 +30,12 @@ moduleRegistry.register({
       },
     ],
   },
-  // Reference implementation of `bulkActions`, the one to copy: the extension
-  // point's consumer is ItemsBulkActionBar, and printing contributes the other
-  // action in the tree (product labels). Selecting items in inventory shows
-  // this one whenever example_widgets is enabled.
+  // Reference implementation of `bulkActions`, the one to copy. ItemsBulkActionBar
+  // shows the action on selected inventory items while the module is enabled.
   //
-  // The handler is given identifiers and nothing else, so the action is named
-  // after what it can actually deliver. It copies the ids, so its name says
-  // that, and it does not share a name or icon with the screen's own Export
-  // button, which delivers a different result.
+  // The handler gets identifiers and nothing else, so the action copies them and says
+  // so. It shares neither name nor icon with the screen's own Export, which gives a
+  // different result.
   bulkActions: [
     {
       id: "copy-selected-ids",
@@ -55,14 +52,11 @@ moduleRegistry.register({
       },
     },
   ],
-  // Reference implementation of `validationRules`: the accessor existed but no
-  // module produced a rule and no form consumed one. This rule really blocks a
-  // save — an item named only with digits is almost always a mis-scan landing
-  // in the name field.
+  // Reference implementation of `validationRules`; a rule that returns a message blocks
+  // the save. An item named only with digits is almost always a mis-scan in the name
+  // field.
   //
-  // The message names a place that exists, not the form's missing barcode
-  // field: advice a reader cannot act on is worse than no advice, because they
-  // go looking.
+  // The message must point at a place that exists: the form has no barcode field.
   validationRules: [
     {
       form: "item_create",

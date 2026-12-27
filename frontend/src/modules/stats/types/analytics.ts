@@ -1,16 +1,11 @@
-// Analytics / reporting types.
-//
-// These are aliases of the generated OpenAPI schemas, not copies of them.
-// A hand-written copy would drift from the backend unseen, because
-// `make check-api-types` guards `api-generated.ts` and nothing guards a
-// hand-written file. Aliasing keeps these types under that gate.
+// Analytics types, aliased from the generated OpenAPI schemas: `make check-api-types`
+// guards those, and a hand-written copy would drift unseen.
 
 import type { components } from "@/types/api-generated";
 
 type Schemas = components["schemas"];
 
-// Consumption and waste. The report's own shapes are read off this type
-// where they are used.
+// Consumption and waste. The report's inner shapes are read off this type where used.
 export type ConsumptionStats = components["schemas"]["ConsumptionStats"];
 
 // Cost Analysis
@@ -19,12 +14,8 @@ export type CategoryCostItem = components["schemas"]["CategoryCostItem"];
 export type MonthlyTrendItem = components["schemas"]["MonthlyTrendItem"];
 export type SavingsOpportunity = components["schemas"]["SavingsOpportunity"];
 
-// Rotation Analysis
-//
-// The row shapes (rotation items, per-category rows, recurring products,
-// seasonal products, bulk opportunities) are read off the response type
-// where they are used. Re-exporting each one separately only creates a
-// second name for the same thing to drift from.
+// Rotation. The row shapes are read off the response type where used, not re-exported
+// under second names.
 export type RotationAnalysis = Schemas["RotationAnalysisResponse"];
 
 // Smart Alerts

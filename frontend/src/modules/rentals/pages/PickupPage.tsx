@@ -72,10 +72,9 @@ function takenUnit(error: unknown): TakenUnit | null {
 }
 
 /**
- * The units another booking, block or buffer holds before this booking ends.
- * They are not a choice at pickup, and a scan of one is refused with what is in
- * the way. A hand-out before the booking starts takes its units from now on, so
- * the time up to the start counts as much as the window itself.
+ * The units another booking, block or buffer holds before this booking ends: not
+ * offered at pickup, and a scan of one is refused with the reason. An early hand-out
+ * takes its units from now on, so the time up to the start counts too.
  */
 function useUnitsBusyForHandOut(booking: Booking | undefined) {
   const [openedAt] = useState(() => new Date().toISOString());
@@ -91,8 +90,8 @@ function useUnitsBusyForHandOut(booking: Booking | undefined) {
   );
   const busy = useMemo(() => {
     const found = new Map<string, CalendarBar>();
-    // While the calendar is loading or failed, the screen guesses nothing:
-    // the confirm is where a taken unit is named with what stands in the way.
+    // While the calendar is loading or failed, guess nothing: the confirm names a taken
+    // unit and what holds it.
     if (!booking || isLoading || isError) return found;
     const starts = new Date(from).getTime();
     const ends = new Date(booking.ends_at).getTime();
@@ -114,8 +113,8 @@ function useUnitsBusyForHandOut(booking: Booking | undefined) {
 }
 
 /**
- * The slots a kit scan fills: its own members, and for a model member the
- * first free units of that model, so the set leaves as one action.
+ * The slots a kit scan fills: its own members and, for a model member, the first free
+ * units of that model.
  */
 function resolveKit(
   kitSlots: Slot[],
@@ -238,8 +237,8 @@ export default function PickupPage() {
   const totalSlots = booking.isLoading ? 0 : slots.length;
   const pickedCount = slots.filter((slot) => picked[slot.key]).length;
   const ready = totalSlots > 0 && pickedCount === totalSlots;
-  // A chosen or scanned unit is work the shell's back arrow would drop; once
-  // the hand-out is confirmed the page moves on by itself.
+  // The shell's back arrow would drop the chosen units; after the hand-out the page
+  // moves on by itself.
   useFormGuard(pickedCount > 0 && !pickup.isSuccess, t("pickup.guardName"));
   const assetsById = useMemo(
     () => new Map((assets.data ?? []).map((asset) => [asset.id, asset])),
@@ -374,9 +373,8 @@ export default function PickupPage() {
     );
   }
   const data = booking.data;
-  // Handing out is writing, and the address is one anybody can type, so an
-  // account that may read rentals is told before it scans or picks a unit
-  // for a confirmation the server would refuse, and sent to the booking.
+  // Handing out is writing: an account that may only read is told before it scans, and
+  // sent to the booking.
   if (!canWrite) {
     return (
       <div className="mx-auto flex w-full max-w-xl flex-col gap-4">
@@ -390,9 +388,8 @@ export default function PickupPage() {
       </div>
     );
   }
-  // A booking handed out, returned, cancelled or past its window has nothing
-  // to hand out; the booking's page says what happened instead of a form the
-  // server would refuse.
+  // A booking handed out, returned, cancelled or past its window has nothing to hand
+  // out; its own page says what happened.
   if (!data.can_pickup) {
     return <Navigate to={`/rentals/bookings/${data.id}`} replace />;
   }
@@ -473,8 +470,8 @@ export default function PickupPage() {
               },
             },
             {
-              // The page is replaced, not stacked: Back from the booking
-              // goes where the reader came from, not to a finished hand-out.
+              // Replaced, not stacked: Back from the booking must not return to a
+              // finished hand-out.
               onSuccess: () =>
                 navigate(`/rentals/bookings/${data.id}`, { replace: true }),
               onError: (failure: unknown) => {

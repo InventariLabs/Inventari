@@ -5,9 +5,8 @@ import { useHasPermission } from "@/hooks/useHasPermission";
 import { ScrollRow } from "@/components/ui/ScrollRow";
 import { cn } from "@/lib/utils";
 
-// `to:` rather than `path:` — this is a list of links, and that is the shape
-// the route-reachability gate reads. There is no inventory report tab:
-// grouping and whole-set sums live on the products list itself.
+// `to:` rather than `path:`: the route-reachability gate reads that shape for links.
+// There is no report tab: grouping and whole-set sums live on the products list.
 const STATS_TABS = [
   {
     to: "/inventory/stats",
@@ -19,17 +18,15 @@ const STATS_TABS = [
     icon: Zap,
     labelKey: "stats:tabs.analytics",
   },
-  // Not gated on the analytics toggle: what went in the bin is a question a
-  // household asks, and it is answered without any history to forecast from.
+  // Not gated on the analytics toggle: a household asks this too, and it needs no
+  // history.
   {
     to: "/inventory/stats/waste",
     icon: Trash2,
     labelKey: "stats:tabs.waste",
   },
-  // Not gated on the analytics toggle: this is a data-integrity report, not
-  // a business metric, and it is where the scheduled drift warning sends the
-  // reader. An organization with analytics switched off still gets the
-  // warning, so the screen behind it has to exist.
+  // Not gated on the analytics toggle: this is a data-integrity report, and the
+  // scheduled drift warning links here even with analytics off.
   {
     to: "/inventory/stats/reconciliation",
     icon: Scale,
@@ -45,14 +42,13 @@ export default function StatsTabs({
 }) {
   const { t } = useTranslation(["stats", "common"]);
   const location = useLocation();
-  // The settings screen behind the link below is administrator-only
-  // (settingsAccess), so the link shows only to those it lets in.
+  // The settings screen behind the link is administrator-only (settingsAccess).
   const isAdmin = useHasPermission("admin:access");
 
   return (
     <nav className="flex items-center gap-0.5 border-b border-border -mx-3 md:-mx-4 lg:-mx-6 px-3 md:px-4 lg:px-6 -mt-1 pb-0">
-      {/* One line that scrolls where a phone cannot show every tab. The module
-          settings link stands outside it, so no number of tabs moves it. */}
+      {/* One line that scrolls on a phone; the settings link stands outside it, so
+          tabs never move it. */}
       <ScrollRow
         containerClassName="flex-1"
         className="flex items-center gap-0.5"
@@ -86,8 +82,8 @@ export default function StatsTabs({
       {isAdmin && (
         <Link
           to="/settings/modules/stats"
-          // Icon only on a phone: the words took 130 of 360 px and left the
-          // tabs one and a half in view, the third one off the screen.
+          // Icon only on a phone: the words took 130 of 360 px and pushed the third tab
+          // off the screen.
           aria-label={t("common:settings.moduleSettings.open")}
           title={t("common:settings.moduleSettings.open")}
           className="ml-auto inline-flex h-touch min-w-touch shrink-0 items-center justify-center gap-1 whitespace-nowrap text-sm text-on-secondary hover:text-on sm:-mb-px sm:h-auto sm:min-w-0 sm:justify-start sm:border-b-2 sm:border-transparent sm:py-2 sm:pl-2"

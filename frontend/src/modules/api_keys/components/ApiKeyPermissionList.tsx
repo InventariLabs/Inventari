@@ -2,13 +2,7 @@ import { Check, X } from "lucide-react";
 import { usePermissionLabel } from "@/modules/shared/hooks/permissionLabel";
 import type { ApiKeyPermissionOption } from "../types";
 
-/**
- * Permissions named in words, each marked as held or as never held.
- *
- * Three readers: the page's card (what no key may carry), the form that
- * issues a key (what a scoped key gets), and nothing else should need to say
- * a permission any other way.
- */
+/** Permissions named in words, each marked as held or as never held. */
 export default function ApiKeyPermissionList({
   permissions,
   catalog,

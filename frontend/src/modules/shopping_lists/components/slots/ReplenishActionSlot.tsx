@@ -14,23 +14,13 @@ import { REPLENISH_SUGGESTION_SOURCES } from "../../constants/replenishSources";
 type Props = { data: SlotDataMap["dashboard_replenish_action"] };
 
 /**
- * The dashboard's "replenish" door.
+ * The dashboard's "replenish" button. It asks the engine with the same hook, sources
+ * and cache entry as the modal it opens, so the two cannot disagree; the tile counting
+ * shortages runs a different query.
  *
- * The door and the modal behind it ask the engine the same question, so
- * they cannot disagree: the button does not hang on the tile counting
- * shortages, a different query with different filters, and stay open
- * over an empty modal when the run's proposals are already on a list.
- * Same hook, same sources, same cache entry as the modal's.
- *
- * The suggestions become a shopping list; for an account that may not write
- * one the door would open a modal whose every answer is refused. The
- * engine's own answer decides the rest — not a condition on its way in.
- *
- * An account that may not write a list is offered nothing and asked nothing:
- * the screen already says it is view only. With the door shut because the
- * active list already holds every proposal, the card says so. A product
- * withheld for stock in use elsewhere raises no proposal at all, so the card
- * never blames that rule for a different state.
+ * An account that may not write a list is asked and offered nothing. When the active
+ * list already holds every proposal, the card says so. A product withheld for stock in
+ * use elsewhere raises no proposal, so the card does not blame that rule.
  */
 export default function ReplenishActionSlot({ data }: Props) {
   const { t } = useTranslation("common");
@@ -42,15 +32,12 @@ export default function ReplenishActionSlot({ data }: Props) {
     refetch,
   } = useShoppingSuggestionsPreview(canWrite, REPLENISH_SUGGESTION_SOURCES);
 
-  // A preview that failed is not "nothing to replenish": the door would
-  // vanish and the card read as if stock needed no ordering.
+  // A failed preview is not "nothing to replenish", so show the error.
   if (!canWrite) return null;
   if (error) {
     return <InlineQueryError error={error} onRetry={() => void refetch()} />;
   }
   if (!preview) return null;
-  // An empty preview over a list that already holds the proposals is not a
-  // policy refusal.
   if (preview.suggestions.length === 0) {
     if (preview.already_listed_count === 0) return null;
     const list = activeList.data;

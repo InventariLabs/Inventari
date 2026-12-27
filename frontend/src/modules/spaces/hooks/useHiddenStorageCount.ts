@@ -10,18 +10,12 @@ export interface HiddenStoragePlace {
 }
 
 /**
- * How many locations the module-data policy is keeping off this list, and
- * the first places it is keeping out so the note can name them.
+ * How many locations the module-data policy keeps off this list, and the first ones so
+ * the note can name them (two rows: enough for what a fresh organization hides).
  *
- * The count is the server's answer to `module_owned_only`: the backend
- * decides which context tags a vertical module claims, so counting tagged
- * rows here would over-count every tag that stays on the list.
- * The probe asks for two rows — enough to name the one or two places a
- * fresh organization hides, without reading a large catalogue.
- *
- * The probe steps aside while the reader is narrowing the list themselves:
- * a stale answer must not speak over their own filtering, and a narrowed
- * list must not pay for a request it will not use.
+ * Counted by the server (`module_owned_only`), which decides which context tags a
+ * module claims; counting tagged rows here would over-count tags that stay on the list.
+ * Off while the reader filters: a stale count must not speak over their filter.
  */
 export function useHiddenStorageCount(
   excludeModuleContexts: boolean,
@@ -39,8 +33,7 @@ export function useHiddenStorageCount(
       }),
     enabled: shouldProbe,
   });
-  // A probe that failed has no count to give; the list beside it reports its
-  // own failure, so this stays quiet instead of claiming nothing is hidden.
+  // A failed probe stays quiet: the list beside it reports its own failure.
   if (!shouldProbe || !hidden.data) return { count: 0, places: [] };
   return {
     count: hidden.data.total,

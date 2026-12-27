@@ -207,8 +207,7 @@ export default function BlocksPage() {
         </section>
       )}
 
-      {/* Mounted per opening, so a saved or abandoned block leaves no field
-          filled for the next one. */}
+      {/* Mounted per opening, so the fields start empty each time. */}
       {open ? (
         <BlockSheet
           onClose={() => setOpen(false)}

@@ -97,8 +97,8 @@ export default function CalendarPage() {
   );
   const optionsFailed = models.isError || categories.isError;
 
-  // On a narrow screen the two-week grid scrolls sideways; open it with
-  // today's column beside the sticky name column so today is in view.
+  // On a narrow screen the two-week grid scrolls sideways; open it with today beside
+  // the sticky name column.
   useEffect(() => {
     const track = scrollHostRef.current?.firstElementChild;
     if (!(track instanceof HTMLElement)) return;
@@ -262,8 +262,7 @@ export default function CalendarPage() {
 
       <QueryResult query={calendar}>
         {(data) =>
-          // With no filter set, an empty grid means there is no equipment at
-          // all, and no filter to change would bring any back.
+          // No groups without a filter means there is no equipment at all.
           data.groups.length === 0 && !model && !category ? (
             <EmptyState
               icon={CalendarX2}
@@ -293,8 +292,8 @@ export default function CalendarPage() {
             />
           ) : (
             <div className="overflow-hidden rounded-xl border border-border bg-surface-card">
-              {/* A size container, so a group title can take the visible width
-                  as its limit while the grid under it is wider. */}
+              {/* A size container, so a group title is limited to the visible width
+                  while the grid under it is wider. */}
               <div ref={scrollHostRef} className="[container-type:inline-size]">
                 <ScrollRow arrows={false}>
                   <div className="min-w-[980px]">
@@ -396,8 +395,8 @@ function Group({
           name={t("calendar.anyUnit")}
           italic
           bars={group.any_unit.map((entry) => {
-            // `count` picks the plural form; `quantity` carries the number
-            // in the reader's format, so a raw field never reaches the label.
+            // `count` picks the plural form; `quantity` is the number in the reader's
+            // format.
             const units = entry.quantity;
             return {
               kind: entry.status === "RESERVED" ? "reserved" : "out",
@@ -454,14 +453,13 @@ function Row({
   timezone?: string;
 }) {
   const { t } = useTranslation("rentals");
-  // Bars that overlap in time are stacked instead of drawn over each other:
-  // a returned stretch beside a new reservation is two facts, not one label.
+  // Bars that overlap in time are stacked instead of drawn over each other.
   const laidOut = useMemo(() => {
     const laneEnds: number[] = [];
     return bars.map((bar) => {
       const start = new Date(bar.starts_at).getTime();
-      // A loan returned minutes after it left is still drawn wide enough to be
-      // read; the lanes are laid out on that drawn width, so it covers nothing.
+      // A loan returned within minutes is still drawn wide enough to read; lanes use
+      // that drawn width, so it covers nothing.
       const end = Math.max(
         new Date(bar.ends_at).getTime(),
         bar.kind === "buffer" ? 0 : Math.max(start, startMs) + MIN_BAR_MS,

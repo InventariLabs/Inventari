@@ -56,10 +56,8 @@ const SECTION_ICONS: Record<LauncherCategory, LucideIcon> = {
 };
 
 /**
- * Headings earn their place only when the sections they head actually group
- * something. A fresh organization has four tiles spread over three headings,
- * one of them covering a single tile — the headings then outnumber what they
- * organize, and the grid reads as fragments instead of as one screen.
+ * Headings show only when sections average at least this many tiles: a fresh
+ * organization has four tiles over three headings, which would read as fragments.
  */
 const MIN_TILES_PER_SECTION = 2;
 
@@ -79,18 +77,12 @@ function isLauncherCategory(value: unknown): value is LauncherCategory {
 type TileStatus = ReturnType<NonNullable<FrontendModule["useStatusBadge"]>>;
 
 /**
- * The status a tile shows, asked of its module only for a role holding the
- * read the module names for it (`statusBadgePermission`).
+ * The status a tile shows, asked only for a role holding the read the module names for
+ * it (`statusBadgePermission`). Every enabled module has a tile, so for a role without
+ * that read a certain 403 would show as a failure.
  *
- * Every enabled module has a tile, whatever the role may read. A custom role
- * holding only the warehouse's read was asked the status of every other
- * module, met a 403 on each, and the Inventory and Equipment tiles said their
- * status could not be read — a refusal the role was always going to meet,
- * reported as a failure. The tile stays; its status is not asked.
- *
- * The badge hook runs in a component of its own, rendered only when the role
- * may read, so a change of rights mounts or drops it instead of changing the
- * hooks one component calls.
+ * The badge hook runs in a component of its own, so a change of rights mounts or drops
+ * it instead of changing the hooks one component calls.
  */
 function WithTileStatus({
   module,
@@ -120,13 +112,9 @@ function AskedTileStatus({
   return <>{children(useStatusBadge())}</>;
 }
 
-/**
- * SortableTile — wraps a module tile with @dnd-kit sortable behaviour.
- */
 function SortableTile({ module }: { module: FrontendModule }) {
-  // The tile's own visible words name the drag, not the module's machine
-  // name: the announcement reads this label, so "shopping_lists" becomes
-  // what the tile actually says in the reader's language.
+  // The drag announcement reads this label, so it carries the tile's visible words, not
+  // the module's machine name.
   const tDyn = makeTDynamic(useTranslation("common").t);
   const {
     attributes,
@@ -138,8 +126,8 @@ function SortableTile({ module }: { module: FrontendModule }) {
   } = useSortable({
     id: module.name,
     data: { [DND_LABEL]: tDyn(module.launcher!.displayName) },
-    // The handle is the tile's link, and it stays one: the default
-    // `role="button"` would make a link announce itself as a button.
+    // The handle stays a link; the default `role="button"` would announce it as a
+    // button.
     attributes: { role: "link" },
   });
 
@@ -150,11 +138,9 @@ function SortableTile({ module }: { module: FrontendModule }) {
     zIndex: isDragging ? "var(--z-sticky)" : undefined,
   };
 
-  // The attributes and the listeners share one node on purpose — the link.
-  // Split across two nodes, the node that announces "sortable, press the
-  // space bar" is a node the space bar does nothing on, and the reader has to
-  // tab once more onto an undeclared handle. Measured on the running app.
-  // The `<li>` only moves: it stays a list item, which is all a list holds.
+  // The attributes and the listeners share one node, the link: split across two, the
+  // node announced as "sortable, press the space bar" would not react to it. The `<li>`
+  // only moves and stays a list item.
   return (
     <li ref={setNodeRef} style={style}>
       <WithTileStatus module={module}>
@@ -173,12 +159,9 @@ function SortableTile({ module }: { module: FrontendModule }) {
 }
 
 /**
- * StaticTile — the same tile without the sortable wiring.
- *
- * The mobile grid has no drag context, so a tile there cannot be moved, and it
- * must not claim otherwise: `useSortable` outside a `DndContext` still stamps
- * the item with `aria-roledescription="sortable"` and an `aria-describedby`
- * pointing at an element that is never rendered.
+ * The tile without the sortable wiring, for the mobile grid, which has no drag context:
+ * `useSortable` outside a `DndContext` still stamps the item with
+ * `aria-roledescription="sortable"` and an `aria-describedby` that points at nothing.
  */
 function StaticTile({ module }: { module: FrontendModule }) {
   return (
@@ -190,9 +173,7 @@ function StaticTile({ module }: { module: FrontendModule }) {
   );
 }
 
-/**
- * SectionHeader — category label with icon, hidden on mobile.
- */
+/** Category label with icon, hidden on mobile. */
 function SectionHeader({
   icon: Icon,
   label,
@@ -209,15 +190,9 @@ function SectionHeader({
 }
 
 /**
- * Launcher — home page module selector.
- *
- * Mobile: compact icon grid (app-drawer style) — single flat grid.
- * Desktop: grouped by category with section headers and independent
- *          drag-and-drop within each section, or one grid when there are too
- *          few tiles for the grouping to organize anything.
- *
- * Both form factors show the tiles in the same arrangement — the one the
- * desktop grid persists.
+ * The home page's module selector. Mobile: one flat icon grid. Desktop: grouped by
+ * category, with drag-and-drop within each section, or one grid when there are too few
+ * tiles to group. Both show the arrangement the desktop grid persists.
  */
 export default function Launcher() {
   const { t } = useTranslation(["launcher", "common"]);
@@ -226,8 +201,8 @@ export default function Launcher() {
   const { data: org } = useOrganization();
   const profilesQuery = useProfiles();
   const profiles = profilesQuery.data;
-  // The workspace mode renames the shell and regroups the tiles. When it
-  // cannot be read, the page says so instead of showing another grouping.
+  // The workspace mode renames the shell and regroups the tiles, so when it cannot be
+  // read the page says so instead of showing another grouping.
   const profileUnread =
     Boolean(org?.active_profile_id) && !profiles && profilesQuery.isError;
 
@@ -237,8 +212,7 @@ export default function Launcher() {
     hiddenModules,
   );
 
-  // Resolve the active profile (matches org.active_profile_id, or null when
-  // no profile is set yet — falls back to module-default categories).
+  // Null while no profile is set: the modules' default categories apply.
   const activeProfile =
     profiles?.find((p) => p.id === org?.active_profile_id) ?? null;
 
@@ -259,8 +233,7 @@ export default function Launcher() {
     sections.length >= 2 &&
     allModules.length >= sections.length * MIN_TILES_PER_SECTION;
 
-  // Section order is the spine of both layouts: grouped, it orders the
-  // headings; ungrouped, it orders the single grid.
+  // Section order orders the headings when grouped and the single grid when not.
   const inSectionOrder = sections.flatMap((cat) => grouped[cat]);
 
   const readOrder = useSavedTileOrder();
@@ -287,8 +260,8 @@ export default function Launcher() {
       );
 
   const userId = user?.id ? String(user.id) : null;
-  // A visit to a module since switched off, or put away by focus mode, would
-  // be a door to a refusal under a name no tile here carries.
+  // Leaves out modules since switched off or hidden by focus mode: their links would be
+  // refused, and no tile here carries their name.
   const recentItems = (
     userId ? getRecentItems(userId, RECENT_ITEMS_SCOPE) : []
   ).filter(
@@ -296,8 +269,8 @@ export default function Launcher() {
       enabledModules.includes(item.module) &&
       !hiddenModules.includes(item.module),
   );
-  // A visit is stored under the technical module name; the list names it the
-  // way the tile above does, as the command palette does.
+  // Visits are stored under the technical module name; show the tile's name, as the
+  // command palette does.
   const tDyn = makeTDynamic(t);
   const recentModuleName = (technicalName: string): string => {
     const tile = allModules.find((mod) => mod.name === technicalName)?.launcher;
@@ -376,11 +349,8 @@ export default function Launcher() {
           </div>
         </section>
 
-        {/* Sidebar: action items + recent items.
-            `empty:hidden` is the point of the fixed width: with nothing to
-            feed it, the column contributes no DOM node and gives its space
-            back to the grid instead of holding a quarter of the screen open
-            for a card that never comes. */}
+        {/* Action items and recent items. `empty:hidden` gives the fixed-width
+            column back to the grid when there is nothing to show. */}
         <aside
           data-testid="launcher-sidebar"
           className="md:w-80 lg:w-96 shrink-0 space-y-4 empty:hidden"
@@ -434,8 +404,8 @@ export default function Launcher() {
 }
 
 /**
- * CategorySection — a single category group with its own DnD sorting context.
- * Modules only sort within their own category.
+ * One category's tiles in a DnD context of their own: modules sort only within their
+ * category.
  */
 function CategorySection({
   category,
@@ -494,8 +464,8 @@ function CategorySection({
 }
 
 /**
- * AdminTiles — what closes an administrator's module grid: the way to take an
- * order while Sales is still off, and the module store.
+ * What closes an administrator's grid: taking an order while Sales is still off, and
+ * the module store.
  */
 function AdminTiles() {
   const { t } = useTranslation("launcher");
@@ -522,10 +492,7 @@ function AdminTiles() {
   );
 }
 
-/**
- * DashedTile — non-sortable tile that sits at the end of the module grid.
- * Uses a dashed border to visually signal "this is different".
- */
+/** A non-sortable tile at the end of the grid; the dashed border sets it apart. */
 function DashedTile({
   to,
   icon: Icon,

@@ -59,8 +59,6 @@ export default function AddFromRecipesModal({
     setSubmitting(true);
     setAddError(null);
     try {
-      // The route lives in the recipes module: it is the side that knows how
-      // to price a recipe against stock (see `shoppingListsApi`).
       const result = await shoppingListsApi.addFromRecipes({
         recipe_ids: Array.from(selected),
         shopping_list_id: listId,
@@ -68,9 +66,8 @@ export default function AddFromRecipesModal({
       // Every count is named apart: a changed line is not an added one.
       const counts = shoppingWriteCounts(result);
       if (counts.written === 0 && counts.listed > 0) {
-        // Nothing added because the list asks for it all already, as the
-        // recipe screen says: "Added 0 ingredients" read as "nothing was
-        // missing" or as a failure.
+        // Say the list already asks for all of it: "Added 0 ingredients" would read as
+        // "nothing was missing" or as a failure.
         toast.info(t("addFromRecipes.alreadyListed"));
       } else if (counts.changed === 0 && counts.removed === 0) {
         toast.success(

@@ -1,11 +1,9 @@
 import { create } from "zustand";
 
 /**
- * Which products' labels the print sheet is open for, if any.
- *
- * The list's bulk action hands its handler identifiers and nothing else, and
- * has no tree to render a sheet into; it puts the selection here and the
- * sheet's host, mounted once in the shell, opens on it.
+ * Which products' labels the print sheet is open for, if any. A bulk action's handler
+ * gets identifiers and has no tree to render a sheet into, so it puts them here and the
+ * sheet's host, mounted once in the shell, opens on them.
  */
 interface ProductLabelRequestState {
   itemIds: string[] | null;

@@ -70,8 +70,8 @@ const RULES = [
   { id: "link", key: "guide.rules.link" },
   { id: "cost", key: "guide.rules.cost" },
 ] as const;
-// What is typed into n8n is the same in every language; only what each step
-// does is translated.
+// What is typed into n8n is the same in every language; only what each step does is
+// translated.
 const FLOW = [
   {
     id: "event",

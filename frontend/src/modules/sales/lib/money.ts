@@ -27,10 +27,7 @@ function formatMoney(
   }
 }
 
-/**
- * The formatter a screen uses: the order's own currency, or the
- * organization's when the order carries none.
- */
+/** Formats in the order's own currency, or the organization's when it carries none. */
 export function useMoney() {
   const { i18n } = useTranslation("sales");
   const organizationCurrency = useOrganizationCurrency();

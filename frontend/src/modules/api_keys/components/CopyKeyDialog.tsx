@@ -17,9 +17,8 @@ export default function CopyKeyDialog({ apiKey, onClose }: CopyKeyDialogProps) {
   const { t } = useTranslation("api_keys");
   const { t: ct } = useTranslation("common");
   const [copied, copy] = useAutoResetFlag(2000);
-  // The key is on screen once and cannot be recovered, so a copy that did
-  // not land has to say how to get it out by hand rather than change the
-  // button and leave the reader believing it.
+  // The key is shown once and cannot be recovered, so a failed copy must say how to get
+  // it out by hand.
   const [failed, setFailed] = useState(false);
 
   const handleCopy = async () => {
@@ -32,8 +31,8 @@ export default function CopyKeyDialog({ apiKey, onClose }: CopyKeyDialogProps) {
   };
 
   return (
-    // The key is shown once and cannot be recovered — so neither Escape nor a
-    // stray click on the backdrop may take it away.
+    // The key is shown once, so neither Escape nor a click on the backdrop may close
+    // this.
     <Sheet
       open
       onClose={onClose}
@@ -66,9 +65,8 @@ export default function CopyKeyDialog({ apiKey, onClose }: CopyKeyDialogProps) {
         {/* Key display */}
         <div className="space-y-2">
           <div className="w-full rounded-xl bg-surface-inset border border-border px-3 sm:px-4 py-3 min-h-record-row flex items-center">
-            {/* The smaller size below `sm` fits the whole key on one line
-                of a phone: split in two, its tail reads as a separate
-                value. */}
+            {/* The smaller size below `sm` fits the whole key on one line of a
+                phone: split in two, its tail reads as a separate value. */}
             <code className="text-xs sm:text-sm font-mono text-on break-all select-all leading-relaxed">
               {apiKey.raw_key}
             </code>

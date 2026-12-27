@@ -9,8 +9,8 @@ import {
 import type { Partner } from "@/types";
 
 /**
- * Switch a partner off (after asking) or back on, with the outcome as a toast.
- * Render a `ConfirmDialog` with `confirmDialogProps` beside the control.
+ * Switches a partner off (after asking) or back on, with a toast. Render a
+ * `ConfirmDialog` with `confirmDialogProps` beside the control.
  */
 export function usePartnerToggleActive() {
   const { t } = useTranslation("partners");

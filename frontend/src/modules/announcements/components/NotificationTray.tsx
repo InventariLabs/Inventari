@@ -89,10 +89,9 @@ export default function NotificationTray() {
           )}
         />
         {unreadCount > 0 && (
-          // The name above carries the count. The badge shows the same
-          // number, uncapped: a "9+" on screen against "10 unread" in the
-          // name fails WCAG 2.5.3 (label in name), which axe counts even
-          // when the badge is hidden from assistive tech.
+          // Uncapped, the same number the name above carries: "9+" on screen against
+          // "10 unread" in the name fails WCAG 2.5.3 (label in name), which axe counts
+          // even for an `aria-hidden` badge.
           <span
             aria-hidden="true"
             className="absolute top-1 right-1 flex h-4 min-w-4 px-1 items-center justify-center rounded-full bg-red-700 text-[10px] font-medium text-white ring-2 ring-white"

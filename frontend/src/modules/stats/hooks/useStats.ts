@@ -20,9 +20,8 @@ import { queryKeys } from "@/hooks/queries/keys";
 import { useAttentionCounts } from "@/modules/shared/hooks/useAttentionCounts";
 
 /**
- * Module-level toggles. `enable_analytics` decides whether the
- * analytics tab and its route exist for this organization — the profile
- * presets it (off for food_home), an admin can flip it in module settings.
+ * Module toggles. `enable_analytics` decides whether the analytics tab and route exist
+ * (off by default for food_home).
  */
 export function useStatsConfig() {
   return useModuleQuery<StatsConfig>("stats", {
@@ -32,9 +31,7 @@ export function useStatsConfig() {
 }
 
 /**
- * Fetches overview stats.
- * The canonical key is `queryKeys.stats.overview` = ['stats', 'overview'];
- * every statistics answer sits under the `['stats']` prefix a stock write
+ * Like every statistics key, under the `['stats']` prefix that a stock write
  * invalidates (see invalidation.ts).
  */
 export function useStatsOverview() {
@@ -45,14 +42,9 @@ export function useStatsOverview() {
 }
 
 /**
- * The overview tab's two headline answers as one unit: the overview itself
- * and the one attention count both this tab and the dashboard read.
- *
- * The page shows one spinner until both are in, one failure card when either
- * does not arrive, and one retry that asks both again — that is a property
- * of the pair, so it lives here rather than as three branches around them.
- * Until both answers arrive `data` stays undefined: one half must never
- * stand in for the other with a zero.
+ * The overview and the attention count as one unit: one spinner until both are in, one
+ * failure card, one retry for both. Until then `data` is undefined, so a missing half
+ * never reads as zero.
  */
 export function useStatsHeadline(excludeModuleContexts: boolean) {
   const overview = useStatsOverview();
@@ -104,8 +96,8 @@ export function useConsumption(days: number) {
 
 export function useCostAnalysis(period: string = "month") {
   return useModuleQuery<CostAnalysis>("stats", {
-    // The period is part of the key: two components asking for different
-    // periods must not share one cache entry (whoever mounted first won).
+    // The period is part of the key, so components asking for different periods do not
+    // share a cache entry.
     queryKey: queryKeys.stats.costAnalysis(period),
     queryFn: () => statsApi.getCostAnalysis(period),
   });
@@ -132,8 +124,6 @@ export function useExpenseForecast(
   period: "week" | "month" | "quarter" = "month",
 ) {
   return useModuleQuery<ExpenseForecast>("stats", {
-    // Period in the key, enabled as its own parameter — overloading the
-    // period position with a boolean flag made both unreadable.
     queryKey: queryKeys.stats.expenseForecast(period),
     queryFn: () => statsApi.getExpenseForecast(period),
     extraEnabled: enabled,
@@ -149,10 +139,8 @@ export function usePurchasePatterns(enabled = true) {
 }
 
 /**
- * The three pair comparisons behind the drift warning admins receive.
- *
- * Deliberately not cached beyond the default: a figure whose whole job is to
- * say whether two records still agree is worth nothing if it is stale.
+ * The pair comparisons behind the drift warning admins receive. The default cache
+ * time, not a longer one: a stale answer to whether two records agree is worthless.
  */
 export function useReconciliation(enabled = true) {
   return useModuleQuery<Reconciliation>("stats", {

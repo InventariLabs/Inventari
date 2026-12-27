@@ -1,14 +1,8 @@
 import type { StorageLocationNode } from "@/types";
 
 /**
- * The tree the Storages screen works on.
- *
- * The backend answers with a nested tree (ADR-018: a location is wherever its
- * parent puts it, at any depth), while the screens need to answer flat
- * questions about it — which locations exist, where one stands, what hangs
- * below another. These helpers were living in `StoragesPage` and were
- * imported across pages; the screen now has several parts, so they get a
- * module of their own.
+ * Flat questions (which locations exist, where one stands, what hangs below another)
+ * answered over the backend's nested location tree (ADR-018).
  */
 
 /** Every node of the tree, depth first — roots and everything below. */

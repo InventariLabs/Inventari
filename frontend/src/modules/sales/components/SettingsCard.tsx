@@ -14,10 +14,8 @@ import {
 import { useSalesSettings, useSaveSettings } from "../hooks/useSales";
 
 /**
- * The place orders are dispatched from; empty means the warehouse's own default.
- *
- * It is saved as it is chosen: it sits on the prices screen, whose prices save
- * as their fields are left, and a Save button there would read as theirs.
+ * The place orders are dispatched from; empty means the warehouse's own default. Saved
+ * as it is chosen: a Save button here would read as the prices', which save on blur.
  */
 function ShipsFromField() {
   const { t } = useTranslation("sales");

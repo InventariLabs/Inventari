@@ -15,9 +15,8 @@ interface PurchasePatternsGridProps {
   data: PurchasePatterns;
   t: (key: string, opts?: Record<string, unknown>) => string;
   /**
-   * Whether this profile shows stock value at all. The pattern rows keep
-   * their counts, months and quantities — what recurs and when does not
-   * depend on a price — while every money figure goes with the setting.
+   * Whether this profile shows stock value. Counts, months and quantities stay without
+   * it.
    */
   showInventoryValue?: boolean;
 }
@@ -201,8 +200,8 @@ export default function PurchasePatternsGrid({
                 </div>
                 {showInventoryValue && (
                   <div className="mt-3 p-3 bg-accent-50 rounded border border-accent-200 dark:bg-accent-500/10 dark:border-accent-500/20">
-                    {/* on-success is the text half of the accent tint pair;
-                        accent-600 here measured 3.5:1 at 12px. */}
+                    {/* on-success, not accent-600, which has only 3.5:1 contrast
+                        here at 12px. */}
                     <p className="text-xs text-on-success font-medium">
                       {t("stats:analytics.patterns.potential")}:{" "}
                       <span className="text-on-success">

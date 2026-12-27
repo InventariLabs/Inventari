@@ -9,18 +9,15 @@ import { scanLookupError } from "@/module-sdk";
 
 interface StorageScanFieldProps {
   /**
-   * The location the label names. Return `false` when the caller cannot take
-   * it (a move destination, say) so the field keeps what was scanned.
+   * Return `false` when the scanned location cannot be used (a move destination, say)
+   * so the field keeps what was scanned.
    */
   onSelect: (id: string, code: string) => boolean | void;
 }
 
 /**
- * The field a location label is scanned into.
- *
- * Scanning is what the floor does instead of walking a tree; typing a short
- * code into the same field does the same thing, so a label whose print is
- * still in the printer is not a dead end.
+ * A location label is scanned here; a typed short code works too, for a label not yet
+ * printed.
  */
 export function StorageScanField({ onSelect }: StorageScanFieldProps) {
   const { t } = useTranslation(["locations"]);
@@ -37,8 +34,7 @@ export function StorageScanField({ onSelect }: StorageScanFieldProps) {
     if (!code || isScanning) return;
     setIsScanning(true);
     try {
-      // The field accepts a typed short code as well as a scanned label: the
-      // label lookup resolves both.
+      // The label lookup resolves a typed short code as well as a scanned label.
       const view = await labelsApi.scan(code);
       if (view.location?.id) {
         accept(view.location.id, code);

@@ -18,20 +18,16 @@ export interface MoveQuestionProps {
 }
 
 /**
- * Asks, before a batch of moves is saved, which of them physically happened.
+ * Asks, before a batch of moves is saved, which of them physically happened: a moved
+ * location with stock is either a layout correction or a physical move, which records a
+ * move of every product inside. The server's dry run of the batch says what each move
+ * carries; a batch that carries no stock, or that the server would refuse, goes through
+ * without a question.
  *
- * A move of a location that holds stock is either a correction of the layout
- * — the stock was always there — or a physical move, which records a move of
- * every product inside. The server is asked first what each move would carry
- * (a dry run of the same batch, read on its final tree); a batch whose moves
- * carry no stock, or one the server would refuse anyway, goes through as it
- * is, without a question nobody needs to answer.
- *
- * `ask` hands `commit` the operations with each answer on its move and
- * resolves to `true` once it has saved them, or to `false` when the person
- * moving backed out. A save that fails under the question leaves it open with
- * the answers on it and the reason inside; one that needed no question rejects
- * `ask` itself.
+ * `ask` hands `commit` the operations with each answer on its move and resolves to
+ * `true` once saved, or to `false` when the user backed out. A save that fails under
+ * the question leaves it open with the answers and the reason; one that needed no
+ * question rejects `ask` itself.
  */
 export function useMoveQuestion() {
   const [pending, setPending] = useState<{
@@ -59,8 +55,7 @@ export function useMoveQuestion() {
         setPending(null);
         resolve(saved);
       };
-      // Escape reaches the question while a save is on its way; the save
-      // decides then, not the keystroke.
+      // Escape reaches the question while a save is under way; the save decides then.
       let saving = false;
       setPending({
         scopes: holding,

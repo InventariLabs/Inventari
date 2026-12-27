@@ -33,9 +33,8 @@ import type {
 const MASKED = "**********";
 
 /**
- * The signing secret, typed or generated. A generated one is shown and can be
- * copied, because the receiver needs the same value and after the save the
- * server only says that a secret is set.
+ * The signing secret, typed or generated. A generated one is shown and can be copied:
+ * the receiver needs it, and after the save the server only says that one is set.
  */
 function SecretField({
   value,
@@ -116,8 +115,8 @@ function SecretField({
 }
 
 /**
- * Whether the fields differ from what the form opened with. An edit starts
- * filled in from the endpoint, so "typed something" is not "not empty".
+ * Whether the fields differ from what the form opened with; an edit starts filled in,
+ * so "not empty" would not do.
  */
 function differsFromOpening(
   webhook: WebhookEndpoint | null | undefined,
@@ -153,15 +152,15 @@ interface WebhookFormProps {
   onCancel: () => void;
   isSaving?: boolean;
   /**
-   * Told whether the fields differ from what the form opened with, so the
-   * sheet around it can ask before it is dismissed over typed work.
+   * Told whether the fields differ from the opening ones, so the sheet can ask before
+   * dropping typed work.
    */
   onDirtyChange?: (dirty: boolean) => void;
 }
 
 /**
- * What keeps Save off. Name and address are the browser's to refuse on submit;
- * an empty choice of events disables the button, so it is said beside it.
+ * An empty choice of events disables Save, so say it beside the button. The browser
+ * refuses a missing name or address on submit.
  */
 function useMissingEvents(selectedEvents: string[]) {
   const { t } = useTranslation("webhooks");
@@ -216,10 +215,8 @@ export default function WebhookForm({
     onDirtyChange?.(dirty);
   }, [dirty, onDirtyChange]);
   /**
-   * What the server said when it refused the save. `await onSave(...)` used
-   * to run without a `catch`, so a 422 — naming the address it rejected and
-   * the switch that would allow it — reached nobody, and the form sat there
-   * looking saved.
+   * What the server said when it refused the save, e.g. the address it rejected and the
+   * switch that would allow it.
    */
   const [saveError, setSaveError] = useState<{
     message: string;
@@ -229,11 +226,8 @@ export default function WebhookForm({
   const formRejection = saveError && !urlRejection ? saveError.message : null;
   const urlInputRef = useRef<HTMLInputElement>(null);
 
-  // A refusal that names the URL is rendered under that field. The Save
-  // button sits in the footer, and on a phone the field is above the sheet's
-  // scroll area, so without this the refusal is written off screen and the
-  // tap looks like it did nothing. Bring the field and its message into view
-  // and put the cursor there, ready to fix.
+  // On a phone the URL field is scrolled out of view when Save is tapped, so a refusal
+  // shown under it would go unseen: scroll to the field and focus it.
   useEffect(() => {
     if (saveError?.field !== "url") return;
     const input = urlInputRef.current;
@@ -266,8 +260,8 @@ export default function WebhookForm({
     try {
       await onSave(data);
     } catch (error) {
-      // The address is refused either by the request's shape (a 422 entry at
-      // `url`) or by a rule that names its field; both belong under it.
+      // The address is refused either by the request's shape (a 422 entry at `url`) or
+      // by a rule that names its field; both belong under it.
       const badAddress = extractFieldValidationError(error, "url");
       setSaveError(
         badAddress
@@ -284,9 +278,8 @@ export default function WebhookForm({
   };
 
   return (
-    // The fields scroll, the actions do not: with every event on offer
-    // the form is taller than a 900px window, and Save stays within the
-    // bottom edge of the dialog.
+    // Only the fields scroll: with every event on offer the form is taller than a 900px
+    // window, and Save must stay in view.
     <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
       <SheetBody className="space-y-3.5 md:space-y-5 p-5">
         {/* Name */}
@@ -326,10 +319,7 @@ export default function WebhookForm({
           isStored={isEdit && Boolean(webhook?.has_secret)}
         />
 
-        {/* HTTP method — a group of options has no single field to label, so
-            it names itself. The hand-rolled radios also carried
-            `accent-blue-600`, which is blue whatever palette the profile is
-            painted in. */}
+        {/* A group of options has no single field to label, so it names itself. */}
         <ChoiceGroup
           label={t("form.httpMethod")}
           options={[
@@ -366,12 +356,10 @@ export default function WebhookForm({
           />
         </div>
 
-        {/* Active toggle. The switch track keeps a transparent 2px border: that
-            is the inset the knob travels within, not a visible frame, so the 1px
-            rule of UI_GUIDELINES §2.10 does not apply to it.
-
-            `aria-labelledby` is what gives it a name: wrapping a `<div>` in a
-            `<label>` names nothing, because a label only names a form control. */}
+        {/* The switch track's transparent 2px border is the inset the knob travels
+            within, not a frame, so UI_GUIDELINES §2.10's 1px rule does not apply.
+            `aria-labelledby` names it: a `<label>` names only form controls, not a
+            `<div>`. */}
         <div className="flex items-center gap-3">
           <div
             role="switch"
@@ -401,8 +389,8 @@ export default function WebhookForm({
         </div>
       </SheetBody>
 
-      {/* A refusal that is not about one field stays outside the scrolling
-          body: under forty events it would be written off screen. */}
+      {/* A refusal not about one field stays outside the scrolling body, or it would
+          be off screen. */}
       {formRejection && (
         <p
           role="alert"
@@ -449,11 +437,9 @@ interface WebhookFormSheetProps {
 }
 
 /**
- * The sheet a webhook is created or edited in.
- *
- * A name, an address, a secret and a list of events are minutes of work, so
- * Escape, a tap on the backdrop, the close button and Cancel ask before
- * dropping them. A saved form closes through `onSave`, which does not ask.
+ * The sheet a webhook is created or edited in. Escape, the backdrop, the close button
+ * and Cancel ask before dropping typed work; a saved form closes through `onSave`,
+ * which does not ask.
  */
 export function WebhookFormSheet({
   title,

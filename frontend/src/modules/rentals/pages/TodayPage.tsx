@@ -62,8 +62,7 @@ export default function TodayPage() {
               ? [
                   {
                     id: "new",
-                    // Beside the title and the menu a phone has room for one
-                    // word.
+                    // On a phone only one word fits beside the title and the menu.
                     label: isPhone
                       ? t("today.newShort")
                       : t("today.newBooking"),
@@ -88,8 +87,8 @@ export default function TodayPage() {
           <div className="flex flex-col gap-3.5 md:gap-5">
             <Counters counts={data} phone={isPhone} />
 
-            {/* A phone draws only the sections that hold something, and says a
-                quiet day once. */}
+            {/* A phone draws only the sections that hold something, and says a quiet
+                day once. */}
             {isPhone && !data.pickups.length && !data.returns.length ? (
               <Card className="px-4 py-3.5 text-sm text-on-secondary">
                 {t("today.quiet")}
@@ -337,8 +336,10 @@ function serviced(data: Today): number {
   return data.in_service.length + (data.in_repair ?? []).length;
 }
 
-/** The day in three figures: cards from `md` up, one strip on a phone. Late is
- * red only while something is. */
+/**
+ * The day in three figures: cards from `md` up, one strip on a phone, where late is red
+ * only while something is.
+ */
 function Counters({ counts, phone }: { counts: Today; phone: boolean }) {
   const { t } = useTranslation("rentals");
   if (phone)

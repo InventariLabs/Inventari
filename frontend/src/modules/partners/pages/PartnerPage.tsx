@@ -44,10 +44,9 @@ import type { Partner } from "@/types";
 const DATA_TAB = "data";
 
 /**
- * One partner on a page of its own: the core's data first, then a tab for
- * each enabled module that fills `partner_tab`, in their priority order.
- * `?tab=<key>` opens a given tab, so a link can land on a module's records;
- * a key no enabled module answers to opens the data.
+ * One partner's page: the core's data first, then a tab for each enabled module that
+ * fills `partner_tab`, in priority order. `?tab=<key>` opens a tab; an unknown key
+ * opens the data.
  */
 export default function PartnerPage() {
   const { t } = useTranslation("partners");
@@ -200,8 +199,8 @@ function ModuleTabTrigger({
 }
 
 /**
- * The core's data: the partner's fields, its numbers, the goods standing at
- * its places, and switching it off.
+ * The core's data: the partner's fields, its numbers, the goods at its places, and
+ * switching it off.
  */
 function PartnerDataTab({
   partner,

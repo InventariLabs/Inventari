@@ -1,8 +1,6 @@
 /**
- * React Query keys of the rentals module.
- *
- * Every key starts with `rentals`, and the object is named `queryKeys` so the
- * invalidation gate sees one root for the module's writes.
+ * React Query keys of the rentals module. All start with `rentals`, and the object is
+ * named `queryKeys`, so the invalidation gate sees one root for the module's writes.
  */
 export const queryKeys = {
   rentals: {

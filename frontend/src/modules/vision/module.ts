@@ -2,17 +2,12 @@ import { Camera } from "lucide-react";
 import { moduleRegistry } from "@/lib/moduleRegistry";
 
 /**
- * Reading a product off a photo of its label.
+ * Reading a product off a photo of its label. It enters other modules' flows (the photo
+ * tab when a product is added, the nutrition table scanner), so it has no launcher tile
+ * and no routes. It registers so that the store and the registry know the module
+ * exists.
  *
- * The module has no screens of its own — it enters other modules' flows: the
- * photo tab when a product is added, and the nutrition table scanner. So it
- * gets no launcher tile and no routes; it registers so that the build knows it
- * exists at all. Without this the store drew it in the default colour and the
- * registry answered "no such module" about something the backend offers, which
- * is a hard thing to tell apart from a module that failed to load.
- *
- * Where it is switched off, the screens that use it drop the photo tab rather
- * than offering a button whose request comes back refused.
+ * Where it is switched off, the screens that use it drop the photo tab.
  */
 moduleRegistry.register({
   name: "vision",

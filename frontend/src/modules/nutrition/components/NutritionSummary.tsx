@@ -8,10 +8,8 @@ import CommunityDataNote from "./CommunityDataNote";
 type Props = { data?: Partial<SlotDataMap["stock_action_extra"]> };
 
 /**
- * Compact nutrition summary for Quick Action sheets.
- *
- * The values arrive on the scanned product, which is the only thing this slot
- * is handed. Nothing looks for an `item` first: the slot never carries one.
+ * Compact nutrition summary for Quick Action sheets. The slot carries the scanned
+ * product only, never an `item`.
  */
 const NutritionSummary: React.FC<Props> = ({ data }) => {
   const { t } = useTranslation("nutrition");
@@ -28,8 +26,7 @@ const NutritionSummary: React.FC<Props> = ({ data }) => {
     if (val === undefined || val === null || val === "") return "-";
     const num = typeof val === "string" ? parseFloat(val) : (val as number);
     if (isNaN(num)) return "-";
-    // At most one decimal, no padding — the shape the browser's locale used
-    // to print, now in the interface's own language.
+    // At most one decimal, no padding, in the interface's own language.
     return formatQuantityLocale(String(num), 1);
   };
 

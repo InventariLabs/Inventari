@@ -20,15 +20,14 @@ const AFTER_PATH_SLASH = /(?<=[^:/]\/)/;
 export default function IndexPage() {
   const { t } = useTranslation("mcp_server");
   const { setHeader } = useModulePageHeader();
-  // A key is made on a settings screen gated by this permission. Offering
-  // the link to an account that cannot open it sends the reader to a refusal
-  // the page could have named instead.
+  // Keys are made on a settings screen gated by this permission; without it the link
+  // would lead to a refusal.
   const canOpenApiKeys = useHasPermission("org:settings:write");
   // The allowed hosts are set on the module settings screen, which is an
-  // administrator's (settingsAccess.ts): the same reasoning, another key.
+  // administrator's (settingsAccess.ts).
   const canOpenModuleSettings = useHasPermission("admin:access");
-  // A client is configured with a whole address, not a path: the reader
-  // copies this line into a command that cannot infer the origin.
+  // The whole address: the reader copies this line into a client that cannot infer the
+  // origin.
   const endpoint = `${window.location.origin}${ENDPOINT_PATH}`;
 
   useEffect(() => {
@@ -52,8 +51,8 @@ export default function IndexPage() {
         <p className="text-xs font-medium uppercase tracking-wide text-on-secondary">
           {t("endpoint.label")}
         </p>
-        {/* Wraps after a slash, so a phone shows the whole address without
-            cutting a word; the button copies it as one string. */}
+        {/* Wraps after a slash, so a phone shows the whole address without cutting a
+            word; the button copies it as one string. */}
         <code className="mt-1 block rounded-lg bg-surface-raised px-3 py-2 text-sm text-on">
           {endpoint.split(AFTER_PATH_SLASH).map((part, index) => (
             <span key={index} className="inline-block max-w-full">

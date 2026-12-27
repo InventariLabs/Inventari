@@ -8,17 +8,15 @@ import { useMoney } from "@/hooks/useMoney";
 import { useStorageLocationLabels } from "@/modules/shared/hooks/useStorageLocationLabels";
 
 /**
- * A location's or a category's name, as its owner typed it. Between capitals,
- * which have no ascenders to carry the eye across a gap, a word space reads
- * narrower than in running text, so the name takes a wider one: "RACK A-01"
- * stays two words.
+ * A name as its owner typed it. Between capitals a space reads narrower, so it is
+ * widened: "RACK A-01" stays two words.
  */
 const NAME_TEXT =
   "text-sm font-semibold text-on-secondary [word-spacing:0.15em]";
 
 /**
- * A bar's share of the longest one. Nothing to measure against draws nothing:
- * 0 / 0 is no width a browser accepts, and the bar then fills its track.
+ * A bar's share of the longest one. With max 0 it is 0%: 0 / 0 is an invalid width, and
+ * the bar would fill its track.
  */
 function barWidth(value: number, max: number): string {
   return `${max > 0 ? (value / max) * 100 : 0}%`;
@@ -28,10 +26,7 @@ type Props = {
   t: TranslateFn;
   storageStats: StorageStats[];
   categoryStats: CategoryStats[];
-  /**
-   * Whether this profile shows stock value at all — the home profile presets
-   * it off, and every money figure on the grid goes with it.
-   */
+  /** Whether this profile shows stock value (off by default for a home). */
   showInventoryValue?: boolean;
 };
 
@@ -46,16 +41,15 @@ export function StatsDistributionGrid({
     0,
     ...(storageStats ?? []).map((stat) => stat.items_count),
   );
-  // A category's bar follows the figure printed large beside it: the value
-  // while money is on and there is any, the count otherwise.
+  // A category's bar follows the figure printed large beside it: the value while money
+  // is on and there is any, else the count.
   const barsByValue =
     showInventoryValue &&
     (categoryStats ?? []).some((stat) => stat.total_value > 0);
   const categoryBar = (stat: CategoryStats) =>
     barsByValue ? stat.total_value : stat.items_count;
   const maxCategory = Math.max(0, ...(categoryStats ?? []).map(categoryBar));
-  // A place by its path: two shelves of one name in different rooms are two
-  // bars, and the bare name made them read as one place.
+  // Labelled by path: two shelves of one name in different rooms are two bars.
   const placeName = useStorageLocationLabels(
     storageStats.map((stat) => stat.location_id),
   );
@@ -68,8 +62,7 @@ export function StatsDistributionGrid({
         </h2>
         {storageStats && storageStats.length > 0 ? (
           <div className="space-y-4 md:space-y-6">
-            {/* Fullest first, so the places that matter lead and the empty
-                ones close the list. */}
+            {/* Fullest first. */}
             {[...storageStats]
               .sort((a, b) => b.items_count - a.items_count)
               .map((stat, idx) => (
@@ -117,9 +110,8 @@ export function StatsDistributionGrid({
         {categoryStats && categoryStats.length > 0 ? (
           <div className="space-y-4 md:space-y-6">
             {[...categoryStats]
-              // Ordering follows the figure the reader can see: the value
-              // while money is on, the count the bars are drawn from once
-              // it is off — a hidden amount explains nothing on screen.
+              // Ordered by the visible figure: the value while money is on, else the
+              // count.
               .sort((a, b) =>
                 showInventoryValue
                   ? b.total_value - a.total_value
@@ -156,8 +148,7 @@ export function StatsDistributionGrid({
                     <div className="flex flex-col items-end">
                       {showInventoryValue && (
                         <span className="text-sm font-semibold text-on">
-                          {/* Records nobody priced add up to nothing,
-                              which is not a value of zero. */}
+                          {/* No prices is unknown, not a value of zero. */}
                           {!stat.total_value && (stat.unpriced_count ?? 0) > 0
                             ? "—"
                             : money(stat.total_value ?? 0)}

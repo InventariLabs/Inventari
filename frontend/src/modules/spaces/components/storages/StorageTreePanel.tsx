@@ -26,16 +26,8 @@ interface StorageTreePanelProps {
 }
 
 /**
- * Everything beside the tree that names one of its rows: the search over
- * names and codes, and the field a location label is scanned into.
- *
- * Scanning is what the floor does instead of walking a tree; typing a short
- * code into the same field does the same thing, so a label whose print is
- * still in the printer is not a dead end.
- *
- * The tree holds the levels the reader opened. A search is asked of the
- * server and answers with the places themselves and the way to each, because
- * a tree filtered in the browser would need the whole tree first.
+ * The tree with its search over names and codes and the label scan field. The search
+ * runs on the server, since the tree holds only the levels the reader opened.
  */
 export function StorageTreePanel({
   excludeModuleContexts,
@@ -59,10 +51,8 @@ export function StorageTreePanel({
     enabled: debounced.length > 0,
   });
 
-  // The selected location may sit under a closed branch — arrive by deep
-  // link, by scan, or by clicking a row of the Contents table and it opens
-  // the branches above it, and its own, so what stands inside is visible
-  // without a second click.
+  // The selected location may sit under a closed branch (deep link, scan, a row of the
+  // Contents table), so the branches above it open, and its own too.
   const selectedHasBranch =
     (findNode(nodes, selectedId)?.children_count ?? 0) > 0;
   const pathKey = openPath.join(",");
@@ -97,8 +87,8 @@ export function StorageTreePanel({
         onChange={(event) => setSearch(event.target.value)}
       />
       <StorageScanField onSelect={onSelect} />
-      {/* Above the scrolled tree, not under it: the branch that failed may be
-          anywhere in a long tree, and the word has to be where the eye is. */}
+      {/* Above the scrolled tree: the branch that failed may be anywhere in a long
+          one. */}
       {!typed && tree.error && (
         <p className="px-2 text-sm text-on-muted">
           <LocationSearchFailed error={tree.error} onRetry={tree.retry} />

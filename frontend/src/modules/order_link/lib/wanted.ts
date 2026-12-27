@@ -17,8 +17,8 @@ function parseQuantity(text: string): string | null {
 }
 
 /**
- * Whether the offer adds tax. A profile that charges none sends equal net and
- * gross prices, and the page then shows one price and names no tax.
+ * Whether the offer adds tax. A profile that charges none sends equal net and gross
+ * prices, and the page then shows one price and names no tax.
  */
 export function addsTax(products: Product[]): boolean {
   return products.some(
@@ -55,8 +55,8 @@ export function wantedLines(
 }
 
 /**
- * What of an order's lines is on offer now, one entry per product with its
- * quantity summed, and the names of what is not.
+ * Which of an order's lines are on offer now, one entry per product with its quantities
+ * summed, and the names of those that are not.
  */
 export function offeredLines(lines: Line[], products: Product[]) {
   const offered = new Map(
@@ -98,8 +98,8 @@ export function typedFrom(
 }
 
 /**
- * What the form opens with: empty, or a sent order's own fields together with
- * what of that order is not on offer now.
+ * What the form opens with: empty, or a sent order's fields and the names of what is no
+ * longer on offer.
  */
 export function draftOf(order: Order | null, content: { products: Product[] }) {
   const { again, leftOut } = offeredLines(order?.lines ?? [], content.products);
@@ -151,10 +151,9 @@ export interface FormContents {
 }
 
 /**
- * What of `held` is still to send once `sent` has arrived. Another key leaves
- * it as it is. The same contents are all sent, so nothing is left. Contents
- * edited since the send was made are still unsent, under a key of their own:
- * the arrived key now names the other contents.
+ * What of `held` is still to send once `sent` has arrived. Under another key, all of
+ * it. With the same contents, nothing. Contents edited since the send are still unsent
+ * and get a new key, because the arrived one now names the other contents.
  */
 export function afterSend<T extends FormContents>(
   held: T,

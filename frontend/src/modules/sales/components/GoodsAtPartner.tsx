@@ -49,8 +49,8 @@ const pairs = (typed: Typed) =>
   });
 
 /**
- * The goods on the partner's shelf, and settling what they sold: type what is
- * left, and the difference is written as an order with its WZ.
+ * The goods on the partner's shelf, and settling what they sold: type what is left, and
+ * the difference becomes an order with its WZ.
  */
 export function GoodsAtPartner({ partnerId }: { partnerId: string }) {
   const [placeId, setPlaceId] = useState<string>();

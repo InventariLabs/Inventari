@@ -9,13 +9,9 @@ import type {
 } from "@/modules/spaces/hooks/useMoveQuestion";
 
 /**
- * A moved location that holds stock: did it physically move?
- *
- * Both answers are always offered. A move to another top-level location — a
- * zone carried to another building — starts on "it physically moved"; a move
- * within one starts on "correcting the layout", the far more common reason to
- * drag a shelf inside its own warehouse. The sentence above each choice says
- * what is about to move before anything is saved.
+ * A moved location that holds stock: did it physically move? A move to another
+ * top-level location starts on "it physically moved"; one within the same starts on
+ * "correcting the layout", the more common reason to drag a shelf there.
  */
 export function LocationMoveQuestion({
   scopes,

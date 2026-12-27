@@ -35,20 +35,16 @@ function combineBranches(
 }
 
 /**
- * The location tree as far as the reader has opened it.
+ * The location tree as far as the reader has opened it: the roots with their record
+ * counts, then one level per opened row, so requests follow the folds opened, not the
+ * size of the warehouse. `children_count` tells a row it has a branch before that
+ * branch arrives.
  *
- * The roots come first (one level, with the record counts printed on them);
- * a branch is read only when its row is opened, one level at a time, so the
- * screen holds the places it shows and the number of requests follows the
- * number of folds the reader opened rather than the size of the warehouse.
- * A node carries `children_count`, which is how a row knows it has a branch
- * before the branch has arrived.
+ * `expanded` may name ids not shown yet (the ancestors of a deep link): their levels
+ * load top-down as each one arrives.
  *
- * `expanded` may name ids the roots do not show yet (the ancestors of a deep
- * link): their levels load top-down as each one arrives.
- *
- * A level that could not be read is reported (`error`, `retry`), so a row
- * that opened onto nothing is never mistaken for an empty place.
+ * A level that could not be read is reported (`error`, `retry`), so it is never
+ * mistaken for an empty place.
  */
 export function useStorageBranches(
   expanded: ReadonlySet<string>,
@@ -59,8 +55,7 @@ export function useStorageBranches(
     depth: 1,
   });
 
-  // Which opened rows are known to have nothing under them: asking for a
-  // leaf's branch is a request for an empty list.
+  // Opened rows known to have nothing under them, whose branch needs no request.
   const knownLeaves = useMemo(() => {
     const leaves = new Set<string>();
     const visit = (nodes: StorageLocationNode[]) =>
@@ -91,8 +86,8 @@ export function useStorageBranches(
         }),
       enabled: !knownLeaves.has(id),
     })),
-    // A level knows its own parent, so the map needs no list of ids; an
-    // empty level has nothing to attach.
+    // A level's rows name their parent, so no list of ids is needed; an empty level has
+    // nothing to attach.
     combine: combineBranches,
   });
 

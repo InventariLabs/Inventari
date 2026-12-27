@@ -14,8 +14,8 @@ import { PartnerInlineCreate } from "./PartnerInlineCreate";
 
 export interface CustomerPickerHandle {
   /**
-   * Closes the new-customer form if it is open and says whether it did, so a
-   * dialog can spend one Escape on that form before it spends one on itself.
+   * Closes the new-customer form if it is open and says whether it did, so a dialog can
+   * spend one Escape on that form before it closes itself.
    */
   dismissCreate: () => boolean;
 }
@@ -30,9 +30,8 @@ interface CustomerPickerProps {
 }
 
 /**
- * The customer field of an order, a price or a link: the organization's
- * customers looked up as the reader types, and the form that adds one the list
- * lacks, for an account that may write partners.
+ * The customer field of an order, a price or a link: customers looked up as the reader
+ * types and, for an account that may write partners, a form to add a missing one.
  */
 export const CustomerPicker = forwardRef<
   CustomerPickerHandle,

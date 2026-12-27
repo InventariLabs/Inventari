@@ -1,7 +1,4 @@
-/**
- * StepContent — renders the body of each StorageWizard step.
- * Extracted from StorageWizard.tsx to keep files focused.
- */
+/** The body of each StorageWizard step. */
 import type { MutableRefObject } from "react";
 import { Check, ChevronDown, Barcode } from "lucide-react";
 import { FieldDefinition, StorageType } from "@/types";
@@ -27,13 +24,10 @@ import {
 
 export type Step = 1 | 2 | 3;
 
-// Local icon alias so JSX stays readable. The shared module already exports
-// NEUTRAL_BASE_FIELD_ICONS — we just re-bind it under the legacy name used in
-// the rest of the file. A later cleanup can remove this alias.
 const FIELD_ICONS = NEUTRAL_BASE_FIELD_ICONS;
 
-// Toggleable fields shown in step 3, in display order. Vertical-specific
-// fields (freeze_date, expiry_date, etc.) come from the product's category.
+// In display order. Vertical fields (freeze_date, expiry_date, …) come from the
+// product's category.
 const ALL_TRACKING_FIELDS = NEUTRAL_BASE_FIELDS_TOGGLEABLE;
 
 export interface StepContentProps {
@@ -127,8 +121,7 @@ export function StepContent({
     return (
       <div className="pb-4 space-y-3.5 md:space-y-5">
         <p className="text-sm text-on-secondary">
-          {/* "your first storage" is true once. Said over an existing list of
-              storages it reads as though the app forgot them. */}
+          {/* "Your first storage" is wrong beside a list of existing ones. */}
           {hasParents
             ? t("locations:onboarding.step1DescMore", {
                 examples: zoneExamples,
@@ -136,10 +129,8 @@ export function StepContent({
             : t("locations:onboarding.step1Desc", { examples: zoneExamples })}
         </p>
 
-        {/* ADR-018: a chip row could only ever show one level of the tree.
-            Every location is a possible parent now, so the choice is a picker
-            — searchable, and each name carries the path that tells two
-            shelves called "Top" apart. */}
+        {/* Any location can be a parent (ADR-018), so this is a searchable picker
+            whose options carry the path that tells two shelves called "Top" apart. */}
         {parentsError ? (
           <InlineQueryError error={parentsError} onRetry={onRetryParents} />
         ) : null}
@@ -154,8 +145,7 @@ export function StepContent({
             placeholder={t("locations:onboarding.parentPlaceholder")}
             searchPlaceholder={t("common:search")}
             emptyMessage={t("common:noResults")}
-            // The wizard is a fullscreen surface; without this the panel opens
-            // behind it and the list cannot be reached.
+            // Without this the panel opens behind the fullscreen wizard.
             layer="fullscreen"
           />
         )}
@@ -253,9 +243,7 @@ export function StepContent({
             </p>
             <div className="flex flex-wrap gap-1.5">
               {effectiveFields.map((key) => {
-                // One label per field, shared with the storage editor —
-                // the same box was "Barcode (EAN)" here and "Product code"
-                // there, which reads as two different fields.
+                // Shared with the storage editor, so a field has one name in both.
                 const label = t(`locations:fieldLabels.${key}`, {
                   defaultValue: key,
                 });
@@ -307,10 +295,8 @@ export function StepContent({
         {t("locations:onboarding.step3Desc")}
       </p>
 
-      {/* The type seeds the tracking fields below it, and downstream it is
-          what tells a screen this place holds food. Under "Advanced options"
-          and empty by default, it was a classification nobody made — and the
-          filters keyed on it silently passed everything through. */}
+      {/* The type seeds the tracked fields below, and other screens filter by it
+          (whether a place holds food), so it is not hidden under "Advanced options". */}
       <div>
         <label
           htmlFor="storage-type"

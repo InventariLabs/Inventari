@@ -338,8 +338,8 @@ function KitSheet({
   const [note, setNote] = useState("");
   const [members, setMembers] = useState<MemberDraft[]>([blankMember()]);
   const [saveError, setSaveError] = useState<string | null>(null);
-  // The edit sheet fills once, when the kit arrives. Later arrivals (a
-  // refetch) must not overwrite what the reader has typed since.
+  // Filled once, when the kit arrives: a refetch must not overwrite what was typed
+  // since.
   const loadedKit = useRef<string | null>(null);
 
   useEffect(() => {
@@ -516,8 +516,8 @@ function MemberRow({
   const { t } = useTranslation("rentals");
   return (
     <div className="flex flex-wrap items-end gap-2 rounded-xl border border-border p-3">
-      {/* The default size is the select's own height, and the row aligns by
-          its bottom edge, so the chips and the select share both edges. */}
+      {/* The default button size is the select's height and the row aligns by its
+          bottom edge, so the two line up. */}
       <div className="flex gap-1.5">
         <Button
           type="button"
@@ -534,8 +534,8 @@ function MemberRow({
           {t("kits.memberKind.model")}
         </Button>
       </div>
-      {/* A smaller basis from `sm` up keeps the count and the bin on the
-          chips' line; on a phone the select takes a line of its own. */}
+      {/* From `sm` up a smaller basis keeps the count and the bin on the chips'
+          line; on a phone the select takes its own. */}
       <div className="min-w-0 flex-1 basis-48 sm:basis-32">
         {member.kind === "asset" ? (
           <NativeSelect
@@ -547,8 +547,8 @@ function MemberRow({
             {assets.map((asset) => {
               const identifier = units.identifier(asset.id, asset);
               return (
-                // The identifier leads: a closed select cuts the end of a long
-                // name, and the serial or asset tag tells two units apart.
+                // The identifier leads: a closed select cuts the end of a long name,
+                // and the serial or asset tag tells two units apart.
                 <option key={asset.id} value={asset.id}>
                   {identifier ? `${identifier} · ` : ""}
                   {asset.name}

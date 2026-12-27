@@ -17,20 +17,16 @@ export function useWebhooks() {
   return useModuleQuery<WebhookEndpoint[]>("webhooks", {
     queryKey: queryKeys.webhooks.all,
     queryFn: () => webhooksApi.getAll(),
-    // The card says whether a retry is running, which a cached answer no
-    // longer knows.
+    // The card says whether a retry is running, which a cached answer cannot know.
     staleTime: 0,
   });
 }
 
 export function useWebhookAvailableEvents() {
-  // The sentences come from the server in the request's language, so a
-  // language switch must make a new question: the language is in the key, and
-  // `useTranslation` subscribes this component to the change. Without both,
-  // the form kept the previous language's sentences for the whole session.
-  // The rest of the answer is who is enabled, and that changes only when a
-  // module is switched: `invalidation.modules()` clears this root, so the
-  // session-long staleness below costs no reload after a switch.
+  // The server writes the sentences in the request's language, so the language is in
+  // the key and `useTranslation` subscribes to its change. The rest changes only when a
+  // module is switched, and `invalidation.modules()` clears this root, so the answer
+  // can stay fresh all session.
   const { i18n } = useTranslation();
   return useModuleQuery<WebhookAvailableEvent[]>("webhooks", {
     queryKey: queryKeys.webhooks.events(i18n.language),
@@ -48,12 +44,9 @@ export function useWebhookDeliveries(
     queryKey: queryKeys.webhooks.deliveries(webhookId, cursor),
     queryFn: () => webhooksApi.getDeliveries(webhookId, cursor, pageSize),
     placeholderData: keepPreviousData,
-    // A person opens this log to find out why deliveries stopped, often
-    // because the toast of a failed test sent them here. The open must answer
-    // with the server's rows: under the application's five-minute staleTime a
-    // cached answer hides the delivery the failed test just made, and that is
-    // the row the toast points at. Paging keeps its cached pages;
-    // `keepPreviousData` shows the last page while the new one arrives.
+    // A failed test's toast sends the reader to this log, and a cached answer would
+    // lack that very delivery. While paging, `keepPreviousData` shows the last page
+    // until the new one arrives.
     staleTime: 0,
   });
 }
@@ -86,9 +79,8 @@ export function useDeleteWebhook() {
 }
 
 export function useTestWebhook() {
-  // A test is a delivery: it moves `last_status_code` and
-  // `consecutive_failures` on the endpoint, and the card kept showing "never"
-  // and a green dot while the backend already had four failures on record.
+  // A test is a delivery: it moves `last_status_code` and `consecutive_failures` on the
+  // card.
   return useAppMutation(webhooksApi.test, (qc) => {
     invalidation.webhooks(qc);
   });

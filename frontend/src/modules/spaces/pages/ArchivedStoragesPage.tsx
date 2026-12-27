@@ -23,43 +23,33 @@ import { formatDate, locationPathBelowName } from "@/utils/helpers";
 import type { ArchivedStorageLocation } from "@/types";
 
 /**
- * Archived locations, and the way back.
- *
- * Archiving is where the app sends anyone who may not delete a location, and
- * it hides the row from every list, tree and picker — so without this screen
- * a mistyped choice ("Cold Storage" instead of "Cold Storage 2") could only
- * be undone with an UPDATE against the database. The row shows its path and
- * archive date for the same reason: this is the one screen where a pick is
- * made between locations that may share a name, with nothing else on screen
- * to tell them apart — the path under the name is what the equipment
- * locations list already shows for the same choice.
+ * Archived locations, and the way back: every other list, tree and picker hides them.
+ * The row shows the path and the archive date because archived locations may share a
+ * name and nothing else here tells them apart.
  */
 export default function ArchivedStoragesPage() {
   const { t } = useTranslation(["locations", "common"]);
   const { setHeader } = useModulePageHeader();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
-  // A module screen that archives places of its own sends the reader here with
-  // its name: the places it tagged are hidden from this list while module data
-  // is hidden, and the way back has to be reachable from where the way in was.
+  // A module screen that archives its own places links here with its name: the places
+  // it tagged would otherwise be hidden from this list while module data is hidden.
   const [searchParams] = useSearchParams();
   const fromModule = searchParams.get("module");
-  // The linking screen names itself, so Back and Active lead to the list the
-  // restored place appears on — a module's own, for its places.
+  // The linking screen names itself, so Back and Active lead to the list the restored
+  // place appears on.
   const activeList = useReturnTarget() ?? "/inventory/locations";
 
-  // The same pair of tabs the active list carries: the way back has to be
-  // where the way in was, now that neither state has a menu entry.
+  // The same tabs as on the active list, since neither state has a menu entry.
   const archiveTabs = useArchiveTabs("archived", (tab) => {
     if (tab === "active") navigate(activeList);
   });
 
-  // The API checks `locations:write` before it puts a location back, so an
-  // account without it was being offered a button that answers 403.
+  // The API requires `locations:write` to restore; without it the button would answer
+  // 403.
   const canRestore = useCanWrite("locations");
-  // A table of three columns cannot hold a long location name and its
-  // Restore button at 360 px without a sideways scroll, so the phone gets
-  // one card per location instead.
+  // At 360 px a table cannot hold a long name and the Restore button without a sideways
+  // scroll, so the phone gets cards.
   const isPhone = useMediaQuery("(max-width: 767px)");
 
   useEffect(() => {
@@ -70,12 +60,9 @@ export default function ArchivedStoragesPage() {
     });
   }, [setHeader, t, activeList]);
 
-  // The same module-data scope the Active tab applies — the two tabs are one
-  // list in two states, and a restore is confirmed on the tab the row must
-  // reappear on. The flag is part of the cache identity: scoped and unscoped
-  // archives are different answers to one endpoint.
-  // Arriving from a module screen, the scope is that module's instead: its
-  // own places and the untagged ones, never another module's.
+  // The Active tab's module-data scope, so a restored row reappears there; coming from
+  // a module screen, that module's places and the untagged ones instead. The scope is
+  // part of the query key because each scope is a different answer.
   const excludeModuleContexts = !useShowModuleData() && !fromModule;
   const query = useQuery({
     queryKey: [

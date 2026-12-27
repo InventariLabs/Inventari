@@ -69,8 +69,7 @@ function footerMessage(
     checking: boolean;
   },
 ): string {
-  // Nothing can be booked whatever the reader fills in, so say that before
-  // asking for the next field: a disabled Book with no reason reads as broken.
+  // First, because nothing can be booked whatever the reader fills in.
   if (state.noEquipment) return t("form.needEquipment");
   if (!state.borrowerReady) {
     // Nobody can be picked from a list that did not load.
@@ -82,8 +81,7 @@ function footerMessage(
   if (!state.lineChosen) return t("form.needLine");
   if (state.failingLine)
     return t("form.fixLine", { line: state.failingLine.label });
-  // A permission refusal is final, not a hiccup: never offer "try again" for
-  // a request the same account will be refused again.
+  // A permission refusal is final: do not offer "try again".
   if (state.forbidden) return t("errors.noWrite");
   if (state.checkFailed) return t("errors.checkFailed");
   if (state.checking) return t("form.checking");
@@ -125,10 +123,7 @@ function whoOf(booking: Booking): Who {
   return "external";
 }
 
-/**
- * A booking's lines as drafts: a kit's member lines collapse back into the
- * one kit line the sheet submitted.
- */
+/** A booking's lines as drafts: a kit's member lines collapse back into one kit line. */
 function linesOf(booking: Booking): LineDraft[] {
   const result: LineDraft[] = [];
   const seenKits = new Set<string>();
@@ -220,8 +215,8 @@ export default function NewBookingPage() {
   const { t } = useTranslation("rentals");
   const navigate = useNavigate();
   const location = useLocation();
-  // The sheet is a screen of its own: closing it returns to the one it was
-  // opened from. A push would send the back button to the form again.
+  // Returns to the screen it was opened from; a push would let the back button reopen
+  // the form.
   const close = () => {
     if (hasHistoryToPop(location)) navigate(-1);
     else navigate("/rentals", { replace: true });
@@ -231,8 +226,7 @@ export default function NewBookingPage() {
   const { setHeader } = useModulePageHeader();
   const timezone = useOrganizationTimezone();
   const canWrite = useCanWrite("rentals");
-  // Adding a partner is the partners module's own right; the field must not
-  // offer a door the server will refuse.
+  // Adding a partner is the partners module's own right.
   const canCreatePartners = useCanWrite("partners");
   const models = useModels();
   const assets = useRentalAssets("");
@@ -262,8 +256,8 @@ export default function NewBookingPage() {
       quantity: 1,
     },
   ]);
-  // "Book again" fills the form once, when the source booking arrives. The
-  // guard keeps a later refetch from overwriting what the reader typed.
+  // "Book again" fills the form once, when the source booking arrives: a refetch must
+  // not overwrite what was typed.
   const prefilledFrom = useRef<string | null>(null);
 
   const partnerPicker = usePartnerPicker(PARTNER_TYPES, partnerId || undefined);
@@ -293,8 +287,8 @@ export default function NewBookingPage() {
 
   const startsAt = wallTimeToIso(startDate, startTime, timezone);
   const endsAt = wallTimeToIso(endDate, endTime, timezone);
-  // Only a line with something chosen is submitted, so the check answers by
-  // position in this list, not by position on the sheet.
+  // Only lines with something chosen are sent, so the check answers by position in this
+  // list, not on the sheet.
   const chosen = useMemo(
     () =>
       lines.flatMap((line): { key: number; payload: BookingLineIn }[] => {
@@ -314,8 +308,8 @@ export default function NewBookingPage() {
     (who === "external" && name.trim().length > 0);
   const windowReady = new Date(endsAt) > new Date(startsAt);
 
-  // React Query keeps `mutate` stable, so the debounced check can list it
-  // without re-firing on every render.
+  // React Query keeps `mutate` stable, so the debounced check can depend on it without
+  // re-firing on every render.
   const checkAvailability = check.mutate;
   useEffect(() => {
     if (!borrowerReady || !windowReady || payloadLines.length === 0) return;
@@ -353,8 +347,8 @@ export default function NewBookingPage() {
     member: members.isError,
     external: false,
   }[who];
-  // The three lists are the whole vocabulary of bookable equipment. Only once
-  // all of them have answered is an empty form a fact, not a slow request.
+  // Empty only once all three lists have answered; before that it may be a slow
+  // request.
   const noEquipment = fleetIsEmpty(models, assets, kits);
   const checkFailed = check.isError;
   const checkForbidden = isForbiddenError(check.error);
@@ -411,8 +405,7 @@ export default function NewBookingPage() {
     );
   }
 
-  // The sheet is nothing but the form: an account that cannot book is told
-  // so before it fills anything in.
+  // An account that cannot book is told before it fills anything in.
   if (!canWrite) {
     return (
       <ReadOnlyNotice

@@ -31,11 +31,9 @@ export function StorageItemsFilters({
       containerClassName="mb-4 md:mb-6"
       className="flex gap-2 md:flex-wrap"
     >
-      {/* `shrink-0 whitespace-nowrap` is what makes the row scroll instead of
-          squashing the chips until a two-line label clips against the
-          fixed-height button, on a shelf with many categories. From `md:`,
-          where nothing is swiped, the chips wrap instead, so none is left cut
-          at the edge. */}
+      {/* `shrink-0 whitespace-nowrap` makes the row scroll instead of squashing the
+          chips until a two-line label clips. From `md:`, where nothing is swiped,
+          they wrap so none is cut at the edge. */}
       <Button
         onClick={() => onSelectCategory("ALL")}
         variant={selectedCategoryId === "ALL" ? "default" : "outline"}

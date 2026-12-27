@@ -18,11 +18,10 @@ interface PartnerGoodsSectionProps {
 }
 
 /**
- * The goods that stand at the partner's places — a café selling the jars, a
- * gallery, a client's site. They are still the organization's stock, so each
- * product shows its quantity and its value at the organization's cost. A
- * partner with no place shows nothing here; one module or another may add
- * below it what sold and how to settle it (`partner_goods_extra`).
+ * The goods at the partner's places (a café selling the jars, a gallery, a client's
+ * site). They are still the organization's stock, shown at its own cost. A partner with
+ * no place shows nothing; modules may add below what sold and how to settle it
+ * (`partner_goods_extra`).
  */
 export function PartnerGoodsSection({
   partnerId,
