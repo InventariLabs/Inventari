@@ -28,12 +28,11 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from ipaddress import ip_address
-from typing import Literal, Protocol
+from typing import Protocol
 from urllib.parse import urlsplit
 from uuid import UUID
 
 from fastapi import Depends, Header, status
-from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -45,6 +44,7 @@ from app.core.module_identity import refuse_foreign_module
 from app.core.product_profiles import get_profile
 from app.core.public_api import core_api
 from app.models.public_link import PublicLink
+from app.schemas.public_link import PublicLinkState, PublicPageOwner
 from app.services.crypto_service import (
     UndecryptableSecretError,
     decrypt_app_secret,
@@ -87,10 +87,9 @@ def unknown_public_link() -> AppException:
 
 
 class PublicLinkRow(Protocol):
-    """A stored link: the columns it is found and judged by."""
+    """A stored link. Its model also has the ``token_sha256`` it is found by."""
 
     organization_id: UUID
-    token_sha256: str
 
 
 async def find_public_link[Link: PublicLinkRow](
@@ -116,14 +115,6 @@ async def find_public_link[Link: PublicLinkRow](
     return link
 
 
-class PublicPageOwner(BaseModel):
-    """Whose public page it is: the name and the colours its frame takes."""
-
-    name: str
-    #: The CSS variables of the organization's product profile, if it has any.
-    theme: dict[str, str] | None = None
-
-
 def product_profile_theme(profile_id: str | None) -> dict[str, str] | None:
     """The CSS variable palette a product profile declares, if any."""
     if not profile_id:
@@ -140,19 +131,6 @@ async def public_page_owner(db: AsyncSession, organization_id: UUID) -> PublicPa
         name=organization.name,
         theme=product_profile_theme(organization.active_profile_id),
     )
-
-
-class PublicLinkState(BaseModel):
-    """One record's link, as the person who manages it sees it."""
-
-    state: Literal['none', 'active', 'off']
-    #: The address of an active link. Empty when no known key opens the stored
-    #: token any more: the link works, and only a new one can be shown.
-    url: str | None = None
-    #: The address as a QR code, a PNG data URI.
-    qr: str | None = None
-    #: The installation's address opens only inside its own network.
-    private_address: bool = False
 
 
 @dataclass(frozen=True)
