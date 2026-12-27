@@ -1,55 +1,9 @@
 import { useTranslation } from "react-i18next";
-import { HelpCircle, Link2, Lock, type LucideIcon } from "lucide-react";
+import { Link2, Lock } from "lucide-react";
 
-import { Button, Card, CardTitle } from "@/module-public-sdk";
+import { Button, PublicPageNotice } from "@/module-public-sdk";
 
 import { useRefusalText, useResendLink } from "../../hooks/usePublicOrder";
-
-function Notice({
-  header,
-  icon: Icon,
-  title,
-  body,
-  children,
-}: {
-  header: string;
-  icon: LucideIcon;
-  title: string;
-  body: string;
-  children?: React.ReactNode;
-}) {
-  return (
-    <div className="flex min-h-dvh flex-col bg-surface">
-      <header className="border-b border-border bg-surface-card p-4">
-        <p className="mx-auto my-0 w-full max-w-md text-base md:text-lg font-semibold text-on">
-          {header}
-        </p>
-      </header>
-      <div className="flex flex-1 items-center justify-center p-4">
-        <Card className="flex w-full max-w-md flex-col items-center gap-3 p-6 text-center">
-          <span className="flex h-12 w-12 items-center justify-center rounded-full bg-surface-raised text-on-secondary">
-            <Icon size={22} aria-hidden />
-          </span>
-          <CardTitle as="h1">{title}</CardTitle>
-          <p className="m-0 text-sm text-on-secondary">{body}</p>
-          {children}
-        </Card>
-      </div>
-    </div>
-  );
-}
-
-export function UnknownLink() {
-  const { t } = useTranslation("order_link");
-  return (
-    <Notice
-      header={t("dead.unknownHeader")}
-      icon={HelpCircle}
-      title={t("dead.unknownTitle")}
-      body={t("dead.unknownBody")}
-    />
-  );
-}
 
 /** A link that was replaced offers the current one; a switched-off one does not. */
 export function DeadLink({
@@ -67,7 +21,7 @@ export function DeadLink({
 
   if (status !== "replaced") {
     return (
-      <Notice
+      <PublicPageNotice
         header={seller}
         icon={Lock}
         title={t("dead.offTitle")}
@@ -76,7 +30,7 @@ export function DeadLink({
     );
   }
   return (
-    <Notice
+    <PublicPageNotice
       header={seller}
       icon={Link2}
       title={t("dead.replacedTitle")}
@@ -108,6 +62,6 @@ export function DeadLink({
           ) : null}
         </>
       )}
-    </Notice>
+    </PublicPageNotice>
   );
 }

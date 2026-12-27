@@ -134,7 +134,21 @@ from app.core.open_package import (
     is_open_remainder,
 )
 from app.core.product_merge import ProductMerge, register_product_merge
-from app.core.product_profiles import get_profile
+from app.core.public_links import (
+    PUBLIC_LINK_HEADER,
+    PublicLinks,
+    PublicLinkState,
+    PublicLinkVisit,
+    PublicPageOwner,
+    find_public_link,
+    is_private_address,
+    new_public_token,
+    product_profile_theme,
+    public_link_address,
+    public_page_owner,
+    public_token_hash,
+    unknown_public_link,
+)
 from app.core.refused_rows import RefusedRowsFile, refused_rows_file
 from app.core.scan_registry import ScanProvider, scan_registry
 from app.core.settings_diff import journal_config_change, record_settings
@@ -187,20 +201,12 @@ from app.services.identity_service import get_current_user
 # whose relationships reach Core's mapped classes and whose test schema is built
 # from Core's metadata.
 
-
-def product_profile_theme(profile_id: str | None) -> dict[str, str] | None:
-    """The CSS variable palette a product profile declares, if any."""
-    if not profile_id:
-        return None
-    profile = get_profile(profile_id)
-    return dict(profile.theme) if profile and profile.theme else None
-
-
 __all__ = [
     'acquire_advisory_lock',
     'acting_for',
     'after_commit',
     'ATTACHMENT_CONTENT_TYPES',
+    'PUBLIC_LINK_HEADER',
     'PRICE_MAX',
     'PRICE_MAX_DIGITS',
     'PRICE_SCALE',
@@ -242,6 +248,10 @@ __all__ = [
     'PaginatedResponse',
     'PeriodClosedError',
     'ProductMerge',
+    'PublicLinks',
+    'PublicLinkState',
+    'PublicLinkVisit',
+    'PublicPageOwner',
     'QuotaExceededError',
     'QuotaProvider',
     'RefusedRowsFile',
@@ -275,6 +285,7 @@ __all__ = [
     'define_module',
     'effective_expiry',
     'etag_of',
+    'find_public_link',
     'format_date_for',
     'format_datetime_for',
     'general_rows',
@@ -293,15 +304,20 @@ __all__ = [
     'import_run',
     'interceptor_pipeline',
     'is_marked_open',
+    'is_private_address',
     'is_open_remainder',
     'join_location_path',
     'journal_config_change',
     'keeps_until',
     'limiter',
     'map_service_errors',
+    'new_public_token',
     'paginate_async',
     'pick_by_lang',
     'product_profile_theme',
+    'public_link_address',
+    'public_page_owner',
+    'public_token_hash',
     'record_settings',
     'register_api_key_scope',
     'register_away_goods',
@@ -325,5 +341,6 @@ __all__ = [
     'stale_edit_refusal',
     'stated_quantity',
     'stored_reference',
+    'unknown_public_link',
     'utc_now',
 ]

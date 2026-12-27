@@ -68,6 +68,32 @@
     "manualTitle": "Copiar manualmente",
     "manualDone": "Concluído"
   },
+  "publicLink": {
+    "title": "Link público",
+    "state": {
+      "active": "Ativo",
+      "off": "Desativado",
+      "none": "Nenhum"
+    },
+    "intro": "Com um link, ou o seu código QR, qualquer pessoa pode abrir esta página sem conta.",
+    "seenBy": "Quem tiver este link vê a página sem conta. «Novo link» anula o atual de imediato.",
+    "address": "Endereço",
+    "privateAddress": "Este é um endereço da sua rede. Quem estiver fora dela não consegue abrir o link.",
+    "unreadable": "O link funciona, mas o seu endereço já não pode ser mostrado. Para ter um que possa copiar, emita um novo link.",
+    "qr": "Código QR com o endereço",
+    "downloadQr": "Transferir o código QR",
+    "copy": "Copiar link",
+    "copied": "Link copiado",
+    "create": "Criar um link",
+    "newLink": "Novo link",
+    "switchOff": "Desativar",
+    "replaceTitle": "Emitir um novo link?",
+    "replaceMessage": "O link atual deixa de funcionar de imediato, mesmo onde o seu código QR já está impresso.",
+    "offTitle": "Desativar o link?",
+    "offMessage": "Ninguém poderá abrir a página com ele, nem a partir de um código QR impresso.",
+    "unknownTitle": "Este link não funciona",
+    "unknownBody": "Verifique se copiou o link completo. Se sim, peça um novo à pessoa ou empresa que lho deu."
+  },
   "form": {
     "save": "Salvar",
     "cancel": "Cancelar",

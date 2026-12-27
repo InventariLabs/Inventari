@@ -432,6 +432,10 @@ export const queryKeys = {
     },
   },
 
+  /** A record's public link as its owner manages it, by the link's own path. */
+  publicLinks: {
+    record: (endpoint: string) => ["public-links", endpoint] as const,
+  },
   /** A module's page without an account, read by the token in its address. A
    *  module cannot add its own entry here, so it names itself. */
   publicPage: {

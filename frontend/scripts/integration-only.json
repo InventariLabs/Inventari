@@ -27,6 +27,16 @@
       "verdict": "integration-only",
       "reason": "The address the sign-in provider sends the browser back to; nothing in the app calls it."
     },
+    "/api/v1/example-widgets/{widget_id}/public-link": {
+      "owner": "maintainers",
+      "verdict": "integration-only",
+      "reason": "PublicLinkCard calls it, at the path the widgets screen hands it, so no call names the route."
+    },
+    "/api/v1/example-widgets/{widget_id}/public-link/replace": {
+      "owner": "maintainers",
+      "verdict": "integration-only",
+      "reason": "PublicLinkCard calls it, at the path the widgets screen hands it, so no call names the route."
+    },
     "/api/v1/organizations/data-export/{job_id}/file": {
       "owner": "maintainers",
       "verdict": "integration-only",

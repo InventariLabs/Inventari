@@ -273,6 +273,9 @@ export { SettingsSaveBar } from "@/components/ui/SettingsSaveBar";
 // which step is due, the shell gives each its place (UI_GUIDELINES §11.4).
 export { PageActions } from "@/components/ui/PageActions";
 export type { PageAction } from "@/components/ui/PageActions";
+// A record's public link: address, QR code, replace and switch off. Its page is
+// built from `@/module-public-sdk`.
+export { PublicLinkCard } from "@/components/ui/PublicLinkCard";
 // The three-dots menu of one record: what a list row offers beside its tap.
 export { ActionMenu } from "@/components/ui/ActionMenu";
 export type { ActionMenuAction } from "@/components/ui/ActionMenu";

@@ -8473,12 +8473,12 @@
       }
     },
     "/api/v1/example-widgets/{widget_id}/public-link": {
-      "post": {
+      "get": {
         "tags": [
           "Example Widgets"
         ],
-        "summary": "Create Public Link",
-        "operationId": "create_public_link_api_v1_example_widgets__widget_id__public_link_post",
+        "summary": "Read Public Link",
+        "operationId": "read_public_link_api_v1_example_widgets__widget_id__public_link_get",
         "security": [
           {
             "OAuth2PasswordBearer": []
@@ -8505,7 +8505,156 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PublicLinkSchema"
+                  "$ref": "#/components/schemas/PublicLinkState"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Example Widgets"
+        ],
+        "summary": "Issue Public Link",
+        "operationId": "issue_public_link_api_v1_example_widgets__widget_id__public_link_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "widget_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Widget Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicLinkState"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Example Widgets"
+        ],
+        "summary": "Switch Off Public Link",
+        "operationId": "switch_off_public_link_api_v1_example_widgets__widget_id__public_link_delete",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "widget_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Widget Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicLinkState"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/example-widgets/{widget_id}/public-link/replace": {
+      "post": {
+        "tags": [
+          "Example Widgets"
+        ],
+        "summary": "Replace Public Link",
+        "operationId": "replace_public_link_api_v1_example_widgets__widget_id__public_link_replace_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "widget_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Widget Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicLinkState"
                 }
               }
             }
@@ -50969,22 +51118,29 @@
         }
       }
     },
-    "/public/example-widgets/{token}": {
+    "/public/example-widgets/widget": {
       "get": {
         "tags": [
           "Example Widgets",
           "Example Widgets (Public)"
         ],
         "summary": "Get Public Widget",
-        "operationId": "get_public_widget_public_example_widgets__token__get",
+        "operationId": "get_public_widget_public_example_widgets_widget_get",
         "parameters": [
           {
-            "name": "token",
-            "in": "path",
-            "required": true,
+            "name": "X-Public-Link",
+            "in": "header",
+            "required": false,
             "schema": {
-              "type": "string",
-              "title": "Token"
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Public-Link"
             }
           }
         ],
@@ -97757,18 +97913,79 @@
         ],
         "title": "PromiseRequest"
       },
-      "PublicLinkSchema": {
+      "PublicLinkState": {
         "properties": {
-          "url": {
+          "state": {
             "type": "string",
+            "enum": [
+              "none",
+              "active",
+              "off"
+            ],
+            "title": "State"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Url"
+          },
+          "qr": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Qr"
+          },
+          "private_address": {
+            "type": "boolean",
+            "title": "Private Address",
+            "default": false
           }
         },
         "type": "object",
         "required": [
-          "url"
+          "state"
         ],
-        "title": "PublicLinkSchema"
+        "title": "PublicLinkState",
+        "description": "One record's link, as the person who manages it sees it."
+      },
+      "PublicPageOwner": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "theme": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Theme"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "PublicPageOwner",
+        "description": "Whose public page it is: the name and the colours its frame takes."
       },
       "PublicWidgetSchema": {
         "properties": {
@@ -97779,12 +97996,16 @@
           "quantity": {
             "type": "integer",
             "title": "Quantity"
+          },
+          "owner": {
+            "$ref": "#/components/schemas/PublicPageOwner"
           }
         },
         "type": "object",
         "required": [
           "name",
-          "quantity"
+          "quantity",
+          "owner"
         ],
         "title": "PublicWidgetSchema",
         "description": "What a stranger holding the link reads: these fields and no others."

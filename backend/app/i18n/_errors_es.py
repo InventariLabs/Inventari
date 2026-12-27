@@ -679,7 +679,7 @@ ERRORS_ES: ErrorMessages = {
     'sales_price_list_not_found': 'Lista de precios no encontrada',
     'sales_terms_not_found': 'Condiciones no encontradas',
     'sales_customer_required': 'Un pedido nombra a un cliente',
-    'order_link_unknown': 'No conocemos este enlace',
+    'public_link_unknown': 'Este enlace no funciona',
     'order_link_dead': 'Este enlace ya no funciona',
     'order_link_day_passed': 'Ya no se puede pedir para ese día',
     'order_link_day_too_far': 'Los pedidos pueden hacerse con un año de antelación como máximo',

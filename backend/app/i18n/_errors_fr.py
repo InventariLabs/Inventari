@@ -678,7 +678,7 @@ ERRORS_FR: ErrorMessages = {
     'sales_price_list_not_found': 'Liste de prix introuvable',
     'sales_terms_not_found': 'Conditions introuvables',
     'sales_customer_required': 'Une commande nomme un client',
-    'order_link_unknown': 'Nous ne connaissons pas ce lien',
+    'public_link_unknown': 'Ce lien ne fonctionne pas',
     'order_link_dead': 'Ce lien ne fonctionne plus',
     'order_link_day_passed': 'Il n’est plus possible de commander pour ce jour',
     'order_link_day_too_far': 'Les commandes peuvent être passées au plus un an à l’avance',

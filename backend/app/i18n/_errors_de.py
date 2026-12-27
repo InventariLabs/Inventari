@@ -682,7 +682,7 @@ ERRORS_DE: ErrorMessages = {
     'sales_price_list_not_found': 'Preisliste nicht gefunden',
     'sales_terms_not_found': 'Konditionen nicht gefunden',
     'sales_customer_required': 'Ein Auftrag nennt einen Kunden',
-    'order_link_unknown': 'Diesen Link kennen wir nicht',
+    'public_link_unknown': 'Dieser Link funktioniert nicht',
     'order_link_dead': 'Dieser Link funktioniert nicht mehr',
     'order_link_day_passed': 'Für diesen Tag kann nicht mehr bestellt werden',
     'order_link_day_too_far': 'Bestellungen sind höchstens ein Jahr im Voraus möglich',

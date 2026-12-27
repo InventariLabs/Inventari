@@ -1,8 +1,10 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { act, render, screen, fireEvent } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { http, HttpResponse } from "msw";
 import { createElement } from "react";
 import { PageHeaderContext } from "@/hooks/useModulePageHeader";
+import { server } from "@/test/mocks/server";
 import { signInWith, signOut } from "@/test/auth";
 import WidgetsPage from "../pages/WidgetsPage";
 
@@ -15,7 +17,6 @@ vi.mock("../hooks/useWidgets", () => ({
   useCreateWidget: vi.fn(),
   useUpdateWidget: vi.fn(),
   useDeleteWidget: vi.fn(),
-  useCopyPublicLink: vi.fn(),
 }));
 
 import {
@@ -23,7 +24,6 @@ import {
   useCreateWidget,
   useUpdateWidget,
   useDeleteWidget,
-  useCopyPublicLink,
 } from "../hooks/useWidgets";
 
 const mockWidget = {
@@ -79,9 +79,7 @@ function setupHooks(
     mutate,
     mutateAsync: vi.fn(),
   } as never);
-  const copyLink = vi.fn();
-  vi.mocked(useCopyPublicLink).mockReturnValue({ mutate: copyLink } as never);
-  return { mutate, copyLink };
+  return { mutate };
 }
 
 // The page hides every write from an account that may not write, so a spec
@@ -336,14 +334,47 @@ describe("WidgetsPage, for an account that may not read", () => {
 });
 
 describe("WidgetsPage, sharing a widget", () => {
-  it("asks for the link of the widget whose row was used", () => {
-    const { copyLink } = setupHooks([mockWidget]);
+  const answerLink = () =>
+    server.use(
+      http.get("*/example-widgets/w-1/public-link", () =>
+        HttpResponse.json({
+          state: "active",
+          url: "https://stock.example.org/public/example-widgets#token-of-w-1",
+          qr: "data:image/png;base64,AAAA",
+          private_address: false,
+        }),
+      ),
+    );
+
+  it("opens the link of the widget whose row was used", async () => {
+    answerLink();
+    setupHooks([mockWidget]);
     renderPage();
 
     fireEvent.click(
-      screen.getByRole("button", { name: "Copy link to Gadget" }),
+      screen.getByRole("button", { name: "Public link to Gadget" }),
     );
 
-    expect(copyLink).toHaveBeenCalledWith("w-1");
+    expect(await screen.findByText(/#token-of-w-1$/)).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Switch off" }),
+    ).toBeInTheDocument();
+  });
+
+  it("lets an account that may only read copy the link, not change it", async () => {
+    signInWith(["example_widgets:read"]);
+    answerLink();
+    setupHooks([mockWidget]);
+    renderPage();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Public link to Gadget" }),
+    );
+
+    expect(
+      await screen.findByRole("button", { name: "Copy link" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Switch off" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "New link" })).toBeNull();
   });
 });

@@ -130,6 +130,7 @@ def reencrypt_secrets_impl(db: Session) -> ReencryptReport:
     from app.core.module_registry import module_registry
     from app.models.ai_connection import AiConnection
     from app.models.email_job import EmailJob
+    from app.models.public_link import PublicLink
     from app.services.crypto_service import (
         reencrypt_app_secret,
         reencrypt_module_secret,
@@ -142,6 +143,7 @@ def reencrypt_secrets_impl(db: Session) -> ReencryptReport:
         SignInProvider.client_secret_enc,
         EmailJob.smtp_config_enc,
         EmailJob.failure_notice_enc,
+        PublicLink.token_sealed,
     ):
         _column(db, column, reencrypt_app_secret, report)
     for module in module_registry.get_all():
@@ -164,7 +166,7 @@ def reencrypt_secrets(
     Run it after changing ENCRYPTION_KEY (or SECRET_KEY on an install without
     one), with the old key in PREVIOUS_ENCRYPTION_KEY. Walks organization
     settings, module settings, AI connections, the sign-in provider, queued
-    mail and every secret column a module declares. A value no known key opens
+    mail, public links and every secret column a module declares. A value no known key opens
     is reported and left as it is; exit code 1 says there was one.
     """
     bootstrap_db()

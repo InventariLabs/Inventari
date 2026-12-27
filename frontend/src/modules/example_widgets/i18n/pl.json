@@ -12,7 +12,7 @@
     "increase": "Zwiększ ilość",
     "decrease": "Zmniejsz ilość",
     "copyIds": "Kopiuj ID",
-    "copyLink": "Kopiuj link do: {{name}}"
+    "publicLink": "Link publiczny: {{name}}"
   },
   "fields": {
     "name": "Nazwa",
@@ -31,8 +31,7 @@
     "empty": "Brak widżetów. Stwórz pierwszy!",
     "confirmDeleteTitle": "Usunąć ten widżet?",
     "confirmDelete": "„{{name}}” zostanie usunięty. Tej operacji nie można cofnąć.",
-    "idsCopied": "Identyfikatory zaznaczonych produktów zostały skopiowane do schowka.",
-    "linkCopied": "Skopiowano link. Każdy, kto go ma, zobaczy ten widget bez konta."
+    "idsCopied": "Identyfikatory zaznaczonych produktów zostały skopiowane do schowka."
   },
   "validation": {
     "nameLooksLikeBarcode": "To wygląda na kod produktu. Wpisz tu nazwę — kod produktu ma własne pole po zapisaniu produktu."
@@ -45,8 +44,7 @@
   },
   "public": {
     "pageTitle": "Udostępniony widget",
-    "notFound": "Ten link nie działa",
-    "notFoundHint": "Poproś o nowy osobę, która go przysłała.",
-    "loadFailed": "Nie udało się wczytać strony"
+    "loadFailed": "Nie udało się wczytać strony",
+    "sharedBy": "Udostępnia: {{owner}}."
   }
 }

@@ -11,7 +11,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
-from typing import Literal, NoReturn
+from typing import Literal
 from uuid import UUID
 
 from sqlalchemy import select
@@ -22,7 +22,9 @@ from app.core.module_sdk import (
     EntityNotFoundError,
     ServiceRejectionError,
     catalogue_status_refusal,
-    product_profile_theme,
+    find_public_link,
+    public_page_owner,
+    unknown_public_link,
 )
 from app.core.public_api import core_api
 from app.modules.sales.sales_api import sales_api
@@ -41,7 +43,6 @@ from ._links import (
     link_address,
     link_orders,
     own_currency,
-    token_hash,
     token_of,
     waiting_of,
 )
@@ -87,10 +88,6 @@ class Visit:
         return self.link.organization_id
 
 
-def unknown_link() -> NoReturn:
-    raise catalogue_status_refusal('order_link_unknown', 404)
-
-
 async def _resendable(db: AsyncSession, link: OrderLink, partner: PartnerDTO) -> bool:
     """The link directly before the current one, lately replaced, with somewhere to send."""
 
@@ -114,34 +111,23 @@ async def _resendable(db: AsyncSession, link: OrderLink, partner: PartnerDTO) ->
 async def visit(db: AsyncSession, token: str | None) -> Visit:
     """The link behind *token*; "unknown" where there is nothing to say."""
 
-    if not token:
-        unknown_link()
-    link = await db.scalar(
-        select(OrderLink).where(OrderLink.token_sha256 == token_hash(token))
-    )
-    if link is None:
-        unknown_link()
+    link = await find_public_link(db, OrderLink, token, modules=(MODULE, 'sales'))
     org_id = link.organization_id
-    for module in (MODULE, 'sales'):
-        if not await core_api.organizations.is_module_enabled_async(db, org_id, module):
-            unknown_link()
     partner = await core_api.partners.get_async(db, org_id, link.partner_id)
     if partner is None:
-        unknown_link()
+        raise unknown_public_link()
     status: Literal['live', 'replaced', 'off'] = 'live'
     if not partner.is_active:
         status = 'off'
     elif link.status != 'ACTIVE':
         status = 'replaced' if await _resendable(db, link, partner) else 'off'
-    organization = await core_api.organizations.get_async(db, org_id)
+    owner = await public_page_owner(db, org_id)
     return Visit(
         link=link,
         partner=partner,
-        seller_name=organization.name if organization else '',
+        seller_name=owner.name,
         status=status,
-        theme=product_profile_theme(
-            organization.active_profile_id if organization else None
-        ),
+        theme=owner.theme,
     )
 
 

@@ -3833,6 +3833,16 @@
                         ]
                       }
                     },
+                    "shelf_life_days": {
+                      "optional": true,
+                      "type": {
+                        "union": [
+                          "null",
+                          "number",
+                          "undefined"
+                        ]
+                      }
+                    },
                     "sku": {
                       "optional": true,
                       "type": {

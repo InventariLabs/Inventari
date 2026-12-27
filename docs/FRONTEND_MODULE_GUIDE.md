@@ -628,7 +628,7 @@ Declare the page in `modules/<name>/public.ts`:
 import type { PublicPageDeclaration } from "@/module-public-sdk";
 
 const page: PublicPageDeclaration = {
-  path: "/public/warranty-tracker/:token",
+  path: "/public/warranty-tracker",
   titleKey: "warranty_tracker:public.pageTitle", // the tab's title
   page: () => import("./pages/PublicWarrantyPage"),
 };
@@ -643,24 +643,89 @@ export default page;
   that one carries the application, and `check:public-bundle` fails a
   declaration that reaches the module registry. A visitor gets no `module.ts`,
   no signed-in client and no permission hooks.
-- **The page draws itself whole**: there is no shell around it, so it has its
-  own `<h1>` (`<CardTitle as="h1">`).
+- **The page draws itself whole**, from the parts described below: there is no
+  shell around it.
 - **It reads with `publicApi`** and keys the query with
   `queryKeys.publicPage.read("warranty_tracker", token)`.
 - **Its words** come from your module's catalogs, in the language of `?lang=`
   or the browser.
 
+### A page behind a public link
+
+The token follows the `#` of the address, which a browser does not send:
+
+```tsx
+export default function PublicWarrantyPage() {
+  const { t } = useTranslation("warranty_tracker");
+  const token = usePublicLinkToken();
+  const warranty = useQuery({
+    queryKey: queryKeys.publicPage.read("warranty_tracker", token),
+    queryFn: async () =>
+      (
+        await publicApi.get<PublicWarranty>(
+          "/public/warranty-tracker/warranty",
+          { headers: { [PUBLIC_LINK_HEADER]: token } },
+        )
+      ).data,
+    enabled: Boolean(token),
+    retry: false,
+  });
+
+  if (!token || apiErrorStatus(warranty.error) === 404)
+    return <UnknownPublicLink />;
+  if (warranty.isPending) return <LoadingSpinner fullScreen />;
+  if (!warranty.data)
+    return (
+      <PublicPageFailed
+        message={t("public.loadFailed")}
+        onRetry={() => void warranty.refetch()}
+      />
+    );
+  return (
+    <PublicPageFrame
+      owner={warranty.data.owner}
+      title={warranty.data.name}
+      footer={<p className="m-0">{t("public.footer")}</p>}
+    >
+      …
+    </PublicPageFrame>
+  );
+}
+```
+
+- **`usePublicLinkToken()`** reads the token and keeps the page out of search
+  engines.
+- **`PublicPageFrame`** shows the owner's name and colours, the page's `<h1>`
+  and your footer. `owner` is what `public_page_owner(db, organization_id)`
+  answers.
+- **`UnknownPublicLink`** is the page of every link that opens nothing;
+  `PublicPageNotice` is the same page with your own words.
+
+The people who hand the link out get it from `PublicLinkCard` of
+`@/module-sdk`: the address, its QR code, copy, replace and switch off.
+
+```tsx
+<PublicLinkCard
+  endpoint={`/warranty-tracker/${warranty.id}/public-link`}
+  canWrite={canWrite}
+/>
+```
+
+It reads that path with `GET`, issues with `POST`, replaces with
+`POST …/replace` and switches off with `DELETE`.
+
 ### The endpoints it calls
 
 ```python
+LINKS = PublicLinks('warranty_tracker', page='/public/warranty-tracker')
 router_public = APIRouter(tags=['Warranties (Public)'])
 
 
-@router_public.get('/{token}', response_model=PublicWarrantySchema)
+@router_public.get('/warranty', response_model=PublicWarrantySchema)
 @limiter.limit('30/minute')
 async def get_public_warranty(
-    token: str,
     request: Request,
+    visit: PublicLinkVisit = Depends(LINKS.visitor),
     db: AsyncSession = Depends(get_async_db, scope='function'),
 ) -> PublicWarrantySchema: ...
 
@@ -672,15 +737,17 @@ A class-based module returns the router from `register_public_routes()`. Core
 mounts it under `/public/<module>/` (hyphenated) and runs it as your module.
 There is no session in front of it, so the endpoint answers for itself:
 
-- **The organization comes from the token**, never from anything else the
-  caller sends. A stored random token can expire and be replaced;
-  `core_api.secrets.encrypt_for_module` seals a pointer to one record without
-  a column, as the example does.
-- **Answer "not found"** for an unknown token and where
-  `core_api.organizations.is_module_enabled_async` says the module is off.
+- **The organization and the record come from the link**, never from anything
+  else the caller sends. Read the record by `visit.organization_id` and
+  `visit.record_id` together, and raise `unknown_public_link()` where it is gone.
 - **Answer with a schema of its own** that holds only what a stranger may read,
   and rate-limit the route with `limiter`.
-- **Start the link** with `core_api.settings.public_address()`.
+- **The signed-in endpoints** issue, replace and switch off the link; check there
+  that the record is the organization's
+  ([MODULES_GUIDE.md](../MODULES_GUIDE.md#endpoints-without-an-account)).
+- **With a token of your own** instead of a public link, answer "not found" for
+  an unknown one and where `core_api.organizations.is_module_enabled_async` says
+  the module is off.
 
 ---
 

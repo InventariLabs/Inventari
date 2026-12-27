@@ -281,6 +281,22 @@ def _prefixed_group(
     )
 
 
+def _public_link_group(db, name: str) -> OrphanGroup | None:
+    if not _table_exists(db, 'public_links'):
+        return None
+    count = _scalar_count(
+        db, 'SELECT count(*) FROM public_links WHERE module = :n', {'n': name}
+    )
+    if not count:
+        return None
+    return OrphanGroup(
+        label="public links to this module's records",
+        singular="public link to this module's records",
+        count=count,
+        where='public_links — they open nothing while the module is gone',
+    )
+
+
 def _webhook_group(db, name: str) -> OrphanGroup | None:
     if not _table_exists(db, 'webhook_endpoints'):
         return None
@@ -365,6 +381,7 @@ def collect_orphans(name: str) -> OrphanReport:
             probes = (
                 lambda: _own_tables_group(db, module_tables),
                 lambda: _enabled_group(db, name),
+                lambda: _public_link_group(db, name),
                 lambda: _webhook_group(db, name),
                 lambda: _notification_group(db, name),
                 lambda: _prefixed_group(
