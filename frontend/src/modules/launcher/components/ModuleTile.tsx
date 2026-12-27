@@ -5,7 +5,7 @@ import type { FrontendModule } from "@/lib/moduleRegistry";
 import { resolveModuleTarget } from "@/lib/moduleRegistry";
 import { makeTDynamic } from "@/lib/i18nHelpers";
 import { cn } from "@/lib/utils";
-import { ModuleIcon } from "@/module-sdk";
+import { ModuleIcon } from "@/components/ui/ModuleIcon";
 
 /**
  * Whether a word of the phone label is wider than its tile at the regular
