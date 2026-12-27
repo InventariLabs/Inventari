@@ -2059,7 +2059,7 @@ they do.
 ### 14.7 A record list on a phone — one top, one row
 
 Below `md` a record list is `PhoneListTop`, then `PhoneList` holding one `PhoneListRow` per record
-(`@/components/ui/PhoneList`, also in the module SDK). The lists of products, documents,
+(`@/components/ui/PhoneList`, also in the module SDK; the list and its row in the public one too). The lists of products, documents,
 partners, equipment, production, the warehouse, stock, purchasing, recipes, rentals, sales orders,
 roles, modules and the audit log use them; a list that still draws a card per record moves to them.
 
@@ -2092,6 +2092,8 @@ and the value are 14px, the quiet lines 12px:
   as wide as the lines and the value together, cut short rather than wrapped. A third line with a
   fact at each end, such as an order's delivery date and what arrived of it, goes there too, so that
   the two share a width of their own; where both do not fit, the second goes under the first.
+  What needs the whole row, such as a progress bar with its words in a row that also has a button,
+  goes in `below`: it stands under the name, the number and the button, as wide as all three.
 - A warning takes a mark only when it asks for something. The date a product is judged by stands on
   the quiet line beside its place: plain while there is time, warning text with an icon once it is
   near, a filled badge once it is past. Low stock follows it the same way.

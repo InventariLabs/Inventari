@@ -174,6 +174,35 @@ describe("PhoneListRow", () => {
     expect(within(name).queryByRole("link")).not.toBeInTheDocument();
   });
 
+  it("draws what stands below outside the name's column, under the value and the action", () => {
+    render(
+      <PhoneList>
+        <PhoneListRow
+          title="Tinned soup"
+          value="140 of 200"
+          action={<button>Add</button>}
+          below={<p>60 still needed</p>}
+        >
+          <p>Shelf A</p>
+        </PhoneListRow>
+        <PhoneListRow title="Tea" value="3" />
+      </PhoneList>,
+    );
+    const [withLine, plain] = screen.getAllByRole("listitem");
+    const line = within(withLine).getByText("60 still needed").parentElement!;
+    const parts = line.parentElement!;
+
+    // The row's own parts are its siblings, so the line is as wide as them all.
+    expect(line).toHaveClass("w-full");
+    expect(parts).toHaveClass("flex-wrap");
+    expect(parts.lastElementChild).toBe(line);
+    for (const part of ["Tinned soup", "140 of 200", "Add", "Shelf A"]) {
+      expect(parts).toContainElement(within(withLine).getByText(part));
+      expect(line).not.toHaveTextContent(part);
+    }
+    expect(plain.firstElementChild).not.toHaveClass("flex-wrap");
+  });
+
   it("opens in place, says so, and keeps what it holds out of the way when closed", () => {
     const row = (expanded: boolean) => (
       <PhoneList>

@@ -50,6 +50,10 @@ under each release's tag:
 - `@/module-sdk` exports `typedDecimal`, which reads a number typed into a
   text box the way the reader's language writes it, and `readSessionJson` and
   `writeSessionJson`, which remember a value for the browser tab.
+- For a module: `warehouse_api.correct_receipt_async` corrects a completed
+  receipt the module created. A `PhoneListRow` takes a line as wide as the whole
+  row (`below`), and `@/module-public-sdk` exports the phone list and the sheet
+  for a page without an account.
 - Equipment has **Inspections**: plans that repeat every few months, for one
   asset or a whole category, a list of what is overdue and coming up, and a
   record of each inspection with its result, cost, performer, note and file.

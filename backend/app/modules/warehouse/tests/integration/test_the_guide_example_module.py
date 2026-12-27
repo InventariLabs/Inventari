@@ -3,8 +3,8 @@
 ``examples/lot_certificates`` is the module ``docs/MODULE_ADVANCED_GUIDE.md``
 walks through: a certificate number required on every received lot, a
 receipt that is not booked while that certificate is not on file, a pick
-order by zone then weight, and a certificate column and filter on the
-documents list. It is installed here the way a community module is — the
+order by zone then weight, a certificate column and filter on the documents
+list, and lots found on the shelf booked in and corrected. It is installed here the way a community module is — the
 ``module install`` command, unsigned, with the safety scan on and outside
 the trusted set — and every seam it uses is then exercised through the
 warehouse's own doors. When one of those seams changes shape, this is the
@@ -30,7 +30,7 @@ import pytest
 from fastapi import status
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
-from sqlalchemy import Engine, text
+from sqlalchemy import Engine, func, select, text
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 from sqlalchemy.orm import Session
 from typer.testing import CliRunner
@@ -43,9 +43,11 @@ from app.core.module_registry import module_registry
 from app.core.module_safety import REPO_SHIPPED_MODULES, TRUSTED_SHIPPED_MODULES
 from app.core.module_safety_analysis import analyze_module_safety
 from app.core.testing import ModuleTestHelper
+from app.models.item import Item
 from app.models.organization import Organization
 from app.models.partner import Partner
 from app.models.product_template import ProductTemplate
+from app.models.stock_lot import StockLot
 from app.models.storage_location import StorageLocation
 from app.models.user import User
 from app.modules.warehouse import (
@@ -55,6 +57,10 @@ from app.modules.warehouse import (
 )
 from app.modules.warehouse.models import Document, DocumentStatus
 from app.modules.warehouse.tests.integration._documents import create_document
+from app.modules.warehouse.warehouse_api import (
+    DocumentChangeRefusedError,
+    warehouse_api,
+)
 from manage import app as cli
 from tests.integration._shelf import run_in_async_session
 
@@ -657,6 +663,92 @@ class TestTheRegisterFilter:
 
         assert listed.status_code == status.HTTP_200_OK, listed.text
         assert listed.json()['total'] == 0
+
+
+@pytest.mark.integration
+class TestTheLotsFoundOnTheShelf:
+    def test_it_books_in_several_lots_corrects_its_receipt_and_no_other(
+        self,
+        db_session: Session,
+        async_engine_fixture: AsyncEngine,
+        doc_org: Organization,
+        doc_user: User,
+        doc_target_location: StorageLocation,
+        doc_template: ProductTemplate,
+        example: Any,
+    ) -> None:
+        opening_stock = importlib.import_module(f'app.modules.{MODULE}.opening_stock')
+        org_id, user_id = doc_org.id, doc_user.id
+        shelf_id, template_id = doc_target_location.id, doc_template.id
+        lots = [
+            opening_stock.OpeningLot(template_id, f'LOT-{n}', Decimal(n), f'C-{n}')
+            for n in (7, 8)
+        ]
+
+        async def _book(db: AsyncSession) -> UUID:
+            return cast(
+                UUID,
+                await opening_stock.book_in_lots_async(
+                    db, org_id, user_id, shelf_id, lots
+                ),
+            )
+
+        def _by_lot() -> dict[str | None, Decimal | None]:
+            db_session.expire_all()
+            return dict(
+                db_session.execute(
+                    select(StockLot.name, func.sum(Item.quantity))
+                    .select_from(Item)
+                    .outerjoin(StockLot, Item.lot_id == StockLot.id)
+                    .where(Item.organization_id == org_id)
+                    .group_by(StockLot.name)
+                )
+                .tuples()
+                .all()
+            )
+
+        db_session.commit()
+        receipt_id = run_in_async_session(async_engine_fixture, _book)
+        assert _by_lot() == {'LOT-7': 7, 'LOT-8': 8}
+        receipt = db_session.get(Document, receipt_id)
+        assert receipt is not None
+        lines = {line.batch_number: line.id for line in receipt.lines}
+        db_session.commit()
+
+        async def _correct(db: AsyncSession) -> None:
+            await opening_stock.correct_count_async(
+                db, org_id, user_id, receipt_id, {lines['LOT-8']: Decimal(-2)}
+            )
+
+        run_in_async_session(async_engine_fixture, _correct)
+        assert _by_lot() == {'LOT-7': 7, 'LOT-8': 6}
+
+        async def _correct_anothers(db: AsyncSession) -> str:
+            data = opening_stock.DocumentCreate(
+                type='INTERNAL_IN',
+                target_location_id=shelf_id,
+                lines=[
+                    opening_stock.DocumentLineCreate(
+                        product_template_id=template_id, expected_quantity=Decimal(4)
+                    )
+                ],
+            )
+            other = await warehouse_api.create_and_confirm_document_async(
+                db, org_id, data, user_id, module='rentals_desk'
+            )
+            await warehouse_api.complete_document_async(
+                db, org_id, other.id, 'rentals_desk', user_id
+            )
+            with pytest.raises(DocumentChangeRefusedError) as refused:
+                await opening_stock.correct_count_async(
+                    db, org_id, user_id, other.id, {other.lines[0].id: Decimal(-1)}
+                )
+            return refused.value.reason
+
+        assert run_in_async_session(async_engine_fixture, _correct_anothers) == (
+            'not_yours'
+        )
+        assert _by_lot() == {'LOT-7': 7, 'LOT-8': 6, None: 4}
 
 
 @pytest.mark.integration

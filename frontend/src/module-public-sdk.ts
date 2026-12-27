@@ -33,6 +33,18 @@ export { Button } from "@/components/ui/Button";
 export { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 export { Input } from "@/components/ui/Input";
 export { NativeSelect } from "@/components/ui/NativeSelect";
+export {
+  PhoneList,
+  PhoneListRow,
+  type PhoneListRowProps,
+} from "@/components/ui/PhoneListRow";
+export {
+  Sheet,
+  SheetActions,
+  SheetBody,
+  SheetFooter,
+  SheetHeader,
+} from "@/components/ui/Sheet";
 export { Textarea } from "@/components/ui/Textarea";
 export { default as LoadingSpinner } from "@/components/LoadingSpinner";
 
