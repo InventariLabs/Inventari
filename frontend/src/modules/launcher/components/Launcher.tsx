@@ -513,12 +513,12 @@ function DashedTile({
       {/* Mobile */}
       <div
         className={cn(
-          "md:hidden flex flex-col items-center gap-1.5 px-1 pt-3 pb-2.5 rounded-2xl",
+          "md:hidden flex flex-col items-center gap-1.5 pt-3 pb-2.5 rounded-2xl",
           "border border-dashed border-border hover:bg-surface-raised active:scale-95 transition-all duration-150",
         )}
       >
-        <div className="w-14 h-14 rounded-[18px] flex items-center justify-center">
-          <Icon size={26} strokeWidth={1.75} className="text-on-muted" />
+        <div className="w-12 h-12 rounded-[14px] flex items-center justify-center">
+          <Icon size={22} strokeWidth={1.75} className="text-on-muted" />
         </div>
         <span className="text-xs font-medium text-center leading-tight line-clamp-2 w-full hyphens-auto break-words text-on-muted">
           {label}

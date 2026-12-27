@@ -67,6 +67,7 @@ moduleRegistry.register({
         path: "/recipes/settings",
         icon: Settings,
         labelKey: "recipes:navigation.settings",
+        mobileLabelKey: "recipes:navigation.settingsShort",
         titleKey: "recipes:settings.module_title",
         // Module settings are read and written by an admin-only endpoint.
         roles: ["admin"],

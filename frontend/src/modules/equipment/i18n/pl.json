@@ -1,6 +1,7 @@
 {
   "launcher": {
     "title": "Śledzenie sprzętu",
+    "titleShort": "Śledzenie sprzętu",
     "description": "Śledź zasoby, atestacje i konserwację"
   },
   "statusBadge": {
@@ -12,8 +13,11 @@
   "nav": {
     "overview": "Przegląd",
     "assets": "Zasoby",
+    "assetsShort": "Zasoby",
     "my_assets": "Mój sprzęt",
+    "myAssetsShort": "Mój sprzęt",
     "locations": "Miejsca",
+    "locationsShort": "Miejsca",
     "categories": "Kategorie",
     "campaigns": "Atestacje",
     "settings": "Ustawienia",

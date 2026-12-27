@@ -225,6 +225,29 @@ describe("PhoneListRow", () => {
     expect(screen.getByText("The box to count in")).toBeInTheDocument();
   });
 
+  it("ends in an arrow, unless something stands at the end of the name's line", () => {
+    const row = (aside?: string) => (
+      <PhoneList>
+        <PhoneListRow
+          title="Milk"
+          onOpen={() => {}}
+          expanded={false}
+          aside={aside}
+        />
+      </PhoneList>
+    );
+    const { container, rerender } = render(row());
+    expect(container.querySelector("svg")).not.toBeNull();
+
+    rerender(row("25.12, 19:44"));
+    expect(screen.getByText("25.12, 19:44")).toBeInTheDocument();
+    expect(container.querySelector("svg")).toBeNull();
+    expect(screen.getByRole("button", { name: "Milk" })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+  });
+
   it("keeps the whole name on a row that opens in place, closed or open", () => {
     const row = (expanded: boolean) => (
       <PhoneList>

@@ -20,6 +20,7 @@ moduleRegistry.register({
   name: "approvals",
   launcher: {
     displayName: "approvals:launcher.title",
+    mobileDisplayName: "approvals:launcher.titleShort",
     description: "approvals:launcher.description",
     icon: CheckCheck,
     category: "business",

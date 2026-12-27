@@ -138,12 +138,13 @@
     "storages": "Locations",
     "stockTakes": "Stock Takes",
     "shopping": "Shopping Lists",
-    "shoppingShort": "Shopping",
+    "shoppingShort": "Shopping Lists",
     "stats": "Statistics",
     "scan": "Scan",
     "modules": "Modules",
     "labels": "Labels",
     "settings": "Settings",
+    "settingsShort": "Settings",
     "settingsDescription": "Organization, people, modules and preferences",
     "admin": "Admin Panel",
     "webhooks": "Webhooks",
@@ -946,6 +947,13 @@
         "detail": "Detail"
       },
       "until": "Until",
+      "period": {
+        "label": "Period",
+        "all": "All dates",
+        "lastWeek": "Last 7 days",
+        "from": "From {{date}}",
+        "to": "To {{date}}"
+      },
       "document": "Document",
       "corrects": "corrects {{number}}",
       "secretChanged": "a new value (hidden)",
@@ -1872,6 +1880,7 @@
   },
   "phoneList": {
     "filters": "Filters and sorting",
+    "filtersOnly": "Filters",
     "show": "Show",
     "order": "Order",
     "newest": "Newest first"

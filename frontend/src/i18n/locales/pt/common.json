@@ -138,12 +138,13 @@
     "storages": "Locais",
     "stockTakes": "Contagens de estoque",
     "shopping": "Listas de compras",
-    "shoppingShort": "Compras",
+    "shoppingShort": "Listas de compras",
     "stats": "Estatísticas",
     "scan": "Escanear",
     "modules": "Módulos",
     "labels": "Etiquetas",
     "settings": "Configurações",
+    "settingsShort": "Ajustes",
     "settingsDescription": "Organização, pessoas, módulos e preferências",
     "admin": "Painel de administração",
     "webhooks": "Webhooks",
@@ -946,6 +947,13 @@
         "detail": "Detalhe"
       },
       "until": "Até",
+      "period": {
+        "label": "Período",
+        "all": "Todas as datas",
+        "lastWeek": "Últimos 7 dias",
+        "from": "Desde {{date}}",
+        "to": "Até {{date}}"
+      },
       "document": "Documento",
       "corrects": "corrige {{number}}",
       "secretChanged": "um novo valor (oculto)",
@@ -1877,6 +1885,7 @@
   },
   "phoneList": {
     "filters": "Filtros e ordem",
+    "filtersOnly": "Filtros",
     "show": "Mostrar",
     "order": "Ordem",
     "newest": "Mais recentes primeiro"

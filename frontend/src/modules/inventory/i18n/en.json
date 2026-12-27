@@ -18,6 +18,7 @@
     "labels": "Labels",
     "categories": "Categories",
     "scan": "Scan",
+    "scanShort": "Scan",
     "moves": "Movements",
     "stock": "Stock"
   },

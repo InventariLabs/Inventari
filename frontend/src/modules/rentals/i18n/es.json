@@ -2,12 +2,15 @@
   "title": "Alquileres",
   "description": "Reserva equipos para un periodo, entrégalos y recíbelos de vuelta.",
   "navigation": {
-    "title": "Alquileres"
+    "title": "Alquileres",
+    "titleShort": "Alquileres"
   },
   "tabs": {
     "today": "Hoy",
+    "todayShort": "Hoy",
     "calendar": "Calendario",
     "bookings": "Reservas",
+    "bookingsShort": "Reservas",
     "blocks": "Bloqueos de servicio",
     "kits": "Kits",
     "settings": "Ajustes"

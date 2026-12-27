@@ -36,6 +36,9 @@ export type PhoneListRowProps = Omit<
      * the quiet lines only.
      */
     badges?: React.ReactNode;
+    /** A quiet fact at the end of the name's line, such as when an entry was
+     *  written. The lines under it then run the row's width. */
+    aside?: React.ReactNode;
     /** The one or two quiet lines under the name. */
     children?: React.ReactNode;
     /** What a record in progress adds: one line under the quiet ones and the
@@ -55,8 +58,8 @@ export type PhoneListRowProps = Omit<
      *  link then ticks it instead of leaving the list. */
     selection?: { checked: boolean; onChange: () => void; label: string };
     /**
-     * Whether a row that opens in place is open; it ends in an arrow unless a
-     * control stands there.
+     * A row that opens in place: whether it is open now. The row then ends in an
+     * arrow, unless a control or an `aside` stands there.
      */
     expanded?: boolean;
     /** What the open row holds, under the row and as wide as it. */
@@ -104,6 +107,7 @@ export function PhoneListRow({
   to,
   onOpen,
   badges,
+  aside,
   children,
   footer,
   below,
@@ -119,6 +123,22 @@ export function PhoneListRow({
   className,
   ...props
 }: PhoneListRowProps) {
+  const nameLine = (
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+      {/* The name is the row's button (§2.3a): its overlay covers the
+          row, and the checkbox and the action stand above it. */}
+      <h3 className="flex min-w-0 text-sm font-semibold text-on">
+        <RowName
+          to={selection ? undefined : to}
+          onOpen={to && selection ? selection.onChange : onOpen}
+          expanded={expanded}
+        >
+          {title}
+        </RowName>
+      </h3>
+      {badges}
+    </div>
+  );
   return (
     <li
       className={cn(
@@ -151,20 +171,14 @@ export function PhoneListRow({
         )}
         {leading}
         <div className="min-w-0 flex-1 self-center">
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            {/* The name is the row's button (§2.3a): its overlay covers the
-                row, and the checkbox and the action stand above it. */}
-            <h3 className="flex min-w-0 text-sm font-semibold text-on">
-              <RowName
-                to={selection ? undefined : to}
-                onOpen={to && selection ? selection.onChange : onOpen}
-                expanded={expanded}
-              >
-                {title}
-              </RowName>
-            </h3>
-            {badges}
-          </div>
+          {aside ? (
+            <div className="flex items-baseline gap-2">
+              <div className="min-w-0 flex-1">{nameLine}</div>
+              <span className="shrink-0 text-xs text-on-muted">{aside}</span>
+            </div>
+          ) : (
+            nameLine
+          )}
           {badges ? (
             // An amount that leaves the quiet lines too little room goes under
             // them, rather than breaking inside its currency.
@@ -191,7 +205,7 @@ export function PhoneListRow({
         {action && (
           <div className="relative z-10 shrink-0 self-center">{action}</div>
         )}
-        {expanded !== undefined && !action && (
+        {expanded !== undefined && !action && !aside && (
           <ChevronRight
             size={16}
             aria-hidden="true"

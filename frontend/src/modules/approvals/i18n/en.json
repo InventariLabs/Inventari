@@ -1,6 +1,7 @@
 {
   "launcher": {
     "title": "Approvals",
+    "titleShort": "Approvals",
     "description": "Multi-stage configurable approval workflows",
     "actionItems": {
       "pendingLabel": "Pending approval",

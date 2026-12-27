@@ -1893,17 +1893,20 @@ describe("AuditLogPage — on a phone", () => {
     expect(screen.queryByRole("table")).toBeNull();
     // who, what, on what, and what changed: all four in the one row.
     expect(within(row).getByText("admin@example.com")).toBeInTheDocument();
-    expect(within(row).getByText("Update")).toBeInTheDocument();
-    expect(within(row).getAllByText(/1 → 3/)[0]).toBeInTheDocument();
+    expect(within(row).getByText(/^Update/)).toHaveTextContent(
+      "Update · Quantity: 1 → 3",
+    );
     expect(name).toHaveAttribute("aria-expanded", "false");
     expect(within(row).queryByRole("button", { name: /copy/i })).toBeNull();
 
     fireEvent.click(name);
     expect(name).toHaveAttribute("aria-expanded", "true");
     expect(within(row).getByRole("button", { name: /copy/i })).toBeVisible();
+    // The kind of record and the year stand in the open row alone.
+    expect(within(row).getByText(/^Document · /)).toHaveTextContent("2026");
   });
 
-  it("asks for a person's entries by a chip and for a kind from the sheet", async () => {
+  it("asks by the filters of one sheet, and counts those that are on", async () => {
     const asked: string[] = [];
     server.use(
       http.get("/api/v1/audit-log/target-types", () =>
@@ -1916,19 +1919,72 @@ describe("AuditLogPage — on a phone", () => {
     );
     renderPage();
 
-    fireEvent.click(await screen.findByRole("button", { name: "API keys" }));
-    await waitFor(() => expect(asked.at(-1)).toContain("actor=api_key"));
-
-    fireEvent.click(screen.getByTestId("list-filters"));
+    const filters = await screen.findByRole("button", { name: "Filters" });
+    fireEvent.click(filters);
     const sheet = within(await screen.findByRole("dialog"));
-    fireEvent.change(sheet.getAllByRole("combobox")[0], {
+    await sheet.findByRole("option", { name: "Product" });
+    fireEvent.change(sheet.getByLabelText("Target type"), {
       target: { value: "item" },
     });
-    await waitFor(() => expect(asked.at(-1)).toContain("target_type=item"));
-    expect(screen.getByTestId("list-filters")).toHaveTextContent("1");
+    fireEvent.change(sheet.getByLabelText("Actor type"), {
+      target: { value: "api_key" },
+    });
+    await waitFor(() => {
+      expect(asked.at(-1)).toContain("target_type=item");
+      expect(asked.at(-1)).toContain("actor=api_key");
+    });
+    expect(sheet.getByLabelText("User")).toBeInTheDocument();
+    expect(sheet.getByLabelText("Since")).toBeInTheDocument();
+    expect(sheet.getByLabelText("Until")).toBeInTheDocument();
+    expect(filters).toHaveTextContent("Filters2");
 
     fireEvent.click(sheet.getByRole("button", { name: "Clear" }));
     await waitFor(() => expect(asked.at(-1)).not.toContain("target_type"));
+    expect(asked.at(-1)).not.toContain("actor");
+  });
+
+  it("limits no dates unasked, and names the period once one is chosen", async () => {
+    const asked: URLSearchParams[] = [];
+    server.use(
+      http.get("/api/v1/audit-log", ({ request }) => {
+        asked.push(new URL(request.url).searchParams);
+        return HttpResponse.json(EMPTY_PAGE);
+      }),
+    );
+    renderPage();
+
+    const period = await screen.findByRole("button", {
+      name: "Period: All dates",
+    });
+    await waitFor(() => expect(asked.length).toBeGreaterThan(0));
+    expect(asked.at(-1)!.has("since")).toBe(false);
+    expect(asked.at(-1)!.has("until")).toBe(false);
+
+    fireEvent.click(period);
+    const sheet = within(await screen.findByRole("dialog", { name: "Period" }));
+    fireEvent.click(sheet.getByLabelText("Since"));
+    fireEvent.click(await screen.findByRole("button", { name: "A week ago" }));
+    expect(period).toHaveTextContent("Period: Last 7 days");
+    await waitFor(() => expect(asked.at(-1)!.has("since")).toBe(true));
+    // Both dates are one filter.
+    expect(screen.getByTestId("list-filters")).toHaveTextContent("Filters1");
+
+    fireEvent.click(sheet.getByLabelText("Until"));
+    fireEvent.click(await screen.findByRole("button", { name: "Today" }));
+    expect(period).not.toHaveTextContent("Last 7 days");
+
+    fireEvent.click(sheet.getByRole("button", { name: "Clear" }));
+    expect(period).toHaveTextContent("Period: All dates");
+  });
+
+  it("offers the export beside the filters, off while there is nothing to export", async () => {
+    server.use(
+      http.get("/api/v1/audit-log", () => HttpResponse.json(EMPTY_PAGE)),
+    );
+    renderPage();
+    expect(
+      await screen.findByRole("button", { name: "Export CSV" }),
+    ).toBeDisabled();
   });
 
   it("says on the row which key acted", async () => {
@@ -1966,7 +2022,9 @@ describe("AuditLogPage — on a phone", () => {
       await screen.findByRole("button", { name: "Beeswax pellets" })
     ).closest("li")!;
     expect(within(row).getByText("inv_live_b3be8b5830a")).toBeInTheDocument();
-    expect(within(row).getByText("API key")).toBeInTheDocument();
+    expect(
+      within(row).getByText(/^qa-one@example\.com · API key:/),
+    ).toBeInTheDocument();
     // The key's kind is labelled, not printed as the machine's own word for
     // itself — `api_key` is a value in the column, not a word in six
     // languages.

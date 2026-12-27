@@ -20,6 +20,7 @@
     "labels": "Etykiety",
     "categories": "Kategorie",
     "scan": "Skanuj",
+    "scanShort": "Skanuj",
     "moves": "Ruchy",
     "stock": "Stany"
   },

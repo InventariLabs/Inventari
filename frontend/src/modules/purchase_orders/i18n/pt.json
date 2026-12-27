@@ -2,17 +2,18 @@
   "title": "Pedidos de compra",
   "launcher": {
     "title": "Pedidos de compra",
+    "titleShort": "Pedidos de compra",
     "description": "Pedidos a fornecedores: compre de fornecedores e receba mercadorias no estoque"
   },
   "subtitle": "Pedidos a fornecedores: peça aos fornecedores e depois receba as entregas no estoque",
   "navigation": {
     "purchaseOrders": "Pedidos de compra",
+    "purchaseOrdersShort": "Pedidos",
     "templates": "Modelos",
     "settings": "Configurações",
     "pricelist": "Preços de fornecedores",
-    "reorderRules": "Regras de reposição",
-    "purchaseOrdersShort": "Pedidos",
     "pricelistShort": "Preços",
+    "reorderRules": "Regras de reposição",
     "reorderRulesShort": "Reposição"
   },
   "createOrder": "Criar pedido",

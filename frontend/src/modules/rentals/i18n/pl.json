@@ -2,12 +2,15 @@
   "title": "Wypożyczenia",
   "description": "Rezerwuj sprzęt na termin, wydawaj go i przyjmuj zwroty.",
   "navigation": {
-    "title": "Wypożyczenia"
+    "title": "Wypożyczenia",
+    "titleShort": "Wynajem"
   },
   "tabs": {
     "today": "Dziś",
+    "todayShort": "Dziś",
     "calendar": "Kalendarz",
     "bookings": "Rezerwacje",
+    "bookingsShort": "Rezerwacje",
     "blocks": "Blokady serwisowe",
     "kits": "Zestawy",
     "settings": "Ustawienia"

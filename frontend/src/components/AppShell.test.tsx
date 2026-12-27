@@ -721,6 +721,31 @@ describe("AppShell — the phone bar on a tab the reader is not shown", () => {
   });
 });
 
+describe("AppShell — the phone bar in a workspace that shows one module", () => {
+  afterEach(() => {
+    modulesState.enabledModules = [];
+    modulesState.focusModule = null;
+  });
+
+  const barPaths = () =>
+    within(screen.getByRole("navigation", { name: /module/i }))
+      .getAllByRole("link")
+      .map((link) => link.getAttribute("href"));
+
+  it("keeps scanning and moves the module's last tab under More", async () => {
+    modulesState.enabledModules = ["equipment", "inventory"];
+    modulesState.focusModule = "equipment";
+    renderShell("/equipment");
+
+    expect(barPaths()).toHaveLength(4);
+    expect(barPaths()).toContain("/inventory/scan");
+    expect(barPaths()).not.toContain("/equipment/locations");
+
+    await userEvent.setup().click(screen.getByRole("button", { name: "More" }));
+    expect(barPaths()).toContain("/equipment/locations");
+  });
+});
+
 describe("AppShell — the header says the workspace shows one module", () => {
   beforeEach(() => {
     modulesState.enabledModules = [];

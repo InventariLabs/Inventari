@@ -2,17 +2,18 @@
   "title": "Bons de commande",
   "launcher": {
     "title": "Bons de commande",
+    "titleShort": "Bons de commande",
     "description": "Commandes fournisseurs : commandez et réceptionnez la marchandise"
   },
   "subtitle": "Commandes fournisseurs : commandez, puis réceptionnez les livraisons",
   "navigation": {
     "purchaseOrders": "Bons de commande",
+    "purchaseOrdersShort": "Commandes",
     "templates": "Modèles",
     "settings": "Paramètres",
     "pricelist": "Prix fournisseurs",
+    "pricelistShort": "Prix",
     "reorderRules": "Règles de réapprovisionnement",
-    "purchaseOrdersShort": "Commandes",
-    "pricelistShort": "Prix fournisseurs",
     "reorderRulesShort": "Réappro"
   },
   "createOrder": "Créer la commande",

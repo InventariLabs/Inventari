@@ -45,6 +45,21 @@ export interface PhoneListTopProps {
     onClear: () => void;
     children: React.ReactNode;
   };
+  /** For a list with no search and no chips, whose period or the like is worth a
+   *  button: the filter button then leads the line in words, and this one
+   *  follows it. It opens a sheet of its own. */
+  shortcut?: {
+    icon: React.ReactNode;
+    /** What the sheet is about: its title, and read out before the value. */
+    title: string;
+    /** What is in force now, as the button says it. */
+    value: string;
+    active: boolean;
+    onClear: () => void;
+    children: React.ReactNode;
+  };
+  /** The one control at the end of that line. */
+  end?: React.ReactNode;
   /** The few filters kept one tap away. */
   chips?: ListControlBarSecondaryFilter[];
   /** How many records there are, in words. */
@@ -58,11 +73,14 @@ export interface PhoneListTopProps {
 export function PhoneListTop({
   search,
   sheet,
+  shortcut,
+  end,
   chips,
   summary,
   hidden,
   sortLabel,
 }: PhoneListTopProps) {
+  const { t } = useTranslation("common");
   const chipRow = chips && chips.length > 0 && (
     <ScrollRow className="flex items-center gap-2">
       {chips.map((chip) => (
@@ -73,6 +91,45 @@ export function PhoneListTop({
   const countLine = (
     <CountLine summary={summary} hidden={hidden} sortLabel={sortLabel} />
   );
+  if (shortcut) {
+    return (
+      <div className="space-y-2">
+        <div className="flex items-center gap-2">
+          {sheet && (
+            <NamedSheetButton
+              icon={<SlidersHorizontal size={16} aria-hidden="true" />}
+              title={t("phoneList.filtersOnly")}
+              active={sheet.activeCount > 0}
+              onClear={sheet.onClear}
+              content={sheet.children}
+              data-testid="list-filters"
+              className="shrink-0"
+            >
+              {t("phoneList.filtersOnly")}
+              {sheet.activeCount > 0 && (
+                <ActiveCount count={sheet.activeCount} />
+              )}
+            </NamedSheetButton>
+          )}
+          <NamedSheetButton
+            icon={shortcut.icon}
+            title={shortcut.title}
+            active={shortcut.active}
+            onClear={shortcut.onClear}
+            content={shortcut.children}
+            className="min-w-0"
+          >
+            <span className="truncate">
+              <span className="sr-only">{shortcut.title}:</span>{" "}
+              {shortcut.value}
+            </span>
+          </NamedSheetButton>
+          {end && <div className="ml-auto shrink-0">{end}</div>}
+        </div>
+        {countLine}
+      </div>
+    );
+  }
   if (!search && sheet) {
     return (
       <div className="space-y-2">
@@ -140,32 +197,118 @@ function FilterSheetButton({
         <SlidersHorizontal size={joined ? 16 : 14} aria-hidden="true" />
         <span className="sr-only">{title}</span>
         {activeCount > 0 && (
-          <span
+          <ActiveCount
+            count={activeCount}
             className={cn(
-              "absolute flex h-4 min-w-4 items-center justify-center rounded-full bg-primary-700 px-1 text-[10px] font-medium text-white dark:bg-primary-800",
+              "absolute",
               // On the small button it would cover the icon.
               joined ? "right-1 top-1" : "-right-1 -top-1",
             )}
-          >
-            {activeCount}
-          </span>
+          />
         )}
       </button>
-      <Sheet open={open} onClose={close} aria-label={title}>
-        <SheetHeader title={title} onClose={close} />
-        <SheetBody className="space-y-4 p-5">{children}</SheetBody>
-        <SheetFooter>
-          <SheetActions>
-            <Button type="button" variant="outline" onClick={onClear}>
-              {t("actions.clear")}
-            </Button>
-            <Button type="button" onClick={close}>
-              {t("phoneList.show")}
-            </Button>
-          </SheetActions>
-        </SheetFooter>
-      </Sheet>
+      <FilterSheet open={open} onClose={close} title={title} onClear={onClear}>
+        {children}
+      </FilterSheet>
     </>
+  );
+}
+
+/** A button that says in words what it filters by, and its sheet. */
+function NamedSheetButton({
+  icon,
+  title,
+  active,
+  onClear,
+  content,
+  children,
+  className,
+  ...props
+}: {
+  icon: React.ReactNode;
+  title: string;
+  active: boolean;
+  onClear: () => void;
+  content: React.ReactNode;
+  children: React.ReactNode;
+  className?: string;
+  "data-testid"?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const close = () => setOpen(false);
+  return (
+    <>
+      <Button
+        type="button"
+        variant="outline"
+        onClick={() => setOpen(true)}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        leftIcon={icon}
+        className={cn(
+          "px-3",
+          active && "border-primary-500 bg-primary-50 text-on",
+          className,
+        )}
+        {...props}
+      >
+        {children}
+      </Button>
+      <FilterSheet open={open} onClose={close} title={title} onClear={onClear}>
+        {content}
+      </FilterSheet>
+    </>
+  );
+}
+
+function ActiveCount({
+  count,
+  className,
+}: {
+  count: number;
+  className?: string;
+}) {
+  return (
+    <span
+      className={cn(
+        "flex h-4 min-w-4 items-center justify-center rounded-full bg-primary-700 px-1 text-[10px] font-medium text-white dark:bg-primary-800",
+        className,
+      )}
+    >
+      {count}
+    </span>
+  );
+}
+
+function FilterSheet({
+  open,
+  onClose,
+  title,
+  onClear,
+  children,
+}: {
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  onClear: () => void;
+  children: React.ReactNode;
+}) {
+  const { t } = useTranslation("common");
+  return (
+    <Sheet open={open} onClose={onClose} aria-label={title}>
+      <SheetHeader title={title} onClose={onClose} />
+      <SheetBody className="space-y-4 p-5">{children}</SheetBody>
+      <SheetFooter>
+        <SheetActions>
+          <Button type="button" variant="outline" onClick={onClear}>
+            {t("actions.clear")}
+          </Button>
+          <Button type="button" onClick={onClose}>
+            {t("phoneList.show")}
+          </Button>
+        </SheetActions>
+      </SheetFooter>
+    </Sheet>
   );
 }
 
