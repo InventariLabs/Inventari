@@ -44,9 +44,8 @@ export const bomApi = {
     return response.data;
   },
 
-  /** Per-ingredient cost estimate (layer-average rates). Without params
-   *  this answers one unit of the template's default formula; a specific
-   *  formula and a batch quantity narrow it to the caller's own question. */
+  /** Per-ingredient cost estimate (layer-average rates). Without params: one
+   * unit of the template's default formula. */
   getCostEstimate: async (
     templateId: string,
     params?: { recipeId?: string; qty?: string },
@@ -63,8 +62,7 @@ export const bomApi = {
     return response.data;
   },
 
-  /** The tree under one recipe of the template — `recipeId`, else the
-   *  default recipe. A product's variants each have their own. */
+  /** The tree under one recipe of the template: `recipeId`, else the default. */
   getTree: async (
     templateId: string,
     recipeId?: string,

@@ -9,10 +9,8 @@ interface ExpenseForecastChartProps {
   data: ExpenseForecast;
   t: (key: string, opts?: Record<string, unknown>) => string;
   /**
-   * Whether this profile shows stock value at all. Every figure the section
-   * offers is money — the prediction, the average behind it and the savings
-   * it projects — and the trend and the confidence bar only describe those
-   * withheld amounts, so there is no heading to keep over them.
+   * Whether this profile shows stock value. Everything here is money or describes it,
+   * so without it the section goes whole.
    */
   showInventoryValue?: boolean;
 }
@@ -59,11 +57,9 @@ export default function ExpenseForecastChart({
     quarter: t("stats:analytics.forecast.quarter"),
   };
 
-  // Below the floor the backend predicts nothing, and the three cards would
-  // show a zero, the same zero again, and a confidence bar at 0% — three
-  // numbers where the honest answer is one sentence. The waste card stays:
-  // what was thrown away last month does not depend on how long the account
-  // has been open.
+  // Below the backend's minimum history the cards would show zeros and 0% confidence,
+  // so one sentence replaces them. The waste card stays: last month's waste needs no
+  // history.
   const hasEnoughHistory =
     data.trend !== "no_data" &&
     !(data.weeks_required > 0 && data.weeks_of_data < data.weeks_required);
@@ -113,8 +109,8 @@ export default function ExpenseForecastChart({
 
   return (
     <div className="space-y-5 md:space-y-8">
-      {/* Main Forecast Cards. One column on a phone: an amount with its
-          currency is wider than half of it. */}
+      {/* One column on a phone: an amount with its currency is wider than half of
+          it. */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <Card className="p-6 border border-transparent">
           <div className="flex flex-col gap-3">

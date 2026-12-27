@@ -25,10 +25,7 @@ interface AssetPhoneRowProps {
   showWarranty: boolean;
 }
 
-/**
- * One asset on a phone: its number, where it is or who has it, and its state.
- * The rest is on the asset's page.
- */
+/** Number, holder or location, and state; the rest is on the asset's page. */
 export const AssetPhoneRow = memo(function AssetPhoneRow({
   item,
   selecting,

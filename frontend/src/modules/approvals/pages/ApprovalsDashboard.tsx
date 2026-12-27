@@ -44,10 +44,8 @@ import { formatMoney, formatDate } from "@/utils/formatters";
 import { cn } from "@/lib/utils";
 import { EmptyState, useQueuedSearchParams } from "@/module-sdk";
 
-// This is a decision queue, so it opens on the states that still need
-// a decision. Deleting a document cancels its request, and a cancelled
-// request has nothing left to decide — those belong under an explicit tab,
-// not in the default view.
+// A decision queue opens on open states; cancelled ones (e.g. a deleted
+// document) belong under an explicit tab.
 const OPEN_STATES = OPEN_APPROVAL_STATES;
 
 const STATUS_TABS: { value: string; key: string }[] = [
@@ -58,26 +56,21 @@ const STATUS_TABS: { value: string; key: string }[] = [
   { value: "", key: "dashboard.tabs.all" },
 ];
 
-// Target type label keys — looked up via t() at render time so the
-// labels follow the user's locale instead of being hardcoded English.
+// Keys, so labels follow the locale.
 const TARGET_TYPE_KEYS: Record<string, string> = {
   document: "dashboard.targetTypes.document",
   equipment_checkout: "dashboard.targetTypes.equipmentCheckout",
   purchase_order: "dashboard.targetTypes.purchaseOrder",
 };
 
-// What the link to a request's target is called. Without one per target type
-// the card offered a way through to documents only, so a purchase order was a
-// dead end on the screen meant to decide about it. A target type missing from
-// `targetPath` simply gets no link.
+// A target type missing from `targetPath` gets no link.
 const TARGET_LINK_LABELS: Record<string, string> = {
   document: "dashboard.viewDocument",
   purchase_order: "dashboard.viewPurchaseOrder",
   equipment_checkout: "dashboard.viewEquipment",
 };
 
-/** The empty state's title for the tab that is open: "no requests are waiting"
- * is only true of the tab that lists the waiting ones. */
+/** "No requests are waiting" is true only of the waiting tab. */
 function emptyTitle(
   t: TFunction<"approvals">,
   statusFilter: string,
@@ -103,11 +96,8 @@ const PAGE_SIZE = 20;
 export default function ApprovalsDashboard() {
   const { t } = useTranslation("approvals");
   const { setHeader } = useModulePageHeader();
-  // The tab lives in the address: a notification or a link from a purchase
-  // order or a document names the tab it is about, and React Router swaps the
-  // search string without unmounting this route, so the tab is read on every
-  // render instead of once at mount. The value has to name a tab: an arbitrary
-  // string would render a control bar with nothing selected.
+  // Read from the address on every render (links change it without remounting); an
+  // unknown value must not select nothing.
   const [searchParams, writeParams] = useQueuedSearchParams();
   const requestedStatus = searchParams.get("status");
   const statusFilter = STATUS_TABS.some((tab) => tab.value === requestedStatus)
@@ -134,8 +124,7 @@ export default function ApprovalsDashboard() {
   }, [statusFilter, search]);
 
   const canDecide = useCanDecideApprovals();
-  // The settings screen behind the link below is administrator-only
-  // (settingsAccess), so the link shows only to those it lets in.
+  // The settings link is administrator-only, like its screen.
   const isAdmin = useHasPermission("admin:access");
   const { data, isLoading, isError, error, refetch } = useApprovalRequests({
     status: statusFilter || undefined,
@@ -149,9 +138,8 @@ export default function ApprovalsDashboard() {
 
   return (
     <div className="space-y-4 md:space-y-6">
-      {/* The self-approval escape hatch lives under this module's settings
-          screen, which nothing in the app linked to — an organization whose
-          workflow could only be saved by it had no way to arrive. */}
+      {/* The way to the self-approval setting, which some workflows need in
+      order to be saved. */}
       {isAdmin && (
         <div className="flex justify-end">
           <Link
@@ -185,8 +173,7 @@ export default function ApprovalsDashboard() {
           <p className="text-on-muted">{t("common:messages.loading")}</p>
         </div>
       ) : isError ? (
-        /* "Nothing to approve" and "we could not reach the server" are not the
- same message to give someone waiting on a decision. */
+        /* A failed load must not read as "nothing to approve". */
         <QueryError error={error} onRetry={() => void refetch()} />
       ) : requests.length === 0 ? (
         <QueueEmptyState
@@ -248,11 +235,7 @@ function NoWorkflowState({
   );
 }
 
-/**
- * Nothing on this tab. A search that matched nothing says so: "No requests
- * are waiting for approval" under a search box read as an empty queue while
- * a request waited under a name the search had missed.
- */
+/** A search with no match says so, not "no requests are waiting". */
 function QueueEmptyState({
   canDecide,
   search,
@@ -265,8 +248,7 @@ function QueueEmptyState({
   const { t } = useTranslation("approvals");
   const canRead = useCanReadWorkflows();
   const { data: workflows, isLoading, isError } = useApprovalWorkflows();
-  // Claimed only by an account that sees the list: anyone else is answered an
-  // empty one, which says nothing about the organization.
+  // Claimed only by an account that can see the list; others get an empty one.
   const nothingCanArrive =
     canRead &&
     !isError &&
@@ -292,8 +274,8 @@ function QueueEmptyState({
       </p>
     );
   }
-  // The server refuses a request no workflow covers, so without one the
-  // queue has a step to name and not requests to wait for.
+  // Without a covering workflow the server refuses requests, so name the missing
+  // step.
   if (nothingCanArrive && (statusFilter === OPEN_STATES || !statusFilter)) {
     return <NoWorkflowState hasSavedWorkflows={Boolean(workflows?.length)} />;
   }
@@ -304,9 +286,8 @@ function QueueEmptyState({
         size={48}
         className="text-on-muted/40 mb-4"
       />
-      {/* The list is filtered by `approvals:approve` on the server, so
-          without the grant it can only ever hold this reader's own
-          requests — never the ones the generic hint describes. */}
+      {/* Without `approvals:approve` the server list holds only the reader's
+      own requests. */}
       <h3 className="text-sm md:text-lg font-medium text-on">
         {emptyTitle(t, statusFilter, canDecide)}
       </h3>
@@ -322,10 +303,8 @@ function QueueEmptyState({
 }
 
 /**
- * Who an equipment checkout goes to and until when — what the approver is
- * deciding about. The request carries it (`meta_data.checkout`); one raised
- * without it covers the next checkout, whoever it goes to, and the card says
- * so rather than leaving the approver to guess.
+ * Who gets the equipment and until when (`meta_data.checkout`); a request
+ * without it covers the next checkout, and says so.
  */
 function CheckoutAskLine({ request }: { request: ApprovalRequest }) {
   const { t } = useTranslation("approvals");
@@ -368,8 +347,7 @@ function TargetTypeBadge({ targetType }: { targetType: string }) {
 function RequestCard({ request }: { request: ApprovalRequest }) {
   const { t } = useTranslation("approvals");
   const queryClient = useQueryClient();
-  // A target type with a decide route of its own goes through it (see
-  // `targetDecisionApi`); every other one falls back to the stage endpoint.
+  // The target's own decide route if it has one, else the stage endpoint.
   const adapter = targetDecisionApi[request.target_type];
   const summary = request.target_summary;
   const currency = useDocumentCurrency(summary?.currency ?? null);
@@ -377,9 +355,8 @@ function RequestCard({ request }: { request: ApprovalRequest }) {
   const targetHref = targetPath(request.target_type, request.target_id);
   const isCancelled = request.status === "CANCELLED";
 
-  // Route through the target-type adapter when one exists; the
-  // generic fallback lives inside ApprovalDecisionButtons. Both paths
-  // refresh the queue so the card disappears once decided.
+  // The adapter moves the target too; the generic fallback is inside
+  // ApprovalDecisionButtons.
   const handleApprove = async (approval: ApprovalRequest, notes?: string) => {
     if (adapter) {
       await adapter.approve(approval.target_id, notes);
@@ -387,9 +364,7 @@ function RequestCard({ request }: { request: ApprovalRequest }) {
     await queryClient.invalidateQueries({
       queryKey: queryKeys.approvals.requests,
     });
-    // A settled request clears its own "waiting for your decision" notices on
-    // the server; these adapters bypass the mutation hooks, so refresh the
-    // bell here or it keeps counting them until the next poll.
+    // Adapters bypass the mutation hooks, so refresh the notices here.
     invalidation.notifications(queryClient);
   };
 
@@ -400,23 +375,18 @@ function RequestCard({ request }: { request: ApprovalRequest }) {
     await queryClient.invalidateQueries({
       queryKey: queryKeys.approvals.requests,
     });
-    // A settled request clears its own "waiting for your decision" notices on
-    // the server; these adapters bypass the mutation hooks, so refresh the
-    // bell here or it keeps counting them until the next poll.
+    // Adapters bypass the mutation hooks, so refresh the notices here.
     invalidation.notifications(queryClient);
   };
 
   const requester = request.created_by_name;
   const createdAt = formatDate(request.created_at);
 
-  // Human-readable doc type label.
   const docTypeLabel = summary?.type
     ? t(`dashboard.docTypes.${summary.type}`, { defaultValue: summary.type })
     : null;
 
-  // For documents without a partner
-  // (typically INT — internal transfers), surface source→target
-  // location as a meaningful fallback.
+  // Without a partner (internal transfers), show source→target location.
   const showLocationRoute =
     !!summary &&
     !summary.partner_name &&
@@ -426,12 +396,10 @@ function RequestCard({ request }: { request: ApprovalRequest }) {
     <Card data-testid="approval-card">
       <CardContent className="p-5">
         <div className="space-y-4">
-          {/* Header: badge + number + type + status | View document (outline) */}
           <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
             <div className="flex flex-wrap items-center gap-2">
-              {/* both approval queues name the same record the same
-                  way — the concrete document type leads; the generic target
-                  badge remains only for non-document targets. */}
+              {/* The document type leads, as in the other queue; non-documents get the
+              target badge. */}
               {docTypeLabel ? (
                 <span className="inline-flex items-center rounded-md bg-surface-inset px-2 py-0.5 text-xs font-medium text-on-secondary uppercase tracking-wide">
                   {docTypeLabel}
@@ -442,10 +410,7 @@ function RequestCard({ request }: { request: ApprovalRequest }) {
               <span className="text-sm md:text-lg font-semibold text-on tracking-tight">
                 {summary?.number ??
                   (isDoc ? (
-                    // For documents an absent summary means exactly one
-                    // thing — the row is gone (deleting a document cascades a
-                    // cancel onto its request). Say that instead of printing
-                    // eight characters of a UUID nobody can act on.
+                    // A document with no summary was deleted (which cancels its request).
                     <span className="text-on-muted">
                       {t("dashboard.targetDeleted")}
                     </span>
@@ -463,8 +428,7 @@ function RequestCard({ request }: { request: ApprovalRequest }) {
                 }}
               />
             </div>
-            {/* No link to a target that is gone: the card has just said it was
-                deleted, and the link would land on a 404. */}
+            {/* No link to a deleted target: it would 404. */}
             {targetHref && summary && (
               <Link
                 to={targetHref}
@@ -479,15 +443,13 @@ function RequestCard({ request }: { request: ApprovalRequest }) {
             )}
           </div>
 
-          {/* Requester prominent — the human behind the request
-              is the most important signal for an approver's decision. */}
+          {/* The requester is the approver's most important signal. */}
           {requester && (
             <p className="flex items-center gap-1.5 text-sm font-medium text-on">
               <UserIcon size={14} className="text-on-muted" />
               <span>{t("dashboard.requestedBy", { name: requester })}</span>
               <span className="whitespace-nowrap text-xs font-normal text-on-muted">
-                {/* A phone wraps this row, and the dot would be left
-                    alone beside the date it separates. */}
+                {/* Hidden on a phone, where wrapping would strand the dot. */}
                 <span aria-hidden="true" className="hidden sm:inline">
                   ·{" "}
                 </span>
@@ -498,7 +460,6 @@ function RequestCard({ request }: { request: ApprovalRequest }) {
 
           <CheckoutAskLine request={request} />
 
-          {/* Meta-row: partner / value / lines (or location route fallback) */}
           {summary && (
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-on-secondary">
               {summary.partner_name && (
@@ -535,15 +496,12 @@ function RequestCard({ request }: { request: ApprovalRequest }) {
             </div>
           )}
 
-          {/* stepper full width, decision at the foot of the card.
- on mobile the decision is the point of the screen —
-              order it above the stepper so it is reachable without
-              scrolling. */}
+          {/* On mobile the decision comes above the stepper, reachable without
+          scrolling. */}
           <div className="flex flex-col gap-4">
             <div className="order-2 md:order-1">
-              {/* A withdrawn request never reaches a stage, so
-                  "Approval progress: Initial Review" under it read as though
-                  it were still queued for that stage. */}
+              {/* A withdrawn request reaches no stage; a stage under it would read as
+              queued. */}
               {isCancelled ? (
                 request.cancelled_at && (
                   <p className="text-xs text-on-muted">

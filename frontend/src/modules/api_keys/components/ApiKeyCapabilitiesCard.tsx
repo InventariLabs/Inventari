@@ -9,17 +9,12 @@ import { useApiKeyCapabilities } from "../hooks/useApiKeys";
 import ApiKeyPermissionList from "./ApiKeyPermissionList";
 
 /**
- * What a key may carry, and how to send it.
+ * How a key's permissions are chosen, what no key may hold, and how to send one, with
+ * the Bearer form marked as on its way out.
  *
- * Each key carries the permissions chosen when it was issued, so the card
- * says how that choice works and what no key may ever hold; each key's own
- * list stands beside it in the table. The header and the example name the
- * key's own header, and the reader is told the Bearer form is on its way out.
- *
- * Everything here is read from `/api-keys/capabilities`, which reports the
- * constants the authentication path uses. A sentence typed on this screen
- * would drift; a reading cannot. When the reading fails the card says so and
- * offers to read again: an empty space there read as "nothing to say".
+ * Everything is read from `/api-keys/capabilities`, which reports the constants the
+ * authentication path uses; a sentence typed here would drift. A failed read says so
+ * and offers a retry, since an empty space would read as "nothing to say".
  */
 export default function ApiKeyCapabilitiesCard() {
   const { t } = useTranslation("api_keys");

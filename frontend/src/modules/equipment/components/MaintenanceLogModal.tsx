@@ -55,9 +55,7 @@ const TYPES: MaintenanceType[] = [
 /** The fields as the dialog opens: the entry's own, or an empty one dated today. */
 function initialForm(log: MaintenanceLog | undefined, today: string) {
   return {
-    // No preselection. "Inspection" was the standing answer — the fourth chip
-    // of five, and the one that says least about what was actually done — so
-    // whoever filed quickly filed it, and the log filled up with inspections.
+    // No preselection, so the type is chosen rather than accepted from a default.
     maintenance_type: (log?.maintenance_type ?? "") as MaintenanceType | "",
     title: log?.title ?? "",
     description: log?.description ?? "",
@@ -92,8 +90,7 @@ export function MaintenanceLogModal({
   const formId = useId();
   const orgCurrency = useOrganizationCurrency();
 
-  // The currency the cost is written in: the entry's own, else the
-  // organization's.
+  // The entry's own currency, else the organization's.
   const currency = log?.currency ?? orgCurrency;
 
   const timezone = useOrganizationTimezone();
@@ -113,9 +110,8 @@ export function MaintenanceLogModal({
     }
   }, [timezone]);
 
-  // Everything the reader has filled in is work: Escape, a click outside, the
-  // close button and Cancel all ask before dropping it. A new entry's date
-  // opens on today, so it only counts once it has moved off it.
+  // Filled fields are work: every exit asks before dropping them. A new entry's
+  // date opens on today, so it counts only once changed.
   const opened = initialForm(log, todayInZone(timezone));
   const discard = useDiscardGuard(
     (Object.keys(opened) as (keyof typeof opened)[]).some(
@@ -125,12 +121,9 @@ export function MaintenanceLogModal({
     heading,
   );
 
-  // The button stays live and answers on press: a missing answer is named by a
-  // toast, text at the field and `aria-invalid`.
-  // A repair filed today on an asset that is still available leaves it
-  // offered for hand-out; the status change was a separate step nobody was
-  // told to take. Offer it here, on by default, and only when the repair is
-  // happening now — a past repair is a record, not a reason to pull the asset.
+  // The button stays live; on press a missing answer gets a toast, text at the
+  // field and `aria-invalid`. Taking an available asset out of hand-out is
+  // offered, on by default, only for a repair happening now, not a past one.
   const [takeIn, setTakeIn] = useState(true);
   const offerTakeIn =
     !log &&
@@ -201,11 +194,8 @@ export function MaintenanceLogModal({
     });
   };
 
-  // Radix Dialog handles ESC, focus trap, scroll lock, and the
-  // canonical z-index. autoFocus removed: Radix auto-focuses the first
-  // focusable element on mount (the Title input here). The scroll contract is
-  // retained: form body has min-h-0 flex-1 overflow-y-auto so the action
-  // buttons always stay inside the viewport on small screens.
+  // The form body scrolls (min-h-0 flex-1), so the buttons stay in the viewport.
+  // Radix focuses the Title input, so no autoFocus.
   return (
     <Dialog open onOpenChange={(o) => !o && discard.requestClose()}>
       <DialogContent
@@ -222,9 +212,8 @@ export function MaintenanceLogModal({
           <p className="text-sm text-on-muted">{itemName}</p>
         </div>
 
-        {/* noValidate: the browser's own check stopped an empty form at the
-            title, in the browser's language and about the title alone, so
-            the answer below — every missing one, at its field — never ran. */}
+        {/* noValidate: the browser's check would report only the title, in the
+        browser's language, and our per-field messages would never run. */}
         <form
           id={formId}
           data-testid="maintenance-modal-body"
@@ -327,9 +316,8 @@ export function MaintenanceLogModal({
             className="w-full rounded-lg border border-border bg-surface-card text-on px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-accent-500 resize-none placeholder:text-on-muted"
           />
         </form>
-        {/* Outside the scroll layer: inside it the sheet's lower edge cut the
-            buttons on opening. The status change stands here too: Save makes
-            it, so it is read without scrolling. */}
+        {/* Outside the scroll layer, so the sheet edge cannot cut the buttons.
+        The status change sits here because Save performs it. */}
         <SheetFooter className="space-y-3">
           {offerTakeIn && (
             <Checkbox

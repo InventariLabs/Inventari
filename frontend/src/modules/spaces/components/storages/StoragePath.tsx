@@ -13,11 +13,8 @@ interface StoragePathProps {
 }
 
 /**
- * The full path of the selected location, every segment a way back up.
- *
- * The owner's note on the old screens was one line long: "nowhere shows the
- * full path of where one stands". A name alone does not say which "Shelf 1"
- * this is, and the back arrow only ever went one step.
+ * The full path of the selected location, every segment a way back up: a name alone
+ * does not say which "Shelf 1" this is.
  */
 export function StoragePath({
   path,

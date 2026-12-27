@@ -14,7 +14,7 @@ interface TemplateOption {
 }
 
 interface IngredientTemplateComboboxProps {
-  /** Current free-text ingredient name (drives the search query). */
+  /** Current free-text ingredient name, which drives the search query. */
   query: string;
   /** Currently linked template id, if any. */
   value: string | null;
@@ -29,20 +29,13 @@ interface IngredientTemplateComboboxProps {
 const MIN_QUERY_LENGTH = 2;
 
 /**
- * Ingredient-name input with async ProductTemplate autocomplete.
+ * Ingredient-name input with product suggestions from two typed characters on.
+ * Picking one links the ingredient to that product, so availability, cost and
+ * picking work; free text stays allowed and unlinked.
  *
- * Typing ≥2 characters searches the product catalog; selecting a
- * suggestion links the ingredient to that template (availability, cost
- * and picking then work). Free text remains allowed — the ingredient
- * simply stays unlinked (shown as "not linked" by the caller).
- *
- * Not `ProductCombobox`, deliberately. That control asks the reader
- * to *pick a product*: it holds the picked one, disables its own input and
- * shows a card with a clear button. Here the typed text is the value — an
- * ingredient called "włoszczyzna" is a legitimate answer with no product
- * behind it — and the catalogue is a suggestion on top of it, not the point.
- * The two searches that really were "pick a product" (the import row and the
- * availability row) did move to the shared one.
+ * Deliberately not `ProductCombobox`, which asks the reader to pick a product
+ * and holds the picked one. Here the typed text is the value: "włoszczyzna" is
+ * a legitimate answer with no product behind it.
  */
 export default function IngredientTemplateCombobox({
   query,
@@ -63,7 +56,6 @@ export default function IngredientTemplateCombobox({
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
 
-  // Fetch suggestions when the debounced query changes.
   useEffect(() => {
     const q = debouncedQuery.trim();
     if (q.length < MIN_QUERY_LENGTH) {
@@ -104,11 +96,10 @@ export default function IngredientTemplateCombobox({
     setOpen(false);
   };
 
-  // The suggestions are ordinary buttons in a portal, so the keyboard has to
-  // be walked from here: a `<button>` fires `click` on Enter and Space and
-  // never `mousedown`, which is where a press on a suggestion is handled.
-  // The mousedown handler stays — it is what beats the input's `blur` on a
-  // real press — and the keyboard gets its own way in beside it.
+  // The suggestions are buttons in a portal, so the keyboard is walked from
+  // here. A press is handled on `mousedown`, to beat the input's `blur`, but
+  // Enter and Space on a `<button>` fire only `click` and need their own way
+  // in.
   const optionButtons = () =>
     Array.from(
       listRef.current?.querySelectorAll<HTMLButtonElement>(
@@ -146,17 +137,15 @@ export default function IngredientTemplateCombobox({
     }
     if (e.key === "ArrowUp") {
       e.preventDefault();
-      // Up from the first suggestion goes back to what was typed, so the
-      // list is a detour and not a trap.
+      // Up from the first suggestion goes back to what was typed.
       if (index === 0) inputRef.current?.focus();
       else focusOption(index - 1);
     }
   };
 
-  // The list is for the field in front of the reader. Once focus goes to any
-  // other control — the unit picker under the name, most often — it closes,
-  // so two popovers are never open over each other. Focus walking into the
-  // list (ArrowDown) or back to the field keeps it open.
+  // Once focus goes to any other control the list closes, so two popovers are
+  // never open over each other. Focus walking into the list (ArrowDown) or back
+  // to the field keeps it open.
   const closeUnlessFocusStaysInList = (next: EventTarget | null) => {
     if (next instanceof Node) {
       if (listRef.current?.contains(next)) return;
@@ -197,8 +186,8 @@ export default function IngredientTemplateCombobox({
               disabled={disabled}
               placeholder={t("form.ingredient_name")}
               className={cn(
-                // Borderless inside the ingredient's card, with the focus
-                // ring of the shared Input, as the recipe's name field has.
+                // Borderless inside the ingredient's card, with the shared
+                // Input's focus ring, as the recipe's name field has.
                 "w-full pl-8 pr-7 py-1.5 text-sm bg-transparent h-auto rounded-lg border border-transparent",
                 "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/20 focus-visible:border-primary-500",
                 error ? "text-red-600 placeholder:text-red-400" : "",
@@ -227,9 +216,8 @@ export default function IngredientTemplateCombobox({
         </div>
       </PopoverPrimitive.Trigger>
 
-      {/* Portal: the dropdown used `absolute` inside the ingredient
-          card (overflow-hidden) and was clipped — "pcs"/link suggestions in
-          later rows were unclickable. */}
+      {/* Portal: inside the ingredient card (overflow-hidden) the dropdown
+          would be clipped and its suggestions in later rows unclickable. */}
       {showDropdown && (
         <PopoverPrimitive.Portal>
           <PopoverPrimitive.Content
@@ -237,13 +225,12 @@ export default function IngredientTemplateCombobox({
             aria-label={t("form.ingredient_name")}
             className="z-[var(--z-popover)] max-h-56 overflow-y-auto rounded-xl border border-border bg-surface-card shadow-xl p-1"
             sideOffset={4}
-            // As wide as the field it completes: a long product name otherwise
-            // sets the width, past the edge of a phone.
+            // As wide as the field it completes, or a long product name sets
+            // the width, past the edge of a phone.
             style={{ width: "var(--radix-popover-trigger-width)" }}
             collisionPadding={8}
-            // The typed name is the value here; the list is a suggestion on
-            // top of it. Focus stays in the field until ArrowDown asks for the
-            // list, so opening it never interrupts typing.
+            // The typed name is the value, so focus stays in the field until
+            // ArrowDown asks for the list.
             onOpenAutoFocus={(e) => e.preventDefault()}
           >
             {options.map((option, index) => (

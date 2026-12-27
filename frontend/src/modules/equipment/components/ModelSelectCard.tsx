@@ -11,19 +11,14 @@ interface ModelSelectCardProps {
   models: EquipmentModel[];
   selectedModelId: string;
   onSelect: (models: EquipmentModel[], id: string) => void;
-  /**
-   * Set when the list never arrived. The model is optional, so the form is
-   * still usable — but an empty picker would say there are no models.
-   */
+  /** The list never arrived: the model is optional, but an empty picker would say there are none. */
   error?: unknown;
   onRetry?: () => void;
 }
 
 /**
- * The "prefill from a model" card opening the add-asset form.
- *
- * The card title reads as the field's label for the eye; the control names
- * itself for the tree — a title element cannot point at a select.
+ * The card title labels the field for the eye only; a title element cannot
+ * point at a select, so the control names itself.
  */
 export function ModelSelectCard({
   models,
@@ -37,9 +32,8 @@ export function ModelSelectCard({
   return (
     <Card>
       <CardHeader>
-        {/* The create link sits beside the title, not inside it: a link in
-            the heading's node glued both into one accessible name — readers
-            heard "Select model (optional)Create model" as the heading. */}
+        {/* Beside the title, not inside it, or the heading's accessible name
+        includes the link text. */}
         <div className="flex items-center justify-between gap-2">
           <CardTitle className="text-sm">
             {t("models.select_model", "Select model (optional)")}

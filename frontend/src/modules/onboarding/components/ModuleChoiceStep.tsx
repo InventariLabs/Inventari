@@ -14,30 +14,24 @@ interface ModuleChoiceStepProps {
   profile: ProductProfile;
   selected: string[];
   /**
-   * What the organization runs already. The mode may not offer one of them;
-   * setup keeps it, and with it whatever it requires.
+   * What the organization runs already. Setup keeps one the mode does not offer, with
+   * whatever it requires.
    */
   enabledModules: string[] | undefined;
   onChange: (selected: string[]) => void;
 }
 
 /**
- * The second onboarding step: what the chosen mode starts with.
+ * The second onboarding step: what the chosen mode starts with. Some modules (sales,
+ * production, API keys) belong to no profile, and are offered here instead of being
+ * left for Settings.
  *
- * A profile is a starting point, not a verdict. Some modules — sales,
- * production, API keys — belong to no profile, and without this step the
- * first move of the people who need them would be "go into Settings and turn
- * it on yourself".
+ * Rows are the mode's own modules, then what it offers. The always-on ones are left
+ * out: they cannot be unticked.
  *
- * Rows are the mode's own modules followed by what it offers, and only the
- * ones a reader can actually decide about. The always-on seven are left out
- * deliberately: a checkbox that cannot be unticked is a row that asks for a
- * decision it will not accept.
- *
- * A row another ticked one requires is held on for as long as that one is
- * ticked, and says which: the server refuses to switch such a module off too.
- * Ticking a module ticks what it requires, and the row says so beforehand,
- * because on a phone those rows can be a screen away.
+ * A row another ticked one requires stays on while that one is ticked, and says which:
+ * the server refuses to switch it off too. Ticking a module ticks what it requires, and
+ * the row says so beforehand, because on a phone those rows can be a screen away.
  */
 export function ModuleChoiceStep({
   profile,
@@ -46,9 +40,6 @@ export function ModuleChoiceStep({
   onChange,
 }: ModuleChoiceStepProps) {
   const { t } = useTranslation("onboarding");
-  // The rows are the only content this decision rests on — they must not
-  // be the one English thing on a translated first screen, the way the
-  // profile cards once were.
   const moduleLabels = useModuleLabels();
   const {
     data: available,

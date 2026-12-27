@@ -18,13 +18,9 @@ interface RequesterScopeFieldProps {
 }
 
 /**
- * Whose submissions the workflow holds: everyone, or chosen people and roles.
- *
- * Nothing is preselected: "Everyone" would be an implied answer that holds the
- * administrator's receipts like the warehouse staff's, so the form asks, and
- * the save waits for an answer. Roles come from the roles
- * listing, which answers 403 to a reader without the configuration grant;
- * people can still be chosen then.
+ * Whose submissions the workflow holds. Nothing is preselected: "Everyone" would
+ * be an implied answer, holding admins too. Roles answer 403 without the
+ * configuration grant; people can still be chosen.
  */
 export function RequesterScopeField({
   value,
@@ -33,8 +29,7 @@ export function RequesterScopeField({
   const { t } = useTranslation("approvals");
   const { data: roles = [], isError } = useOrgRoles();
 
-  // The organization's own roles first — "Storeman" is what a scope is
-  // usually about — then the built-in levels.
+  // Organization roles first (scopes are usually about them), then built-ins.
   const roleOptions = useMemo(
     () =>
       [...roles].sort(

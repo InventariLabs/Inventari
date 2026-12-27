@@ -46,23 +46,18 @@ export default function AddItemModal({ listId, onClose, onSuccess }: Props) {
   });
   const [submitting, setSubmitting] = useState(false);
   const [touched, setTouched] = useState(false);
-  // The form's floor is the store's step, derived the same way the field
-  // beside it derives it: the unit's own step floored at QUANTITY_STEP, and
-  // QUANTITY_STEP itself when no unit is chosen yet. A value under it
-  // rounds to zero in the column and comes back as a server refusal — and
-  // 0.0005, which the store rounds up to 0.001, is not a number the person
-  // typed either. The Add button stops offering to send what the field
-  // already marks red.
+  // The smallest allowed quantity, derived as the field beside it does: the unit's
+  // step, at least QUANTITY_STEP, and QUANTITY_STEP with no unit. The column would
+  // round a smaller value to zero, or 0.0005 up to 0.001. Add refuses what the field
+  // marks red.
   const precision = useUomPrecision(formData.uom_id);
   const belowFloor =
     quantityStepMessage(formData.quantity ?? "", precision, tCommon) !== "";
 
   const handleSubmit = async () => {
     setTouched(true);
-    // name required, quantity must be positive and within the column's
-    // ceiling — the same bounds `app/schemas/validators.py` polices, so a
-    // fraction the store holds (half a kilo of flour) goes through and a
-    // number the column cannot hold dies as a sentence here, not as a 500.
+    // The bounds of `app/schemas/validators.py`: a positive quantity up to the column's
+    // ceiling, fractions included.
     if (
       !formData.name.trim() ||
       !formData.quantity ||
@@ -128,9 +123,8 @@ export default function AddItemModal({ listId, onClose, onSuccess }: Props) {
         />
 
         <div className="field-row grid grid-cols-2 gap-4">
-          {/* The unit decides the step. It is picked in the field beside
-              this one, so until it is, the input stays permissive and
-              tightens the moment a unit is named. */}
+          {/* The unit beside decides the step; until one is chosen the input stays
+              permissive. */}
           <QuantityInput
             label={t("addItem.quantityLabel")}
             uomId={formData.uom_id}
@@ -147,19 +141,14 @@ export default function AddItemModal({ listId, onClose, onSuccess }: Props) {
               isQtyInvalid
                 ? (formData.quantity ?? 0) > QUANTITY_MAX
                   ? t("addItem.validation.quantityMax", {
-                      // The store's ceiling, written the way this reader
-                      // writes numbers: the raw `999999999.999` would
-                      // print its dot in a Polish interface, beside a
-                      // server refusal that already said `999999999,999`.
+                      // In the reader's number format, like the server's refusal.
                       max: formatQuantityLocale(QUANTITY_MAX),
                     })
                   : t("addItem.validation.quantityPositive")
                 : undefined
             }
           />
-          {/* Required: "QA Milk 1" with no unit was stored and listed as
-              "1 —": one piece, one pack or one kilogram, the shopper could
-              not tell. The compact picker is one line beside the quantity. */}
+          {/* Required: without a unit "1" could be a piece, a pack or a kilogram. */}
           <div className="space-y-1.5">
             <p className={FIELD_LABEL_CLASS}>
               {t("addItem.unitLabel")}

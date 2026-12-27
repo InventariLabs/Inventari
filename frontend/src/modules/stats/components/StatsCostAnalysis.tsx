@@ -27,14 +27,13 @@ type Props = {
   t: TranslateFn;
   costAnalysis: CostAnalysis;
   /**
-   * Whether this profile shows stock value at all — the home profile presets
-   * it off. Every figure below is money, so the section has nothing to say
-   * to a profile without the signal: it goes whole.
+   * Whether this profile shows stock value (off by default for a home). Every figure
+   * here is money, so without it the section goes whole.
    */
   showInventoryValue?: boolean;
   /**
-   * Nobody priced anything, so the health card calls the value unknown: a
-   * sum of no prices is not printed as zero here either.
+   * Nobody priced anything: a sum of no prices is unknown, not zero, as in the health
+   * card.
    */
   valueUnknown?: boolean;
 };
@@ -47,22 +46,15 @@ export function StatsCostAnalysis({
 }: Props) {
   const money = useMoney();
   if (!showInventoryValue) return null;
-  // Two tiles can be genuinely unanswerable. An outflow is priced when it
-  // happens and the ledger keeps that price; for a window from before the
-  // ledger kept it there is nothing to read, and today's average was not the
-  // average then. Printing 0.00 there would tell the reader they wasted
-  // nothing, which is the one thing we know is not true.
+  // An outflow is priced when it happens. For a window from before the ledger kept that
+  // price it is unknown, and 0.00 would claim nothing was wasted.
   const unknown = "—";
   const spent = (amount: number | null | undefined, unpriced = false) =>
     !amount && (valueUnknown || unpriced) ? unknown : money(amount ?? 0);
-  // The spent total and the category rows are two different sums: the total
-  // is read off the valuation ledger, the rows off the purchase price on
-  // each record. When a category of priced records sits under a ledger
-  // total, its row can honestly read 0.00 — naming the source next to the
-  // breakdown is what keeps that from reading as "nothing was spent here".
-  // The keys stay inline in the JSX below on purpose: routed through a
-  // variable, the i18n gate would count them as orphans it cannot see
-  // being used.
+  // The spent total comes from the valuation ledger, the category rows from each
+  // record's purchase price, so a row can read 0.00 under a non-zero total; the source
+  // is named beside the breakdown. The keys stay inline in the JSX: through a variable
+  // the i18n gate would count them as orphans.
   const rowsSource =
     costAnalysis.top_expensive_categories?.[0]?.value_source ?? null;
 
@@ -90,9 +82,8 @@ export function StatsCostAnalysis({
               <p className="text-[10px] font-medium text-on-muted uppercase tracking-wide leading-tight">
                 {t("stats:costAnalysis.spent")}
               </p>
-              {/* Prices in another currency cannot be added to these, and were
-                  dropped without a word — so a warehouse of a hundred and fifty
-                  priced products reported having spent nothing at all. */}
+              {/* Prices in another currency cannot be added in, so say how many were
+                  left out. */}
               {(costAnalysis.excluded_other_currency_count ?? 0) > 0 && (
                 <p className="text-[10px] text-amber-600 mt-2 max-w-[16rem]">
                   {t("stats:costAnalysis.excludedOtherCurrency", {
@@ -202,10 +193,8 @@ export function StatsCostAnalysis({
                         }}
                       />
                     </div>
-                    {/* The row counts every record in the category, but a
-                        record without a purchase price adds zero to the sum:
-                        a bare 0.00 over four items would read as "nothing
-                        was spent here" rather than "no price to read". */}
+                    {/* A record without a purchase price counts here but adds zero,
+                        so a bare 0.00 would read as "nothing was spent". */}
                     {(cat.unpriced_count ?? 0) > 0 && (
                       <p className="text-xs text-on-muted mt-1">
                         {t("stats:costAnalysis.categoryUnpriced", {
@@ -252,8 +241,7 @@ export function StatsCostAnalysis({
                       </span>
                     </div>
                     <p className="text-sm text-on-secondary">
-                      {/* Said here, in the reader's language: the wire's
-                          own sentence is English. */}
+                      {/* Translated here: the API's own sentence is English. */}
                       {t("stats:costAnalysis.savingsHint")}
                     </p>
                   </div>

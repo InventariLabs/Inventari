@@ -57,20 +57,16 @@ function missingFields(
   ].filter(Boolean);
 }
 
-// Campaign creation with a recipient scope picker, on ui/Dialog.
 export function CreateCampaignModal({ onClose }: { onClose: () => void }) {
   const { t, i18n } = useTranslation("equipment");
   const createMutation = useCreateCampaign();
   const missingId = useId();
-  // An attestation is a request that travels by mail. The invitations screen
-  // reads `can_send_email` and says when there is none; this dialog offers
-  // subject lines and reminders, so it owes the reader the same sentence
-  // before they configure a campaign that has no way to reach anyone.
+  // The dialog offers subject lines and reminders, so it must say first when the
+  // organization cannot send mail.
   const { data: organization } = useOrganization();
   const canSendEmail = organization?.can_send_email === true;
-  // The day travels as an instant inside the organization's day, because the
-  // backend reads arrivals through the org clock: a browser-zone arrival
-  // stored the next day for every org east of the reader.
+  // Sent as an instant within the organization's day: the backend reads it on the
+  // org clock, so a browser-zone instant could store another day.
   const orgTimezone = useOrganizationTimezone();
 
   const [name, setName] = useState("");
@@ -78,13 +74,11 @@ export function CreateCampaignModal({ onClose }: { onClose: () => void }) {
   const [deadline, setDeadline] = useState("");
   const [reminderDays, setReminderDays] = useState("3");
   const [emailSubject, setEmailSubject] = useState("");
-  // Campaign scope — ALL / STORAGE / CATEGORY plus the filter id.
   const [scopeType, setScopeType] = useState<ScopeType>("ALL");
   const [scopeFilterId, setScopeFilterId] = useState<string>("");
 
-  // What the reader has typed or chosen is work: Escape, a click outside, the
-  // close button and Cancel all ask before dropping it. The reminder opens on
-  // 3 days, so it only counts once it has moved.
+  // Typed or chosen input is work: every exit asks before dropping it. The
+  // reminder opens on 3 days, so it counts only once changed.
   const discard = useDiscardGuard(
     name.trim() !== "" ||
       description.trim() !== "" ||
@@ -96,8 +90,7 @@ export function CreateCampaignModal({ onClose }: { onClose: () => void }) {
     t("attestation.createTitle", "New attestation"),
   );
 
-  // Pull categories so the operator can narrow the scope; the equipment-owned
-  // storages (tagged ``equipment``) are searched in their own picker.
+  // Categories narrow the scope; equipment storages have their own picker.
   const {
     data: categories = [],
     error: categoriesError,
@@ -137,8 +130,7 @@ export function CreateCampaignModal({ onClose }: { onClose: () => void }) {
 
   const filterOptions = useMemo(() => {
     if (scopeType === "CATEGORY") {
-      // A built-in category is seeded in English; the picker names it the
-      // way the categories screen does.
+      // Built-in categories are seeded in English; named as on the categories screen.
       return sortByCategoryLabel(t, categories, i18n.language).map((c) => ({
         id: String(c.id),
         name: getCategoryLabel(t, { code: c.code, name: c.name }),
@@ -154,7 +146,6 @@ export function CreateCampaignModal({ onClose }: { onClose: () => void }) {
     scopeFilterId,
   });
 
-  // ui/Dialog rather than a fixed z-[100] overlay.
   return (
     <Dialog open onOpenChange={(open) => !open && discard.requestClose()}>
       <DialogContent className="w-full max-w-md sm:max-w-lg lg:max-w-xl gap-0 p-0 rounded-t-3xl sm:rounded-2xl max-h-[90dvh] flex flex-col overflow-hidden">
@@ -166,10 +157,8 @@ export function CreateCampaignModal({ onClose }: { onClose: () => void }) {
         </DialogHeader>
 
         <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-5 space-y-4 pt-4">
-          {/* What happens, not how it travels: true with mail and without.
-              It does not promise "Send an attestation request" above the
-              warning that nothing is sent; the warning below says
-              how the links reach people when there is no mail. */}
+          {/* Must not promise sending: without mail the warning below says how
+          the links reach people. */}
           <DialogDescription>
             {t(
               "attestation.createSubtitle",
@@ -177,9 +166,8 @@ export function CreateCampaignModal({ onClose }: { onClose: () => void }) {
             )}
           </DialogDescription>
 
-          {/* Every field is labelled by its own control (§2.10), never by a
-              `<label>` hand-rolled beside it: one form keeps one label style
-              and one label-to-field gap. */}
+          {/* Each field is labelled by its own control (§2.10), not by a
+          hand-rolled `<label>`. */}
           <div className="space-y-3">
             <Input
               label={t("attestation.name", "Attestation name")}
@@ -202,8 +190,8 @@ export function CreateCampaignModal({ onClose }: { onClose: () => void }) {
               )}
             />
 
-            {/* Scope picker. ALL is the default and matches the previous
-                behaviour; STORAGE/CATEGORY narrow the recipient list. */}
+            {/* ALL (the default) covers everyone; STORAGE and CATEGORY narrow the
+            recipients. */}
             <div>
               <Select
                 label={t("attestation.scope.label")}
@@ -219,10 +207,8 @@ export function CreateCampaignModal({ onClose }: { onClose: () => void }) {
                 ]}
               />
               <p className="text-xs text-on-muted mt-1.5">{scopeHint}</p>
-              {/* How much work the choice actually is. The hint said what a
-                  scope means and never how many assets it holds, so a scope
-                  covering nobody looked exactly like a scope covering the
-                  whole organization until the launch refused. */}
+              {/* The count, so a scope covering nobody shows before the launch
+              refuses it. */}
               {preview && (
                 <p
                   className={
@@ -241,10 +227,8 @@ export function CreateCampaignModal({ onClose }: { onClose: () => void }) {
               )}
             </div>
 
-            {/* A scope narrowed to a list that never arrived must not offer an
-                empty picker: the operator would read "no categories" and
-                launch the campaign at everyone instead. The location picker
-                says a failed search failed in its own panel. */}
+            {/* A failed list must not show an empty picker, or the operator might
+            launch at everyone. The location picker reports its own failure. */}
             {scopeType === "CATEGORY" && categoriesError && (
               <InlineQueryError
                 error={categoriesError}
@@ -272,13 +256,10 @@ export function CreateCampaignModal({ onClose }: { onClose: () => void }) {
               />
             )}
 
-            {/* A day, not a timestamp: the reminder scheduler counts whole
-                days and the e-mail prints the date alone, so the clock half of
-                a `datetime-local` picker's clock is never shown to anyone — while a
-                picker left at 00:00 quietly expired the token as the deadline
-                day began. */}
-            {/* The floor is the organization's today: a reader west of the
-                org was otherwise offered a day the org has already finished. */}
+            {/* A day, not a time: reminders count whole days and the e-mail prints
+            the date alone, while a time left at 00:00 would expire the token as
+            the deadline day begins. */}
+            {/* The floor is the organization's today, not the reader's. */}
             <DateInput
               label={t("attestation.deadline", "Deadline")}
               required

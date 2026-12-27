@@ -1,5 +1,5 @@
-// Shared purchase-order / linked-receipt status → Badge variant mapping.
-// Single source of truth so status colors stay consistent across the module.
+// Status colors for purchase orders and linked receipts, shared across the
+// module.
 export const STATUS_COLORS: Record<
   string,
   "default" | "secondary" | "success" | "warning" | "danger"

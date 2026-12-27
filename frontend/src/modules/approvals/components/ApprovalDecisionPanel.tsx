@@ -22,10 +22,8 @@ function isTerminalApproval(status: ApprovalRequest["status"]): boolean {
 function findDecision(
   request: ApprovalRequest,
 ): ApprovalRequest["decisions"][number] | null {
-  // Decisions arrive in stage order, and the stage that settled the request
-  // is the last one to decide: a first match named stage one's approver on
-  // a two-stage approval. A withdrawn request records no decision of its
-  // own, so the fallback names the last stage that did decide.
+  // Decisions arrive in stage order, so take the last matching one; a withdrawn
+  // request records none, so fall back to the last stage that decided.
   const reversed = [...request.decisions].reverse();
   const decided =
     reversed.find((d) => d.status === request.status) ??
@@ -73,10 +71,8 @@ interface ApprovalDecisionPanelProps {
 }
 
 /**
- * the one decision block for every screen that lets a user act on
- * an approval — "YOUR ACTION" while open, "DECISION" after resolution, in
- * the same spot. Used by /approvals, /warehouse/approvals and (via
- * ApprovalActions) the document detail page.
+ * The one decision block, "Your Action" while open and "Decision" after, for
+ * /approvals, /warehouse/approvals and the document page.
  */
 export function ApprovalDecisionPanel({
   approval,
@@ -86,22 +82,18 @@ export function ApprovalDecisionPanel({
 }: ApprovalDecisionPanelProps) {
   const { t } = useTranslation("approvals");
   const terminal = isTerminalApproval(approval.status);
-  // "Your Action" over a block with no action in it is a promise the API
-  // will not keep — a reader without the grant gets the state instead.
+  // "Your Action" only when the reader has one.
   const hasAction = useHasApprovalAction(approval);
   const decided = terminal ? findDecision(approval) : null;
   const canDecideGrant = useCanDecideApprovals();
 
-  // "Awaiting Decision" alone says nothing about why the reader cannot act.
-  // Name the reason: a missing grant, or a stage waiting on someone else.
-  // (A requester never reaches this branch — they keep the withdraw action.)
+  // Names why the reader cannot act: no grant, or the stage waits on someone
+  // else.
   const awaitingMessage = !canDecideGrant
     ? t("request.noPermissionToDecide")
     : t("request.awaitingApprover");
 
-  // A withdrawn request records no decision, and the heading alone
-  // was rendering as an empty "DECISION" section. The status badge on the
-  // card already states the outcome, so the whole block goes.
+  // A withdrawn request records no decision; the card's badge states the outcome.
   if (terminal && !decided) {
     return null;
   }
@@ -113,16 +105,12 @@ export function ApprovalDecisionPanel({
       : t("dashboard.section.awaitingDecision");
 
   return (
-    /* label and actions share one row from `sm` up — the block used
-       to stack a heading over three full-width buttons, which cost the card
-       height it did not need and made Approve and Reject read as two equal
-       options. Below `sm` it stacks, where a thumb needs the width. */
+    /* One row from `sm`, stacked below for thumbs. */
     <div className={cn("flex flex-col gap-2", className)}>
-      {/* Above the row, not inside it: a dead end is about the request, and
-          the row is about who may act on it. */}
+      {/* About the request, not about who may act, so above the row. */}
       <ApprovalDeadEndNotice subject={approval} request={approval} />
-      {/* The heading stays beside its buttons: pushed to opposite ends of a
-          wide screen they read as unrelated. */}
+      {/* Heading beside its buttons; at opposite ends they read as
+      unrelated. */}
       <div className="flex flex-col gap-2 sm:flex-row sm:items-baseline sm:gap-4">
         <p className="text-[10px] font-medium uppercase tracking-widest text-on-muted">
           {heading}

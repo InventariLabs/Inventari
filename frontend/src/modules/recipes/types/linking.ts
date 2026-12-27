@@ -1,8 +1,5 @@
-// Types of the global ingredient-linking screen.
-//
-// Aliases to the generated wire contract, not mirrors: the whole shape is a
-// copy of the backend schemas, so there is nothing for a hand-written
-// interface to add (frontend/AGENTS.md §1, state 1).
+// Types of the global ingredient-linking screen, aliased to the generated wire
+// contract (frontend/AGENTS.md §1, state 1).
 import type { components } from "@/types/api-generated";
 
 export type UnlinkedIngredient = components["schemas"]["UnlinkedIngredient"];

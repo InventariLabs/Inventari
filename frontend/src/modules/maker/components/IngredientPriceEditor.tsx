@@ -22,45 +22,36 @@ import type { UomCategory } from "@/types";
 interface IngredientPriceEditorProps {
   templateId: string;
   /** The product's stock unit, which both prices are per; null when its card
-   *  names none. */
+   * names none. */
   stockUomId: string | null;
-  /** The line's unit — what the price is per when the product names no
-   *  stock unit of its own. */
+  /** What the price is per when the product names no stock unit. */
   lineUomId: string | null;
   /** The typed price, per the product's stock unit. */
   price: string | null;
   /**
-   * Where the recipe's estimate got the line's price. The cost layers and a
-   * supplier quote answer before the typed price, so the card shows theirs
-   * and says when the typed one is not the one in use.
+   * Where the estimate got the line's price. Cost layers and a supplier quote
+   * answer before the typed price, and the card says when the typed one is
+   * unused.
    */
   source: BomLine["price_source"];
   /** The price the estimate used, per the product's stock unit. */
   usedPrice: string | null;
   canManage: boolean;
-  /** One half of it, where a screen shows the figures and the way to change
-   *  them in different places. */
+  /** One half of it, where a screen shows the figures and the edit apart. */
   part?: "figures" | "edit";
 }
 
 /**
- * What prices an ingredient line, and the price typed once on a product the
+ * What prices an ingredient line, and the price typed for a product that the
  * records do not price.
  *
- * An ingredient made an hour ago has no cost layer and no supplier quote, so
- * the formula's cost reads as zero and its margin says nothing — the first
- * question a craft producer asks. The price is the product's, not the line's:
- * two formulas that share the ingredient share what it costs, so it is saved
- * against the product rather than the formula on screen.
+ * The price is the product's, not the line's, so formulas sharing the
+ * ingredient share it. It is held per the product's stock unit but asked and
+ * shown the way a price is known (4 zł for 1 kg, not 0.004 zł a gram) and
+ * converted by the units' factors.
  *
- * Prices are held per the product's stock unit, which may not be the line's
- * (a line in grams of a product kept in kilograms, or in bags). It is asked
- * and shown the way a price is known — 4 zł for 1 kg, not 0.004 zł a gram —
- * and converted into the stock unit through the units' factors.
- *
- * A price is offered only where nothing prices the line: next to a stock
- * cost or a supplier's quote the typed one would not be used, and a line
- * costed from the ingredient's own recipe never asks for it.
+ * Offered only where nothing prices the line: beside a stock cost, a supplier's
+ * quote or the ingredient's own recipe the typed price would not be used.
  */
 export function IngredientPriceEditor({
   templateId,
@@ -82,7 +73,7 @@ export function IngredientPriceEditor({
   const stockUomId = productStockUomId ?? lineUomId;
   const stockUom = findUom(categories, stockUomId);
   const shownUom = defaultPriceUnit(categories, stockUomId) ?? stockUom;
-  // The stored rate restated per the unit it is shown in; null without one.
+  // The stored rate per the unit it is shown in; null without one.
   const shownRate = ratePerUnit(price ?? "", "1", stockUom, shownUom);
   const ready = categories !== undefined || unitsFailed;
 
@@ -102,7 +93,7 @@ export function IngredientPriceEditor({
     );
   }
 
-  /** A price held per stock unit, as the card says it: per the shown unit. */
+  /** A price held per stock unit, restated per the shown unit. */
   const perShownUnit = (held: string | null) => {
     const rate = ratePerUnit(held ?? "", "1", stockUom, shownUom);
     const figure = formatUnitPrice(rate ?? held, currency, i18n.language);
@@ -252,8 +243,7 @@ function TypedPriceForm({
   async function save() {
     if (draft === null) return onClose();
     const unitPrice = stockUnitPrice(draft, categories, stockUomId ?? null);
-    // An amount of nothing, or in no unit, has no price; the field says so
-    // under itself.
+    // The field itself says why an amount has no price.
     if (unitPrice === undefined) return;
     try {
       await setPrice.mutateAsync({ templateId, unitPrice });
@@ -317,7 +307,7 @@ function TypedPriceForm({
 
 /**
  * The price a draft saves, per the product's stock unit: `null` clears it,
- * `undefined` is no price at all (an amount of nothing, or in no unit).
+ * `undefined` is no price (an amount of nothing, or in no unit).
  */
 function stockUnitPrice(
   draft: PriceForAmount,

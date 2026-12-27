@@ -1,9 +1,8 @@
 import type { RecipeCatalogItem } from "@/modules/maker/types/maker";
 
 /**
- * The products that have more than one recipe among those listed. "Main"
- * says something only beside a second recipe of the same product: on a
- * product with one it is a word a newcomer stops at for nothing.
+ * The products that have more than one recipe among those listed: "Main" says
+ * something only beside a second recipe of the same product.
  */
 export function productsWithSeveralRecipes(
   recipes: RecipeCatalogItem[],

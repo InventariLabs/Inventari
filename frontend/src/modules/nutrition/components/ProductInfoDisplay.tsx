@@ -61,8 +61,7 @@ const ProductInfoDisplay: React.FC<Props> = ({ data }) => {
     if (val === undefined || val === null || val === "") return "-";
     const num = typeof val === "string" ? parseFloat(val) : (val as number);
     if (isNaN(num)) return "-";
-    // At most one decimal, no padding — the shape the browser's locale used
-    // to print, now in the interface's own language.
+    // At most one decimal, no padding, in the interface's own language.
     return formatQuantityLocale(String(num), 1);
   };
 

@@ -52,7 +52,7 @@ export const reorderRulesApi = {
   },
 };
 
-// ── Replenishment alerts (documents stock router) ────────────────────
+// Replenishment alerts, served by the documents stock router.
 
 export type ReplenishmentAlert = components["schemas"]["ReplenishmentAlertDTO"];
 

@@ -13,10 +13,9 @@ const ProductLabelSheetHost = lazy(
   () => import("./components/ProductLabelSheetHost"),
 );
 
-// A printed QR now opens `/s/<code>` (see the backend's scan_links). The flat
-// /labels/scan/:code route stays registered here because the first stickers
-// opened exactly that address, and changing it would break labels already
-// stuck on shelves.
+// A printed QR opens `/s/<code>` (see the backend's scan_links). The flat
+// /labels/scan/:code route stays because stickers already on shelves carry that
+// address.
 moduleRegistry.register({
   name: "printing",
   launcher: {
@@ -24,8 +23,8 @@ moduleRegistry.register({
     icon: Printer,
     hidden: true,
   },
-  // A printed label's address is answered on its own screen, refusal included,
-  // with a way back for a reader who came from a camera.
+  // The label's screen answers a refusal itself, with a way back for a reader who came
+  // from a camera.
   readPermission: [],
   routes: [{ path: "/labels/scan/:code", component: LabelScanPage }],
   slots: [
@@ -37,9 +36,8 @@ moduleRegistry.register({
       slot: "item_detail_extra",
       component: slotComponent(ProductLabelPrintSlot),
     },
-    // The sheet the list's bulk action opens. The shell's notice strip is
-    // the one slot mounted on every page, and the host draws nothing there
-    // until a selection asks for labels.
+    // The sheet the bulk action opens. The shell's notice strip is the one slot mounted
+    // on every page; the host draws nothing until a selection asks for labels.
     {
       slot: "global_notifications",
       component: slotComponent(ProductLabelSheetHost),
@@ -50,8 +48,8 @@ moduleRegistry.register({
       id: "print-product-labels",
       labelKey: "labels:productLabel.bulkAction",
       icon: Printer,
-      // Imported on use: module registration runs on the start path, and
-      // the request store is the sheet's, which loads with its host.
+      // Imported on use: module registration runs on the start path, and the request
+      // store loads with the sheet's host.
       handler: async (itemIds: string[]) => {
         const { useProductLabelRequest } =
           await import("./hooks/useProductLabelRequest");

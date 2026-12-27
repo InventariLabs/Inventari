@@ -15,9 +15,8 @@ import { formatDate } from "@/utils/helpers";
 import type { RunIngredient } from "@/modules/maker/types/maker";
 
 /**
- * What the recipe's recent runs from ingredients actually gave, their average,
- * and the way to make that average the recipe's yield. Absent until a run of
- * this recipe was started from its ingredients and closed.
+ * What the recipe's recent runs from ingredients gave, their average, and the
+ * way to make it the recipe's yield. Absent until such a run has closed.
  */
 export function RecipeYieldsCard({
   recipeId,

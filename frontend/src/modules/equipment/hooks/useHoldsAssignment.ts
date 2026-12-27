@@ -1,9 +1,7 @@
 /**
- * Whether the signed-in user is the person holding this assignment (not a
- * place, not someone else), so the screen can word the return as theirs: a
- * holder hands a thing back, a manager accepts it. The holder is the address
- * on the row or, as the server answers in `held_by_viewer`, a partner
- * carrying the viewer's address — the rule "My assets" lists by.
+ * Whether the signed-in user holds this assignment, so the return is worded as
+ * theirs. Matched by the row's address or the server's `held_by_viewer` (a
+ * partner with the viewer's address), as "My assets" lists.
  */
 import { useIsSignedInAs } from "@/module-sdk";
 

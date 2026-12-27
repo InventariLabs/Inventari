@@ -22,15 +22,15 @@ import {
 import type { MakerRecipe } from "@/modules/maker/types/maker";
 
 /**
- * The weight a batch of the recipe is expected to lose in curing, smoking or
- * cooking. Stated, it sets what a batch makes from what it weighs; not
- * stated, the page says the loss the yield implies. "Use the average" on the
- * recipe's runs moves the yield, and the loss with it. A line nothing weighs
- * (a casing by the metre) is left out of that weight, and named; a recipe
- * none of whose lines can be weighed has no loss to state and shows none. A
- * new loss moves what a batch makes; an open draft keeps the amount it was
- * planned at and reads the recipe's ingredients when it closes, so the person
- * is asked first when there are any — as for the yield itself.
+ * The weight a batch is expected to lose in curing, smoking or cooking. Stated,
+ * it sets what a batch makes from what it weighs; not stated, the page shows
+ * the loss the yield implies. "Use the average" on the recipe's runs moves the
+ * yield, and the loss with it.
+ *
+ * A line nothing weighs (a casing by the metre) is left out of the weight and
+ * named; a recipe none of whose lines can be weighed shows no loss. An open
+ * draft keeps its planned amount but reads the ingredients when it closes, so
+ * the person is asked first when there are any, as for the yield.
  */
 export function ExpectedLossEditor({ recipe }: { recipe: MakerRecipe }) {
   const { t } = useTranslation("maker");

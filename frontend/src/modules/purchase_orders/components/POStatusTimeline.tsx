@@ -6,11 +6,8 @@ import {
 import type { PurchaseOrder } from "../types/purchase-orders";
 
 /**
- * What the ladder needs to know about an approval, and no more.
- *
- * Structural on purpose: the approvals module's own request type fits
- * this shape, so the caller can pass one straight in without this
- * module reaching across the boundary for a type it reads four fields of.
+ * The approval fields the ladder reads. Structural, so the approvals module's
+ * request fits without importing its type.
  */
 export interface POApprovalTrace {
   status: string;
@@ -20,15 +17,9 @@ export interface POApprovalTrace {
 
 interface POStatusTimelineProps {
   po: PurchaseOrder;
-  /**
-   * The order's own approval request, whatever became of it, or null when
-   * there never was one.
-   */
+  /** The order's approval request in any state; null if there never was one. */
   approval?: POApprovalTrace | null;
-  /**
-   * When the goods finished arriving. The order keeps no such date of its
-   * own: the posting of its last receipt is what completes it.
-   */
+  /** When the last receipt was posted; the order keeps no completion date. */
   completedAt?: string | null;
   formatDate: (dateStr: string | null) => string;
   /** The steps side by side at a phone's width. */
@@ -36,24 +27,13 @@ interface POStatusTimelineProps {
 }
 
 /**
- * Where an order stands: Draft → Confirmed → Completed, with the approval
- * stop shown for every order that went through one.
- *
- * The document detail has carried this axis for a long time; the order detail
- * showed a badge and nothing else, so the same information took two shapes in
- * two screens of the same product.
- *
- * The rungs come from what the order went through, not from where it is now.
- * Built from the current status, the ladder grew an approval rung while the
- * order waited and dropped it the moment the decision came in — so the one
- * card that could show an order had been approved stopped showing it exactly
- * when that became a fact about the past. A ladder is a history; a history
- * that forgets is a badge with extra dots.
+ * Draft → Confirmed → Completed, with an approval rung for every order that went
+ * through one: built from its history, not the current status, so the rung stays
+ * after the decision.
  */
 function approvalDate(approval: POApprovalTrace): string | null {
-  // When it was decided, or failing that when it was asked for. The last
-  // approving decision is the one that let the order through: earlier stages
-  // only passed it on.
+  // The decision date (the last approving one let the order through), else when
+  // it was asked for.
   const approved = approval.decisions
     .filter((d) => d.status === "APPROVED" && d.decided_at)
     .map((d) => d.decided_at as string)
@@ -66,8 +46,7 @@ function buildSteps(
   approval: POApprovalTrace | null | undefined,
   completedAt: string | null,
 ): Omit<StatusTimelineStep, "label">[] {
-  // A request the order raised — including one already decided. `CANCELLED`
-  // is a withdrawn request: the order never passed through that rung.
+  // Includes decided requests; a withdrawn (`CANCELLED`) one does not count.
   const wentThroughApproval =
     po.status === "PENDING_APPROVAL" ||
     (approval != null && approval.status !== "CANCELLED");

@@ -16,7 +16,9 @@ import type { ProductionOrder } from "@/modules/maker/types/maker";
 
 /** What the question measures a closing quantity against. */
 export interface OverproductionBasis {
-  /** What the run was planned — or, from its ingredients, estimated — to give. */
+  /**
+   * What the run was planned to give or, from its ingredients, estimated to.
+   */
   planned_qty: string | number | null | undefined;
   output_uom_symbol: string | null | undefined;
   /** The planned quantity is the ingredients' estimate, not a target. */
@@ -32,10 +34,10 @@ interface UsedAmounts {
 }
 
 /**
- * What went into the run after the closing states less — or more — of an
- * ingredient than it took: each difference moves the bound by what that
- * ingredient's own quantity gives. Falls back to the stored figure when a
- * changed line has nothing to weigh it by.
+ * What went into the run after the closing changes what an ingredient used:
+ * each difference moves the bound by what that ingredient's own quantity gives.
+ * Falls back to the stored figure when a changed line has nothing to weigh it
+ * by.
  */
 function putInAfterUsed(
   order: ProductionOrder,
@@ -46,7 +48,7 @@ function putInAfterUsed(
     return stored;
   }
   // By the product taken: one that filled two lines is a single row of the
-  // closing, and what it gave is both lines together.
+  // closing, and gave both lines together.
   const gave = new Map<string, number>();
   for (const line of order.from_ingredients?.ingredients ?? []) {
     gave.set(
@@ -67,7 +69,7 @@ function putInAfterUsed(
   return serverQty(total);
 }
 
-/** The basis a stored run's closing dialogs judge a quantity against. */
+/** The basis a stored run's closing dialogs judge a quantity by. */
 export function runOverproductionBasis(
   order: ProductionOrder,
   used?: UsedAmounts,
@@ -82,16 +84,15 @@ export function runOverproductionBasis(
 
 /**
  * The question a closing quantity far above what the run can give has to
- * answer: it names the extra quantity, says the ingredients stay as planned,
- * and holds the dialog's confirm button until the person ticks the box for
- * that very quantity — typing another number asks again.
+ * answer. It names the extra quantity, says the ingredients stay as planned,
+ * and holds the confirm button until the person ticks the box for that very
+ * quantity: typing another number asks again.
  *
- * A run planned by its output is measured against the plan. A run sized by
- * its ingredients has an estimate rather than a target, so it is measured
- * against that estimate and against what went in: an output past its input is
- * a slip whatever the recipe's yield says.
+ * A run planned by its output is measured against the plan. A run from
+ * ingredients is measured against its estimate and against what went in, since
+ * an output past its input is a slip whatever the recipe's yield says.
  *
- * Shared by every path that closes a run, since the rule behind it is one.
+ * Shared by every path that closes a run.
  */
 export function useOverproductionGuard(
   basis: OverproductionBasis,
@@ -100,14 +101,14 @@ export function useOverproductionGuard(
   const { t } = useTranslation("maker");
   const [acknowledged, setAcknowledged] = useState("");
   const value = typed.trim();
-  // The estimate of a run from ingredients is what they give, not a target;
-  // the weight put in is the most it can give either way.
+  // For a run from ingredients the weight put in is the most it can give,
+  // whatever its estimate.
   const estimateExtra = overproductionExtra(basis.planned_qty, typed);
   const inputExtra = basis.fromIngredients
     ? aboveInputExtra(basis.put_in_qty, typed)
     : null;
-  // The tick belongs to the question as asked: another output quantity — or
-  // another amount put in, which moves the input bound — asks again.
+  // Another output quantity, or another amount put in (which moves the input
+  // bound), asks again.
   const mark = inputExtra === null ? value : `${value}|${inputExtra}`;
 
   // An emptied field (a dialog opened afresh) forgets the tick.

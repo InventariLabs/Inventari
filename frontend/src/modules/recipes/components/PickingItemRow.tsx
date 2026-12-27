@@ -36,8 +36,8 @@ const itemStatusVariant: Record<
   unknown: "secondary",
 };
 
-/** The label each row state reads. The table keeps the wire's id out of the
- *  key, and check-i18n-keys reads every value here as a used key. */
+/** The label of each row state. check-i18n-keys reads every value here as a
+ * used key, which it could not do for a key built from the wire's id. */
 const STATUS_LABEL_KEYS: Record<string, string> = {
   picked: "picking.status.picked",
   partial: "picking.status.partial",
@@ -123,8 +123,8 @@ function RowDetails({
           </p>
         )}
         {partial && (
-          // The amount still needed, kept beside the row for as long as the
-          // session is open — not only in the toast that announced the take.
+          // Beside the row for as long as the session is open, not only in the
+          // toast that announced the take.
           <p className="text-xs text-amber-600 mt-0.5">
             {t("picking.partial_remaining", {
               quantity: fmtQty(
@@ -145,9 +145,8 @@ function RowDetails({
           </p>
         )}
         {refusal && (
-          // The scan that was refused took nothing off the shelf, and the
-          // toast saying so is gone in seconds. The row keeps the fact for
-          // as long as the checklist is open.
+          // The refused scan took nothing off the shelf. The toast saying so is
+          // gone in seconds, so the row keeps the fact.
           <p className="text-xs text-on-warning flex items-center gap-1 mt-0.5">
             <AlertTriangle size={11} aria-hidden="true" className="shrink-0" />
             {t(`picking.not_taken.${refusal}`)}
@@ -248,8 +247,8 @@ function RowActions({
       )}
       {canTake && <ChevronRight size={14} className="text-on-muted" />}
       {partial && (
-        // Tapping the row takes the rest; this puts back the part already
-        // taken without closing the row's way to the next record.
+        // Tapping the row takes the rest; this puts back the part already taken
+        // and leaves the row open for the next record.
         <Button
           type="button"
           variant="ghost"
@@ -282,24 +281,22 @@ const PickingItemRow = memo(function PickingItemRow({
   onLinked,
 }: Props) {
   const { t } = useTranslation("recipes");
-  // A decision, not a sentence: an amount that cannot be halved is flagged
-  // in amber. Read once, above the markup, so the unit reaches the screen
-  // only through the resolver two lines below.
+  // An amount that cannot be halved is flagged in amber.
   const fractionalCountable = isFractionalCountable(
     item.quantity_to_pick,
     item.uom_symbol,
   );
-  // A pick that took only part of the requirement is not a full tick: the
-  // row says how much came off the shelf and how much is still needed, and
-  // tapping it reaches for another record.
+  // A pick that took only part of the requirement is not a full tick: the row
+  // says how much is taken and still needed, and tapping it reaches for another
+  // record.
   const partial = isPickingItemPartial(item);
   const status = partial ? "partial" : item.status;
-  // An ingredient with nothing to pick is not tappable — the row must not
-  // pretend otherwise. That is a stock fact, so it reads the recommendation.
+  // An ingredient with nothing to pick is not tappable. That is a stock fact,
+  // so it reads the recommendation.
   const hasStock = item.recommended_item_id != null;
   const canContinue = (item.status === "pending" || partial) && hasStock;
-  // A partial take is still stock that left the shelf, so it can be undone
-  // even when no other record is left to take the remainder from.
+  // A partial take is stock that left the shelf, so it can be undone even when
+  // no other record is left to take the remainder from.
   const canUndo = item.status === "picked";
   const isDisabled =
     item.status === "skipped" ||
@@ -330,9 +327,8 @@ const PickingItemRow = memo(function PickingItemRow({
           ? "opacity-60 cursor-default"
           : "cursor-pointer hover:bg-surface active:bg-surface"
       }`}
-      /* A row that cannot be tapped is not a button. Claiming the role
-         anyway buried the link control this row now carries: a control
-         nested inside role="button" is not reachable as its own thing. */
+      /* A row that cannot be tapped does not claim role="button": the link
+         control nested inside it would not be reachable as its own. */
       role={isDisabled ? undefined : "button"}
       tabIndex={isDisabled ? undefined : 0}
     >

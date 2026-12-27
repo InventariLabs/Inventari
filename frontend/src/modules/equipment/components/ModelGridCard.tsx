@@ -32,13 +32,8 @@ export function ModelGridCard({
   readOnly = false,
 }: ModelGridCardProps) {
   const { t } = useTranslation("equipment");
-  // The model carries category_id; its name has to be resolved and then
-  // translated, like every other category label in this module. The
-  // category_name the API declares is never filled.
-  //
-  // The name only decorates the card. A list that failed leaves the card
-  // without it — true, just less specific — so there is no empty default to
-  // mistake for "this model has no category".
+  // category_name is never filled by the API, so the name is resolved from
+  // category_id. It only decorates the card: if the list fails, it is left out.
   const { data: categories } = useAllCategories();
   const category = categories?.find(
     (c: CategoryDTO) => c.id === model.category_id,
@@ -57,9 +52,7 @@ export function ModelGridCard({
         />
       )}
       <div className="flex-1">
-        {/* Not `brand + name`: most catalogue names already carry the
-            brand, and gluing it on again produced "Dell Dell OptiPlex 7010".
-            The model picker has resolved this the same way for a while. */}
+        {/* Not `brand + name`: most names already carry the brand. */}
         <div className="font-medium text-sm text-on">
           {formatModelDisplayName(model)}
         </div>

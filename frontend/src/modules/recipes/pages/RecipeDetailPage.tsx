@@ -92,8 +92,8 @@ export default function RecipeDetailPage() {
   const navigate = useNavigate();
   const isPhone = useRecordOnPhone();
 
-  // Guard against non-UUID ids (e.g. /recipes/meal-plans): they collide with
-  // collection API routes and would render garbage instead of "not found".
+  // Non-UUID ids (e.g. /recipes/meal-plans) collide with collection API routes
+  // and would render garbage instead of "not found".
   const recipeId = id && UUID_RE.test(id) ? id : undefined;
 
   const [servings, setServings] = useState<number | null>(null);
@@ -110,8 +110,8 @@ export default function RecipeDetailPage() {
 
   const activeServings = servings ?? recipe?.servings ?? 1;
 
-  // do not fire nutrition/cost with a guessed "servings=1" before the
-  // recipe loads — gate both queries on the recipe being present.
+  // Both queries wait for the recipe, or they would ask with a guessed
+  // "servings=1".
   const nutritionQuery = useRecipeNutrition(
     recipe ? recipeId : undefined,
     activeServings,
@@ -120,8 +120,8 @@ export default function RecipeDetailPage() {
     recipe ? recipeId : undefined,
     activeServings,
   );
-  // The cost payload names its own currency; when it does not, the org's is
-  // the only honest answer; neither surface prints a hardcoded currency.
+  // The cost payload names its own currency; when it does not, the
+  // organization's is used, never a hardcoded one.
   const orgCurrency = useOrganizationCurrency();
 
   const updateMutation = useUpdateRecipe();
@@ -132,8 +132,8 @@ export default function RecipeDetailPage() {
 
   const { setHeader } = useModulePageHeader();
   const canWrite = useCanWrite("recipes");
-  // Finishing a picking or cooking session takes stock off the shelf, and
-  // that endpoint asks for its own key rather than the module's write.
+  // Finishing a picking or cooking session takes stock, and that endpoint asks
+  // for its own key, not the module's write.
   const canConsume = useHasPermission("recipes:consume");
 
   const recipeRef = useRef(recipe);
@@ -176,13 +176,9 @@ export default function RecipeDetailPage() {
           {recipe.picking_open && (
             <Badge variant="warning">{t("picking.unfinished")}</Badge>
           )}
-          {/* No favourite star here: the header action bar renders one a few
-              pixels away, filled when the recipe is a favourite. Two stars
-              side by side read as two different states rather than one
-              indicator plus its toggle. */}
-          {/* source attribution belongs to the header, not to a
-              loose link floating below the last card. Rows written before
-              source_url was validated may hold anything, so a non-web value
+          {/* No favourite star here: the header action bar has one a few pixels
+              away, and two side by side read as two different states. */}
+          {/* Older rows may hold anything in source_url, so a non-web value
               renders as text instead of a link. */}
           {recipe.source_url &&
             (webLinkOrNull(recipe.source_url) ? (
@@ -267,7 +263,8 @@ export default function RecipeDetailPage() {
       await uploadImageMutation.mutateAsync({ id, file });
       toast.success(t("image.upload_success"));
     } catch (error) {
-      // "File too large" names the fix; the generic sentence did not.
+      // A server sentence such as "File too large" names the fix; the generic
+      // one does not.
       toast.error(extractApiError(error, t("errors.image_failed")));
     }
     e.target.value = "";
@@ -286,10 +283,9 @@ export default function RecipeDetailPage() {
     return <LoadingSpinner />;
   }
 
-  // A failed request and a recipe that does not exist are two different
-  // answers: the first one is worth retrying, the second one never is. The
-  // error branch takes everything except a 404, and the not-found branch below
-  // answers for the recipe that is gone.
+  // A failed request is worth retrying, a recipe that does not exist never is.
+  // This branch takes everything except a 404; the not-found branch below
+  // answers for that.
   if (recipeQuery.isError && !isNotFoundError(recipeQuery.error) && !recipe) {
     return (
       <QueryError
@@ -315,16 +311,15 @@ export default function RecipeDetailPage() {
 
   return (
     <>
-      {/* Screen content — hidden when printing */}
-      {/* Sections space themselves, so a card that is conditionally hidden takes
-          no spacing with it. */}
+      {/* The screen's content, hidden when printing. */}
+      {/* Sections space themselves, so a conditionally hidden card takes no
+          spacing with it. */}
       <div className="flex flex-col gap-4 md:gap-6 max-md:gap-4 pb-28 print:hidden animate-in fade-in duration-300 motion-reduce:animate-none">
         <ReadOnlyNotice module="recipes" />
         <StaleRecordNotice
           error={recipeQuery.error}
           onRetry={() => void recipeQuery.refetch()}
         />
-        {/* Hero image card */}
         <RecipeHeroCard
           canWrite={canWrite}
           recipe={recipe}
@@ -347,13 +342,11 @@ export default function RecipeDetailPage() {
           t={t}
         />
 
-        {/* two columns — ingredients sticky on the left, instructions
-            with nutrition and cost on the right. The split starts at xl, not
-            lg: at 1024px the left column is only ~400px wide and the
-            ingredient rows have to clip their names to fit. The 32rem floor
-            keeps the ingredient name readable next to its quantity, unit and
-            "link to product" action at the narrow end of the split. Below xl
-            the stack order stays unchanged. */}
+        {/* Two columns: ingredients sticky on the left, instructions with
+            nutrition and cost on the right. The split starts at xl, not lg: at
+            1024px the left column is only ~400px wide and clips the ingredient
+            names. The 32rem floor keeps a name readable next to its quantity,
+            unit and "link to product" action. */}
         <div className="max-md:space-y-4 xl:grid xl:grid-cols-[minmax(32rem,2fr)_minmax(0,3fr)] xl:gap-5 xl:items-start">
           <div className="xl:sticky xl:top-4">
             <RecipeAvailabilityChecker
@@ -364,7 +357,6 @@ export default function RecipeDetailPage() {
           </div>
 
           <div className="min-w-0 space-y-4 max-md:empty:hidden">
-            {/* Instructions */}
             <InstructionsSection text={recipe.instructions} />
             {!isPhone && (
               <RecipeEstimates
@@ -389,7 +381,6 @@ export default function RecipeDetailPage() {
           <RecipeCookingHistory recipeId={id!} />
         )}
 
-        {/* Modals */}
         {showEdit && recipe && (
           <RecipeForm
             initial={recipe}
@@ -426,7 +417,7 @@ export default function RecipeDetailPage() {
         />
       </div>
 
-      {/* Print-only recipe card — must be a sibling of the print:hidden container, not a child */}
+      {/* Must be a sibling of the print:hidden container, not a child. */}
       <RecipePrintView
         recipe={recipe}
         servings={activeServings}

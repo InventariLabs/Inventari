@@ -46,17 +46,11 @@ import { StorageMovePicker } from "@/modules/spaces/components/storages/StorageM
 import { LocationMoveQuestion } from "@/modules/spaces/components/LocationMoveQuestion";
 
 /**
- * Storages as one screen: the location tree on the left, the selected
- * location on the right.
+ * Storages as one screen: the location tree on the left, the selected location on the
+ * right.
  *
- * One screen holds the whole tree, so a list of zone cards, a zone of location
- * cards and a location's own page do not each need an Edit dialog, and one
- * place shows the whole path. Restructuring is part of the same screen, saved
- * with the changes it makes.
- *
- * `/inventory/locations` is "nothing selected"; `/inventory/locations/:id` and
- * the old `/inventory/locations/zone/:zoneId` open this screen with that
- * node selected, so every link written before still lands somewhere true.
+ * `/inventory/locations` selects nothing; `/inventory/locations/:id` and the old
+ * `/inventory/locations/zone/:zoneId`, kept for existing links, select that node.
  */
 export default function StoragesPage() {
   const { t } = useTranslation(["locations", "common"]);
@@ -115,10 +109,9 @@ export default function StoragesPage() {
           .join(", ")
       : "";
 
-  // The location the person chose last. The detail pane switches a render
-  // after the press that chose it, so a press on "Add location inside" right
-  // behind the choice still lands on the pane of the previous location; the
-  // wizard has to open on the one that was chosen.
+  // The location chosen last. The pane switches a render after the click, so "Add
+  // location inside" pressed right behind it still lands on the previous pane; the
+  // wizard must open on the chosen one.
   const chosenId = useRef(selectedId);
   useEffect(() => {
     chosenId.current = selectedId;
@@ -159,8 +152,7 @@ export default function StoragesPage() {
     });
   }, [canWrite, setHeader, t]);
 
-  // The scan sheet's Move names the field it wants in the address; on this
-  // screen that field is the move picker, opened once when the page arrives.
+  // The scan sheet's Move arrives with `focus=move`: open the move picker once.
   useEffect(() => {
     if (moveFocusConsumed || !node) return;
     if (searchParams.get("focus") !== "move") return;
@@ -178,8 +170,8 @@ export default function StoragesPage() {
     return <QueryError error={treeError} onRetry={refetchAll} />;
   }
 
-  // The notice counts what the whole list leaves out. A phone shows one place
-  // at a time, where it would read as places hidden inside that one.
+  // The notice counts the whole list. A phone shows one place at a time, where it would
+  // read as places hidden inside that one.
   const hiddenNotice =
     hiddenStorageCount > 0 && roots.length > 0 && (wide || !selectedId) ? (
       <HiddenRecordsNotice
@@ -226,8 +218,8 @@ export default function StoragesPage() {
     if (selectedId && selected.isError && !selected.drawable) {
       return <QueryError error={selected.error} onRetry={refetchAll} />;
     }
-    // Only the pane waits for the chosen place: the tree it was chosen from,
-    // its open branches and a wizard opened right behind the choice stay.
+    // Only the pane waits: the tree, its open branches and a wizard opened right behind
+    // the choice stay.
     if (selected.isLoading) return <LoadingSpinner />;
     if (selectedId && !node) {
       return (
@@ -325,12 +317,11 @@ export default function StoragesPage() {
           </div>
         </aside>
 
-        {/* Phone without a selection: the drill-down's first level is the
-            roots themselves, not a tree squeezed beside nothing. */}
+        {/* Phone without a selection: the first level is the roots themselves. */}
         {!selectedId && <MobileRoots nodes={roots} onSelect={select} />}
 
-        {/* The tree stays; only the chosen place's pane starts again, so its
-            tabs and half-filled forms belong to the location on screen. */}
+        {/* Keyed so the pane restarts for each location: its tabs and half-filled
+            forms belong to the one on screen. */}
         <section key={selectedId ?? "none"} className="min-w-0">
           {detailPane}
         </section>
@@ -347,9 +338,8 @@ export default function StoragesPage() {
 
       <LocationMoveQuestion {...moveQuestion} />
 
-      {/* Opened from a tree row's own menu, so the reader who chose archive
-          sees its question instead of landing on the settings tab where the
-          action is one unlabeled menu further away. */}
+      {/* Opened from a tree row's menu, so choosing archive shows its question at
+          once. */}
       {archiveTarget && (
         <StorageArchiveDialog
           open
@@ -387,10 +377,7 @@ export default function StoragesPage() {
   );
 }
 
-/**
- * Why a location the tree does not hold is not on it — module-owned, virtual
- * or archived — instead of calling it missing.
- */
+/** Why the tree does not hold a location, instead of calling it missing. */
 type WithheldLocation = {
   kind: "module" | "virtual" | "archived";
   id: string;
@@ -526,9 +513,8 @@ function MobileRoots({
           </li>
         ))}
       </ul>
-      {/* The tree's aside, where this link lives on a desktop, is not drawn on
-          a phone; a location archived from there could only be restored by
-          typing the address. */}
+      {/* On a desktop this link lives in the tree's aside, which a phone does not
+          draw. */}
       <Link
         to="/inventory/locations/archived"
         className="inline-flex min-h-touch items-center gap-1.5 px-1 text-sm text-on-muted hover:text-on"

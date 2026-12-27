@@ -17,10 +17,7 @@ interface Props {
   onBlindChange: (blind: boolean) => void;
 }
 
-/**
- * The top of the places to count on a phone: one field for the name of a
- * place and for the code on its label, joined with the camera.
- */
+/** One field for a place's name or label code, joined with the camera. */
 export function CountLocationPhoneTop({
   canWrite,
   query,
@@ -43,8 +40,8 @@ export function CountLocationPhoneTop({
       value={query}
       onChange={(event) => onQueryChange(event.target.value)}
       onKeyDown={(event) => {
-        // Enter looks a label up; the name of a place already narrows the
-        // list, and asking for a label of that name would only be refused.
+        // Enter looks up a label; a typed place name already narrows the list, and a
+        // label lookup for it would be refused.
         const code = query.trim();
         if (event.key !== "Enter" || !canWrite || !code || namesAPlace) return;
         event.preventDefault();

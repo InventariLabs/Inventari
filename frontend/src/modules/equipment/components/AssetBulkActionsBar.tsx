@@ -19,10 +19,8 @@ import type { PrintTarget } from "@/modules/shared/lib/printQueue";
 interface AssetBulkActionsBarProps {
   selectedCount: number;
   /**
-   * How many records match the current filters and sit on another
-   * page, out of reach of a tick. Rows on this page that are merely not
-   * ticked do not count: they are one tap away. Zero when the page holds
-   * everything the filters match.
+   * Records that match the filters but sit on another page. Unticked rows on
+   * this page do not count.
    */
   unreachedMatches: number;
   /** Everything the current filters match, for "Select all N". */
@@ -50,10 +48,7 @@ interface AssetBulkActionsBarProps {
 const BULK_ACTION_CLASS =
   "flex-col gap-0.5 text-[10px] sm:flex-row sm:gap-1.5 sm:px-4 sm:text-xs";
 
-/**
- * One action of the bar, named at every width: a row of bare icons left a
- * phone reader guessing which of them retired and which archived.
- */
+/** Named at every width: bare icons do not tell retire from archive on a phone. */
 function BulkAction({
   onClick,
   icon,
@@ -78,14 +73,8 @@ function BulkAction({
 }
 
 /**
- * The equipment list's bulk actions, in the shared floating bar.
- *
- * It was a Card in the page flow with its count, its scope sentence and eight
- * buttons on one unwrapped row: at 390px the sentence was squeezed to one word
- * per line and Retire, Archive and Print labels sat past the screen edge with
- * no way to reach them. The shared bar wraps its actions onto lines of their
- * own, so every one of them is on screen without a sideways swipe, and gives
- * the scope sentence a line of its own, as the other lists already do.
+ * The equipment list's bulk actions. The shared floating bar wraps them, so on
+ * a phone all stay on screen without a sideways swipe.
  */
 export function AssetBulkActionsBar({
   selectedCount,
@@ -110,8 +99,7 @@ export function AssetBulkActionsBar({
   const canPurge = useCanPurge();
 
   if (listTab === "archived") {
-    // Delete Selected is the archive's only bulk action: without the
-    // organization's policy and `items:purge` there is no bar for it.
+    // Purge is the archive's only bulk action, so without it there is no bar.
     if (!canPurge) return null;
     return (
       <SelectionToolbar count={selectedCount} onClear={onClearSelection}>
@@ -127,16 +115,13 @@ export function AssetBulkActionsBar({
     );
   }
 
-  // "50 selected" beside a header reading "61 assets" invited the reader to
-  // take the two for the same set. The eleven that are not on this page are
-  // out of reach of every button in this bar, so the bar is where that has to
-  // be said -- before the click, not in the count afterwards.
+  // Said before the click: the matches on other pages are out of reach of the
+  // bar's buttons.
   const note =
     unreachedMatches > 0 ? (
       <>
         {t("list.selection_page_only", { count: unreachedMatches })}{" "}
-        {/* The server can run retire and archive over the filter itself,
-            so the out-of-reach rows are one click away. */}
+        {/* The server can run retire and archive over the filter itself. */}
         <Button
           variant="ghost"
           size="inline"
@@ -159,9 +144,8 @@ export function AssetBulkActionsBar({
       width="wide"
       note={note}
     >
-      {/* Status, location, assignment, return and labels act on ids the
-          reader ticked; over the whole set only retire and archive exist
-          server-side, so the bar shows only what will work. */}
+      {/* Over the whole filter the server offers only retire and archive; the
+      other actions need ticked ids. */}
       {!allMatching && (
         <>
           <BulkAction

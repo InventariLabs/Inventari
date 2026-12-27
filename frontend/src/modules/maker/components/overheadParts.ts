@@ -3,14 +3,14 @@ import type { CostBreakdownResponse } from "@/modules/maker/types/maker";
 export interface OverheadPart {
   kind: "fixed" | "labour";
   cost: string;
-  /** Share of `total_cost`, the way each ingredient's own share is. */
+  /** Share of `total_cost`, like each ingredient's own. */
   percentage: string | null;
 }
 
 /**
- * The parts of `total_cost` that are not ingredients — fixed costs and labour,
- * each only when the formula has it. Listed beside the ingredients they make
- * the parts add up to the total the reader is shown.
+ * The parts of `total_cost` that are not ingredients: fixed costs and labour,
+ * each only when the formula has it. With them the listed parts add up to the
+ * total.
  */
 export function overheadParts(
   breakdown: CostBreakdownResponse,

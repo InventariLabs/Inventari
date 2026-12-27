@@ -4,11 +4,10 @@ import type { ShoppingListWithItems } from "../types/shopping";
 export const tickId = (itemId: string) => `shopping-tick-${itemId}`;
 
 /**
- * A ticked line is drawn anew among the other group, which drops the focus a
- * keyboard had on its tick. Call the returned function as the tick is
- * pressed, and the tick takes the focus back once the line has moved.
- * A pointer is left alone: focusing the moved line would scroll the list
- * from under the finger.
+ * A ticked line is redrawn in the other group, which drops keyboard focus from its
+ * tick. Call the returned function as the tick is pressed, and the tick takes the focus
+ * back once the line has moved. A pointer is left alone: focusing the moved line would
+ * scroll the list from under the finger.
  */
 export function useTickFocus(list: ShoppingListWithItems | undefined) {
   const pressed = useRef<{ id: string; bought: boolean } | null>(null);

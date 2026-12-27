@@ -8,11 +8,10 @@ import {
 } from "@/modules/maker/lib/batchChoice";
 
 /**
- * The batches a run's ingredients come from: the plan the server makes, the
- * batches the person picked instead, and what the run is told to take.
- *
- * A change of the run itself (product, quantity, place) asks a new plan and
- * forgets the picks, which were made against the old one.
+ * The batches a run's ingredients come from: the server's plan, the person's
+ * picks, and what the run is told to take. A change of the run itself (product,
+ * quantity, place) asks a new plan and forgets the picks made against the old
+ * one.
  */
 export function useBatchChoice(query: IngredientBatchQuery | null) {
   const plansQuery = useIngredientBatches(query);

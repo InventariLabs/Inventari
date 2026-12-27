@@ -7,10 +7,8 @@ interface ArchivedEmptyStateProps {
 }
 
 /**
- * The archived tab's empty panel, told apart from a phrase that matched
- * nothing. The same box narrows both tabs, and "retired assets will appear
- * here" under a phrase that simply missed reads as if the search had not
- * worked.
+ * The archived tab's empty panel. A search that matched nothing gets its own
+ * text: the same box narrows both tabs.
  */
 export function ArchivedEmptyState({ search }: ArchivedEmptyStateProps) {
   const { t } = useTranslation("equipment");

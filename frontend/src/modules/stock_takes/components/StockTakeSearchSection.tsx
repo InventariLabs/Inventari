@@ -23,8 +23,7 @@ import StockTakeAddItemForm from "./StockTakeAddItemForm";
 import StockTakeScanCamera from "./StockTakeScanCamera";
 
 interface Props {
-  /** A phone joins the camera to the field and opens the new product's form
-   * from the page's menu; the row being counted has the cursor, not the search. */
+  /** A phone puts the camera in the field and "new product" in the page menu. */
   phone?: boolean;
   status: string;
   searchQuery: string;
@@ -41,8 +40,7 @@ interface Props {
   searchNote: "failed" | "missed" | null;
   /** A code entered (Enter), read by a hardware scanner or by the camera. */
   onSubmitCode: (code: string) => void;
-  /** What the last scan counted, and where the count stands: a phone's open
-   * camera covers the rows and the bar that say it. */
+  /** For a phone's open camera, which covers the rows and the progress bar. */
   scanAnswer?: ReactNode;
   progress?: string;
   isAddingNewItem: boolean;
@@ -107,8 +105,7 @@ export default function StockTakeSearchSection({
     }
   }, [isCounting, phone]);
 
-  // A scanner's code counts wherever the focus is — in the search box too,
-  // which is where it usually is.
+  // A scanner code counts wherever the focus is, usually the search box.
   useScannerInput(onSubmitCode, { enabled: isCounting });
 
   const { byId: places } = useLocationsById(
@@ -120,8 +117,7 @@ export default function StockTakeSearchSection({
   const renderHit = (item: Item) => {
     const code = productCode(item);
     const line = lines.find((row) => row.item_id === item.id);
-    // Records of one product read alike by name and code: the place, batch,
-    // expiry and record number tell them apart.
+    // Records of one product share name and code, so these tell them apart.
     const apart = [
       places.get(item.location_id ?? "")?.name,
       ...recordMarks(t, item, line, twinOf.get(item.id)),
@@ -207,8 +203,7 @@ export default function StockTakeSearchSection({
       value={searchQuery}
       onChange={(e) => onSearchChange(e.target.value)}
       onKeyDown={(e) => {
-        // Enter counts what was typed, the way a scan does: a code names
-        // the row and saves it; anything else stays here as a search.
+        // Enter counts like a scan: a code saves its row; anything else stays a search.
         if (e.key === "Enter" && searchQuery.trim()) {
           e.preventDefault();
           onSubmitCode(searchQuery);

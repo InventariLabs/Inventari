@@ -25,8 +25,8 @@ function StatusDot({
   failures: number;
 }) {
   const { t } = useTranslation("webhooks");
-  // An inactive card already says so in its badge, next to the dot; the two
-  // live states had only a colour to tell them apart.
+  // An inactive card says so in its badge; the two live states need words, since only
+  // colour tells their dots apart.
   if (!isActive) {
     return (
       <span className="flex h-2.5 w-2.5 shrink-0" aria-hidden="true">
@@ -51,10 +51,9 @@ function StatusDot({
 }
 
 /**
- * Where to look next from a notice about failures: the log that holds each
- * attempt, and the threshold that decides when the endpoint is cut off, which
- * lives two screens away. They stand on their own line: a touch-sized button
- * inside a sentence pulls it apart.
+ * Links from a failure notice to the delivery log and to the threshold that cuts an
+ * endpoint off. On their own line: a touch-sized button inside a sentence pulls it
+ * apart.
  */
 function NoticeLinks({ onLogs }: { onLogs: () => void }) {
   const { t } = useTranslation("webhooks");
@@ -82,9 +81,9 @@ const NOTICE_CLASS =
   "flex items-start gap-1.5 mt-2 p-2 bg-yellow-50 dark:bg-yellow-900/20 rounded text-xs text-yellow-700 dark:text-yellow-300";
 
 /**
- * What happens next to a failed delivery. Its due time stays on it until the
- * attempt has ended, so a time already past means the attempt is running or
- * waits for the worker's next round.
+ * What happens next to a failed delivery. Its due time stays until the attempt has
+ * ended, so a past one means the attempt is running or waits for the worker's next
+ * round.
  */
 function retryText(
   t: (key: string, values?: Record<string, string>) => string,
@@ -130,9 +129,8 @@ function FailingNotice({
 }
 
 /**
- * The id of the line on the page that says what a test does; every Test
- * button points at it with `aria-describedby`, so the warning reaches a
- * keyboard and a screen reader reader as well as the eye.
+ * The id of the page's line saying what a test does; each Test button points at it with
+ * `aria-describedby`, so a screen reader gets the warning too.
  */
 export const TEST_HINT_ID = "webhook-test-hint";
 
@@ -165,8 +163,8 @@ export const WebhookCard = memo(function WebhookCard({
               isActive={webhook.is_active}
               failures={webhook.consecutive_failures}
             />
-            {/* Wraps rather than truncates: two endpoints named after the
-                same system differ at the end, which a phone cut off. */}
+            {/* Wraps rather than truncates: two endpoints named after the same
+                system differ at the end. */}
             <h3 className="min-w-0 text-sm font-semibold text-on dark:text-white [overflow-wrap:anywhere]">
               {webhook.name}
             </h3>
@@ -178,23 +176,21 @@ export const WebhookCard = memo(function WebhookCard({
             {!webhook.is_active && (
               <Badge variant="danger">
                 <XCircle className="w-3 h-3 mr-1 inline" />
-                {/* An endpoint somebody paused and one the breaker cut off
-                    are both inactive; only the second may say why. */}
+                {/* A paused endpoint and one the breaker cut off are both inactive;
+                    only the second says why. */}
                 {autoDisabled ? t("inactiveCircuitBreaker") : t("inactive")}
               </Badge>
             )}
-            {/* Silent, not broken: every event it listens to belongs to a
-                module that is off, so nothing will ever fire — yet the dot
-                still reads active. Say so, or the card looks healthy. */}
+            {/* Every event it listens to belongs to a module that is off, so nothing
+                will fire while the dot still reads active. */}
             {webhook.events_all_module_disabled && (
               <Badge variant="warning">
                 <AlertTriangle className="w-3 h-3 mr-1 inline" />
                 {t("inactiveModuleDisabled")}
               </Badge>
             )}
-            {/* The other half of the same silence: a name the catalogue no
-                longer offers can never match an emission, and the list it
-                disappeared from is the only place that says so. */}
+            {/* Likewise silent: a name missing from the catalogue never matches an
+                emission. */}
             {webhook.events_unknown && (
               <Badge variant="warning">
                 <AlertTriangle className="w-3 h-3 mr-1 inline" />
@@ -214,23 +210,19 @@ export const WebhookCard = memo(function WebhookCard({
                   {t("circuitBreakerWarning", {
                     count: webhook.consecutive_failures,
                   })}{" "}
-                  {/* Events that fire while it is off are never sent, and
-                      Reactivate does not bring them back — say so here. */}
+                  {/* Events that fire while it is off are never sent, not even after
+                      Reactivate. */}
                   {t("eventsWhileOff")}
                 </p>
-                {/* The breaker knows that deliveries stopped, not why they
-                    did — a refused signing secret, a timeout and a 500 all
-                    land here. The cause of the last attempt is written on
-                    its own log row; prescribing the URL pointed
-                    administrators away from every cause but one. */}
+                {/* The breaker does not know why deliveries stopped (a refused
+                    secret, a timeout, a 500), so point at the log, where each
+                    attempt has its cause. */}
                 <NoticeLinks onLogs={onLogs} />
-                {/* The way back belongs where the cut-off is announced: the
-                    only other door is the edit form's last switch, under
-                    forty event checkboxes. It is the card's only Reactivate
-                    for a tripped endpoint (the action row below leaves its
-                    own out), so a phone does not show the word twice. Its own
-                    line, not `block` on the button: that overrode the
-                    button's flex display and stacked the icon over the label. */}
+                {/* Reactivate stands beside the cut-off notice; the edit form's
+                    switch is under all the event checkboxes. It is a tripped
+                    endpoint's only one, as the action row below leaves its own out.
+                    The wrapper gives it a line of its own: `block` on the button
+                    would override its flex display. */}
                 {isAdmin && (
                   <div className="mt-2">
                     <Button
@@ -252,9 +244,8 @@ export const WebhookCard = memo(function WebhookCard({
             <FailingNotice webhook={webhook} onLogs={onLogs} />
           )}
 
-          {/* Paused by a person, with deliveries that had been failing before
-              that. The count is a fact worth carrying; what it caused is not
-              this card's to say. */}
+          {/* Paused by a person after deliveries had been failing: state the count,
+              not a cause. */}
           {!webhook.is_active &&
             !autoDisabled &&
             webhook.consecutive_failures > 0 && (

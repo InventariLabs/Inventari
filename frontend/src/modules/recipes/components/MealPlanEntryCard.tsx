@@ -19,11 +19,9 @@ interface MealPlanEntryCardProps {
 }
 
 /**
- * MealPlanEntryCard — a single meal plan entry.
- *
- * Draggable so it can be moved to another (date, slot) cell. Drag starts from
- * the grip handle (listeners live on the handle, not the whole card, so the
- * cook/remove buttons keep working).
+ * A single meal plan entry, draggable to another (date, slot) cell by its grip.
+ * The listeners live on the grip, not the card, so the cook and remove buttons
+ * keep working.
  */
 export function MealPlanEntryCard({
   entry,
@@ -34,8 +32,7 @@ export function MealPlanEntryCard({
   t,
 }: MealPlanEntryCardProps) {
   // Cooking checks `recipes:consume`, not the plan's `recipes:write`: the
-  // person at the stove and the person planning the week are different
-  // grants, so the card asks for each one on its own.
+  // person at the stove and the one planning the week hold different grants.
   const canConsume = useHasPermission("recipes:consume");
   const { attributes, listeners, setNodeRef, transform, isDragging } =
     useDraggable({
@@ -91,16 +88,16 @@ export function MealPlanEntryCard({
         </p>
       )}
 
-      {/* Remove lives in the corner, not in the row with the drag handle: side
-          by side, a thumb aiming at the handle pressed "remove this meal". */}
+      {/* Remove sits in the corner, away from the grip: side by side, a thumb
+          aiming at the grip presses "remove this meal". */}
       {!isPast && !entry.is_completed && canWrite && (
         <Button
           type="button"
           variant="ghost"
           size="icon"
           onClick={() => onRemove(entry.id)}
-          // Named after its meal: a week of cards read as one "Remove meal
-          // from plan" after another, with nothing telling them apart.
+          // Named after its meal, or a week of cards reads as one "Remove meal
+          // from plan" after another.
           aria-label={t("recipes:meal_planner.remove_entry_named", {
             recipe: entry.recipe_name,
           })}
@@ -144,9 +141,9 @@ export function MealPlanEntryCard({
               size="icon"
               {...attributes}
               {...listeners}
-              // The calendar finds this handle by the entry it moves, to give
-              // the keyboard back the place it lost when the card remounted in
-              // another cell (see MealPlanCalendar's entryToRefocus).
+              // The calendar finds this handle by its entry, to give back the
+              // focus lost when the card remounts in another cell
+              // (MealPlanCalendar's entryToRefocus).
               data-entry-handle={entry.id}
               aria-label={t("recipes:meal_planner.drag_to_move_named", {
                 recipe: entry.recipe_name,

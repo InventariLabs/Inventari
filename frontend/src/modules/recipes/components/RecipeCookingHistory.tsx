@@ -16,8 +16,8 @@ interface RecipeCookingHistoryProps {
   recipeId: string;
 }
 
-// The backend stores the audit-document id in session notes as
-// "document: <uuid>" — surface it as a link, not raw text.
+// The backend stores the audit document's id in session notes as "document:
+// <uuid>"; shown as a link, not raw text.
 const DOCUMENT_LINK_RE = /^document:\s*([0-9a-f-]{36})$/m;
 
 function extractDocumentId(notes: string | null | undefined): string | null {
@@ -35,9 +35,8 @@ export default function RecipeCookingHistory({
   recipeId,
 }: RecipeCookingHistoryProps) {
   const { t } = useTranslation(["recipes", "common"]);
-  // The audit document lives in the warehouse module; where that module is off
-  // (a focused module, an organization without it) the link would land on a
-  // "module not enabled" page, so it is not offered.
+  // The audit document lives in the warehouse module; with that module off the
+  // link would land on a "module not enabled" page.
   const { isModuleEnabled } = useModules();
   const documentsEnabled = isModuleEnabled("warehouse");
   const [showHistory, setShowHistory] = useState(false);
@@ -68,7 +67,7 @@ export default function RecipeCookingHistory({
       (s) => s.session_id === editingSessionId,
     );
     try {
-      // Keep the audit-document link when saving user notes
+      // Keep the audit-document link when saving user notes.
       const documentId = historySession
         ? extractDocumentId(historySession.notes)
         : null;

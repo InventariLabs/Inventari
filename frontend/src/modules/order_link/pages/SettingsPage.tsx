@@ -117,10 +117,7 @@ function Form({ saved }: { saved: OrderLinkSettingsOut }) {
   const dirty =
     JSON.stringify(form) !== stored || leadDays !== String(saved.lead_days);
   useFormGuard(dirty, t("settings.title"));
-  // `save` is refused by the server for a value it does not take. A refusal
-  // about an address names the field it belongs to, in its message and under
-  // the input itself.
-  // An emptied field is no number of days: `Number("")` would save it as 0.
+  // An emptied field is not a number of days: `Number("")` would save it as 0.
   const leadDaysError =
     /^\d+$/.test(leadDays.trim()) && Number(leadDays) <= 365
       ? undefined

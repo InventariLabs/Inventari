@@ -47,10 +47,6 @@ import type { CampaignResponseRecord } from "@/modules/equipment/api/equipment";
 import type { AuditResponseItemRecord } from "@/modules/equipment/api/equipment_campaigns";
 import { announceReminderRun } from "@/modules/equipment/lib/campaignRuns";
 
-// ---------------------------------------------------------------------------
-// Response status badge
-// ---------------------------------------------------------------------------
-
 const RESPONSE_VARIANT: Record<
   string,
   "default" | "secondary" | "danger" | "outline"
@@ -70,10 +66,6 @@ function ResponseBadge({ status }: { status: string }) {
     </Badge>
   );
 }
-
-// ---------------------------------------------------------------------------
-// Stats bar
-// ---------------------------------------------------------------------------
 
 function StatsBar({
   total,
@@ -152,13 +144,8 @@ function StatsBar({
   );
 }
 
-// ---------------------------------------------------------------------------
-// A link to hand over
-// ---------------------------------------------------------------------------
-
-/** Whether a response's link is the person's only way in: still unanswered,
- *  its assets still out, and no e-mail reached them — none was sent, or the
- *  organization sends none, so a reminder cannot reach them either. */
+/** Unanswered, assets still out, and no e-mail sent or the organization sends
+ * none: the link has to be handed over. */
 function needsHandingOver(
   r: CampaignResponseRecord,
   canSendEmail: boolean,
@@ -170,12 +157,7 @@ function needsHandingOver(
   );
 }
 
-/**
- * Copies one person's attestation link, for a holder no e-mail reached.
- *
- * The New attestation dialog said requests "will have to be delivered by
- * hand" and no screen gave out the link to deliver.
- */
+/** For a holder no e-mail reached: the link to deliver by hand. */
 function CopyLinkButton({
   campaignId,
   responseId,
@@ -194,8 +176,7 @@ function CopyLinkButton({
         await navigator.clipboard.writeText(url);
         toast.success(t("attestation.linkCopied"));
       } catch {
-        // No clipboard (an insecure origin, a denied permission): the link
-        // is still the reader's, to copy by hand.
+        // No clipboard (insecure origin, denied permission): show the link to copy.
         toast.info(t("attestation.linkToCopy"), { description: url });
       }
     } catch (err) {
@@ -214,10 +195,6 @@ function CopyLinkButton({
     </Button>
   );
 }
-
-// ---------------------------------------------------------------------------
-// Responses table
-// ---------------------------------------------------------------------------
 
 /** The asset a response row is about, as a way into its own page. */
 function AssetLink({ item }: { item: AuditResponseItemRecord }) {
@@ -349,15 +326,7 @@ function ResponsesTable({
   );
 }
 
-/**
- * The same responses below `md`, one card each.
- *
- * The table stays the desktop list (§14.1); at 390px its five columns ran to
- * 470px and pushed the status marker, the response and the note past the right
- * edge, so the person running the attestation could not see the answer they
- * were there to read. A card branch keeps every field, in reading order, with
- * no horizontal scroll to discover.
- */
+/** The responses below `md` (§14.1): the table would push columns off a phone. */
 function ResponsesCards({
   responses,
   campaignId,
@@ -444,10 +413,7 @@ function ResponsesCards({
   );
 }
 
-/**
- * What the holder reported. With several assets each report names its own
- * asset; a response without reported items falls back to the envelope's note.
- */
+/** Each reported asset's note, else the response's own. */
 function ResponseNote({ response }: { response: CampaignResponseRecord }) {
   const { t } = useTranslation("equipment");
   const reported = response.items.filter(
@@ -482,14 +448,9 @@ function ResponseNote({ response }: { response: CampaignResponseRecord }) {
   );
 }
 
-// ---------------------------------------------------------------------------
-// Campaign Detail Page
-// ---------------------------------------------------------------------------
-
 export default function CampaignDetailPage() {
   const { t } = useTranslation(["equipment", "common"]);
-  // The deadline is an org-clock day (pinned to the organization's zone on
-  // write); `responded_at` below stays a reader moment.
+  // The deadline is an org-clock day; `responded_at` below is a reader moment.
   const formatOrgDay = useFormatOrgDay();
   const { id } = useParams<{ id: string }>();
   const {
@@ -499,16 +460,14 @@ export default function CampaignDetailPage() {
     error,
     refetch,
   } = useCampaignDetail(id ?? "");
-  // The booleans and the (stable) mutate functions are what the header
-  // effect may depend on; the mutation result objects themselves are a new
-  // reference every render and would re-run the effect forever.
+  // The header effect may depend on the booleans and stable `mutate`, never the
+  // result objects, which change every render.
   const { mutate: sendReminders, isPending: isSendingReminders } =
     useSendReminders();
   const { mutate: completeCampaign, isPending: isCompletingCampaign } =
     useCompleteCampaign();
   const { launch, launchingId, confirmDialogProps } = useCampaignLaunch();
-  // Completing closes the campaign to every answer still out, so it asks
-  // first — the list always did; this page closed it on the click.
+  // Completing refuses every answer still out, so it asks first.
   const { confirm, confirmDialogProps: completeDialogProps } = useConfirm();
   const { callOff, deleteDraft, isCancelPending, isDeletePending } =
     useCampaignEnding(confirm);
@@ -529,8 +488,7 @@ export default function CampaignDetailPage() {
   const canWrite = useCanWrite("equipment");
   const { data: organization } = useOrganization();
   const canSendEmail = organization?.can_send_email === true;
-  // Withheld only once the answer is "no mail": a read still on its way is not
-  // a reason to hide the button.
+  // Hidden only once the answer is "no mail", not while loading.
   const offersReminders = organization?.can_send_email !== false;
 
   useEffect(() => {
@@ -610,13 +568,8 @@ export default function CampaignDetailPage() {
       ),
       actions: canWrite ? <PageActions actions={campaignActions} /> : undefined,
     });
-    // The mutation *objects* must not enter the deps: React Query v5 hands
-    // out a new result object every render, and an effect that re-runs on
-    // every render re-sets the header forever. What it reads instead is the
-    // pair that does belong here — the `isPending` booleans (fresh when the
-    // request starts and ends) and the `mutate` functions (memoised by the
-    // observer, so stable). `launch` is `useCallback`-stable for the same
-    // reason: a click handler the header may hold across renders.
+    // Not the mutation objects (new every render, endless header loop): the
+    // `isPending` booleans, stable `mutate` functions and `useCallback` `launch`.
   }, [
     campaign,
     setHeader,
@@ -698,7 +651,6 @@ export default function CampaignDetailPage() {
         </Card>
       )}
 
-      {/* Responses */}
       <Card className="p-4">
         <h2 className="text-sm font-semibold text-on mb-3">
           {t("attestation.responsesTitle", "Individual Responses")} (

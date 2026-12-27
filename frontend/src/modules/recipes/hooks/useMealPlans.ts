@@ -170,9 +170,8 @@ export function useCreateShoppingExclusion() {
     (data: ShoppingExclusionCreate) => recipesApi.createShoppingExclusion(data),
     (qc) => {
       invalidation.mealPlans(qc);
-      // The availability payload carries `excluded`, which the "Add
-      // missing" door reads: a fresh exclusion changes the door's answer
-      // on any open recipe.
+      // The availability payload carries `excluded`, which "Add missing" reads,
+      // so a new exclusion changes it on any open recipe.
       invalidation.recipeAvailability(qc);
     },
   );

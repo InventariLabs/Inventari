@@ -3,13 +3,12 @@ import { formatMoney } from "@/utils/formatters";
 import type { Partner } from "@/types";
 
 /**
- * What a partner's turnover column and detail sheet print, from the list item.
+ * A partner's turnover text, from the list item.
  *
- * Three cases the API tells apart: a single-currency total (named by
- * `turnover_currency`), documents that carry no value (a total of zero with
- * no currency — nothing to show, and `formatMoney` would print a zero with a
- * "?" meaning "currency unknown"), and a mix of currencies (no total at all).
- * Null stands for nothing to show: a column or a tile prints a dash, a row leaves it out.
+ * The API tells three cases apart: a single-currency total (`turnover_currency`),
+ * documents that carry no value (a zero total with no currency, which `formatMoney`
+ * would print with a "?" for an unknown currency), and a mix of currencies (no total).
+ * Null means nothing to show: a column or a tile prints a dash, a row leaves it out.
  */
 export function usePartnerTurnover() {
   const { t, i18n } = useTranslation("partners");

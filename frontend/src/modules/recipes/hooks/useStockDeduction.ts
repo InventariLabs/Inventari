@@ -7,18 +7,17 @@ import { isPickingItemPartial } from "../utils";
 import type { PickingItem, PickingScanResponse } from "../types/core";
 
 /**
- * The dinner is cooked; the question is whether the shelf learns about it.
+ * Takes a cooked dinner's ingredients off the shelf.
  *
- * This walks the SAME road "Take from stock" walks — start a picking session
- * for these servings, tick every ingredient the checklist can name off its
- * recommended item (the tap path, so the server's unit bridge and its
- * refusals decide, never a local guess), and where that record does not hold
- * the whole amount, off the next one the server recommends; then complete the
- * session. Nothing is marked taken that the server did not take: a row left
- * short comes back as an outcome the screen spells out.
+ * It walks the same road as "Take from stock": start a picking session for
+ * these servings, tick every ingredient off its recommended item (the tap path,
+ * so the server's unit bridge and refusals decide, never a local guess) and,
+ * where that record does not hold the whole amount, off the next one
+ * recommended; then complete the session. A row left short comes back as an
+ * outcome the screen spells out.
  */
 
-/** Why a row came back untaken — a code the screen renders, not a sentence. */
+/** Why a row came back untaken: a code the screen renders, not a sentence. */
 export type NotTakenReason =
   | "nothing_on_shelf"
   | "short"
@@ -53,13 +52,13 @@ export interface DeductionOutcome {
 }
 
 export type DeductionResult =
-  /** Every row answered, the session is complete, the run owns the shelf. */
+  /** Every row answered and the session complete. */
   | { kind: "done"; outcome: DeductionOutcome }
-  /** An unfinished session for this recipe already exists — the sheet owns
-   * it. Starting under it would deduct someone else's half-read checklist,
-   * so nothing is touched here. */
+  /** An unfinished session for this recipe already exists and the picking sheet
+   * owns it. Continuing it would deduct someone else's half-done checklist, so
+   * nothing is touched. */
   | { kind: "blocked" }
-  /** The road broke mid-walk. What already left the shelf stays taken on the
+  /** The walk broke midway. What already left the shelf stays taken on the
    * server; the screen says how far it got and offers the rest again. */
   | {
       kind: "failed";
@@ -142,10 +141,9 @@ export function useStockDeduction(recipeId: string) {
   const queryClient = useQueryClient();
   const [running, setRunning] = useState(false);
 
-  /** The walk writes the shelves through the picking API, and the views
-   *  that show them sit under a five-minute staleTime with no refetch on
-   *  focus — without this an item list opened before the meal kept the
-   *  stock from before it. */
+  /** The walk writes the shelves, and the views that show them have a
+   * five-minute staleTime and no refetch on focus, so without this an item list
+   * opened earlier keeps the old stock. */
   const invalidateStock = useCallback(() => {
     invalidation.picking(queryClient, recipeId);
   }, [queryClient, recipeId]);
@@ -162,10 +160,10 @@ export function useStockDeduction(recipeId: string) {
       let sessionId: string | null = null;
       try {
         const session = await recipesApi.startPicking(recipeId, servings);
-        // A handed-back session was opened for its own servings; if those are
-        // not ours it is an older checklist, and finishing it from here would
-        // deduct a meal somebody else is still picking. Our own retry (after
-        // a mid-run failure) carries the same number, so it walks on.
+        // A handed-back session with other servings is an older checklist, and
+        // finishing it here would deduct a meal somebody else is still picking.
+        // Our own retry after a mid-run failure carries the same number, so it
+        // walks on.
         if (session.resumed && session.servings !== servings) {
           return { kind: "blocked" };
         }
@@ -176,8 +174,8 @@ export function useStockDeduction(recipeId: string) {
         for (const row of rows) {
           if (row.status === "skipped") continue;
           if (row.status === "picked") {
-            // A retry meets the rows the previous pass already took, whole
-            // or in part.
+            // A retry meets the rows the previous pass already took, whole or
+            // in part.
             movedStock = true;
             if (!isPickingItemPartial(row)) {
               taken += 1;
@@ -207,8 +205,8 @@ export function useStockDeduction(recipeId: string) {
           },
         };
       } catch (e: unknown) {
-        // What already left the shelf stays taken on the server, so the
-        // views behind the screen have to say so too.
+        // What already left the shelf stays taken on the server, so the views
+        // behind the screen have to show it.
         if (movedStock) invalidateStock();
         return {
           kind: "failed",

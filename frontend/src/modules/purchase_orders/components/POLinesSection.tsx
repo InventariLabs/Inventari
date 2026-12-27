@@ -27,16 +27,12 @@ export interface POLineInput {
   unit_price: string;
   tax_rate: string;
   /**
-   * The rate the server stamps when the VAT field is left empty: the
-   * product's own rate or the profile's default, as the product search
-   * answered. A rate typed on the line still wins.
+   * The rate the server stamps when VAT is left empty: the product's or the
+   * profile default. A typed rate wins.
    */
   effective_tax_rate?: string;
   uom_id: string | null;
-  /**
-   * The price the last product pick proposed (what the product last cost, in
-   * the organization's currency), to tell it from one the reader typed.
-   */
+  /** The price the last product pick proposed, to tell it from a typed one. */
   proposed_price?: string;
   /** What that product last cost, to fall back on when no supplier quotes it. */
   recorded_price?: string;
@@ -117,9 +113,8 @@ export function POLinesSection({
   const { i18n } = useTranslation(["purchase_orders", "common", "scan"]);
   const hasTorch = useTorchAvailable();
   const dateLang = i18n.language?.substring(0, 2) ?? "en";
-  // A recorded price is in the organization's currency; there is no conversion,
-  // so an order in another currency proposes nothing rather than the same
-  // figure under the wrong currency.
+  // Recorded prices are in the organization's currency and there is no
+  // conversion, so another currency gets no proposal.
   const organizationCurrency = useOrganizationCurrency();
   const recordedPriceApplies =
     (currency ?? null) === (organizationCurrency ?? null);
@@ -142,9 +137,7 @@ export function POLinesSection({
     [lines],
   );
 
-  // the API rejects a line of zero (`quantity_ordered > 0`). Say it on
-  // the field rather than after a round trip — an order is often edited to
-  // "0 for now", and the reader has no way to know that will not save.
+  // The API rejects zero (`quantity_ordered > 0`); say it on the field.
   const lineErrors = useMemo(() => {
     const errors: Record<string, LineItemErrors> = Object.fromEntries(
       lines
@@ -221,9 +214,8 @@ export function POLinesSection({
 
   const handleSelectProduct = (key: string, product: LineItemProduct) => {
     const current = lines.find((line) => line.id === key);
-    // A price typed on the line stays. One the app proposed from the previous
-    // product (still untouched) or an empty one starts from what this product
-    // last cost, or from nothing when it has no price.
+    // A typed price stays. An empty or untouched proposed one takes this product's
+    // last cost, or nothing if it has none.
     const currentPrice = current?.unit_price ?? "";
     const typedByUser =
       currentPrice !== "" && currentPrice !== current?.proposed_price;

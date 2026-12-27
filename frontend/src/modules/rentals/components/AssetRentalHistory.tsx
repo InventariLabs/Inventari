@@ -5,11 +5,9 @@ import type { SlotDataMap } from "@/module-sdk";
 import { RentalHistorySection } from "./RentalHistorySection";
 
 /**
- * An asset's rentals — contributed to the equipment asset's timeline tab.
- *
- * The asset page knows the item; the bookings are the rentals module's
- * records, so they arrive here through `asset_detail_extra` rather than an
- * import (frontend/AGENTS.md §7). Each row names who borrowed the asset.
+ * An asset's rentals on the equipment asset's timeline tab, contributed through the
+ * `asset_detail_extra` slot because modules do not import each other
+ * (frontend/AGENTS.md §7).
  */
 export function AssetRentalHistory({
   data,

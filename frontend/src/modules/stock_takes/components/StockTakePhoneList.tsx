@@ -10,10 +10,7 @@ import {
 } from "@/modules/stock_takes/stockTakeSummary";
 import { formatDateTime, formatPercentLocale } from "@/utils/formatters";
 
-/**
- * The stock takes on a phone. The whole row leads where the wide card's
- * buttons lead: to the count, or to the report of a finished one.
- */
+/** The whole row leads to the count, or to the report of a finished one. */
 export function StockTakePhoneList({
   stockTakes,
   placeOf,

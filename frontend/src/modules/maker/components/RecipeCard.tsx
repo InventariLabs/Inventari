@@ -17,7 +17,7 @@ import { productUnderName } from "@/modules/maker/lib/productUnderName";
 interface RecipeCardProps {
   recipe: RecipeCatalogItem;
   onProduce?: (recipe: RecipeCatalogItem) => void;
-  /** The product has another recipe too, so which one is main is worth saying. */
+  /** The product has another recipe too, so the main one is marked. */
   showMain?: boolean;
 }
 
@@ -29,15 +29,14 @@ export function RecipeCard({
   const { t, i18n } = useTranslation("maker");
   const navigate = useNavigate();
   const currency = useOrganizationCurrency();
-  // Adding ingredients writes the formula — the manager's side of the split.
+  // Adding ingredients writes the formula, which is the manager's.
   const canManage = useCanManage("maker");
 
   const hasStock = recipe.stock_qty !== null && Number(recipe.stock_qty) > 0;
   const hasIngredients = recipe.ingredient_count > 0;
   const product = productUnderName(recipe);
 
-  // Financial outcome per unit of output, named the way every production
-  // screen names it.
+  // The result per unit of output.
   const result =
     recipe.result !== null && !Number.isNaN(Number(recipe.result))
       ? Number(recipe.result)
@@ -51,8 +50,6 @@ export function RecipeCard({
     >
       <div className="flex items-start justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
-          {/* The product's thumbnail in the place the flask icon held: when
-              the product has no picture the icon stands in for it. */}
           {recipe.output_template_image_url ? (
             <img
               src={recipe.output_template_image_url}
@@ -66,8 +63,8 @@ export function RecipeCard({
           )}
           <div className="min-w-0">
             <h3 className="text-sm font-semibold text-on break-words">
-              {/* A link, not an onClick heading: the card title was
-                  unreachable by keyboard and could not be opened in a tab. */}
+              {/* A link, so the title is reachable by keyboard and opens in a
+                  tab. */}
               <Link
                 to={`/maker/recipes/${recipe.id}`}
                 className="inline-block max-w-full break-words py-1 align-bottom hover:text-accent focus-visible:text-accent"
@@ -97,7 +94,7 @@ export function RecipeCard({
             })}
           </span>
         </div>
-        {/* A row of its own: in half a card the label broke into a column
+        {/* A row of its own: in half a card the label breaks into a column
             beside the ingredient count. */}
         <div className="col-span-2">
           <RecipeUnitCost recipe={recipe} />
@@ -140,26 +137,20 @@ export function RecipeCard({
             </span>
           </span>
           <span className="font-medium tabular-nums shrink-0">
-            {/* The result is a margin or saving per unit, a rate like the
-                cost it subtracts: 0.0093 a gram is not 0.01. */}
+            {/* A margin or saving per unit is a rate like the cost: 0.0093 a
+                gram is not 0.01. */}
             {formatUnitPrice(result, currency, i18n.language)}
           </span>
         </div>
       )}
 
-      {/* Outline, not filled. §11.4 gives a screen one primary CTA and this
-          one already has it in the header ("New formula"). Repeated once per
-          card down a grid of hundreds, the filled variant stopped marking the
-          important action and became the background the records sit on. */}
+      {/* Outline, not filled: §11.4 gives a screen one primary CTA, and the
+          header has it ("New formula"). */}
       <div className="flex gap-2 mt-auto pt-2">
-        {/* Producing from a formula with no ingredients is refused by the
-            server (it would create output against zero consumption), so the
-            card asks for the one thing that unblocks it instead of offering
-            an action that can only fail. The fix is a formula edit, which is
-            the manager's — a member gets the details instead of a CTA whose
-            every next click is refused. And where the page offers no
-            `onProduce` — the account may not create a run — the card offers
-            neither. */}
+        {/* The server refuses to produce from a formula with no ingredients, so
+            the card offers to add them instead. That is the manager's edit: a
+            member gets the details. Without `onProduce` (an account that may
+            not create a run) it offers neither. */}
         {hasIngredients && onProduce ? (
           <Button
             size="sm"

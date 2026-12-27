@@ -20,12 +20,12 @@ export function TagsPanel({
   titleText,
 }: TagsPanelProps) {
   const { t } = useTranslation(["recipes", "common"]);
-  // The merge form lives in TagManager, but its toggle belongs next to the
-  // panel title — so the open state is owned here.
+  // The merge form lives in TagManager, but its toggle stands next to the panel
+  // title, so the open state is owned here.
   const [mergeOpen, setMergeOpen] = useState(false);
-  // Same cached query TagManager reads — a merge needs two tags, so the toggle
-  // waits for the second. A failed load shows no toggle, and TagManager beside
-  // it shows the failure itself.
+  // The same cached query TagManager reads. A merge needs two tags, so the
+  // toggle waits for the second; a failed load shows no toggle, and TagManager
+  // shows the failure.
   const { data: tags, isError, isLoading } = useRecipeTags();
   const canMerge = !isError && !isLoading && (tags?.length ?? 0) > 1;
 

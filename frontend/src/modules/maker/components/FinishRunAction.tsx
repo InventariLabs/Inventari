@@ -41,8 +41,8 @@ import { weight } from "@/modules/maker/lib/weight";
 import type { ProductionOrder, RunBatch } from "@/modules/maker/types/maker";
 
 /**
- * The quantity a finish states: what was typed, else what the portions add
- * up to. A run with neither has stated nothing, which asks nothing.
+ * The quantity a finish states: what was typed, else what the portions add up
+ * to. Empty with neither.
  */
 function statedClosingQty(
   typed: string,
@@ -63,21 +63,15 @@ function closingQtyFault(
 }
 
 /**
- * "Finish run" on a run in progress: the quantity the whole run made — the
- * portions already on the shelf included — the day it closed, the batch,
- * and what each ingredient really used, starting at what the start took.
- * What is still to come out of it is put on the shelf now, an ingredient used
- * beyond the start is taken and one used less goes back, and the run takes
- * the cost it ended up with.
+ * "Finish run" on a run in progress. The quantity is what the whole run made,
+ * the portions already on the shelf included; the ingredients start at what the
+ * start took. What is still to come out is put on the shelf now, an ingredient
+ * used beyond the start is taken and one used less goes back.
  *
  * The quantity is asked, never taken from the plan. Only a run with portions
- * may leave it empty: it then made what its portions add up to, and the field
- * says so.
- *
- * Asked first is what was weighed; under it, what went in, what came out and
- * the loss against the one the recipe expects, then the use-by. Corrections
- * of what each ingredient used are folded away: most batches use what the
- * start took.
+ * may leave it empty: it then made what they add up to. Corrections of what
+ * each ingredient used are folded away, since most batches use what the start
+ * took.
  */
 export function FinishRunAction({
   order,
@@ -89,8 +83,8 @@ export function FinishRunAction({
   const { t } = useTranslation("maker");
   const finish = useFinishProduction();
   const [asking, setAsking] = useState(false);
-  // Kept as typed, decimal comma and all, for the field; read as the API
-  // writes a number everywhere else.
+  // The field keeps what was typed, decimal comma and all; everything else
+  // reads it as the API writes a number.
   const [qtyText, setQty] = useState("");
   const qty = typedDecimal(qtyText);
   const [day, setDay] = useState(todayIso());
@@ -107,9 +101,8 @@ export function FinishRunAction({
     String(portionsMade),
     order.output_uom_symbol,
   );
-  // What the whole run made: what was typed, else what the portions add up
-  // to, else — for a run with none — the plan. Only the quantity beyond the
-  // portions comes out now; everything else is already on the shelf.
+  // What was typed, else the portions' sum, else, for a run with none, the
+  // plan. Only the quantity beyond the portions comes out now.
   const totalMade =
     qty.trim() === ""
       ? portions.length > 0
@@ -124,15 +117,14 @@ export function FinishRunAction({
     order.consumption_rule,
   );
   const made = qty.trim() === "" ? portionsMade : Number(qty);
-  // An empty field with no portions judges nothing: a run from ingredients
-  // has an estimate rather than a planned output.
+  // An empty field with no portions judges nothing: a run from ingredients has
+  // an estimate rather than a planned output.
   const overproduction = useOverproductionGuard(
     runOverproductionBasis(order, used),
     statedClosingQty(qty, portionsMade, portions.length),
   );
-  // What the closing will name: an empty field keeps the batch the run was
-  // planned with. While that batch is one the stock is held back from,
-  // finishing into it puts what is left under the same hold.
+  // An empty field keeps the planned batch. Finishing into a batch on hold puts
+  // what is left under the same hold.
   const ownBatch = (order.output_lot_name ?? "").trim();
   const effectiveLot = lot.trim() || ownBatch;
   const heldBatch = useMemo(
@@ -150,8 +142,8 @@ export function FinishRunAction({
   });
   useFormGuard(asking && holdsWork, t("create.guardName"));
 
-  // With nothing on the shelf yet the plan is all there is to hold the
-  // figure against; a run from ingredients has an estimate instead.
+  // With nothing on the shelf yet, the figure is held against the plan; a run
+  // from ingredients has an estimate instead.
   const planned = sentenceQuantity(
     t,
     order.planned_qty,
@@ -164,8 +156,8 @@ export function FinishRunAction({
     qtyHint = t("progress.finishQtyPortions", { sum: portionsSum });
   }
 
-  // Every opening starts from empty fields: a refused or cancelled attempt
-  // leaves nothing behind to be confirmed again by accident.
+  // Every opening starts empty, so a refused or cancelled attempt is not
+  // confirmed again by accident.
   function open() {
     setQty("");
     setDay(todayIso());
@@ -179,8 +171,7 @@ export function FinishRunAction({
 
   useImperativeHandle(handle, () => ({ open }));
 
-  // The dialog waits for the answer: a refusal stays inside it, with the
-  // fields as typed, instead of closing over a toast.
+  // A refusal stays inside the dialog, with the fields as typed.
   async function confirm() {
     await finish.mutateAsync({
       orderId: order.id,
@@ -230,8 +221,8 @@ export function FinishRunAction({
         onConfirm={confirm}
         onCancel={() => setAsking(false)}
       >
-        {/* The fields scroll. What the confirm button waits for, and would
-            be out of view among them, stays beside the buttons. */}
+        {/* The fields scroll. What the confirm button waits for stays beside
+            the buttons, or it would be out of view. */}
         <div className="flex max-h-[55vh] flex-col gap-3 py-2">
           <div className="min-h-0 space-y-3 overflow-y-auto pr-1">
             <Input
@@ -313,9 +304,8 @@ export function FinishRunAction({
 }
 
 /**
- * Typed work in the dialog is what the command palette would throw away
- * when it starts a navigation over it; the run's own page behind the dialog
- * is what the person leaves. An untouched dialog asks nothing.
+ * Whether the dialog holds typed work that a navigation from the command
+ * palette would throw away.
  */
 function finishHoldsWork(
   order: ProductionOrder,
@@ -369,8 +359,8 @@ function ClosingLossNote({
 }
 
 /**
- * A closing that would file what is left into a held batch: the hold, what
- * it means for the output, and the tick that accepts it.
+ * A closing that files what is left into a held batch: what the hold means for
+ * the output, and the tick that accepts it.
  */
 function HeldBatchConfirm({
   batch,

@@ -10,50 +10,36 @@ interface CostGapProps {
 }
 
 interface CostFigureProps extends CostGapProps {
-  /** The amount as the API sent it; null when nothing was computed at all. */
+  /** As the API sent it; null when nothing was computed. */
   value: string | number | null;
   /**
-   * A cost per unit (per kilogram, per jar): complete or no answer. A total
-   * with a priced part is still worth something; a rate per unit built from
-   * part of the recipe is read as the price of the product and set a margin
-   * against, so it refuses while any ingredient has no price.
+   * A cost per unit (per kilogram, per jar). It refuses while any ingredient
+   * has no price: a partial rate would be read as the price of the product.
    */
   perUnit?: boolean;
-  /** A per-unit price (a suggested sale price) rather than a cost: a price
-   *  below one currency unit keeps its places, like 0.125 a gram. */
+  /** A per-unit price (a suggested sale price) rather than a cost: below one
+   * currency unit it keeps its places, like 0.125 a gram. */
   price?: boolean;
-  /** A caller's own wording for the gap, when it can say more than this can. */
+  /** A caller's own wording for the gap. */
   note?: string;
   /**
-   * Whether the figure announces the gap to assistive technology. True by
-   * default — where the caller renders no note, the sr-only copy is the only
-   * announcement the reader gets. Set false when this screen prints the gap
-   * sentence visibly beside the figure (an amber card or a CostGapNote):
-   * then the visible text is the announcement, and an sr-only repeat makes a
-   * screen reader say the same sentence twice.
+   * Whether the figure announces the gap to assistive technology. Set false
+   * when the screen prints the gap sentence beside the figure (an amber card or
+   * a CostGapNote), or a screen reader says it twice.
    */
   announce?: boolean;
   /**
-   * The id of the element that prints the gap sentence visibly, when one
-   * does — the caller's CostGapNote or amber card.
-   *
-   * This is the association a `title` could carry, and the reason no `title` is
-   * set: a title is the one channel a touch screen never
-   * opens and a screen reader announces inconsistently, while an
-   * aria-describedby pointing at visible text is announced as the figure's
-   * own description — the figure and its explanation travel together for
-   * the reader, and the sentence is neither repeated nor hover-only.
-   * The reference is emitted only while something is actually missing
-   * (`unpriced > 0`) — exactly when the caller's note renders. With
-   * nothing missing the note is null and the figure names nothing rather
-   * than describing itself with an element that is not there.
+   * The id of the element that prints the gap sentence visibly (a CostGapNote
+   * or an amber card). An aria-describedby rather than a `title`, which a touch
+   * screen never opens and screen readers announce inconsistently. Emitted only
+   * while `unpriced > 0`: otherwise the note renders nothing to point at.
    */
   describedBy?: string;
 }
 
 /**
- * Nothing priced and something unpriced: the sum has nothing in it. A cost
- * per unit refuses for any unpriced ingredient.
+ * Nothing priced and something unpriced. A cost per unit refuses for any
+ * unpriced ingredient.
  */
 function isRefused(
   { priced, unpriced }: CostGapProps,
@@ -63,20 +49,12 @@ function isRefused(
 }
 
 /**
- * A cost, or a plain statement that there was nothing to add up.
+ * A cost, or a dash where there was nothing to add up.
  *
- * An ingredient with no rate contributes zero, so a formula nobody has
- * priced sums to zero and the screens printed that zero as a result: an
- * ingredient row reading "—" with a Total of "$0.00" under it, a UNIT COST
- * tile of "$0.00" beside a REFERENCE PRICE of "—", a production preview
- * announcing "0.00" directly above its own warning that no rates exist. Zero
- * is the one wrong answer here, because it reads as free to make and
- * somebody sets a margin against it.
- *
- * A figure with at least one known rate keeps its number — it is worth
- * something — marked with what it leaves out. A figure built from nothing
- * but unknowns refuses: that is not a small cost, it is no answer. A zero
- * from a fully priced formula stays a number, because it is a measurement.
+ * An ingredient with no rate contributes zero, so an unpriced formula sums to a
+ * zero that reads as free to make. With at least one known rate the number
+ * stays, marked with what it leaves out. A zero from a fully priced formula
+ * stays a number, because it is a measurement.
  */
 export function CostFigure({
   value,
@@ -90,9 +68,8 @@ export function CostFigure({
 }: CostFigureProps) {
   const { t } = useTranslation("maker");
   const money = useMoney();
-  // A cost per unit is money at the currency's places once it reaches the
-  // smallest coin, keeping finer places only below it; a sale price is a
-  // rate that keeps its places below one unit.
+  // A cost per unit has the currency's places, finer only below the smallest
+  // coin; a sale price keeps its places below one unit.
   const unitCost = useUnitCost();
   const unitPrice = useUnitPrice();
   const formatted = perUnit
@@ -104,17 +81,12 @@ export function CostFigure({
   if (value === null || isRefused({ priced, unpriced }, perUnit)) {
     return (
       <>
-        {/* The dash carries the description reference too: a refused figure
-            is the case the gap sentence explains hardest. The reference goes
-            out only while something is actually missing — that is exactly
-            when the caller's note renders. With nothing missing the note is
-            null, and a describedby naming a null element is the old dangling
-            title in a subtler dialect. */}
+        {/* The dash carries the reference too, and only while something is
+            missing: the caller's note renders nothing otherwise. */}
         <span aria-describedby={unpriced > 0 ? describedBy : undefined}>—</span>
         {announce && unpriced > 0 && (
-          // The dash alone does not say why, and this figure sits in a tile
-          // whose caption belongs to the caller — so the sentence reaches a
-          // screen reader here even where the caller renders no note.
+          // The dash alone does not say why, so the sentence reaches a screen
+          // reader here even where the caller renders no note.
           <span className="sr-only">
             {note ?? gapSentence(t, { priced, unpriced }, perUnit)}
           </span>
@@ -159,11 +131,8 @@ function gapSentence(
 }
 
 /**
- * The same sentence, for a caller that already has somewhere to put it.
- *
- * Returns null when every ingredient carried a rate. The production preview
- * has its own amber card for the gap; it should not say a second, different
- * thing next to the figure it explains.
+ * The gap sentence for a caller that places it itself; null when every
+ * ingredient carried a rate.
  */
 export function useCostGapSentence(): (gap: CostGapProps) => string | null {
   const { t } = useTranslation("maker");
@@ -171,12 +140,9 @@ export function useCostGapSentence(): (gap: CostGapProps) => string | null {
 }
 
 /**
- * The visible half of the same statement, for the caption line of a tile.
- *
- * Renders nothing when every ingredient carried a rate, so a caller can
- * place it unconditionally. Give the id it renders to the figures it
- * explains (`CostFigure`'s `describedBy`), so the reader gets the figure
- * and its explanation as one announcement.
+ * The visible gap sentence, for the caption line of a tile. Renders nothing
+ * when every ingredient carried a rate. Give its id to the figures it explains
+ * (`CostFigure`'s `describedBy`).
  */
 export function CostGapNote({
   priced,
@@ -188,10 +154,7 @@ export function CostGapNote({
   id?: string;
   /** The note explains a refused cost per unit beside a partial total. */
   perUnit?: boolean;
-  /**
-   * The ingredients the figure leaves out, when the caller can name them.
-   * A count says how many are missing; the names say which line to price.
-   */
+  /** The ingredients the figure leaves out, when the caller can name them. */
   names?: string[];
 }) {
   const { t } = useTranslation("maker");

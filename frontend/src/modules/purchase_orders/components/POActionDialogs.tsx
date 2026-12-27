@@ -114,8 +114,8 @@ export function POActionDialogs({
           onCancel();
         }}
       >
-        {/* the header "Reject" skipped the reason the approval panel
-            requires — two rejection paths, one without an audit trail. */}
+        {/* The reason is required here as in the approval panel, so no
+        rejection lacks an audit trail. */}
         <Input
           label={t("rejectReasonPlaceholder")}
           value={rejectReason}
@@ -149,9 +149,7 @@ export function POActionDialogs({
         confirmLabel={t("send")}
         errorFallback={t("sendFailed")}
         cancelLabel={t("common:form.cancel")}
-        // The dialog warned that there is no address and left Send live, so
-        // the only way to learn it would not work was to press it and read a
-        // server refusal in English.
+        // Without an address the send can only be refused.
         confirmDisabled={!partnerEmail}
         onConfirm={onConfirm}
         onCancel={onCancel}

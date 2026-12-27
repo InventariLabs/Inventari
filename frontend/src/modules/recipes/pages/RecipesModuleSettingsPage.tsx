@@ -4,10 +4,8 @@ import { ModuleSettingsScreen } from "@/modules/shared/components/ModuleSettings
 import { RecipesAiSettings } from "@/modules/recipes/components/RecipesAiSettings";
 
 /**
- * Recipes settings, inside the module they configure.
- *
- * The module's own "settings" nav entry leads here, so the one entry named
- * settings opens the screen that is settings.
+ * Recipes settings, inside the module they configure; the module's own
+ * "settings" nav entry leads here.
  */
 export default function RecipesModuleSettingsPage() {
   const { t } = useTranslation("recipes");

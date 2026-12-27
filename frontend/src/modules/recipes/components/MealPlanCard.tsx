@@ -11,8 +11,8 @@ interface MealPlanCardProps {
   plan: MealPlanListItem;
   onDelete: (id: string) => void;
   onGenerateShoppingList: (id: string) => void;
-  /** writing to a disabled shopping_lists module succeeded
-   *  silently — hide the shopping actions when it is not enabled. */
+  /** The shopping actions are hidden when the module is off: a write to it
+   * would succeed silently. */
   shoppingListsEnabled?: boolean;
   /** Whether to offer the actions that change the plan or write a list. */
   canWrite?: boolean;
@@ -30,8 +30,8 @@ export function MealPlanCard({
   const planName = plan.name ?? t("recipes:meal_planner.unnamed_plan");
   return (
     <Card className="p-4 flex flex-col gap-3">
-      {/* the whole header + badges area navigates to the plan —
-          only the card footer keeps its own buttons. */}
+      {/* The header and badges navigate to the plan; only the footer keeps its
+          own buttons. */}
       <Link
         to={`/recipes/meal-planner/${plan.id}`}
         className="flex-1 min-w-0 group"
@@ -85,8 +85,7 @@ export function MealPlanCard({
                 size="sm"
                 className="flex-1 text-xs"
                 onClick={() => onGenerateShoppingList(plan.id)}
-                // A plan whose own badge reads "0 meals" has nothing to shop
-                // for; the detail screen has always said so, the card did not.
+                // A plan with no meals has nothing to shop for.
                 disabled={plan.entry_count === 0}
                 title={
                   plan.entry_count === 0

@@ -14,12 +14,9 @@ export interface StorageMove {
 }
 
 /**
- * Moving locations through the reorganization endpoint.
- *
- * The endpoint already applies a batch atomically; a move from this screen is
- * a batch of one (or one per selected row), so it needs no draft state and no
- * Save button. Undo is the same endpoint with the parent each location had
- * before, kept by the caller that still holds the old answer.
+ * Moves locations through the reorganization endpoint, which applies a batch
+ * atomically, so there is no draft state or Save button. Undo is the same call with the
+ * parents from before the move.
  */
 export function useStorageMove() {
   const { t } = useTranslation(["locations", "common"]);
@@ -27,8 +24,7 @@ export function useStorageMove() {
   const moveQuestion = useMoveQuestion();
   const [isMoving, setIsMoving] = useState(false);
 
-  // Where each location stood before the move, read when it is asked for:
-  // the undo needs the answer from then, not a list the screen keeps.
+  // The parents before the move, which undo restores; read at the moment of the move.
   const parentsOf = async (
     ids: string[],
   ): Promise<Map<string, string | null>> => {
@@ -52,8 +48,8 @@ export function useStorageMove() {
   const apply = async (operations: StorageReorgOperation[]) => {
     const result = await storagesApi.reorg(operations);
     if (!result.applied) {
-      // The server's reason is a sentence for the reader (it names the place
-      // and the rule); a plain Error would be shown as the generic failure.
+      // The server's reason is meant for the reader; a plain Error would be shown as
+      // the generic failure.
       throw new ReadableError(
         result.rejections[0]?.reason ?? t("locations:move.rejected"),
       );
@@ -79,9 +75,7 @@ export function useStorageMove() {
         id: move.id,
         parent_id: parents.get(move.id) ?? null,
       }));
-      // A location that holds stock is either carried somewhere or only
-      // re-filed: the server's dry run says which moves carry products, and
-      // backing out of the question moves nothing.
+      // Asks whether moves that carry stock are physical; backing out moves nothing.
       const moved = await moveQuestion.ask(operationsFor(moves), apply);
       if (!moved) return;
       toast.success(t("locations:move.moved", { count: moves.length }), {

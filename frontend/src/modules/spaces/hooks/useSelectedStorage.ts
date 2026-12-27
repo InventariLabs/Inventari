@@ -9,15 +9,12 @@ import type {
 } from "@/types";
 
 /**
- * The location the address names: the row the lists would show for it (counts
- * and inherited fields included), the way down to it, and — when the lists
- * keep it off — why.
+ * The location named by the address: its list row (counts and inherited fields
+ * included), its path, and, when the lists keep it off, why.
  *
- * Asked by id, never found in a list: the screen needs this one place, and
- * the levels around it load only when the reader opens them. A miss in the
- * scoped lists has more than one cause — the identifier is unknown, or the
- * location is module-owned, virtual or archived — so a second read, naming
- * the place without the scope, runs only when the first found nothing.
+ * Read by id, since the lists load level by level. A miss in the scoped read can mean
+ * an unknown id or a module-owned, virtual or archived location, so only then a second,
+ * unscoped read runs.
  */
 export function useSelectedStorage(
   selectedId: string | undefined,
@@ -62,8 +59,7 @@ export function useSelectedStorage(
     isLoading: !!selectedId && (scoped.isLoading || lookupPending),
     /** An earlier read brought the place and its path, whatever failed since. */
     drawable: scoped.data != null && breadcrumb.data !== undefined,
-    // The way down is part of what the pane draws: without it the place
-    // would read as standing at the top.
+    // The pane draws the path: without it the place would seem to stand at the top.
     isError:
       (scoped.isError && !malformed) ||
       breadcrumb.isError ||

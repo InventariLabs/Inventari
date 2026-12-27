@@ -65,8 +65,7 @@ export function NutritionEditForm({
             {nutritionFields.map((field) => (
               <div key={field.key}>
                 <Input
-                  // The unit belongs in the name a screen reader reads out:
-                  // "Fat (g)" is the question, "Fat" alone is half of it.
+                  // The unit belongs in the name a screen reader reads out.
                   label={`${field.label} (${unitLabel(t, field.unit)})`}
                   type="number"
                   min={0}

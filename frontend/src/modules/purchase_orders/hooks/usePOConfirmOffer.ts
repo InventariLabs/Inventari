@@ -14,10 +14,9 @@ const NAMED = "named_approvers_cannot_decide";
 const ONLY_REQUESTER = "only_the_requester_can_decide";
 
 /**
- * Why nobody could decide the approval, what would let somebody do it, and what
- * confirming does meanwhile. The cause and the way out are the sentences the
- * parked request carries (`ApprovalDeadEndNotice`), said before the click, and
- * they differ for a reader who can give the access and one who has to ask.
+ * Why nobody could decide, the way out and what confirming does meanwhile, in
+ * the parked request's words (`ApprovalDeadEndNotice`); differs by whether the
+ * reader can grant access.
  */
 function deadEndSentence(
   requirement: {
@@ -45,8 +44,7 @@ function deadEndSentence(
       : reason === ONLY_REQUESTER
         ? `${inApprovals("request.deadEndStepGrantApprove")} ${inApprovals("request.deadEndStepAllowSelf")}`
         : inApprovals("request.deadEndStepGrantApprove");
-  // The title stands alone in `ApprovalDeadEndNotice`; run into one line it
-  // needs the full stop that its own paragraph spares it.
+  // The title has no full stop on its own; inline it needs one.
   return [
     `${inApprovals("request.deadEndTitle")}.`,
     cause,
@@ -56,8 +54,8 @@ function deadEndSentence(
 }
 
 /**
- * What happens to an order that needs an approval: it joins the queue, joins
- * it with nobody able to decide, or is refused for want of a workflow.
+ * An order needing approval joins the queue, maybe with nobody to decide, or is
+ * refused without a workflow.
  */
 function queueSentence(
   workflowMissing: boolean,
@@ -91,11 +89,8 @@ function queueSentence(
 }
 
 /**
- * What confirming this order would do, and whether it can be done at all.
- *
- * `message` is the sentence the dialog says; `refused` is true where the
- * server would answer that confirmation with a refusal, so the dialog offers
- * the way out instead of a button that cannot work.
+ * `message` is the dialog's sentence; `refused` means the server would refuse,
+ * so offer the way out instead of the button.
  */
 export interface POConfirmOffer {
   /** What confirming this order does, for the dialog to say. */
@@ -105,50 +100,13 @@ export interface POConfirmOffer {
 }
 
 /**
- * What confirming THIS order will actually do, and whether it can be done at
- * all.
- *
- * The dialog names what this organization configured, not a default with a
- * condition for the reader to resolve. Reading `approval_required` as the
- * whole answer is what left the "off" branch carrying the sentence *"if
- * your organization requires purchase approval, confirming first sends it
- * to the approval queue"* — a condition the reader cannot settle from the
- * screen it stands on, in the one branch that was chosen because the flag
- * had already settled it.
- *
- * `_is_approval_required` (backend `_service_workflow.py`) answers in three
- * shapes and this follows them one for one:
- *
- *   * the flag is on             → the queue, certainly;
- *   * the flag is off and no
- *     threshold is stored        → no queue, ever — the function returns
- *                                  False before it looks at anything else,
- *                                  so nothing here is conditional;
- *   * the flag is off and a
- *     threshold is stored        → this order's net total decides, so the
- *                                  message names the number the
- *                                  organization configured instead of
- *                                  asking the reader whether there is one.
- *
- * Two cases inside the third are decided without any comparison — a
- * currency the threshold is not denominated in (there is no FX conversion,
- * so cross-currency orders are routed to approval outright) and a total no
- * line price lets anyone state. Both mean the queue for certain, and
- * naming the threshold there would describe a comparison that never runs.
- *
- * The order's own total is deliberately *not* recomputed here: the
- * comparison stays the backend's, and this only picks which of the three
- * sentences is true.
- *
- * Once the server has answered, its answer decides whether the order goes to
- * the queue, and whether anybody could decide it there: the sentence must not
- * call a dead end "the approval queue". The reading above stands in until
- * then, and for an organization with the approvals module off.
- *
- * `refused` is the other half of that reading: the confirmation itself is
- * refused (backend `confirm_purchase_order`, `po_approval_workflow_missing`)
- * when the order needs an approval and no workflow can take it, so a dialog
- * that carries this sentence must not offer the confirmation.
+ * What confirming this order will do, from the organization's settings.
+ * `_is_approval_required` (backend `_service_workflow.py`): flag on: queue;
+ * flag off, no threshold: never; flag off with threshold: the net total decides
+ * (another currency or an unpriced total goes to the queue). The comparison stays
+ * the backend's. The server's answer, once in, decides queue and dead end; this
+ * reading stands in until then and with approvals off. `refused`: approval
+ * needed and no workflow (`po_approval_workflow_missing`).
  */
 export function usePOConfirmOffer(po: PurchaseOrder | null): POConfirmOffer {
   const { t } = useTranslation(["purchase_orders", "approvals"]);
@@ -180,8 +138,7 @@ export function usePOConfirmOffer(po: PurchaseOrder | null): POConfirmOffer {
       isAdmin,
       t,
     );
-    // Pricing the lines is a way out only where the missing price is what
-    // sends the order to approval: the threshold is the one rule in play.
+    // Pricing the lines helps only where the threshold is the sole rule.
     const message =
       threshold != null &&
       !settings?.approval_required &&
@@ -205,11 +162,8 @@ export function usePOConfirmOffer(po: PurchaseOrder | null): POConfirmOffer {
 }
 
 /**
- * What asking for approval on THIS draft will do, as a sentence.
- *
- * Asking parks the order whatever the rules say, so `approval_required` has no
- * part in this: the server's verdict on who could decide the request stands
- * alone, and until it has answered the plain sentence stands in.
+ * Asking parks the order whatever the rules, so only the server's answer on who
+ * can decide matters; the plain sentence until then.
  */
 export function usePORequestApprovalMessage(po: PurchaseOrder): string {
   const { t } = useTranslation(["purchase_orders", "approvals"]);

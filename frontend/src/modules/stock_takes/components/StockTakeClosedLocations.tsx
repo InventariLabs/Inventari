@@ -8,10 +8,7 @@ interface Props {
   closedLocations: ClosedLocation[];
 }
 
-/**
- * Which locations the counters closed, and who: an empty location leaves no
- * line behind, so this list is its only trace in the report.
- */
+/** An empty location leaves no line, so this is its only trace in the report. */
 export default function StockTakeClosedLocations({ closedLocations }: Props) {
   const { t } = useTranslation(["stock_takes"]);
   if (closedLocations.length === 0) return null;

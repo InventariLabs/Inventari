@@ -64,34 +64,11 @@ const sameReason = (a: DraftReason, b?: DraftReason): boolean =>
   a.code === (b?.code ?? "") && a.note.trim() === (b?.note ?? "").trim();
 
 /**
- * What the reader has typed, and how it is kept in step with the server.
- *
- * The boxes on a counting card are draft state: a number, a note and a
- * reason that have not reached the stock take yet. Everything that counts,
- * filters or summarises reads the stock take's own rows instead — this hook
- * owns only the other half.
- *
- * Seeding runs once per stock take. A background refetch must not overwrite
- * an edit in progress, so it only updates fields the reader has not touched:
- * the alternative is a count typed on a slow connection disappearing under
- * the answer to a request made before it. Fields nobody edited follow the
- * server, so a row another counter changed does not keep a stale number on
- * screen.
- *
- * A field counts as unsaved only when it was edited here. A row nobody
- * touched whose server value changed behind this screen is not this
- * person's pending save, and must not be written back over the other
- * counter's number.
- *
- * A count is kept as the text somebody typed, not as a number. Half of "2.1"
- * is "2.", and a box that reads itself back through a number puts "2" where
- * the dot was — which is how a weighed row lost its decimals before anything
- * was sent. Everything that adds, compares or posts reads the number out of
- * the text with `countedAmount`; an empty box is no count at all, which is a
- * different answer from a count of none.
- *
- * With `keepInTab` the unsaved fields also outlive a reload of the page. They
- * are dropped when the screen is left, where its guard has asked about them.
+ * The counting boxes' drafts; counts and summaries read the server rows. A
+ * refetch updates only untouched fields, and only edited fields are unsaved, so
+ * another counter's numbers are not overwritten. Counts are kept as text
+ * (half-typed "2."); an empty box is no count, not zero. `keepInTab` keeps
+ * drafts across a reload; leaving the screen drops them.
  */
 export function useCountingDrafts(
   stockTake: StockTake | undefined,
@@ -108,8 +85,7 @@ export function useCountingDrafts(
   const [dirty, setDirty, dirtyRef] = useRecordState<
     Record<string, DirtyFields>
   >({});
-  // Which rows have had a save attempted — the reason field says what is
-  // missing only once somebody has tried, the way every form here does.
+  // Rows with an attempted save: the reason field complains only after one.
   const [triedToSave, setTriedToSave] = useRecordState<Record<string, boolean>>(
     {},
   );
@@ -181,8 +157,7 @@ export function useCountingDrafts(
     [reasonsRef, setReasonsRaw, markDirty],
   );
 
-  /** A successful save acknowledges the fields whose draft still holds what
-   * was sent; a change made while the request was out stays dirty. */
+  /** Cleans only fields still holding what was sent; later edits stay dirty. */
   const markRowSaved = useCallback(
     (itemId: string, saved: SavedDraftFields) => {
       setDirty((prev) => {
@@ -249,9 +224,8 @@ export function useCountingDrafts(
       });
       const initialDirty: Record<string, DirtyFields> = {};
       if (keepInTab && stockTake.status === "in_progress") {
-        // A field the server already holds as it was typed was saved before
-        // the page went away: kept as an edit, it would later be written back
-        // over another counter's number.
+        // A kept value the server already holds was saved: restoring it would later
+        // overwrite another counter.
         for (const [itemId, kept] of readKeptDrafts(stockTake.id)) {
           const restored: DirtyFields = {};
           if (
@@ -377,19 +351,17 @@ export function useCountingDrafts(
     return () => dropKeptDrafts(stockTakeId);
   }, [keepInTab, stockTakeId]);
 
-  /** What the box now holds, exactly as it was typed. A scan is answered
-   * after a round trip, and the render its handler was made in may already be
-   * a count behind; the ref updates with the box, not only on re-render, so
-   * two scans answered back to back each add to what the previous one left. */
+  /**
+   * The box's text as typed. The ref updates at once, not only on re-render, so
+   * scans answered back to back each add to the previous one.
+   */
   const handleQuantityChange = (itemId: string, text: string) => {
     setCountedQuantities((prev) => ({ ...prev, [itemId]: text }));
   };
 
   /** One more, or one fewer — never below nothing on the shelf. */
   const handleQuantityStep = (itemId: string, delta: number) => {
-    // Through the same formatter the box uses everywhere else: 4.35 less
-    // one step is 3.3499999999999996 in binary floating point, and the
-    // number a person reads back off the shelf must not say that.
+    // The box's formatter, or binary floats show 3.3499999999999996.
     const next = countedText(
       Math.max(0, (countedAmount(countedRef.current[itemId]) ?? 0) + delta),
     );

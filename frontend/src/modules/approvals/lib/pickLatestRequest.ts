@@ -1,12 +1,6 @@
 import type { ApprovalRequest } from "@/modules/approvals/api/approvals";
 
-/**
- * The request the UI should treat as "the current one" for a target.
- *
- * The requests endpoint does not guarantee a date ordering, so picking the
- * first matching item can surface an older withdrawn request next to a newer
- * one. Newest is selected explicitly by `created_at`.
- */
+/** The endpoint guarantees no date order, so the newest by `created_at` is picked. */
 export function pickLatestRequest(
   requests: ApprovalRequest[],
 ): ApprovalRequest | null {

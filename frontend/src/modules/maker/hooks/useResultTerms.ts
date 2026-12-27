@@ -8,20 +8,17 @@ export interface ResultTerms {
 }
 
 /**
- * The name of production's result and the one line that says what it is.
- *
- * The number is always the reference price minus the cost to make; the
- * organization's reference direction decides what that price is — a sale
- * price (margin) or a shop price (savings). The same number is "Savings" on a
- * card, "Result" on an order and "Monthly result" on the summary; the settings
- * screen says they are one thing.
+ * The name of production's result and the line that says what it is. The number
+ * is always the reference price minus the cost to make; the organization's
+ * reference direction decides whether that price is a sale price (margin) or a
+ * shop price (savings).
  */
 export function resultTerms(
   t: TFunction<"maker">,
   direction: string | null | undefined,
 ): ResultTerms {
-  // Margin is a new organization's direction, so it is also the word
-  // shown before the server has said which one this organization uses.
+  // Margin is a new organization's direction, so it is also the word shown
+  // before the server has answered.
   return direction === "SAVINGS"
     ? {
         label: t("result.savings.label"),

@@ -13,13 +13,15 @@ const COLOR_BY_STATUS: Record<ProductionStatus, string | undefined> = {
 export function ProductionStatusBadge({
   status,
 }: {
-  /** The wire types the status as a plain string; an unknown value shows unstyled. */
+  /**
+   * The wire types the status as a plain string; an unknown value shows
+   * unstyled.
+   */
   status: string;
 }) {
   const { t } = useTranslation("maker");
-  // The labels live under productionList.status — pointing at a bare
-  // `status.*` namespace made every badge fall through to its defaultValue
-  // and print the raw enum ("COMPLETED") next to translated filter tabs.
+  // The labels live under productionList.status. A wrong namespace falls
+  // through to defaultValue and prints the raw enum ("COMPLETED").
   return (
     <Badge className={COLOR_BY_STATUS[status as ProductionStatus]}>
       {t(`productionList.status.${status.toLowerCase()}` as const, {

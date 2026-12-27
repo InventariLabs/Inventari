@@ -23,9 +23,8 @@ import type {
 } from "@/modules/equipment/api/equipment_assets";
 
 /**
- * The sort order of the active list. In the archive it is held: unseen from
- * sm up and out of reach, so the Active / Archive tabs, which share its row,
- * do not slide right when it goes.
+ * In the archive the select is held (from sm up unseen and out of reach), so
+ * the Active / Archive tabs on its row do not shift.
  */
 function AssetSortSelect({
   held,
@@ -64,9 +63,8 @@ function AssetSortSelect({
 }
 
 /**
- * What the filter button counts. The archive drops the location and category
- * from the address, so the count of the active list is kept for the held
- * button: its width, badge included, does not change under the tabs.
+ * The archive drops location and category from the address, so the active
+ * list's count is kept: the held filter button keeps its width.
  */
 function useHeldFilterCount(active: boolean, count: number) {
   const [kept, setKept] = useState(count);
@@ -75,9 +73,8 @@ function useHeldFilterCount(active: boolean, count: number) {
 }
 
 /**
- * Whether a chip of the status segment is lit. "Checked Out" is also what the
- * address's checked_out flag asks for, so it lights for that flag, and "All"
- * only when neither narrows the list.
+ * "Checked Out" also lights for the address's checked_out flag; "All" only when
+ * neither narrows the list.
  */
 function segmentLit(key: string, statusFilter: string, checkedOut: boolean) {
   if (key === "all") return !statusFilter && !checkedOut;
@@ -92,10 +89,7 @@ const STATUS_LABEL_KEYS = {
   RETIRED: "status.retired",
 } as const satisfies Record<(typeof ASSET_STATUSES)[number], string>;
 
-/**
- * What searches, narrows and orders the asset list: one top with one sheet on
- * a phone, the control bar and its filter panel from `md:` up.
- */
+/** One top with one sheet on a phone; control bar and filter panel from `md:` up. */
 export function AssetListTop({
   list,
 }: {
@@ -127,11 +121,9 @@ export function AssetListTop({
     error: categoriesError,
     refetch: refetchCategories,
   } = useAllCategories();
-  // Both filters answer the same question: what equipment may call its own. A
-  // category enters by its tag; a location by its tag or by holding this
-  // module's records (`moduleScope`), and the picker searches that scope on
-  // the server. The one place named here is the location the list is
-  // narrowed to.
+  // Both pickers offer only what equipment may call its own: a category by its
+  // tag, a location by its tag or by holding this module's records
+  // (`moduleScope`). The one place named here is the one the list is narrowed to.
   const { byId: narrowedTo } = useLocationsById([locationFilter]);
   const placeName = narrowedTo.get(locationFilter)?.name ?? locationFilter;
 
@@ -203,29 +195,22 @@ export function AssetListTop({
           value: listTab,
           onChange: setListTab,
           options: [
-            // the tab scopes to non-archived assets — label it
-            // truthfully, so it does not duplicate the "All" status chip.
+            // "Active" means non-archived, so it does not read like the "All" status chip.
             { value: "active", label: t("list.active_tab") },
             { value: "archived", label: t("list.archived_tab") },
           ],
         }}
         secondaryFilters={listTab === "active" ? statusChips : undefined}
         filterButton={{
-          // The archive drops the location and category narrowing from the
-          // address; the held button keeps the count it showed, so its width
-          // does not change and the Active / Archive tabs stay put.
+          // Held in the archive, showing the active list's count, so the Active /
+          // Archive tabs do not move.
           activeCount: filterCount,
           onClick: () => setShowFilters((v) => !v),
           held: listTab === "archived",
         }}
         primaryAction={
-          /* Six options do not need the full width of a 1920px screen. Left
-             in a flex row of its own below the bar, the select stretched
-             across the page as an empty band, and the screen stacked four
-             rows of controls before the first record. The bar's own slot is
-             where the product list keeps the same control. In the archive
-             it keeps its room, unseen and out of reach, because the tabs
-             share its row and would slide right without it. */
+          /* In the bar's own slot, as on the product list, not on a row of its own.
+          Held in the archive: the tabs share its row and would slide right. */
           <AssetSortSelect
             held={listTab === "archived"}
             value={`${sort}:${sortDir}`}
@@ -236,9 +221,8 @@ export function AssetListTop({
 
       {listTab === "active" && locationFilter && (
         <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-primary-50 dark:bg-primary-900/30 border border-primary-200 dark:border-primary-800 text-xs text-primary-700 dark:text-primary-200">
-          {/* Named narrowing: arriving from a location card, the list says
-              what it is scoped to and hands back the way out — silent
-              narrowing reads as a broken list. */}
+          {/* Arriving from a location card, the list names its narrowing and offers
+          the way out: silent narrowing reads as a broken list. */}
           <MapPin size={14} className="shrink-0" />
           <span>
             {t("list.narrowed_to_location", {

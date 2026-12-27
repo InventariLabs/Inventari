@@ -1,16 +1,4 @@
-/**
- * StorageTrackingFields — the "tracked fields" toggle list shared by the two
- * storage editor surfaces.
- *
- * `StorageEditSheet` renders the list as `solid` Button pairs; the `bordered`
- * variant (outlined chips) remains for callers that want the lighter chrome.
- * The list is what the two editors share: the same
- * `getNeutralBaseFields` → toggle → `context_schema` logic, kept in one place with
- * different chrome.
- *
- * `variant` keeps each site's chrome; the row geometry is shared — the
- * `solid` rows keep a 21px floor with a centred label.
- */
+/** The "tracked fields" toggle list shared by the storage editors. */
 import { Check } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/utils";
@@ -24,27 +12,20 @@ interface StorageTrackingFieldsProps {
   /** Currently enabled field keys (the storage's `context_schema`). */
   value: string[];
   onChange: (next: string[]) => void;
-  /**
-   * Translator. Passed in rather than pulled from `useTranslation` so the
-   * caller controls the namespace — both call sites default to `storages`,
-   * and tests inject a `(key) => key` stub.
-   */
+  /** Passed in so the caller controls the namespace and tests can inject a stub. */
   t: (key: string, opts?: Record<string, unknown>) => string;
   /**
-   * `bordered` — outlined chips (default). Selection reads as
-   * colour plus a tint, never as a heavier border: 2px changes the outer box
-   * of the control and breaks its alignment with neighbours (§2.10).
-   * `solid` — filled/outline Button pair (`StorageEditSheet`).
-   *
-   * The variant decides the chrome only. Geometry — padding, touch floor,
-   * text alignment — is shared, because a row of this list is the same
-   * control on both pages.
+   * Chrome only; the row geometry is shared.
+   * - `bordered` (default): outlined chips. Selection is colour plus a tint, not a
+   *   heavier border: 2px would change the outer box and break the alignment with
+   *   neighbours (§2.10).
+   * - `solid`: filled/outline Button pair (`StorageEditSheet`).
    */
   variant?: "bordered" | "solid";
   /**
-   * Fields a location above already tracks. They apply here whatever this
-   * location sets, so their rows are shown on and locked, naming the level
-   * they come from; a field this location sets itself stays a toggle.
+   * Fields a location above already tracks. They apply here whatever this location
+   * sets, so their rows are shown on and locked, naming the level they come from; a
+   * field set here too stays a toggle.
    */
   inherited?: Array<{ key: string; from_name: string }>;
 }
@@ -56,10 +37,7 @@ export function StorageTrackingFields({
   variant = "bordered",
   inherited = [],
 }: StorageTrackingFieldsProps) {
-  // `getNeutralBaseFields` documents that its argument is a deliberate no-op
-  // ("storage is now vertical-agnostic. Pass `undefined` to make the no-op
-  // intent explicit"), so this component threads no context tag it
-  // cannot act on.
+  // The argument is ignored; `undefined` says so.
   const fields = getNeutralBaseFields(undefined);
 
   return (
@@ -92,17 +70,13 @@ export function StorageTrackingFields({
               )
             }
             className={cn(
-              // `size="content"` leaves the height to the content, which for a
-              // single line of text is 21px — well under the
-              // height of the controls this list sits between. The
-              // padding and the floor therefore belong to the row, not to one
-              // variant of it. `text-left` is here rather than on the label
-              // span because `<button>` defaults to `text-align: center`, and
-              // `justify-start` only places the flex children, not the text
-              // inside a `flex-1` one.
+              // `size="content"` alone gives a 21px row, below the controls around it,
+              // so the row sets its padding and minimum height. `text-left` because
+              // `<button>` centres text and `justify-start` places only the flex
+              // children, not the text in a `flex-1` one.
               "w-full justify-start gap-3 px-3 py-2 min-h-control md:min-h-10 text-left",
-              // A field from above is locked, not unavailable: it applies
-              // here, so its row keeps full contrast.
+              // Locked, not unavailable: a field from above applies here, so it keeps
+              // full contrast.
               "disabled:opacity-100",
               variant === "bordered" &&
                 "rounded-xl border active:scale-100 " +

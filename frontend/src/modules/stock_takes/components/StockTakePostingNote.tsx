@@ -6,11 +6,9 @@ import { useModules } from "@/contexts/ModulesContext";
 import type { StockTakeReport } from "../types/stock-takes";
 
 /**
- * What closing the count left behind: the stock adjustment its differences
- * posted as, or — when every counted row matched — that it was counted and
- * nothing had to change. A count still open, or one whose differences went
- * nowhere (the warehouse module off, or closed before the register kept
- * them), says nothing here.
+ * The adjustment the count posted, or that nothing had to change. Says nothing
+ * for an open count, or differences that posted nowhere (warehouse off, or
+ * closed before these were recorded).
  */
 export default function StockTakePostingNote({
   report,

@@ -1,11 +1,9 @@
 import type { components } from "@/types/api-generated";
 import type { WithServerDefaults } from "@/types/request";
-// Stock-take types.
 
 export type StockTakeStatus = components["schemas"]["StockTakeStatus"];
 
-/** One pass of counting over one row — the first, the recount, the next. */
-/** One counting pass of an item — the element type the contract gives `counts`. */
+/** One counting pass over a row: the first, the recount, the next. */
 export type StockTakeCount = NonNullable<StockTakeItem["counts"]>[number];
 
 export type StockTakeItem = components["schemas"]["StockTakeItemWithDetails"];

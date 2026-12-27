@@ -84,9 +84,8 @@ export function useConfirmPurchaseOrder() {
     purchaseOrdersApi.confirm,
     (qc, _, id) => {
       invalidation.purchaseOrders(qc, id);
-      // Confirming can raise the order's approval request. The card on the
-      // order's page reads the approvals list, and left stale it offered to
-      // request an approval that had just been requested.
+      // Confirming can raise an approval request; the order page's card reads that
+      // list.
       invalidation.approvals(qc);
     },
   );
@@ -97,8 +96,7 @@ export function useCancelPurchaseOrder() {
     purchaseOrdersApi.cancel,
     (qc, _, id) => {
       invalidation.purchaseOrders(qc, id);
-      // Cancelling withdraws the order's open approval request, which marks
-      // the "waiting for your decision" notice read.
+      // Cancelling withdraws the open request and marks its notice read.
       invalidation.notifications(qc);
     },
   );
@@ -129,8 +127,6 @@ export function useDownloadPoPdf() {
   });
 }
 
-// ── Approval ─────────────────
-
 export function usePOSettings() {
   return useQuery<POSettings>({
     queryKey: queryKeys.purchaseOrders.settings(),
@@ -150,9 +146,8 @@ export function useUpdatePOSettings() {
 }
 
 /**
- * The approval requests raised on purchase orders, read under the key the
- * approvals module's own list uses for the same filter — one cache entry,
- * and `invalidation.approvals` refreshes both readers.
+ * Approval requests on purchase orders, under the approvals list's own key:
+ * one cache entry, refreshed by `invalidation.approvals`.
  */
 export function usePOApprovalRequests() {
   return useModuleQuery("approvals", {
@@ -166,13 +161,9 @@ export function usePOApprovalRequests() {
 }
 
 /**
- * Whether a request on a purchase order would land — the server's answer,
- * not the workflow list's, which is filtered by ``approvals:read`` and so
- * answers nothing to the role that composes a request.
- *
- * ``undefined`` means the question cannot be answered yet (in flight, an
- * error, the module off). Callers treat only ``false`` as "the engine would
- * refuse a request" and leave every other answer to the API.
+ * Whether a request would land, asked of its own endpoint: the workflow list is
+ * filtered by `approvals:read`. `undefined` if unanswerable (loading, error,
+ * module off); only `false` means refused.
  */
 export function usePOApprovalWorkflowConfigured(): boolean | undefined {
   const approvalsEnabled = useEnabledModulesOptional().includes("approvals");
@@ -186,13 +177,10 @@ export function usePOApprovalWorkflowConfigured(): boolean | undefined {
 }
 
 /**
- * What confirming this draft would do for the person asking, and whether
- * anybody could decide the approval it would start — the server's answer, from
- * the rule the confirmation itself obeys. An order parked with its request
- * withdrawn is asked too, because Request approval is offered on it again; the
- * server answers a parked order that still has a request with nothing to say.
- * ``undefined`` with the approvals module off, and for an order past that:
- * nothing to ask then.
+ * What confirming would do for this user and whether anyone could decide. Also
+ * asked for a parked order, as Request approval is offered again once withdrawn;
+ * with a request still open the server answers nothing. `undefined` with
+ * approvals off or for later statuses.
  */
 export function usePOApprovalRequirement(
   po: Pick<PurchaseOrder, "id" | "status"> | null,
@@ -214,8 +202,7 @@ export function useRequestPOApproval() {
     purchaseOrdersApi.requestApproval,
     (qc, _, poId) => {
       invalidation.purchaseOrders(qc, poId);
-      // The approval slot reads the shared approvals requests list, so a
-      // request created from the PO header must refresh it too.
+      // The approval slot reads the shared requests list, so refresh it too.
       invalidation.approvals(qc);
     },
   );

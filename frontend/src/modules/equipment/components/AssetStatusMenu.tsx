@@ -12,9 +12,7 @@ import {
 import { cn } from "@/lib/utils";
 
 interface AssetStatusMenuProps {
-  /** Current equipment status (drives the highlighted option + button tint).
-   *  Null when the asset carries none — there is nothing to highlight and
-   *  nothing to list as where they stand, only the choices ahead. */
+  /** Highlights the option and tints the button; null when the asset has no status. */
   currentStatus: EquipmentStatus | null;
   /** Called when the user picks a status. Parent runs the mutation. */
   onChangeStatus: (status: EquipmentStatus) => void;
@@ -22,23 +20,14 @@ interface AssetStatusMenuProps {
   disabled?: boolean;
   /** An open checkout: the status waits for the return, so none is offered. */
   handedOut?: boolean;
-  /** The viewer holds the checked-out asset: the hint speaks of handing it
-   *  back, not of receiving it. */
+  /** The viewer holds the asset: the hint speaks of handing it back, not receiving it. */
   heldByViewer?: boolean;
 }
 
 /**
- * The statuses this menu may set — SELECTABLE_STATUSES from the badge.
- *
- * "Deployed" and "Retired" are consequences, not choices (see
- * CONSEQUENCE_STATUSES): offering them here produced a row that claimed to be
- * deployed with nobody holding it, and a retirement one click away with no
- * confirmation — the same operation the bulk bar guards with a dialog.
- *
- * An open checkout leaves nothing to choose. The server refuses AVAILABLE
- * until the return, and MAINTENANCE would be a status two screens believe
- * while the overview keeps counting the asset as deployed (dashboard_service
- * rewrites the count). The way into either is the checkin.
+ * The statuses this menu may set (see CONSEQUENCE_STATUSES). An open checkout
+ * leaves none: the server refuses AVAILABLE until the return, and the overview
+ * would still count a MAINTENANCE asset as deployed. Check it in first.
  */
 
 const VARIANT_DOT: Record<
@@ -70,9 +59,8 @@ function StatusOptions({
   const outOfUse = currentStatus === "OUT_OF_USE";
   const selectable = handedOut || outOfUse ? [] : SELECTABLE_STATUSES;
 
-  // The current status is always listed, even when it is one the menu
-  // cannot set, so the reader can see where they stand — unless there is
-  // none, in which case the menu is just the choices ahead.
+  // The current status is listed even when the menu cannot set it, so the reader
+  // sees where they stand; with no status, only the choices.
   const options: EquipmentStatus[] =
     currentStatus == null
       ? selectable
@@ -112,8 +100,7 @@ function StatusOptions({
           </Button>
         );
       })}
-      {/* The missing rows explain themselves, the way the retire action
-          does: they wait on the return. */}
+      {/* Says why rows are missing. */}
       {outOfUse && (
         <p className="mt-1 border-t border-border px-3 pb-1 pt-2 text-xs text-on-muted">
           {t("detail.cannot_change_status_out_of_use")}
@@ -131,14 +118,9 @@ function StatusOptions({
 }
 
 /**
- * Compact status changer rendered in the asset detail header.
- *
- * A ghost icon-button (RefreshCw, matching the list-page bulk "Status" action)
- * opens a small dropdown and passes the selected status to the parent. The
- * current status is always listed, even when it is one the menu cannot set,
- * so the reader can see where they stand. The dropdown is a popover so that
- * it stays on screen wherever the header wraps its button to. A phone has
- * `AssetStatusSheet` instead.
+ * The status changer in the asset detail header; a phone has
+ * `AssetStatusSheet`. A popover, so it stays on screen wherever the header
+ * wraps its button.
  */
 export function AssetStatusMenu({
   currentStatus,

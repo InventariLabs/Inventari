@@ -1,11 +1,6 @@
 /**
- * Public attestation page — zero-login asset confirm/dispute flow.
- * Accessible at /public/attestation/:token without authentication.
- *
- * Surfaces asset name + serial number and is fully translated
- * via the ``attestation.public`` namespace. The language is chosen from
- * the ``?lang=`` query parameter (so email links can pin a language) and
- * falls back to the i18next detector (localStorage / navigator).
+ * The zero-login confirm/dispute page at /public/attestation/:token. `?lang=`
+ * pins the language for email links, else the i18next detector.
  */
 
 import { useState, useEffect } from "react";
@@ -31,10 +26,6 @@ import {
 import type { AuditResponseRecord } from "@/modules/equipment/api/equipment";
 import { formatDate } from "@/utils/helpers";
 import { setOrganizationCountry } from "@/utils/formatters";
-
-// ---------------------------------------------------------------------------
-// Unauthenticated API calls
-// ---------------------------------------------------------------------------
 
 const API = "/public/equipment/attestation";
 
@@ -69,14 +60,7 @@ async function disputeAttestation(
   return r.data;
 }
 
-// ---------------------------------------------------------------------------
-// Main Page
-// ---------------------------------------------------------------------------
-
-/**
- * The request failed, the link may be fine: say so and let the reader ask
- * again rather than calling a live link dead.
- */
+/** The request failed but the link may be fine: offer a retry, do not call it dead. */
 function LoadFailedCard({
   error,
   onRetry,
@@ -86,8 +70,8 @@ function LoadFailedCard({
 }) {
   const { t } = useTranslation("equipment");
   const loadFailedDesc = t("attestation.public.loadFailedDesc");
-  // A 429 is the server pausing this visitor, and its own sentence, in the
-  // language the page asked for, says so.
+  // A 429 pauses this visitor; the server's sentence, in the page's language,
+  // says so.
   const description =
     apiErrorStatus(error) === 429
       ? extractApiError(error, loadFailedDesc)
@@ -107,11 +91,7 @@ function LoadFailedCard({
   );
 }
 
-/**
- * Where one asset of the request stands: back with the organization already
- * (the confirmation covers only what the person still has), or answered by an
- * earlier visit.
- */
+/** One asset's state: already back (nothing to confirm) or answered earlier. */
 function ItemState({ item }: { item: AuditResponseRecord["items"][number] }) {
   const { t } = useTranslation("equipment");
   let state: string | null = null;
@@ -129,10 +109,7 @@ function isOpen(item: AuditResponseRecord["items"][number]): boolean {
   return !item.returned && item.status === "PENDING";
 }
 
-/**
- * What the page asks of the reader. A report on one asset leaves the others to
- * answer, and says so instead of repeating the first-visit instructions.
- */
+/** After a report on one asset, says the others remain. */
 function Instructions({ items }: { items: AuditResponseRecord["items"] }) {
   const { t } = useTranslation("equipment");
   return (
@@ -199,9 +176,7 @@ export default function AttestationPublicPage() {
   const [currentResponse, setCurrentResponse] =
     useState<AuditResponseRecord | null>(null);
 
-  // Pin the i18n language from ?lang=xx so email links can target a language
-  // regardless of the browser default. The change is a no-op when the param
-  // is missing or unsupported.
+  // `?lang=` overrides the browser default; a no-op if missing or unsupported.
   const langParam = searchParams.get("lang");
   useEffect(() => {
     if (!langParam) return;
@@ -225,10 +200,8 @@ export default function AttestationPublicPage() {
     retry: false,
   });
 
-  // Nothing to invalidate — the answer lands in local state below and the
-  // token-scoped query is never refetched. What matters here is the failure
-  // path: this page is public, so a failed confirm must say so on screen,
-  // which is exactly what useAppMutation adds over a bare useMutation.
+  // Nothing to invalidate: the answer is held in local state. useAppMutation
+  // makes a failed confirm show on this public page.
   const confirmMutation = useAppMutation(
     () => confirmAttestation(token ?? ""),
     () => {},
@@ -283,8 +256,7 @@ export default function AttestationPublicPage() {
           <p className="text-on-secondary">
             {t("attestation.public.linkNotFoundDesc")}
           </p>
-          {/* A dead end otherwise: the reader has no account here, so there
-              is nothing to navigate to — what they need is who to ask. */}
+          {/* The reader has no account here, so say who to ask. */}
           <p className="mt-3 text-sm text-on-muted">
             {t("attestation.public.linkNotFoundNext")}
           </p>
@@ -298,28 +270,23 @@ export default function AttestationPublicPage() {
     displayResponse.status === "DISPUTED" ||
     displayResponse.status === "EXPIRED";
 
-  // Why the link can no longer take an answer, when the server already
-  // knows: the equipment went back, the campaign closed, the token aged
-  // out. The page says it instead of offering buttons whose only outcome
-  // is a refusal — an answer already given still wins (see StatusDisplay).
+  // A closed link (returned, campaign closed, token expired) says so instead of
+  // offering buttons that would be refused; a given answer still wins.
   const closedReason = displayResponse.closed_reason ?? null;
   const answering = !isResolved && !closedReason;
-  // A holder following the emailed link has no session, so the app never
-  // learned the organization's country; the page reads dates the way the
-  // organization's own screens print them.
+  // No session, so the organization's country comes from here: dates read as on
+  // its screens.
   setOrganizationCountry(displayResponse.organization_country);
 
   return (
     <div className="min-h-dvh bg-surface flex items-center justify-center p-4">
-      {/* The phone keeps a narrow sheet; from `sm` the card gets the width a
-          40-character serial needs to stay on one line (F-46). */}
+      {/* From `sm` wide enough for a 40-character serial on one line. */}
       <Card className="w-full max-w-md p-8 sm:max-w-lg">
         <StaleRecordNotice
           className="mb-4"
           error={error}
           onRetry={() => void refetch()}
         />
-        {/* Header */}
         <PageTitle
           organization={displayResponse.organization_name}
           deadlineDay={answering ? displayResponse.deadline_day : null}
@@ -330,7 +297,6 @@ export default function AttestationPublicPage() {
           text={displayResponse.campaign_description}
         />
 
-        {/* Resolved or closed state */}
         {!answering && (
           <StatusDisplay
             status={displayResponse.status}
@@ -342,7 +308,6 @@ export default function AttestationPublicPage() {
           />
         )}
 
-        {/* Pending state */}
         {answering && (
           <>
             {/* Asset section so the attester knows what they are confirming. */}
@@ -360,11 +325,8 @@ export default function AttestationPublicPage() {
                         {item.item_name || "—"}
                       </span>
                       {item.serial_number && (
-                        // The serial is one unit: it moves to the next line
-                        // whole rather than breaking after a slash, and only
-                        // splits when the card is narrower than it is. The
-                        // space stays outside the inline block: a leading one
-                        // inside it collapses at the start of the line.
+                        // The serial wraps whole, splitting only if wider than the card. The space is
+                        // outside the inline block, where a leading one would collapse.
                         <>
                           {" "}
                           <span className="inline-block max-w-full break-words text-sm text-on-secondary">
@@ -445,7 +407,6 @@ export default function AttestationPublicPage() {
           </>
         )}
 
-        {/* Footer */}
         <p className="text-xs text-on-muted text-center mt-4 md:mt-6">
           {t("attestation.public.footer")}
         </p>

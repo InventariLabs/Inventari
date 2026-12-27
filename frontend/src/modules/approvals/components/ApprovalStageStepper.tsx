@@ -74,9 +74,7 @@ export function ApprovalStageStepper({
   const { t } = useTranslation("approvals");
 
   if (!stages || stages.length === 0) {
-    // missing stage data must not be presented as a claim about the
-    // process. With a multi-stage workflow the honest fallback is the
-    // position ("Stage 2 of 2"), not "Single approval".
+    // Missing stage data must not claim "Single approval" for a multi-stage flow.
     if (totalStages > 1) {
       return (
         <p className="text-sm text-on-muted">
@@ -95,10 +93,8 @@ export function ApprovalStageStepper({
   }
 
   if (stages.length === 1) {
-    // A single-stage workflow keeps the decision and the rejection reason the
-    // approver is required to type; a bare label would drop them. Most
-    // workflows have exactly one stage,
-    // so this was the common case, not the edge case.
+    // Single stage (the common case): keep the decision and the typed rejection
+    // reason.
     const stage = stages[0];
     const decision = decisions.find((d) => d.stage_order === stage.order);
     const stageStatus = classifyStage(stage, currentStage, status, decisions);
@@ -190,8 +186,8 @@ export function ApprovalStageStepper({
   );
 }
 
-// The server stamps this prefix on a stage it passed on the requester's
-// behalf (sole approver); such a stage must not read like a decision.
+// The server's prefix on a stage it passed for a sole-approver requester; it
+// must not read as a decision.
 export const AUTO_PASSED_NOTE_PREFIX = "Auto-approved:";
 
 function CompletedMeta({ decision }: { decision: ApprovalDecision }) {

@@ -18,10 +18,7 @@ interface BulkAddPanelProps {
   onCancel: () => void;
   assetName?: string;
   isSubmitting?: boolean;
-  /**
-   * The rows a refused submit left behind, when a new outcome arrives. The
-   * successful rows leave the form so a resubmit cannot duplicate them.
-   */
+  /** Rows a refused submit did not create; only they stay, so a resubmit cannot duplicate. */
   retryEntries?: BulkEquipmentEntry[];
 }
 
@@ -64,9 +61,8 @@ export default function BulkAddPanel({
   retryEntries,
 }: BulkAddPanelProps) {
   const { t } = useTranslation("equipment");
-  // "" is the cleared field, a state every manual entry passes through — the
-  // same bargain DefaultServingsField strikes. Bounds are applied where the
-  // serials are generated, not at the typing event.
+  // "" is the cleared field, which manual typing passes through; bounds apply
+  // when serials are generated, not on each keystroke.
   const [quantity, setQuantity] = useState<number | "">(1);
   const [prefix, setPrefix] = useState(() => buildPrefix(assetName));
   const [pasteValue, setPasteValue] = useState("");
@@ -75,19 +71,15 @@ export default function BulkAddPanel({
   const [assignLabels, setAssignLabels] = useState(false);
   const [qrOnly, setQrOnly] = useState(false);
 
-  // A refused submit hands back only the rows it did not create. Replace the
-  // list with them, keeping the options the reader chose, so a correction
-  // starts from what they typed and cannot recreate the rows that succeeded.
-  // Undefined (no outcome yet, or another attempt in flight) leaves the form
-  // untouched.
+  // A refused submit hands back only the uncreated rows; they replace the list,
+  // keeping the chosen options. Undefined (no outcome, or in flight) leaves it.
   useEffect(() => {
     if (!retryEntries) return;
     setEntries(retryEntries);
     setPasteValue(retryEntries.map((entry) => entry.serial_number).join("\n"));
   }, [retryEntries]);
 
-  // What the Generate press asks for: the typed number trimmed to the panel's
-  // bounds, a cleared field falling back to one — never NaN, never zero rows.
+  // Clamped to the panel's bounds; a cleared field means one, never NaN or zero.
   const requestedQuantity =
     quantity === "" ? 1 : Math.min(MAX_ENTRIES, Math.max(1, quantity));
 
@@ -315,9 +307,7 @@ export default function BulkAddPanel({
                         isDuplicate ? t("bulk.duplicate", "Duplicate") : ""
                       }
                     />
-                    {/* ui-pattern: destructive-as-neutral — this drops a
-                        row from the form being typed, and nothing here has
-                        ever been saved to warn anybody about */}
+                    {/* ui-pattern: destructive-as-neutral — drops a row from an unsaved form */}
                     <Button
                       type="button"
                       variant="ghost"

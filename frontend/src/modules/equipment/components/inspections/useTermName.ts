@@ -1,10 +1,7 @@
 import type { InspectionTerm } from "@/modules/equipment/api/equipment_inspections";
 import { useLocationLabel } from "@/modules/equipment/hooks/useLocationLabel";
 
-/**
- * How a term's asset is named where its own name may be another's too: with
- * the serial number, else the asset tag, else the place it stands in.
- */
+/** For assets whose names may repeat: adds serial number, else asset tag, else place. */
 export function useTermName(terms: readonly InspectionTerm[]) {
   const locationLabel = useLocationLabel(terms.map((term) => term.location_id));
   const identifier = (term: InspectionTerm) =>

@@ -47,8 +47,8 @@ export function PriceCell({
   const setCustomer = useSetCustomerPrice();
   const removeBase = useRemoveBasePrice();
   const removeCustomer = useRemoveCustomerPrice();
-  // While the field is being typed in it holds the plain decimal; otherwise it
-  // shows the stored price in the reader's money format.
+  // The plain decimal while being typed in; otherwise the stored price in the reader's
+  // money format.
   const [draft, setDraft] = useState<string | null>(null);
   const shown =
     line.price === null || line.price === undefined || line.price === ""
@@ -69,9 +69,9 @@ export function PriceCell({
         : moneyForInput(line.price),
     );
   };
-  // The field saves as it is left, with no button to answer, so it says what
-  // happened. Awaited rather than given as callbacks of the call: leaving the
-  // field can also leave the screen, and those would be dropped with it.
+  // Saves on blur with no button, so it reports the result itself. Awaited rather than
+  // callbacks of the call, which would be dropped if leaving the field also leaves the
+  // screen.
   const save = async (text: string) => {
     const price = text.trim().replace(",", ".");
     const productId = line.product_template_id;

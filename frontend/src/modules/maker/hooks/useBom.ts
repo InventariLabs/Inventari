@@ -27,11 +27,9 @@ export function useBomTree(templateId: string | undefined, recipeId?: string) {
 }
 
 /**
- * BoM existence + line count for a single template.
- * Disabled when templateId is undefined. Used by the product-list
- * 'has BoM' badge, which finds the page's batched answer already in this
- * cache (see `useBomSummaryForTemplates`) and asks on its own only when it
- * stands outside such a page.
+ * BoM existence + line count for a single template; disabled without an id. The
+ * product list's 'has BoM' badge finds the page's batched answer already in
+ * this cache (see `useBomSummaryForTemplates`).
  */
 export function useBomSummary(templateId: string | undefined) {
   return useQuery<BoMSummaryResponse>({
@@ -44,11 +42,8 @@ export function useBomSummary(templateId: string | undefined) {
 }
 
 /**
- * BoM existence for a whole page of templates, in one request.
- *
- * The items table asks this to decide whether the formula column is worth a
- * column at all: every product has a template, so the presence of a template
- * says nothing about whether any of them has a formula.
+ * BoM existence for a whole page of templates, in one request. The items table
+ * asks it whether the formula column is worth showing at all.
  */
 export function useBomSummaryForTemplates(templateIds: string[]) {
   const queryClient = useQueryClient();
@@ -56,10 +51,9 @@ export function useBomSummaryForTemplates(templateIds: string[]) {
     queryKey: queryKeys.maker.bomSummaryBatch(templateIds),
     queryFn: async () => {
       const summary = await bomApi.summaryForTemplates(templateIds);
-      // The cells of that page read their own template through
-      // `useBomSummary`; handing each its slice here is what keeps them from
-      // asking again, one request per row. A template the answer leaves out
-      // has no formula, and that is an answer worth caching too.
+      // Hand each cell its slice, or `useBomSummary` asks again once per row. A
+      // template the answer leaves out has no formula, which is worth caching
+      // too.
       for (const id of templateIds) {
         queryClient.setQueryData<BoMSummaryResponse>(
           queryKeys.maker.bomSummary(id),
@@ -74,13 +68,10 @@ export function useBomSummaryForTemplates(templateIds: string[]) {
 }
 
 /**
- * Every template id in the organization that has a formula, in one request.
- *
- * Shares the cache entry with the items table's formula column (same
- * query key), so a search dropdown that marks formulas and a table column
- * that marks them cost one fetch between them. *enabled* is off for the
- * searches that do not mark anything — the query is only worth its round
- * trip to whoever reads it.
+ * Every template id in the organization that has a formula. The query key is
+ * the one the items list's "has a formula" filter uses, so both share one
+ * fetch. *enabled* is off for the searches that mark no formulas, which saves
+ * them the request.
  */
 export function useTemplateIdsWithBom(enabled = true) {
   return useQuery<string[]>({
@@ -108,7 +99,6 @@ interface BomCostEstimateParams {
   qty?: string;
 }
 
-/** Per-ingredient cost estimate, at the layer-average rate. */
 export function useBomCostEstimate(
   templateId: string | undefined,
   params?: BomCostEstimateParams,

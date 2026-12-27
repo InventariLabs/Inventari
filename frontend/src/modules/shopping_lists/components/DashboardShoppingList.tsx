@@ -15,16 +15,15 @@ interface DashboardShoppingListProps {
 }
 
 /**
- * The active shopping list as one line of progress: its name, how much of
- * it is already in the basket, and the count. The list itself is one click
- * away — the overview answers "how far along", not "what exactly".
+ * The active list as one line of progress: its name, how much is in the basket and the
+ * count. The list itself is one click away.
  */
 export default function DashboardShoppingList({
   activeShoppingList,
   t,
 }: DashboardShoppingListProps) {
-  // An account that may not write a list is offered the lists to look at,
-  // never to manage or to make one.
+  // An account that may not write is offered the lists to look at, not to manage or
+  // make one.
   const canWrite = useCanWrite("shopping_lists");
   return (
     <Card className="p-4 sm:p-5">

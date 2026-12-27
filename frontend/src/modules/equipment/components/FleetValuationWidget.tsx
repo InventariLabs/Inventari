@@ -41,24 +41,20 @@ export function FleetValuationWidget() {
     );
   if (!val || (val.asset_count === 0 && val.excluded_count === 0)) return null;
 
-  // Book value and depreciation are conditional: they exist only for the
-  // assets configured with a purchase date and a useful life.
-  // When nothing is configured the widget shows purchase value alone —
-  // a zero would be a claim nobody entered — and when only some assets are
-  // configured, the financial columns stay but the unconfigured ones are
-  // named and a category with none shows a dash, not 0.00.
+  // Book value and depreciation need a purchase date and useful life. With none
+  // configured only purchase value shows (a zero would be a claim nobody
+  // entered); with some, the unconfigured are named and show a dash, not 0.00.
   const showFinance = val.depreciable_count > 0;
   const unconfigured = val.asset_count - val.depreciable_count;
-  // Their share of the purchase value, which neither of the two financial
-  // totals holds: with it the three totals add up.
+  // The unconfigured assets' purchase value, so the three totals add up.
   const unconfiguredValue =
     Number(val.total_purchase_value) -
     Number(val.total_book_value) -
     Number(val.total_depreciation);
 
   return (
-    // min-w-0 lets the card take the zero-min grid track's width on a phone
-    // instead of forcing the track out to the table's min-content.
+    // min-w-0: on a phone the card takes the grid track instead of widening it to
+    // the table's min-content.
     <Card className="min-w-0">
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-sm">
@@ -130,13 +126,10 @@ export function FleetValuationWidget() {
             <div className="text-xs font-medium text-on-muted uppercase tracking-wider">
               {t("valuation.by_category", "By Category")}
             </div>
-            {/* The card fits the phone; amounts too long for it scroll the
-                table inside the card. The cells also carry horizontal
-                padding so two right-aligned numbers can never share an edge
-                and read as one amount. */}
-            {/* `relative` contains the sr-only spans the dash cells carry:
-                `sr-only` is absolute, and without a positioned scroller it
-                escapes the card and widens the page. */}
+            {/* Amounts too long for a phone scroll the table inside the card; cell
+            padding keeps two right-aligned numbers apart. */}
+            {/* `relative` contains the dash cells' `sr-only` spans, which are
+            absolute and would otherwise widen the page. */}
             <div className="overflow-x-auto relative">
               <table className="w-full text-xs sm:text-sm">
                 <thead>
@@ -152,10 +145,8 @@ export function FleetValuationWidget() {
                         showFinance && "hidden sm:table-cell",
                       )}
                     >
-                      {/* "Valued", not "Count": this column counts the assets
-                          that carry value here — retired, priceless and
-                          foreign-currency ones are left out, and the register's
-                          count (the categories catalogue) reads higher. */}
+                      {/* "Valued", not "Count": retired, unpriced and foreign-currency
+                      assets are left out, so the register's count is higher. */}
                       {t("valuation.countValued", "Valued")}
                     </th>
                     {showFinance && (
@@ -270,8 +261,7 @@ function ExcludedNotes({ valuation }: { valuation: FleetValuation }) {
   );
 }
 
-/** A financial cell with no configuration behind it: a dash on the screen,
- * and a sentence for anyone who cannot see it. */
+/** A dash on screen, a sentence for screen readers. */
 function NoFigure({ label }: { label: string }) {
   return (
     <>

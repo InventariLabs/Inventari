@@ -33,12 +33,8 @@ interface BulkReturnModalProps {
 }
 
 /**
- * One checkin-condition dialog for the whole batch — the leaving employee
- * returns five devices at once, not five dialogs.
- *
- * The dialog counts what it will actually do: it never promises "Return 2
- * selected assets?" when one of the two is sitting on a shelf, since that one
- * would come back as a failure the reader had not asked for.
+ * One checkin condition for the whole batch. The dialog counts only what can
+ * be returned: an asset with no checkout would come back as a failure.
  */
 export function BulkReturnModal({
   selectedCount,
@@ -55,8 +51,8 @@ export function BulkReturnModal({
   // The assets may have different homes; by default each goes back to its own.
   const [returnTo, setReturnTo] = useState(OWN_PLACE);
 
-  // A condition other than the default, a note or a chosen place is an answer
-  // the reader gave: every exit asks before dropping it.
+  // A non-default condition, a note or a chosen place is input: every exit asks
+  // before dropping it.
   const discard = useDiscardGuard(
     condition !== "GOOD" || notes.trim() !== "" || returnTo !== OWN_PLACE,
     onClose,

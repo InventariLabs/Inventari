@@ -6,21 +6,17 @@ interface PartnerFilterBannerProps {
   /** From `?partner_id=` — null when the list is not filtered. */
   partnerId: string | null;
   /**
-   * The sentence naming the filter, built by the caller: each list phrases it
-   * in its own words ("Documents for X" / "Orders for X"), and taking the
-   * finished string keeps their `t()` calls literal for the i18n checker.
+   * Built by the caller, since each list phrases it its own way ("Documents for X" /
+   * "Orders for X") and its `t()` calls must stay literal for the i18n checker.
    */
   label: (partnerName: string) => string;
   onClear: () => void;
 }
 
 /**
- * Names the partner a list is filtered to, with a way back to all of it.
- *
- * The partner card links into the document and order lists filtered to one
- * supplier. Arriving at a shorter list with nothing to explain it
- * reads as data loss, so the list says whose records these are — and the id
- * stands in until the partner's name arrives, or if it never does.
+ * Names the partner a list is filtered to, with a way back to all of it: a short list
+ * with no explanation reads as data loss. The id stands in until the name arrives, or
+ * if it never does.
  */
 export function PartnerFilterBanner({
   partnerId,

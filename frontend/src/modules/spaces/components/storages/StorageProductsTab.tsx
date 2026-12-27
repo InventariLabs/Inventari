@@ -35,14 +35,8 @@ function InsideNote({ summary }: { summary: StorageLocationSummary }) {
 }
 
 /**
- * The products of one location — and, when the reader asks, of everything
- * standing inside it.
- *
- * The old detail page could only list what stood directly on the shelf, so a
- * warehouse's own products were invisible from the warehouse while its
- * zones each kept their own tally. "Include locations inside" is the same
- * list with the subtrees appended, each row still the product record it
- * always was.
+ * The products of one location and, with "Include locations inside", of its whole
+ * subtree.
  */
 export function StorageProductsTab({
   storage,
@@ -59,15 +53,14 @@ export function StorageProductsTab({
     "labels",
   ]);
   const [editingItemId, setEditingItemId] = useState<string | null>(null);
-  // Records that all stand in locations inside are what the count beside
-  // this place promised, so the list opens on them rather than on "empty".
+  // When all records stand in locations inside, open on them: the count beside this
+  // place promised them.
   const recordsInside = summary.subtree_items_count - summary.items_count;
   const [includeInside, setIncludeInside] = useState(
     summary.items_count === 0 && summary.subtree_items_count > 0,
   );
 
-  // What stands inside is read when the reader asks to see it: one request
-  // for the place and everything below it, not one per place.
+  // One request for the place and everything below it, not one per place.
   const {
     data: allItems,
     isLoading,
@@ -76,9 +69,8 @@ export function StorageProductsTab({
     error,
     refetch,
   } = useStorageItems(storage.id, includeInside, excludeModuleContexts);
-  // Ticking the box keeps the place's own rows up while the wider answer is
-  // on its way. They are not the list the box asked for, so the tab says it
-  // is still reading rather than show part of the list as the whole of it.
+  // The place's own rows stay up while the wider answer loads; say the tab is still
+  // reading rather than pass part of the list off as the whole.
   const readingInside = includeInside && isPlaceholderData;
   const { data: categories } = useAllCategories();
 

@@ -46,19 +46,13 @@ import { ModeCards, CHOSEN_MODULE } from "../components/ModeCards";
 const BASE_PROFILE = "clean_core";
 
 /**
- * The currency and country this interface language is most likely to belong
- * to — one table, so the two answers cannot disagree: a Polish interface on
- * an en-US browser keeps the pair together: PLN comes with Poland, not with the
- * United States.
+ * The country an interface language most likely belongs to. The currency is derived
+ * from it, so the two cannot disagree: a Polish interface on an en-US browser gets
+ * Poland and PLN.
  *
- * The screen opens on the currency this language points to. The currency is
- * permanent for the organization, so a Polish first run keeps złoty unless the
- * reader changes the select.
- *
- * Guessing from the language is only fair while the language is a choice the
- * reader can make here, which is why this screen now carries the language
- * selector: the first administrator of an installation may be created in a
- * language they did not pick.
+ * The currency is permanent for the organization, so the guess matters. The screen
+ * carries the language selector because the first administrator may have been created
+ * in a language they did not pick.
  */
 const COUNTRY_BY_LANGUAGE: Record<string, string> = {
   pl: "PL",
@@ -72,10 +66,9 @@ const COUNTRY_BY_LANGUAGE: Record<string, string> = {
 const currencyByCountry: Readonly<Record<string, string>> = CURRENCY_BY_COUNTRY;
 
 /**
- * One guess, country first: the language names its country, a language the
- * table does not know (English, Portuguese) asks the browser's locale, and the
- * currency follows whichever country that gave. An English interface on a
- * de-DE browser therefore reads DE with EUR, not DE with dollars.
+ * Country first: the language names it, or for a language missing from the table
+ * (English, Portuguese) the browser's locale does. The currency follows the country, so
+ * an English interface on a de-DE browser gets DE with EUR.
  */
 function languageDefaults(language: string): {
   currency: string;
@@ -101,11 +94,9 @@ function defaultCountry(language: string): string {
 }
 
 /**
- * The currency and country selects, opened on the language's guess. The guess
- * follows the language until the reader overrules that select: switching to
- * Polish and leaving dollars selected would make the language selector look
- * like it had missed the point. The country picks the tax rate and the
- * partner rule the documents follow; "not set" stays an answer.
+ * The currency and country selects. Each follows the language's guess until the reader
+ * overrules that select. The country picks the tax rate and the partner rule documents
+ * follow; "not set" stays an answer.
  */
 function useLanguageDefaults(languageInUse: string) {
   const language = languageInUse || "en";
@@ -149,14 +140,10 @@ const STEP_COPY = {
 } as const;
 
 /**
- * The home of the module the organization just focused on.
- *
- * The router is rebuilt when the enabled set changes, and the new one starts
- * from the address the page had at that moment: a client-side navigate from
- * here lands on the new URL while the rebuilt router still renders this
- * screen. The one-module choice therefore leaves by a full load, which boots
- * straight into the narrowed workspace behind the shell's own spinner — the
- * launcher of the other modules is never drawn.
+ * The home of the module the organization just focused on, for a full page load. The
+ * router is rebuilt when the enabled set changes, starting from the address the page
+ * had at that moment: a client-side navigate would land on the new URL with this screen
+ * still drawn.
  */
 function focusHome(focusModule: string): string {
   const focused = moduleRegistry.getModule(focusModule);
@@ -166,14 +153,12 @@ function focusHome(focusModule: string): string {
 /**
  * Why this screen has nothing to offer the reader, if it does not.
  *
- * "done": the organization finished setup (null reads as finished, as in
- * OnboardingGuard), so there is nothing to choose and a submit would only be
- * refused with a 409. Our own submit flips the flag under us, hence
- * `submitting` — the screen's own way out must not be pre-empted.
+ * "done": setup is finished (null counts as finished, as in OnboardingGuard) and a
+ * submit would get a 409. Our own submit flips the flag too, hence `submitting`: the
+ * screen's own way out must not be pre-empted.
  *
- * "not-admin": setting up is admin-only; saying so up front beats offering a
- * wizard that can only end in the 403. An unknown user (not loaded yet) is let
- * through — the server still decides.
+ * "not-admin": setting up is admin-only and would end in a 403. An unknown user (not
+ * loaded yet) is let through, and the server decides.
  */
 function whyClosed(
   org: Organization | undefined,
@@ -186,8 +171,8 @@ function whyClosed(
 }
 
 /**
- * The first choice. A failed profile list is said so: the grid of an empty
- * array held only the one-module card, as if it were the whole offer.
+ * The first choice. A failed profile list is said so: an empty one would leave the
+ * one-module card looking like the whole offer.
  */
 function ModeChoice({
   profiles,
@@ -230,10 +215,9 @@ function ForbiddenScreen({ onSignOut }: { onSignOut: () => void }) {
 }
 
 /**
- * What the first screen cannot be offered without: the profiles to choose
- * from, and the modules already switched on (the second step ticks from
- * them, and setup takes the list as the whole answer). Either failing is a
- * failure of the screen, not an empty list.
+ * What the screen cannot go on without: the profiles, and the modules already switched
+ * on (the second step ticks from them, and setup takes its list as the whole answer).
+ * Either failing fails the screen; it is not an empty list.
  */
 function useSetupLookups() {
   const profilesQuery = useProfiles();
@@ -257,10 +241,9 @@ export default function OnboardingPage() {
   const queryClient = useQueryClient();
   const logout = useAuthStore((state) => state.logout);
   const user = useAuthStore((state) => state.user);
-  // This screen sits outside the shell, the one other listener of the API
-  // client's "the session is over" signal: without this, an ended session
-  // left the reader here with nobody to send them to the sign-in form. Once
-  // the store forgets the session, the route guard does the redirect.
+  // This screen sits outside the shell, the only other listener of the API client's
+  // "the session is over" signal. Once the store forgets the session, the route guard
+  // redirects to the sign-in form.
   useEffect(() => {
     const onSessionEnded = () => void logout("sessionEnded");
     window.addEventListener("auth:logout", onSessionEnded);
@@ -301,15 +284,13 @@ export default function OnboardingPage() {
         country: country || undefined,
         useCountryPreset: countryOffer.answer,
         organizationName,
-        // Only a step the reader actually saw can speak for them. Sending the
-        // untouched `[]` from a skipped step would read as "they unticked
-        // everything" and leave the organization with the pinned modules
-        // alone.
+        // Only a step the reader saw may answer: the untouched `[]` of a skipped one
+        // would read as "everything unticked" and leave only the pinned modules.
         modules: step === "modules" ? modules : undefined,
       });
-      // await the refetch (invalidate is non-blocking) so
-      // OnboardingGuard sees the refreshed onboarding_completed=true before
-      // we navigate — otherwise it bounces the user back to /onboarding.
+      // Await the refetch (invalidate does not block): OnboardingGuard must see
+      // `onboarding_completed: true` before we navigate, or it sends the reader back
+      // here.
       await queryClient.refetchQueries({
         queryKey: queryKeys.organization.detail,
       });
@@ -321,15 +302,13 @@ export default function OnboardingPage() {
       navigate("/", { replace: true });
     } catch (error) {
       settingUp.current = false;
-      // A 403 is not a retry: this account will never be allowed to apply a
-      // profile, and "please try again" leaves it circling the one screen it
-      // cannot leave. Say what is wrong and offer the way out.
+      // A 403 is final for this account, so "please try again" would be wrong: say so
+      // and offer the way out.
       if (axios.isAxiosError(error) && error.response?.status === 403) {
         setForbidden(true);
         return;
       }
-      // An ended session carries its own sentence (and the sign-in form
-      // follows); "please try again" would send the reader round a loop.
+      // An ended session carries its own sentence, and the sign-in form follows.
       toast.error(extractApiError(error, t("profileError")));
     }
   }
@@ -345,12 +324,9 @@ export default function OnboardingPage() {
     isModuleMode,
   });
 
-  // A mode that offers nothing has no second step. That is the household
-  // answer: someone who came to know what is in the fridge and what they can
-  // cook gets a working application without a single question about modules.
-  // A business is the opposite case — "business" is a document ledger, IT
-  // equipment, a ski rental and livestock, and no preset covers that, so the
-  // choice is the only honest answer.
+  // A mode that offers nothing has no second step, so a household starts without a
+  // question about modules. A business gets the choice: no preset covers a document
+  // ledger, IT equipment, a ski rental and livestock at once.
   const hasOffer =
     isModuleMode || (activeProfile?.suggested_modules ?? []).length > 0;
 
@@ -360,15 +336,10 @@ export default function OnboardingPage() {
       return;
     }
     if (!activeProfile) return;
-    // The mode's own list is the starting tick. From here the reader adds
-    // what no profile enables, or drops what their kind of place does not
-    // need — safe now, on an empty organization, in a way it never is later.
-    //
-    // A module the organization already switched on is ticked too: setup
-    // takes the list as the whole answer, so a box that reads unticked for
-    // something already running switches it off on "Get started". A fresh
-    // organization holds only the always-on modules, which this step never
-    // offers, so for it the union adds nothing.
+    // The mode's own list is the starting tick. A module already switched on is ticked
+    // too: setup takes the list as the whole answer, so an unticked box would switch it
+    // off. In a fresh organization only the always-on modules run, and this step does
+    // not offer them.
     const offered = new Set([
       ...activeProfile.default_modules,
       ...(activeProfile.suggested_modules ?? []),
@@ -389,15 +360,13 @@ export default function OnboardingPage() {
     return <ForbiddenScreen onSignOut={() => void logout()} />;
   }
 
-  // The exits take the first row of the page's flow, above the wizard at
-  // every scroll position: a pair pinned to the viewport lies across whichever
-  // module row scrolls under it, with a live sign-out under the tap meant for
-  // the row.
+  // The exits take the first row of the page's flow. Pinned to the viewport they would
+  // lie over the module rows scrolling under them, with sign-out under a tap meant for
+  // a row.
   return (
     <div className="min-h-dvh flex flex-col bg-surface">
-      {/* The two ways off this screen. Without them the only exit from a
-          first run started on the wrong account, or in the wrong language,
-          was to clear the session cookie by hand. */}
+      {/* The two ways off this screen, for a first run started on the wrong account
+          or in the wrong language. */}
       <div className="flex items-center justify-end gap-1 px-4 pt-4 sm:px-8 sm:pt-8">
         <LanguageSelector align="right" />{" "}
         <Button
@@ -459,19 +428,17 @@ export default function OnboardingPage() {
         <CountryPresetOffer country={country} offer={countryOffer} />
 
         <div className="mt-4 md:mt-6 w-full max-w-2xl space-y-4">
-          {/* One column, like the name above them: a label beside each select
-            squeezed both into a narrow strip, and the hint wrapped in the
-            space that was left. The fields keep the form's own width, so the
-            action under them ends on the same edge. */}
+          {/* One column: a label beside each select squeezes both into a narrow
+              strip and wraps the hint. The fields keep the form's width, so the
+              action under them ends on the same edge. */}
           <div
             className={cn(
               "space-y-4",
               step !== "profile" && "hidden sm:invisible sm:block",
             )}
           >
-            {/* The same list the rest of the application offers. Four options
-              here meant an organization settling in Swiss francs had to pick
-              a currency that was not theirs and correct it later. */}
+            {/* The full currency list: the choice is permanent, so a short one would
+                force a wrong answer. */}
             <NativeSelect
               wrapperClassName="w-full"
               id="onboarding-currency"

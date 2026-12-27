@@ -16,10 +16,10 @@ function priceOf(typed: string): string | null {
 /**
  * Offers the price typed on a line as the product's own, where it has none.
  *
- * The line's draft cannot say that: a line copied from the last order or
- * looked up for another currency carries no price either. The product is
- * looked up again in the organization's currency, and the save names no
- * version, so the server refuses it when a price exists after all.
+ * The draft cannot tell: a line copied from the last order or looked up for another
+ * currency carries no price either. So the product is looked up again in the
+ * organization's currency, and the save names no version, so the server refuses it when
+ * a price exists after all.
  */
 export function KeepPrice({
   product,

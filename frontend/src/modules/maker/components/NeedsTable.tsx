@@ -8,22 +8,19 @@ import { formatDate } from "@/utils/formatters";
 import type { NeedRow, NeedsView } from "@/modules/maker/types/maker";
 
 /**
- * One list of what the planned runs of a period need: per ingredient what is
- * needed, what is in stock, what open purchase orders still expect (and when)
- * and what is still missing.
+ * What the planned runs of a period need, one row per ingredient.
  *
- * With purchasing off the on-order column is not there at all — nothing on
- * order is not the same as not knowing about orders. An ingredient with a
- * recipe of its own is marked "make": its missing part is a run to plan, not a
- * purchase.
+ * With purchasing off the on-order column is left out: nothing on order is not
+ * the same as not knowing about orders. An ingredient with a recipe of its own
+ * is marked "make": its missing part is a run to plan, not a purchase.
  *
- * A phone reads each ingredient as a card: the table's five columns need more
- * width than 390 px has, and the column it cut first was the missing amount.
+ * A phone reads each ingredient as a card: five columns do not fit 390 px, and
+ * the missing amount would be cut first.
  */
 export function NeedsTable({ view }: { view: NeedsView }) {
   const { t } = useTranslation("maker");
-  // The phone card is a separate render branch (UI_GUIDELINES §14.1), chosen
-  // once per viewport so the desktop table stays the only markup in JSDOM.
+  // A separate render branch (UI_GUIDELINES §14.1), chosen once per viewport,
+  // so the desktop table stays the only markup in JSDOM.
   const isPhone = useMediaQuery("(max-width: 639px)");
 
   return (

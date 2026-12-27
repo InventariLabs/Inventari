@@ -1,10 +1,7 @@
 /**
- * Turning a wall-clock pair (a day and a time) into the instant the server
- * stores, and back, in the organization's timezone.
- *
- * The date field is a day (`yyyy-MM-dd`) and the time field is `HH:mm`; the
- * window is stored as an instant, so the two are read on the organization's
- * clock — the same clock the "today" view and the overdue rule use.
+ * Turns a day (`yyyy-MM-dd`) and a time (`HH:mm`) into the instant the server stores,
+ * and back, on the organization's clock, which the "today" view and the overdue rule
+ * use too.
  */
 
 import { instantToZonedWall, zonedWallTimeToInstant } from "@/module-sdk";

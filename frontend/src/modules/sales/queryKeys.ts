@@ -1,8 +1,6 @@
 /**
- * React Query keys of the sales module.
- *
- * Every key starts with `sales`, and the object is named `queryKeys` so the
- * invalidation gate sees one root for the module's writes.
+ * React Query keys of the sales module. All start with `sales`, and the object is named
+ * `queryKeys`, so the invalidation gate sees one root for the module's writes.
  */
 export const queryKeys = {
   sales: {

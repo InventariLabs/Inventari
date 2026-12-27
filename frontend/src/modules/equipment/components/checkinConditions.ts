@@ -32,10 +32,8 @@ const STYLES: Record<CheckinCondition, string> = {
 };
 
 /**
- * Where the asset goes when it comes back in this condition — the backend's
- * `SERVICE_CONDITIONS` rule: a damaged or needs-repair return opens a repair
- * entry and moves the asset to Maintenance. An asset out of use stays so:
- * handing it back does not make it pass an inspection.
+ * The backend's `SERVICE_CONDITIONS` rule: damaged or needs-repair opens a
+ * repair entry and moves the asset to Maintenance. An out-of-use asset stays so.
  */
 export function statusAfterCheckin(
   condition: CheckinCondition,
@@ -45,13 +43,7 @@ export function statusAfterCheckin(
   return condition === "GOOD" ? "AVAILABLE" : "MAINTENANCE";
 }
 
-/**
- * The condition choices, each saying what it does to the asset.
- *
- * The second radio took the asset out of circulation and filed a repair
- * entry, and the dialog said so nowhere: the person learnt it afterwards,
- * from the asset's page.
- */
+/** Each choice says what it does to the asset. */
 export function checkinConditionOptions(
   t: TFunction,
   current?: string | null,

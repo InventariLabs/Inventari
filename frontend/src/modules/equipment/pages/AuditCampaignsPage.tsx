@@ -40,10 +40,6 @@ import {
 } from "@/modules/equipment/hooks/useEquipment";
 import { CreateCampaignModal } from "@/modules/equipment/components/CreateCampaignModal";
 
-// ---------------------------------------------------------------------------
-// Status badge helper
-// ---------------------------------------------------------------------------
-
 const STATUS_VARIANT: Record<
   string,
   "default" | "secondary" | "danger" | "outline"
@@ -66,17 +62,12 @@ function StatusBadge({ status }: { status: string }) {
   );
 }
 
-// ---------------------------------------------------------------------------
-// Main Page — Launch/Complete confirmations
-// ---------------------------------------------------------------------------
-
 export default function AuditCampaignsPage() {
   const { t } = useTranslation(["equipment", "common"]);
   const { setHeader } = useModulePageHeader();
   const canWrite = useCanWrite("equipment");
   const { confirm, confirmDialogProps } = useConfirm();
-  // The deadline is pinned to the organization's clock on write, so it is
-  // read through that same clock; `launched_at` stays a reader moment.
+  // The deadline is pinned to the org clock; `launched_at` stays in the reader's.
   const formatOrgDay = useFormatOrgDay();
   const {
     data: campaigns = [],
@@ -134,8 +125,8 @@ export default function AuditCampaignsPage() {
 
   // Completing closes the campaign — confirm first.
   const handleComplete = async (campaignId: string) => {
-    // The list carries no answers, so the campaign is fetched to count the
-    // ones still out; a failed fetch asks the plain question.
+    // The list carries no answers, so fetch to count those still out; on failure
+    // ask the plain question.
     const detail = await equipmentApi.getCampaign(campaignId).catch(() => null);
     const ok = await confirm({
       title: t("attestation.confirm.completeTitle"),
@@ -194,8 +185,7 @@ export default function AuditCampaignsPage() {
           icon={CheckCheck}
           title={t("attestation.empty", "No attestations yet.")}
           description={
-            // The how-to names an action only a writer can see; a viewer
-            // pointed at a missing button is the action-without-path shape.
+            // A viewer is not pointed at a button they cannot see.
             canWrite
               ? t("attestation.emptyDescription", { action: createLabel })
               : t("attestation.emptyDescriptionViewer")
@@ -318,8 +308,7 @@ export default function AuditCampaignsPage() {
                       )}
                     </>
                   )}
-                  {/* Anything closed — completed or called off — is still there
-                    to be read, which is the reason cancelling exists. */}
+                  {/* Closed campaigns, completed or called off, stay readable. */}
                   {(campaign.status === "COMPLETED" ||
                     campaign.status === "CANCELLED") && (
                     <Link

@@ -7,9 +7,8 @@ import { AttachLabelToExistingItemSheet } from "@/modules/printing/components/At
 import type { Item } from "@/types";
 
 /**
- * The product page's way to put a pool sticker on a product that is already
- * entered — the printing module's contribution to `item_detail_extra`.
- * A product that has a label keeps it: binding another would free the first.
+ * Puts a pool sticker on a product that is already entered (`item_detail_extra`). A
+ * product that has a label keeps it: binding another would free the first.
  */
 export default function ItemLabelAttachSlot({
   data,

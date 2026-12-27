@@ -13,11 +13,9 @@ export type OrderChange =
   | { lineId: string; line: Omit<LineUpdate, "version"> };
 
 /**
- * Saves of one order made field by field, one after the other.
- *
- * Each save names the version the one before it left, and what follows the last
- * one (confirming) runs only if every save before it went through: a field
- * left by pressing "confirm" is stored before the order is confirmed.
+ * Saves of one order made field by field, one after the other. Each names the version
+ * the one before it left, and what follows the last (confirming) runs only if every
+ * save went through: a field left by pressing "confirm" is stored first.
  */
 export function useOrderedSaves(order: Order) {
   const { t } = useTranslation("common");

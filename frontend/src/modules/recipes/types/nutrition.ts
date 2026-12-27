@@ -14,15 +14,14 @@ export type TagMergeResponse = components["schemas"]["TagMergeResponse"];
 
 /**
  * A recipe import request. The contract types `format` a plain string; the
- * import dialog offers the two the server documents, and the server refuses
- * the rest — the union lived here twice otherwise.
+ * import dialog offers the two the server documents, and the server refuses the
+ * rest.
  */
 export type RecipeImportRequest = components["schemas"]["RecipeImportRequest"];
 export type PreviewIngredient = components["schemas"]["PreviewIngredient"];
 
-/** The parsed preview behind the import confirmation. Not a schema under
- *  another name: the backend answers this shape inline, never as a named
- *  model, so there is nothing to alias. */
+/** The parsed preview behind the import confirmation. The backend answers this
+ * shape inline, never as a named model, so there is nothing to alias. */
 export interface RecipeImportPreview {
   name: string;
   description: string | null;

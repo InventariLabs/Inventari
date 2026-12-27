@@ -91,10 +91,7 @@ function leavingUse(terms: readonly InspectionTerm[]): number {
   ).size;
 }
 
-/**
- * One asset already out of use: it comes back only if no other of its plans
- * stands failed.
- */
+/** It returns only if no other plan of its asset stands failed. */
 function ReturnToUse({ term }: { term: InspectionTerm }) {
   const { t } = useTranslation("equipment");
   const { data } = useInspectionTerms({ item_id: term.item_id, limit: 500 });
@@ -112,8 +109,8 @@ function ReturnToUse({ term }: { term: InspectionTerm }) {
 }
 
 /**
- * Of several terms, the assets that come back into use: every failure standing
- * against them is ticked, and the pass is not dated before it.
+ * Assets that come back into use: every failure against them is ticked and the
+ * pass is not dated before it.
  */
 function ReturningAssets({
   terms,
@@ -138,8 +135,8 @@ function ReturningAssets({
   );
   if (!data || outOfUse.length === 0) return null;
 
-  // Read from the answer, not from the ticked rows: after a partial save the
-  // assets already back have no failure left in it.
+  // Read from the answer, not the ticked rows: after a partial save, returned
+  // assets have no failure left.
   const failures = data.items.filter((row) => row.failed);
   const ticked = new Set(terms.map(entryKey));
   const held = new Set(

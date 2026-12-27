@@ -13,8 +13,8 @@ import { formatQuantityLocale } from "@/utils/formatters";
 const PREVIEW_ROWS = 10;
 
 /**
- * Under a list that shows fewer records than its tile counts: how many of
- * how many, and the way to the rest.
+ * Under a list shorter than its tile's count: how many of how many, and the way to the
+ * rest.
  */
 function ListRemainder({
   t,
@@ -46,9 +46,8 @@ interface RotationAnalysisCardProps {
   data: RotationAnalysis;
   t: (key: string, opts?: Record<string, unknown>) => string;
   /**
-   * Whether this profile shows stock value at all. The age tiles and the
-   * two lists answer how long stock stands, not what it is worth; only the
-   * dead-stock figure is money and goes with the setting.
+   * Whether this profile shows stock value. Only the dead-stock figure is money; the
+   * ages stay.
    */
   showInventoryValue?: boolean;
 }
@@ -70,16 +69,11 @@ export default function RotationAnalysisCard({
     allDead ? undefined : PREVIEW_ROWS,
   );
 
-  // The age of standing stock does not depend on anything having been
-  // consumed — an intake-only organization, i.e. everyone's first days,
-  // has a real, computable age, and the category table below reads it from
-  // the same payload. "—" is what the server's null means: nothing
-  // measurable stands on any shelf. Zero consumption was never a reason to
-  // hide a number that was computed and sent.
+  // "—" only for the server's null: nothing measurable on any shelf. Stock has an age
+  // even when nothing was ever consumed, so zero consumption does not hide it.
   const rotationDays = (value: number | null | undefined) =>
     value == null ? "—" : formatQuantityLocale(value, 1);
-  // The plural follows the figure as printed, so "20" never reads as the
-  // fraction it was rounded from.
+  // The plural follows the figure as printed, rounded to one decimal.
   const dayWord = (value: number) =>
     t("stats:analytics.rotation.days", {
       count: Math.round(value * 10) / 10,
@@ -202,11 +196,9 @@ export default function RotationAnalysisCard({
                     <Badge variant="secondary">{cat.item_count}</Badge>
                     <span className="text-sm font-semibold text-on-secondary">
                       {cat.average_days == null ? (
-                        // Null is the server saying there is nothing
-                        // measurable for this category. Zero is a true age —
-                        // stock taken in today — and the tiles two hundred
-                        // pixels up print it as a number; the table says the
-                        // same thing about the same payload.
+                        // Null: nothing measurable in this category. Zero is a true age
+                        // (stock taken in today) and prints as a number, as in the
+                        // tiles above.
                         t("stats:analytics.rotation.noMovement")
                       ) : (
                         <>

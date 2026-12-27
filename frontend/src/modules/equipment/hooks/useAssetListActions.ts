@@ -74,21 +74,18 @@ const ARCHIVE_IGNORES = [
 ] as const;
 
 /**
- * The list's search (`?q=`), filters, tab, order and page, all read from the
- * address on every render. The module's own navigation ("Assets" in the module
- * bar, a location card's link) replaces the search string without unmounting
- * this page, and the screen follows it; a reload, a shared link and Back land
- * on the same narrowed list.
+ * Search, filters, tab, order and page are read from the address each render:
+ * module navigation changes it without remounting, and reload, links and Back
+ * must give the same list.
  */
 function useAssetListAddress() {
   const list = useFilteredList(
     {
       status: { default: "" },
-      // "checked out" = assets with an open assignment, as the dashboard
-      // tile links here.
+      // Assets with an open assignment; the dashboard tile links here.
       checkedOut: { default: false, urlKey: "checked_out" },
-      // The fleet cards link here with the retired assets nobody holds left
-      // out, as they are left out of the numbers the card shows.
+      // The fleet cards link here without retired, unheld assets, as their numbers
+      // do.
       hideRetired: { default: false, urlKey: "hide_retired" },
       location: { default: "" },
       category: { default: "" },
@@ -109,8 +106,7 @@ function useAssetListAddress() {
   const sortDir: EquipmentSortDir =
     list.values.sortDir === "asc" ? "asc" : "desc";
 
-  // The status segment is one control for every status-like narrowing, so a
-  // pick drops the address's checked-out flag along with the old status.
+  // One control for all status-like narrowing, so a pick also drops checked-out.
   const handleStatusFilter = (status: AssetStatus | "") => {
     setFilter("status", status);
     setFilter("checkedOut", false);
@@ -128,11 +124,9 @@ function useAssetListAddress() {
     setFilter("sortDir", dir);
   };
 
-  // The Archive tab answers a different question — what the module archived
-  // — and narrows by none of these. A param it cannot honour is dropped from
-  // the address however that tab is reached, the tab click or a typed
-  // ?tab=archived: a narrowing the screen does not apply must not survive in
-  // the address that gets copied.
+  // The archive narrows by none of these, so they are dropped from the address
+  // however the tab is reached: a copied address must not carry unapplied
+  // filters.
   const unhonoured =
     listTab === "archived" &&
     Boolean(
@@ -162,8 +156,7 @@ function useAssetListAddress() {
     handleLocationFilter: (value: string) => setFilter("location", value),
     categoryFilter: list.values.category,
     setCategoryFilter: (value: string) => setFilter("category", value),
-    // The empty state's "Clear" undoes everything that narrowed the list,
-    // the phrase included.
+    // The empty state's "Clear" also clears the phrase.
     clearFiltersAndSearch: list.clearFilters,
     clearLocationAndCategory,
     listTab,
@@ -177,13 +170,9 @@ function useAssetListAddress() {
 }
 
 /**
- * The archive as the toolbar's search box narrows it. The phrase counts only
- * while the archived tab is on screen: typed over the active list it belongs
- * to that list, and re-asking the archive on every keystroke would be work
- * for a tab nobody is reading. Coming back with a phrase still in the box
- * narrows the archive then. The archive pages by the last row seen, so a new
- * phrase — or coming back to the tab — starts it from its first page: a
- * position in one answer means nothing in another.
+ * The phrase reaches the archive only while its tab is shown, so typing on the
+ * active list does not re-query it. It pages by cursor, so a new phrase or
+ * returning to the tab starts from page one.
  */
 function useArchivedListing(
   listTab: ListTab,
@@ -218,9 +207,8 @@ function useArchivedListing(
 
   const { goNext } = paging;
   const nextCursor = data?.next_cursor;
-  // The cursor on screen belongs to the page it came with; while the next
-  // page loads the old rows are still shown, and their cursor must not be
-  // taken for the new page's.
+  // While the next page loads, the old rows and their cursor are still shown;
+  // that cursor must not be used.
   const onNext = useCallback(() => {
     if (!isPlaceholderData) goNext(nextCursor);
   }, [isPlaceholderData, goNext, nextCursor]);
@@ -289,10 +277,8 @@ export function useAssetListActions() {
   const skip = listTab === "active" ? list.skip : 0;
 
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
-  // The selection is a set of ids from one page. This flag widens it to
-  // "everything the filters match": the server runs retire/archive over the
-  // filter itself, so the eleven assets on the next page are no longer out
-  // of reach. Any touch of a checkbox narrows it back to the page.
+  // Widens the page's ticks to everything the filters match (retire/archive run
+  // over the filter server-side); any checkbox touch narrows it back.
   const [allMatching, setAllMatching] = useState(false);
   const [showBulkRetireConfirm, setShowBulkRetireConfirm] = useState(false);
   const [showBulkArchiveConfirm, setShowBulkArchiveConfirm] = useState(false);
@@ -333,9 +319,8 @@ export function useAssetListActions() {
     limit: list.limit,
   });
 
-  // The selection goes with the result set: ids a new one no longer shows
-  // are the stale-selection lie behind bulk actions aimed at rows the reader
-  // cannot see.
+  // Selection goes with the result set, so bulk actions cannot hit rows no longer
+  // shown.
   useEffect(() => {
     setSelectedIds(new Set());
     setAllMatching(false);
@@ -372,10 +357,8 @@ export function useAssetListActions() {
   const retireMatchingMutation = useRetireMatchingAssets();
   const archiveMatchingMutation = useArchiveMatchingAssets();
 
-  // status / checked-out filters are applied server-side by the
-  // module endpoint — no client-side slicing over a single page.
-  // Memoised because the selection helpers below derive from it: a fresh []
-  // on every render would rebuild them on every render too.
+  // Server-side filtering only. Memoised because the selection helpers depend on
+  // it.
   const items = useMemo(() => data?.items ?? [], [data]);
 
   const equipmentArchived = useMemo(
@@ -383,9 +366,8 @@ export function useAssetListActions() {
     [archivedItems],
   );
 
-  // Batch endpoints report failures by item id; the reader knows assets by
-  // name. Both lists feed the map because purge and restore act on archived
-  // rows while the rest act on live ones.
+  // Batch failures name ids, the reader knows names. Archived rows too: purge and
+  // restore act on them.
   const nameById = useMemo(() => {
     const map = new Map<string, string>();
     for (const asset of [...items, ...equipmentArchived]) {
@@ -394,8 +376,7 @@ export function useAssetListActions() {
     return map;
   }, [items, equipmentArchived]);
 
-  // "1 udanych, 1 błędów": one flat string cannot inflect two numbers, so
-  // the two tallies are two counted sentences, joined here.
+  // Two counted sentences joined: one string cannot inflect two numbers.
   const bulkOutcomeText = useCallback(
     (done: number, errors: number) =>
       `${t("list.bulk_done", { count: done })}, ${t("list.bulk_failed", {
@@ -412,9 +393,8 @@ export function useAssetListActions() {
     [nameById, t],
   );
 
-  // Returning means closing an open assignment, so only assets that are out
-  // can be returned. The selection is not filtered for the reader — the modal
-  // says how many of the selected rows the operation will touch.
+  // Only checked-out assets can be returned; the modal says how many of the
+  // selection that is.
   const returnableIds = useMemo(
     () =>
       items
@@ -452,10 +432,8 @@ export function useAssetListActions() {
     setAllMatching(true);
   }
 
-  // A page turn starts a new page with an empty selection:
-  // selectedIds spans the whole list while the checkboxes show one server
-  // page, so keeping ids across a turn made "select all" compare a
-  // cross-page count with the current page's length — a checkbox that lies.
+  // A page turn clears the selection: ids kept across pages would make "select
+  // all" compare a cross-page count with one page's length.
   useEffect(() => {
     clearSelection();
   }, [clearSelection, skip, archivedPagination.skip, listTab, archivedSearch]);
@@ -465,14 +443,9 @@ export function useAssetListActions() {
     [t],
   );
 
-  // The five handlers below are confirm-dialog `onConfirm`s, and each returns
-  // its promise: the dialog waits for the answer instead of closing on the
-  // click. It stays open on a refused request, and on the answers that come
-  // back `200` having changed nothing — a `ReadableError` carries the reason
-  // there, since the request itself did not fail. Rows that did change are
-  // reported as before and the dialog closes over them.
-  // Over the whole set the server sorts the deployed ones out row by row;
-  // over a page the client already knows which rows it can spare the trip.
+  // Confirm `onConfirm`s return their promise, so the dialog stays open on a
+  // refusal, including a 200 that changed nothing (`ReadableError`). Over the
+  // whole set the server skips deployed rows; over a page the client does.
   const retireSelected = async () => {
     if (allMatching) {
       return retireMatchingMutation.mutateAsync(scope);
@@ -522,8 +495,6 @@ export function useAssetListActions() {
     setShowBulkArchiveConfirm(false);
   };
 
-  // Equipment was the one list in this workspace mode nothing could be
-  // printed from, while a single asset's label sits on its detail screen.
   const handleBulkPrintLabels = useCallback(async () => {
     const codes = items
       .filter((i) => selectedIds.has(i.id))
@@ -560,8 +531,7 @@ export function useAssetListActions() {
     setShowBulkReturn(true);
   }, [returnableIds, t]);
 
-  // One checkin condition for the whole batch, and only the assets that are
-  // actually out — the rest would come back as "no active assignment".
+  // Only assets that are out; the rest would fail with "no active assignment".
   const handleBulkReturn = (choice: BulkReturnChoice) => {
     bulkReturnMutation.mutate(bulkReturnPayload(returnableIds, choice), {
       onSuccess: (result) => {
@@ -581,12 +551,10 @@ export function useAssetListActions() {
     });
   };
 
-  // The backend message is English prose meant for logs. When it carries a
-  // blocker code, say it in the user's language and name what holds the asset.
+  // The backend message is English log prose; a blocker code is translated, with
+  // what holds the asset.
   const purgeRejectionText = (rejected: BulkPurgeError): string => {
-    // Named `blocked`, not `count`: i18next reads `count` as a plural selector
-    // and would demand _one/_few/_many variants for a number that only ever
-    // appears in brackets.
+    // Not `count`, which i18next would treat as a plural selector.
     const blocked = (rejected.blocks ?? []).reduce(
       (sum, block) => sum + Number(block.count ?? 0),
       0,
@@ -653,8 +621,8 @@ export function useAssetListActions() {
               { description: failureDetail(result.errors) },
             );
           } else {
-            // A hand-out names who holds the assets now: "updated" says
-            // neither that they left nor with whom.
+            // A hand-out names the holder: "updated" says neither that they left nor with
+            // whom.
             toast.success(
               editAction === "assign_to"
                 ? t("list.bulk_assigned", {
@@ -683,8 +651,7 @@ export function useAssetListActions() {
       }
     },
     selectedIds,
-    // How many records the next action will touch — the page's ticks, or
-    // everything the filters match.
+    // The page's ticks, or everything the filters match.
     selectedCount: allMatching ? (data?.total ?? 0) : selectedIds.size,
     allMatching,
     selectAllMatching,

@@ -33,8 +33,8 @@ export function useSaveNutritionToItem() {
       itemId: string;
       metadata: Record<string, unknown>;
     }) =>
-      // The contract requires the flag; this write touches metadata only,
-      // which is the flag's "no".
+      // The contract requires the flag; this write touches metadata only, so it is
+      // false.
       itemsApi.update(itemId, {
         unit_confirmed_over_template: false,
         metadata,

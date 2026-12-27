@@ -2,13 +2,10 @@ import type { components } from "@/types/api-generated";
 import type { WithServerDefaults } from "@/types/request";
 
 /**
- * One recipe line, as the recipe detail answers. Taken from the schema
- * rather than retyped: the hand-written copy typed `quantity`,
- * `calories_kcal_per_100g`, `original_quantity` and `price` as numbers,
- * where the wire carries Decimals as strings (TECHNICAL_DECISIONS §18) —
- * the same drift that made two plus three read `2.0003` on the item card.
- * The picking-suggestion quantities (`OpenedSuggestion`,
- * `DisambiguationCandidate`) stay numbers on purpose — §18's exception.
+ * One recipe line, as the recipe detail answers. The wire carries its Decimals
+ * as strings (TECHNICAL_DECISIONS §18), except the picking suggestions'
+ * quantities (`OpenedSuggestion`, `DisambiguationCandidate`), which are numbers
+ * on purpose.
  */
 export type RecipeIngredient = components["schemas"]["RecipeIngredient"];
 
@@ -24,9 +21,7 @@ export type RecipeDetail = components["schemas"]["RecipeDetail"];
 /** The recipe list row with the availability counts the list computes. */
 export type RecipeList = components["schemas"]["RecipeList"];
 
-/** A create payload. The schema's own name is mangled in the contract
- *  (`app__modules__recipes___schemas_recipe__RecipeCreate`); the alias
- *  points at it all the same. */
+/** A create payload. The contract mangles the schema's own name. */
 export type RecipeCreate =
   components["schemas"]["app__modules__recipes___schemas_recipe__RecipeCreate"];
 
@@ -46,28 +41,24 @@ export type RecipeUpdate =
   components["schemas"]["app__modules__recipes___schemas_recipe__RecipeUpdate"];
 
 /**
- * One ingredient's availability verdict. Taken from the schema rather than
- * retyped: the hand-written copy narrowed `status` to the six values the
- * food recipes ship with and `match_type` to two — the same narrowing that
- * broke `Category.category_type` for every other vertical.
+ * One ingredient's availability verdict. `status` and `match_type` keep the
+ * schema's types: narrowed to the values food recipes ship with, they would be
+ * wrong for other kinds of recipe.
  */
 export type IngredientAvailability =
   components["schemas"]["IngredientAvailability"];
 
 export type RecipeAvailability = components["schemas"]["RecipeAvailability"];
 
-/** One line of an open picking session. A mirror of `PickingItemSchema`
- *  under the shorter name — the wire narrows `status` to a string. */
+/** One line of an open picking session; the wire types `status` a string. */
 export type PickingItem = components["schemas"]["PickingItemSchema"];
 
 export type PickingStartResponse =
   components["schemas"]["PickingStartResponse"];
 
 /**
- * What scanning a code during picking answers. The contract types `status`
- * a plain string; screens read the values the server documents in the
- * backend Literal, so a switch over the response stays correct by
- * construction of the server, not by a frontend copy of its union.
+ * What scanning a code during picking answers. The contract types `status` a
+ * plain string; the values are those of the backend's Literal, not copied here.
  */
 export type PickingScanResponse = components["schemas"]["PickingScanResponse"];
 
@@ -77,8 +68,7 @@ export type UndoPickResponse = components["schemas"]["UndoPickResponse"];
 export type LeftoversRequest = components["schemas"]["LeftoversRequest"];
 export type LeftoversResponse = components["schemas"]["LeftoversResponse"];
 
-/** A collection in the sidebar tree. A mirror of `RecipeCollectionSchema`
- *  under the shorter name. */
+/** A collection in the sidebar tree. */
 export type RecipeCollection = components["schemas"]["RecipeCollectionSchema"];
 
 export type RecipeCollectionCreate =

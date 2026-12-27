@@ -33,8 +33,8 @@ const RECORD_NAMES: Record<NutrientKey, string> = {
 const asNumber = (value: unknown): number | null => {
   if (value === null || value === undefined || value === "") return null;
   const num = typeof value === "string" ? parseFloat(value) : Number(value);
-  // Six significant digits: some figures were stored through a 32-bit float,
-  // and 0.7 came back as 0.699999988079071 in the form's field.
+  // Six significant digits: some figures are stored through a 32-bit float, and 0.7
+  // comes back as 0.699999988079071.
   return Number.isFinite(num) ? Number(num.toPrecision(6)) : null;
 };
 
@@ -48,10 +48,9 @@ const groupOf = (
 };
 
 /**
- * The names a product's own figure may be stored under, its own first — the
- * table the recipe nutrition reads a product with (`_MACRO_ALIASES` in the
- * recipes module): a product created with Open Food Facts' names, or the older
- * `calories`, carries the figure all the same.
+ * The names a product's own figure may be stored under, in order of precedence: its
+ * own, the older `calories`, then Open Food Facts'. Matches `_MACRO_ALIASES` in the
+ * recipes module.
  */
 const productNames = (key: NutrientKey): readonly string[] =>
   key === "calories_kcal"
@@ -70,11 +69,9 @@ const firstOf = (
 };
 
 /**
- * The product's nutrition per 100 g, or null when nothing is known.
- *
- * A value typed in by hand is saved to the product, not to the record, and the
- * edit sheet reads that figure too.
- * The product's figure wins; the record's enrichment fills what it lacks.
+ * The product's nutrition per 100 g, or null when nothing is known. The product's
+ * figure (typed values are saved there) wins; the record's enrichment fills what it
+ * lacks.
  */
 export function productNutrition(
   item: Pick<Item, "metadata" | "template">,
@@ -92,10 +89,9 @@ export function productNutrition(
 }
 
 /**
- * Whether a record's figures were filled from Open Food Facts. The enrichment
- * names its source in more than one way — the importer's own label, the
- * database's name, and the capture flag — and every surface that says so must
- * agree on which of them count.
+ * Whether a record's figures came from Open Food Facts. The source is named in more
+ * than one way (the importer's label, the database's name, the capture flag), and every
+ * surface must agree on which count.
  */
 export function isFromOpenFoodFacts(
   meta: Record<string, unknown> | null | undefined,

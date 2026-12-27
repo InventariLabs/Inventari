@@ -70,10 +70,10 @@ export function RecipePickerModal({
   } = useRecipes({ search: search || undefined });
   const allRecipes = data?.items ?? [];
 
-  // Never land on an empty "Suggested" tab — fall back to all recipes
+  // Never land on an empty "Suggested" tab: fall back to all recipes.
   useEffect(() => {
-    // A failed suggestion read is not "nothing was suggested". Moving the
-    // reader to another tab on account of it hides that anything went wrong.
+    // A failed suggestion read is not "nothing was suggested", and moving the
+    // reader to another tab would hide it.
     if (
       activeTab === "suggested" &&
       !loadingSuggestions &&
@@ -115,8 +115,8 @@ export function RecipePickerModal({
         value={activeTab}
         onValueChange={(tab) => {
           setActiveTab(tab);
-          // The panels share one scroll area, so the other list would open at
-          // wherever this one was scrolled to.
+          // The panels share one scroll area, so the other list would open
+          // where this one was scrolled to.
           if (panelsRef.current) panelsRef.current.scrollTop = 0;
         }}
         className="min-w-0 flex-1 flex flex-col overflow-hidden"
@@ -128,9 +128,9 @@ export function RecipePickerModal({
           <TabsTrigger value="all">{t("meal_planner.tab_all")}</TabsTrigger>
         </TabsList>
 
-        {/* One scroll area for both panels, stacked in one cell: the sheet is
-            as tall as the taller list (up to the viewport) on either tab,
-            instead of jumping as the tabs swap. */}
+        {/* One scroll area for both panels, stacked in one cell: on either tab
+            the sheet is as tall as the taller list (up to the viewport) instead
+            of jumping. */}
         <div ref={panelsRef} className="flex-1 overflow-y-auto">
           <TabsPanels className="min-w-0">
             <TabsContent value="suggested" stacked className="mt-0 min-w-0 p-4">
@@ -152,8 +152,8 @@ export function RecipePickerModal({
 
             <TabsContent value="all" stacked className="mt-0 min-w-0 p-4">
               {/* The column lives in its own box: a stacked panel is `block`
-                  while hidden and the panel's own layout would differ between
-                  the two states, which is exactly the jump this removes. */}
+                  while hidden, so its own layout would differ between the two
+                  states and jump. */}
               <div className="flex min-w-0 flex-col gap-3">
                 <Input
                   data-search-field
@@ -183,8 +183,8 @@ export function RecipePickerModal({
                       }
                     />
                     {/* Below the message, never in its row: at 390 the two
-                        buttons squeezed the empty state into a column of two
-                        words each. */}
+                        buttons would squeeze the empty state into a column of
+                        two words each. */}
                     <div className="mt-3 flex items-center justify-center gap-2">
                       <Button variant="ghost" size="sm" onClick={onClose}>
                         {t("common:actions.cancel")}

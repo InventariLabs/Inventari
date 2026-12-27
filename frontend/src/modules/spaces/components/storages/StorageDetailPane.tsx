@@ -67,12 +67,8 @@ interface StorageDetailPaneProps {
 }
 
 /**
- * The selected location: its full path, its name and what hangs under it.
- *
- * The same actions sit on every level — add a location inside, add a product
- * here, print the label, move it — because after ADR-018 every level is a
- * location, whether it holds shelves or tins. The old screens had a zone
- * page and a location page whose action bars barely overlapped.
+ * The selected location: path, name and tabs. Every level is a location (ADR-018), so
+ * every level gets the same actions.
  */
 export function StorageDetailPane({
   node,
@@ -111,8 +107,7 @@ export function StorageDetailPane({
     setTab(initialTab);
   }, [storage.id, initialTab]);
 
-  // The pencil starts an inline edit; the field it reveals takes the focus,
-  // or the reader has to find it with the mouse.
+  // The input the pencil reveals takes the focus.
   useEffect(() => {
     if (isRenaming) renameInputRef.current?.focus();
   }, [isRenaming]);
@@ -186,9 +181,8 @@ export function StorageDetailPane({
       onSelect: () => onMove([storage.id]),
     },
   ].filter((action) => action !== false);
-  // On a phone the printers are rows of the same menu, one for each. None is
-  // known while the list is loading or could not be read: no row, as the
-  // button has it.
+  // On a phone each printer is a row of this menu. While the list is loading or could
+  // not be read there are none, like the button.
   const printerActions: PageAction[] =
     storage.short_code && printers
       ? printers.map((agent) => ({

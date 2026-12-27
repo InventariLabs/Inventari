@@ -11,13 +11,10 @@ const SEARCH_MAX = 100;
 /**
  * How many locations stand inside this one, at any depth.
  *
- * A place with nothing directly under it has nothing inside, and says so
- * without a request. Otherwise the answer is the number of places whose path
- * runs through this one, read as the total of a one-row page — the count
- * without the rows, and without the subtree. Names are unique within a
- * parent, so a full path names one place and its prefix is the subtree. A
- * path longer than the search accepts falls back to the direct children, a
- * lower bound that is true as far as it goes.
+ * Without direct children the answer is 0, with no request. Otherwise it is the total
+ * of a one-row page of places whose path starts with this one's; names are unique
+ * within a parent, so the prefix is the subtree. A path longer than the search accepts
+ * falls back to the direct children, a lower bound.
  */
 export function useLocationsInside(
   location: Pick<StorageLocationSummary, "full_path" | "direct_children_count">,

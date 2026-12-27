@@ -40,8 +40,7 @@ export function AvailabilityBadge({
     inStock,
   } = availabilityCounts(data);
 
-  // The batch count only exists when every ingredient could be measured
-  // against the requirement; otherwise there is no bottleneck to report.
+  // Null while some ingredient could not be measured against the requirement.
   const maxBatches =
     data.max_batches === null ? null : formatQuantityValue(data.max_batches);
   const trailer = maxBatches !== null && (
@@ -50,10 +49,8 @@ export function AvailabilityBadge({
     </span>
   );
 
-  // An ingredient whose measure has no bridge to the shelf's is not an
-  // ingredient known to be missing, so this branch writes no ratio: "0/1 in
-  // stock" would be a count of what nobody counted. Everywhere the numbers
-  // are real, the badge writes them the way the recipe cards do.
+  // A measure with no bridge to the shelf's does not mean the ingredient is
+  // missing, so no ratio here: "0/1 in stock" would count what nobody counted.
   if (unknownCount > 0) {
     return (
       <span

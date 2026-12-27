@@ -45,9 +45,7 @@ export default function StorageItemsSection({
   openItemId,
   canWriteItems = true,
 }: Props) {
-  // The name reads two serializations of a category — the nested schema on
-  // an item and the list DTO — so the parameter keeps to what both share:
-  // the code and the name. The id is the fallback key either way.
+  // Takes only what an item's nested category and the category list DTO share.
   const getCategoryName = (
     cat: { name: string; code?: string | null } | undefined | null,
     categoryId: string | null | undefined,
@@ -62,8 +60,8 @@ export default function StorageItemsSection({
 
   return (
     <div>
-      {/* The tree and the parent's list count positions, so the header names
-          them too once one product stands in several. */}
+      {/* Counts positions too, as the tree and the parent's list do, once one
+          product stands in several. */}
       <div className="mb-4 flex flex-wrap items-baseline gap-x-2 px-1">
         <h2 className="text-sm md:text-lg font-semibold text-on">
           {t("locations:detail.products", { count: products })}

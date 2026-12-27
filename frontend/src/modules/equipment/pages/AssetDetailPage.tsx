@@ -82,17 +82,16 @@ export default function AssetDetailPage() {
   const restoreMutation = useRestoreEquipment();
   const { changeStatus: handleChangeStatus, isPending: isBulkEditing } =
     useChangeAssetStatus(id);
-  // Both reads are keyed by an asset id: an id the item read did not accept,
-  // or one the register does not list, would only draw a validation error
-  // behind the not-found card.
+  // Only for an id the item read accepted and the register lists; otherwise they
+  // add a validation error behind the not-found card.
   const knownId = item && isEquipmentRecord(item) ? (id ?? "") : "";
   const { data: approvalStatus } = useApprovalStatus(knownId);
   const { data: assignments } = useItemAssignmentHistory(knownId);
   const activeAssignment = assignments?.find((a) => !a.checked_in_at) ?? null;
 
   const [showCheckout, setShowCheckout] = useState(false);
-  // A request names the checkout it asks for, so it is asked from the same
-  // dialog: the approver sees who gets the asset and until when.
+  // Asked from the checkout dialog: the request names who gets the asset and
+  // until when.
   const [askForCheckout, setAskForCheckout] = useState(false);
   const [checkinTarget, setCheckinTarget] =
     useState<EquipmentAssignment | null>(null);
@@ -101,14 +100,8 @@ export default function AssetDetailPage() {
   const downloadProtocol = useDownloadProtocol(t("protocol.download_failed"));
 
   /**
-   * The handover is over; the paper is offered, never forced.
-   *
-   * Printing on its own initiative is the wrong default: the application
-   * cannot know whether a printer exists, and plenty of organizations want no
-   * paper trail for a laptop at all. What was wrong was the opposite -- the
-   * modal closed on silence and the document sat behind two unlabelled icons
-   * on a tab nobody had reason to open. So the confirmation carries the offer,
-   * and costs a reader who does not want it exactly nothing.
+   * Offered, not printed: printing can't be assumed wanted, and without the offer
+   * the document hides behind icons on another tab.
    */
   const offerTheProtocol = (assignment: EquipmentAssignment) => {
     // A place is not handed anything: the asset was put there.
@@ -134,8 +127,8 @@ export default function AssetDetailPage() {
   const { setHeader } = useModulePageHeader();
   const canWrite = useCanWrite("equipment");
   const canPurge = useCanPurge();
-  // retired (status) and archived (soft-deleted) are distinct —
-  // restore/purge apply to archived assets only.
+  // Retired (status) and archived (soft delete) differ; restore and purge are for
+  // archived ones.
   const isArchived = Boolean(item?.is_deleted);
   const outOfUse = useOutOfUse(knownId, item);
 
@@ -169,11 +162,8 @@ export default function AssetDetailPage() {
         />
       ) : undefined,
     });
-    // The mutation *object* must not enter these deps — React Query v5 hands
-    // out a new result object every render, and an effect re-running on every
-    // render re-sets the header forever. The `isPending` boolean and the
-    // memoised `mutate` function do belong here, as does the
-    // `useCallback`-wrapped status handler below.
+    // Not the mutation result objects (new every render, an endless header loop):
+    // their `isPending`, the stable `mutate` and the `useCallback` status handler.
   }, [
     item,
     setHeader,
@@ -188,16 +178,12 @@ export default function AssetDetailPage() {
     outOfUse.record,
   ]);
 
-  // Each of these is a confirm dialog's `onConfirm`, and each returns its
-  // promise on purpose: the dialog then waits instead of closing on the click,
-  // and a refused request keeps it open with the reason inside it. Closing on
-  // failure left a screen identical to a successful one — the status
-  // unchanged, the record where it was, and a toast already on its way out.
+  // Confirm `onConfirm`s return their promise: a refused request keeps the dialog
+  // open with the reason.
   const handleRetire = async () => {
     if (!id) return;
     await retireMutation.mutateAsync(id);
-    // Retiring is a status change, not a removal: the asset is still here, and
-    // the page the reader is on now shows it retired.
+    // Retired is a status: the asset stays on this page.
     toast.success(t("detail.retired"));
     setShowRetireConfirm(false);
   };
@@ -244,12 +230,9 @@ export default function AssetDetailPage() {
     );
   }
 
-  // The register's records are the categories its module claims, plus
-  // uncategorized records carrying its namespace. This card reads Core
-  // items, so a product filed under an unclaimed category is a record the
-  // register does not list — the same "Asset not found" an
-  // equipment-only reader gets, instead of a product dressed as an asset
-  // with actions that then refuse.
+  // The register holds its categories and uncategorised records with its
+  // namespace; a core item outside it reads as not found, as for equipment-only
+  // readers.
   if (!item || !isEquipmentRecord(item)) {
     return (
       <RecordNotFound
@@ -267,8 +250,7 @@ export default function AssetDetailPage() {
     { key: "assignments", label: t("detail.tabs.assignments", "Assignments") },
     { key: "maintenance", label: t("detail.tabs.maintenance", "Maintenance") },
   ];
-  // A screen that points at a repair can open the tab it lives on; anything
-  // else in the address lands on the first tab as before.
+  // `?tab=` opens that tab; anything else lands on the first.
   const asked = searchParams.get("tab");
   const initialTab = TABS.find((tab) => tab.key === asked)?.key ?? "info";
 
@@ -308,9 +290,8 @@ export default function AssetDetailPage() {
         <TabsContent value="timeline">
           <div className="space-y-4 md:space-y-6">
             <AssetTimeline item={item} />
-            {/* What the asset was rented out for, from the rentals module
-                when it is on. The timeline records what happened to the
-                asset; the bookings are not this module's record. */}
+            {/* The rentals module's bookings; the timeline records only what
+            happened to the asset. */}
             <TypedSlot
               name="asset_detail_extra"
               data={{ itemId: item.id, itemName: item.name }}

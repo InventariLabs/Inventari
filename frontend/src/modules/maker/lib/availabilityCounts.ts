@@ -1,10 +1,9 @@
 import type { AvailabilityResponse } from "@/modules/maker/types/maker";
 
 /**
- * What a recipe's availability answer comes to: how many ingredients are
- * short, how many cannot be compared with the shelf, and how many whole
- * batches the stock covers. No batch count exists unless every ingredient
- * could be measured.
+ * How many ingredients of a recipe are short, how many cannot be compared with
+ * the shelf, and how many whole batches the stock covers (null unless every
+ * ingredient could be measured).
  */
 export function availabilityCounts(data: AvailabilityResponse) {
   const total = data.ingredients.length;

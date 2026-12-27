@@ -53,13 +53,11 @@ function labourMinutesOf(recipe: MakerRecipe) {
 }
 
 /**
- * The batch's cost per unit. The server divides the unrounded total; dividing
- * its grosze-rounded total here again is how this tab and the recipe card came
- * to disagree. The divisor is the yield a run plans at, not the four-place
- * figure the recipe stores: a new-batch sheet plans the same quantity, and the
- * two screens quote one cost.
- *
- * Null while nothing is priced.
+ * The batch's cost per unit; null while nothing is priced. It starts from the
+ * server's `unit_cost`, which divides the unrounded total: dividing the rounded
+ * one here would disagree with the recipe card. The divisor is the yield a run
+ * plans at, not the four-place one the recipe stores, as on the new-batch
+ * sheet.
  */
 function unitCostOf(
   breakdown: CostBreakdownResponse | undefined,
@@ -72,8 +70,8 @@ function unitCostOf(
   if (!Number.isFinite(planned) || planned <= 0) return null;
   const full = Number(batchYieldQty);
   if (breakdown.unit_cost != null && Number.isFinite(full) && full > 0) {
-    // The server's rate is per the full batch's yield; move it to the yield
-    // the run will plan.
+    // The server's rate is per the stored yield; move it to the yield a run
+    // will plan.
     return (Number(breakdown.unit_cost) * full) / planned;
   }
   return Number(breakdown.total_cost) / planned;
@@ -81,8 +79,8 @@ function unitCostOf(
 
 /**
  * What the recipe's typed price is called. The organization's reference
- * direction decides what it is — what one unit sells for (margin) or what it
- * costs in a shop (savings) — and the card asks for that by name.
+ * direction decides whether it is what one unit sells for (margin) or costs in
+ * a shop (savings).
  */
 function priceWords(t: TFunction<"maker">, direction: string | undefined) {
   return direction === "SAVINGS"
@@ -103,20 +101,19 @@ function priceWords(t: TFunction<"maker">, direction: string | undefined) {
 }
 
 export function CostResultTab({ recipe, onAddPrices }: CostResultTabProps) {
-  // The reference price saves through the recipe PATCH, which asks
-  // `maker:manage` like the rest of the formula; offering the pencil under
-  // `maker:write` let a member do the work and meet the refusal on save.
-  // The composition offers its price editor under the same right, so the
-  // way there is only shown to an account that will find it.
+  // The reference price saves through the recipe PATCH, which asks for
+  // `maker:manage`; a pencil shown under `maker:write` would be refused on
+  // save. The composition offers its price editor under the same right, so the
+  // way there is shown under it too.
   const canManage = useCanManage("maker");
   const currency = useOrganizationCurrency();
   const unitPrice = useUnitPrice();
   const isPhone = useRecordOnPhone();
   const { t, i18n } = useTranslation("maker");
-  // The estimate is asked for THIS formula at a full batch, so the tab
-  // divides by the yield exactly once. Fetching one unit of the product's
-  // default formula and dividing that by the yield would price someone else's
-  // ingredients for a variant, and halve a number that is already per unit.
+  // Asked for this formula at a full batch and divided by the yield once. One
+  // unit of the product's default formula would price another variant's
+  // ingredients, and dividing it by the yield would halve a figure that is
+  // already per unit.
   const {
     data: breakdown,
     isLoading,
@@ -134,17 +131,14 @@ export function CostResultTab({ recipe, onAddPrices }: CostResultTabProps) {
 
   const [refPriceDraft, setRefPriceDraft] = useState<string | null>(null);
 
-  // An ingredient with no rate contributes zero, so a formula nobody has
-  // priced sums to a clean 0.00 — and this tab printed that as the cost
-  // while the row it came from said "—". The counts say which zero it is.
+  // An ingredient with no rate contributes zero, so an unpriced formula sums to
+  // a clean 0.00. The counts tell that zero from a real one.
   const unpriced = breakdown?.missing_cost_lines.length ?? 0;
   const priced = (breakdown?.entries.length ?? 0) - unpriced;
   const labourMinutes = labourMinutesOf(recipe);
-  // breakdown is a full batch of this formula, its total already carrying
-  // the fixed lines and the labour: one division, batch → unit. The server
-  // divides the unrounded total; dividing its grosze-rounded total here
-  // again is how this tab and the recipe card came to disagree. The divisor
-  // is what a run plans at, the same figure the new-batch sheet plans.
+  // The breakdown is a full batch, its total already carrying the fixed lines
+  // and the labour. The divisor is what a run plans at, the figure the
+  // new-batch sheet plans.
   const plannedYield = plannedYieldQty(recipe.batch_yield_qty);
   const yieldUnit =
     unitLabel(t, recipe.batch_yield_uom_symbol) ||
@@ -184,8 +178,8 @@ export function CostResultTab({ recipe, onAddPrices }: CostResultTabProps) {
   }
 
   const unitCostFigure = (
-    // The CostGapNote prints the gap sentence visibly, so the figure does not
-    // repeat it to a screen reader and only points at that note.
+    // The CostGapNote prints the gap sentence, so the figure only points a
+    // screen reader at it instead of repeating it.
     <CostFigure
       value={unitCost}
       priced={priced}
@@ -195,8 +189,7 @@ export function CostResultTab({ recipe, onAddPrices }: CostResultTabProps) {
       describedBy="maker-cost-gap-note"
     />
   );
-  // The figure is total ÷ the yield a run plans, so it is per unit. The
-  // caption names that unit and the {{qty}} it is per.
+  // Names the unit the figure is per.
   const perUnitCaption = t("detail.cost.perYieldUnit", {
     unit: yieldUnit,
     qty: formatQuantityLocalized(
@@ -274,14 +267,13 @@ export function CostResultTab({ recipe, onAddPrices }: CostResultTabProps) {
 
   return (
     <div className="space-y-4">
-      {/* Summary cards. The fixed-costs total is not one of them: it sits in
-          the fixed-cost lines section below, because the figure belongs with
-          the lines it sums. */}
+      {/* Summary cards. The fixed-costs total sits in its own section below,
+          with the lines it sums. */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <Card className="p-4">
           <p className="flex min-h-control items-center text-xs text-on-muted uppercase tracking-widest font-medium md:min-h-10">
-            {/* Layer rates today, not a measurement of a run — the card
-                above this tab names the same figure "estimated". */}
+            {/* Today's layer rates, not a measurement of a run, hence
+                "estimated". */}
             {t("catalog.unitCostEstimated")}
           </p>
           <p className="text-xl font-semibold text-on mt-1">{unitCostFigure}</p>
@@ -293,9 +285,9 @@ export function CostResultTab({ recipe, onAddPrices }: CostResultTabProps) {
           priceWord={priceWord}
           price={
             refPriceDraft === null
-              ? // A sale price is a rate for what one unit of output sells
-                // for, so a product kept in grams keeps the places below a
-                // grosz: 0.001 a gram is a price, not 0.00.
+              ? // A sale price is a rate for one unit of output, so a product
+                // kept in grams keeps the places below a grosz: 0.001 a gram is
+                // a price, not 0.00.
                 unitPrice(recipe.reference_price)
               : "—"
           }
@@ -309,7 +301,6 @@ export function CostResultTab({ recipe, onAddPrices }: CostResultTabProps) {
 
       {fixedCosts}
 
-      {/* Ingredient cost breakdown */}
       {pending ? (
         pending
       ) : breakdown ? (
@@ -320,14 +311,14 @@ export function CostResultTab({ recipe, onAddPrices }: CostResultTabProps) {
               {t("detail.cost.ingredients")}
             </h3>
             {breakdown.entries.length === 0 ? (
-              // Not the order's message: this screen has no Cancel
-              // button and cannot have one.
+              // Not the order's message, which speaks of a Cancel button this
+              // screen does not have.
               <p className="text-sm text-on-muted px-1">
                 {t("detail.cost.emptyLines")}
               </p>
             ) : (
-              // One grid for every row, so the quantities end on one line
-              // down the list and so do the costs.
+              // One grid for every row, so quantities and costs align down the
+              // list.
               <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] gap-x-3 gap-y-2">
                 {breakdown.entries.map((entry, index) => (
                   <div
@@ -360,9 +351,8 @@ export function CostResultTab({ recipe, onAddPrices }: CostResultTabProps) {
                 {t("detail.cost.total")}
               </span>
               <span className="font-semibold text-on">
-                {/* Same visible CostGapNote up in the summary card — the
-                    sentence is announced there once, not once per figure.
-                    Both figures point at the same note. */}
+                {/* Points at the CostGapNote in the summary card, so the
+                    sentence is announced once and not per figure. */}
                 <CostFigure
                   value={breakdown.ingredients_cost}
                   priced={priced}
@@ -432,8 +422,8 @@ function PriceCard({
           }`}
         >
           {result >= 0 ? <TrendingUp size={12} /> : <TrendingDown size={12} />}
-          {/* The result is a margin or saving per unit, a rate like the
-                  cost it subtracts: 0.0093 a gram is not 0.01. */}
+          {/* A margin or saving per unit is a rate, like the cost it subtracts:
+              0.0093 a gram is not 0.01. */}
           {resultTerm.label}: {unitPrice(result)}
         </p>
       )}
@@ -445,8 +435,8 @@ function PriceCard({
 }
 
 /**
- * The figures on a phone: the cost and the typed price side by side, and in
- * rows under them what the cost leaves out, the result and the price's edit.
+ * The figures on a phone: the cost and the typed price side by side, then rows
+ * for what the cost leaves out, the result and the price's edit.
  */
 function PhoneCostSummary({
   costFigure,

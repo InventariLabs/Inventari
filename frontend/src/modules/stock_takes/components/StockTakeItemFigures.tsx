@@ -14,20 +14,9 @@ interface Props {
 }
 
 /**
- * What the records hold, what was counted, and the gap — in the row's unit.
- *
- * Bananas are weighed and yoghurt is counted, and the card said neither: two
- * rows reading "Expected: 2.300" look identical, and whoever sees twelve in
- * the basket types twelve kilograms. Every other screen in this chain carries
- * the symbol — the moves register, the stock list, the product card — and this
- * is the one where somebody types the number.
- *
- * All three figures go through `formatQuantityLocalized`, the one place that
- * decides how a quantity reads: the number the reader's language writes, in
- * the places the unit's own step leaves (`uom_rounding` — a kilogram divides
- * and a piece does not), next to the word the reader's language has for the
- * unit. Printing the catalogue's own symbol put "0 pcs" on this card where
- * the product list beside it said "0 szt.", about the same screws.
+ * Expected, counted and difference in the row's unit, so kilograms are not
+ * typed as pieces. All via `formatQuantityLocalized`: the unit's precision
+ * (`uom_rounding`) and the reader's word for it.
  */
 export default function StockTakeItemFigures({
   stockTakeItem,
@@ -45,8 +34,7 @@ export default function StockTakeItemFigures({
       : accountedCount(savedCount, stockTakeItem) - Number(expectedHere);
 
   return (
-    // A narrow card moves a whole figure to the next line: "(-250" is never
-    // parted from its "g)".
+    // A narrow card wraps whole figures.
     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2 text-sm tabular-nums *:whitespace-nowrap">
       <span className="text-on-secondary">
         {t("item.expected")}: <strong>{withUnit(expectedHere)}</strong>
@@ -63,10 +51,8 @@ export default function StockTakeItemFigures({
         <strong>{savedCount === null ? "—" : withUnit(savedCount)}</strong>
       </span>
       {discrepancy && difference !== null && (
-        // Rounded to the scale the quantity columns keep: subtracting in
-        // binary floating point printed a difference of −0.3 as
-        // "(-0.2999999999999998)" on the card somebody copies onto a slip
-        // of paper.
+        // Rounded to the columns' scale: binary float subtraction prints
+        // -0.2999999999999998.
         <span className="text-on-warning">
           ({difference > 0 ? "+" : ""}
           {withUnit(difference)})

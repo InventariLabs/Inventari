@@ -18,12 +18,8 @@ export function usePartners(params?: PartnersListParams) {
 }
 
 /**
- * One partner by id.
- *
- * Screens that need a single partner read it by id, not by search: `usePartners()`
- * lists the active ones up to a page size, so a deactivated supplier or the
- * 101st would be missing and the screen would show a raw UUID or lose the
- * e-mail address.
+ * One partner by id. Do not look one up in `usePartners()`: it lists the active ones up
+ * to a page size, so a deactivated partner or one past the page would be missing.
  */
 export function usePartner(
   id: string | null | undefined,
@@ -38,8 +34,8 @@ export function usePartner(
 }
 
 /**
- * What stands at the partner's places: still the organization's stock, valued
- * at its own cost, and offered to nobody else.
+ * What stands at the partner's places: still the organization's stock, valued at its
+ * own cost, and offered to nobody else.
  */
 export function usePartnerStock(id: string) {
   return useModuleQuery("partners", {
@@ -49,13 +45,9 @@ export function usePartnerStock(id: string) {
 }
 
 /**
- * The names of the partners a screen points at, read by id.
- *
- * A screen that names a few partners (the supplier of each price, the
- * preferred supplier of each rule) reads each one by id, so a partner past the
- * first page of any list still gets its name. Each is read on its own
- * and shares the cache of `usePartner`; a partner that cannot be read is left
- * out and the caller falls back to whatever it shows without a name.
+ * The names of the partners a screen points at. Each is read by id, sharing the cache
+ * of `usePartner`, so one past the first page of a list still gets its name. A partner
+ * that cannot be read is left out, and the caller shows its fallback.
  */
 export function usePartnerNames(
   ids: readonly (string | null | undefined)[],

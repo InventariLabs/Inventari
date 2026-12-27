@@ -6,16 +6,15 @@ import { plannedYieldQty } from "@/modules/maker/lib/plannedYield";
 import type { MakerRecipe } from "@/modules/maker/types/maker";
 
 /**
- * The recipe in one line, under its title: what goes in by weight, about how
- * much comes out and the loss on the way — or, where nothing weighs it, what
- * one batch makes.
+ * The recipe in one line: what goes in by weight, about how much comes out and
+ * the loss on the way or, where nothing weighs it, what one batch makes.
  */
 export function recipeSummary(
   t: TFunction<"maker">,
   recipe: MakerRecipe,
 ): string {
-  // The figure a run plans at, on the three places its quantity keeps: the
-  // same one the cost tab, the new-batch sheet and a run show.
+  // The figure a run plans at, as on the cost tab, the new-batch sheet and a
+  // run.
   const qty = formatQuantityLocalized(
     t,
     plannedYieldQty(recipe.batch_yield_qty),

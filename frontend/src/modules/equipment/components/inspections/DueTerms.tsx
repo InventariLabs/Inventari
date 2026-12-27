@@ -140,10 +140,7 @@ function TermTable({
   );
 }
 
-/**
- * The phone list: the row is the way to record, the tick beside it gathers
- * several terms into one record.
- */
+/** Phone list: the row records, the tick gathers terms into one record. */
 function TermCards({
   terms,
   canWrite,

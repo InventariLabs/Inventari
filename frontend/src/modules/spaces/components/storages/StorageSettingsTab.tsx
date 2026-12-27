@@ -28,13 +28,8 @@ interface StorageSettingsTabProps {
 }
 
 /**
- * A location's settings on the page: basic fields, the product fields it
- * applies to what stands there, its label and code, and the warehouse facts
- * a WMS module reads — one Save for all of them.
- *
- * This is the Edit dialog's field set in place. The dialog could only ever
- * edit one location at a time behind a scrim, and a location that held both
- * locations and products had no place to say what its own products record.
+ * A location's settings on the page: basic fields, product fields, label and code, and
+ * the warehouse facts, with one Save.
  */
 export function StorageSettingsTab({
   storage,
@@ -53,9 +48,8 @@ export function StorageSettingsTab({
     refetch: refetchTypes,
   } = useStorageTypes();
 
-  // The record's own type stays choosable when the picker no longer offers
-  // it — the type left the list because its module is off or it retired, and
-  // the rows stay standing under locations.
+  // The record's own type stays choosable after the picker stops offering it (its
+  // module is off or it was retired).
   const typeOptions = useMemo(() => {
     const own = storage.location_type;
     if (!own || storageTypes.some((type) => type.id === own.id)) {
@@ -77,10 +71,9 @@ export function StorageSettingsTab({
   } = useStorageEditForm(true, storage, summary, () => undefined, onDeleted);
   const missing = formData.name.trim() ? [] : [t("locations:edit.nameLabel")];
   const insideCount = useLocationsInside(summary);
-  // A location's own records block the server's delete until they are moved
-  // away; the menu says so rather than opening a question that cannot end in
-  // a delete. Narrowed lists carry the all-modules total beside the shown
-  // count, so the larger of the two is the guard's number.
+  // The location's own records block the server's delete, so the menu says so up front.
+  // In narrowed lists the all-modules total stands beside the shown count; the larger
+  // of the two is what the server checks.
   const blockingRecords = Math.max(
     summary.total_items_count ?? 0,
     summary.items_count ?? 0,
@@ -179,9 +172,8 @@ export function StorageSettingsTab({
           onQrDownload={() => void handleQrDownload()}
           inherited={summary}
           insideCount={insideCount}
-          // At the top, not after six sections: archiving or deleting a
-          // location is what a reader opens its settings for as often as
-          // editing. Inside the card, not floating above it on its own.
+          // At the top of the card: archiving or deleting is as common a reason to open
+          // the settings as editing.
           actions={
             <ActionMenu
               label={t("locations:settings.recordActions", {

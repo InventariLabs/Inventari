@@ -6,9 +6,8 @@ import { queryKeys } from "@/hooks/queries/keys";
 export const CHILDREN_PAGE_SIZE = 50;
 
 /**
- * What stands directly inside a location, one page at a time, with the counts
- * the Contents table prints. The page is read for the location that is open;
- * the siblings of its parent, and every other branch, stay on the server.
+ * What stands directly inside a location, one page at a time, with the counts the
+ * Contents table prints.
  */
 export function useStorageChildren(
   parentId: string,

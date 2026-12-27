@@ -26,16 +26,10 @@ const STATUS_LABEL_KEYS: Record<string, string> = {
 };
 
 /**
- * Options a status select may offer. DEPLOYED/RETIRED are consequences, not
- * choices — they are set by checkout and by the guarded retire action, so the
- * picker must not propose them. A unit already carrying one keeps it as a
- * visible (but not re-selectable once left) option, so the form stays truthful
- * about what it is editing.
- *
- * An open checkout leaves nothing to choose: the server refuses AVAILABLE
- * until the return, and MAINTENANCE would be a status the overview keeps
- * counting as deployed. The current status stays listed, as it does in the
- * asset's own status menu.
+ * DEPLOYED and RETIRED are set by checkout and the retire action, so they are
+ * not offered; a unit already carrying one still lists it. An open checkout
+ * leaves only the current status: the server refuses AVAILABLE until the
+ * return, and the overview would count MAINTENANCE as deployed.
  */
 function statusOptions(
   options: string[],
@@ -121,13 +115,11 @@ export function DynamicField({
   builtInCategory = true,
 }: DynamicFieldProps) {
   const { t } = useTranslation("equipment");
-  // organization currency fallback for money fields — hoisted
-  // because hooks must not sit inside a switch branch.
+  // Here because hooks cannot sit in a switch branch.
   const orgCurrency = useOrganizationCurrency();
   const labelId = `dyn-${field.key}`;
-  // The persisted label is an English literal — resolve
-  // it through i18n when a key exists, keeping the literal as the fallback
-  // for org-defined custom fields.
+  // The persisted label is English: translated when a key exists, otherwise (org
+  // custom fields) shown as is.
   const labelText = getFieldLabel(t, field, builtInCategory);
   const label = (
     <label htmlFor={labelId} className={FIELD_LABEL_CLASS}>

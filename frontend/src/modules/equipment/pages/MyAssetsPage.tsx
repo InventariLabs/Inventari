@@ -93,11 +93,8 @@ export default function MyAssetsPage() {
   const { t } = useTranslation("equipment");
   const { setHeader } = useModulePageHeader();
   const [showHistory, setShowHistory] = useState(false);
-  // Checking in is `equipment:write` on the API, and it is the right key: a
-  // return is somebody receiving the unit back and recording its condition,
-  // not the holder declaring it gone. So the holder who does hold the key
-  // gets the action here, and the holder who does not gets told who does —
-  // rather than a screen that ends at reading with no word about why.
+  // Check-in is `equipment:write` (someone receives the unit), so a holder
+  // without it is told who does.
   const canWrite = useCanWrite("equipment");
   const isPhone = useMediaQuery(PHONE_QUERY);
   const [returning, setReturning] = useState<{
@@ -114,8 +111,7 @@ export default function MyAssetsPage() {
     error,
     refetch,
   } = useMyAssets();
-  // The return day is pinned to the organization's calendar; it prints in the
-  // same numeric form as the other dates of the card.
+  // The return day is an org-calendar day.
   const formatReturnDay = useFormatOrgDay();
   const {
     data: history = [],
@@ -136,9 +132,7 @@ export default function MyAssetsPage() {
     setReturning({
       id: asset.assignment_id,
       item_name: asset.item_name,
-      // The payload names the holder; this is the holder's
-      // own list, so a payload that does not reads "You"
-      // instead of leaving "Assigned to:" with no tail.
+      // The holder's own list: without a name it reads "You".
       holder_name: asset.holder_name ?? t("assignments.you"),
       holder_kind: asset.holder_kind,
     });

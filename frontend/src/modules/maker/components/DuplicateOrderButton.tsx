@@ -12,10 +12,8 @@ interface Props {
 }
 
 /**
- * "Duplicate this order" — the same button on the card and in the row.
- *
- * Written out twice, it was also gated twice, which is how one of the two
- * ends up keeping the offer for an account that may not take it.
+ * "Duplicate this order", shared by the card and the row so both are gated the
+ * same.
  */
 export function DuplicateOrderButton({
   orderId,

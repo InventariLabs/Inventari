@@ -17,16 +17,16 @@ moduleRegistry.register({
       component: IndexPage,
     },
   ],
-  // The launcher lists only modules that declare a tile: without it the module
-  // is switched on and then reachable only by its address.
+  // The launcher lists only modules that declare a tile; without one the module is
+  // reachable only by its address.
   launcher: {
     displayName: "mcp_server:navigation.title",
     description: "mcp_server:description",
     icon: Server,
     category: "business",
   },
-  // The settings sidebar builds its entries from this list; the page's own link
-  // to the settings lands on a screen the sidebar has to name.
+  // The settings sidebar builds its entries from this list, and the page's own link to
+  // the settings lands on a screen it has to name.
   settingsSections: [
     {
       title: "mcp_server:navigation.title",

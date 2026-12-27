@@ -11,13 +11,10 @@ import {
 } from "lucide-react";
 
 /**
- * Neutral base fields shown on storage configuration screens.
- *
- * The storage defines only universal "base" fields common to everything stored
- * there. Vertical-specific fields (freeze_date, expiry_date, serial_number,
- * deposit, warranty, …) live on the **category** via Category.field_definitions
- * and are merged at item-form render time. Mixed-use storages therefore work
- * out of the box: jam shows expiry_date from its category, bleach doesn't.
+ * Base fields common to everything stored in a location. Vertical fields (freeze_date,
+ * expiry_date, serial_number, deposit, warranty, …) live on
+ * `Category.field_definitions` and are merged when the item form renders, so in a mixed
+ * storage jam shows expiry_date and bleach does not.
  */
 
 export const NEUTRAL_BASE_FIELDS_ALWAYS_ON = [
@@ -50,10 +47,7 @@ export const NEUTRAL_BASE_FIELD_ICONS: Record<NeutralBaseFieldKey, LucideIcon> =
     shelf_location: MapPin,
   };
 
-/**
- * i18n label keys under `locations:fieldLabels.*`. Kept identical to the field
- * key itself (matches existing convention for non-prefixed keys).
- */
+/** Label keys under `locations:fieldLabels.*`, the same as the field keys. */
 export const NEUTRAL_BASE_FIELD_LABEL_KEYS: Record<
   NeutralBaseFieldKey,
   string
@@ -69,11 +63,8 @@ export const NEUTRAL_BASE_FIELD_LABEL_KEYS: Record<
 };
 
 /**
- * Returns the toggleable neutral base fields.
- *
- * Kept as a function (not a constant) for stable call sites; the
- * contextTag argument is intentionally ignored: storage is now vertical-
- * agnostic. Pass `undefined` to make the no-op intent explicit.
+ * The toggleable base fields. The argument is ignored, since storage is
+ * vertical-agnostic; pass `undefined`.
  */
 export function getNeutralBaseFields(
   _contextTag?: string | null,

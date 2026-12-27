@@ -1,18 +1,13 @@
 /**
- * StorageWizard — mobile-first bottom sheet for adding storage locations.
+ * Sheet for adding storage locations.
  *
- * Flow:
- *   Step 1 — Zone: pick existing zone OR type a new name (i18n chips)
- *   Step 2 — Location name + tracking-fields preview (tap ✓ Gotowe to save)
- *   Step 3 — (optional) Field checkboxes to customise tracking fields
+ * 1. Zone: pick an existing location or type a new name
+ * 2. Location name and a preview of the tracked fields; can be saved here
+ * 3. Optional: choose the tracked fields
  *
- * First-run mode: fullscreen onboarding when the org has no zones yet.
- *
- * The sheet is the shared `Sheet` — first run full-bleed, otherwise a bottom
- * sheet on a phone and a centred dialog on a desktop — so the keyboard, the
- * focus and the layer are the same as everywhere else. Escape, the cross and
- * the backdrop are one exit: a step holding something typed asks before it is
- * thrown away, an empty one closes at once.
+ * With no locations of its own yet, the organization gets it full-screen. Escape, the
+ * cross and the backdrop are one exit: a step holding typed data asks first, an empty
+ * one closes at once.
  */
 import { useState, useRef, useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
@@ -60,9 +55,8 @@ function useWizardStepTitles(parentLabel: string | null) {
 }
 
 /**
- * Puts the reader in the step's name field. The first run's layout replaces
- * the sheet once the counts are in, and the focused field goes with it, so
- * the field of the new layout is given the focus as well.
+ * Focuses the step's name field, and again when the first-run layout replaces the sheet
+ * once the counts are in, since the focused field goes with it.
  */
 function useWizardStepFocus(
   step: Step,
@@ -201,11 +195,8 @@ interface WizardDraft {
 }
 
 /**
- * Whether a step holds something the reader has put there.
- *
- * A parent this screen was *given* is not theirs: "+ Add here" opens the
- * wizard on a location they picked to put something inside, and until they
- * type, there is nothing to lose.
+ * Whether a step holds something the reader entered. A preselected parent ("+ Add
+ * here") does not count: until they type there is nothing to lose.
  */
 function hasStepData({
   preselectedParentId,
@@ -231,9 +222,9 @@ function hasStepData({
 }
 
 /**
- * The two small reads the first step stands on: how many places there are,
- * and the names at the two levels the suggestions are checked against. Either
- * failing is one failed load of the parent choices, never a shorter list.
+ * What step 1 needs: how many places there are, and the names at the two levels the
+ * suggestions are checked against. Either read failing is a failed load, never a
+ * shorter list.
  */
 function useWizardParents(parentId: string | null) {
   const offer = useLocationOffer({ purpose: "general" });
@@ -251,12 +242,10 @@ function useWizardParents(parentId: string | null) {
 }
 
 /**
- * Whether this organization has nothing yet. An empty answer and no answer are
- * not the same claim: only the first means there is nothing here — and
- * "nothing" is a flat list, because every organization is handed a default
- * top-level location whether it asked for one or not. Said only once both
- * answers are in: the full-screen first run is not the layout to flash at an
- * organization that already has a structure.
+ * Whether the organization has nothing of its own yet: a flat list, because every
+ * organization gets a default top-level location. False until both counts are in and
+ * after a failed read, so the full-screen layout does not flash at an organization that
+ * already has a structure.
  */
 function useWizardFirstRun(
   total: number | undefined,
@@ -281,10 +270,7 @@ export default function StorageWizard({
   );
   const [parentName, setParentName] = useState("");
   const [locationName, setLocationName] = useState("");
-  /**
-   * null  = use auto-defaults from defaultFieldsForName(locationName)
-   * array = user has explicitly customised fields in step 3
-   */
+  /** null: use the defaults; array: the user customised the fields in step 3. */
   const [selectedFields, setSelectedFields] = useState<string[] | null>(null);
   const [customFields, setCustomFields] = useState<FieldDefinition[]>([]);
   const fieldBuilder = useFieldBuilderCommit(customFields);
@@ -296,15 +282,10 @@ export default function StorageWizard({
   const parentInputRef = useRef<HTMLInputElement>(null);
   const locationInputRef = useRef<HTMLInputElement>(null);
 
-  // ADR-018: any location can hold another, so step 1 offers all of them
-  // rather than the children of a top-level one. A shelf three levels down is
-  // a parent like any other, and the path under each name is what tells two
-  // shelves called "Top" apart. "All of them" is the same slice the list this
-  // wizard was opened from shows: the organization's own locations, without
-  // the ones a vertical module owns while its data is hidden here. The
-  // picker searches that slice on the server; the wizard itself only needs
-  // to know how many places there are, which one was chosen, and the names
-  // standing at the two levels its suggestions are checked against.
+  // Any location can hold another (ADR-018), so step 1 offers all of them, in the scope
+  // of the list the wizard was opened from (without module-owned ones while module data
+  // is hidden). The picker searches on the server; the wizard needs only the count, the
+  // chosen parent and the names at the two levels its suggestions are checked against.
   const {
     offer,
     existing,
@@ -328,13 +309,11 @@ export default function StorageWizard({
     !preselectedParentId;
   const parentLabel = selectedParent?.name ?? (parentName.trim() || null);
   const canProceedStep1 = parentId !== null || parentName.trim().length > 0;
-  // Done works without a leaf when step 1 named something new — that name is
-  // the location being created. Picking one that already exists and stopping
-  // there creates nothing, and the wizard would report success for it.
+  // A new name in step 1 is itself the location to create. With an existing parent a
+  // leaf is required, or the wizard would report success for creating nothing.
   const canProceedStep2 = parentId === null || locationName.trim().length > 0;
 
-  // Effective tracking fields: user-customised or neutral default.
-  // no name-based heuristic — vertical fields come from category.
+  // The user's choice or the neutral defaults; vertical fields come from the category.
   const effectiveFields = useMemo(
     () => selectedFields ?? [...defaultTrackingFieldsForLocation(locationName)],
     [selectedFields, locationName],
@@ -346,8 +325,7 @@ export default function StorageWizard({
 
   const hierarchyMutation = useCreateStorageHierarchy();
 
-  // a storage type seeds the default tracking fields; the user's
-  // manual field selection stays an override of the type defaults.
+  // The type seeds the tracked fields; the user can still change them.
   const handleStorageTypeChange = (typeId: string) => {
     setStorageTypeId(typeId || null);
     const type = storageTypes.find((st) => st.id === typeId);
@@ -357,9 +335,8 @@ export default function StorageWizard({
   };
 
   const buildHierarchyData = (fieldDefinitions: FieldDefinition[]) => ({
-    // The chain is the structure; no leaf step finishes on the location the
-    // first step reached, so someone wanting one place does not have to
-    // invent a second one inside it (ADR-018).
+    // Without a leaf the chain ends at the step 1 location, so one place does not need
+    // a second one inside it (ADR-018).
     steps: [
       parentId ? { id: parentId } : { name: parentName.trim() },
       ...(locationName.trim() ? [{ name: locationName.trim() }] : []),
@@ -373,9 +350,8 @@ export default function StorageWizard({
   });
 
   const submitHierarchy = () => {
-    // A field typed into the builder and not confirmed is part of what the
-    // reader is creating: it joins the list, or the creation waits for them
-    // to finish it.
+    // A field typed into the builder but not confirmed joins the list, or the creation
+    // waits for the user to finish it.
     const fieldDefinitions = fieldBuilder.commit();
     if (!fieldDefinitions) return;
     hierarchyMutation.mutate(buildHierarchyData(fieldDefinitions), {
@@ -407,10 +383,6 @@ export default function StorageWizard({
     onClose();
   };
 
-  /**
-   * Anything the reader has put into the three steps — the two names, the
-   * tracking fields, the advanced ones.
-   */
   const stepHasData = hasStepData({
     preselectedParentId,
     parentId,
@@ -425,11 +397,7 @@ export default function StorageWizard({
 
   useAsksBeforeClosing(stepHasData);
 
-  /**
-   * Every way out of the sheet comes through here: the key, the cross and the
-   * backdrop. An empty step leaves at once; a step holding something typed is
-   * never thrown away without a word.
-   */
+  /** Every exit (Escape, the cross, the backdrop) comes through here. */
   const requestClose = () => {
     if (stepHasData) {
       setDiscardConfirmOpen(true);
@@ -455,10 +423,9 @@ export default function StorageWizard({
   const stepTitles = useWizardStepTitles(parentLabel);
   const column = cn(isFirstRun && FIRST_RUN_COLUMN);
 
-  // A name is unique among siblings only, so a second "Fridge" inside a room
-  // is accepted beside the one at the top. Compartment names repeat from
-  // cabinet to cabinet by design; the places at the top are the ones a second
-  // of is easy to make unawares.
+  // Names are unique among siblings only. Compartment names repeat between cabinets by
+  // design; a second top-level "Fridge" is easy to make by accident, so warn about
+  // those.
   const nameStandsAtTop = existing.rows.some(
     (row) =>
       !row.parent_id &&
@@ -559,8 +526,8 @@ export default function StorageWizard({
       zIndex="fullscreen"
       maxWidth="lg"
       backdropOpacity={50}
-      // First run takes the whole screen, as it always has; every other visit
-      // is a bottom sheet on a phone and a centred dialog above `sm`.
+      // First run takes the whole screen; otherwise a bottom sheet on a phone and a
+      // centred dialog above `sm`.
       fullBleed={isFirstRun}
       aria-label={t("wizard.title")}
     >

@@ -67,13 +67,10 @@ function RowLinkButton({ ingredient }: { ingredient: UnlinkedIngredient }) {
 }
 
 /**
- * The global screen that links recipe ingredients to stock products.
- *
- * The recipe detail page links one ingredient at a time, which makes a
- * book imported before the catalogue existed a hundred manual visits. Here
- * every unlinked ingredient is one row: ask the matcher for proposals, tick
- * the ones that are right, and write them in one call. The per-row "link"
- * button stays for rows the model could not answer.
+ * Links recipe ingredients to stock products for the whole organization, one
+ * row per unlinked ingredient: ask the matcher for proposals, tick the right
+ * ones and write them in one call. The per-row "link" button stays for rows the
+ * model could not answer.
  */
 export default function UnlinkedIngredientsPage() {
   const { t } = useTranslation("recipes");
@@ -84,18 +81,14 @@ export default function UnlinkedIngredientsPage() {
     useSuggestIngredientMatches();
   const bulkLinkMutation = useBulkLinkIngredients();
   const [proposals, setProposals] = useState<Record<string, Proposal>>({});
-  // A row without a proposal is "no match" only when a successful run was
-  // asked about it: the rows listed when the run started, which the server
-  // still finds unlinked when it answers. A row that arrived later, or any
-  // row after a failed run, has no verdict yet.
+  // A row without a proposal is "no match" only when a successful run was asked
+  // about it: the rows listed when the run started, which the server still
+  // finds unlinked when it answers. Any other row has no verdict yet.
   const [checkedIds, setCheckedIds] = useState<Set<string>>(new Set());
   const [selected, setSelected] = useState<Set<string>>(new Set());
-  // The 503 this screen answers for matching names the purpose by its
-  // registry label, the same way RecipeImportManager does for imports — the
-  // raw key must not reach the reader.
-  // Only the label of the 503 above depends on this read; when it fails the
-  // fallback label is used and the refusal itself is still shown, so the
-  // failure is deliberately not surfaced on its own.
+  // The matcher's 503 names the purpose by its registry label, since the raw
+  // key must not reach the reader. Only that label depends on this read, so a
+  // failure here falls back and is deliberately not shown on its own.
   const { data: purposes } = useAiPurposes();
   const recipesPurpose = purposes?.find((p) => p.key === RECIPES_PURPOSE_KEY);
   const purposeLabel = recipesPurpose
@@ -135,11 +128,11 @@ export default function UnlinkedIngredientsPage() {
     });
   }, [suggest, t, purposeLabel, listedItems]);
 
-  // Matching has nothing to work on until the list holds a row: not while it
-  // loads, not when it failed, not when it is empty.
+  // Matching has nothing to work on while the list loads, when it failed, or
+  // when it is empty.
   const nothingToMatch = unlinkedQuery.isError || !listedItems?.length;
   // Once there are proposals, linking them is the step that is due: a phone's
-  // bar then stands with the list, matching again beside it.
+  // bar then stands with the list, with matching again beside it.
   const isPhone = useMediaQuery(PHONE_QUERY);
   const hasProposals = Boolean(listedItems?.some((item) => proposals[item.id]));
   const linkingIsDue = isPhone && canWrite && hasProposals;
@@ -348,8 +341,7 @@ export default function UnlinkedIngredientsPage() {
       <QueryResult query={unlinkedQuery}>
         {(data) =>
           data.items.length === 0 ? (
-            // Nothing to link is "all linked" only when there are
-            // ingredients; with none at all the claim would be false.
+            // "All linked" would be false when there are no ingredients at all.
             !data.hasIngredients ? (
               <EmptyState
                 icon={Link2}

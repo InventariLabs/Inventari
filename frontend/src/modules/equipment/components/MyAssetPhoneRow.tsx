@@ -14,11 +14,7 @@ interface MyAssetPhoneRowProps {
   onReturn?: () => void;
 }
 
-/**
- * One asset the reader holds, on a phone. Every row here is checked out, so
- * the state is named only when it says something else; the warranty is on the
- * asset's page.
- */
+/** Every row here is checked out, so only another state is named. */
 export function MyAssetPhoneRow({ asset, onReturn }: MyAssetPhoneRowProps) {
   const { t } = useTranslation("equipment");
   const formatReturnDay = useFormatOrgDay();

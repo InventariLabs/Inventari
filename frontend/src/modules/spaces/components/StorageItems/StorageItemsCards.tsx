@@ -68,9 +68,8 @@ export function StorageItemsCards({
                   </ProductNameLink>
                 </h3>
                 <div className="ml-auto flex shrink-0 gap-1 items-center">
-                  {/* "—" rather than "pcs" for a product that records no
-                      unit: the invented unit turned 500 g into 500 pieces,
-                      and the products list already says it this way. */}
+                  {/* "—", not "pcs", when no unit is recorded: "pcs" would turn 500
+                      g into 500 pieces. */}
                   <div className="bg-primary-50 px-2 py-1 rounded-lg text-[10px] font-medium text-primary-700 whitespace-nowrap border border-primary-100">
                     {formatQuantityValue(item.quantity, item.uom?.rounding)}{" "}
                     <span className="font-medium">

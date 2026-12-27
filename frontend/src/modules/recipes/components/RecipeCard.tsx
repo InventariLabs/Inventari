@@ -99,8 +99,8 @@ export const RecipeCard = memo(function RecipeCard({
     recipe.ingredients_total,
   );
 
-  // The card has room for two tag pills; anything beyond them is named in
-  // one "+N" so a recipe with three tags does not look like a recipe with two.
+  // Room for two tag pills; one "+N" names the rest, so that three tags do not
+  // look like two.
   const tags = recipe.tags ?? [];
   const shownTags = tags.slice(0, 2);
   const hiddenTags = tags.slice(2);
@@ -195,9 +195,8 @@ export const RecipeCard = memo(function RecipeCard({
                   )}
                 </Button>
               )}
-              {/* A reader cannot set it — the endpoint asks for
-                  `recipes:write` — but "this one is a favourite" is worth
-                  knowing, so the mark stays and only the control goes. */}
+              {/* Without `recipes:write` the star cannot be set, but the mark
+                  is worth knowing, so only the control goes. */}
               {!canWrite && recipe.is_favorite && (
                 <Star
                   size={16}
@@ -214,8 +213,8 @@ export const RecipeCard = memo(function RecipeCard({
             </p>
           )}
 
-          {/* Neither "have" nor "missing": the goods are on the shelf but the
-              recipe's measure and the shelf's cannot meet. The ratio below
+          {/* Neither "have" nor "missing": the goods are on the shelf in a
+              measure that cannot be compared with the recipe's. The ratio below
               leaves them out, so they are named here. */}
           {recipe.incomparable_names.length > 0 && (
             <p
@@ -241,10 +240,8 @@ export const RecipeCard = memo(function RecipeCard({
                 })}
               </span>
             )}
-            {/* One badge for both tabs. The "I can cook" tab shows the fraction, not
-                a percentage, which is the ratio rounded: 80% of five ingredients
-                cannot be read back as "4 of 5", and the one that is missing is the
-                point. */}
+            {/* The "I can cook" tab shows the fraction: a rounded 80% cannot be
+                read back as "4 of 5", and the one that is missing is the point. */}
             {recipe.ingredients_total > 0 && (
               <Badge
                 variant={

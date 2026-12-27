@@ -99,19 +99,14 @@ const StockTakeItemCard = memo(function StockTakeItemCard({
   onAnswerHeld,
 }: StockTakeRowProps) {
   const { t } = useTranslation(["stock_takes"]);
-  // Sixty-four of these buttons on a page of thirty-two products, and every one
-  // of them announced itself as nothing at all. The name has to say which shelf
-  // line it belongs to, or the reader counts blind. Two records of one product
-  // on one shelf are told apart by their batch and expiry, in the name too.
+  // The buttons' name says which line: product plus, for two records on one
+  // shelf, batch and expiry.
   const productName = [
     item?.name ?? stockTakeItem?.item_name ?? itemId,
     ...recordMarks(t, item, stockTakeItem, twin),
   ].join(", ");
-  // The two step buttons say what a step is: "one more" is one kilogram on a
-  // weighed row, not one banana — and in the reader's word for it ("szt."),
-  // not the record's ("pcs"), which is what a screen reader would announce.
-  // `unitLabel` is the one place that decides the word, as
-  // `StockTakeItemFigures` beside it does for the figures.
+  // The step is named in the row's unit, in the reader's word (`unitLabel`, as
+  // StockTakeItemFigures uses).
   const unit = unitLabel(t, stockTakeItem?.uom_symbol);
   return (
     <div
@@ -145,21 +140,14 @@ const StockTakeItemCard = memo(function StockTakeItemCard({
         </div>
 
         {isInProgress && (
-          // below the xs breakpoint (475 px) the controls move to
-          // their own full-width row under the product name — at 390 px a
-          // single row pushes "+" and the save button past the right edge of
-          // the card, with no horizontal scroll.
+          // Below xs (475px) the controls take their own row, or "+" and save are cut off
+          // at 390px.
           <div className="flex flex-wrap items-center gap-2 w-full xs:flex-nowrap xs:w-auto">
             {discrepancy && !awaitingRecount && (
-              // The first answer to a difference nobody expected is to count
-              // it again, not to approve it. The row keeps its number and
-              // will not post until somebody has looked a second time. It
-              // stands before the stepper from xs up, so on a right-aligned
-              // row the stepper and the save button end at the same edge on
-              // every row. Below xs the row fills the card and is left
-              // aligned: a button before the stepper pushed "−" 52px to the
-              // right, so there the recount takes its own line under the
-              // controls and the stepper keeps the same place on every row.
+              // An unexpected difference is recounted before approval: the row keeps its
+              // number and does not post until a second look. From xs up it sits before the
+              // stepper so steppers align; below xs it takes its own line, else it pushes "−"
+              // right.
               <div className="order-last flex w-full basis-full justify-end xs:contents">
                 <Button
                   size="icon"
@@ -227,13 +215,10 @@ const StockTakeItemCard = memo(function StockTakeItemCard({
 
       <CountPasses counts={counts} />
 
-      {/* A line with a difference has the reason field below, with a note of
-          its own; a second empty box would ask for the same remark twice. A
-          note already on the line — typed before the difference showed — stays
-          here to be read and changed, or the counter believes it was lost. It
-          stays while the record still holds one too: emptying the box would
-          otherwise unmount it on the last keystroke, and the deletion could
-          never be saved. */}
+      {/* On a line with a difference the reason has its own note, so this box
+      shows only while it or the record holds one: otherwise an earlier note
+      looks lost, or emptying it unmounts the box before the deletion
+      saves. */}
       {isInProgress && showsGeneralNote(discrepancy, note, stockTakeItem) && (
         <div className="mt-3">
           <Input
@@ -246,10 +231,8 @@ const StockTakeItemCard = memo(function StockTakeItemCard({
         </div>
       )}
 
-      {/* Only where there is a difference to explain, and only once the
-          count has been recorded: the flag is the server's answer, so the
-          field cannot appear before the number is in and cannot tell a blind
-          counter that their number was wrong before they have committed it. */}
+      {/* Only for a difference, and after the count is saved (the server's
+      flag), so a blind counter is not told before committing. */}
       {isInProgress && discrepancy && (
         <div className="mt-3">
           <CountReasonField

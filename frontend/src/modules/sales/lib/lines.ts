@@ -15,9 +15,9 @@ export interface LineDraft {
   product:
     | (Pick<SalesProductHit, "id" | "name" | "price" | "price_source"> & {
         /**
-         * The order currency the picker resolved `price` in, "" for the
-         * organization's own. Absent on a draft, whose price the server
-         * resolves again when the order is saved.
+         * The order currency the picker resolved `price` in, "" for the organization's
+         * own. Absent on a draft, whose price the server resolves when the order is
+         * saved.
          */
         priceCurrency?: string;
         /** The stock unit the picker named; absent on a draft. */
@@ -30,16 +30,15 @@ export interface LineDraft {
   quantity: string;
   discount: string;
   /**
-   * The line comes from the customer's last order: its price is taken again
-   * from today's prices when the order is saved, so a typed price is only an
-   * override and the field says so.
+   * From the customer's last order: the price is taken from today's prices when the
+   * order is saved, so a typed one is only an override and the field says so.
    */
   pricePending?: boolean;
   /** Where the part the shelf lacks comes from; none leaves it a backorder. */
   promise?: PromiseChoice;
   /**
-   * The line as the customer's message has it. Such a line was drafted for the
-   * person to check: it holds the save until it names a product and a quantity.
+   * The line as the customer's message has it. Such a drafted line holds the save until
+   * it names a product and a quantity.
    */
   written?: string;
 }
@@ -59,19 +58,17 @@ export function emptyLine(kind: LineDraft["kind"] = "product"): LineDraft {
 }
 
 /**
- * Whether the price a picker found belongs to this order's currency.
- *
- * A base price and a customer's own price are in the organization's currency,
- * so they do not price an order in another one; the picker looks the product
- * up for the order's currency and the line then asks for a price to be typed.
+ * Whether the price a picker found belongs to this order's currency. Base and customer
+ * prices are in the organization's currency, so in another one the line asks for a
+ * typed price.
  */
 export function priceInCurrency(
   product: NonNullable<LineDraft["product"]>,
   currency: string | undefined,
 ): boolean {
   if (product.price === null) return false;
-  // A draft carries no currency: it is the organization's price, and the
-  // server resolves it again when the order is saved.
+  // A draft carries no currency: its price is in the organization's, and the server
+  // resolves it again on save.
   return product.priceCurrency === undefined
     ? !currency
     : product.priceCurrency === (currency ?? "");
@@ -97,8 +94,8 @@ export function payloadOf(
     };
   }
   if (!line.product) return null;
-  // A price found for another currency does not price this order: the field
-  // takes a typed price, and leaving it empty asks the server to resolve again.
+  // A price found for another currency does not price this order: the field takes a
+  // typed price, and empty asks the server to resolve again.
   const price = priceInCurrency(line.product, currency)
     ? ""
     : line.unitPrice.trim().replace(",", ".");
@@ -106,8 +103,7 @@ export function payloadOf(
     product_template_id: line.product.id,
     quantity,
     discount_percent: discount,
-    // A product nothing prices for this customer takes a typed price; the
-    // server resolves it from the customer's prices when this stays empty.
+    // Left out when empty: the server then resolves it from the customer's prices.
     ...(price ? { unit_price: price } : {}),
     ...(line.promise ? { promise: line.promise } : {}),
   };

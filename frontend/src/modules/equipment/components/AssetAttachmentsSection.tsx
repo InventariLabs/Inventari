@@ -42,8 +42,8 @@ const FILE_TYPE_ICONS: Record<string, React.ReactNode> = {
 interface AssetAttachmentsSectionProps {
   itemId: string;
   /**
-   * An archived record keeps its papers and they stay removable, but an
-   * upload needs the live record — the API refuses it, so it is not offered.
+   * An archived record keeps its attachments and they stay removable, but the
+   * API refuses an upload, so none is offered.
    */
   archived?: boolean;
 }
@@ -85,9 +85,8 @@ export function AssetAttachmentsSection({
   const { dialogState, showConfirm, closeDialog } = useConfirmDialog();
 
   const handleDelete = (attachment: EquipmentAttachment) => {
-    // Confirm before deleting an attachment (file is gone from object storage
-    // once the row is removed). The dialog waits: a refused delete keeps the
-    // file listed and the reason inside the question.
+    // Confirmed first: removing the row removes the file from object storage.
+    // The dialog waits, so a refused delete shows its reason inside it.
     void showConfirm({
       title: t("attachments.confirmDeleteTitle"),
       message: t("attachments.confirmDeleteMessage", {
@@ -108,8 +107,7 @@ export function AssetAttachmentsSection({
         value={fileType}
         onChange={setFileType}
         size="sm"
-        // No visible label in this header row — the type chooses what
-        // the upload button next to it will attach.
+        // No visible label in this header row; the type applies to the next upload.
         aria-label={t("attachments.type_label", "Attachment type")}
         options={[
           { id: "OTHER", name: t("attachments.type_other", "Other") },

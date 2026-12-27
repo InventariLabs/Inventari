@@ -30,11 +30,10 @@ import type {
 } from "@/modules/maker/types/maker";
 
 /**
- * "What went in": every ingredient of the recipe, starting at one batch, how
- * to estimate the output from them, and the estimate with how it was reached.
- *
- * A product without a recipe is told so, with the way out; another refusal
- * says the server's reason, and only a failure offers a retry.
+ * "What went in": every ingredient, starting at one batch, how to estimate the
+ * output from them, and the estimate with how it was reached. A product without
+ * a recipe is told the way out; another refusal says the server's reason, and
+ * only a failure offers a retry.
  */
 export function IngredientRunFields({
   run,
@@ -65,8 +64,8 @@ export function IngredientRunFields({
 
   const base = run.rows.filter((row) => row.isBase);
   const classes = base.some((row) => row.line.group_name);
-  // A base line typed by hand follows the others while another is typed: the
-  // only one typed is what the whole run is counted from.
+  // The only base line typed is what the whole run is counted from; with others
+  // typed too, it can go back to following them.
   const baseTyped = base.filter((row) => row.edited).length;
   return (
     <div className="space-y-4">
@@ -138,9 +137,8 @@ export function IngredientRunFields({
 }
 
 /**
- * One ingredient: its quantity and unit, the product filling it when it is a
- * class, and — for a line typed by hand the rest is not counted from alone —
- * the way back to following the base.
+ * One ingredient: its quantity and unit, the product filling a class, and the
+ * way back to following the base for a line typed by hand.
  */
 function IngredientRow({
   row,
@@ -248,7 +246,7 @@ function IngredientRow({
   );
 }
 
-/** The classes' split as put in beside the recipe's: a hint, never a refusal. */
+/** The classes' split as put in beside the recipe's: a hint, not a refusal. */
 function ClassSplit({ split }: { split: ClassShare[] }) {
   const { t } = useTranslation("maker");
   if (split.length === 0) return null;

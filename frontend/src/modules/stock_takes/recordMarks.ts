@@ -7,8 +7,7 @@ import type {
 } from "@/modules/stock_takes/types/stock-takes";
 import { formatDate, formatDateTime } from "@/utils/formatters";
 
-/** Which of several otherwise identical records a row is, and when it was
- * added — the receipt or putaway that left it. */
+/** Which of identical records, and when its receipt or putaway added it. */
 export interface Twin {
   position: number;
   of: number;
@@ -16,12 +15,8 @@ export interface Twin {
 }
 
 /**
- * What tells one record of a product from another on the same shelf: its
- * batch and the date it expires. Two bananas in one fridge are two rows of
- * the count, and with the expected quantity hidden by a blind count these
- * are the only words that differ — the card prints them and every control
- * on it carries them in its name. The scan chooser tells the rows apart the
- * same way.
+ * Batch and expiry: what tells records of one product on one shelf apart, on the
+ * card, in its controls' names and in the scan chooser.
  */
 export function recordMarks(
   t: TranslateFn,
@@ -37,9 +32,8 @@ export function recordMarks(
   const expiry = item?.effective_expiry_date;
   if (expiry)
     marks.push(t("stock_takes:scan.expires", { date: formatDate(expiry) }));
-  // Receipts into one place leave one record each, and nothing about them
-  // differs but where they came from: say which of them this row is, and
-  // when the receipt or putaway that left it was booked.
+  // Receipts into one place differ only by origin: record number and booking
+  // time.
   if (twin) {
     marks.push(
       t("stock_takes:item.record", { position: twin.position, of: twin.of }),
@@ -52,8 +46,7 @@ export function recordMarks(
   return marks;
 }
 
-/** The path of the place the count was started on, and of the one being
- * counted now: the scanned shelf, or the whole place while there is none. */
+/** Paths of the count's place and of the scanned shelf (else the whole place). */
 export function countedPaths(
   stockTake: StockTake | undefined,
   shelf: CountedLocation | null,
@@ -64,8 +57,7 @@ export function countedPaths(
   return { countPath, countedPlace: shelf?.path ?? countPath };
 }
 
-/** Where a row stands, unless that is the place being counted: the screen
- * names that one over the list. A shelf code typed on the record stays. */
+/** A row's place, unless it is the counted one; a typed shelf code stays. */
 export function rowPlace(
   line: Pick<StockTakeItem, "shelf_location"> | undefined,
   countedPlace: string | undefined,
@@ -74,11 +66,7 @@ export function rowPlace(
   return place && place !== countedPlace ? place : null;
 }
 
-/**
- * Numbers the rows that share a key — the same product, batch, expiry and
- * place — in the order their records were added, so neither the eye nor a
- * screen reader meets the same row twice. Rows with no sibling get no number.
- */
+/** Numbers rows sharing product, batch, expiry and place by age; singletons get none. */
 export function numberTwins<Id>(
   rows: { id: Id; key: string; added: string }[],
   idOrder: (a: Id, b: Id) => number,

@@ -15,11 +15,8 @@ import { usePOSettings, useUpdatePOSettings } from "../hooks/usePurchaseOrders";
 import { POApprovalWorkflowWarning } from "./POApprovalWorkflowWarning";
 
 /**
- * Per-org PO approval settings.
- *
- * Backed by ``GET/PUT /purchase-orders/settings`` (POSettings): either
- * every PO confirmation requires approval, or only POs whose net total
- * exceeds the threshold do.
+ * The organization's approval rule (`/purchase-orders/settings`): every order
+ * needs approval, or only those whose net total exceeds the threshold.
  */
 export function POApprovalSettings() {
   const { t } = useTranslation("purchase_orders");
@@ -32,10 +29,8 @@ export function POApprovalSettings() {
   } = usePOSettings();
   const updateSettings = useUpdatePOSettings();
   const orgCurrency = useOrganizationCurrency();
-  // The PUT behind this form answers to purchase_orders:manage: whether an
-  // order needs approval is not a buyer's own call. The settings stay on
-  // screen for everyone who may read them, with the form disabled and no
-  // Save for an account that may not change them — the notice above says why.
+  // Saving needs purchase_orders:manage; others who may read see the form
+  // disabled, with a notice saying why.
   const canManage = useCanManage("purchase_orders");
 
   const [threshold, setThreshold] = useState<string>("");
@@ -60,9 +55,7 @@ export function POApprovalSettings() {
   };
 
   const handleSave = async () => {
-    // The `min="0"` attribute was decorative: there is no native form
-    // validation here, so a negative threshold went to the server and came
-    // back as a raw Pydantic sentence with no field attached to it.
+    // No native form validation here, so `min="0"` alone lets a negative through.
     const parsed = threshold.trim() === "" ? null : Number(threshold);
     const negative = parsed != null && parsed < 0;
     if (negative && !requireAll) {
@@ -73,16 +66,14 @@ export function POApprovalSettings() {
 
     try {
       await updateSettings.mutateAsync({
-        // Left out, the stored threshold stays: a field switched off by
-        // "every order" has nothing to say about a value nobody can correct.
+        // Omitted, the stored threshold stays: "every order" disables the field, so a
+        // bad value there cannot be corrected.
         ...(negative ? {} : { approval_threshold: parsed }),
         approval_required: requireAll,
       });
       toast.success(t("settings.saved"));
     } catch (err) {
-      // A 422 the guards above did not anticipate still belongs on the
-      // field, not in a toast that leaves the reader hunting for what the
-      // server objected to.
+      // An unforeseen 422 still belongs on the field, not in a toast.
       const fieldMessage = extractFieldValidationError(
         err,
         "approval_threshold",
@@ -108,10 +99,8 @@ export function POApprovalSettings() {
     );
   }
 
-  // The defaults this form falls back to are not neutral: an unticked box and
-  // an empty field are a live instruction to stop requiring approval, and
-  // saving them sent exactly that. A form nobody filled from the server has
-  // no business offering to write to it.
+  // The fallback defaults (box unticked, empty threshold) would switch approval
+  // off if saved, so a form not filled from the server offers no save.
   if (isError) {
     return (
       <div className="space-y-4 md:space-y-6">

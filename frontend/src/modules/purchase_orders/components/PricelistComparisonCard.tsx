@@ -13,10 +13,7 @@ interface PricelistComparisonCardProps {
   entries: PartnerPricelist[];
   /** Supplier names by partner id; an id with no name prints as the id. */
   supplierNames: ReadonlyMap<string, string>;
-  /**
-   * Product search for the picker. The page owns the concrete API so the card
-   * stays vocabulary-free.
-   */
+  /** The page owns the concrete API, so the card stays vocabulary-free. */
   searchProducts: (q: string) => Promise<CatalogueSearchResult[]>;
   onSelect: (product: CatalogueSearchResult) => void;
   onClear: () => void;
@@ -35,8 +32,7 @@ export function PricelistComparisonCard({
   return (
     <Card className="p-4 sm:p-6">
       <CardContent>
-        {/* Title, the control it belongs to, and what the card will show once
-            it has an answer, in one block. */}
+        {/* Title, its control and what the card will show, in one block. */}
         <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0">
             <h2 className="text-sm font-medium text-on">
@@ -45,9 +41,8 @@ export function PricelistComparisonCard({
             <p className="mt-0.5 text-sm text-on-muted">
               {t("pricelist.comparisonSubtitle")}
             </p>
-            {/* the picker searches product templates only, while an
-                order can carry a free-text ad-hoc line. Say the limit instead
-                of letting a fresh org search for the very line it just typed. */}
+            {/* The picker finds catalogue products only, not an order's free-text
+            lines; say so. */}
             <p className="mt-0.5 text-xs text-on-muted">
               {t("pricelist.comparisonCatalogOnly")}
             </p>

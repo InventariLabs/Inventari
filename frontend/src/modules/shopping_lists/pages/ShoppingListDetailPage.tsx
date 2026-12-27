@@ -128,16 +128,16 @@ export default function ShoppingListDetailPage() {
   const deleteItemMutation = useDeleteShoppingItem(id!);
   const convertMutation = useConvertToPO(id!);
   const updateListMutation = useUpdateShoppingList();
-  // A completed or archived list is frozen: the server refuses every change
-  // to its lines until it is reactivated, so the screen offers none.
+  // The server refuses every change to the lines of a completed or archived list until
+  // it is reactivated, so the screen offers none.
   const frozen = isFrozen(list?.status);
   const canWrite = mayWrite && !frozen;
-  // On a phone the whole list's own actions are in the header's menu, so the
-  // effect below offers what the rows above the list offer from `md` up.
+  // On a phone the list's own actions are in the header's menu; from `md` up they are
+  // in rows above the list.
   const { offersConvert, clearable } = listOffers(list, poEnabled);
   const converting = convertMutation.isPending;
-  // The handlers need the loaded list, so they are declared past the early
-  // returns and reach the header through this ref.
+  // The handlers need the loaded list, so they are declared past the early returns and
+  // reach the header through this ref.
   const listActions = useRef({ convert: () => {}, clear: () => {} });
 
   useEffect(() => {
@@ -251,8 +251,7 @@ export default function ShoppingListDetailPage() {
     );
   }
 
-  // A list that was deleted is not a failed request, and the reader can act on
-  // only one of the two.
+  // A deleted list is not a failed request: retrying would not help.
   if (isLoadingError && !isNotFoundError(error)) {
     return <QueryError error={error} onRetry={() => void refetch()} />;
   }

@@ -54,13 +54,7 @@ interface InfoTabProps {
   children?: ReactNode;
 }
 
-/**
- * Who has the asset, since when and until when — the module's own question.
- *
- * It was answered only on the Assignments tab, so the page a scanned QR code
- * opens said "Checked out" and left the reader to go looking for by whom.
- * This card leads the default tab, which is the first screen on a phone too.
- */
+/** Who has the asset. On the default tab, the first screen after a QR scan. */
 function HolderCard({ assignment }: { assignment: EquipmentAssignment }) {
   const { t } = useTranslation("equipment");
   const formatOrgDay = useFormatOrgDay();
@@ -108,18 +102,16 @@ function HolderCard({ assignment }: { assignment: EquipmentAssignment }) {
 }
 
 /**
- * Where the asset is. Checked out to a place, it stands there until it comes
- * back: that is its location, with its own location — the home the return
- * goes to — beneath it.
+ * An asset checked out to a place is located there; its own location, where
+ * the return goes, is shown beneath.
  */
 function useLocationValue(
   item: Item,
   activeAssignment?: EquipmentAssignment | null,
 ) {
   const { t } = useTranslation("equipment");
-  // The detail card must answer "where is it" — resolved through the
-  // org-wide storage list, so a seeded location reads in the reader's
-  // language, not as the English literal from install day.
+  // Resolved through the org-wide storage list, so a seeded location reads in
+  // the reader's language.
   const placeId =
     activeAssignment?.holder_kind === "location"
       ? activeAssignment.checkout_location_id
@@ -214,8 +206,7 @@ export function InfoTab({
     "status",
   ]);
 
-  // The category's field definitions cross the wire as open dicts; the
-  // entries are the shared FieldDefinition shape — narrowed once, here.
+  // The category's field definitions are open dicts on the wire.
   const extraFields = (
     (category?.field_definitions ?? []) as FieldDefinition[]
   ).filter(
@@ -259,8 +250,8 @@ export function InfoTab({
   }
 
   return (
-    // Two columns that fill on their own: a short card on one side leaves no
-    // gap beside a tall one on the other.
+    // Two columns that fill independently: a short card leaves no gap beside a
+    // tall one.
     <div className="flex flex-col gap-4 xl:flex-row xl:items-start">
       <div className="min-w-0 space-y-4 xl:flex-1">
         {activeAssignment && <HolderCard assignment={activeAssignment} />}
@@ -277,8 +268,7 @@ export function InfoTab({
                 {!item.is_deleted && (
                   <div className="flex flex-col gap-2">
                     {image.fromModel ? (
-                      // Deleting it here would delete the model's picture for
-                      // every unit, so the offer is to give this one its own.
+                      // Deleting here would delete the model's picture for every unit.
                       <p className="text-xs text-on-muted max-w-52">
                         {t("form.image_from_model")}
                       </p>
@@ -439,8 +429,8 @@ export function InfoTab({
           </Card>
         )}
 
-        {/* The category carries the definitions of the fields below; without it
-            the card vanishes and the asset reads as having no details. */}
+        {/* Without the categories the fields below vanish and the asset reads as
+        having no details. */}
         {categoriesError && (
           <Card>
             <CardContent className="pt-4">

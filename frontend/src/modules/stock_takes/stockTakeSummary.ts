@@ -5,9 +5,7 @@ export function rowsToCount(stockTake: StockTakeSummary): number {
   return stockTake.items_count - (stockTake.out_items_count ?? 0);
 }
 
-// older API responses may omit progress_percent — the counts are
-// already in the payload, so compute the percentage locally instead of
-// silently showing 0 %.
+// Older API responses may omit progress_percent.
 export function progressPercentOf(stockTake: StockTakeSummary): number {
   if (stockTake.progress_percent != null) return stockTake.progress_percent;
   if (rowsToCount(stockTake) > 0) {
@@ -16,11 +14,7 @@ export function progressPercentOf(stockTake: StockTakeSummary): number {
   return 0;
 }
 
-/**
- * Where a row leads: the count screen while there is counting left to do,
- * the report once there is not. One export function so the card's title and its
- * status button can never point at different places.
- */
+/** The count screen while counting remains, else the report; shared by title and button. */
 export function destinationOf(stockTake: StockTakeSummary): string {
   const base = `/inventory/stock-takes/${stockTake.id}`;
   return stockTake.status === "completed"

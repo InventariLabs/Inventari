@@ -4,11 +4,8 @@ import { queryKeys } from "@/hooks/queries/keys";
 import { productTemplatesApi } from "@/lib/api/productTemplates";
 
 /**
- * Whether the product catalog is empty.
- *
- * The search endpoint needs a 2-char query, so an empty catalog is
- * discoverable only inside an open form. The count gates the pricelist and
- * reorder-rule CTAs before they open.
+ * Search needs 2 characters, so an empty catalogue shows only inside an open
+ * form; this count gates the create buttons beforehand.
  */
 export function useProductTemplatesCount() {
   return useQuery({

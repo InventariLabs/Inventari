@@ -23,18 +23,18 @@ interface RecipeImportManagerProps {
 }
 
 /**
- * RecipeImportManager — owns the recipe import flow (URL/JSON preview, then the
- * review modal). The parent mounts it via `{showImport && ...}` and navigates
- * away on a successful import via `onImported`.
+ * Owns the recipe import flow: the URL/JSON preview, then the review modal. The
+ * parent mounts it while the import is open and navigates away via
+ * `onImported`.
  */
 export function RecipeImportManager({
   t,
   onClose,
   onImported,
 }: RecipeImportManagerProps) {
-  // Null until the reader picks a tab or edits a field: the registry's answer
-  // then decides which tab the sheet opens on, and a late answer moves the
-  // sheet off a URL tab that cannot import.
+  // Null until the reader picks a tab or edits a field: until then the
+  // registry's answer decides the tab, and a late answer moves the sheet off a
+  // URL tab that cannot import.
   const [chosenMode, setChosenMode] = useState<ImportMode | null>(null);
   const [importUrl, setImportUrl] = useState("");
   const [importJson, setImportJson] = useState("");
@@ -48,17 +48,11 @@ export function RecipeImportManager({
   const previewMutation = usePreviewImport();
   const createMutation = useCreateRecipe();
 
-  // The AI purpose registry knows before any click whether URL import can
-  // work. Only a registry that answered and refused the purpose blocks the
-  // tab — a registry that failed to load stays out of the way and lets the
-  // attempt travel to the backend, which answers with the same verdict
-  // under its own code. The refusal is `usable`'s to tell: the raw
-  // binding can name a connection the rules refuse, and a text binding
-  // elsewhere does not make this one run.
-  // The registry only pre-empts a refusal the server would give anyway. A
-  // failed read leaves the URL tab open, and the 503 from the import itself
-  // is shown below, so no error row is added for a hint that is not
-  // load-bearing.
+  // The AI purpose registry knows before any click whether URL import can work.
+  // Read `usable`, not the raw binding, which can name a connection the rules
+  // refuse. Only a registry that answered and refused blocks the tab. A failed
+  // read leaves it open without an error row: the import's own 503 gives the
+  // same verdict and is shown below.
   const { data: purposes } = useAiPurposes();
   const recipesPurpose = purposes?.find((p) => p.key === RECIPES_PURPOSE_KEY);
   const urlNeedsAi = recipesPurpose ? !recipesPurpose.usable : false;
@@ -106,8 +100,7 @@ export function RecipeImportManager({
     } catch (err) {
       if (extractApiErrorCode(err) === "LLM_PURPOSE_UNBOUND") {
         // Race fallback: the binding vanished after the modal opened. The
-        // purpose is named by its registry label, not its key, and the
-        // message carries a single prefix.
+        // purpose is named by its registry label, not its key.
         setImportError(
           t("recipes:import_export.import_error_ai_not_configured", {
             purpose: purposeLabel(),
@@ -141,8 +134,8 @@ export function RecipeImportManager({
     }
   };
 
-  // Pasted text is the only copy of the reader's work in this tab, so the
-  // example goes in unasked only over an empty field.
+  // Pasted text may be the reader's only copy, so the example goes in unasked
+  // only over an empty field.
   const handleShowImportExample = () => {
     if (importJson.trim()) {
       setAskReplaceWithExample(true);

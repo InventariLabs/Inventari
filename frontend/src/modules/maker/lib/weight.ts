@@ -3,8 +3,8 @@ import { quantityText } from "@/modules/maker/lib/quantityText";
 import { formatDecimalQty } from "@/utils/formatters";
 
 /**
- * A weight in grams as a kitchen scale reads it: kilograms to ten grams from
- * one kilogram up, whole grams below, a tenth of a gram under ten.
+ * A weight in grams as a kitchen scale reads it: from one kilogram up in
+ * kilograms to ten grams, below in whole grams, under ten grams to a tenth.
  */
 export function weight(
   t: TFunction<"maker">,

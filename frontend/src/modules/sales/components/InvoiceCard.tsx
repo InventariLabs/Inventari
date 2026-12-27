@@ -39,8 +39,8 @@ const fileName = (record: InvoiceRecord, extension: string) =>
     .replaceAll("/", "-") + `.${extension}`;
 
 /**
- * What an order hands to the invoicing program: one record per shipment, each
- * with where it stands and the ways to take it there.
+ * What an order hands to the invoicing program: one record per shipment, with its state
+ * and the actions that move it on.
  */
 export function InvoiceCard({
   order,
@@ -232,8 +232,8 @@ function RecordRow({
         >
           {actions}
         </LineRow>
-        {/* The number and what went wrong are the answer the row is read for,
-            and the number may be a link, which a pressed row cannot hold. */}
+        {/* Outside the pressable row: the number and the failure must stay visible,
+            and the number may be a link. */}
         <div className="space-y-2 pb-3 empty:hidden">
           {number}
           {failure}

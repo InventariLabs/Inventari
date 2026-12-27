@@ -22,7 +22,7 @@ import type { ProductionMode } from "@/modules/maker/types/maker";
 
 interface ProductionRunFieldsProps {
   form: ProductionForm;
-  /** The location picker, which the sheet builds from the locations module. */
+  /** Built by the sheet from the locations module. */
   locationField: ReactNode;
   onShowPreview: () => void;
   onShowPricing: () => void;
@@ -40,13 +40,12 @@ export function ProductionRunFields({
 }: ProductionRunFieldsProps) {
   const { t } = useTranslation("maker");
   const home = useIsHomeProfile();
-  // A price needs a formula to price; the needs panel beside the form says
-  // the product has none and where to write it, from the moment it is
-  // chosen, so the tool does not open onto the same answer.
+  // The needs panel beside the form already says the product has no formula, so
+  // the price tool does not open onto the same answer.
   const { noRecipe } = form;
-  // What the reader typed goes with a navigation the palette or a tab
-  // starts over the sheet; the guard asks first. Saving leaves by its own
-  // navigation, which the guard does not stand in.
+  // Typed work goes with a navigation the palette or a tab starts over the
+  // sheet, so the guard asks first. Saving navigates on its own, past the
+  // guard.
   useFormGuard(
     form.qty !== "" ||
       form.ingredients.isTouched ||
@@ -93,8 +92,8 @@ export function ProductionRunFields({
         onChange={(id) => form.setSource(id as RunSource)}
       />
 
-      {/* With no recipe there are no ingredients to state; the needs panel
-          already says so, once. */}
+      {/* With no recipe there are no ingredients to state; the needs panel says
+          so. */}
       {form.source === "ingredients" && form.selected && !noRecipe && (
         <IngredientRunFields run={form.ingredients} product={form.selected} />
       )}
@@ -156,9 +155,8 @@ export function ProductionRunFields({
         />
       )}
 
-      {/* Cost details and the price calculator inspect what is on the
-          form; they are tools, not ways to finish. Keeping them here
-          leaves the footer with one thing to press. */}
+      {/* Tools that inspect the form, not ways to finish it, so they stay out
+          of the footer. */}
       <div className="flex flex-wrap gap-2">
         <Button
           variant="outline"
@@ -195,8 +193,8 @@ export function ProductionRunFields({
 }
 
 /**
- * What a run rarely needs said: the batch number it names itself without, and
- * a note. A home is never asked for a number.
+ * The batch number (the run names itself without one) and a note. A home is
+ * never asked for a number.
  */
 function NumberAndNotes({
   form,
@@ -212,8 +210,8 @@ function NumberAndNotes({
       data-testid="maker-create-more"
       bodyClassName="space-y-4"
     >
-      {/* A named batch is what lets a recall of an ingredient follow this
-          run on to the customers of what it made. */}
+      {/* A named batch lets a recall of an ingredient follow this run on to the
+          customers of what it made. */}
       {!home && (
         <Input
           label={t("create.outputLotLabel")}

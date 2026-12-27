@@ -22,13 +22,8 @@ interface HistoryTabProps {
 }
 
 /**
- * Past production runs for this formula.
- *
- * Each run is one row, with date, quantities and money in columns of their own
- * rather than three lines of prose inside one button, all at the same size. It is
- * a record list, so it is a table (UI_GUIDELINES §14.1) with one column per
- * question: when, what state, how much was made, what it cost, what it
- * returned. On a phone each run is a row that opens it.
+ * Past production runs for this formula: a table with one column per question
+ * (UI_GUIDELINES §14.1), and on a phone a row each that opens the run.
  */
 export function HistoryTab({ recipe }: HistoryTabProps) {
   const unitCost = useUnitCost();
@@ -112,7 +107,6 @@ export function HistoryTab({ recipe }: HistoryTabProps) {
         {resultTerm.label}: {resultTerm.definition}
       </p>
 
-      {/* One row per run and one column per question. */}
       <div className="relative overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
@@ -188,9 +182,9 @@ export function HistoryTab({ recipe }: HistoryTabProps) {
                       )}
                   </td>
                   <td className="py-2.5 pr-3 text-right text-on-muted tabular-nums">
-                    {/* A rate per unit built from part of a batch total reads
-                  as the product's cost, so an unpriced draw withholds
-                  it; the note under the total names what is missing. */}
+                    {/* A rate built from part of a batch total would read as
+                        the product's cost, so an unpriced draw withholds it;
+                        the note under the total names what is missing. */}
                     {uncosted > 0 ? "—" : unitCost(order.unit_cost)}
                   </td>
                   <td

@@ -43,8 +43,7 @@ export function ValuationCard({ itemId }: ValuationCardProps) {
         </CardTitle>
       </CardHeader>
       <CardContent>
-        {/* The purchase price is a fact on the Info card; repeating it here
-            made the same amount appear twice on one page. */}
+        {/* No purchase price: the Info card on this page has it. */}
         <InfoRow
           icon={<Coins size={14} />}
           label={t("valuation.book_value", "Book Value")}
@@ -53,8 +52,7 @@ export function ValuationCard({ itemId }: ValuationCardProps) {
         <InfoRow
           icon={<TrendingDown size={14} />}
           label={t("valuation.depreciation", "Depreciation")}
-          // The API reports tenths of a percent; the card keeps that digit
-          // and writes it the way the reader's language does.
+          // Keeps the API's tenth of a percent, in the reader's locale.
           value={formatPercentLocale(val.depreciation_pct, 1)}
         />
         <InfoRow

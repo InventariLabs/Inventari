@@ -19,11 +19,8 @@ export function ApprovalWorkflowEditor({
 
   const { data: roles = [], isError, isLoading } = useOrgRoles();
 
-  // An open stage is decided by anyone holding the approve grant; a stage
-  // nobody in the organization holds it at is a dead end, and the server
-  // refuses it on save. The form can say so while the stage is being written
-  // — the count of holders rides the roles payload, so with the payload
-  // unavailable (403) there is nothing to warn with and nothing is said.
+  // Warns that an open stage with no holder of the grant will be refused on save;
+  // silent if roles are unavailable (403).
   const rolesKnown = !isError && !isLoading;
   const hasApproveHolder = roles.some(
     (role) =>
@@ -31,8 +28,7 @@ export function ApprovalWorkflowEditor({
   );
   const hasOpenStage = stages.some((stage) => stage.open);
 
-  // A new stage names people: who decides is picked, and leaving it to
-  // anyone with the grant is a choice made on the card.
+  // A new stage names people; "anyone with the grant" is chosen on the card.
   const addStage = () => {
     const nextOrder =
       stages.length > 0 ? Math.max(...stages.map((s) => s.order)) + 1 : 1;

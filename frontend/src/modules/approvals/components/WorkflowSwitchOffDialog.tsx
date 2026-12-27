@@ -16,10 +16,8 @@ interface WorkflowSwitchOffDialogProps {
 }
 
 /**
- * Asks before a workflow is deactivated or deleted, and says in numbers what
- * that does: how many documents, orders and checkouts wait on it, that they go
- * on without approval, and which setting still demands one — releasing items
- * into a second dead end is the thing this dialog exists to prevent.
+ * Before deactivating or deleting: how many waiting items proceed without
+ * approval, and which setting still demands one.
  */
 export function WorkflowSwitchOffDialog({
   workflow,
@@ -50,12 +48,11 @@ export function WorkflowSwitchOffDialog({
       .join(", ");
     parts.push(t("workflows.waitingRelease", { list }));
   }
-  // The consequence differs by target: a released document stops at completion
-  // while the setting stands; a released order is simply confirmed, and the
-  // setting only refuses new orders.
+  // A released document stops at completion while the setting stands; a released
+  // order is confirmed and the setting only refuses new ones.
   const demanding = waiting?.settings_requiring_approval ?? [];
-  // Which consequence applies follows the workflow's target, not the name of
-  // the setting: an order's threshold is still an order setting.
+  // By target type, not setting name: an order's threshold is still an order
+  // setting.
   const forOrders = workflow?.target_type === "purchase_order";
   const orderSettings = forOrders ? demanding : [];
   const documentSettings = forOrders ? [] : demanding;

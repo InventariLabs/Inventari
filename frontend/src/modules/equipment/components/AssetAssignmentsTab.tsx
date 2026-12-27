@@ -51,7 +51,7 @@ export function AssignmentsTab({
 }: AssignmentsTabProps) {
   const { t } = useTranslation("equipment");
   // The expected return is a day the backend pinned to the organization's
-  // calendar; it owes the org's clock, not the reader's.
+  // calendar, so it is shown in the org's time zone, not the reader's.
   const formatOrgDay = useFormatOrgDay();
   const {
     data: history = [],
@@ -61,8 +61,8 @@ export function AssignmentsTab({
     refetch,
   } = useItemAssignmentHistory(item.id);
   const meta = getEquipmentMeta(item);
-  // Checkout is offered to an asset nobody holds, whatever its (missing)
-  // status; a held asset is offered its check-in, never a second hand-out.
+  // An asset nobody holds is offered a checkout, even with no status; a held one
+  // is offered only its check-in.
   const offerCheckout = checkoutOfferable(meta.status, isGone(item));
   const downloadProtocol = useDownloadProtocol(t("protocol.download_failed"));
   const [previewHtml, setPreviewHtml] = useState<string | null>(null);
@@ -80,8 +80,7 @@ export function AssignmentsTab({
       setPreviewHtml(await equipmentApi.fetchProtocolHtml(assignmentId));
     } catch (err) {
       setPreviewAssignmentId(null);
-      // A refusal never vanishes into an unhandled rejection: the reader
-      // gets the backend's own sentence.
+      // A refusal shows the backend's own sentence.
       toast.error(
         extractApiError(err, t("protocol.preview_failed", "Preview failed")),
       );
@@ -91,8 +90,7 @@ export function AssignmentsTab({
   return (
     <div className="space-y-4">
       <div className="flex justify-end">
-        {/* Checkout and return need the live record; an archived one is
-            refused both, so its card offers neither. */}
+        {/* The server refuses checkout and return for an archived record. */}
         {canWrite &&
           !item.is_deleted &&
           (offerCheckout && !active ? (
@@ -182,8 +180,8 @@ export function AssignmentsTab({
                         </span>
                       )}
                     </div>
-                    {/* Whole: it says what came back broken or missing, and
-                        a phone has no hover to read the rest of it. */}
+                    {/* Untruncated: it says what came back broken or missing, and a phone
+                    has no hover to read the rest. */}
                     {a.checked_in_at && a.checkin_notes && (
                       <p className="mt-1 whitespace-pre-line break-words text-xs text-on-secondary">
                         {a.checkin_notes}
@@ -213,11 +211,8 @@ export function AssignmentsTab({
                     </Badge>
                   )}
                 </div>
-                {/* The document, on every row and under its own name. One control,
-                    one label (UI_GUIDELINES 14.4): the document's own title says
-                    which of the two protocols it is, so the return protocol, which
-                    the backend renders from the CHECKIN template, has its way in
-                    on every row. */}
+                {/* One control with one label on every row (UI_GUIDELINES 14.4); the
+                document's own title says which protocol it is. */}
                 <div className="self-end sm:self-auto">
                   <Button
                     type="button"

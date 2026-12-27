@@ -5,14 +5,7 @@ import type {
   ReminderRunResult,
 } from "@/modules/equipment/api/equipment_campaigns";
 
-/**
- * Tell the person who pressed Send Reminders what came of it.
- *
- * The button never answers `{reminders_sent: 0}` with an unchanged page, and
- * the admin must not believe the people had been chased. A run that sends nothing
- * says why — nobody is left to ask, there is no outgoing e-mail, everyone was
- * reminded within the day — and a run that sent some says how many.
- */
+/** Says what a reminder run did, and why if it sent nothing: never a silent zero. */
 export function announceReminderRun(t: TFunction, run: ReminderRunResult) {
   const notDelivered = run.not_delivered ?? 0;
   if (run.reminders_sent > 0) {
@@ -40,12 +33,8 @@ export function announceReminderRun(t: TFunction, run: ReminderRunResult) {
 }
 
 /**
- * Tell the person who launched a campaign who was asked and who was not.
- *
- * The launch ends with a word, never on silence. Holders without an e-mail
- * address are named as left out, and an organization that sends no mail is
- * told so before it expects anything to go out. Their links are on the
- * campaign page, to hand over in person.
+ * Says who was asked and who was not (holders without e-mail), or that the
+ * organization sends no mail; their links are on the campaign page.
  */
 export function announceLaunch(t: TFunction, run: LaunchResult) {
   const skipped = run.skipped_people ?? [];

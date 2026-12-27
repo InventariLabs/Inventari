@@ -22,10 +22,8 @@ import AssistantSheet from "./AssistantSheet";
 import CopyKeyDialog from "./CopyKeyDialog";
 
 /**
- * The organization's assistants, listed beside its people.
- *
- * Offered to whoever may both add an account and manage keys; the server asks
- * for the same two.
+ * The organization's assistants, listed beside its people. Shown to whoever may both
+ * add an account and manage keys, the two the server asks for.
  */
 export default function AssistantsSection() {
   const isAdmin = useHasPermission("admin:access");
@@ -54,8 +52,7 @@ function useAssistantActions() {
   // Held here only until its dialog is closed: the server never repeats it.
   const [issued, setIssued] = useState<ApiKeyCreated | null>(null);
 
-  // Each change is sent with `mutate`: a refusal is said by the mutation
-  // itself, in the server's words.
+  // Sent with `mutate`: the mutation itself reports a refusal, in the server's words.
   return {
     editing,
     setEditing,
@@ -107,8 +104,8 @@ function useAssistantActions() {
 }
 
 /**
- * The question before a key stops working, with or without another in its
- * place. A refusal is shown in the dialog, which stays open.
+ * Confirms that a key stops working, with or without another in its place. A refusal is
+ * shown in the dialog, which stays open.
  */
 function EndKeyDialog({
   ending,
@@ -149,8 +146,8 @@ function EndKeyDialog({
           const replacement = await createKey.mutateAsync({
             id: assistant.id,
             name: key.name,
-            // The new key ends when the old one would have; a date already
-            // past would make a key that never works.
+            // The new key ends when the old one would have, unless that date is past:
+            // such a key would never work.
             expires_at: isKeyExpired(key.expires_at) ? null : key.expires_at,
             replaces: key.id,
           });

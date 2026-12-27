@@ -54,9 +54,8 @@ function CoverageText({ coverage }: { coverage: PlanCoverage }) {
 }
 
 /**
- * One batch of the list on a phone: what is made, its number, day and state,
- * how much of it, and the cost of a completed one. The result, the recipe and
- * duplicating are on the batch's page.
+ * One batch of the list on a phone. The result, the recipe and duplicating are
+ * on the batch's page.
  */
 export function ProductionPhoneRow({ order }: { order: ProductionOrder }) {
   const { t } = useTranslation("maker");

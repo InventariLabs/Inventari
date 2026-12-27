@@ -16,12 +16,11 @@ interface FocusModuleStepProps {
 /**
  * The second step of the one-module choice: which module is the whole app.
  *
- * Only modules whose manifest declares `standalone` are listed — the same
- * list Settings -> Workspace mode offers. A fresh organization has nothing enabled
- * yet, so the registry is asked against the whole catalogue rather than the
- * enabled set; the backend plans what the choice switches on. The shell
- * registers only enabled modules, so this step registers the catalogue itself —
- * without it the registry is empty here and the list with it.
+ * Lists the modules whose manifest declares `standalone`, as Settings -> Workspace mode
+ * does, but out of the whole catalogue: a fresh organization has nothing enabled, and
+ * the backend plans what the choice switches on. The shell registers only enabled
+ * modules, so this step registers the catalogue itself; without it the list would be
+ * empty.
  */
 export function FocusModuleStep({ selected, onSelect }: FocusModuleStepProps) {
   const moduleLabels = useModuleLabels();

@@ -7,18 +7,14 @@ import { countedAmount } from "../countingQuantity";
 interface Props {
   /** The record the last scan counted. */
   item?: Item;
-  /** Its number as it stands now: empty for a record that waits for its count,
-   *  absent while the server has yet to answer with one. */
+  /** Current value: empty for an uncounted record, absent until the server answers. */
   quantity?: string;
   saveError?: string;
   /** The shelf the count stands at. */
   shelfPath?: string;
 }
 
-/**
- * What the last scan counted, over a phone's open camera: the card whose
- * number moved is on the page the camera covers.
- */
+/** Over a phone's camera, which covers the card whose number moved. */
 export default function StockTakeScanAnswer({
   item,
   quantity,

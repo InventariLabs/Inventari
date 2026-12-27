@@ -53,9 +53,8 @@ const STATUS_FILTERS: Array<"ALL" | POStatus> = [
 ];
 
 /**
- * The order with this id, once it has arrived; null for no id or before.
- * A read that failed is handed to `onFailed`, so the press that asked for
- * it says so instead of doing nothing.
+ * The order by id once loaded, else null. A failed read goes to `onFailed`, so
+ * the press does not do nothing.
  */
 function useOrderOnce(
   id: string | null,
@@ -90,9 +89,8 @@ export default function PurchaseOrdersPage() {
   const canWrite = useCanWrite("purchase_orders");
   const canManage = useCanManage("purchase_orders");
   const [showCreate, setShowCreate] = useState(false);
-  // A list row carries no lines; editing and confirming read the whole
-  // order — the form edits its lines, and whether confirming needs an
-  // approval depends on whether every line has a price.
+  // List rows carry no lines; editing and confirming need the whole order
+  // (approval depends on every line having a price).
   const [editingId, setEditingId] = useState<string | null>(null);
   const editFailed = useCallback(
     (error: unknown) => {
@@ -214,9 +212,8 @@ export default function PurchaseOrdersPage() {
       {isLoading && !data ? (
         <LoadingSpinner />
       ) : isError ? (
-        /* A failed request shows its error, not the "no orders yet" card, which
-           invites the reader to create an order they may already have
-. */
+        /* A failed request is not "no orders yet", which invites a
+        duplicate. */
         <QueryError error={error} onRetry={() => void refetch()} />
       ) : purchaseOrders.length === 0 ? (
         <PurchaseOrdersEmptyState
@@ -338,11 +335,7 @@ function OrderListTop({
   );
 }
 
-/**
- * Empty state for the orders list. Extracted from `PurchaseOrdersPage` so the
- * filtered/empty branch logic does not push the page over the `complexity`
- * gate (§4, `eslint.config.js`).
- */
+/** Separate to keep the page under the `complexity` lint limit. */
 function PurchaseOrdersEmptyState({
   hasFilters,
   canWrite,

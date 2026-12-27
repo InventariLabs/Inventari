@@ -11,10 +11,9 @@ interface Props {
 }
 
 /**
- * The question a location cannot be closed without: documents reserve goods
- * there that the count falls short of, and only the person at the shelf knows
- * where they are. Nothing is written until it is answered; one answer covers
- * the rows named, and somebody with two answers counts those rows instead.
+ * Reserved goods the count falls short of: closing needs to know where they are.
+ * Nothing is written until answered; one answer covers the rows named, so two
+ * answers means counting those rows instead.
  */
 export default function StockTakeHeldAtClose({ counting, lines }: Props) {
   const { t } = useTranslation(["stock_takes"]);

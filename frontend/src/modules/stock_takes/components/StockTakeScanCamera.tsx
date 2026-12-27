@@ -6,10 +6,8 @@ import { ScanCameraPanel } from "@/components/ui/ScanCameraPanel";
 import { useScanCamera } from "@/hooks/useScanCamera";
 
 /**
- * The phone's camera as the counting screen's scanner. Closed until asked
- * for: the cards are the work here, and a picture over them on every visit
- * would push them below the fold. What it reads takes the same path as a
- * code typed or read by a hardware scanner.
+ * The camera scanner, closed until asked so it does not push cards down. Its
+ * reads take the same path as typed or hardware-scanned codes.
  */
 export default function StockTakeScanCamera({
   open,

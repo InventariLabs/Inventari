@@ -1,11 +1,6 @@
 /**
- * Archiving a location: hides it from lists and pickers, relocating whatever
- * it holds in the same operation.
- *
- * Archiving is not a full-width button in the sheet footer that expands into
- * its own picker. It speaks about the record, not about the edit being
- * made, so the trigger sits in the header's `ActionMenu` and the question it
- * asks moved into a confirm dialog — the same place deleting already asked it.
+ * Archives a location: hides it from lists and pickers and relocates what it holds in
+ * the same operation.
  */
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -24,9 +19,8 @@ interface Props {
   /** Named in the title: the question says which place it is about. */
   name: string;
   /**
-   * How many locations stand directly inside. They are not archived with
-   * their parent — they stay in the lists, at the top level — and the confirm
-   * says so before the reader finds them there.
+   * Locations directly inside. They are not archived with their parent but stay in the
+   * lists, at the top level, and the confirm says so.
    */
   subLocations?: number;
   onOpenChange: (open: boolean) => void;
@@ -43,16 +37,13 @@ export function StorageArchiveDialog({
 }: Props) {
   const { t } = useTranslation(["locations", "common"]);
   const queryClient = useQueryClient();
-  // Putaway rules are the warehouse module's catalogue. Without that module
-  // there is no catalogue to ask about, and the question went out anyway —
-  // a 404 swallowed by the `.catch` below, once per opened dialog.
+  // Putaway rules exist only with the warehouse module; without it the request is a
+  // 404.
   const enabledModules = useEnabledModulesOptional();
   const hasDocuments = enabledModules.includes("warehouse");
   /**
-   * Three states, not two. "Unknown" is kept apart from "empty", which would
-   * hide the target picker — and the backend would then refuse to archive a
-   * location holding items, leaving the reader an error and nothing on the
-   * screen to answer it with.
+   * "unknown" is not "empty": the target picker must show, because the backend refuses
+   * to archive a location holding items without a target.
    */
   const [summary, setSummary] = useState<"loading" | "unknown" | number>(
     "loading",
@@ -63,11 +54,8 @@ export function StorageArchiveDialog({
   type PutawayRule = {
     is_active: boolean;
     target_location_id: string | null;
-    // A rule walks an ordered list of shelves, and any one of them is
-    // reason enough to speak up. `target_location_id` mirrors only the
-    // head of that list, so counting by it alone hid every rule naming
-    // this location second or later: the warning said "1" where two
-    // rules pointed here, or stayed silent altogether.
+    // Ordered shelves of the rule. `target_location_id` mirrors only the first, so
+    // counting by it alone would miss rules naming this location later in the list.
     locations?: Array<{ location_id: string }>;
   };
   const [rules, setRules] = useState<PutawayRule[] | null>(null);
@@ -80,8 +68,8 @@ export function StorageArchiveDialog({
     setTargetId(null);
     storagesApi
       .getSummary(storageId)
-      // Only what stands on this location is relocated: the locations inside
-      // stay active and keep their own stock, so it does not count here.
+      // Only what stands on this location is relocated; the locations inside stay
+      // active and keep their stock.
       .then((result) => {
         if (!cancelled) setSummary(result.items_count);
       })
@@ -93,9 +81,8 @@ export function StorageArchiveDialog({
         cancelled = true;
       };
     }
-    // The call goes through the plain API client on purpose — the rule
-    // catalogue belongs to the warehouse module, and this question is the
-    // storage's.
+    // The plain API client on purpose: the rules belong to the warehouse module, this
+    // question to storages.
     getEveryPage<PutawayRule>("/warehouse/putaway-rules")
       .then((all) => {
         if (!cancelled) setRules(all);
@@ -108,16 +95,15 @@ export function StorageArchiveDialog({
     };
   }, [open, storageId, hasDocuments]);
 
-  // The head field stays the fallback for a reader that predates the list —
-  // an empty `locations` means the rule has only the one shelf.
+  // An empty or missing `locations` means the rule has only the head shelf.
   const shelvesOf = (r: PutawayRule) =>
     r.locations?.length
       ? r.locations.map((l) => l.location_id)
       : r.target_location_id
         ? [r.target_location_id]
         : [];
-  // Only rules naming this very location are counted: the places inside stay
-  // active, so a rule naming one of them keeps working. Unknown says nothing.
+  // Rules naming a place inside keep working, so only this location counts. Null
+  // (unknown) shows no warning.
   const putawayRulesCount = rules
     ? rules.filter((r) => r.is_active && shelvesOf(r).includes(storageId))
         .length
@@ -125,20 +111,18 @@ export function StorageArchiveDialog({
 
   const isUnknown = summary === "unknown";
   const needsTarget = typeof summary === "number" && summary > 0;
-  // Unknown contents offer the picker without demanding it: an empty
-  // location archives fine, and a full one at least has an answer here.
+  // Unknown contents offer the picker without requiring it: an empty location archives
+  // without a target.
   const showTarget = needsTarget || isUnknown;
 
-  // The rejection is deliberately left to travel: the dialog it sits in keeps
-  // itself open on one and shows the reason inside, where the chosen target is
-  // still on screen. Closing on failure looked exactly like success.
+  // A rejection must propagate: the dialog then stays open and shows the reason beside
+  // the chosen target. Closing on failure would look like success.
   const handleConfirm = async () => {
     setIsPending(true);
     try {
       await storagesApi.archive(storageId, targetId ?? undefined);
-      // The tree is a cache of its own, and the place has just left every
-      // list and picker it feeds. Refreshing only the list the dialog was
-      // opened from left the archived place on the tree until a reload.
+      // Refreshes the tree and every picker too, not only the list the dialog was
+      // opened from.
       invalidation.storages(queryClient, storageId);
       toast.success(t("locations:messages.storageArchived"));
       onOpenChange(false);
@@ -152,9 +136,8 @@ export function StorageArchiveDialog({
     <ConfirmDialog
       open={open}
       title={t("locations:edit.archiveTitle", { name })}
-      // The second sentence answers the question the first one raises: an
-      // operation offered as the alternative to deletion has to say whether
-      // it can be taken back, and where from.
+      // Archiving is offered as the alternative to deletion, so the message says
+      // whether and where it can be undone.
       message={[
         `${
           isUnknown
@@ -176,8 +159,7 @@ export function StorageArchiveDialog({
         .join(" ")}
       variant="danger"
       confirmLabel={t("locations:edit.archive")}
-      // The summary decides whether a target is required, so until it lands
-      // there is no way to know what confirming would do.
+      // Until the summary lands it is unknown whether a target is required.
       confirmDisabled={
         isPending || summary === "loading" || (needsTarget && !targetId)
       }

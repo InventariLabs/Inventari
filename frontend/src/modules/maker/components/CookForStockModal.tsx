@@ -42,7 +42,6 @@ import {
 interface CookForStockModalProps {
   open: boolean;
   onClose: () => void;
-  /** The culinary recipe to snapshot into a maker recipe. */
   recipe: SlotDataMap["recipe_cook_for_stock"]["recipe"];
 }
 
@@ -67,21 +66,15 @@ function bridgeLookupEnabled(
 }
 
 /**
- * Where the last batch was sent.
- *
- * The field is required and rightly so — `ProductionOrder.output_storage_
- * location_id` is not nullable, and a finished batch with nowhere to land has
- * no StockQuant to belong to. But requiring an answer is not the same as
- * asking for one, and in a home installation the answer is the same every
- * time. So the question is asked once and remembered; a stale id that no
- * longer exists simply does not match and the field falls back to empty.
+ * Where the last batch was sent. The location is required, but at home the
+ * answer is the same every time, so it is remembered. An id that is gone
+ * matches nothing and the field falls back to empty.
  */
 const LAST_OUTPUT_LOCATION_KEY = "inventari:cookForStock:outputLocation";
 
 function readLastOutputLocation(): string {
-  // The guards (corrupted value, storage unavailable) live in the shared
-  // reader; the shape check stays here, because a generic parameter is a
-  // claim, not one.
+  // readJson guards corrupt or unavailable storage, but its type parameter
+  // checks nothing, so the shape is checked here.
   const stored = readJson<unknown>(LAST_OUTPUT_LOCATION_KEY, "");
   return typeof stored === "string" ? stored : "";
 }
@@ -89,13 +82,11 @@ function readLastOutputLocation(): string {
 /**
  * The output product's unit as this sheet needs it.
  *
- * Servings are a count of portions. They stand for the batch's yield only
- * where the product is counted too (a piece, a pack) or has no unit yet; a
- * product kept in kilograms or litres is asked how much a batch makes, never
- * handed the number of servings — twelve servings are not twelve kilograms.
- * Until the unit catalogue has loaded a product with a unit is asked. The
- * product search does not always carry the unit's symbol; the catalogue names
- * it by id.
+ * Servings stand for the batch's yield only where the product is counted (a
+ * piece, a pack) or has no unit yet: twelve servings are not twelve kilograms.
+ * Until the unit catalogue has loaded, a product with a unit is asked. The
+ * product search does not always carry the symbol; the catalogue names it by
+ * id.
  */
 function outputUnit(
   categories: UomCategory[] | undefined,
@@ -109,8 +100,8 @@ function outputUnit(
 }
 
 /**
- * The unit the yield is written in. A product with no unit is counted in
- * pieces; the figure never stands bare.
+ * The unit the yield is written in: pieces for a product with no unit, so the
+ * figure never stands bare.
  */
 function yieldUnit(
   t: TFunction<"recipes">,
@@ -121,12 +112,10 @@ function yieldUnit(
 }
 
 /**
- * What the yield field starts from: the yield the pair's BOM already stores
- * (the bridge refuses another one), else the servings where they are an amount
- * in the product's unit, else nothing — the person is asked. A stored
- * weight or volume yield that is just the servings is a number taken for an
- * amount before the sheet asked, so it is not offered either; the line under
- * the field names it.
+ * What the yield field starts from: the yield the pair's BOM stores (the bridge
+ * refuses another one), else the servings where they fit the product's unit,
+ * else nothing. A stored weight or volume equal to the servings is doubtful, so
+ * it is not offered; the line under the field names it.
  */
 function startingYield(
   storedYield: number | null,
@@ -141,7 +130,7 @@ function startingYield(
 
 /**
  * The yield and unit the sheet offers. Both are empty until a product is
- * chosen: there is no unit yet for a yield to be in.
+ * chosen.
  */
 function offeredYield(
   t: TFunction<"recipes">,
@@ -161,13 +150,13 @@ function offeredYield(
 }
 
 /**
- * What a run comes to: the amount one batch makes times the number of
- * batches, or null while either is missing. Rounded to the four places the
- * backend keeps, which also hides binary noise (1.1 × 3).
+ * The yield of one batch times the number of batches, or null while either is
+ * missing. Rounded to the four places the backend keeps, which also hides
+ * binary noise (1.1 × 3).
  */
 function planBatch(yieldText: string, scale: string) {
-  // Four places is what the backend accepts for a yield too, so the number
-  // sent and the number planned with are the same one.
+  // The backend accepts four places for a yield too, so the number sent is the
+  // number planned with.
   const yieldNum =
     yieldText.trim() === ""
       ? NaN
@@ -187,29 +176,25 @@ function rememberOutputLocation(id: string): void {
 }
 
 /**
- * Recipe-to-production bridge modal: "Cook a batch for stock".
- *
- * Snapshots the culinary recipe into a maker recipe (one-way, frozen —
- * later edits of the culinary recipe never propagate) and creates a DRAFT
- * production order for the chosen product, scale and output location.
- * The maker recipe is reused when the same (product, culinary recipe) pair
- * was already snapshotted (idempotent backend contract).
+ * "Cook a batch for stock": snapshots the culinary recipe into a maker recipe
+ * (frozen: later edits never propagate) and creates a DRAFT production order.
+ * The snapshot is reused when the same (product, culinary recipe) pair already
+ * has one.
  */
 export function CookForStockModal({
   open,
   onClose,
   recipe,
 }: CookForStockModalProps) {
-  // The sheet speaks on the recipe page about the culinary recipe, in that
-  // page's words; the production glossary (bomTerminology.test.ts) keeps the
-  // kitchen word out of this module's own catalogue.
+  // The sheet opens on the recipe page and speaks in its words;
+  // bomTerminology.test.ts keeps the kitchen word out of this module's
+  // catalogue.
   const { t } = useTranslation("recipes");
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  // Where a batch lands is a stock-flow question: the output picker offers
-  // what may hold stock, never a place a module owns. Scoped at the query,
-  // so the remembered and single-location defaults below cannot land on a
-  // module's location either. No keepId — the modal opens holding nothing.
+  // Only what may hold stock, never a place a module owns. Scoped at the query,
+  // so the remembered and single-location defaults below cannot land on one
+  // either. No keepId: the modal opens holding nothing.
   const {
     total: storageCount,
     first: storages,
@@ -217,43 +202,37 @@ export function CookForStockModal({
     error: storagesError,
     refetch: refetchStorages,
   } = useLocationOffer(OUTPUT_LOCATION_SCOPE);
-  // The remembered place is asked of the same scope: the places on offer are
-  // a search, not a list this modal holds, and a place that still exists may
-  // have been archived or given to a module since the last batch.
+  // The remembered place may have been archived or given to a module since, so
+  // it is asked of the same scope.
   const remembered = readLastOutputLocation();
   const rememberedOffered = useOfferedLocations(open ? [remembered] : [], {
     excludeHeldBack: true,
   });
 
   const [product, setProduct] = useState<SelectedProduct | null>(null);
-  // A product typed into the search is staged here until the sheet submits:
-  // abandoning the sheet must not leave a product nobody asked for.
+  // A product typed into the search is staged until the sheet submits, so
+  // abandoning the sheet leaves no product behind.
   const [stagedProduct, setStagedProduct] = useState<StagedProduct | null>(
     null,
   );
   const [scale, setScale] = useState("1");
-  // What one batch makes, in the product's unit. `null` is "not typed yet":
-  // the number then comes from the servings when they fit the product, and is
-  // asked for when they do not.
+  // What one batch makes, in the product's unit. `null` is "not typed yet": the
+  // servings then stand in when they fit the product.
   const [batchYield, setBatchYield] = useState<string | null>(null);
   const [storageId, setStorageId] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [shortage, setShortage] = useState<ReturnType<
     typeof parseShortageError
   > | null>(null);
-  // The bridge builds two records in two calls. When the second one is
-  // refused and the operator walks away, the first must not stay behind: a
-  // formula in the production catalogue that nobody asked for and no screen
-  // mentions. Remember what this attempt created so leaving takes it along.
+  // The recipe this attempt created. When the order is refused and the operator
+  // leaves, it is deleted, or the catalogue keeps a formula nobody asked for.
   const strandedRecipeId = useRef<string | null>(null);
-  // A recipe that could not carry every ingredient is shown before a batch is
-  // planned from it; this is the one already shown.
+  // The recipe whose missing ingredients were already shown: a recipe that
+  // could not carry every ingredient is reviewed before a batch is planned from
+  // it.
   const [reviewedRecipeId, setReviewedRecipeId] = useState<string | null>(null);
 
-  // The location the last batch went to, or the only one there is. Asking for
-  // a decision that has one sensible answer is pure cost, and both cases are
-  // that: a home installation has one place to put things, and an operator
-  // who filled this in yesterday is filling it in again.
+  // Default to the last batch's location, or to the only one there is.
   useEffect(() => {
     if (!open || storageId || !storageCount) return;
     if (rememberedOffered.isLoading) return;
@@ -275,8 +254,8 @@ export function CookForStockModal({
   const { data: uomCategories } = useUoms();
 
   const { servingsFit, unitSymbol } = outputUnit(uomCategories, product);
-  // A pair that was bridged before keeps the yield its BOM stores, and the
-  // bridge refuses another one, so the field starts from it — in its unit.
+  // The bridge refuses a yield other than the one the pair's BOM stores, so the
+  // field starts from it, in its unit.
   const { data: bridged } = useQuery({
     queryKey: queryKeys.maker.bridgedRecipe(
       product?.product_template_id ?? "",
@@ -334,8 +313,8 @@ export function CookForStockModal({
       const makerRecipe: MakerRecipeBridgeResult =
         await createMakerRecipeFromCulinary(payload);
       if (makerRecipe.created) strandedRecipeId.current = makerRecipe.id;
-      // The pair has a BOM now: the next sheet on it starts from its yield,
-      // not from a cached "no BOM yet" answer.
+      // The pair has a BOM now, so a cached "no BOM yet" must not answer the
+      // next sheet.
       void queryClient.invalidateQueries({
         queryKey: queryKeys.maker.recipesAll,
       });
@@ -354,7 +333,7 @@ export function CookForStockModal({
         confirm_shortage: confirmShortage,
       });
       rememberOutputLocation(storageId);
-      // The order adopted the snapshot; it is nobody's litter now.
+      // The order adopted the snapshot: nothing to clean up.
       strandedRecipeId.current = null;
       toast.success(t("cookForStock.success"));
       setReviewedRecipeId(null);
@@ -375,11 +354,9 @@ export function CookForStockModal({
   const handleClose = () => {
     const stranded = strandedRecipeId.current;
     strandedRecipeId.current = null;
-    // Fire and forget: a refusal here means the maker module found the
-    // snapshot in use, which is the one case where keeping it is right (the
-    // cached lookup then still names it). Once it is discarded the answer is
-    // known — there is no production recipe — so the next sheet on the pair
-    // starts from that, not from the snapshot's yield while the lookup asks
+    // Fire and forget: a refusal means the snapshot is in use, so keeping it is
+    // right. Once it is discarded the lookup is known to be empty, so the next
+    // sheet does not start from the snapshot's yield while the lookup asks
     // again.
     if (stranded && product) {
       const lookup = queryKeys.maker.bridgedRecipe(
@@ -493,8 +470,8 @@ export function CookForStockModal({
                         uom_symbol: p.uom_symbol ?? null,
                       });
                     }}
-                    // A recipe makes portions: a product created here is counted
-                    // in pieces, not weighed in kilograms.
+                    // A recipe makes portions, so a product created here is
+                    // counted in pieces.
                     defaultUomSymbol="pcs"
                     createProduct={stageProduct}
                     label={t("cookForStock.productLabel")}
@@ -535,10 +512,8 @@ export function CookForStockModal({
                   onChange={(e) => setScale(e.target.value)}
                   data-testid="cook-for-stock-scale-input"
                 />
-                {/* A result, and it has to look like one: dressed as a field with
-                  a border and a box, it read as a second number to fill in, and
-                  the pair contradicted each other. No box, no border, and the
-                  arithmetic underneath saying where it came from. */}
+                {/* A result, so no box and no border: it must not look like a
+                    second number to fill in. */}
                 <div className="space-y-1.5">
                   <span className={FIELD_LABEL_CLASS}>
                     {t("cookForStock.plannedQty")}
@@ -566,10 +541,9 @@ export function CookForStockModal({
                 </div>
               </div>
 
-              {/* The same picker the production sheet uses: a flat list of
-                names cannot tell the shelf in the kitchen from the shelf in
-                the cellar, and an organization with no locations at all needs
-                a way to make one, not an empty dropdown. */}
+              {/* The production sheet's picker: it tells two shelves of the
+                  same name apart and can create a location where the
+                  organization has none. */}
               {storagesFailed ? (
                 <QueryFailure
                   error={storagesError}
@@ -634,9 +608,8 @@ export function CookForStockModal({
 }
 
 /**
- * The bridge as the recipes module asks for it: the recipe page renders the
- * `recipe_cook_for_stock` slot and owns when it is open, and this module, the
- * one whose records the batch creates, draws the sheet.
+ * Fills the recipe page's `recipe_cook_for_stock` slot; that page owns when it
+ * is open.
  */
 export default function CookForStockSlot({
   data,
@@ -653,10 +626,9 @@ export default function CookForStockSlot({
 }
 
 /**
- * The line under the yield field (below the component: the key scan reads a
- * `t(` call in the namespace of the hook above it). A stored measured yield that is just the
- * servings is a number somebody took for an amount before the sheet asked; it
- * is named as doubtful, not recommended.
+ * The line under the yield field. Kept below the component: the key scan reads
+ * a `t(` call in the namespace of the hook above it. A stored measured yield
+ * equal to the servings is named as doubtful, not recommended.
  */
 function yieldDescription(
   t: TFunction<"recipes">,
@@ -667,8 +639,8 @@ function yieldDescription(
 ): string {
   if (storedYield !== null) {
     const amount = unit ? `${storedYield} ${unit}` : String(storedYield);
-    // The sentence puts its own full stop after the amount, so the stop an
-    // abbreviated unit ("pcs.", "szt.") ends in is left to it.
+    // The sentence brings its own full stop, so an abbreviated unit ("pcs.",
+    // "szt.") drops its.
     return !servingsFit && storedYield === servings
       ? t("cookForStock.yieldStoredDoubtful", { amount })
       : t("cookForStock.yieldStored", { amount: amount.replace(/\.$/, "") });

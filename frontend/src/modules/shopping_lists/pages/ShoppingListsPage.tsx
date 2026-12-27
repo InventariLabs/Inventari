@@ -48,9 +48,8 @@ export default function ShoppingListsPage() {
   const updateMutation = useUpdateShoppingList();
 
   useEffect(() => {
-    // An empty page already carries one "New list" in the middle of its
-    // empty state; a second one in the header made two controls with the
-    // same name open the same dialog.
+    // An empty page already has "New list" in its empty state; no second one in the
+    // header.
     setHeader({
       actions:
         canWrite && lists.length > 0 ? (
@@ -154,18 +153,16 @@ export default function ShoppingListsPage() {
               <Button
                 onClick={() => setShowCreateModal(true)}
                 leftIcon={<Plus size={16} />}
-                // The header button's word (§14.4): both controls open the
-                // same modal, so both carry the same name. "Create" stays the
-                // modal's own submit button.
+                // Same words as the header button (§14.4), since both open the same
+                // modal; "Create" is the modal's own submit.
               >
                 {t("newList")}
               </Button>
             )}
           </div>
         ) : filteredLists.length === 0 ? (
-          // A search that matches nothing is not an account without lists:
-          // say which of the two empties this is and give the way back, so a
-          // row of cards cannot vanish under a bare result count.
+          // No match for the search is not an account without lists: say which, and
+          // offer the way back.
           <EmptyState
             className="col-span-full"
             icon={SearchX}

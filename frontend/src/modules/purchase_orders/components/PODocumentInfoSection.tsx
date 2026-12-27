@@ -109,8 +109,7 @@ export function PODocumentInfoSection({
               onRetry={onRetryPartners}
             />
           )}
-          {/* The rule lived on the receipt, three screens away, in English
-. Say it where the supplier can still be picked. */}
+          {/* Said here, where the supplier can still be picked. */}
           {!partnerId && (
             <p data-field-note className="text-xs text-on-muted">
               {partnerRequiredHint}

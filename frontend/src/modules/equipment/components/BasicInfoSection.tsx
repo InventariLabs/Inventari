@@ -119,13 +119,9 @@ export function BasicInfoSection({
               wrapperClassName="flex-1"
               id="equipment-location"
               creatable={false}
-              // The form's own shelves, not the organization's: tagged for
-              // equipment, already holding its records, and the untagged
-              // places every module shares. A warehouse document cannot take
-              // an asset from an equipment place, so that shared warehouse
-              // shelf has to be reachable from here. The organization's
-              // other module places are offered nowhere in this module —
-              // that is the picker that let a laptop be filed into a freezer.
+              // Equipment places, those holding its records, and the untagged shared ones: a
+              // warehouse document cannot move an asset off an equipment place, so shared
+              // shelves must be reachable here. Other modules' places are not offered.
               scope={{ moduleScope: "equipment", includeUniversal: true }}
               value={form.location_id}
               onChange={(id) => onSet("location_id", id)}

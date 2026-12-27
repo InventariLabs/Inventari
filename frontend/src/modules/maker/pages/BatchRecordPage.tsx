@@ -16,8 +16,8 @@ import { useBatchRecord } from "@/modules/maker/hooks/useBatches";
 import { ActionBar, PHONE_QUERY, useMediaQuery } from "@/module-sdk";
 
 /**
- * The batch record of a completed run, ready to print on A4 or to read on a
- * phone at the bench. The print keeps the record and leaves the app around it.
+ * The batch record of a completed run, to print on A4 or to read on a phone at
+ * the bench. The print leaves out the app around the record.
  */
 export default function BatchRecordPage() {
   const { t } = useTranslation("maker");
@@ -49,8 +49,8 @@ export default function BatchRecordPage() {
     );
   }
   if (error && isServerRefusal(error) && !record) {
-    // A draft has no record yet: the server says so, and asking again cannot
-    // change the answer, so the sentence stands without a retry.
+    // No retry: the server says that a draft has no record yet, and asking
+    // again cannot change that.
     return (
       <div className="space-y-4">
         <p className="text-sm text-on-secondary" role="status">

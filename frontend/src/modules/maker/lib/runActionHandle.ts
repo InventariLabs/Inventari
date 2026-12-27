@@ -9,7 +9,7 @@ export interface RunActionHandle {
 /** What a run's action takes from a page that may offer its step elsewhere. */
 export interface RunActionProps<Handle = RunActionHandle> {
   handle?: Ref<Handle>;
-  /** No button is drawn: the page's header offers the step, through `handle`. */
+  /** No button is drawn: the page's header offers the step through `handle`. */
   headless?: boolean;
 }
 

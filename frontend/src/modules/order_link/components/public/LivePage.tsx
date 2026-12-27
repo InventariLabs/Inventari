@@ -11,8 +11,7 @@ import { OrderHistory } from "./OrderHistory";
 import { SentView } from "./SentView";
 
 /**
- * The page behind a working link: the orders that wait, the form, then what
- * became of the others.
+ * The page behind a working link: the waiting orders, the form, then the other orders.
  */
 export function LivePage({
   token,
@@ -40,8 +39,8 @@ export function LivePage({
     setForm(({ version }) => ({ version: version + 1, replaces }));
   };
   const change = content.products.length ? openForm : undefined;
-  // An order stays on top once it waited there, so that what was pressed, and
-  // why it was refused, does not move to the foot of the page.
+  // An order stays on top once it waited there, so a pressed button and the reason for
+  // a refusal do not move to the foot of the page.
   const [onTop, setOnTop] = useState<ReadonlySet<string>>(new Set());
   const arrived = content.orders.filter(
     (order) => order.state === "waiting" && !onTop.has(order.id),
@@ -60,8 +59,8 @@ export function LivePage({
   const changingRef = useRef<HTMLHeadingElement>(null);
   const previousForm = useRef(form.version);
 
-  // The page stays where the last view was scrolled, so a new view would open
-  // at its bottom. Bring its top back and put the reader on its heading.
+  // The page keeps the last view's scroll, so a new view would open at its bottom:
+  // bring its top back and focus its heading.
   useEffect(() => {
     if (previousView.current !== null && previousView.current !== sentShown) {
       topRef.current?.scrollIntoView?.({ block: "start" });
@@ -70,9 +69,9 @@ export function LivePage({
     previousView.current = sentShown;
   }, [sentShown]);
 
-  // A change starts below the orders, and dropping it takes its card away:
-  // bring the reader to where the page went on. Runs after the effect above,
-  // so a change begun from the sent view ends on the change.
+  // A change starts below the orders, and dropping it removes its card: bring the
+  // reader to where the page went on. Runs after the effect above, so a change begun
+  // from the sent view ends on the change.
   useEffect(() => {
     if (previousForm.current === form.version) return;
     previousForm.current = form.version;

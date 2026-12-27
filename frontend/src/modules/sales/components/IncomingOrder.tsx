@@ -59,9 +59,8 @@ const typed = (value: string) => value.trim().replace(",", ".");
 type Saves = ReturnType<typeof useOrderedSaves>;
 
 /**
- * An order a customer sent, before the seller confirms it: what was asked beside
- * what will be confirmed. Every field is saved as it is left, so the totals shown
- * are the server's.
+ * An order a customer sent, before the seller confirms it: what was asked beside what
+ * will be confirmed. Fields save on blur, so the totals shown are the server's.
  */
 export function IncomingOrder({ order }: { order: Order }) {
   const { t } = useTranslation("sales");
@@ -650,8 +649,8 @@ function Line({
           </dl>
           {removeAdded}
         </LineRow>
-        {/* A line the shelf cannot fill asks for a decision, so its choices
-            stay on screen while the line is closed. */}
+        {/* A line the shelf cannot fill needs a decision, so its choices stay
+            visible while the line is closed. */}
         <div className="pb-3 text-sm empty:hidden">{shortage}</div>
       </div>
     );

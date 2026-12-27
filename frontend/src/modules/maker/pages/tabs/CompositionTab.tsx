@@ -37,9 +37,8 @@ interface CompositionTabProps {
 export function CompositionTab({ recipe }: CompositionTabProps) {
   const { t } = useTranslation("maker");
   const { data: uoms = [], isError: unitsFailed } = useFlatUoms();
-  // Lines, yield and process steps decide what a production run consumes —
-  // the purpose card gives that decision to the manager. The floor reads
-  // the composition and runs the orders.
+  // Lines, yield and process steps decide what a run consumes, which is the
+  // manager's decision. The floor reads the composition and runs the orders.
   const canManage = useCanManage("maker");
   const { mutateAsync: updateLine, isPending } = useUpdateBomLine();
   const deleteLine = useDeleteBomLine();
@@ -47,20 +46,18 @@ export function CompositionTab({ recipe }: CompositionTabProps) {
   const [pendingDelete, setPendingDelete] = useState<BomLine | null>(null);
   const isPhone = useRecordOnPhone();
 
-  // Per-recipe lines come from the recipe detail payload — correct for
-  // products that share one template across multiple formulas.
+  // From the recipe detail, so each of a product's formulas shows its own
+  // lines.
   const lines = recipe.lines ?? [];
   // A legacy line names its unit as text only.
   const lineUomId = (line: BomLine) =>
     line.uom_id || uoms.find((u) => u.symbol === line.unit)?.id || null;
 
   const startEdit = (line: BomLine) => {
-    // A legacy line carries a unit as free text and no id. Reading
-    // the id back off the symbol lets the picker show what the line
-    // already says instead of an em dash; an unrecognised symbol
-    // keeps the line as it was.
-    // Without the catalogue that read comes back empty for every legacy line,
-    // and the editor would open on a unit that looks unset.
+    // Reading the unit's id off its symbol lets the picker show what a legacy
+    // line says instead of an em dash; an unrecognised symbol leaves the line
+    // as it was. Without the catalogue every legacy line would open on a unit
+    // that looks unset, so the editor does not open.
     if (!line.uom_id && unitsFailed) {
       toast.error(t("common:messages.error"));
       return;
@@ -123,9 +120,8 @@ export function CompositionTab({ recipe }: CompositionTabProps) {
       />
     ) : null;
 
-  /* The empty tab is where the question "what is this screen for?" gets
-     asked, and it was the one screen with no answer on it. One paragraph, and
-     only while there is nothing else to read. */
+  /* Says what this screen is for, only while there is nothing else to read on
+     it. */
   const intro = (
     <div
       className="py-6 text-center text-sm text-on-muted space-y-2"
@@ -199,9 +195,9 @@ export function CompositionTab({ recipe }: CompositionTabProps) {
                       name={line.child_template_name ?? line.child_template_id}
                     />
                     <LineClassNote line={line} lines={lines} />
-                    {/* The figures and actions travel as one group: on a
-                          320px row they drop under the name together rather
-                          than leaving it a few pixels wide. */}
+                    {/* The figures and actions travel as one group: on a 320px
+                        row they drop under the name together instead of leaving
+                        it a few pixels wide. */}
                     <div className="ml-auto flex items-center gap-2">
                       <span className="text-sm font-medium text-on">
                         {formatQuantityLocalized(
@@ -236,9 +232,9 @@ export function CompositionTab({ recipe }: CompositionTabProps) {
                       )}
                     </div>
                     {line.unit_mismatch && <UnitMismatchNote />}
-                    {/* What prices the ingredient, or the way to type a
-                          price where nothing does. Kept on its own line so
-                          a long product name still reads. */}
+                    {/* What prices the ingredient, or the way to type a price
+                        where nothing does. On its own line so a long product
+                        name still reads. */}
                     <div className="basis-full flex justify-end">
                       <IngredientPriceEditor
                         templateId={line.child_template_id}

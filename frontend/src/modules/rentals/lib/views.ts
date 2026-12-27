@@ -8,8 +8,8 @@ import {
 } from "lucide-react";
 
 /**
- * The module's views, in the order they are read: the shell's module bar on a
- * desktop, and its bottom bar and More sheet on a phone.
+ * The module's views in display order: the module bar on a desktop, the bottom bar and
+ * More sheet on a phone.
  */
 export const RENTALS_VIEWS = [
   { to: "/rentals", key: "tabs.today", icon: CalendarClock },

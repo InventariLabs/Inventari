@@ -9,15 +9,11 @@ import { useActiveAssignments } from "@/modules/equipment/hooks/useEquipment";
 /** How many check-outs the overview shows; the asset list holds the rest. */
 const RECENT_ASSIGNMENTS_LIMIT = 5;
 
-/**
- * The latest check-outs, newest first, on the equipment overview. Each row
- * names the unit as well as the model — four "PowerEdge R650" in a row tell
- * the reader nothing about which one went where.
- */
+/** Latest check-outs, newest first; rows name the unit, not only the model. */
 export function RecentAssignments() {
   const { t } = useTranslation("equipment");
-  // Pending covers a query held back while the module list loads, which
-  // `isLoading` does not: the empty sentence must wait for the answer.
+  // isPending also covers a query held while the module list loads, which
+  // isLoading does not.
   const { data, isPending, isError, error, refetch } = useActiveAssignments();
 
   if (isError) {

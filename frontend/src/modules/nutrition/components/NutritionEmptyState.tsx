@@ -7,14 +7,14 @@ interface NutritionEmptyStateProps {
   item: Item;
   showScanner: boolean;
   /**
-   * Whether the form for typing the values in is rendered below. A product
-   * with no template has no place to save them, and then the camera really is
-   * the only route — the copy has to say which of the two it is.
+   * Whether the form for typing the values in is rendered below. A product with no
+   * template has no place to save them, which leaves only the camera; the copy says
+   * which it is.
    */
   hasManualEntry: boolean;
   /**
-   * Whether the vision module is enabled. Where it is off there is no camera
-   * route, so the button hides and the copy stops mentioning it.
+   * Whether the vision module is enabled. Where it is off the button hides and the copy
+   * does not mention the camera.
    */
   visionEnabled: boolean;
   onToggleScanner: () => void;
@@ -38,9 +38,7 @@ export function NutritionEmptyState({
           <p className="text-xs font-medium text-on-secondary">
             {t("nutrition:title")}
           </p>
-          {/* Static calls, not a variable key: the i18n gate reads the call
-              sites, and the copy has to say which routes exist (camera,
-              manual, neither). */}
+          {/* Static calls, not a variable key: the i18n gate reads the call sites. */}
           <p className="text-xs text-on-muted mt-0.5">
             {hasManualEntry
               ? visionEnabled

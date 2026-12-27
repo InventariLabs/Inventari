@@ -4,10 +4,7 @@ import { formatDate } from "@/utils/helpers";
 import type { useOutOfUse } from "@/modules/equipment/hooks/useOutOfUse";
 import { RecordInspectionSheet } from "./RecordInspectionSheet";
 
-/**
- * Why an asset is out of use and what brings it back, with the form that does.
- * The failed term's due date is the day it failed.
- */
+/** The failed term's due date is the day it failed. */
 export function OutOfUse({
   failed,
   recording,

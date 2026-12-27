@@ -8,7 +8,7 @@ interface RecipeCookingFlowProps {
   recipeName: string;
   instructions?: string | null;
   ingredients?: RecipeIngredient[];
-  /** Servings the page is set to — what both screens work on. */
+  /** Servings the page is set to, which both screens work on. */
   activeServings: number;
   /** The recipe's own servings, for the picking screen's scale control. */
   baseServings: number;
@@ -19,12 +19,9 @@ interface RecipeCookingFlowProps {
 }
 
 /**
- * The two screens one dinner runs through, and the thread between them.
- *
- * Picking the ingredients and then cooking them step by step is one meal,
- * so the cook continues the session the picking opened: without that thread
- * the meal was recorded twice — the picked run left unrated, and the note
- * hung on a second entry reading "nothing picked".
+ * The two screens one dinner runs through, and the thread between them. The
+ * cook continues the session the picking opened, or the meal would be recorded
+ * twice: a picked run left unrated and a second entry reading "nothing picked".
  */
 export function RecipeCookingFlow({
   recipeId,

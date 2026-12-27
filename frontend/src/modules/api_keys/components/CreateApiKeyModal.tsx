@@ -74,12 +74,9 @@ function grantableGroups(capabilities: ApiKeyCapabilities): PermissionGroup[] {
 }
 
 /**
- * The permissions an ordinary key will carry, one tick each.
- *
- * Only what the reader may grant is offered — what they hold themselves,
- * minus what no key carries — so the form cannot ask for a key the server
- * would refuse. What no key carries is named underneath, so its absence from
- * the ticks reads as a rule rather than an oversight.
+ * The permissions an ordinary key will carry, one tick each. Only what the reader may
+ * grant is offered: what they hold, minus what no key carries, which is named
+ * underneath so its absence reads as a rule.
  */
 function PermissionPicker({
   capabilities,
@@ -123,10 +120,8 @@ function PermissionPicker({
 }
 
 /**
- * What a key of the chosen scope can do, said inside the sheet.
- *
- * A scope this screen was not written for still says what a scope means
- * rather than nothing, and lists the permissions it is bound to.
+ * What a key of the chosen scope can do. A scope this screen does not know gets a
+ * general sentence and the permissions it is bound to.
  */
 function ScopeExplanation({
   scope,
@@ -162,14 +157,12 @@ export default function CreateApiKeyModal({
   const { t } = useTranslation(["api_keys", "common"]);
   const [name, setName] = useState("");
   const [expiry, setExpiry] = useState<ExpiryOption>("never");
-  // "" is an ordinary key — the default, so a key issued without touching the
-  // scope field is the kind every key was before scopes existed.
+  // "" is an ordinary key, one without a scope.
   const [scope, setScope] = useState("");
-  // `null` until the reader ticks something: until then the ticks show the
-  // default set, read off the server once it has answered.
+  // `null` until the reader ticks something; until then the ticks show the server's
+  // default set.
   const [picked, setPicked] = useState<Set<string> | null>(null);
-  // Anything the reader has set — a name, an expiry, a scope, a ticked
-  // permission — is work: the key is issued once and cannot be reopened.
+  // Any of these set by the reader is work worth asking about before closing.
   const discard = useDiscardGuard(
     name.trim() !== "" || expiry !== "never" || scope !== "" || picked !== null,
     onCancel,
@@ -201,8 +194,8 @@ export default function CreateApiKeyModal({
     setPicked(next);
   };
 
-  // Not before the server has said what may be granted: a key issued blind
-  // would carry whatever the default happens to be.
+  // Not before the server has said what may be granted, or the key would carry an
+  // unseen default.
   const canSubmit = !!name.trim() && !!capabilities && permissions.length > 0;
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -218,8 +211,8 @@ export default function CreateApiKeyModal({
 
   return (
     <Sheet open onClose={discard.requestClose} aria-label={t("form.title")}>
-      {/* Outside the scrolling body: with the permission list open the form
-          is taller than the sheet, and its name and the way out stay. */}
+      {/* Outside the scrolling body, so the title and the close button stay in view
+          when the permission list is taller than the sheet. */}
       <SheetHeader title={t("form.title")} onClose={discard.requestClose} />
       <form className="flex min-h-0 flex-1 flex-col" onSubmit={handleSubmit}>
         <SheetBody className="space-y-4 p-5">
@@ -233,14 +226,12 @@ export default function CreateApiKeyModal({
             autoFocus
           />
 
-          {/* `label` on the control: the loose <label> above it had no
-              `htmlFor`, so the only list on this form was nameless. */}
           <NativeSelect
             label={t("form.expiration")}
             value={expiry}
             onChange={(e) => setExpiry(e.target.value as ExpiryOption)}
-            // Under the box, not inside the option: a closed list shows one
-            // line, and on a phone the sentence was cut mid-word.
+            // Under the box, not inside the option: a closed list shows one line, and a
+            // phone cuts the sentence mid-word.
             description={
               expiry === "never" ? t("form.expirationNeverHint") : undefined
             }
@@ -251,9 +242,8 @@ export default function CreateApiKeyModal({
             <option value="1year">{t("form.expirationOptions.1year")}</option>
           </NativeSelect>
 
-          {/* Without the server's answer the sheet cannot say what a key
-              may carry, so it says that, offers to read again, and issues
-              nothing in the meantime. */}
+          {/* Without the server's answer the sheet cannot say what a key may carry,
+              so it says that, offers a retry and issues nothing. */}
           {capabilitiesQuery.isError && (
             <QueryFailure
               error={capabilitiesQuery.error}

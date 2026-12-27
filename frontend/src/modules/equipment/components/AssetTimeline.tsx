@@ -58,8 +58,7 @@ const DISPUTE_TYPE_KEYS: Record<string, string> = {
   OTHER: "attestation.public.issueTypeOther",
 };
 
-/** The timeline entry the interface renders: the kind names the icon and
- * the badge, the rest is already the server's wording of what happened. */
+/** A rendered timeline entry: `type` picks the icon and badge. */
 interface TimelineEvent {
   id: string;
   type: string;
@@ -71,17 +70,13 @@ interface TimelineEvent {
   icon?: React.ReactNode;
 }
 
-/** An equipment status value into the interface's vocabulary; a status the
- * dictionary does not know reads back as itself rather than as nothing. */
+/** An unknown status reads back as itself, not as nothing. */
 function statusLabel(t: TimelineT, value: string | null | undefined): string {
   if (!value) return "—";
   return t(`status.${value.toLowerCase()}`, value);
 }
 
-/**
- * What the holder answered an attestation with, on the asset itself: the
- * report also reaches the asset, not only the campaign's response.
- */
+/** A holder's answer to an attestation, shown on the asset too. */
 function disputedEntry(event: AssetTimelineEvent, t: TimelineT) {
   const typeKey = event.condition ? DISPUTE_TYPE_KEYS[event.condition] : null;
   return {
@@ -95,11 +90,10 @@ function disputedEntry(event: AssetTimelineEvent, t: TimelineT) {
   };
 }
 
-/** The return card's title: a person's return names the holder, a
- * deployment's names the place it left. A return read as "who the asset
- * was with" never claims the holder carried it back when an
- * administrator checked it off for them — the entry says which of the two
- * happened. */
+/**
+ * A person's return names the holder, a deployment's the place it left. The
+ * title says whether an administrator checked it in.
+ */
 function checkinTitle(event: AssetTimelineEvent, t: TimelineT): string {
   if (event.holder_kind === "location") {
     return event.operator_name
@@ -140,10 +134,7 @@ interface RecordReader {
   unit: Item["uom"];
 }
 
-/**
- * An edit, a move or an archiving of the record, under the names and in the
- * words the product's own history uses.
- */
+/** Edits, moves and archiving, worded as in the product's own history. */
 function recordEntry(event: AssetTimelineEvent, record: RecordReader) {
   const action = event.action ?? "";
   const changes = event.changes ?? null;
@@ -186,8 +177,7 @@ function eventFromServer(
   record: RecordReader,
 ): TimelineEvent | null {
   const base = {
-    // The source row's own identity; the string is only a stand-in for
-    // feeds that predate it.
+    // The fallback id covers feeds without one.
     id: event.id ?? `${event.kind}-${event.date}-${event.title ?? ""}`,
     date: event.date,
     subtitle: null as string | null,
@@ -203,8 +193,7 @@ function eventFromServer(
       };
     }
     case "checkout": {
-      // A deployment has no person to name; the entry says the asset was
-      // placed in the location instead of claiming it was handed to one.
+      // A deployment names a location, not a person.
       const placedIn = event.holder_kind === "location";
       return {
         ...base,
@@ -224,9 +213,7 @@ function eventFromServer(
                 `${t("timeline.expected_return")}: ${formatDay(event.expected_return_at)}`,
               ]
             : []),
-          // Who handed the asset over — the other half of the handover
-          // record, so an auditor can reconstruct who was responsible for
-          // the transfer, not only who received it.
+          // Who issued it, so responsibility for the transfer can be traced.
           ...(event.issued_by_name
             ? [`${t("timeline.issued_by")}: ${event.issued_by_name}`]
             : []),
@@ -283,9 +270,8 @@ function eventFromServer(
       return { ...base, ...recordEntry(event, record) };
     case "attestation_disputed":
       return { ...base, ...disputedEntry(event, t) };
-    // A kind this screen cannot name is left out rather than dressed as a
-    // status change with an empty transition — the server applies the same
-    // rule to the history rows it reads.
+    // An unknown kind is left out, not shown as an empty status change; the server
+    // does the same with history rows.
     default:
       return null;
   }
@@ -313,9 +299,8 @@ export function AssetTimeline({ item }: AssetTimelineProps) {
     events.flatMap((event) => idsIn(event.changes)),
   );
 
-  // A failed read says so; the default empty array must not speak for it —
-  // the timeline would otherwise open on "Asset created" over a record the
-  // register could not finish reading.
+  // Without this a failed read would show "Asset created" over an incomplete
+  // history.
   if (isError) {
     return (
       <QueryFailure
@@ -338,9 +323,7 @@ export function AssetTimeline({ item }: AssetTimelineProps) {
   const meta = getEquipmentMeta(item);
   const brandInfo = [item.brand, meta.model].filter(Boolean).join(" — ");
 
-  // One ordering, one owner: the feed arrives sorted by the server, and
-  // nothing is appended around it — a card pushed in front of a
-  // newest-first feed would put the asset's oldest day on top.
+  // The server sorts the feed; nothing is added around it, or the order breaks.
   const timeline: TimelineEvent[] = events.flatMap((event) => {
     const rendered = eventFromServer(
       event,

@@ -9,7 +9,9 @@ import { formatMoney } from "@/utils/formatters";
 interface RecipeCostSectionProps {
   recipeId: string;
   activeServings: number;
-  /** opens the recipe editor so missing ingredient prices can be filled in. */
+  /**
+   * Opens the recipe editor, where missing ingredient prices can be filled in.
+   */
   onEditRecipe?: () => void;
 }
 
@@ -21,8 +23,8 @@ export default function RecipeCostSection({
   const { t } = useTranslation("recipes");
   const [open, setOpen] = useState(false);
 
-  // The page asks for this same cost anyway, so the answer is shared; it is
-  // what tells the section whether the organization has a cost at all.
+  // The page asks for this same cost, so the answer is shared; it also tells
+  // the section whether the organization has a cost at all.
   const costQuery = useRecipeCost(recipeId, activeServings);
   const data = costQuery.data;
 
@@ -63,7 +65,6 @@ export default function RecipeCostSection({
 
         {data && data.estimated_cost != null && (
           <div className="space-y-3">
-            {/* Total */}
             <div className="flex items-center gap-2">
               <DollarSign size={16} className="text-accent-600" />
               <span className="text-lg font-semibold text-on">
@@ -74,7 +75,6 @@ export default function RecipeCostSection({
               </span>
             </div>
 
-            {/* Coverage */}
             <p className="text-xs text-on-secondary">
               {t("cost.coverage", {
                 pct: Math.round(data.cost_coverage * 100),
@@ -86,7 +86,6 @@ export default function RecipeCostSection({
               )}
             </p>
 
-            {/* Missing */}
             {data.missing_cost_ingredients.length > 0 && (
               <p className="text-xs text-on-muted">
                 {t("cost.missing_prefix")}{" "}
@@ -94,7 +93,6 @@ export default function RecipeCostSection({
               </p>
             )}
 
-            {/* Per-ingredient breakdown */}
             <div className="divide-y divide-border border border-border rounded-xl overflow-hidden text-xs max-md:rounded-none max-md:border-x-0 max-md:border-b-0">
               {data.ingredients.map((ing) => (
                 <div

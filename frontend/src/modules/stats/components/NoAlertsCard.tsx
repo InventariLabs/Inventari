@@ -10,8 +10,8 @@ interface NoAlertsCardProps {
 }
 
 /**
- * What the analytics tab says when there is no alert. The alerts leave low
- * stock out, so a short product is named before the stock is called good.
+ * Shown when there is no alert. Alerts leave low stock out, so a short product is named
+ * before the stock is called good.
  */
 export default function NoAlertsCard({
   totalItems,

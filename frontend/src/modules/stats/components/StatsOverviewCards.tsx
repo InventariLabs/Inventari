@@ -31,12 +31,8 @@ export function StatsOverviewCards({
       value: overview?.total_locations || 0,
       href: "/inventory/locations",
     },
-    // The same decision the health card above reads, from the same count:
-    // these cells read the same count as the health card, not the overview,
-    // which would be a second computation of the numbers beside them. These
-    // two are conditional on the same decision, so a workspace the card
-    // tells "you keep no dates" never sees "0 expiring, 8 expired" one click
-    // lower.
+    // Same condition and same counts as the health card above, not the overview's own,
+    // so the two never disagree.
     ...(tracksExpiry
       ? [
           {

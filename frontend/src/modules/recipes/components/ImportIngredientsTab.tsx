@@ -23,8 +23,8 @@ interface ImportIngredientsTabProps {
 
 /**
  * The review sheet's ingredient list. It reads the unit catalogue itself: the
- * rows judge an imported unit against it, so a failed read has to be said
- * here, once, instead of every row quietly calling its unit unrecognised.
+ * rows judge imported units against it, so a failed read is said here once
+ * instead of every row calling its unit unrecognised.
  */
 export default function ImportIngredientsTab({
   ingredients,

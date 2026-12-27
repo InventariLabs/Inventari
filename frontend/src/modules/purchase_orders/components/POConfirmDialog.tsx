@@ -17,12 +17,9 @@ interface POConfirmDialogProps {
 }
 
 /**
- * The question before confirming an order.
- *
- * An order that needs an approval and has no workflow to wait on is refused
- * by the server, so this question offers only what can be done: the reader
- * who may add the workflow gets the way to its form, and everybody else gets
- * Close, the sentence naming whom to ask.
+ * The question before confirming. When the server would refuse (approval needed,
+ * no workflow), a reader who may add one gets the way to its form, others only
+ * Close and whom to ask.
  */
 export function POConfirmDialog({
   po,
@@ -49,8 +46,8 @@ export function POConfirmDialog({
       hideConfirm={refused && !canConfigure}
       errorFallback={t("confirmFailed")}
       onConfirm={
-        // In braces: the route change answers with a promise of its own, and
-        // the dialog must close on this click, not wait for it.
+        // In braces: `navigate` returns a promise, and the dialog must close on this
+        // click.
         refused
           ? () => {
               void navigate(NEW_PO_WORKFLOW_PATH);

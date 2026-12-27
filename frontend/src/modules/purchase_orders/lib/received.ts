@@ -1,8 +1,6 @@
-/** Whether any goods have arrived against this order.
- *
- * The detail carries its lines; a list row carries only the per-unit sums
- * (`unit_progress`). A confirmed order that has received something is closed
- * with what arrived, not cancelled: a cancel would be refused.
+/**
+ * Read from the detail's lines or a list row's `unit_progress`. A confirmed order
+ * with goods received is closed, not cancelled: a cancel is refused.
  */
 export function hasReceivedGoods(po: {
   lines?: { quantity_received?: string | number }[];

@@ -2,8 +2,8 @@ import { useTranslation } from "react-i18next";
 import { isFromOpenFoodFacts } from "../productNutrition";
 
 /**
- * One line under nutrition figures that came from Open Food Facts: a
- * community database, so the values are an estimate to check against the label.
+ * One line under figures from Open Food Facts: a community database, so they are an
+ * estimate to check against the label.
  */
 export default function CommunityDataNote({
   metadata,

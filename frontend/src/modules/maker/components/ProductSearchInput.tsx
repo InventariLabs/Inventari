@@ -9,55 +9,44 @@ import { useTemplateIdsWithBom } from "@/modules/maker/hooks/useBom";
 import { InlineQueryError } from "@/components/ui/QueryResult";
 
 interface ProductSearchInputProps {
-  /** Called when the user selects a product from the dropdown. */
   onSelect: (product: ProductOption) => void;
-  /** Accessibility label shown above the input. */
   label?: string;
-  /** Placeholder for the search input. */
   placeholder?: string;
-  /** Test id prefix for the input + result buttons. */
+  /** Prefix for the input and the result buttons. */
   testId?: string;
   /**
-   * A product the picked one cannot be: the composition form passes the
-   * recipe's own output product, which the server refuses as a self-reference
-   * — offering it invited a 400 the search could have prevented.
+   * The recipe's own output, which the server refuses as an ingredient of
+   * itself.
    */
   excludeTemplateId?: string | null;
   /**
-   * Mark each result that already has a formula. The output search turns
-   * this on: picking a product with no formula is how a reader lands on the
-   * "no recipe" dead end four screens later, and the marker says so before
-   * the pick, not after.
+   * Mark each result that already has a formula, so the reader sees which have
+   * none before picking one.
    */
   formulaBadge?: boolean;
-  /** Hears the text in the box while no product is picked. */
+  /** The text in the box while no product is picked. */
   onQueryChange?: (query: string) => void;
   /**
    * The unit a product created in the search starts in. None by default: a
-   * product keeps its unit once it has stock, so the reader picks it. A
-   * caller whose output is counted passes pieces.
+   * product keeps its unit once it has stock, so the reader picks it. A caller
+   * whose output is counted passes pieces.
    */
   defaultUomSymbol?: string | null;
   /**
    * Creates a product from the typed name and unit. A sheet that may be
-   * abandoned stages the product instead, so leaving creates nothing.
+   * abandoned stages it instead, so leaving creates nothing.
    */
   createProduct?: (name: string, uomId: string) => Promise<ProductOption>;
 }
 
 /** How many products the list shows. */
 const SHOWN = 10;
-/** The most the product search gives in one answer. */
+/** The search endpoint's own limit. */
 const SEARCH_MOST = 50;
 
 /**
- * The maker module's product search: the shared quick-create search wired to
- * the maker's own search endpoint and create call, plus the two things only
- * this module marks or filters — products that already have a formula, and the
- * recipe's own output.
- *
- * All dropdown behaviour — portal, debounce, keyboard, ARIA — lives in the
- * shared combobox, and the create-on-the-spot panel in the shared search.
+ * The shared quick-create search on the maker's endpoints, marking products
+ * that have a formula and leaving out the recipe's own output.
  */
 export function ProductSearchInput({
   onSelect,
@@ -85,11 +74,9 @@ export function ProductSearchInput({
         onSelect={onSelect}
         onQueryChange={onQueryChange}
         search={async (query) => {
-          // What can be made is what the reader looks for when making it:
-          // a product with a formula comes before the raw material it is
-          // made from ("Smoked bacon" above "Pork belly"). It is looked for
-          // among as many matches as the search gives, not only among the
-          // ten shown, or a common word would rank it out of the list.
+          // Products with a formula come first ("Smoked bacon" above "Pork
+          // belly"). Ranked among as many matches as the search gives, or a
+          // common word would leave them out of the ten shown.
           const products = (
             await makerProductsApi.search(
               query,
@@ -129,8 +116,8 @@ export function ProductSearchInput({
             : undefined
         }
       />
-      {/* A product without its formula badge reads as a product without a
-        formula, which is the cue to write a second one. */}
+      {/* A product without the badge reads as one without a formula, which
+          invites writing a second one. */}
       {formulasFailed && (
         <InlineQueryError
           error={formulasError}

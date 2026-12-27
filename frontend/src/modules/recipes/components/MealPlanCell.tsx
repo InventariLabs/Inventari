@@ -11,7 +11,7 @@ import type {
 interface MealPlanCellProps {
   date: string;
   slot: MealSlot;
-  /** The slot's name in the interface language — the row header uses it too. */
+  /** The slot's name in the interface language, as in the row header. */
   slotLabel: string;
   entries: MealPlanEntry[];
   isPast: boolean;

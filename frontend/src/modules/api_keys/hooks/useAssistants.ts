@@ -26,8 +26,8 @@ export function useAssistantChoices() {
 }
 
 /**
- * An assistant is named beside people (requesters, the journal) and holds a
- * role beside them, so a change to one reaches more than this section.
+ * An assistant is named beside people (requesters, the journal) and holds a role, so a
+ * change to one reaches past this section.
  */
 function assistantChanged(qc: QueryClient) {
   qc.invalidateQueries({ queryKey: queryKeys.apiKeys.all });

@@ -44,9 +44,7 @@ moduleRegistry.register({
         mobileLabelKey: "purchase_orders:navigation.purchaseOrdersShort",
         subtitleKey: "purchase_orders:subtitle",
         order: 10,
-        // A phone shows the working screens in the bar and the rest under
-        // More. With no bar flag the module had one item left and no
-        // navigation at all (the bar needs more than one).
+        // A phone's bar needs more than one item, else the module has no navigation.
         mobileBar: true,
       },
       {

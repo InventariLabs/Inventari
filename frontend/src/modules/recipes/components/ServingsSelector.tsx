@@ -11,10 +11,8 @@ interface Props {
   unit?: string;
   cleanHint?: string | null;
   /**
-   * `sm` for a sheet or a compact row, `lg` for the ingredients header where
-   * the count is the thing being read. The module had one of each, written
-   * twice; the difference was only ever the size of the digit — and the copy
-   * that lived inline had the accessible names the shared one was missing.
+   * `sm` for a sheet or a compact row, `lg` for the ingredients header, where
+   * the count is the thing being read.
    */
   size?: "sm" | "lg";
   /** Extra controls rendered beside the plus button (e.g. a reset). */

@@ -35,7 +35,6 @@ export function useActiveAssignments() {
   });
 }
 
-// Surface overdue assignments so the dashboard can flag them.
 export function useOverdueAssignments() {
   return useModuleQuery("equipment", {
     queryKey: [...queryKeys.equipment.assignments.active, "overdue"],
@@ -73,12 +72,8 @@ export function useCheckout() {
     (qc) => {
       invalidation.equipment(qc);
     },
-    // Without an `errorFallback` a 5xx shows the shared "The action could not
-    // be completed." — true, and no help in a modal that could say which
-    // action; `extractApiError` withholds the server's own `detail` there
-    // because it is written for whoever reads the log. Spelled out key by
-    // key rather than built from a template literal, which would hide all
-    // five of them from the i18n gate.
+    // Without `errorFallback` a 5xx reads "The action could not be completed."
+    // Written key by key so the i18n gate sees each.
     { errorFallback: i18n.t("equipment:assignments.checkout_failed") },
   );
 }
@@ -132,13 +127,7 @@ export function useDeleteMaintenanceLog() {
   );
 }
 
-/**
- * The protocol is the only paper a checkout leaves behind.
- *
- * This was the module's one raw `useMutation`, with an `onSuccess` and nothing
- * else, so a failed download produced no file and no sentence -- identical, to
- * the reader, to not having clicked at all.
- */
+/** The protocol is a checkout's only paper, so a failed download must say so. */
 export function useDownloadProtocol(errorFallback?: string) {
   return useAppMutation<Blob, { assignmentId: string; templateId?: string }>(
     ({ assignmentId, templateId }) =>
@@ -187,14 +176,9 @@ export function useLaunchCampaign() {
   );
 }
 
-/**
- * What a campaign's scope covers, before anything is sent.
- *
- * Both places that ask the reader to commit read this: the creation screen's scope picker and the launch confirmation.
- */
+/** What a scope covers, for the creation dialog and the launch confirmation. */
 export function useScopePreview(scopeType: ScopeType, scopeFilterId?: string) {
-  // A narrowed scope without a filter has nothing to count, and asking would
-  // report the whole organization as the answer.
+  // A narrowed scope without a filter would count the whole organization.
   return useModuleQuery("equipment", {
     queryKey: queryKeys.equipment.campaigns.scopePreview(
       scopeType,
@@ -251,9 +235,8 @@ export function useEquipmentModels() {
   return useModuleQuery("equipment", {
     queryKey: queryKeys.equipment.models,
     queryFn: () => equipmentApi.listModels(),
-    // The payload is language-independent; only the order a reader scans
-    // it in follows the UI language, so the sort is a view over the cached
-    // list (select), not a reason to refetch it.
+    // Sorting is a `select` view over the cache, so a language change does not
+    // refetch.
     select: (models: EquipmentModel[]) =>
       sortModelsForDisplay(models, i18n.language),
   });

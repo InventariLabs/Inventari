@@ -39,14 +39,8 @@ import { useFormGuard } from "@/hooks/useFormGuard";
 import { extractApiError, isNotFoundError } from "@/lib/errors";
 
 /**
- * The search asks the whole organization, but a counter at a shelf means
- * what is on it: the hits of this count — on its list or in its place —
- * come first, the rest of the organization after them.
- *
- * The place's own matches arrive from a search scoped to it, because the
- * organization's page is cut before this function sees it: a shelf holding
- * one matching record can fall behind a hundred matches elsewhere and never
- * reach the "here" group at all.
+ * This count's hits first, the rest of the organization after. The place's hits
+ * come from a search scoped to it, as the organization's page is cut off.
  */
 function splitByPlace(
   hereHits: Item[],
@@ -69,14 +63,9 @@ function splitByPlace(
 }
 
 /**
- * The count's search: what stands in the counted place first, the rest of the
- * organization after it.
- *
- * The place is asked on its own because the organization's page is cut by
- * creation date — a record standing here can sit behind a hundred matches
- * elsewhere and never reach the first group. A failed half is said as a
- * failed search: silence about the place would read as "nothing is here",
- * the one answer this grouping exists to avoid.
+ * Searches the counted place on its own (the organization's page is cut by
+ * creation date). A failed half reads as a failed search, never as "nothing
+ * here".
  */
 function useCountSearch(
   query: string,
@@ -84,8 +73,7 @@ function useCountSearch(
   listedItemIds: Set<string>,
   locationItems: Item[],
 ): [Item[], Item[], "failed" | "missed" | null] {
-  // "Here" is the count's own list plus everything standing in the counted
-  // place and below it — the count claims the location and its descendants.
+  // "Here": the count's list plus everything in the counted place and below.
   const hereItemIds = new Set(listedItemIds);
   for (const item of locationItems) hereItemIds.add(item.id);
   const {
@@ -104,8 +92,7 @@ function useCountSearch(
     hereItemIds,
   );
   if (hereFailed || orgFailed) return [here, elsewhere, "failed"];
-  // Both halves have answered this query, so an empty list is a miss and not
-  // a slow answer.
+  // Both halves answered, so empty is a miss.
   const settled =
     hereResults !== undefined &&
     orgResults !== undefined &&
@@ -120,15 +107,12 @@ function itemList(raw: Item[] | { items?: Item[] } | undefined): Item[] {
   return Array.isArray(raw) ? raw : (raw?.items ?? []);
 }
 
-/** The products of the counted place and of every place below it. A parent
- * count's rows stand on its sub-places, and the cards read a record's expiry
- * from here. */
+/** Includes sub-places: a parent count's rows stand there, and cards read expiry from here. */
 function useItemsInside(locationId: string | undefined) {
   return useStorageItems(locationId || "", true).data;
 }
 
-/** The boxes of the "new product" form: what a counter types for goods the
- *  organization has no record of yet. */
+/** The "new product" form's boxes. */
 function useNewItemDraft() {
   const [newItemName, setNewItemName] = useState("");
   const [newItemBarcode, setNewItemBarcode] = useState("");
@@ -156,10 +140,8 @@ function useNewItemDraft() {
 }
 
 /**
- * Whether a save is still on its way back to the screen.
- *
- * The read after each write keeps the cards in step with the server; it stays
- * outside the chain of saves, so a scan's next save need not wait for it.
+ * Whether a saved count's refetch is still pending. It runs outside the chain of
+ * saves, so the next save does not wait for it.
  */
 function useSavesInFlight(
   refetch: (options: { cancelRefetch: boolean }) => Promise<unknown>,
@@ -178,10 +160,10 @@ function useSavesInFlight(
 
 const NO_REASON: DraftReason = { code: "", note: "" };
 
-/** What a refused count says: the server's own sentence, else a generic one
- * that names the row — its product, then its shelf, batch and expiry, which
- * tell it from its siblings under one code — because the toast outlives the
- * card the reader is on. */
+/**
+ * The server's sentence, else one naming the row (product, shelf, batch,
+ * expiry), as the toast outlives the card.
+ */
 function saveFailureMessage(
   t: TFunction,
   error: Error,
@@ -203,8 +185,7 @@ function saveFailureMessage(
   );
 }
 
-/** The distinct first segments of the rows' shelf codes, sorted — the
- * choices of the location-level filter. */
+/** Distinct first segments of shelf codes, for the location-level filter. */
 function shelfLevels(items: StockTakeItem[] | undefined): string[] {
   return [
     ...new Set(
@@ -234,8 +215,7 @@ export function useStockTakeCounting(id: string | undefined) {
   } = useStockTake(id);
   const itemsInside = useItemsInside(stockTake?.location_id);
 
-  // What the reader has typed but not yet saved lives here; everything that
-  // counts or summarises reads the stock take's own rows instead.
+  // Unsaved input only; counts and summaries read the stock take's rows.
   const {
     countedQuantities,
     setCountedQuantities,
@@ -262,15 +242,14 @@ export function useStockTakeCounting(id: string | undefined) {
   const inFlightSavesRef = useRef<
     Map<string, { key: string; promise: Promise<boolean> }>
   >(new Map());
-  // Values this screen has just written, kept until the next server snapshot
-  // carries them, so finishing right after a save sees the number it sent.
+  // Just-written values, until the next server snapshot, so finishing right after
+  // a save sees them.
   const localSavedRef = useRef<Map<string, SavedDraftFields>>(new Map());
   const recordLocalSaved = (itemId: string, saved: SavedDraftFields) => {
     const previous = localSavedRef.current.get(itemId);
     localSavedRef.current.set(itemId, { ...previous, ...saved });
   };
-  // A fresh server snapshot (a refetch after another counter's change) is
-  // the truth and replaces any local write kept until it arrived.
+  // A fresh snapshot replaces the local writes.
   useEffect(() => {
     const lines = stockTake?.items;
     if (!lines) return;
@@ -316,17 +295,12 @@ export function useStockTakeCounting(id: string | undefined) {
   const surplusMutation = useAddStockTakeItem(id);
   const cancelMutation = useCancelStockTake();
   const createItemMutation = useCreateItem();
-  // Stable refs for useCallback deps — the mutation result objects are
-  // recreated every render.
+  // Stable for useCallback deps; the result objects change every render.
   const cancelMutate = cancelMutation.mutate;
-  // Saves leave one after another. A count is an absolute number and the
-  // server keeps whichever arrives last, so two scans of one shelf sent side
-  // by side stored 3 after 4 whenever the first request was the slow one —
-  // the screen said 4, the stock take said 3, and nothing said a scan was lost.
+  // Saves go one at a time: the server keeps the last count to arrive, so
+  // parallel scans could store the older one.
   const savesRef = useRef<Promise<void>>(Promise.resolve());
-  // Rows the surplus endpoint created that the stock take on screen may not
-  // carry yet: the next scan of the same record counts onto that row rather
-  // than asking to create it a second time.
+  // Surplus rows not yet in the stock take, so a repeat scan counts onto them.
   const createdLinesRef = useRef<Record<string, string>>({});
 
   const getItemById = (itemId: string): Item | undefined =>
@@ -392,11 +366,7 @@ export function useStockTakeCounting(id: string | undefined) {
     if (existingItem) {
       handleQuantityStep(item.id, 1);
     } else {
-      // A find joins the list before it is counted: the row carries the
-      // record's unit, batch and expected quantity, and its box stays empty
-      // until the counter says what is on the shelf. A prefilled 1 was a
-      // count nobody made, and it left the bar still saying the record was
-      // outside the list.
+      // A find joins with an empty box: a prefilled 1 would be a count nobody made.
       setCountedQuantities((prev) =>
         prev[item.id] === undefined ? { ...prev, [item.id]: "" } : prev,
       );
@@ -413,23 +383,19 @@ export function useStockTakeCounting(id: string | undefined) {
     categoryId?: string;
     uomId?: string;
   }) => {
-    // Create the product in the counted location, then
-    // register it as a surplus on the stock take.
+    // Create the product in the counted location, then add it as a surplus.
     if (!payload.name.trim() || !stockTake?.location_id) return;
     createItemMutation.mutate(
       {
         name: payload.name.trim(),
         barcode: payload.barcode.trim() || undefined,
-        // Opened holding nothing: the counted quantity is the surplus row's,
-        // and the count posts it when it closes. Created with it, the goods
-        // were on the shelf before the count was closed — a cancelled count
-        // left them there — and the row's baseline read the same number as
-        // its count, so the correction document had no line for them.
+        // Created empty: the surplus row holds the count and posts it at close. With
+        // quantity, a cancelled count would leave stock, and the correction would have
+        // no line.
         quantity: 0,
         category_id: payload.categoryId || undefined,
         uom_id: payload.uomId || undefined,
-        // Created beside the counted stock; no template match to contradict —
-        // the flag is sent as an explicit "no".
+        // An explicit "no": no template to contradict.
         unit_confirmed_over_template: false,
         location_id: stockTake.location_id,
       },
@@ -447,31 +413,21 @@ export function useStockTakeCounting(id: string | undefined) {
     );
   };
 
-  /**
-   * What this screen can refuse without asking the server: a number finer
-   * than the row's unit, and "other" with nothing said. The row then says so.
-   */
+  /** Refused without asking the server: finer than the unit, or "other" with no note. */
   const isRefusedHere = (
     itemId: string,
     quantity: number,
     reason: DraftReason,
   ): boolean => {
     const line = getStockTakeItem(itemId);
-    // The unit says how finely its quantity may be stated, and the server
-    // checks it on the way in. Asked here first, the answer arrives while the
-    // person is still standing at the shelf and the number is still in the
-    // box, with the row marked by the refusal.
-    // A row whose record holds a fraction below one is an opened package:
-    // its remainder is what the counter sees, and it may be typed as it
-    // stands. A sealed row keeps the step.
+    // Checked before the server does, while the counter is at the shelf. An opened
+    // package (record below one) may be typed as it stands.
     const allowOpenRemainder =
       line?.system_quantity != null &&
       Number(line.system_quantity) > 0 &&
       Number(line.system_quantity) < 1;
     if (!fitsUnitStep(quantity, line?.uom_rounding, allowOpenRemainder)) {
-      // The refusal names the unit; the name is the reader's word for it, not
-      // the record's symbol ("pcs" inside an English sentence is readable,
-      // "pcs" inside a Polish one is not).
+      // The reader's word for the unit, not the symbol.
       const unit = unitLabel(t, line?.uom_symbol);
       const places = decimalsAllowedBy(line?.uom_rounding);
       const message =
@@ -483,9 +439,7 @@ export function useStockTakeCounting(id: string | undefined) {
       return true;
     }
 
-    // "Other" carries nothing on its own, so there the note is the reason.
-    // Refused here rather than by the server, so the number stays in its box
-    // and the reason field says what is missing.
+    // "Other" needs its note; refused here so the number stays in the box.
     if (reason.code !== "" && !reasonIsComplete(reason.code, reason.note)) {
       setTriedToSave((prev) => ({ ...prev, [itemId]: true }));
       toast.error(t("stock_takes:errors.reasonIncomplete"));
@@ -502,12 +456,11 @@ export function useStockTakeCounting(id: string | undefined) {
     /** An answer about goods held for a document, sent with the number. */
     heldCounted?: boolean,
   ): Promise<boolean> => {
-    // items already on the stock take list are saved through
-    // PATCH …/items/{StockTakeItem.id}/count; only items found outside
-    // the list go through the surplus endpoint (POST …/items).
+    // Listed items save via PATCH …/items/{StockTakeItem.id}/count; only outside
+    // finds POST …/items.
     const line = getStockTakeItem(itemId);
-    // An empty or unreadable box is no count: saving it as 0 would turn
-    // "not counted" into "counted none" and zero the stock on completion.
+    // An empty or unreadable box is no count; saving 0 would zero the stock on
+    // completion.
     const quantity = countedAmount(text);
     if (quantity === null) return Promise.resolve(false);
     const itemNotes = notesRef.current[itemId] || "";
@@ -575,11 +528,7 @@ export function useStockTakeCounting(id: string | undefined) {
     return promise;
   };
 
-  /**
-   * Start saving a row and say whether it left this screen: false for a box
-   * without a number and for what is refused here. The server's answer comes
-   * to the row on its own.
-   */
+  /** False for a box without a number or a local refusal; the server answers on the row. */
   const startSave = (itemId: string): boolean => {
     const quantity = countedAmount(countedRef.current[itemId]);
     if (quantity === null) return false;
@@ -598,8 +547,7 @@ export function useStockTakeCounting(id: string | undefined) {
     void handleSaveItem(itemId, undefined, undefined, heldCounted);
   };
 
-  /** A row nobody has counted and somebody still can: no number saved, none
-   * in its box, and not an asset that is out. */
+  /** No count saved or typed, and not an asset that is out. */
   const isUncounted = (itemId: string): boolean =>
     !isOut(getStockTakeItem(itemId)) &&
     savedQuantityOf(itemId) === null &&
@@ -635,11 +583,9 @@ export function useStockTakeCounting(id: string | undefined) {
     });
 
   /**
-   * Save any row edited here whose boxes hold a number the server does not
-   * know yet. Returns the rows with those saves applied and how many edited
-   * rows still hold no readable number (a note on an uncounted row, an
-   * emptied or malformed box) — those cannot be sent and are left for the
-   * caller to warn about or refuse over, never silently dropped.
+   * Saves every edited row with a number. Returns the rows with those applied and
+   * how many edited ones have none (note only, emptied, malformed), which the
+   * caller must warn about or refuse.
    */
   const flushPending = async (
     itemIds?: string[],
@@ -757,11 +703,7 @@ export function useStockTakeCounting(id: string | undefined) {
     }
   }, [confirm, deleteMutate, navigate, id, t]);
 
-  /**
-   * Choosing a reason is an answer of its own: on a row whose number is
-   * already saved it goes to the server at once. "Other" waits for its note,
-   * and a number still being typed waits for its own save.
-   */
+  /** Saved at once if the number is; "other" waits for its note, a typed number for its save. */
   const handleReasonChange = (itemId: string, reason: DraftReason) => {
     clearRowSaveError(itemId);
     const previous = reasonsRef.current[itemId] ?? NO_REASON;
@@ -776,28 +718,20 @@ export function useStockTakeCounting(id: string | undefined) {
     }
   };
 
-  // Whether a row is a discrepancy is the server's answer, not this screen's
-  // arithmetic. A stock take may carry a tolerance — a difference small
-  // enough that nobody is expected to explain it — and the rule lives in one
-  // place, next to the write. Recomputed here as "counted != system", the
-  // screen flagged rows the report did not, so the same count read two ways
-  // gave two numbers and the wrong one was the one under the counter's nose.
+  // The server decides discrepancy (a stock take may have a tolerance); "counted
+  // != system" here would disagree with the report.
   const hasDiscrepancy = (itemId: string): boolean =>
     getStockTakeItem(itemId)?.is_discrepancy === 1;
 
-  // Which way it went is arithmetic, and stays here: the flag says whether
-  // the difference counts, the numbers say which direction it goes.
+  // The flag says whether it counts; the numbers say which way.
   const getDiscrepancyType = (itemId: string): "missing" | "surplus" | null => {
     const stockTakeItem = getStockTakeItem(itemId);
     if (!hasDiscrepancy(itemId)) return null;
     if (!stockTakeItem || stockTakeItem.system_quantity === null) return null;
     const counted = savedQuantityOf(itemId);
     if (counted == null) return null;
-    // A unit found away from the location it is recorded on keeps its one
-    // row, moved to where it was found, and is flagged even when the number
-    // agrees. On this location nothing of it was expected — the report says
-    // the same — and read from the numbers alone it was no difference at
-    // all, which hid the reason a tolerance then refused to close without.
+    // A unit found away from its location is flagged even when numbers agree:
+    // nothing of it was expected here, as the report says.
     if (stockTakeItem.expected_location_id) return "surplus";
     const system = Number(stockTakeItem.system_quantity);
     const accounted = accountedCount(counted, stockTakeItem);
@@ -807,16 +741,13 @@ export function useStockTakeCounting(id: string | undefined) {
   };
 
   const allItemIds = Object.keys(countedQuantities);
-  // progress is driven only by items that belong to the stock
-  // take; products found outside the list (surpluses) get their own
-  // counter and must not inflate "3 / 3 counted" or "1 / 0 items".
+  // Progress counts listed items only; surpluses have their own counter.
   const listedItemIds = new Set(
     (stockTake?.items ?? [])
       .map((item) => item.item_id)
       .filter((itemId): itemId is string => Boolean(itemId)),
   );
-  // products present in the location or below it but not in the stock take
-  // snapshot — the snapshot is silently silent about them otherwise.
+  // In the place or below but not in the snapshot.
   const locationItems = itemList(itemsInside);
   const outsideItems = locationItems.filter(
     (item) => !listedItemIds.has(item.id),
@@ -828,19 +759,12 @@ export function useStockTakeCounting(id: string | undefined) {
     listedItemIds,
     locationItems,
   );
-  // Progress counts rows the stock take holds, not rows somebody typed into.
-  // A number in the box is one button press away from being a count and is
-  // gone the moment the screen is left; counted here, the bar read "2 / 6"
-  // over a stock take the server knew as "1 / 6" and said so for the whole
-  // hour of counting. This is the same number the server publishes as
-  // `counted_items_count`, derived from the rows so that the bar and the
-  // cards can never disagree.
+  // Saved rows only, the server's `counted_items_count`: a typed number is lost
+  // on leaving.
   const countedCount = (stockTake?.items ?? []).filter(
     (item) => item.counted_quantity != null,
   ).length;
-  // Surpluses stay a count of what is on screen: a saved one joins the stock
-  // take's own rows and is counted above, so a saved-only reading would
-  // always be zero.
+  // Surpluses count what is typed: saved ones join the rows above.
   const surplusCount = surplusItemIds.filter(
     (itemId) => countedAmount(countedQuantities[itemId]) !== null,
   ).length;
@@ -858,20 +782,14 @@ export function useStockTakeCounting(id: string | undefined) {
     stockTake?.items?.filter((item) => item.is_discrepancy === 1).length || 0;
   const unsavedCount = allItemIds.filter(isUnsaved).length;
 
-  // The shared gate the module tabs, the mobile bar and the header's back
-  // arrow all route through. Counting is a form like any other here: what is
-  // in the boxes is unsaved work, and walking off the screen threw it away
-  // without a word — an hour of shelf counting for one tap on the wrong tab.
-  // A count box saves as it loses focus, which is what a press on an exit does
-  // to it: the question waits for that save. Offline the save is parked until
-  // the network returns, so the number is unsaved now.
+  // Unsaved counts guard navigation. Pressing an exit blurs the box and saves it,
+  // so wait for that; offline the save is parked, so still unsaved.
   useFormGuard(unsavedCount > 0, t("stock_takes:form.guardName"), async () => {
     if (onlineManager.isOnline()) await savesRef.current;
     return Object.keys(countedRef.current).some(isUnsaved);
   });
 
-  // Declared here rather than beside the other mutations because finishing
-  // saves pending rows before the confirmation and the completion.
+  // Here, not with the other mutations: finishing saves pending rows first.
   const { handleComplete, completeMutation } = useCompleteStockTakeFlow(
     id,
     stockTake?.items,
@@ -884,8 +802,7 @@ export function useStockTakeCounting(id: string | undefined) {
   return {
     stockTake,
     isLoading,
-    // A count that "does not exist" reads to the person walking the shelf as
-    // work lost. Only a 404 says that; a 500 says the question went unanswered.
+    // Only a 404 says the count is gone; a 500 must not read as lost work.
     isNotFound: isNotFoundError(error),
     isError,
     error,

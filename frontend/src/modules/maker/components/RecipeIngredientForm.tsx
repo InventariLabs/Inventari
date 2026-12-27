@@ -28,27 +28,28 @@ import type { MissingIngredient } from "@/modules/maker/types/maker";
 interface RecipeIngredientFormProps {
   recipeId: string;
   /**
-   * The recipe's own output product. The search never offers it: the
-   * server refuses a line that names the output as an ingredient, and the
-   * id is known here before a single character is typed.
+   * The recipe's own output product, which the search never offers: the server
+   * refuses it as an ingredient.
    */
   outputTemplateId: string;
-  /** Replaces the rule above the form where its surroundings already draw one. */
+  /**
+   * Replaces the rule above the form where the surroundings already draw one.
+   */
   className?: string;
   /**
-   * Keep one column at every width, for a sheet: breakpoints follow the
-   * window, and the sheet stays narrow in a wide one.
+   * Keep one column at every width, for a sheet: breakpoints follow the window,
+   * and the sheet stays narrow in a wide one.
    */
   stacked?: boolean;
   /**
-   * The missing ingredient this line answers: the form opens on its amount
-   * and unit, and saving links it to the picked product.
+   * The missing ingredient this line answers: the form opens on its amount and
+   * unit, and saving links it to the picked product.
    */
   missing?: MissingIngredient;
   onDone?: () => void;
 }
 
-/** Where the fields stand: one row where there is room, or one column. */
+/** One row where there is room, or one column. */
 function fieldLayout(stacked: boolean | undefined) {
   if (stacked) return {};
   return {
@@ -104,11 +105,9 @@ function useSaveLine(recipeId: string, missing: MissingIngredient | undefined) {
 }
 
 /**
- * Add one ingredient to a recipe, in place on the composition tab.
- *
- * Writes through the per-recipe endpoint rather than the legacy
- * `/maker/bom` adapter, which always lands lines in the product's *default*
- * formula — wrong as soon as a product has a second one.
+ * Add one ingredient to a recipe on the composition tab. Writes through the
+ * per-recipe endpoint: the legacy `/maker/bom` adapter puts lines in the
+ * product's *default* formula, which is wrong once a product has a second one.
  */
 export function RecipeIngredientForm({
   recipeId,
@@ -124,38 +123,35 @@ export function RecipeIngredientForm({
   const start = formStart(t, missing);
   const layout = fieldLayout(stacked);
   const { testId, uomId: presetUomId } = start;
-  // A form answering one row of a list says which row in each control's name.
+  // With several of these forms in a list, each control's name says which row
+  // it answers.
   const named = (label: string) =>
     missing ? `${label}: ${missing.name}` : label;
   const submitLabel = saving ? t("bom.adding") : start.submit;
 
   const [child, setChild] = useState<ProductOption | null>(null);
-  // What stands in the search box while nothing is picked.
+  // The search text while nothing is picked.
   const [query, setQuery] = useState("");
   const [qty, setQty] = useState(start.qty);
   const [uomId, setUomId] = useState(presetUomId);
-  // Yield loss and notes were only reachable from the legacy /maker/bom form,
-  // so the main path could not set them at all. They stay folded away — most
-  // lines need neither.
+  // Most lines need neither yield loss nor notes, so they stay folded away.
   const [showMore, setShowMore] = useState(false);
   const [yieldLoss, setYieldLoss] = useState("0");
   const [notes, setNotes] = useState("");
   // The class the line stands for ("Meat class I"): any product of it may
   // fill the line at the run.
   const [group, setGroup] = useState("");
-  // A refusal about this line belongs next to the line, not in a toast that
-  // is gone four seconds later: the rules this endpoint enforces are about
-  // the product that was picked, and the reader needs the sentence still on
-  // screen while picking a different one.
+  // Shown next to the line, not in a toast: the refusals are about the picked
+  // product, and the sentence has to stay while another one is picked.
   const [error, setError] = useState<string | null>(null);
-  // A picked product or a typed class or note is work a click on another
-  // tab would throw away.
+  // A click on another tab would throw away a picked product or a typed class
+  // or note.
   useFormGuard(
     child !== null || group.trim() !== "" || notes.trim() !== "",
     t("composition.ingredientGuard"),
   );
 
-  // Everything as the form opens, so a rebuilt one would lose nothing.
+  // Everything as the form opens, so rebuilding it would lose nothing.
   const untouched = [
     child === null,
     query.trim() === "",
@@ -166,18 +162,17 @@ export function RecipeIngredientForm({
     group.trim() === "",
   ].every(Boolean);
 
-  // The unit is the person's to name, for every product: preset to the stock
-  // unit, a "400" meant as grams is saved as 400 packs or kilograms. A missing
-  // ingredient already names its own.
+  // The person names the unit: preset to the stock unit, a "400" meant as grams
+  // is saved as 400 packs or kilograms. A missing ingredient already names its
+  // own.
   useEffect(() => {
     setUomId(presetUomId);
   }, [child, presetUomId]);
 
   const selectedUom = uoms.find((u) => u.id === uomId);
-  // The maker converts this quantity into the ingredient's stock unit, and
-  // refuses a line in a unit it cannot convert. The picked product's unit is
-  // the stock unit the catalogue declares, so the picker offers only what the
-  // guard will accept instead of letting the refusal be the first word.
+  // The maker converts the quantity into the ingredient's stock unit and
+  // refuses a unit it cannot convert, so the picker offers only convertible
+  // ones.
   const stockUomId = child?.uom_id ?? null;
   const stockSymbol = stockUomId
     ? (uoms.find((u) => u.id === stockUomId)?.symbol ?? "")
@@ -292,8 +287,7 @@ export function RecipeIngredientForm({
           data-testid={`${testId}-qty-input`}
         />
         <div className="min-w-0 space-y-1.5">
-          {/* No htmlFor: the picker is a button, not a field —
-              same as every other labelled UomSelect in the app. */}
+          {/* No htmlFor: the picker is a button, not a field. */}
           <p className={FIELD_LABEL_CLASS}>{t("bom.unitLabel")}</p>
           <UomSelect
             compact
@@ -307,9 +301,9 @@ export function RecipeIngredientForm({
             }
           />
         </div>
-        {/* After the unit picker in the DOM, so on a phone, where the row is
-            one column, it reads under the picker it explains. From sm up it
-            sits under the unit column instead of the ingredient column. */}
+        {/* After the unit picker in the DOM, so on a phone's single column it
+            reads under the picker it explains. From sm up it sits under the
+            unit column. */}
         {stockUomId && !unitsFailed && (
           <p
             className={cn("text-xs text-on-muted", layout.unitHint)}
@@ -390,12 +384,9 @@ export function RecipeIngredientForm({
             <p id={`${testId}-class-hint`} className="text-xs text-on-muted">
               {t("composition.classHint")}
             </p>
-            {/* The question this field does not answer is the one people bring
-                to it: "how much did I actually lose?". That is measured after
-                the fact, by entering what came out when the order is closed,
-                and it is the main path — this number only reserves material so
-                the plan adds up. Saying so is the whole fix; zero is a normal
-                answer and nothing said it before. */}
+            {/* Zero is a normal answer. The loss is measured by entering what
+                came out when the order is closed; this number only reserves
+                material so the plan adds up. */}
             <p
               id={`${testId}-yield-hint`}
               className="text-xs text-on-muted"

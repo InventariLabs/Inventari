@@ -1,15 +1,14 @@
 import type { components } from "@/types/api-generated";
 import type { WithServerDefaults } from "@/types/request";
 
-/** The slots a plan's day is divided into — the schema's own union. */
+/** The slots a plan's day is divided into. */
 export type MealSlot = components["schemas"]["MealSlot"];
 
-/** One planned meal. A mirror of `MealPlanEntrySchema` under the shorter
- *  name; the wire types `notes` and `picking_session_id` optional-nullable. */
+/** One planned meal; the wire types `notes` and `picking_session_id`
+ * optional-nullable. */
 export type MealPlanEntry = components["schemas"]["MealPlanEntrySchema"];
 
-/** A meal plan, as `GET /meal-plans/:id` answers. A mirror of
- *  `MealPlanSchema` under the shorter name. */
+/** A meal plan, as `GET /meal-plans/:id` answers. */
 export type MealPlan = components["schemas"]["MealPlanSchema"];
 
 export type MealPlanListItem = components["schemas"]["MealPlanListItem"];
@@ -34,15 +33,13 @@ export type CopyPlanResponse = components["schemas"]["CopyPlanResponse"];
 
 export type SuggestedRecipe = components["schemas"]["SuggestedRecipe"];
 
-/** One line the shopping-list generation produced. A mirror of
- *  `_GeneratedItem` under a name without the underscore. */
+/** One line the shopping-list generation produced. */
 export type GeneratedItem = components["schemas"]["_GeneratedItem"];
 
 export type ShoppingListGenerationResult =
   components["schemas"]["ShoppingListGenerationResult"];
 
-/** One excluded product, as the exclusions list answers. A mirror of
- *  `ShoppingExclusionSchema` under the shorter name. */
+/** One excluded product, as the exclusions list answers. */
 export type ShoppingExclusion =
   components["schemas"]["ShoppingExclusionSchema"];
 

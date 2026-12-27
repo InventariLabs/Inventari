@@ -17,18 +17,9 @@ interface POApprovalWorkflowWarningProps {
 }
 
 /**
- * Says out loud that the approval setting has nothing behind it.
- *
- * Confirmation is refused when no workflow exists, so a manager who switches
- * "Require approval" on is told what is missing: the screen says what is
- * missing and leads to where it is fixed.
- *
- * The one bit — "an active ``purchase_order`` workflow with a stage
- * exists" — comes from ``usePOApprovalWorkflowConfigured``, the same hook that
- * gates the request action on the order screen, so the warning and the
- * button can never disagree. The dedicated endpoint answers without the
- * ``approvals:read`` grant, so the manager who required approval sees the
- * warning even where the workflow list itself would be filtered away.
+ * Warns that approval is required but no workflow exists, so confirming is
+ * refused, and links to the fix. The same hook gates the order screen's request
+ * action, so the two agree; it answers without the `approvals:read` grant.
  */
 export function POApprovalWorkflowWarning({
   requireAll,
@@ -42,17 +33,13 @@ export function POApprovalWorkflowWarning({
   const configured = usePOApprovalWorkflowConfigured();
 
   if ((!requireAll && !thresholdSet) || configured === true) return null;
-  // While the module is on but the question is still unanswered — in flight
-  // or failed — there is nothing honest to say; a warning that appears and
-  // disappears reads as a glitch. With the module off the query never fires
-  // by design and the answer stays ``undefined`` too; that case passes this
-  // guard and speaks below, through the branch that leads to the apps
+  // Unanswered with the module on says nothing, to avoid a flickering warning.
+  // With it off the query never fires, and the branch below leads to the apps
   // screen.
   if (approvalsEnabled && configured === undefined) return null;
 
-  // With the switch off the requirement left is the threshold, so that is the
-  // field the remedy names; "turn the requirement off" would point at a
-  // checkbox that already is.
+  // With "require all" off the threshold is what requires approval, so the remedy
+  // names that field.
   const thresholdOnly = !requireAll;
   const body = approvalsEnabled
     ? {

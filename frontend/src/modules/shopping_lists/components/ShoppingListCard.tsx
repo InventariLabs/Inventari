@@ -75,12 +75,9 @@ export function ShoppingListCard({
               <div className="flex justify-between items-start gap-2 mb-4">
                 <div className="row-name">
                   <h3 className="text-sm font-semibold text-on group-hover:text-accent-700 transition-colors leading-tight mb-1">
-                    {/* The card's one destination, stretched over the card by
-                        a pseudo-element (§2.3a). What it replaced was a
-                        `<div onClick>` covering the top half: no role, no
-                        focus, invisible to a screen reader, and hover on a
-                        surface that only responded to a click on part of
-                        itself. */}
+                    {/* The card's one destination, stretched over it by a
+                        pseudo-element (§2.3a): a link takes focus and is read by a
+                        screen reader, unlike a clickable div. */}
                     <Link
                       to={to}
                       className="after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 rounded-sm"
@@ -102,13 +99,9 @@ export function ShoppingListCard({
                     )}
                   </div>
                 </div>
-                {/* Above the overlay, or the trigger would be unreachable —
-                    the stretched link covers everything below it.
-
-                    Renaming and deleting act on the record, not on what the
-                    reader is doing right now, so they belong behind the "⋯" —
-                    the same place the recipe detail keeps deleting. Deleting a
-                    list was a bare bin icon one pixel from the rename pencil. */}
+                {/* Above the stretched link, which would otherwise cover the
+                    trigger. Renaming and deleting act on the record, so they sit
+                    behind "⋯". */}
                 {canWrite && (
                   <div className="relative z-10 shrink-0">
                     <ActionMenu
@@ -149,11 +142,8 @@ export function ShoppingListCard({
         </div>
 
         <div className="mt-5 md:mt-8 flex items-center justify-between">
-          {/* Four identical box glyphs in a row of overlapping circles said
-              two false things at once: that the card knew nothing about what
-              is on the list, and — being the shape of an avatar stack — that
-              the circles were people. The names were in the same answer the
-              counts came from. */}
+          {/* Names rather than product icons: identical boxes in overlapping circles
+              say nothing about the list and look like avatars. */}
           <p className="min-w-0 flex-1 pr-3 truncate text-xs text-on-muted">
             {stats.names.length > 0
               ? stats.names.join(", ")
@@ -164,19 +154,17 @@ export function ShoppingListCard({
               </span>
             )}
           </p>
-          {/* The same destination as the title, kept for the affordance it
-              gives a pointer and hidden from assistive technology, which would
-              otherwise hear the card announced twice (§2.3a). */}
+          {/* The title's destination again, for the pointer; hidden from assistive
+              technology, which would announce the card twice (§2.3a). */}
           <Link
             to={to}
             tabIndex={-1}
             aria-hidden="true"
             className={cn(
               buttonVariants({ variant: "outline", size: "contentSm" }),
-              // Sentence case, medium weight: uppercase marks a column
-              // header or a status, and a card whose loudest element is the
-              // word "Open" has buried its own name. On a touch screen there
-              // is no hover to draw the button's edge, so it carries one.
+              // Sentence case, medium weight: uppercase marks a column header or a
+              // status, and "Open" must not outweigh the card's name. A touch screen
+              // has no hover to draw the button's edge, so it carries one.
               "relative z-10 px-5 max-md:h-control-sm md:h-10 text-xs font-medium text-on shadow-sm hover:bg-accent-600 hover:text-white transition-all duration-300",
             )}
           >

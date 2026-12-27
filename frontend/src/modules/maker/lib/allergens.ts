@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 
-/** The 14 allergens of EU Regulation 1169/2011, in the order every list
- *  shows them — the backend's keys. */
+/** The 14 allergens of EU Regulation 1169/2011: the backend's keys, in display
+ * order. */
 export const ALLERGEN_KEYS = [
   "gluten",
   "crustaceans",
@@ -24,8 +24,8 @@ export type AllergenKey = (typeof ALLERGEN_KEYS)[number];
 const isAllergenKey = (key: string): key is AllergenKey =>
   (ALLERGEN_KEYS as readonly string[]).includes(key);
 
-/** An allergen's name in the reader's language; an unknown key as it is.
- *  The keys are spelled out: the i18n gate reads the keys a file names. */
+/** An allergen's name in the reader's language; an unknown key as it is. The
+ * keys are spelled out because the i18n gate reads the keys a file names. */
 export function useAllergenName(): (key: string) => string {
   const { t } = useTranslation("maker");
   const names: Record<AllergenKey, string> = {

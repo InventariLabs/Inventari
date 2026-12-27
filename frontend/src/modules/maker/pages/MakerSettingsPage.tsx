@@ -4,11 +4,8 @@ import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import { MakerSettingsPanel } from "@/modules/maker/components/MakerSettingsPanel";
 
 /**
- * Maker settings, inside the module they configure.
- *
- * The options sit beside the screens they change, under the module's own
- * Settings tab; the organization settings list the same page among the
- * module settings.
+ * Maker settings, under the module's own Settings tab beside the screens they
+ * change; the organization settings list the same page.
  */
 export default function MakerSettingsPage() {
   const { t } = useTranslation("maker");

@@ -14,15 +14,9 @@ interface RoleMembersPickerProps {
 }
 
 /**
- * "Add everyone with a role": the people who hold it now, added as names.
- *
- * A shortcut, not a link. The stage keeps the people and never the role, so
- * somebody who joins the role later is not added, and anyone added can be
- * taken off on their own. A built-in level lives on the member's `role`; an
- * organization's own role is asked for its holders. The roles listing answers
- * 403 to a reader without the configuration grant, and then there is nothing
- * to offer — people can still be picked one by one. Nor is there while the
- * member list failed to load.
+ * Adds a role's current holders as individual people, not the role, so later
+ * joiners are not added. Hidden if roles (403 without the configuration grant)
+ * or members failed to load.
  */
 export function RoleMembersPicker({
   selectedUserIds,
@@ -37,8 +31,7 @@ export function RoleMembersPicker({
     [everyone],
   );
 
-  // The organization's own roles first, then the built-in levels, the order
-  // the requester picker uses.
+  // Same order as the requester picker.
   const options = useMemo(
     () =>
       [...roles]
@@ -54,8 +47,7 @@ export function RoleMembersPicker({
     [roles, t],
   );
 
-  // Without the member list nobody can be matched to a role, and an empty
-  // list would answer "nobody new to add" for a role that has people.
+  // Without members an empty match would wrongly say "nobody new to add".
   if (isError || membersFailed || options.length === 0) return null;
 
   const addRole = async (roleId: string) => {

@@ -23,8 +23,7 @@ import { extractApiError } from "@/lib/errors";
 import { unitLabel } from "@/lib/i18nHelpers";
 import { Checkbox } from "@/module-sdk";
 
-/** The toast after the rows went on a list. The list may have been made by
- *  this very tap, so the message names it and the toast opens it. */
+/** The tap may have created the list, so the toast names it and opens it. */
 function announceAdded(
   t: TFunction,
   navigate: (to: string) => void,
@@ -47,25 +46,20 @@ interface ReplenishSuggestionsModalProps {
   onClose: () => void;
 }
 
-/** One row's identity, held across a refetch. The position in the list can
- *  shift when the engine answers again; the product cannot.
- *
- *  The engine's low-stock and consumption sources name a *template*, not an
- *  item, and one organization may hold two templates with the same name —
- *  so the template id is the identity where there is one. A proposal with
- *  neither id (no current source produces one — the expiring sources carry
- *  the item) falls back to source, name and position, which is a tie-break
- *  of last resort, not an identity. */
+/**
+ * A row's identity across a refetch, when its position may shift. Low-stock and
+ * consumption proposals name a template, not an item, and two templates may share a
+ * name, so the ids come first. Source, name and position are the last resort; no
+ * current source sends a row without an id.
+ */
 function suggestionKey(s: SuggestedItem, index: number): string {
   return s.item_id ?? s.template_id ?? `${s.source}:${s.name}:${index}`;
 }
 
-/** Whether two keyed number maps say the same thing.
- *
- *  The defaults effect runs whenever the query hands it a new array — and a
- *  refetch that answers with equal rows still hands over a new object. The
- *  write is skipped when the values match, so the screen does not re-render
- *  on every pass; a state write per pass is a render loop. */
+/**
+ * Lets the defaults effect skip an equal write: a refetch hands it a new array with
+ * equal rows, and a state write per pass is a render loop.
+ */
 function sameDefaults(
   prev: Record<string, number>,
   next: Record<string, number>,
@@ -77,8 +71,7 @@ function sameDefaults(
   );
 }
 
-/** The chosen suggestions as shopping-list rows, with whatever the reader
- *  changed about them on this screen. */
+/** The chosen suggestions as shopping-list rows, with the reader's changes. */
 function rowsToAdd(
   selectedKeys: string[],
   suggestions: SuggestedItem[],
@@ -122,11 +115,8 @@ export default function ReplenishSuggestionsModal({
   const [quantities, setQuantities] = useState<Record<string, number>>({});
   const [priorities, setPriorities] = useState<Record<string, number>>({});
 
-  // This hangs on the tile counting shortages, so it asks for shortages —
-  // the same sources the dashboard's door asks with. The engine returns
-  // every source it knows unless it is asked otherwise, and that is how a
-  // button promising to replenish shortages opened a screenful of
-  // products that had *expired*.
+  // The same sources the dashboard's button asks with. By default the engine returns
+  // every source, expired products included, which is not a shortage.
   const {
     data: suggestionsData,
     isLoading,
@@ -141,27 +131,16 @@ export default function ReplenishSuggestionsModal({
     [suggestionsData?.suggestions],
   );
 
-  // The sheet stays mounted while closed, so a tick made in one visit
-  // outlived Cancel and came back at the next opening — and the row keys
-  // are the products now, so it could also land on a different proposal
-  // once the engine answered again. Every opening starts from nothing:
-  // the ticks, the quantities and the priorities, all three keyed by the
-  // row's identity rather than by its position.
+  // The sheet stays mounted while closed, so each opening clears the ticks, quantities
+  // and priorities; otherwise a tick from an earlier visit would survive Cancel.
   useEffect(() => {
     if (!isOpen) return;
-    // Same content, same state: an engine answer that arrives as a new array
-    // with equal rows must not re-render the screen, and an empty tick list
-    // must not become a new empty array on every pass — the effect below
-    // runs after each render the query gives a new array to, and a
-    // state-write per pass is a render loop.
+    // Keep the same empty array: this effect runs for every new array the query
+    // returns, and a state write per pass is a render loop.
     setSelectedKeys((prev) => (prev.length === 0 ? prev : []));
     if (suggestions.length === 0) return;
-    // The subtitle asks the reader to choose, so the screen starts with
-    // nothing chosen — the confirm disables itself at zero, which is what
-    // keeps a hasty click from adding the whole list. Quantities and
-    // priorities are not a choice, only defaults the steppers can move;
-    // they may start filled, and they follow the row's identity, not its
-    // position in the engine's answer.
+    // Nothing starts ticked, so a hasty click cannot add the whole list. Quantities and
+    // priorities are only defaults, keyed by the row's identity, not its position.
     const initialQuantities: Record<string, number> = {};
     const initialPriorities: Record<string, number> = {};
     suggestions.forEach((s, i) => {
@@ -177,8 +156,8 @@ export default function ReplenishSuggestionsModal({
     );
   }, [suggestions, isOpen]);
 
-  // The list is made here, at the moment somebody decides to buy
-  // something — not when they open the preview.
+  // The list is created only when the reader adds something, not when the preview
+  // opens.
   const addItemsMutation = useAddShoppingItemsToAList();
 
   const handleToggleItem = (key: string) => {
@@ -329,10 +308,8 @@ export default function ReplenishSuggestionsModal({
                 }`}
               >
                 <div className="flex items-center justify-between">
-                  {/* The row's tick is a real checkbox inside a label: the
-                      whole area stays one target, and Tab reaches it — a
-                      div with onClick left the row unreachable from the
-                      keyboard the moment nothing was ticked upfront. */}
+                  {/* A real checkbox in a label: the whole area is the target and
+                      Tab reaches it. */}
                   <label className="flex items-center gap-3 min-w-0 flex-1 cursor-pointer">
                     <Checkbox
                       checked={isSelected}
@@ -403,9 +380,8 @@ export default function ReplenishSuggestionsModal({
                         <span className="text-xs font-medium text-on leading-none">
                           {currentQty}
                         </span>
-                        {/* Nothing, never "pcs", for a product with no unit:
-                            the suggestion would otherwise order pieces of
-                            something measured in grams. */}
+                        {/* No unit shows nothing, never "pcs": that would order
+                            pieces of something measured in grams. */}
                         <span className="text-[10px] font-medium text-on-muted">
                           {unitLabel(t, item.uom_symbol)}
                         </span>

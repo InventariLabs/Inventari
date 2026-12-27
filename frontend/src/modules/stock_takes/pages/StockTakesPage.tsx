@@ -54,11 +54,7 @@ import { useStorageLocationLabels } from "@/modules/shared/hooks/useStorageLocat
 
 const PAGE_SIZE = 50;
 
-/**
- * How often every location falls due for a count is this module's setting,
- * and the module has no bar of its own to hold the entry: an admin gets
- * there from the list.
- */
+/** The module has no bar of its own, so an admin reaches its settings from the list. */
 function ModuleSettingsLink() {
   const { t } = useTranslation("common");
   return (
@@ -93,8 +89,7 @@ export default function StockTakesPage() {
   const tDyn = makeTDynamic(t);
   const statusOf = (stockTake: StockTakeSummary) =>
     tDyn(`statuses.${stockTake.status}`);
-  // A location's own screens link here with `?new=<location>`: the form opens
-  // with that place chosen, so a count can start where the reader stands.
+  // `?new=<location>` from a location's screens opens the form with it chosen.
   const [searchParams, setSearchParams] = useSearchParams();
   const presetStorageId = searchParams.get("new") ?? undefined;
   const [isModalOpen, setIsModalOpen] = useState(Boolean(presetStorageId));
@@ -181,8 +176,7 @@ export default function StockTakesPage() {
   if (isLoading && !isPhone) {
     return <LoadingSpinner />;
   }
-  // "No stock takes" over nine counts in progress invites a tenth count of a
-  // location somebody is already walking.
+  // A failed read shown as "No stock takes" would invite duplicate counts.
   if (isError) {
     return <QueryError error={error} onRetry={refetch} />;
   }
@@ -206,7 +200,6 @@ export default function StockTakesPage() {
         </>
       )}
 
-      {/* Stock Takes List */}
       {isLoading ? (
         <LoadingSpinner />
       ) : stockTakesData && stockTakesData.items.length > 0 && isPhone ? (
@@ -245,10 +238,7 @@ export default function StockTakesPage() {
                     )}
                   </div>
                   <h3 className="text-sm md:text-lg font-semibold text-on group-hover:text-primary-600 transition-colors leading-tight md:leading-tight">
-                    {/* The card promised a click with a hover lift and a
-                        colour change on this title, and delivered one only
-                        from the button at the far end. The title is the link
-                        now, stretched over the card (§2.3a). */}
+                    {/* The title is a link stretched over the card (§2.3a). */}
                     <Link
                       to={destinationOf(stockTake)}
                       className="after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 rounded-sm"
@@ -269,8 +259,8 @@ export default function StockTakesPage() {
                   <p className="text-sm font-medium text-on-secondary">
                     {formatDateTime(stockTake.started_at)}
                   </p>
-                  {/* The list is how somebody returns to their own count, and
-                      the card names who started it as well as when. */}
+                  {/* The list is how someone finds their own count, so the starter is
+                  named. */}
                   {stockTake.started_by_name && (
                     <p className="text-xs text-on-muted">
                       {stockTake.started_by_name}
@@ -304,14 +294,11 @@ export default function StockTakesPage() {
                 </div>
               </div>
 
-              {/* Above the stretched link, or none of it could be pressed.
-                  The three status links lead where the title leads, so they
-                  are hidden from assistive technology as duplicates — the
-                  status badge above already says which state the row is in. */}
+              {/* Above the stretched link to stay clickable. The status links
+              duplicate the title link, so they are hidden from assistive
+              technology. */}
               <div className="relative z-10 flex items-center gap-3 shrink-0">
-                {/* Counting is the write; the report is not. A reader keeps
-                    the way in to a finished count and loses the two that
-                    open the counting screen. */}
+                {/* A reader keeps the report link, not the two counting ones. */}
                 {stockTake.status === "in_progress" && canWrite && (
                   <Link
                     to={destinationOf(stockTake)}
@@ -394,8 +381,7 @@ export default function StockTakesPage() {
               : t("empty.addFirst")}
           </p>
           {canWrite && (
-            // The header holds the filled "new stock take" already: two filled
-            // buttons are two first moves.
+            // Outline: the header holds the filled create.
             <Button
               variant="outline"
               onClick={() => setIsModalOpen(true)}

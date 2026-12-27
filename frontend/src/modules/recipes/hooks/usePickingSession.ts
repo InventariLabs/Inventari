@@ -11,9 +11,8 @@ import type {
 } from "@/modules/recipes/types/core";
 
 /**
- * What a failed call says when the server sends no sentence of its own — a
- * 5xx, whose detail is for the logs. It is in the reader's language, so the
- * hook's English literals never reach a Polish reader's banner.
+ * What a failed call says, in the reader's language, when the server sends no
+ * sentence of its own: a 5xx, whose detail is for the logs.
  */
 const fallback = {
   start: () => i18n.t("recipes:picking.errors.start"),
@@ -67,11 +66,10 @@ function refusalOf(status: string): PickingRefusal | null {
     : null;
 }
 
-/** Applies a pick's answer to its row: what the session has collected so far,
- *  read against the requirement — which an amount the cook gave replaces. A
- *  take smaller than the requirement leaves the row partly picked, so the rest
- *  can come off another record; the stored status stays "picked" because stock
- *  did leave the shelf. */
+/** Applies a pick's answer to its row: what the session has collected so far
+ * against the requirement, which an amount the cook gave replaces. A smaller
+ * take leaves the row partly picked, so the rest can come off another record;
+ * the status stays "picked" because stock did leave the shelf. */
 function pickedIn(
   items: PickingItem[],
   result: PickingScanResponse,
@@ -104,8 +102,8 @@ function isPartialPick(result: PickingScanResponse): boolean {
   return Number(result.ingredient_remaining_quantity ?? 0) > 0;
 }
 
-/** Where the sheet goes once the last ingredient is off the shelf: over if the
- * database closed the session, otherwise back to the checklist. */
+/** Where the sheet goes after the last ingredient: over if the database closed
+ * the session, otherwise back to the checklist. */
 function afterLastPick(
   closed: boolean,
   session: PickingStartResponse,
@@ -117,10 +115,10 @@ function afterLastPick(
 }
 
 /**
- * The sealed pick of an opened-pack suggestion, put back: it was taken when
- * the suggestion came up, so using the opened pack means returning it first,
- * or the scan of the opened one is refused as an ingredient already picked.
- * Answers the rows with that ingredient pending again.
+ * Puts back the sealed pick of an opened-pack suggestion, taken when the
+ * suggestion came up: otherwise the scan of the opened pack is refused as an
+ * ingredient already picked. Answers the rows with that ingredient pending
+ * again.
  */
 async function putSealedPickBack(
   recipeId: string,
@@ -144,8 +142,8 @@ async function putSealedPickBack(
 
 /**
  * The amount to take off the record chosen instead. Putting a sealed pick back
- * empties the whole line, so what the cook asked of the line is asked again,
- * not only the part the last tap added.
+ * empties the whole line, so all the cook asked of the line is asked again, not
+ * only the part the last tap added.
  */
 function amountToRetake(state: PickingState): string | undefined {
   if (!("scanResult" in state) || state.quantity === undefined)
@@ -169,9 +167,9 @@ function openSessionId(state: PickingState): string | null {
   return state.session.picking_session_id;
 }
 
-/** Puts a fresh reading of the session on the sheet, answering whether it
- * came. The picks already made are kept by the backend; only the rows still
- * open are resolved against stock again. */
+/** Puts a fresh reading of the session on the sheet, answering whether it came.
+ * The backend keeps the picks already made; only the rows still open are
+ * resolved against stock again. */
 async function readChecklist(
   recipeId: string,
   session: PickingStartResponse,
@@ -196,16 +194,14 @@ export function usePickingSession(recipeId: string, mealPlanEntryId?: string) {
   const [state, setState] = useState<PickingState>({ phase: "idle" });
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // What the server refused to take, per ingredient. The toast that carries
-  // the same news lasts a few seconds; the checklist is read for as long as
-  // the cooking takes, so the row has to keep saying it.
+  // What the server refused to take, per ingredient. The toast with the same
+  // news lasts seconds, so the row keeps saying it.
   const [refusals, setRefusals] = useState<Record<string, PickingRefusal>>({});
 
   /** Every pick, undo, cancel and session close writes the shelves, and the
-   *  views that show them — an items list, an item card, the movement
-   *  ledger, the quants and lots, the recipe's availability — sat under a
-   *  five-minute staleTime with no refetch on focus: they kept the shelf
-   *  from before the scan for as long as the reader stayed on them. */
+   * views that show them (items, the movement ledger, quants and lots, the
+   * recipe's availability) have a five-minute staleTime and no refetch on
+   * focus, so without this they keep the old stock. */
   const invalidateStock = useCallback(() => {
     invalidation.picking(queryClient, recipeId);
   }, [queryClient, recipeId]);
@@ -241,9 +237,9 @@ export function usePickingSession(recipeId: string, mealPlanEntryId?: string) {
         setRefusals({});
         setState({ phase: "active", session, items: session.items_to_pick });
         invalidation.pickingSession(queryClient, recipeId);
-        // Handed back to the caller because a resumed session is not the one
-        // the reader asked for: it carries its own servings and its own
-        // half-finished checklist, and the sheet has to say so.
+        // Handed back because a resumed session is not the one asked for: it
+        // has its own servings and half-finished checklist, and the sheet has
+        // to say so.
         return session;
       } catch (e: unknown) {
         setError(extractApiError(e, fallback.start()));
@@ -255,21 +251,17 @@ export function usePickingSession(recipeId: string, mealPlanEntryId?: string) {
     [recipeId, mealPlanEntryId, queryClient],
   );
 
-  // Ending a session is the backend's business, not the sheet's own state alone.
-  // On the last ingredient the session is closed here first, so the card says
-  // "Completed ✓" only once the session is closed in the database, and the next
-  // "Get ingredients" does not put every ingredient back on the shelf. Whatever
-  // resolves the
-  // last ingredient calls this first, and reports the session done only when
-  // the database took it: a refusal leaves the session open on the sheet, with
-  // the error above the checklist, so the reader can finish it again.
+  // Whatever resolves the last ingredient closes the session here first and
+  // reports it done only when the database took it, or the next "Get
+  // ingredients" would put every ingredient back on the shelf. A refusal leaves
+  // the session open on the sheet, with the error above the checklist, so it
+  // can be finished again.
   const finishInDatabase = useCallback(
     async (sessionId: string): Promise<boolean> => {
       try {
         await recipesApi.completePicking(recipeId, sessionId);
-        // The close is what writes the session into the recipe's cooking
-        // history, so the views refresh after it, not on the scan before it:
-        // a history panel refetched then still read "no sessions yet".
+        // After the close, not on the scan before it: the close is what writes
+        // the session into the recipe's cooking history.
         invalidateStock();
         return true;
       } catch (e: unknown) {
@@ -303,9 +295,8 @@ export function usePickingSession(recipeId: string, mealPlanEntryId?: string) {
           session.picking_session_id,
           data,
         );
-        // Only a pick moved the shelf; a refusal, a disambiguation answer
-        // and a FEFO mismatch left it where it was, and refreshing every
-        // stock view over them would buy nothing.
+        // Only a pick moved the shelf, so nothing else refreshes the stock
+        // views.
         if (result.status === "picked") invalidateStock();
 
         if (result.status === "disambiguation_required") {
@@ -325,7 +316,7 @@ export function usePickingSession(recipeId: string, mealPlanEntryId?: string) {
             quantity: data.quantity,
           });
         } else if (result.status === "picked" && result.opened_suggestion) {
-          // Mark item as picked in local state before showing opened suggestion
+          // The item is already taken when the opened pack is suggested.
           setState({
             phase: "opened_suggestion",
             session,
@@ -335,8 +326,8 @@ export function usePickingSession(recipeId: string, mealPlanEntryId?: string) {
           });
         } else if (result.status === "picked" && result.session_complete) {
           markPicked(result.ingredient_id);
-          // The last ingredient is off the shelf either way; whether the
-          // session is over depends on the database having closed it.
+          // The last ingredient is off the shelf either way; the session is
+          // over only if the database closed it.
           const closed = await finishInDatabase(session.picking_session_id);
           setState(
             afterLastPick(
@@ -352,20 +343,20 @@ export function usePickingSession(recipeId: string, mealPlanEntryId?: string) {
             session,
             items: pickedIn(items, result, data.quantity),
           });
-          // The record just emptied is not the one to tap next: read the
-          // sheet again so the row points at the record holding the rest.
+          // The record just emptied is not the one to tap next: read the sheet
+          // again so the row points at the record holding the rest.
           if (isPartialPick(result)) await showChecklist(session);
         } else {
-          // The request succeeded and the pick did not. The row is ticked off only
-          // for a pick the answer confirms, so a refused scan never reads as done
-          // and the count does not go up for stock still on the shelf.
+          // The request succeeded and the pick did not. A row is ticked off
+          // only for a pick the answer confirms, so the count does not go up
+          // for stock still on the shelf.
           noteRefusal(result.ingredient_id, result.status);
           setState({ phase: "active", session, items });
           if (result.status === "not_in_stock") await showChecklist(session);
         }
         return result;
       } catch (e: unknown) {
-        // A tap on a row and a scanned label send the same request; the
+        // A tap on a row and a scanned label send the same request, but the
         // reader who tapped scanned nothing.
         const failed = data.from_checklist ? fallback.pick : fallback.scan;
         setError(extractApiError(e, failed()));
@@ -378,7 +369,7 @@ export function usePickingSession(recipeId: string, mealPlanEntryId?: string) {
 
   const resolveDisambiguation = useCallback(
     async (itemId: string) => {
-      // Only the three phases that show an overlay carry a scan result.
+      // Only the phases that show an overlay carry a scan result.
       if (!("scanResult" in state)) return;
       const { session } = state;
       let items = state.items;
@@ -423,8 +414,8 @@ export function usePickingSession(recipeId: string, mealPlanEntryId?: string) {
         });
         if (isPartialPick(result)) await showChecklist(session);
       } else {
-        // Picking the candidate the reader chose can still be refused — the
-        // unit bridge is checked after the item is known, not before.
+        // The chosen candidate can still be refused: the unit bridge is checked
+        // after the item is known.
         noteRefusal(result.ingredient_id, result.status);
         setState({ phase: "active", session, items });
         if (result.status === "not_in_stock") await showChecklist(session);
@@ -483,10 +474,9 @@ export function usePickingSession(recipeId: string, mealPlanEntryId?: string) {
             : item,
         );
         setState({ phase: "active", session, items: updated });
-        // A partial take moves the row to the next record; putting the take
-        // back changes which record the shelf recommends first. Read the
-        // checklist again so the row names the shelf it will reach for, not
-        // the one it pointed at while the take was short.
+        // Putting a take back changes which record the shelf recommends first,
+        // so read the checklist again for the row to name the record it will
+        // reach for.
         await showChecklist(session);
         return result;
       } catch (e: unknown) {
@@ -500,7 +490,7 @@ export function usePickingSession(recipeId: string, mealPlanEntryId?: string) {
 
   // Both answer whether the database took the request: the caller reports
   // "complete" or "cancelled" only on true, so a refusal leaves the session on
-  // the sheet with its error instead of closing over it.
+  // the sheet with its error.
   const completeSession = useCallback(async (): Promise<boolean> => {
     if (state.phase !== "active") return false;
     setIsLoading(true);
@@ -534,7 +524,7 @@ export function usePickingSession(recipeId: string, mealPlanEntryId?: string) {
     setIsLoading(true);
     try {
       await recipesApi.cancelPicking(recipeId, sessionId);
-      // Cancel puts back every pick the session took — the shelves moved.
+      // Cancel puts back every pick the session took.
       invalidateStock();
       setState({ phase: "cancelled" });
       return true;
@@ -550,7 +540,7 @@ export function usePickingSession(recipeId: string, mealPlanEntryId?: string) {
   const refreshSession = useCallback(async () => {
     if (state.phase !== "active") return;
     // Linking the ingredient is the way out of `unit_mismatch` and
-    // `not_in_recipe`, so the fresh reading replaces the trace as well.
+    // `not_in_recipe`, so the fresh reading clears the refusals as well.
     if (await showChecklist(state.session)) setRefusals({});
   }, [state, showChecklist]);
 

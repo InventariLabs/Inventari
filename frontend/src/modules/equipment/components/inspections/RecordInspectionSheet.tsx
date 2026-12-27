@@ -113,10 +113,7 @@ function Refused({
   );
 }
 
-/**
- * One visit, recorded against one term or several: one result, day, performer,
- * note and file, the cost split evenly over the entries.
- */
+/** One result, day, performer, note and file for all terms; the cost is split evenly. */
 export function RecordInspectionSheet({
   terms,
   onClose,
@@ -130,8 +127,7 @@ export function RecordInspectionSheet({
   const form = useRecordForm(terms);
   const { asset } = useTermName(terms);
   const record = useRecordInspection();
-  // One key for as long as the form is open: what a first attempt saved, a
-  // second does not save again.
+  // One key while the form is open, so a retry does not save entries twice.
   const [key] = useState(recordKey);
   const [report, setReport] = useState<InspectionRecordResult | null>(null);
   const [asked, setAsked] = useState(false);

@@ -9,11 +9,9 @@ import type { UserNotification } from "@/modules/announcements/types/notificatio
 // ─── Queries ─────────────────────────────────────────────────────────────────
 
 export function useNotifications(unreadOnly = false) {
-  // The NotificationsWebSocketBridge (<AppShell/>) opens a WebSocket that
-  // invalidates this query whenever the BE publishes a new notification.
-  // While that socket is open nothing else needs to ask; the low-frequency
-  // poll is the safety net for the time it is not (dev tooling, a network
-  // policy blocking ws://, a reconnect in progress).
+  // The socket opened by NotificationsWebSocketBridge invalidates this query on each
+  // new notification. The slow poll covers only the time it is not open (dev tooling, a
+  // network policy blocking ws://, a reconnect in progress).
   const socketLive = useNotificationsSocketLive();
   return useQuery<UserNotification[]>({
     queryKey: queryKeys.notifications.all,

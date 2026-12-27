@@ -42,8 +42,8 @@ interface EventGroup {
 }
 
 /**
- * Events under the thing they are about. A prefix without a heading of its own
- * belongs to the module that registered the event, and goes under its name.
+ * Events grouped by what they are about. A prefix without a heading of its own goes
+ * under the name of the module that registered the event.
  */
 function useEventGroups() {
   const { t } = useTranslation("webhooks");
@@ -78,11 +78,9 @@ function useEventGroups() {
 }
 
 /**
- * The subscriptions missing from the catalogue, kept fixable.
- *
- * Saving one answers 422 with its name, and the list below renders the
- * catalogue alone. Rendering the name here, ticked, is what lets the
- * administrator remove it.
+ * Subscriptions missing from the catalogue. Saving one answers 422 and the list below
+ * shows only the catalogue, so they are rendered here, ticked, for the administrator to
+ * remove.
  */
 function WithdrawnEvents({
   events,
@@ -134,9 +132,8 @@ function EventRow({
         onChange={() => onToggle(event.event_type)}
       />
       <span className="min-w-0">
-        {/* The sentence comes from the module that registered the event, in
-            the language of the request. The name under it is what arrives in
-            the payload. */}
+        {/* The description comes from the server in the language of the request; the
+            name under it is what arrives in the payload. */}
         <span className="block text-sm text-on">{event.description}</span>
         <span className="block break-all text-xs font-mono text-on-muted">
           {event.event_type}
@@ -246,8 +243,8 @@ export function EventPicker({
     refetch: refetchEvents,
   } = useWebhookAvailableEvents();
 
-  // Only once the catalogue has arrived: during the first fetch every
-  // selection would look withdrawn.
+  // Only once the catalogue has arrived: before that every selection would look
+  // withdrawn.
   const withdrawnEvents =
     !eventsLoading && !eventsFailed
       ? selected.filter(
@@ -306,9 +303,8 @@ export function EventPicker({
         aria-describedby={describedBy}
         className="border border-border rounded-lg p-3 space-y-1"
       >
-        {/* "No event types" and "the list did not arrive" send the reader
-            different places: the first to an administrator, the second back
-            to this button. */}
+        {/* A failed read is not "no event types": the first needs a retry, the
+            second an administrator. */}
         {eventsFailed ? (
           <QueryFailure error={eventsError} onRetry={() => refetchEvents()} />
         ) : (
@@ -325,8 +321,8 @@ export function EventPicker({
           </p>
         )}
         {groupList(ready)}
-        {/* Events of modules this organization has not enabled would fire
-            nothing; they stay subscribable, but apart from the ones that do. */}
+        {/* Events of modules that are off fire nothing; they stay subscribable, but
+            apart. */}
         <NeedModuleEvents>{groupList(needModule)}</NeedModuleEvents>
       </div>
     </div>

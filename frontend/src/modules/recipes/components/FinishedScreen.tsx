@@ -23,21 +23,16 @@ import { LeftoversSheet } from "./LeftoversSheet";
 interface FinishedScreenProps {
   recipeId: string;
   recipeName: string;
-  /** The entry this cooking writes on, awaited or asked for again.
-   *
-   * Borrowing the newest closed session wrote a rating onto a different
-   * dinner (wrong day, wrong servings), so the cook records its own. The
-   * screen waits for that record rather than reading it: the rating is
-   * typed in the seconds after the request goes out, and a save that did
-   * not wait dropped the note whenever the answer was slow — and said
-   * nothing at all when it never came. */
+  /** The entry this cook writes on, awaited or asked for again. A cook records
+   * its own: the newest closed session may be a different dinner. The save
+   * waits for it, because the rating is typed while the request may still be
+   * out, and an unawaited one would drop the note without a word. */
   ensureEntry: () => Promise<string>;
   onClose: () => void;
-  /** Whether to ask about the shelf at all: the cook that followed a picking
-   * run had its ingredients carried already, and a recipe that names no
-   * ingredients has nothing to carry. */
+  /** Whether to ask about the shelf: not after a picking run, which carried the
+   * ingredients already, nor for a recipe that names none. */
   canDeduct?: boolean;
-  /** The servings this run cooked — the number the deduction works on. */
+  /** The servings this run cooked, which the deduction works on. */
   servings?: number;
   /** Handed the session the deduction ran on, so the dinner's entry names it
    * and the history reads "picked", not "nothing picked". */
@@ -127,19 +122,17 @@ function DeductionSection({
   };
 
   const run = async () => {
-    // The busy flag is the guard that keeps "Skip" and "Save" from closing the
-    // screen while the walk owns the shelf. It is set here, around the walk
-    // itself, rather than mirrored from `running` in an effect: an effect
-    // reports one render late on BOTH ends, so a click in the frame the walk
-    // starts got through the guard, and a click in the frame its result landed
-    // was swallowed by the flag the next effect pass had not cleared yet.
+    // Keeps "Skip" and "Save" from closing the screen while the walk owns the
+    // shelf. Set here and not mirrored from `running` in an effect, which
+    // reports a render late on both ends: a click as the walk starts would pass
+    // the guard, and one as its result lands would be swallowed.
     onBusyChange(true);
     try {
       const result = await deduct(servings, t("cooking_mode.deduct_fallback"));
       if (result.kind === "done") {
-        // The walk finished, so the session from an earlier failed pass (if
-        // any) is spent — remembering it would have closing the screen cancel
-        // a dinner that is already complete.
+        // The walk finished, so an earlier failed pass's session is spent;
+        // remembered, it would have closing the screen cancel a complete
+        // dinner.
         reportFailure(null);
         setOutcome(result.outcome);
         setAnswer("taken");
@@ -290,30 +283,28 @@ export function FinishedScreen({
   const [portionsLeft, setPortionsLeft] = useState(servings);
   const patchHistory = usePatchCookingHistory(recipeId);
   const queryClient = useQueryClient();
-  // The same three things the cooking screen this one replaces already does:
-  // hold the focus, answer Escape, and say what it is. Without them the
-  // keyboard walks the page underneath a screen that covers the viewport.
+  // The trap holds the focus: without it the keyboard walks the page underneath
+  // a screen that covers the viewport.
   const dialogRef = useFocusTrap<HTMLDivElement>(!puttingAway);
 
   /**
-   * Every way out records the dinner first — the entry is asked here and no
-   * longer when "Done" is pressed, because only now is it known WHICH run
-   * the entry names: the deduction, if the reader confirmed it, else the
-   * run a picking sheet handed over, else no run at all.
+   * Every way out records the dinner first. The entry is asked for here because
+   * only now is it known which run it names: the confirmed deduction, else the
+   * run a picking sheet handed over, else none.
    */
   const resolveScreen = useCallback(
     async (withPatch: boolean) => {
       if (saving || deductBusy) return;
       setSaving(true);
-      // A deduction that broke mid-road left its session open. Cancelling is
-      // the promise the failure text made: what was taken goes back, and the
-      // next "Take from stock" starts clean instead of resuming a half-read
-      // checklist nobody remembers opening.
+      // A deduction that broke midway left its session open. Cancelling keeps
+      // the failure text's promise: what was taken goes back, and the next
+      // "Take from stock" starts clean instead of resuming a half-ticked
+      // checklist.
       if (failure?.sessionId) {
         recipesApi
           .cancelPicking(recipeId, failure.sessionId)
-          // Cancel puts the failed run's picks back on the shelf; the stock
-          // views behind the screen have to show the restored stock.
+          // Cancel puts the failed run's picks back, so the stock views behind
+          // the screen have to show the restored stock.
           .then(() => invalidation.picking(queryClient, recipeId))
           .catch(() => undefined);
       }
@@ -331,8 +322,8 @@ export function FinishedScreen({
               },
             });
           } catch {
-            // The note stays on screen; closing here would make a written note
-            // disappear without a word.
+            // The note stays on screen; closing here would lose it without a
+            // word.
             setSaveFailed(true);
             return;
           }
@@ -370,11 +361,11 @@ export function FinishedScreen({
 
   return createPortal(
     <>
-      {/* The cooking screen swaps to this one in a single frame — a hard cut
-          between two full-screen layers. The fade says a screen changed.
-          While the leftovers sheet is open this screen steps aside: the
-          sheet's pickers open on layers below a full-screen one. It stays
-          mounted, so the answered shelf question is not asked again. */}
+      {/* The fade says a screen changed, or the cooking screen swaps to this
+          one in a hard cut. While the leftovers sheet is open this screen steps
+          aside, since the sheet's pickers open on layers below a full-screen
+          one. It stays mounted, so the answered shelf question is not asked
+          again. */}
       <div
         ref={dialogRef}
         role="dialog"
@@ -464,10 +455,9 @@ export function FinishedScreen({
             ))}
           </div>
 
-          {/* The width belongs to the box: `max-w-md` on the control narrows the
-            textarea inside a wrapper still spanning the row, so `items-center`
-            has nothing to centre and the note sits at the left edge. `w-full`
-            is gone from `className` because the control already is. */}
+          {/* The width belongs to the box: `max-w-md` on the control narrows
+              the textarea inside a wrapper that still spans the row, so
+              `items-center` has nothing to centre. */}
           {entryFailed && (
             <p role="alert" className="text-sm text-on-danger text-center">
               {t("cooking_mode.entry_failed")}

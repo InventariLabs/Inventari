@@ -3,20 +3,17 @@ import { useTranslation } from "react-i18next";
 import { Input } from "@/module-sdk";
 
 /**
- * The name invitations, outgoing mail and printed documents give the
- * organization. Registration only guessed one from the founder's own name, so
- * the setup screen offers it and lets them say what the place is really called.
+ * The name invitations, outgoing mail and printed documents give the organization.
+ * Registration only guessed one from the founder's own name.
  *
- * `typed` stays `null` until the reader types, so the field follows the name
- * the server holds (it may still be loading) instead of freezing an empty one.
+ * `typed` stays `null` until the reader types, so the field follows the name the server
+ * holds, which may still be loading.
  */
 export function useOrganizationName(registeredName: string | undefined) {
   const [typed, setTyped] = useState<string | null>(null);
   const name = typed ?? registeredName ?? "";
-  // A name the reader emptied is refused rather than answered with the name
-  // registration guessed from their own: that guess ("<full name>'s
-  // Organization") is the thing this field exists to replace. Untouched, the
-  // field shows the registered name, so there is always something to send.
+  // An emptied name is refused, not replaced with registration's guess, which this
+  // field exists to correct. Untouched, the field shows the registered name.
   const blank = typed !== null && typed.trim() === "";
   return {
     name,

@@ -13,11 +13,10 @@ function recordedMark(unit: UnitFacts | undefined): string | null {
 }
 
 /**
- * How the rentals screens tell units of one name apart. ``fleet`` is every
- * bookable unit: it completes a record that carries only part of a unit's
- * marks, and shows which names are shared by units with no mark at all. Those
- * are numbered by the end of their id, the same on every screen. With the
- * fleet ``unread`` every unit with no mark of its own is numbered.
+ * How the rentals screens tell units of one name apart. ``fleet`` is every bookable
+ * unit: it completes a record that carries only part of a unit's marks, and shows which
+ * names are shared by units with no mark. Those are numbered by the end of their id,
+ * the same on every screen; with the fleet ``unread`` every unmarked unit is.
  */
 export function unitNames(
   fleet: (NamedUnit & { id: string })[],

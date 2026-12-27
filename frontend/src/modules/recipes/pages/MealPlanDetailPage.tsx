@@ -77,9 +77,8 @@ interface SlotConflictState {
 
 /**
  * The per-slot `conflicts` rows the API attaches to a 409 detail.
- *
- * Reading the envelope is `extractApiErrorRows`'s job — what is left here
- * is the part only this screen knows: a conflict row is a slot and a count.
+ * `extractApiErrorRows` reads the envelope; only this screen knows that a row
+ * is a slot and a count.
  */
 function readSlotConflicts(error: unknown): SlotConflict[] {
   const rows = extractApiErrorRows(error, "conflicts") ?? [];
@@ -125,7 +124,7 @@ function CopyPlanButton({
         {t("meal_planner.copy_to_week")}
       </Button>
       {/* A header action has no second line for the reason, so it travels as
-          the button's tooltip and its accessible description. */}
+          the button's tooltip and accessible description. */}
       {!hasMeals && (
         <span id="meal-plan-needs-meals" className="sr-only">
           {hint}
@@ -209,8 +208,8 @@ export default function MealPlanDetailPage() {
 
   const openCopyModal = () => {
     if (!plan) return;
-    // Default: the week right after the current plan range, clamped to
-    // today — the backend rejects target start dates in the past.
+    // The week right after the plan's range, clamped to today: the backend
+    // rejects target start dates in the past.
     const afterPlan = addDays(parseISO(plan.end_date), 1);
     const start = isBefore(afterPlan, startOfToday())
       ? startOfToday()
@@ -235,9 +234,9 @@ export default function MealPlanDetailPage() {
   const openCopyModalRef = useRef(openCopyModal);
   openCopyModalRef.current = openCopyModal;
 
-  // Depend on what the title is made of, never on the plan object: the query
-  // hands back a fresh reference on every refetch, and this effect calls
-  // setHeader, so an object dependency renders in a loop.
+  // Depend on what the title is made of, never on the plan object: every
+  // refetch hands back a fresh reference, and this effect calls setHeader, so
+  // an object dependency renders in a loop.
   const planName = plan?.name;
   const planArrived = plan !== undefined;
   const hasMeals = (plan?.entries.length ?? 0) > 0;
@@ -245,17 +244,15 @@ export default function MealPlanDetailPage() {
   const needsMealsHint = useNeedsMealsHint();
 
   useEffect(() => {
-    // A plan that has not arrived names nothing yet: the shell renders its
-    // own header, and the not-found answer below says what is missing. The
-    // copy and settings actions belong to a plan that exists.
+    // A plan that has not arrived names nothing yet: the shell renders its own
+    // header, and the not-found answer below says what is missing.
     if (!planArrived) return;
     setHeader({
-      // "Unnamed Plan" is a statement about a plan, and only a plan that
-      // arrived can support it.
+      // Only a plan that arrived can be called "Unnamed Plan".
       title: planName || t("meal_planner.unnamed_plan"),
       backTo: "/recipes/meal-planner",
-      // The plan's own actions sit together here, beside the settings they
-      // pair with. On a phone both are in the menu.
+      // The plan's own actions sit beside its settings; on a phone both are in
+      // the menu.
       actions: !canWrite ? undefined : isPhone ? (
         <PageActions
           actions={[
@@ -359,9 +356,9 @@ export default function MealPlanDetailPage() {
     const entry = cookEntry;
     setCookEntry(null);
     if (completed && entry && id) {
-      // Refresh the plan so the entry's is_completed flag updates, then ask
-      // for a rating — the picking session is completed at this point, so the
-      // history PATCH accepts it.
+      // Refresh the plan so the entry's is_completed flag updates, then ask for
+      // a rating: the picking session is completed by now, so the history PATCH
+      // accepts it.
       invalidation.mealPlans(queryClient, id);
       if (sessionId) {
         setRatingPrompt({
@@ -410,8 +407,8 @@ export default function MealPlanDetailPage() {
       await updatePlan.mutateAsync({ id, data: { enabled_slots: slots } });
     } catch (error) {
       if (extractApiErrorCode(error) === "MEAL_PLAN_SLOT_CONFLICT") {
-        // the API answers 409 with per-slot conflicts — let the user
-        // decide instead of failing silently and snapping the toggle back.
+        // The API answers 409 with per-slot conflicts: the user decides,
+        // instead of the toggle silently snapping back.
         setSlotConflict({ slots, conflicts: readSlotConflicts(error) });
       } else {
         toast.error(t("meal_planner.update_error"));
@@ -466,8 +463,8 @@ export default function MealPlanDetailPage() {
         ].join(", "),
       );
       setShowCopy(false);
-      // The copy is a new plan covering the target range — take the user
-      // there so the copied entries are visible.
+      // The copy is a new plan covering the target range, so take the user to
+      // it.
       navigate(`/recipes/meal-planner/${result.plan.id}`);
     } catch (error) {
       toast.error(extractApiError(error, t("meal_planner.copy_error")));
@@ -544,9 +541,9 @@ export default function MealPlanDetailPage() {
         />
       )}
 
-      {/* The picking screens bring their own sheets. Wrapped in one more
-          here, its backdrop stood above the checklist and every tap on it
-          closed the flow. */}
+      {/* The picking screens bring their own sheets. Inside one more, its
+          backdrop would stand above the checklist and every tap there would
+          close the flow. */}
       {cookEntry && (
         <PickingView
           recipeId={cookEntry.recipe_id}

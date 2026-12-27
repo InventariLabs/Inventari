@@ -19,7 +19,7 @@ type EditDraft = {
 
 export interface NutritionTableRowProps {
   row: IngredientDefault;
-  /** Whether this account may override the row — its controls are writes. */
+  /** Whether this account may override the row; its controls are writes. */
   canWrite: boolean;
   isEditing: boolean;
   draft: EditDraft | null;
@@ -116,11 +116,9 @@ export function NutritionTableRow({
       )}
 
       <td className="px-3 py-2.5">
-        {/* "System" is the rule for this table, not the exception — a badge on
-            all 85 rows carries no information, so only the rows an
-            organization has overridden are badged. The column is headed after
-            what it marks; headed "Source" it promised something every row
-            withheld. */}
+        {/* "System" is the rule for this table, so only the rows an
+            organization has overridden are badged, and the column is headed
+            after what it marks. */}
         {!row.is_system && (
           <Badge variant="info" className="text-xs">
             {t("ingredient_defaults.custom")}

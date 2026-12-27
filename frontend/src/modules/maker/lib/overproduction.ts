@@ -1,9 +1,7 @@
 /**
- * How far above its plan — or, for a run sized by its ingredients, the
- * estimate of what they give — a run may close before the person is asked to
- * say so: a quarter. A 10 kg batch finished as 12 kg is a good day; as 59 kg
- * it is almost certainly a typo, and the ingredients stay as planned either
- * way.
+ * How far above its plan (or the estimate of what its ingredients give) a run
+ * may close before the person is asked: a quarter. A 10 kg batch finished as 12
+ * kg is a good day; as 59 kg it is almost certainly a typo.
  */
 const OVERPRODUCTION_SHARE = 0.25;
 
@@ -11,17 +9,16 @@ const OVERPRODUCTION_SHARE = 0.25;
 const PLACES = 4;
 
 /**
- * A quantity at the places the server keeps it. A sum of floats can land a
- * hair above the figure it equals — 1.1 + 2.2 is 3.3000000000000003 — and a
- * comparison at full float precision would ask about that hair.
+ * A quantity at the places the server keeps it, so a float sum's hair (1.1 +
+ * 2.2 is 3.3000000000000003) does not raise the question.
  */
 export function serverQty(value: number): number {
   return Number(value.toFixed(PLACES));
 }
 
 /**
- * The quantity a typed total puts above the plan or estimate, or `null` when
- * the total is empty, not a number, or within the allowed share of it.
+ * How much a typed total is above the plan or estimate, or `null` when it is
+ * empty, not a number, or within the allowed share.
  */
 export function overproductionExtra(
   planned: string | number | null | undefined,
@@ -38,9 +35,8 @@ export function overproductionExtra(
 }
 
 /**
- * The quantity a typed total puts above what went into the run, or `null`
- * when the total is empty, not a number, or not above it. Nothing comes out
- * of a run that did not go into it, so an output past its input is a slip
+ * How much a typed total is above what went into the run, or `null` when it is
+ * empty, not a number, or not above it. An output past its input is a slip
  * whatever the recipe's yield says.
  */
 export function aboveInputExtra(

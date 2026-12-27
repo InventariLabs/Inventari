@@ -5,14 +5,12 @@ import { toAmount } from "@/utils/formatters";
 /** Which way a counted number differs from the records, when it does. */
 export type Discrepancy = "missing" | "surplus" | null;
 
-/** Whether the row's asset is out with somebody or somewhere: not a piece
- * to look for on the shelf. */
+/** The row's asset is out, so not a piece to look for on the shelf. */
 export function isOut(line: StockTakeItem | undefined): boolean {
   return Boolean(line?.away?.out_with);
 }
 
-/** A count with what is rightly away added: the number the records are held
- * against. */
+/** Count plus what is rightly away: what is held against the records. */
 export function accountedCount(counted: number, line: StockTakeItem): number {
   // Rounded to the scale the quantity columns keep.
   return (
@@ -20,24 +18,17 @@ export function accountedCount(counted: number, line: StockTakeItem): number {
   );
 }
 
-/**
- * Something typed that reads as no number ("1.34.13"): the save stays disabled
- * for it, so the box has to say why instead of leaving it mute.
- */
+/** Typed text that is no number ("1.34.13"): save is disabled, so the box says why. */
 export function isMalformedCount(counted: string): boolean {
   return counted.trim() !== "" && countedAmount(counted) === null;
 }
 
-/**
- * Nothing is not zero: a box holding no number has nothing to record, so the
- * Save waits for one (the note under the box says why when it is malformed).
- */
+/** Nothing is not zero: an empty box cannot be saved. */
 export function saveIsDisabled(busyOrSaved: boolean, counted: string): boolean {
   return busyOrSaved || countedAmount(counted) === null;
 }
 
-/** Whether the general note box is drawn: always on a line with no difference,
- * and on one with a difference only while a note is there to read or clear. */
+/** General note box: always without a difference; with one, only while a note is there. */
 export function showsGeneralNote(
   discrepancy: Discrepancy,
   note: string,
@@ -46,8 +37,7 @@ export function showsGeneralNote(
   return !discrepancy || note !== "" || !!line?.notes;
 }
 
-/** What the general note box is called. Beside a difference it stands over
- * the reason's own note, so it shows which of the two it is. */
+/** Beside a difference, the name tells it apart from the reason's own note. */
 export function noteNames(
   t: (key: string, options?: Record<string, unknown>) => string,
   discrepancy: Discrepancy,
@@ -82,9 +72,7 @@ export function countFieldProps(
   };
 }
 
-/** The box is described by the unit beside it, and only when there is one:
- * a row with no unit leaves the description unset instead of pointing at an
- * element that is not there. */
+/** Describes the box by its unit only when there is one, never by a missing element. */
 export function blindUnitDescription(
   blindMode: boolean,
   unit: string,
@@ -93,8 +81,7 @@ export function blindUnitDescription(
   return blindMode && unit ? unitId : null;
 }
 
-/** What the records hold on the row's place. A unit found away from its
- * location: on this one nothing of it was expected, as the report states it. */
+/** A unit found away from its location: nothing was expected here, as in the report. */
 export function expectedOnPlace(
   line: Pick<StockTakeItem, "expected_location_id" | "system_quantity">,
 ) {

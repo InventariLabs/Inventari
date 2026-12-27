@@ -14,10 +14,9 @@ export function useUnlinkedIngredients() {
 }
 
 /**
- * LLM match proposals for the backlog.
- *
- * Nothing is stored server-side, so there is no cache to refresh: the
- * proposals are the mutation's result and live in the page.
+ * LLM match proposals for the backlog. Nothing is stored server-side, so there
+ * is no cache to refresh: the proposals are the mutation's result and live in
+ * the page.
  */
 export function useSuggestIngredientMatches() {
   return useAppMutation(

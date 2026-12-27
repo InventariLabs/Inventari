@@ -7,9 +7,8 @@ import {
 } from "@/modules/equipment/hooks/useEquipment";
 
 /**
- * Calling a campaign off and deleting a draft, each with its question, for the
- * list and for the campaign's own page. Both keep their identity between
- * renders, so a page header may hold them.
+ * Call off a campaign or delete a draft, with confirmation. Both callbacks are
+ * stable, so a page header may hold them.
  */
 export function useCampaignEnding(
   confirm: ReturnType<typeof useConfirm>["confirm"],
@@ -20,8 +19,8 @@ export function useCampaignEnding(
   const { mutate: deleteCampaign, isPending: isDeletePending } =
     useDeleteCampaign();
 
-  // Not the same door as completing: a campaign called off did not finish,
-  // and every link already in an inbox stops working the moment it is set.
+  // Unlike completing: a called-off campaign did not finish, and its emailed
+  // links stop working at once.
   const callOff = useCallback(
     async (campaignId: string) => {
       const ok = await confirm({

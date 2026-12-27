@@ -4,7 +4,9 @@ import { Button } from "@/components/ui/Button";
 import { MarkdownEditor } from "@/modules/shared/components/MarkdownEditor";
 import { StepDurationInput } from "@/modules/maker/components/StepDurationInput";
 
-/** A step of a recipe being written: its text, its work and its waiting, in minutes. */
+/**
+ * A step of a recipe being written; its work and its waiting are in minutes.
+ */
 export interface DraftStep {
   text: string;
   minutes: string;
@@ -19,9 +21,8 @@ interface NewRecipeStepsProps {
 }
 
 /**
- * How the recipe is made, step by step, written before anything is saved.
- * The same fields as the recipe page's step editor: the text, the work it
- * takes and the waiting after it.
+ * The steps of an unsaved recipe, with the fields of the recipe page's step
+ * editor.
  */
 export function NewRecipeSteps({ steps, onChange }: NewRecipeStepsProps) {
   const { t } = useTranslation("maker");
@@ -34,7 +35,7 @@ export function NewRecipeSteps({ steps, onChange }: NewRecipeStepsProps) {
     <div className="space-y-3">
       {steps.map((step, index) => (
         <StepRow
-          // Steps have no identity until saved; their order is what they are.
+          // Steps have no identity until saved, only an order.
           key={index}
           step={step}
           number={index + 1}
@@ -78,8 +79,8 @@ function StepRow({
         value={step.text}
         onChange={(text) => onChange({ text })}
         rows={3}
-        // Wide enough for the toolbar to stay on one line; narrower than
-        // that, the durations wrap under the text instead of squeezing it.
+        // Wide enough for the toolbar to stay on one line; on a narrower row
+        // the durations wrap under the text instead of squeezing it.
         className="min-w-[min(20rem,calc(100%-2rem))] flex-1"
         aria-label={t("detail.processStepsEditStep", { number })}
         data-testid={`maker-new-recipe-step-${index}`}
@@ -99,8 +100,8 @@ function StepRow({
           onChange={(wait) => onChange({ wait })}
           testId={`maker-new-recipe-step-wait-${index}`}
         />
-        {/* ui-pattern: destructive-as-neutral — the step lives in the
-            unsaved form; nothing is written until the recipe is saved */}
+        {/* ui-pattern: destructive-as-neutral — the step lives in the unsaved
+            form */}
         <Button
           variant="ghost"
           size="icon"

@@ -11,7 +11,10 @@ export const NUTRITION_COMPLETE_COVERAGE = 0.9;
 interface Props {
   data: RecipeNutrition;
   servings: number;
-  /** opens the recipe editor so missing per-ingredient data can be filled in. */
+  /**
+   * Opens the recipe editor, where missing per-ingredient data can be filled
+   * in.
+   */
   onEditRecipe?: () => void;
 }
 
@@ -62,14 +65,13 @@ export default function NutritionCard({ data, servings, onEditRecipe }: Props) {
   return (
     <Card className="p-0 shadow-sm max-md:rounded-none max-md:border-0 max-md:shadow-none">
       <div className="px-5 py-3 border-b border-border flex items-center justify-between max-md:px-0 max-md:py-2">
-        {/* No duplicate heading — the accordion header above owns the
-            "Nutrition" title; keep only the per-serving hint here. */}
+        {/* Only the per-serving hint: the accordion header above has the
+            "Nutrition" title. */}
         <span className="text-xs text-on-muted">
           {t("nutrition.per_serving")}
         </span>
       </div>
       <div className="px-5 py-4 space-y-3 max-md:px-0">
-        {/* Kcal hero */}
         <div className="flex items-center gap-2">
           <Flame size={18} className="text-amber-500 shrink-0" />
           <span className="text-2xl font-semibold text-on">
@@ -87,7 +89,6 @@ export default function NutritionCard({ data, servings, onEditRecipe }: Props) {
           )}
         </div>
 
-        {/* Macro bars */}
         <div className="space-y-1.5">
           <MacroBar
             label={t("nutrition.carbs")}
@@ -109,7 +110,6 @@ export default function NutritionCard({ data, servings, onEditRecipe }: Props) {
           />
         </div>
 
-        {/* Micro rows: fiber, sugar, salt */}
         {hasAnyMicro && (
           <div className="space-y-1 pt-1 border-t border-border">
             {microRows.map(({ key, labelKey, color }) => (
@@ -132,7 +132,6 @@ export default function NutritionCard({ data, servings, onEditRecipe }: Props) {
           )}
         </p>
 
-        {/* Coverage warning */}
         {data.coverage < NUTRITION_COMPLETE_COVERAGE && (
           <div className="flex flex-col items-start gap-2 pt-1 text-xs text-on-warning bg-amber-50 rounded-lg px-3 py-2">
             <div className="flex items-start gap-2">

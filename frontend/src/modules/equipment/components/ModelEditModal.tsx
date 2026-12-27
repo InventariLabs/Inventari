@@ -24,29 +24,18 @@ import {
 import { PHONE_FORM_SECTION_TITLE } from "@/components/ui/fieldLabel";
 import { cn } from "@/lib/utils";
 
-// The model dialog shows translated enum values, as the asset form next to it
-// does. Static keys keep the unused-key
-// gate able to see them.
+// Translated enum values; static keys, so the unused-key gate sees them.
 /**
- * A model is a reusable template, so it carries what every unit built from it
- * shares — and nothing that belongs to one unit.
- *
- * Serial number and asset tag were kept out from the start; purchase date,
- * warranty and status stayed and were inherited by every asset created from
- * the model, handing a new laptop somebody else's purchase date and, before
- * the assignment guard, a status claiming it was already deployed. The
- * manufacturer went the same way for a different reason: it is the same fact
- * as the brand, in a second field.
+ * A model holds only what its units share: nothing per-unit (serial, tag,
+ * purchase date, warranty, status), and no manufacturer, which duplicates the
+ * brand.
  */
 const EMPTY_META: Record<string, string> = {
   model: "",
   group_tag: "",
 };
 
-/**
- * Keys that describe one unit, which a model may still store. Dropped on save
- * so an edited model does not hand them down; reads elsewhere still tolerate them.
- */
+/** Per-unit keys a model may still store: dropped on save, tolerated on read. */
 const PER_UNIT_KEYS = [
   "purchase_date",
   "warranty_until",
@@ -104,11 +93,8 @@ export default function ModelEditModal({
       : { ...EMPTY_META },
   );
 
-  // The dialog stays mounted between openings — `isOpen` hides it, it is not
-  // unmounted — so its fields kept whatever the last opening left in them.
-  // Re-opening the same model then showed the reader their own previous
-  // edit, saved or not, instead of what the record says. The fields are
-  // seeded from the record each time the dialog opens.
+  // The dialog stays mounted while closed, so fields are re-seeded from the
+  // record on each open.
   useEffect(() => {
     if (!isOpen) return;
     const fresh = (model?.equipment_meta ?? {}) as Record<string, unknown>;
@@ -126,8 +112,7 @@ export default function ModelEditModal({
     );
   }, [isOpen, model]);
 
-  // What the fields hold when the dialog opens — the record, or nothing. An
-  // edit starts filled in, so "dirty" means changed from this, not non-empty.
+  // The values at open: "dirty" means changed from these, not non-empty.
   const opening = useMemo(() => {
     const saved = (model?.equipment_meta ?? {}) as Record<string, unknown>;
     return {
@@ -177,9 +162,7 @@ export default function ModelEditModal({
     });
   };
 
-  // ui/Dialog rather than a bespoke z-[100] overlay, so
-  // the modal participates in the focus-trap + z-index token system used
-  // by the rest of the module.
+  // ui/Dialog for the shared focus trap and z-index tokens.
   return (
     <Dialog
       open={isOpen}
@@ -218,8 +201,8 @@ export default function ModelEditModal({
               onChange={(e) => setName(e.target.value)}
               autoFocus
             />
-            {/* Nothing here says where the brand goes, so the natural
-                thing — typing the full commercial name — puts it in twice. */}
+            {/* Without the hint, typing the full commercial name doubles the
+            brand. */}
             <p className="mt-1 text-xs text-on-muted">{t("models.nameHint")}</p>
           </div>
 

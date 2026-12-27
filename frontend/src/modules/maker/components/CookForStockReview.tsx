@@ -13,7 +13,7 @@ interface CookForStockReviewProps {
 }
 
 /**
- * What the new production recipe could not carry, shown before the batch is
+ * What the new production recipe could not carry, shown before a batch is
  * planned from it.
  */
 export function CookForStockReview({
