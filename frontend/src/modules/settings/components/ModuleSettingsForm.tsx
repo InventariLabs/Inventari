@@ -38,9 +38,8 @@ function cloneValue(value: unknown): unknown {
 }
 
 /**
- * A list setting's payload: the editor's lines, trimmed with blank ones
- * dropped. The editor keeps a blank line while it is typed so Enter can start
- * the next value; the list itself should not carry that draft line.
+ * A list setting's payload: trimmed lines without blank ones. The editor keeps
+ * a blank line while typing, so Enter can start the next value.
  */
 function cleanList(value: unknown): unknown {
   if (!Array.isArray(value)) return value;
@@ -66,11 +65,9 @@ function applyDefaults(
 }
 
 /**
- * Form state is keyed by dotted path; the API speaks the schema's own shape.
- * These two translate between them — without that, a nested field like
- * `jina.api_key` was sent as the literal key `"jina.api_key"`, which the
- * backend rejects with 400 against `additionalProperties: false`, and a stored
- * value never reached the input because it arrived nested.
+ * Form state is keyed by dotted path, while the API speaks the schema's nested
+ * shape; these two translate. A literal `"jina.api_key"` key is refused with
+ * 400 (`additionalProperties: false`).
  */
 function readPath(source: unknown, path: string): unknown {
   return path
@@ -101,12 +98,11 @@ function toSchemaShape(flat: Record<string, unknown>): Record<string, unknown> {
 }
 
 /**
- * The sentence for a number outside the schema's bounds, or null.
+ * The sentence for a number that is out of bounds, not whole, blank or
+ * unreadable, or null.
  *
- * The browser's own bubble answers in the browser's language, not the app's,
- * so the form switches it off (`noValidate`) and says the same thing itself —
- * for the bounds, for the whole-number check and for a blank or unreadable
- * number, which `noValidate` takes away too.
+ * The form is `noValidate`, because the browser's own bubble answers in the
+ * browser's language, not the app's.
  */
 function rangeError(
   field: ModuleSettingsField,
@@ -115,9 +111,8 @@ function rangeError(
 ): string | null {
   const isNumber = field.type === "integer" || field.type === "number";
   // A number field hands over "" for text the browser cannot read as a number
-  // (`5-`, `1e`), and there is nothing to save that way. A cleared box on a
-  // nullable field is the empty answer, and `FieldRow` hands that over as
-  // null, so it never reaches this check.
+  // (`5-`, `1e`). A cleared nullable field never reaches this check: `FieldRow`
+  // hands it over as null.
   if (isNumber && value === "") {
     return field.type === "integer"
       ? t("settings.moduleSettings.notWholeNumber")
@@ -146,11 +141,9 @@ function isMasked(value: unknown): boolean {
 }
 
 /**
- * A module's schema-driven settings form. On a page that already has one Save
- * it hands its edit to that page; on its own it brings the page's one Save
- * with it — the sticky bar that appears once something changed, and the
- * question before the page is left with that edit unsaved (UI_GUIDELINES
- * §11.9).
+ * A module's schema-driven settings form. On a page with one Save it hands its
+ * edit to that page; on its own it brings the sticky save bar and the question
+ * before leaving with an unsaved edit (UI_GUIDELINES §11.9).
  */
 export function ModuleSettingsForm(props: ModuleSettingsFormProps) {
   const { t } = useTranslation("common");
@@ -174,15 +167,14 @@ function ModuleSettingsFields({
   initialValues,
 }: ModuleSettingsFormProps) {
   const { t } = useTranslation("common");
-  // A module's settings decide what the module may do, and the endpoint that
-  // saves them is `get_current_admin_user`. The settings screens are reached
-  // under the admin-gated shell; this is the same rule where the form can
-  // state it, so the form cannot be mounted without it.
+  // The endpoint that saves these is `get_current_admin_user`. The settings
+  // shell is admin-gated already; the form repeats the rule so it cannot be
+  // used without it.
   const canManageSettings = useHasPermission("admin:access");
   const enabledModules = useEnabledModulesOptional();
   const queryClient = useQueryClient();
-  // The form always sits under a page Save (its own or the page's): the
-  // confirmation and the error report belong to that Save, not to the request.
+  // The confirmation and the error report belong to the page Save, not to the
+  // request.
   const mutation = useUpdateModuleSettings(moduleName, { quiet: true });
   const fields = useMemo(() => {
     const list: Array<{ path: string; field: ModuleSettingsField }> = [];
@@ -195,9 +187,9 @@ function ModuleSettingsFields({
           field.requires_modules?.every((m) => enabledModules.includes(m)) ??
           true
         ) {
-          // A setting about another module's concept is not offered where
-          // that module is off: switching it on would promise records in a
-          // register the organization cannot open.
+          // A setting about another module's concept is not offered where that
+          // module is off: it would promise records the organization cannot
+          // open.
           list.push({ path, field });
         }
       }
@@ -216,17 +208,14 @@ function ModuleSettingsFields({
   }, [fields, schema, initialValues]);
 
   const [values, setValues] = useState<FormState>(flattenInitial);
-  // What `values` is compared with to know an edit is waiting. It moves in the
-  // same step as `values` when the stored settings change, so a refetch is
-  // never read as an edit for the one render in between.
+  // What `values` is compared with to know an edit is waiting. Both change in
+  // the same step when the stored settings do, so a refetch never reads as an
+  // edit.
   const [baseline, setBaseline] = useState<FormState>(flattenInitial);
   const [secretEdited, setSecretEdited] = useState<Set<string>>(new Set());
-  // The count of writes that succeeded. A save may store a value in a form of
-  // its own — an address reduced to the host a header carries — and when that
-  // is the value already stored, the refetched settings are the ones this form
-  // has: react-query hands back the same data, this component's memo keeps its
-  // result, and the effect below would not run. Then the pasted text would stay
-  // in the field as an unsaved edit after the screen said it was saved.
+  // Counts successful writes, to re-run the effect below after each. A save may
+  // normalise the value to the one already stored; react-query then hands back
+  // the same data, and the typed text would stay as an unsaved edit.
   const [savedWrites, setSavedWrites] = useState(0);
 
   useEffect(() => {
@@ -282,9 +271,8 @@ function ModuleSettingsFields({
       throw new Error(t("settings.moduleSettings.outOfRangeSave"));
     }
     await mutation.mutateAsync(buildPayload());
-    // The fields return to the settings the save stored, and those arrive with
-    // the refetch: resetting before it lands puts the replaced value back in
-    // the field for the moment before the answer comes.
+    // Wait for the refetch: resetting before it lands would flash the replaced
+    // value in the field.
     await queryClient.refetchQueries(
       { queryKey: queryKeys.modules.settings(moduleName) },
       { cancelRefetch: false },
@@ -333,11 +321,10 @@ interface FieldRowProps {
 
 function FieldRow({ path, field, value, onChange }: FieldRowProps) {
   const { t } = useTranslation("common");
-  // The array editor renders its description under the box; the id keeps the
-  // sentence attached to the field for a screen reader.
+  // Keeps the description under the array editor attached to the field for a
+  // screen reader.
   const descriptionId = useId();
-  // schema-provided i18n keys win; literals are the fallback so
-  // modules without keys keep rendering exactly as before.
+  // The schema's i18n keys win; its literals are the fallback.
   const label =
     (field.title_key &&
       t(field.title_key, {
@@ -352,8 +339,7 @@ function FieldRow({ path, field, value, onChange }: FieldRowProps) {
   const isSecret = field.format === "secret";
 
   if (field.type === "array") {
-    // The schema's array editor: one value per line. The lines stay as typed
-    // (a trailing blank line included) so Enter can start the next one; the
+    // One value per line, kept as typed so Enter can start the next one; the
     // payload trims and drops empty lines on save.
     const lines = Array.isArray(value) ? value.map(String).join("\n") : "";
     return (
@@ -403,11 +389,9 @@ function FieldRow({ path, field, value, onChange }: FieldRowProps) {
             <p className="text-xs text-on-muted mt-0.5">{description}</p>
           )}
         </div>
-        {/* The label is the target, not the square: at 390px this
-            checkbox measured 13x20 — a 20px box squeezed by the row beside it —
-            and a thumb that lands next to a bare square hits the card and
-            nothing happens. The square keeps its size, the label carries the
-            44px floor, and it is what gives the field its name. */}
+        {/* The label is the target and carries the 44px floor: a thumb that
+            lands beside the bare 20px square would hit the card and do nothing.
+            It also names the field. */}
         <label className="flex h-touch w-touch shrink-0 cursor-pointer items-center justify-center">
           <input
             data-testid={`field-${path}`}
@@ -423,9 +407,8 @@ function FieldRow({ path, field, value, onChange }: FieldRowProps) {
   }
 
   if (isSecret) {
-    // A stored secret comes back masked, and an input cannot show it. Say so —
-    // the same placeholder for "stored" and "never set" left the user guessing
-    // whether their key had been saved at all.
+    // A stored secret comes back masked and cannot be shown, so the placeholder
+    // says whether one is stored.
     const placeholder = isMasked(value)
       ? t("settings.moduleSettings.secretStored")
       : t("settings.moduleSettings.secretUnset");
@@ -462,10 +445,9 @@ function FieldRow({ path, field, value, onChange }: FieldRowProps) {
           if (inputType !== "number") {
             onChange(e.target.value);
           } else if (e.target.value === "") {
-            // Clearing a nullable number is how a person says "none". Text the
-            // browser cannot read (`5-`, `1e`) arrives as the same "", and only
-            // `badInput` tells the two apart: unreadable text is refused, not
-            // saved as the no-ceiling answer that accepts any surplus.
+            // Clearing a nullable number means "none". Unreadable text (`5-`,
+            // `1e`) arrives as the same "", and only `badInput` tells them
+            // apart: it must be refused, not saved as "no limit".
             onChange(field.nullable && !e.target.validity.badInput ? null : "");
           } else {
             onChange(Number(e.target.value));

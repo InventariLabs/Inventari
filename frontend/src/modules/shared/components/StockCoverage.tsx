@@ -29,20 +29,11 @@ export function toneForCoverage(
 }
 
 /**
- * How much of a recipe is on the shelf, written the one way.
+ * How much of a recipe is on the shelf, in one notation everywhere: "4/5", not
+ * a percentage, which hides how many ingredients are missing.
  *
- * The same computed number must reach the reader in one notation, not three.
- * A recipe card that writes "5/5" explains it in a `title` nobody on a phone
- * can open, the same card on the "I can cook" tab writes "100%", and a
- * planner's suggestion pairs a percent icon with a bare "100", which a screen
- * reader announces as the number alone. The percentage is a rounding of the
- * ratio — 80% of five ingredients cannot be turned back into "4 of 5", and it
- * is the missing one the reader is after.
- *
- * Inline content only, no chrome: the card wraps this in a Badge, the maker
- * screens in a line of muted text with the batch count after it. One notation
- * does not require one widget, and forcing the pill onto a detail line would
- * have cost more than it settled.
+ * Inline content only: the recipe card wraps it in a Badge, the maker screens
+ * in a line of muted text.
  */
 export function StockCoverage({
   available,
@@ -60,8 +51,7 @@ export function StockCoverage({
       <span aria-hidden>
         {available}/{total} {t("stockCoverage.label")}
       </span>
-      {/* "5 slash 5 in stock" is what a screen reader makes of the ratio, so
-          the sentence is spelled out for it rather than left in a title. */}
+      {/* A screen reader would read the ratio as "5 slash 5 in stock". */}
       <span className="sr-only">
         {t("stockCoverage.summary", { available, total })}
       </span>

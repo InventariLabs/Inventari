@@ -6,8 +6,8 @@ import type { TemplateCardProps } from "@/modules/shared/components/TemplateCard
 import { formatDate } from "@/utils/helpers";
 
 /**
- * A document template in a phone's list, with what `TemplateCard` says and
- * offers: a tap edits it, and the rest is in the row's menu.
+ * `TemplateCard` for a phone's list: a tap edits the template, and the rest is
+ * in the row's menu.
  */
 export function TemplatePhoneRow({
   template: tpl,

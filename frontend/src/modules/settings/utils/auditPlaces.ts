@@ -2,10 +2,9 @@
  * Places in the journal, told apart.
  *
  * An entry records a place by the name it had then, and two places can share
- * one (`Shelf A` in two rooms). Where the place still goes by that name, the
- * entry is shown with its whole path; a place renamed or gone keeps the
- * recorded word, which is all that is known about the moment. An entry that
- * recorded only the place's id is shown with the name the place has now.
+ * one (`Shelf A` in two rooms). A place still called that is shown with its
+ * whole path; one renamed or gone keeps the recorded name. An entry that
+ * recorded only the id shows the name the place has now.
  */
 import type { TFunction } from "i18next";
 import { snapshotIdentity } from "@/modules/settings/utils/auditChanges";
@@ -74,11 +73,8 @@ function pathOf(
 }
 
 /**
- * How a place an entry names reads now.
- *
- * A system place (where used-up or lost stock is filed) is named by nobody,
- * so it reads by the word the product screens put on it, in the reader's
- * language, rather than by the name the row was seeded with.
+ * How a place an entry names reads now. A system place (where used-up or lost
+ * stock is filed) reads by the product screens' word, not by its seeded name.
  */
 function readingOf(
   places: Places,

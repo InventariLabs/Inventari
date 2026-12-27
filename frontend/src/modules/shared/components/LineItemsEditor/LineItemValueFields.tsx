@@ -42,8 +42,8 @@ export function LineItemValueFieldsDesktop({
         uomId={line.uom_id}
         currency={currency}
         label={labels.unitPrice}
-        // A text field, like the sheet's counts: a number field drops the
-        // decimal comma a reader in five of the six languages types.
+        // A number field drops the decimal comma a reader in five of the six
+        // languages types.
         type="text"
         value={line.unit_price ?? ""}
         onChange={(unit_price) => onUpdate({ unit_price })}
@@ -101,8 +101,8 @@ export function LineItemValueFieldsMobile({
         error={error?.unit_price}
         {...readerProps(features)}
         className="px-2"
-        // The whole row on a phone: beside a second field, "4200.00" and its
-        // "PLN / kg" do not both fit.
+        // The whole row on a phone: "4200.00" and its "PLN / kg" do not fit
+        // beside a second field.
         wrapperClassName="col-span-2 sm:col-span-1"
       />
       {features.taxField && (

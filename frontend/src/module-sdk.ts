@@ -1,21 +1,14 @@
 /**
- * The frontend module SDK — the one door through which a module reaches Core.
+ * The frontend module SDK: the one door through which a module, in this tree or
+ * distributed on its own, reaches Core. Anything under `@/` that is not
+ * re-exported here is Core's own business.
  *
- * A module in this tree and a module distributed on its own see the same
- * application, so they import from the same place. `@/module-sdk` re-exports
- * what a module may use: the registry and its contract types, the API client,
- * the design system, the hooks that report what the signed-in user may do, and
- * the few helpers a module screen would otherwise reach for. Anything under
- * `@/` that is not re-exported here is Core's own business.
+ * `check-module-boundaries.mjs` reports a module importing `@/…` outside this
+ * file. Older imports are baselined by module and path, and that list cannot
+ * grow.
  *
- * `check-module-boundaries.mjs` enforces it: a module importing `@/…` outside
- * this file is a finding. The modules written before this door existed are
- * baselined by module and path — the list records what they already depend on
- * and cannot grow.
- *
- * Adding a name is not a breaking change: a module can ignore an export it does
- * not use. Removing or renaming one is, because a module compiling against it
- * stops compiling — the same rule the backend's module signatures follow.
+ * Adding a name is not a breaking change; removing or renaming one is, because
+ * a module using it stops compiling.
  */
 
 // The registry and every type a `FrontendModule` declaration may mention.
@@ -100,17 +93,16 @@ export { downloadBlob } from "@/utils/helpers";
 
 // What the signed-in user may do, and the page header ModuleShell renders.
 export { useCanAddEquipment, useCanWrite } from "@/hooks/useCanWrite";
-// Whether the screen is a phone or a desktop, for a list that lays its rows
-// out differently at the two sizes. The spaces module may not reach into
-// Core's hooks, so the barrel is the door.
+// Whether the screen is a phone or a desktop, for a list that lays its rows out
+// differently at the two sizes.
 export { useMediaQuery } from "@/hooks/useMediaQuery";
 export { useRecordOnPhone } from "@/hooks/useRecordOnPhone";
 // The first field of a sheet takes the focus, not the header's Close.
 export { useFocusOnMount } from "@/hooks/useFocusOnMount";
-// A single permission key, for a right another module's manifest declares —
-// a screen offering an approval decision asks `approvals:approve` here.
-// `signedInHolds` answers the same outside a component: a `searchProvider`
-// that asks nothing on behalf of an account the API would refuse.
+// A single permission key, for a right another module's manifest declares (an
+// approval screen asks `approvals:approve`). `signedInHolds` answers the same
+// outside a component, so a `searchProvider` can skip a request the API would
+// refuse.
 export { signedInHolds, useHasPermission } from "@/hooks/useHasPermission";
 export { useHasRole } from "@/hooks/useHasRole";
 // A module's name and description in the reader's language.
@@ -247,16 +239,16 @@ export {
   RequiredStar,
 } from "@/components/ui/fieldLabel";
 export { NativeSelect } from "@/components/ui/NativeSelect";
-// A record chosen from a page looked up as the reader types, with the last
-// row opening the form for one that does not exist yet; its chosen name wraps
-// in the trigger rather than clipping the record it names.
+// A record chosen from a page looked up as the reader types. The last row opens
+// the form for a new one; a long chosen name wraps in the trigger instead of
+// being clipped.
 export { SearchableCombobox } from "@/components/ui/SearchableCombobox";
 export { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 export { CardLink } from "@/components/ui/CardLink";
 export { CompositionBar } from "@/components/ui/CompositionBar";
 export { Textarea } from "@/components/ui/Textarea";
-// A quantity field, and the step a unit's precision allows: the same floor
-// the store rounds to, said as a sentence before the server refuses it.
+// A quantity field, and the step a unit's precision allows: the same floor the
+// store rounds to, said before the server refuses it.
 export { QuantityInput } from "@/components/ui/QuantityInput";
 export {
   QUANTITY_STEP,
@@ -303,9 +295,9 @@ export {
 export { SelectionToolbar } from "@/components/ui/SelectionToolbar";
 // A record's card docked beside its list on a wide screen (UI_GUIDELINES §4.5).
 export { DockedPanel } from "@/components/ui/DockedPanel";
-// A panel a module opens itself over a dialog or a sheet: the focus stays
-// inside it, and the overlay stack knows it is open, so one Escape closes the
-// highest layer only, not the dialog under it as well.
+// A panel a module opens itself over a dialog or a sheet: focus stays inside
+// it, and the overlay stack knows it is open, so one Escape closes only the
+// highest layer.
 export { useFocusTrap } from "@/hooks/useFocusTrap";
 export { registerOverlaySheet } from "@/components/ui/overlayStack";
 export { ScanCameraPanel } from "@/components/ui/ScanCameraPanel";
@@ -334,11 +326,10 @@ export {
   withoutGs1Marks,
 } from "@/lib/scan/separatorKey";
 // Whether the running camera has a torch to switch, for a view that draws its
-// own button. It lives beside the camera hook rather than in it, so a screen
-// that only needs the button does not load the reader libraries.
+// own button. Asking does not load the reader libraries.
 export { useTorchAvailable } from "@/hooks/useTorchAvailable";
 
-// Where goods stand. A screen never holds the organization's locations: it
+// Where goods stand. A screen never loads all the organization's locations: it
 // searches them (LocationCombobox), names the ones its rows stand in by id,
 // asks what a scope offers from two rows, and opens a tree branch by branch.
 export { LocationCombobox } from "@/components/LocationCombobox";
@@ -439,9 +430,9 @@ export {
   moneyForInput,
   typedDecimal,
 } from "@/utils/formatters";
-// A line's money, rounded the way the server rounds it: a rate times a
-// quantity can land on half a grosz, where the float product falls a hair
-// short (67.5 × 0.018) and the currency's two places read it low.
+// A line's money, rounded the way the server rounds it. A rate times a quantity
+// can land on half a grosz, where the float product falls a hair short (67.5 ×
+// 0.018) and would round down.
 export { roundHalfUp } from "@/utils/money";
 // The date a product card's days give: a day plus how long the goods keep.
 export { keepsUntil } from "@/utils/shelfLife";

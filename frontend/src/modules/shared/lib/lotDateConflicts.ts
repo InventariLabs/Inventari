@@ -13,9 +13,9 @@ export interface LotDateConflict {
 }
 
 /**
- * The lots a `LOT_EXPIRY_CONFLICT` refusal asks about, one entry per lot:
- * a lot has one date, so one answer speaks for every line that brings it.
- * Empty for any other failure.
+ * The lots a `LOT_EXPIRY_CONFLICT` refusal asks about, one entry per lot: a lot
+ * has one date, so one answer speaks for every line that brings it. Empty for
+ * any other failure.
  */
 export function lotDateConflictsFrom(error: unknown): LotDateConflict[] {
   if (extractApiErrorCode(error) !== "LOT_EXPIRY_CONFLICT") return [];

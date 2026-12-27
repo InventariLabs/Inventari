@@ -15,10 +15,8 @@ interface DisclosureProps {
 }
 
 /**
- * A section that stays closed until it is wanted: settings written once,
- * records read now and then. A native `<details>`, so the keyboard and a
- * screen reader get it without a line of script, and its content stays
- * mounted while closed.
+ * A section closed until it is wanted. A native `<details>`, so the keyboard
+ * and a screen reader need no script; the content stays mounted while closed.
  */
 export function Disclosure({
   title,

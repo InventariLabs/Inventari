@@ -30,9 +30,8 @@ interface ProductQuickCreateSearchProps<T extends ProductComboboxOption> {
   /** Prefix for `data-testid` on the input, the results and the create panel. */
   testId: string;
   /**
-   * Unit of measure to seed the quick-create select with. Callers that
-   * already hold a unit for the line pass it down, so the panel does not
-   * re-ask for an answer that is on screen.
+   * Seeds the quick-create unit select, for a caller that already holds a unit
+   * for the line.
    */
   defaultUomId?: string | null;
   /** The same seed for a caller that knows the unit by its symbol only. */
@@ -78,9 +77,8 @@ export function useProductQuickCreate<T>({
         (defaultUomId && u.id === defaultUomId) ||
         (!defaultUomId && defaultUomSymbol && u.symbol === defaultUomSymbol),
     )?.id ?? "";
-  // Only what the reader picked here is kept; until then the select follows
-  // the caller's default, which may arrive after the panel or change with the
-  // line it serves.
+  // Only the reader's own pick is kept; until then the select follows the
+  // caller's default, which may arrive after the panel or change with the line.
   const [pickedUomId, setPickedUomId] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const uomId = pickedUomId ?? defaultId;
@@ -90,9 +88,8 @@ export function useProductQuickCreate<T>({
     setCreating(true);
     try {
       const product = await createProduct(name, uomId);
-      // A first product changes "is the catalogue empty" for every screen
-      // that gates on it (price lists, reorder rules); left alone they keep
-      // saying "no products" until their cache expires.
+      // A first product changes "is the catalogue empty" for the screens that
+      // gate on it (price lists, reorder rules).
       void queryClient.invalidateQueries({
         queryKey: queryKeys.productTemplates.count,
       });
@@ -139,7 +136,7 @@ export function QuickCreateUnitField({
           </option>
         ))}
       </NativeSelect>
-      {/* An empty list of units reads as a catalogue without any, and the
+      {/* An empty list of units would read as a catalogue without any, and the
           product cannot be created without one. */}
       {units.failed && (
         <InlineQueryError
@@ -149,8 +146,8 @@ export function QuickCreateUnitField({
         />
       )}
       {/* A disabled button swallows the click silently (`pointer-events-none`),
-          so the reason it waits lives here, told to the pointer and to screen
-          readers alike. */}
+          so the reason is written here, for the pointer and screen readers
+          alike. */}
       {!uomId && (
         <p
           className="text-xs text-on-muted"
@@ -172,12 +169,11 @@ interface ProductQuickCreatePanelProps<T> extends QuickCreateOptions<T> {
 }
 
 /**
- * The way out of a search that matched nothing: make the typed name a
- * product in a unit the catalogue can measure it with.
+ * The way out of a search that matched nothing: make the typed name a product
+ * in a chosen unit.
  *
- * The combobox renders it under an empty answer, and the receive screen's
- * scan field renders it in its own list: scanning needs Enter to take the
- * first hit, so that field keeps its list but offers the same door.
+ * Rendered by the combobox and by the receive screen's scan field, which keeps
+ * its own list because scanning needs Enter to take the first hit.
  */
 export function ProductQuickCreatePanel<T>({
   query,
@@ -193,9 +189,8 @@ export function ProductQuickCreatePanel<T>({
       <p className="text-xs text-on-muted [overflow-wrap:anywhere]">
         {t("productQuickCreate.noMatch", { query })}
       </p>
-      {/* The unit is asked here, beside the button that creates the
-          product, and nowhere else: a reason for a disabled button that
-          lies in another field is one the reader never finds. */}
+      {/* The unit is asked beside the button it unlocks: the reason for a
+          disabled button is not found in another field. */}
       <QuickCreateUnitField
         units={units}
         uomId={uomId}
@@ -211,13 +206,12 @@ export function ProductQuickCreatePanel<T>({
         aria-describedby={!uomId ? `${testId}-uom-required` : undefined}
         leftIcon={<Plus size={16} className="shrink-0" />}
         // Semantic accent tokens, not numbered shades: `accent` has no 950 in
-        // tailwind.config.js, so the dark variants silently did not exist and
-        // the button kept its light background in dark mode.
+        // tailwind.config.js, so such a dark variant would silently do nothing.
         className="w-full justify-start rounded-lg border border-dashed border-accent/40 bg-accent/10 px-3 py-2.5 text-left text-sm text-accent-700 hover:bg-accent/20 dark:text-accent-300"
         data-testid={`${testId}-create`}
       >
-        {/* A name with no space in it has nowhere to break: without its own
-            wrapping span it pushes the button past the panel. */}
+        {/* A name without spaces has nowhere to break and would push the button
+            past the panel. */}
         <span className="min-w-0 whitespace-normal [overflow-wrap:anywhere]">
           {creating
             ? t("productQuickCreate.creating")
@@ -229,16 +223,12 @@ export function ProductQuickCreatePanel<T>({
 }
 
 /**
- * The shared `ProductCombobox` plus the one thing a search alone cannot do:
- * a search that matches nothing is a dead end unless the user can create the
- * product on the spot — the app has no "new product" screen, so creating one
- * from the typed name is offered here. It asks for a unit as well: a product
- * without one gives a module no measure for any quantity it later shows.
+ * `ProductCombobox` that also offers to create the product when nothing
+ * matches; the app has no "new product" screen. It asks for a unit too, because
+ * a product without one gives a module no measure for its quantities.
  *
- * Every module that lets a person pick a product and may meet an empty
- * catalogue wires this to its own search and its own create call; all
- * dropdown behaviour — portal, debounce, keyboard, ARIA — stays in the
- * combobox.
+ * A module passes its own search and create call. Portal, debounce, keyboard
+ * and ARIA stay in the combobox.
  */
 export function ProductQuickCreateSearch<T extends ProductComboboxOption>({
   onSelect,

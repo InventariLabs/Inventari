@@ -12,20 +12,15 @@ interface HiddenRecordsNoticeProps {
 }
 
 /**
- * One muted line above a list that is showing rows while the module-data
- * policy keeps others off it.
+ * One muted line above a list from which the module-data policy hides records,
+ * shown also when other rows are visible: that is when a reader cannot notice
+ * the gap.
  *
- * The hidden counter belongs to the list, not to the empty state alone, so a
- * visible row does not silence it — one hidden record behind three visible ones is
- * exactly the case a reader cannot spot on their own. The same component
- * serves the three lists of that navigation section — `/inventory/items`,
- * `/inventory/categories` and `/inventory/locations` — so it lives in
- * `shared` rather than in any one of their modules; each call site brings
- * its own catalogue's wording.
+ * Shared by `/inventory/items`, `/inventory/categories` and
+ * `/inventory/locations`, each with its own wording.
  *
- * The switch it points at saves only for an administrator. For anyone else
- * the line says who can turn it on instead of sending them to a settings page
- * where it reads "Only an administrator can change this".
+ * The switch it points at saves only for an administrator, so anyone else reads
+ * who can turn it on.
  */
 export function HiddenRecordsNotice({
   message,

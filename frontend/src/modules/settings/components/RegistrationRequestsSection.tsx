@@ -16,12 +16,9 @@ import {
 import { useOrganization } from "@/modules/settings/hooks/useOrganization";
 
 /**
- * Pending and approved-but-unfinished registration requests. Until this section existed the API
- * could approve a request but no screen could — the admin notification linked
- * to `/admin`, a global 404. Mounted admin-only inside OrganizationSettings;
- * renders nothing when there is nothing to approve, because an empty list
- * here would be a permanent fixture, not information. The one exception is a
- * link waiting to be handed over, which outlives the request it came from.
+ * Pending and approved-but-unfinished registration requests, for the instance's
+ * superuser. Renders nothing when there is nothing to approve, except while a
+ * link waits to be handed over: that outlives the request it came from.
  */
 export default function RegistrationRequestsSection() {
   const { t } = useTranslation("common");
@@ -32,19 +29,16 @@ export default function RegistrationRequestsSection() {
   const rejectMutation = useRejectRegistrationRequest();
   // The link SMTP could not deliver has to reach the user some other way.
   const [manualLink, setManualLink] = useState<string | null>(null);
-  // Rejecting asks first, like revoking an invitation: it takes the person
-  // out of the queue, and a mis-click next to Approve is easy.
+  // Rejecting asks first: a mis-click next to Approve is easy, and it takes the
+  // person out of the queue.
   const [toReject, setToReject] = useState<{
     id: string;
     email: string;
   } | null>(null);
 
-  // The admin notification links here (`/settings#registration-requests`):
-  // the section sits far down the page, so landing at the top left the
-  // request to be hunted for.
-  // Hash-only navigation (the drawer link while already on Settings) changes
-  // the location without remounting, and a repeat visit to the same hash
-  // changes only the location key, so the effect follows the key.
+  // The admin notification links to `/settings#registration-requests`, far down
+  // the page. The effect follows the location key, because a repeat visit to
+  // the same hash changes nothing else.
   const { hash, key } = useLocation();
   const sectionRef = useRef<HTMLDivElement>(null);
   const pending = requests ?? [];
@@ -55,9 +49,9 @@ export default function RegistrationRequestsSection() {
     }
   }, [hasSection, hash, key]);
   // An approved request stays listed until the user registers, so a reload
-  // cannot lose the link; a link just produced also survives the list
-  // refetching without it.
-  // A failed read keeps the section: hiding it would hide the requests too.
+  // cannot lose the link; one just produced survives the list refetching
+  // without it. A failed read keeps the section, since hiding it would hide the
+  // requests too.
   if (!hasSection) return null;
 
   const handleApprove = (requestId: string) => {

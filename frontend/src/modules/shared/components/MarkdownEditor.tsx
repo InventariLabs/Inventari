@@ -20,13 +20,10 @@ interface MarkdownEditorProps extends Omit<
 }
 
 /**
- * A text field for instructions written in Markdown, with a toolbar that puts
- * the markers in (bold, italic, heading, lists) and a preview rendered the
- * way the text is shown to read.
+ * A text field for Markdown with a formatting toolbar and a preview.
  *
- * `rows` is the height it opens at; the field grows with its text from there
- * up to most of the screen, then scrolls, so a long instruction is read
- * whole while it is written.
+ * `rows` is the height it opens at. The field grows with its text up to most of
+ * the screen, then scrolls.
  */
 export function MarkdownEditor({
   value,

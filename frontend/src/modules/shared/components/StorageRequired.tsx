@@ -11,38 +11,26 @@ import { NewLocationSheet } from "./NewLocationSheet";
 
 interface StorageRequiredProps {
   /**
-   * "screen" replaces the content of a page that cannot work without a
-   * storage; "banner" sits above content that still works; "field" sits under
-   * a form's storage picker that has nothing to offer — the form's task is to
-   * save a record, so there the primary action creates the missing location
-   * in place, even when existing ones are kept out of general lists (the
-   * reader is told, so the choice is informed rather than a duplicate made
-   * blind).
+   * "screen" replaces a page that cannot work without a storage; "banner" sits
+   * above content that still works; "field" sits under a form's empty storage
+   * picker. The field variant creates the missing location in place even when
+   * existing ones are hidden from general lists, and says so, so the reader
+   * does not make a duplicate blind.
    */
   variant?: "screen" | "banner" | "field";
   /** Called after the first storage exists, with the storage just created. */
   onCreated?: (storage: StorageLocation) => void;
   /**
-   * What the picker above this is for. It has to be the caller's answer, or
-   * the two disagree: this component asks the same hook for the reason it
-   * renders, and a stock flow that keeps a module's places out on purpose
-   * must not be told — under its own empty picker — that a settings switch
-   * would reveal them.
+   * What the picker above this is for. It must match the caller's: a stock flow
+   * leaves a module's places out on purpose, and must not be told that a
+   * settings switch would reveal them.
    */
   purpose?: LocationPickerPurpose;
 }
 
 /**
- * One answer to "you have nowhere to put this yet".
- *
- * The precondition is enforced in one place, not four ways: a hard gate
- * sending the reader to the storage list, a warning banner, a modal with a
- * required field holding no options, or a call to action pointing at a form
- * with nothing to aim at. Each of those interrupts the task and makes the
- * reader find the create action a second time.
- *
- * Here the missing thing is named and created in place, so the task the reader
- * started survives.
+ * One answer to "you have nowhere to put this yet": the missing storage is
+ * named and created in place, so the task the reader started survives.
  */
 export function StorageRequired({
   variant = "screen",
@@ -52,36 +40,28 @@ export function StorageRequired({
   const { t } = useTranslation(["locations", "common"]);
   const navigate = useNavigate();
   const [sheetOpen, setSheetOpen] = useState(false);
-  // A caller renders this component because *its* scoped list came back
-  // empty; these two queries share that cache, so telling "nowhere" from
-  // "hidden with the module's data" costs no request — and the distinction
-  // comes from the same helper the pickers use, so a row the picker never
-  // offers (a virtual counterpart, an archived shelf) is not mistaken for
-  // one the policy is hiding. What each variant makes of the hidden case
-  // differs on purpose: screen and banner withhold the create action
-  // (offering "the first one" over live locations is how duplicates are
-  // born), while field keeps it — next to the named cause, so the reader
-  // creates a new location knowing others exist.
+  // The reason comes from the hook the pickers use, with the picker's own
+  // purpose, so it costs no request and a row the picker never offers (a
+  // virtual counterpart, an archived shelf) is not taken for one the policy
+  // hides.
   //
-  // The picker's own purpose travels with the question: a caller whose
-  // picker keeps a module's places out on purpose gets a reason computed
-  // the same way, or the note under its empty picker would offer a switch
-  // that reveals nothing there.
+  // In the hidden case screen and banner withhold the create action, because
+  // offering "the first one" over live locations makes duplicates. Field keeps
+  // it, next to the named cause.
   const { emptyReason } = useLocationOffer({ purpose });
   const hasHidden = emptyReason === "module-data-hidden";
 
   const openSheet = () => setSheetOpen(true);
-  // The hash lands the reader on the module-data switch itself, not on the
-  // top of a long settings page — SettingsGeneralSection scrolls to it.
+  // The hash lands on the module-data switch itself; SettingsGeneralSection
+  // scrolls to it.
   const openSettings = () => navigate("/settings#module-data");
 
   return (
     <>
       {variant === "field" ? (
-        // Compact note under the picker it explains — never in place of the
-        // form around it. Unlike the screen and banner variants, the hidden
-        // case keeps the create action: the reader came to save a record,
-        // and the message says plainly that other locations already exist.
+        // A compact note under the picker, never in place of the form. The
+        // hidden case keeps the create action: the reader came to save a
+        // record, and the message says that other locations exist.
         <div className="rounded-lg bg-amber-100 px-3 py-2 text-on-warning">
           <p className="flex items-start gap-2 text-xs font-medium">
             {hasHidden ? (

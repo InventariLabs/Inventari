@@ -2,9 +2,8 @@ import type { components } from "@/types/api-generated";
 import { api, getEveryPage } from "@/lib/api/client";
 
 /**
- * URL path segment under which the backend mounts the templates API.
- * NOTE: it is the route segment, not the module directory name —
- * "purchase-orders" (hyphen) vs the directory "purchase_orders".
+ * URL path segment under which the backend mounts the templates API. Not the
+ * module directory name: "purchase-orders" vs "purchase_orders".
  */
 export type TemplateUrlSegment = "warehouse" | "equipment" | "purchase-orders";
 
@@ -106,11 +105,7 @@ export const templatesApi = {
   },
 
   /**
-   * What a layout prints, rendered on a document made up for the purpose.
-   *
-   * The same rendering the PDF goes through — a preview that showed the
-   * source answered "what does this template say", not "what will the paper
-   * look like".
+   * What a layout prints, rendered on an example document the way the PDF is.
    */
   preview: async (
     module: TemplateUrlSegment,
@@ -124,11 +119,9 @@ export const templatesApi = {
   },
 
   /**
-   * Copy the current built-in next to an organization's older copy.
-   *
-   * Alongside, never over: an organization's own edits are not something an
-   * upgrade gets to discard, so this creates a second template and does not
-   * change which one prints.
+   * Copy the current built-in next to an organization's older copy. Never over
+   * it, because an upgrade must not discard the organization's edits; which
+   * template prints does not change.
    */
   refreshCopy: async (
     module: TemplateUrlSegment,
@@ -141,10 +134,9 @@ export const templatesApi = {
   },
 
   /**
-   * Put a copy back as the built-in it came from, in place.
-   *
-   * Whatever was written into the copy is replaced; its name and whether it
-   * prints by default stay. A template not copied from a built-in is a 404.
+   * Put a copy back as the built-in it came from, in place. Its body is
+   * replaced; its name and whether it prints by default stay. A template not
+   * copied from a built-in is a 404.
    */
   resetToBuiltIn: async (
     module: TemplateUrlSegment,
@@ -166,10 +158,8 @@ export const templatesApi = {
   },
 
   /**
-   * The template as one file, ready to import on another installation.
-   *
-   * The file carries no instance identity — no ids, no timestamps — so it
-   * lands elsewhere as if the template had been typed there.
+   * The template as one file, ready to import on another installation: it
+   * carries no ids and no timestamps.
    */
   exportTemplate: async (
     module: TemplateUrlSegment,
@@ -183,10 +173,8 @@ export const templatesApi = {
   },
 
   /**
-   * Save a template from an exported file: validated on the server, then
-   * saved through the same door a hand-typed template uses. A refusal
-   * comes back as the API's own sentence — an unknown placeholder is
-   * named in it.
+   * Save a template from an exported file, validated on the server like a
+   * hand-typed one. An unknown placeholder is named in the refusal.
    */
   importTemplate: async (
     module: TemplateUrlSegment,

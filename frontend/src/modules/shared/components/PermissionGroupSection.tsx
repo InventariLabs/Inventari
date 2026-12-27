@@ -22,12 +22,8 @@ interface PermissionGroupSectionProps {
 }
 
 /**
- * One module's permissions, collapsed until asked for.
- *
- * The screen this replaced put every permission of every installed module on
- * one axis of a table — thirty-three columns with nine modules enabled, and one
- * more for every module installed after. Sections turn that growth from
- * horizontal scrolling into vertical, which the reader already knows how to do.
+ * One module's permissions, collapsed until asked for. Sections make each
+ * installed module add height, not a table column to scroll to sideways.
  */
 export function PermissionGroupSection({
   group,

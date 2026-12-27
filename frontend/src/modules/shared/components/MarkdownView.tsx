@@ -16,13 +16,11 @@ export function hasMarkdown(text: string): boolean {
 }
 
 /**
- * Text someone wrote, shown to read: Markdown rendered (headings, bold,
- * italic, lists, quotes, links), anything else as typed.
+ * Text shown to read: Markdown rendered, anything else as typed.
  *
- * Text with no Markdown in it keeps its line breaks — rendered as Markdown,
- * the single newlines of a plainly typed text would run its lines together.
- * The rendered path goes through `rehype-sanitize`, so HTML in the text
- * never becomes markup.
+ * Text with no Markdown in it is not rendered, because that would run its
+ * single line breaks together. The rendered path goes through
+ * `rehype-sanitize`, so HTML in the text never becomes markup.
  */
 export function MarkdownView({ text, className }: MarkdownViewProps) {
   if (!text.trim()) return null;

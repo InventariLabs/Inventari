@@ -25,40 +25,37 @@ interface UomSelectProps {
   compact?: boolean;
   /** Render the picker as an inline popover under the trigger instead of a modal sheet. */
   inline?: boolean;
-  /** Restrict the choices to these UoM categories (e.g. ["Weight"] for a
-   * weight field, where offering pieces would make no sense). */
+  /**
+   * Restrict the choices to these UoM categories (e.g. ["Weight"] for a weight
+   * field).
+   */
   categoryFilter?: string[];
   /**
-   * Restrict the choices to units convertible into this one (same category).
-   * Several ids widen the list to every one of their categories — a stock
+   * Restrict the choices to units convertible into this one (same category, the
+   * rule the server enforces), for a field whose value must be readable in
+   * another unit. Several ids widen the list to all their categories: a stock
    * unit that is a piece plus the weight stated per piece.
-   *
-   * For fields where the value has to be readable as another unit — a recipe
-   * line, whose quantity the maker converts into the ingredient's stock unit
-   * — offering units the guard will refuse is offering an error. The caller
-   * passes the unit the value has to be readable as; the same rule the
-   * server enforces (same category ⇒ convertible) decides the list.
    */
   convertibleTo?: string | string[] | null;
-  /** Said under the picker when `convertibleTo` narrows the choices, so a
-   * missing unit reads as a rule rather than as a missing catalogue row. */
+  /**
+   * Said under the picker when `convertibleTo` narrows the choices, so a
+   * missing unit reads as a rule, not as a missing catalogue row.
+   */
   convertibleHint?: string;
   /**
-   * The unit a save lands on when nobody picks one, for a form whose server
-   * answers that itself. The compact trigger shows it as chosen: "Unit…"
-   * beside a form that then saved pieces read as a question still open.
+   * The unit the server saves when nobody picks one. The compact trigger shows
+   * it as chosen, because "Unit…" would read as a question still open.
    */
   unitWhenUnset?: string;
   /**
-   * The quantity written beside a compact picker, so the unit it shows agrees
-   * with it: "2 łyżki", not "2 łyżka".
+   * The quantity beside a compact picker, so the unit agrees with it: "2
+   * łyżki", not "2 łyżka".
    */
   amount?: number | string;
   /**
-   * Units offered beyond what `convertibleTo` keeps. A household measure is
-   * a different kind of unit than the ingredient's own, and the conversion
-   * table is what puts the two on one scale — so the line's picker offers
-   * it without widening the narrowing rule to every unit of its category.
+   * Units offered beyond what `convertibleTo` keeps, such as a household
+   * measure that the conversion table puts on the ingredient's scale, without
+   * offering every unit of its category.
    */
   alsoOffer?: string[];
 }
@@ -71,10 +68,8 @@ function symbolToShow(
   return selected?.symbol ?? unitWhenUnset;
 }
 
-// ── What to show (symbols in preferred display order) ────────────────────────
-// Only units that actually exist in DB seeding are listed here.
-// Common = shown by default in the flat grid.
-// Rare = shown after "More options".
+// Symbols in display order. Common units are shown by default, rare ones after
+// "More options".
 const COMMON_ORDER = ["g", "kg", "ml", "l", "pcs", "pack"];
 const RARE_ORDER = [
   "mg",
@@ -202,8 +197,7 @@ const ChipGrid: React.FC<{
   );
 };
 
-// A failed units request leaves the picker with nothing to offer, which reads
-// as a catalogue without units. Say it did not load, and offer a retry.
+// A failed request would otherwise read as a catalogue without units.
 const UomsLoadFailed: React.FC<{
   query: Pick<UseQueryResult, "isError" | "error" | "refetch">;
   message: string;
@@ -247,10 +241,9 @@ export const UomSelect: React.FC<UomSelectProps> = ({
     setShowMore(false);
   };
 
-  // The inline popover leaves on Escape through Radix; the modal sheet is
-  // ours to close. It takes part in the overlay stack, so a form sheet under
-  // it stands idle on the press aimed at the picker instead of closing too
-  // and taking what was typed with it.
+  // Radix closes the inline popover on Escape; the modal sheet is ours to
+  // close. It joins the overlay stack, so a form sheet under it ignores that
+  // press instead of closing and losing what was typed.
   useEffect(() => {
     if (!isOpen || inline) return;
     const layer = registerOverlaySheet(panelRef.current);
@@ -266,9 +259,8 @@ export const UomSelect: React.FC<UomSelectProps> = ({
     };
   }, [isOpen, inline, panelRef]);
 
-  // Convertibility is sameness of category, the rule `core_api.uoms.
-  // convert_quantity` applies on the server: a line in another kind of unit
-  // can never be read as the stock unit, so it is not offered here.
+  // Convertible means same category, the rule `core_api.uoms.convert_quantity`
+  // applies on the server.
   const restricted = convertibleCategories(categories, convertibleTo);
 
   const allUoms =
@@ -282,10 +274,8 @@ export const UomSelect: React.FC<UomSelectProps> = ({
   const shownSymbol = symbolToShow(selectedUom, unitWhenUnset);
 
   // COMMON_ORDER and RARE_ORDER say where a unit stands, never whether it is
-  // offered: a unit the catalogue answers for this field and neither list
-  // names (the seeded can, bottle, box and bag, or one the organization
-  // added) joins the default grid after the named common ones. Reading the
-  // lists as the whole catalogue left those units unpickable.
+  // offered: a unit in neither (the seeded can, bottle, box and bag, or one the
+  // organization added) joins the default grid after the common ones.
   const inOrder = (order: string[]) =>
     order.flatMap((sym) => allUoms.filter((u) => u.symbol === sym));
   const commonOrdered = inOrder(COMMON_ORDER);
@@ -324,11 +314,10 @@ export const UomSelect: React.FC<UomSelectProps> = ({
       disabled={disabled || isLoading}
       onClick={() => setIsOpen(true)}
       className={cn(
-        // The box every field and select on the line draws: one border weight
-        // (UI_GUIDELINES §2.10), and no tint for holding a value, which a
-        // neighbouring select holding one does not wear.
-        // An unset unit is a word, not a symbol: "Jednostka…" fits a narrow
-        // row only with the padding of a compact control.
+        // The box of every field and select on the line: one border weight
+        // (UI_GUIDELINES §2.10), no tint for holding a value. An unset unit is
+        // a word ("Jednostka…"), which fits a narrow row only with compact
+        // padding.
         "w-full justify-between py-0",
         shownSymbol ? "gap-1.5 px-3" : "gap-0.5 px-2",
         "border rounded-lg outline-none",
@@ -337,12 +326,12 @@ export const UomSelect: React.FC<UomSelectProps> = ({
       )}
     >
       {/* The compact trigger shows only the symbol, so the field's name leads,
-          read but not shown, and the shown symbol stays in the name: an
-          `aria-label` of "Unit" alone would leave a voice user saying "pcs"
-          with nothing to reach (WCAG 2.5.3). With nothing chosen the shown
-          text is the field's name. Its ellipsis keeps it from being read as a
-          value: every other text here is a unit symbol, and "1 Unidad" is one
-          too. */}
+          for screen readers, and the symbol stays in the accessible name: with
+          an `aria-label` of "Unit" alone a voice user saying "pcs" would reach
+          nothing (WCAG 2.5.3).
+
+          With nothing chosen the field's name is shown. Its ellipsis keeps it
+          from reading as a value: "1 Unidad" is a unit too. */}
       {shownSymbol ? (
         <>
           <span className="sr-only">{t("items:form.unitLabel")}</span>{" "}
@@ -403,9 +392,8 @@ export const UomSelect: React.FC<UomSelectProps> = ({
   // ── Panel content (shared by modal sheet and inline popover) ───────────────
   const panelContent = (
     <>
-      {/* The narrowing rule lives in the panel, where the choices it explains
-          are. Under a closed picker it would repeat beneath every ingredient
-          row whether or not its units are being chosen. */}
+      {/* In the panel, beside the choices it explains: under a closed picker it
+          would repeat beneath every ingredient row. */}
       {restricted !== null && convertibleHint && (
         <p className="text-xs text-on-muted" data-testid="uom-convertible-hint">
           {convertibleHint}
@@ -455,11 +443,9 @@ export const UomSelect: React.FC<UomSelectProps> = ({
     </>
   );
 
-  // Inline mode: Radix Popover with Portal. The panel is not positioned
-  // `absolute` inside the trigger wrapper, where overflowing rows would clip
-  // it (the fixed click-catcher backdrop escapes the clip but merely closes
-  // the panel). The portal escapes the clipping containers, and
-  // Popover handles outside clicks, Escape and collision-free positioning.
+  // Inline mode: a Radix Popover with a Portal, because overflowing rows would
+  // clip a panel positioned `absolute` in the trigger wrapper. Popover handles
+  // outside clicks, Escape and collisions.
   if (inline) {
     return (
       <PopoverPrimitive.Root

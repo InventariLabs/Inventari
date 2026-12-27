@@ -16,22 +16,18 @@ interface ModuleStoreFiltersProps<T extends string> {
   label: string;
 }
 
-// The chosen filter tints its background and keeps the label on `text-on`: a
-// profile repaints the whole primary ramp, so brand-coloured text on a brand
-// tint cannot be made safe here (UI_GUIDELINES, active/selected state).
+// The label stays on `text-on`: a profile repaints the whole primary ramp, so
+// brand-coloured text on a brand tint cannot be made safe (UI_GUIDELINES,
+// active/selected state).
 const CHOSEN = "bg-primary-50 font-semibold text-on dark:bg-primary-900/30";
 const UNCHOSEN = "text-on-secondary hover:bg-surface-raised hover:text-on";
 
 /**
  * The store's filter set: a sidebar on a wide screen, a scrolling row of chips
- * on a narrow one.
+ * on a narrow one, where a card would push every module off the first screen.
  *
- * As a card either way, eight filters filled the whole first screen of a
- * 390×844 phone — so the first view of the platform's storefront contained no
- * modules at all.
- *
- * Each option says whether it is the chosen one. The state is carried in text
- * as well as by the background colour, which a screen reader cannot see.
+ * The chosen option is marked for a screen reader too, which cannot see the
+ * background colour.
  */
 export function ModuleStoreFilters<T extends string>({
   filters,

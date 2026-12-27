@@ -25,11 +25,9 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 
 /**
- * What a broken join link looks like: a link without its code and one that is
- * invalid or expired are the same kind of dead end, so they answer with the
- * same card — the link named as the problem, the person who sent the
- * invitation named as the way to a fresh one, and the door out: signed out,
- * the sign-in form; signed in, the app.
+ * The card for a broken join link, one without its code or one invalid or
+ * expired. It names who can send a fresh one and a way out: the sign-in form
+ * when signed out, the app when signed in.
  */
 function LinkProblemCard({
   description,
@@ -65,10 +63,9 @@ function LinkProblemCard({
 
 /**
  * A live link opened while signed in as another account: the invitation was
- * written for a different address. The reader is not told the link is dead —
- * it is not — but whose session it is, with both ways out in reach: back to
- * the app, or out of the session. Signing out leaves them on this very link,
- * signed out, where registration with the code attached is the door.
+ * written for a different address. The link is not called dead; the ways out
+ * are back to the app or out of the session. Signing out leaves the reader on
+ * this link, where they can register with the code.
  */
 function WrongAccountCard() {
   const { t } = useTranslation("common");
@@ -136,9 +133,7 @@ function ErrorCard({
         <Button
           type="button"
           onClick={() => navigate("/")}
-          // The card is `max-w-md` — a narrow surface, where full width is
-          // the right shape. What was wrong here was the rest: a raw palette
-          // and a size assembled by hand instead of taken from the variant.
+          // The card is `max-w-md`, narrow enough for full width.
           className="w-full"
         >
           {t("actions.close")}
@@ -166,17 +161,13 @@ function JoiningCard() {
 }
 
 /**
- * The page a join link opens.
+ * The page a join link opens, as `/join?code=…` or, in older links,
+ * `/join/QACFAKETOKEN123`.
  *
- * The invitation mail and the invitations screen name the code as a query
- * (`/join?code=…`); older links in the wild carry it in the path
- * (`/join/QACFAKETOKEN123`) — both arrive here. Whatever the shape, a dead
- * link ends on this page as a message naming the problem and who can issue
- * a fresh link, never as a silent redirect to /login: a
- * visitor dropped there signs up through /register and mints an organization
- * of their own instead of joining the one that invited them. A link without
- * any code at all keeps the written refusal this screen already answered it
- * with — it is malformed, not expired, and says so.
+ * A dead link ends here with a message, never as a silent redirect to /login: a
+ * visitor dropped there would sign up through /register and create an
+ * organization of their own instead of joining the inviting one. A link without
+ * any code says it is malformed, not expired.
  */
 export default function JoinOrganizationPage() {
   const [searchParams] = useSearchParams();
@@ -190,48 +181,43 @@ export default function JoinOrganizationPage() {
   const [linkIsDead, setLinkIsDead] = useState(false);
   // The link is live but was written for another address than the account's.
   const [wrongAccount, setWrongAccount] = useState(false);
-  // The request failed without a verdict on the link (outage, network):
-  // the reader may ask again.
+  // The request failed without a verdict on the link (outage, network), so the
+  // reader may ask again.
   const [canRetry, setCanRetry] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
   const { mutate: joinOrganization } = useJoinOrganization();
 
-  // The join endpoint answers 200 with the organization whether it admitted
-  // the caller or they were already in, so "already in" is read here: the
-  // organization the reader belonged to before the attempt, against the one
-  // that came back. The attempt waits until that is known (or known to be
-  // unavailable), because the answer is gone once the join has been judged.
-  // Only a signed-in reader has an organization to ask for: a signed-out
-  // visitor's request would be refused (a 401 and a token refresh for
-  // nothing), and the effect below never waits on it for them.
+  // The join endpoint answers 200 with the organization also when the caller
+  // was already in it, so "already in" is read by comparing with the
+  // organization before the attempt. The attempt therefore waits until this
+  // query settles.
+  //
+  // Only for a signed-in reader: a signed-out request would only cost a 401 and
+  // a token refresh.
   const currentOrganization = useOrganization({
     enabled: !isAuthLoading && isAuthenticated,
   });
   const currentOrganizationSettled =
     currentOrganization.isSuccess || currentOrganization.isError;
 
-  // A signed-out visitor has no account to join with — registration with
-  // the code attached is the door. But the code is checked first: a dead
-  // link says so here, instead of spending the visitor's effort on a form
-  // that only refuses at submit.
+  // A signed-out visitor has to register with the code first, so the code is
+  // checked before they fill in a form that would refuse at submit.
   const invitationCheck = useInvitationCheck(
     code,
     !isAuthLoading && !isAuthenticated,
   );
 
-  // One attempt per code. A successful join refreshes the organization, which
-  // re-runs the effect below, and React.StrictMode invokes it twice in the
-  // mount commit, before any state has moved: a guard reading the mutation
-  // (isPending/isError) sees an idle mutation on both. A code spent twice is
-  // answered "already a member" or, refused, calls a working link invalid.
-  // State cannot latch across the pair; a ref can.
+  // One attempt per code: a code spent twice is answered "already a member" or,
+  // refused, calls a working link invalid.
+  //
+  // A ref, because the effect below runs again after a join refreshes the
+  // organization, and twice on mount under React.StrictMode, before any state
+  // or the mutation's own flags have changed.
   const attemptedCode = useRef<string | null>(null);
 
   useEffect(() => {
-    // A link without its code is answered by the render below, before any
-    // effect could matter: a redirect to /login would put an invited person on
-    // the login form.
+    // The render below answers a link without its code.
     if (!code) {
       return;
     }
@@ -250,8 +236,8 @@ export default function JoinOrganizationPage() {
     joinOrganization(code, {
       onSuccess: (organization) => {
         if (organizationBefore && organization.id === organizationBefore) {
-          // Nothing was written and the code stays unspent: say so instead
-          // of announcing an arrival that did not happen.
+          // Nothing was written and the code stays unspent, so announce no
+          // arrival.
           toast.info(t("settings.organization.alreadyMember"));
           navigate("/");
           return;
@@ -264,12 +250,9 @@ export default function JoinOrganizationPage() {
       },
       onError: (err: unknown) => {
         logger.error(err);
-        // The join endpoint's 404 is the link itself — unknown, spent,
-        // withdrawn or expired. All of them are dead for this reader, and
-        // the card above says so. A live link written for another address
-        // answers 409 and gets its own card; any other refusal (the
-        // organization that cannot be left, an outage) keeps the API's own
-        // sentence, which names it.
+        // The join endpoint's 404 is a dead link: unknown, spent, withdrawn or
+        // expired. A live link written for another address answers 409 and gets
+        // its own card. Any other refusal keeps the API's own sentence.
         if (apiErrorStatus(err) === 404) {
           setLinkIsDead(true);
           return;
@@ -304,17 +287,12 @@ export default function JoinOrganizationPage() {
     setAttempt((n) => n + 1);
   };
 
-  // No code at all is a malformed link: the screen answers it with the same
-  // broken-link card a dead code gets, not a silent redirect home, which
-  // would strand a signed-out reader on /login.
   if (!code) {
     return (
       <LinkProblemCard description={t("settings.organization.invalidLink")} />
     );
   }
 
-  // A code that exists but answers dead — expired, spent, withdrawn — gets
-  // the card that names the link and who mints a fresh one.
   if (linkIsDead) {
     return (
       <LinkProblemCard
@@ -330,9 +308,8 @@ export default function JoinOrganizationPage() {
 
   if (!isAuthenticated) {
     if (invitationCheck.isSuccess) {
-      // Live link, no account: registration with the code attached is the
-      // way in — the invite travels with them, so the account they create
-      // lands in the inviting organization.
+      // Live link, no account: registration with the code attached, so the new
+      // account lands in the inviting organization.
       return (
         <Navigate to={`/register?invite=${encodeURIComponent(code)}`} replace />
       );
@@ -346,7 +323,7 @@ export default function JoinOrganizationPage() {
           />
         );
       }
-      // The check itself failed — an outage, not a verdict on the link.
+      // The check itself failed: an outage, not a verdict on the link.
       return (
         <ErrorCard
           message={extractApiError(

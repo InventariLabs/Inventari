@@ -2,12 +2,10 @@ import { api, getEveryPage, type Page } from "@/lib/api/client";
 import type { components } from "@/types/api-generated";
 
 /**
- * The print queue of the `printing` module: labels sent from the app to a
- * printer, printed by the Inventari Print Agent running next to it.
- *
- * Shared because every screen that prints labels — the label pool, a storage
- * location, equipment — offers "Send to printer", and none of them owns the
- * printer.
+ * The print queue of the `printing` module: labels sent from the app and
+ * printed by the Inventari Print Agent running next to the printer. Shared
+ * because the label pool, storage locations and equipment all offer "Send to
+ * printer".
  */
 
 /** A printer, as its local agent announced it. */
@@ -18,10 +16,12 @@ export type PrintJob = components["schemas"]["PrintJobResponse"];
 
 export type PrintJobStatus = PrintJob["status"];
 
-/** What to print: exactly one kind of target. `itemIds` prints products'
- *  barcode labels; `lotIds` batch labels (the product, the batch code in
- *  bars, made and best-before); `packageLabel` one package of a dispatch,
- *  whose label the warehouse words and queues. */
+/**
+ * What to print: exactly one kind of target. `itemIds` prints products' barcode
+ * labels; `lotIds` batch labels (the product, the batch code in bars, made and
+ * best-before); `packageLabel` one package of a dispatch, whose label the
+ * warehouse words and queues.
+ */
 export type PrintTarget =
   | { labelIds: string[] }
   | { shortCodes: string[] }
@@ -40,18 +40,24 @@ export interface PrintOptions {
   copies?: number;
   /** A product label's lot and expiry line. */
   details?: boolean;
-  /** A made product's ingredient list and allergens, on its product or
-   *  batch label. */
+  /**
+   * A made product's ingredient list and allergens, on its product or batch
+   * label.
+   */
   composition?: boolean;
   /** Storage locations as shelf labels: the code in Code 128, not a QR. */
   bars?: boolean;
   /** With `bars`: a QR beside them as well. */
   qr?: boolean;
-  /** Bars labels at 18 mm high on 24 mm tape, with the width taken from the
-   *  widest label's code. */
+  /**
+   * Bars labels at 18 mm high on 24 mm tape, with the width taken from the
+   * widest label's code.
+   */
   autoWidth?: boolean;
-  /** The label's size in mm. The printer has none of its own: its agent
-   *  fits this label to it. */
+  /**
+   * The label's size in mm. The printer has none of its own: its agent fits
+   * this label to it.
+   */
   width?: number;
   height?: number;
 }
@@ -96,8 +102,8 @@ export const printQueueApi = {
     agentId?: string;
     options?: PrintOptions;
   }): Promise<PrintJob | undefined> => {
-    // A package's label is worded by the warehouse, which queues it; the job
-    // is listed with the rest of the queue.
+    // The warehouse words and queues a package's label; the job is listed with
+    // the rest of the queue.
     if ("packageLabel" in vars.target) {
       const { documentId, packageId } = vars.target.packageLabel;
       await api.post(

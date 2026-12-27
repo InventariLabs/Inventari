@@ -31,12 +31,8 @@ import { permissionGroups } from "@/modules/shared/lib/permissionGroups";
 import { roleDisplayName, summarizeRole } from "./rolePermissions";
 
 /**
- * "Built-in", said where the reader is looking.
- *
- * A lock with a screen-reader label answers the question for one reader and
- * nobody else, and the row's other clue — a button reading "View" — names the
- * act rather than the reason. An administrator who may change permissions
- * concluded from a column of padlocks that they may not.
+ * "Built-in" in words: a padlock alone does not say why the row is locked, and
+ * reads as "you may not change permissions".
  */
 function BuiltInChip({ label, title }: { label: string; title: string }) {
   return (
@@ -53,12 +49,9 @@ function BuiltInChip({ label, title }: { label: string; title: string }) {
 /**
  * The organisation's roles, and what each of them may do.
  *
- * This replaced a matrix of roles × permissions. That grid had one column per
- * permission of every installed module — thirty-three with nine modules on, and
- * one more for every module installed afterwards — so reading a single role
- * meant scrolling sideways past everything the role did *not* have. The two
- * questions an administrator actually asks are about one role at a time, and
- * this list answers the first of them without opening anything.
+ * A list, not a roles × permissions matrix: that grows a column with every
+ * permission of every installed module, while administrators ask about one role
+ * at a time.
  */
 export default function RolesPage() {
   const { t } = useTranslation("common");
@@ -71,9 +64,8 @@ export default function RolesPage() {
   const [editing, setEditing] = useState<Role | null>(null);
   const [creating, setCreating] = useState(false);
   const [newRoleName, setNewRoleName] = useState("");
-  // A name typed into the create sheet is work: Escape, the backdrop, the
-  // close button and Cancel ask before dropping it, and a discarded name
-  // does not come back the next time the sheet opens.
+  // A name typed into the create sheet is work, so closing asks before dropping
+  // it. A discarded name does not come back when the sheet opens again.
   const closeCreate = useCallback(() => {
     setCreating(false);
     setNewRoleName("");
@@ -89,8 +81,8 @@ export default function RolesPage() {
       title: t("settings.rbac.title"),
       subtitle: t("settings.rbac.subtitle"),
       actions: (
-        // A list that failed to load says nothing about which roles exist, so a
-        // new one is not offered beside the failure.
+        // A failed list does not say which roles exist, so no new one is
+        // offered beside it.
         <PageActions
           size="default"
           actions={[
@@ -127,8 +119,7 @@ export default function RolesPage() {
       setNewRoleName("");
       setCreating(false);
       toast.success(t("settings.rbac.createSuccess"));
-      // Straight into the editor: a role with no permissions does nothing, so
-      // creating one and being returned to the list is never the whole task.
+      // Straight into the editor: a role with no permissions does nothing.
       setEditing(role);
     } catch (error) {
       toast.error(extractApiError(error, t("settings.rbac.createError")));
@@ -148,8 +139,7 @@ export default function RolesPage() {
 
   return (
     <div className="space-y-4 md:space-y-6">
-      {/* "No custom roles yet" is an answer about this organization. A failed
-          read knows nothing about it — and there were seven. */}
+      {/* "No custom roles yet" is an answer a failed read cannot give. */}
       {isError ? (
         <QueryFailure error={error} onRetry={() => refetch()} />
       ) : list.length === 0 ? (
@@ -201,8 +191,8 @@ export default function RolesPage() {
                     >
                       {t("settings.rbac.countColumn")}
                     </th>
-                    {/* Deleting a role somebody holds is refused, so the number
-                      that decides it belongs on the row, not in the refusal. */}
+                    {/* Deleting a role somebody holds is refused, so the row
+                        shows the number. */}
                     <th
                       scope="col"
                       className="px-4 py-2.5 text-right font-medium text-on-secondary"
@@ -295,9 +285,9 @@ export default function RolesPage() {
 
       {!isError && list.length > 0 && (
         <div className="space-y-1.5 text-xs text-on-muted">
-          {/* Why the locked rows are locked, and what to do instead — a
-              standing fact about the built-in levels, so it does not go away
-              once the organisation has a role of its own. */}
+          {/* Why the locked rows are locked, and what to do instead. True
+              of the built-in levels always, so it stays once custom roles
+              exist. */}
           <p>
             {t("settings.rbac.builtInNote")}{" "}
             <Button
@@ -309,10 +299,8 @@ export default function RolesPage() {
               {t("settings.rbac.createRole")}
             </Button>
           </p>
-          {/* The empty state carried this sentence, and the list is never
-              empty now that the built-in levels are on it. The advice is
-              still the advice: the four levels answer most of it, and a
-              custom role is for the case they do not. */}
+          {/* The empty state's advice, repeated here because the built-in
+              levels keep the list from ever being empty. */}
           {!hasCustomRole && <p>{t("settings.rbac.emptyDescription")}</p>}
         </div>
       )}

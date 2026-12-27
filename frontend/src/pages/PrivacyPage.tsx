@@ -14,14 +14,12 @@ const LINK_CLASS =
 
 /**
  * What this installation keeps about the people who use it, who runs it, and
- * how to ask for a copy or for deletion.
+ * how to ask for a copy or for deletion. Public, because the people it is for
+ * often have no account.
  *
- * Public, beside the sign-in screen: the people it is for are often the ones
- * without an account. The text is the same for every install, so the one part
- * that differs — who runs it — comes from the server's configuration through
- * `init-status`, and an install that set nothing says so rather than naming
- * anyone. It speaks for this installation only; the README's Privacy section
- * is the statement for the software itself.
+ * Only who runs it differs between installs: that comes from the server's
+ * configuration through `init-status`, and an install that set nothing says so.
+ * The README's Privacy section is the statement for the software itself.
  */
 export default function PrivacyPage() {
   const { t } = useTranslation("auth");
@@ -107,8 +105,8 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 }
 
 /**
- * Who runs it, as configured — and, for whatever is not, a plain "not
- * published" that tells the visitor who to ask instead.
+ * Who runs it, as configured. Whatever is not set reads "not published" and
+ * tells the visitor who to ask instead.
  */
 function Operator({
   name,
@@ -140,9 +138,9 @@ function Operator({
 }
 
 /**
- * The contact as a link when it is one: a web address opens, an email address
- * starts a message. Anything else is shown as written — the value comes from
- * configuration, and no other scheme is put into an `href`.
+ * The contact as a link when it is a web or an email address. Anything else is
+ * shown as written: the value comes from configuration, and no other scheme is
+ * put into an `href`.
  */
 function Contact({ value }: { value: string }) {
   if (/^https?:\/\//i.test(value)) {

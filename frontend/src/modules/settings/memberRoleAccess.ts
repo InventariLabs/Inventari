@@ -3,11 +3,10 @@ import type { MemberRoleName } from "./memberRoles";
 
 /**
  * One-line summary of what a role lets its holder do, shown next to the role
- * name on the member list — the reader cares about the powers, not the label.
+ * name on the member list.
  *
  * The built-in mapping mirrors the fallback permission sets in the backend's
- * `identity_service.py`: admin gets every permission, viewer reads only, and
- * user/manager read and write.
+ * `identity_service.py`.
  */
 export type MemberRoleAccess = "full" | "readWrite" | "readOnly";
 

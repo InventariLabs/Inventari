@@ -3,15 +3,17 @@ import type { OnHand } from "@/modules/shared/components/OnHandNote";
 
 /**
  * Product picked from the search dropdown. Structurally identical to
- * `ProductSearchResult` from the documents API — adapters map 1:1.
+ * `ProductSearchResult` from the documents API.
  */
 export interface LineItemProduct {
   product_template_id?: string | null;
   /** Present when the search was scoped to stock in a location. */
   item_id?: string | null;
   available_quantity?: number | string | null;
-  /** What the shelf holds free of the product, of the row's batch and of the
-   *  stock with no batch: a line may draw wider than the row's record. */
+  /**
+   * What the shelf holds free of the product, of the row's batch and of the
+   * stock with no batch: a line may draw wider than the row's record.
+   */
   shelf_quantity?: number | string | null;
   lot_quantity?: number | string | null;
   batchless_quantity?: number | string | null;
@@ -24,13 +26,16 @@ export interface LineItemProduct {
   label_code?: string | null;
   /** The batch a per-record row holds; a merged row names none. */
   batch_number?: string | null;
-  /** The day this record was added (what the product card calls "Added
-   *  on") — per-record stock rows only; a merged row is a shelf total and
-   *  has no single day. The third thing that tells two unmarked twins apart
-   *  besides their quantity. */
+  /**
+   * The day this record was added ("Added on" on the product card). Per-record
+   * stock rows only: a merged row is a shelf total with no single day. It helps
+   * tell two unmarked twins apart.
+   */
   added_date?: string | null;
-  /** True for the total of several interchangeable records: `item_id` then
-   *  names one of them, but the row is not that record. */
+  /**
+   * True for the total of several interchangeable records; `item_id` then names
+   * one of them, but the row is not that record.
+   */
   merged?: boolean | null;
   /** The shelf a hit stands on — a zone's search covers the shelves below it. */
   location_name?: string | null;
@@ -77,10 +82,9 @@ export interface LineItem {
 }
 
 /**
- * Per-line validation errors, keyed to the line's `key`. Passed by the parent
- * form (e.g. DocumentFormModal) so each row can render inline errors next to
- * the offending field. Keys are stable line keys, not array indices, so
- * errors stay attached after remove/reorder/consolidate.
+ * Per-line validation errors, shown next to the offending field. The parent
+ * form keys them by the line's `key`, not by index, so they stay attached after
+ * remove, reorder or consolidate.
  */
 export interface LineItemErrors {
   name?: string;
@@ -94,9 +98,9 @@ export type LineItemsMode = "document" | "purchase-order";
 export interface LineItemsEditorFeatures {
   scan?: boolean;
   /**
-   * The host listens with `useScannerInput`: a code read while a line's name
-   * or number field has the focus is the reader's, and the field keeps what
-   * was typed in it.
+   * The host listens with `useScannerInput`: a code read while a line's name or
+   * number field has the focus is the reader's, and the field keeps what was
+   * typed.
    */
   hardwareScan?: boolean;
   quickAdd?: boolean;
@@ -105,15 +109,17 @@ export interface LineItemsEditorFeatures {
   valueFields?: boolean;
   taxField?: boolean;
   totals?: boolean;
-  /** The host takes a hardware scanner's codes: a code read while the focus
-   *  is in a row's field goes to the host, and the field keeps its value. */
+  /**
+   * The host takes a hardware scanner's codes: one read while a row's field has
+   * the focus goes to the host, and the field keeps its value.
+   */
   hearsScanner?: boolean;
 }
 
 /**
- * A search narrowed to one place — the source location of an issue or a
- * move. The list says so, and a product that stands only somewhere else is
- * shown with that place instead of being reported as not found.
+ * A search narrowed to one place, such as the source of an issue or a move. The
+ * list says so, and shows a product that stands only elsewhere with its place
+ * instead of reporting it as not found.
  */
 export interface LineItemSearchScope {
   /** What the list is limited to, e.g. "Products in Dry Goods". */
@@ -129,8 +135,7 @@ export interface LineItemSearchScope {
 
 /**
  * The way out of a search that found nothing, where a line has to name a
- * catalogue product: the typed name becomes a new product instead of
- * staying a line nobody can find again.
+ * catalogue product: the typed name becomes a new product.
  */
 export interface LineItemCreateNew {
   /** The offer, e.g. "Add “Dell laptop” as a new product". */
@@ -160,10 +165,8 @@ export interface LineItemsScanState {
   onToggle: () => void;
   onToggleTorch: () => void;
   /**
-   * Typing a code instead of scanning it. Without it the scan panel
-   * is a camera or nothing: a desktop with no webcam, or a phone whose camera
-   * permission was refused, leaves the reader with a code in their hand and
-   * no way to enter it.
+   * Typing a code instead of scanning it. Without it a reader with no webcam,
+   * or with the camera permission refused, has no way to enter a code.
    */
   onManualCode?: (code: string) => void;
 }
@@ -177,8 +180,10 @@ export interface LineItemsTotals {
 export type RenderUomSelect = (
   value: string | null,
   onChange: (uomId: string | null) => void,
-  /** The unit of the line's product, when it has one: only units that convert
-   *  into it are offered. A line typed by hand is offered every unit. */
+  /**
+   * The unit of the line's product, when it has one: only units that convert
+   * into it are offered. A line typed by hand is offered every unit.
+   */
   convertibleTo: string | null,
 ) => ReactNode;
 
@@ -198,8 +203,8 @@ export interface LineItemsEditorLabels {
   lineValue: string;
   taxRate: string;
   /**
-   * What the field will mean if it is left blank — a rate the server applies
-   * on its own. Optional: an editor whose blank really is zero passes none.
+   * What a blank field means: a rate the server applies on its own. An editor
+   * whose blank really is zero passes none.
    */
   taxRatePlaceholder?: string;
   removeLine: string;

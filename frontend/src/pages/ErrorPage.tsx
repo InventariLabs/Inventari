@@ -9,26 +9,18 @@ import { Button, buttonVariants } from "@/components/ui/Button";
 import { cn } from "@/lib/utils";
 
 /**
- * The screen named by the route tree's `errorElement`.
+ * The screen named by the route tree's `errorElement`, with the wording the
+ * error boundary uses.
  *
- * Every string here comes from the catalogue — an h1, a sentence and a way
- * back — so the one moment the application owes the reader an explanation is in
- * their language. The three keys are
- * the ones the error boundary already uses for the same three jobs; a second
- * set of words for one situation is how two screens end up describing one
- * failure differently.
- *
- * The wiring is worth knowing while reading this: `errorElement` is armed
- * only by a *data* router, and the route tree in `App.tsx` mounts one — every
- * top-level route is handed this screen by `createAppRoutes`. Under a
- * declarative `<BrowserRouter>` the attribute would never be armed, and a render
- * error in a route would go to the boundary in `main.tsx` instead.
+ * `errorElement` works only under a data router, which `App.tsx` mounts. Under
+ * a declarative `<BrowserRouter>` a render error in a route would go to the
+ * boundary in `main.tsx` instead.
  */
 export default function ErrorPage() {
   const { t } = useTranslation("common");
   const error = useRouteError();
-  // A chunk that went missing behind a deploy is the app being out of date,
-  // not a defect: it gets a sentence and a reload, not a bug report.
+  // A chunk gone after a deploy means the app is out of date, not broken: it
+  // gets a sentence and a reload, not a bug report.
   const stale = isStaleChunkError(error);
   if (!stale) logger.error(error);
   const heading = t(
@@ -63,10 +55,9 @@ export default function ErrorPage() {
           >
             {t("errors.reloadPage")}
           </Button>
-          {/* A real navigation, not the router's link: this screen is also the
-              error element of the public tree, whose only route is the
-              attestation page, so a client-side push to "/" lands on that
-              tree's own 404. A page load hands "/" to the application. */}
+          {/* A real navigation, not the router's link: this is also the error
+              element of the public tree, where a client-side push to "/" lands
+              on that tree's own 404. */}
           <a
             href="/"
             className={cn(

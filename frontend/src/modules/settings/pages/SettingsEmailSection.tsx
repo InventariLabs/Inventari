@@ -4,13 +4,7 @@ import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import FailedEmailsCard from "../components/FailedEmailsCard";
 import SettingsEmailTab from "../components/SettingsEmailTab";
 
-/**
- * Mail server settings — admin only, rendered at /settings/email.
- *
- * Configuring SMTP is an administrative act, not a programming one, and it is
- * what makes invitations and notifications leave the building. It is not
- * filed under "Developer", where an administrator has no reason to look for it.
- */
+/** Mail server settings, admin only, rendered at /settings/email. */
 export default function SettingsEmailSection() {
   const { t } = useTranslation("common");
   const { setHeader } = useModulePageHeader();

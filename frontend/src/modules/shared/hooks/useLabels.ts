@@ -61,8 +61,8 @@ export interface BulkDeleteResult {
 export function useBulkDeleteLabels() {
   return useAppMutation<BulkDeleteResult, string[]>(
     async (ids) => {
-      // One refusal must not stop the labels after it: the result names every
-      // label that stayed, and why, so the screen can tell the reader.
+      // One refusal must not stop the labels after it; the result names every
+      // label that stayed, and why.
       const deleted: string[] = [];
       const failed: { id: string; error: unknown }[] = [];
       for (const id of ids) {
@@ -86,12 +86,11 @@ export function useUnassignLabel() {
     (shortCode: string) => labelsApi.unassign(shortCode),
     (qc) => {
       invalidation.labels(qc);
-      // The product carries the code too (`label_code`): a page that still
-      // shows the freed label would offer to free it again.
+      // The product carries the code too (`label_code`): a page still showing
+      // the freed label would offer to free it again.
       invalidation.items(qc);
     },
-    // Both places that free a label leave the failure to the default toast;
-    // without a fallback it read "The action could not be completed."
+    // Both places that free a label leave the failure to the default toast.
     { errorFallback: i18n.t("labels:actions.freeLabelFailed") },
   );
 }

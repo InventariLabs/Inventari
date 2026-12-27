@@ -21,12 +21,11 @@ const byIndex = (index: number) => index;
 /**
  * The rows of a long list that are in view, and the height of the rest.
  *
- * The page scrolls, not a box inside it, and the rows left out are stood in
- * for by a spacer row above and one below: a row taken out of flow stops being
- * a row of its list, for layout and for a screen reader. A row is as tall as
- * what it says, so a drawn one reports its real height. A list whose rows can
- * be reordered or removed names them with `getItemKey`, so that a height stays
- * with its row.
+ * The page scrolls, not a box inside it. Spacer rows above and below stand in
+ * for the rows left out: a row taken out of flow stops being a row of its list,
+ * for layout and for a screen reader. A drawn row reports its real height. A
+ * list whose rows can be reordered or removed needs `getItemKey`, so that a
+ * height stays with its row.
  */
 export function useWindowedRows<List extends HTMLElement>(
   count: number,

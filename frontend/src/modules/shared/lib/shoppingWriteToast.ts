@@ -22,11 +22,8 @@ interface ShoppingWriteCounts {
 }
 
 /**
- * The rows a recipe write added, changed and removed, from one answer shape.
- *
- * `changed` folds the older `raised_count` in so a response from before
- * `changed_count` is still read; a row lowered counts as changed as a row
- * raised does.
+ * The rows a recipe write added, changed and removed. A row lowered counts as
+ * changed too. `raised_count` is read for answers without `changed_count`.
  */
 export function shoppingWriteCounts(
   result: ShoppingWriteResult,
@@ -49,9 +46,9 @@ function capitalizeFirst(text: string): string {
 }
 
 /**
- * The toast sentence for a recipe write: each count that is above zero is
- * named by what happened to those rows, so added rows and changed rows are
- * never added into one number. `null` when nothing was written.
+ * The toast sentence for a recipe write: each count above zero is named by what
+ * happened to those rows, so added and changed rows are never summed. `null`
+ * when nothing was written.
  */
 export function shoppingWriteMessage(
   t: Translate,

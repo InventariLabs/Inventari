@@ -16,9 +16,9 @@ export interface OrderEntry {
 /**
  * The way to an order, for the screens a person looks at before Sales is on.
  *
- * With Sales on it is the new order form. With it off only an administrator
- * gets an answer, and only when this installation offers the module: nobody
- * else can switch it on. A module focus hides leads nowhere.
+ * With Sales on it is the new order form. With it off only an administrator,
+ * who can switch it on, gets an answer, and only when this installation offers
+ * the module. It is null while the workspace is focused on another module.
  *
  * @param ask - false while the screen asking is closed, so it reads nothing.
  */

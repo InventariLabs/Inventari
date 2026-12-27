@@ -13,13 +13,9 @@ import type { Invitation } from "@/lib/api/organizations";
 type InvitationState = "PENDING" | "USED" | "EXPIRED" | "NOT_DELIVERED";
 
 /**
- * Redeemed and expired outrank a lost mail, in that order.
- *
- * A code that was used arrived by some route, whatever the queue says; an
- * expired one cannot be acted on either way. What is left is the case the
- * list could not show at all: live, unredeemed, and the message carrying it
- * never got there — which reads exactly like one waiting in an inbox while
- * asking the opposite thing of an administrator.
+ * Used and expired outrank a lost mail, in that order: a used code arrived
+ * somehow, and an expired one cannot be acted on. What is left is live, unused
+ * and never delivered, which must not read as waiting in an inbox.
  */
 function invitationState(invitation: Invitation): InvitationState {
   if (invitation.is_used) return "USED";
@@ -40,14 +36,8 @@ interface InvitationsListProps {
 /**
  * Who has been invited, as what, and whether they arrived.
  *
- * The old list led with the role, which every row shared, and pushed the
- * status to the far edge of the viewport in one of two greys. The recipient
- * is what makes a row one row and not another, so it comes first; the status
- * carries shape and colour together and stays beside what it describes.
- *
- * Expired invitations start folded away. They are the majority in any
- * organization that has been inviting people for a while, and none of them
- * can be acted on.
+ * Expired invitations start folded away: they pile up, and none of them can be
+ * acted on.
  */
 export default function InvitationsList({
   invitations,
@@ -170,14 +160,16 @@ function InvitationStatus({ invitation }: { invitation: Invitation }) {
   );
 }
 
-/** The address, and — once redeemed — when the account walked through. */
+/** The address, and when a used invitation was redeemed. */
 function InvitationRecipient({
   invitation,
   wrap = false,
 }: {
   invitation: Invitation;
-  /** A phone card has the width to show the whole address; a table cell
-   *  keeps its row compact and cuts it. */
+  /**
+   * A phone card shows the whole address; a table cell cuts it to keep its row
+   * compact.
+   */
   wrap?: boolean;
 }) {
   const { t } = useTranslation("common");
@@ -223,9 +215,8 @@ function useRowActions({
 }) {
   const { t } = useTranslation("common");
   const pending = invitationState(invitation) === "PENDING";
-  // A disabled row says what it is waiting for. Without a reason the reader
-  // cannot tell a missing mail server from a spent invitation or an address
-  // that was never given.
+  // A disabled row says why: a missing mail server, a used invitation and a
+  // missing address look the same otherwise.
   const resendReason = invitation.is_used
     ? t("settings.organization.resendUsed")
     : !invitation.invited_email
@@ -290,8 +281,8 @@ function InvitationTable({
   onRevoke,
 }: InvitationsListProps) {
   const { t } = useTranslation("common");
-  // Spelled out rather than built from a template literal: the i18n gate reads
-  // call sites, and a key it cannot see is a key it reports as dead.
+  // Spelled out: the i18n gate reads call sites, and a key built from a
+  // template literal is reported as dead.
   const columns = [
     t("settings.organization.invitationColumns.recipient"),
     t("settings.organization.invitationColumns.role"),
@@ -300,10 +291,9 @@ function InvitationTable({
   ];
   return (
     <div className="relative overflow-x-auto">
-      {/* Percentages rather than `fr`: a table has no grid track sizing, and
-          `table-fixed` scales the columns the same way (§14.1). The row menu
-          is as wide on a narrow screen as on a wide one, so its column is
-          fixed and the address takes what is left. */}
+      {/* Percentages rather than `fr`: `table-fixed` scales the columns the
+          same way (§14.1). The row menu is as wide on every screen, so its
+          column is fixed and the address takes what is left. */}
       <table
         data-testid="invitations-table"
         className="w-full table-fixed text-sm"

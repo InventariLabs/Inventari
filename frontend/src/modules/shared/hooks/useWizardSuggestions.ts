@@ -3,9 +3,8 @@ import type { StorageLocationSummary } from "@/types";
 import { useActiveProfile } from "@/module-sdk";
 
 /**
- * Profile-aware name suggestions for a new location: the chips the storage
- * wizard's two naming steps offer, and the ones the "new location" sheet the
- * pickers open offers beside its name field.
+ * Name suggestions for a new location, by the active profile: the chips of the
+ * storage wizard's two naming steps and of the "new location" sheet.
  */
 export function useWizardSuggestions(
   existingLocations: StorageLocationSummary[],
@@ -27,12 +26,11 @@ export function useWizardSuggestions(
     return Array.isArray(generic) ? (generic as string[]) : [];
   };
   const parentSuggestions: string[] = readSuggestions("zones");
-  // What step 2 offers follows where the new row will stand, one rule for
-  // every profile: inside an appliance — a fridge, a freezer, read by the
-  // type's code, never by its translated name — or under anything that is
-  // not a root, the chips name compartments (shelves, drawers, bins);
-  // a root, or a zone the first step has just typed, gets the places
-  // themselves: appliances and furniture.
+  // What step 2 offers follows where the new row will stand. Inside an
+  // appliance (a fridge or a freezer, read by the type's code) or under
+  // anything that is not a root, the chips name compartments: shelves, drawers,
+  // bins. Under a root, or a zone the first step has just typed, they name
+  // appliances and furniture.
   const parentTypeCode = selectedParent?.location_type?.type_code ?? null;
   const insideAnAppliance =
     parentTypeCode === "FRIDGE" || parentTypeCode === "FREEZER";
@@ -47,9 +45,7 @@ export function useWizardSuggestions(
   const filteredParentSuggestions = parentSuggestions.filter(
     (s) => !existingParentNames.has(s.toLowerCase()),
   );
-  // A sibling already carrying the name is not a suggestion either: under a
-  // "Freezer Zone" holding "Freezer 1" and "Freezer 2", the chip that would
-  // add a third one is noise.
+  // Nor is a name a sibling already carries.
   const existingChildNames = new Set(
     selectedParent
       ? existingLocations
@@ -71,9 +67,9 @@ export function useWizardSuggestions(
 }
 
 /**
- * The name field after a chip is tapped. A chip fills an empty field, swaps
- * one chip for another and completes a half-typed word, but it never throws
- * away a name that was typed: "Rack A" stays when "Rack" is tapped.
+ * The name field after a chip is tapped. A chip fills an empty field, swaps one
+ * chip for another and completes a half-typed word, but never throws away a
+ * typed name: "Rack A" stays when "Rack" is tapped.
  */
 export function nameAfterChip(
   typed: string,

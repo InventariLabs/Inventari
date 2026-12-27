@@ -31,11 +31,9 @@ export default function OrganizationSettings() {
   const { t } = useTranslation("common");
   const isAdmin = useHasPermission("admin:access");
 
-  // One gate for the whole page. The store keeps a single slot, and two
-  // cards on this screen can hold unsaved work at once — so the cards
-  // report their dirtiness here instead of arming the guard themselves,
-  // where the first card going clean would silently disarm the question
-  // the second card's unsaved fields still need asked.
+  // One leave guard for the whole page: the store keeps a single slot, so two
+  // cards arming it themselves would let the first one going clean disarm the
+  // question for the other.
   const [dirtyCards, setDirtyCards] = useState({ org: false, issuer: false });
   const reportOrgDirty = useCallback(
     (value: boolean) =>
@@ -57,11 +55,9 @@ export default function OrganizationSettings() {
     t("settings.organization.guardName", "The organization settings"),
   );
 
-  // Both cards seed their forms with defaults until the organization
-  // arrives; a failed read must not leave those on screen as if saved, nor
-  // offer a Save that would write them over the stored values.
-  // Until it has been read, nothing editable shows — including while Try
-  // again is in flight, when the query is pending rather than in error.
+  // Nothing editable shows until the organization has been read: the forms
+  // would show defaults as if saved, and Save would write them over the stored
+  // values.
   const {
     data: org,
     isError,
@@ -73,13 +69,11 @@ export default function OrganizationSettings() {
   // `isError` drops back to pending while Try again is in flight; the count
   // remembers that the read failed.
   const failed = isError || errorUpdateCount > 0;
-  // A later read can fail over a copy already brought. The cards keep that
-  // copy, so one notice with one retry stands in for the people lists, which
-  // would fail beside it each with its own.
+  // A later read can fail over a copy already loaded. The cards keep that copy
+  // under one notice, and the people lists give way to it.
   const stale = isError && Boolean(org);
-  // The people lists have nothing the page's own retry would not bring back,
-  // so they wait for it: away while the first read has failed and is being
-  // tried again, and away while a later read has failed over the copy.
+  // The people lists would fail beside the page's own retry, so they wait for
+  // it.
   const showPeople = !isError && (Boolean(org) || !failed);
 
   return (
@@ -144,9 +138,10 @@ function organizationFormOf(org?: LoadedOrg) {
   };
 }
 
-/** The issuer block as the form holds it. The wire types the address a loose
- * dict; the form reads exactly its three members, so they are narrowed once,
- * here. */
+/**
+ * The issuer block as the form holds it. The API types the address as a loose
+ * dict, so it is narrowed to the form's three members here.
+ */
 function issuerFormOf(org?: LoadedOrg) {
   const address = (org?.address ?? {}) as {
     street?: string | null;
@@ -175,7 +170,7 @@ function OrganizationCard({
   const { data: household } = useOrganization();
 
   // The card mounts only once the organization has been read, so the form
-  // starts from the stored values rather than from a first dirty render.
+  // starts from the stored values.
   const { fields, setField, markSaved } = useRecordFields(
     household,
     organizationFormOf,
@@ -194,8 +189,6 @@ function OrganizationCard({
     currencyChanged ||
     timezoneChanged;
 
-  // The page's gate asks about this card's unsaved work on the way out; the
-  // report, not the local flag, is what reaches it.
   useEffect(() => {
     onDirtyChange(isDirty);
     return () => onDirtyChange(false);
@@ -231,8 +224,7 @@ function OrganizationCard({
         </div>
       </div>
 
-      {/* The same facts for an account that may not change them: the card is
-          otherwise a name with nothing under it. */}
+      {/* The same facts for an account that may not change them. */}
       {!isAdmin && (
         <div className="px-4 py-3.5 space-y-2">
           <dl className="grid gap-2 text-sm sm:grid-cols-2">
@@ -273,9 +265,9 @@ function OrganizationCard({
           </div>
 
           <div className="space-y-1.5">
-            {/* One currency list for the whole application, so this screen,
-                the first-run screen and the purchase-order forms offer the
-                same choices. */}
+            {/* One currency list for the whole application, so this screen, the
+                first-run screen and the purchase-order forms offer the same
+                choices. */}
             <NativeSelect
               label={t("settings.organization.currency", {
                 defaultValue: "Currency",
@@ -297,9 +289,9 @@ function OrganizationCard({
           </div>
 
           <div className="space-y-1.5">
-            {/* The organization's own clock — the day expiry buckets,
-                inventory periods and reports cut on. The stored zone is
-                offered even when it is not on the curated list. */}
+            {/* The clock that expiry buckets, inventory periods and reports cut
+                their days on. A stored zone is offered even when it is not on
+                the curated list. */}
             <NativeSelect
               label={t("settings.organization.timezone", {
                 defaultValue: "Timezone",
@@ -338,10 +330,10 @@ function OrganizationCard({
   );
 }
 
-/** The document issuer: name, tax ID, country, address and logo printed on
- * warehouse document PDFs. Lives on the organization — one identity
- * for every print family — so a document printout can circulate outside the
- * app in any country.
+/**
+ * The document issuer: name, tax ID, country, address and logo printed on
+ * warehouse document PDFs. One identity of the organization for every kind of
+ * printout.
  */
 function IssuerCard({
   org,
@@ -406,8 +398,8 @@ function IssuerCard({
         setLogoUrl(result.logo_url);
         toast.success(t("messages.saved"));
       },
-      // The server names the refusal — the file is not an image, the image is
-      // over the ceiling — in the language the request asked for.
+      // The server names the refusal (not an image, over the size ceiling) in
+      // the reader's language.
       onError: (err: unknown) =>
         toast.error(extractApiError(err, t("messages.error"))),
     });
@@ -567,18 +559,13 @@ function IssuerCard({
 /**
  * Everyone in the organization: who is in it, who is asking to be, and how to
  * invite someone.
- *
- * These were three more strips of the organization card, separated from the
- * name and the currency by nothing but a rule — so "Invite a user" read as
- * part of the organization's profile rather than as a subject of its own.
  */
 function PeopleCard() {
   const { t } = useTranslation("common");
   const isAdmin = useHasPermission("admin:access");
   // A request for access belongs to no organization: approving it opens an
-  // account on the instance, so the instance's superuser decides it — and is
-  // the one the bell rings for. Mounted for every administrator, the section
-  // asked the API for a list it answered with 403.
+  // account on the instance, so only the instance's superuser may list it.
+  // Anyone else gets 403.
   const isSuperuser = useAuthStore((s) => s.user?.is_superuser === true);
 
   return (
@@ -598,17 +585,13 @@ function PeopleCard() {
       <div className="divide-y divide-border">
         <OrganizationMembers />
 
-        {/* Who else works here — modules add their own kind of member.
-            Empty, the wrapper is hidden so no stray rule is drawn. */}
+        {/* Modules add their own kind of member here. Hidden when empty, so no
+            stray rule is drawn. */}
         <Slot name="organization_people" className="empty:hidden" />
 
-        {/* Registration requests — the superuser's; renders nothing when
-            the queue is empty. */}
+        {/* Renders nothing when the queue is empty. */}
         {isSuperuser && <RegistrationRequestsSection />}
 
-        {/* Invite — its own component: picking a role, issuing a link and
-            listing what has been issued is a second responsibility next to
- the organization's name and currency. */}
         {isAdmin && <InvitationsSection />}
       </div>
     </Card>

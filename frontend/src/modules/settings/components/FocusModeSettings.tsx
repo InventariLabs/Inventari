@@ -23,27 +23,21 @@ import type { ModuleInfo } from "@/types";
 import type { FocusModeDiff } from "@/lib/api/modules";
 
 /**
- * FocusModeSettings — the "Show only <module>" toggles on the Workspace mode page.
+ * The "Show only <module>" toggles on the Workspace mode page.
  *
- * Each module that can be shown on its own gets one toggle worded "Show only
- * <name>". Turning one on fires the preview (POST /modules/focus/preview) and
- * asks for confirmation with the change in front of the reader — showing one
- * module switches the others off for the whole organization — before POSTing
- * /modules/focus. Turning the toggle off asks the same way and DELETEs
+ * Turning one on previews the change (POST /modules/focus/preview) and asks for
+ * confirmation before POSTing /modules/focus, because the others are switched
+ * off for the whole organization. Turning it off asks too, then DELETEs
  * /modules/focus, which puts every module back.
  *
- * The toggle shows the choice being asked about, not a saved state: while the
- * preview runs or the question is open, the pending module reads as on and the
- * previously focused one as off, and a cancelled question puts things back.
- * A failed question puts things back too — its choice survives only as the
- * retry button's target, so a choice that was never saved cannot read as the
- * saved on/off state.
+ * While the preview runs or the question is open, the pending module reads as
+ * on and the focused one as off; cancelling or a failure puts things back. A
+ * failed choice survives only as the retry button's target, so it cannot read
+ * as saved.
  *
  * Only modules that declared `standalone` in their manifest are listed
- * (`moduleRegistry.getStandaloneModules`) — a module that never declared it
- * cannot be shown on its own, whatever the organization asks for. The one
- * exception is the module being shown right now: its toggle is the only way
- * out, so it stays until the organization leaves.
+ * (`moduleRegistry.getStandaloneModules`), plus the module shown right now: its
+ * toggle is the only way out.
  */
 export function FocusModeSettings() {
   const { t, i18n } = useTranslation("common");
@@ -55,13 +49,12 @@ export function FocusModeSettings() {
   const moduleLabels = useModuleLabels();
   const { data: moduleCatalogue } = useAvailableModules();
 
-  // Same idiom as WorkspaceModeSettings: module ids are named through the
-  // catalogue + `modules.<name>.name`, never from raw manifest English.
+  // Module ids are named through `modules.<name>.name`, never from raw manifest
+  // English.
   const describeModule = useCallback(
     (id: string): string | null => {
-      // The names live in the i18n bundle; the catalogue only supplies the
-      // fallback for community modules, so a failed catalogue read still
-      // leaves a module its label.
+      // The catalogue only supplies the fallback for community modules, so a
+      // failed catalogue read still leaves a module its label.
       const entry = moduleCatalogue?.find((mod) => mod.name === id) ?? {
         name: id,
         display_name: id,
@@ -73,18 +66,15 @@ export function FocusModeSettings() {
   );
 
   /**
-   * The module whose question is on the table — the one being previewed or
-   * confirmed. `null` while nothing is being asked: the id is dropped when
-   * the question is answered, cancelled, or dies with a failed preview, so
-   * an uncommitted choice can never read as the saved on/off state. (While
-   * one did, taking it back looked like leaving the focus — the DELETE
-   * answers 409 with no focus, and deletes the real one when the failed
-   * preview was a replacement of an existing focus.)
+   * The module being previewed or confirmed, `null` while nothing is asked. It
+   * is dropped when the question is answered, cancelled or its preview fails:
+   * read as saved, taking it back would DELETE the focus, which answers 409
+   * when there is none and deletes the real one when there is.
    */
   const [pendingId, setPendingId] = useState<string | null>(null);
   /**
-   * The module whose preview failed — the retry button's target, remembered
-   * by the mutation itself. It never drives the toggle.
+   * The module whose preview failed: the retry button's target. It never drives
+   * the toggle.
    */
   const failedId = previewMutation.isError
     ? (previewMutation.variables ?? null)
@@ -115,9 +105,8 @@ export function FocusModeSettings() {
     [standaloneModules, pendingId],
   );
 
-  // Core labels the pending module overrides — the bundle for the current
-  // interface language, English as fallback. Nothing renders for a module
-  // that declares no overrides.
+  // Core labels the pending module overrides, in the interface language with
+  // English as fallback.
   const renameRows = useMemo(() => {
     const overrides =
       pendingModule && moduleRegistry.effectiveI18nOverrides(pendingModule);
@@ -144,11 +133,9 @@ export function FocusModeSettings() {
 
   async function handleToggle(moduleId: string, on: boolean) {
     if (!on) {
-      // "Off" means "stop showing just this module" only for the saved focus
-      // — the one the organization is actually in. Any other module being
-      // turned off is a choice that was never saved being taken back, and
-      // there is nothing to ask: the exit would answer 409 with no focus, or
-      // delete the focus a failed preview could not replace.
+      // Only turning off the saved focus is an exit. Any other module is a
+      // choice that was never saved, so it is dropped without asking or a
+      // DELETE.
       if (moduleId !== focusModule) {
         setPendingId(null);
         setDiff(null);
@@ -165,9 +152,9 @@ export function FocusModeSettings() {
       setDiff(result.diff ?? null);
       setConfirmOpen(true);
     } catch {
-      // The question died with its preview and nothing was saved: the
-      // choice steps out of the toggle. The failure is spoken for by the
-      // notice below, and the mutation remembers the module for its retry.
+      // Nothing was saved, so the choice leaves the toggle. The notice below
+      // reports the failure, and the mutation remembers the module for its
+      // retry.
       setPendingId(null);
     }
   }
@@ -352,10 +339,8 @@ export function FocusModeSettings() {
 }
 
 /**
- * The preview's refusal, drawn in the row whose box raised it: at phone
- * width the old card sat below the whole module list, off screen from the
- * tick that had just been taken back. The retry keeps the failed module as
- * its target without making a saved state of it.
+ * The preview's refusal, in the row whose box raised it: below the module list
+ * it would be off screen on a phone.
  */
 function PreviewFailed({ onRetry }: { onRetry: () => void }) {
   const { t } = useTranslation("common");
@@ -382,11 +367,9 @@ function PreviewFailed({ onRetry }: { onRetry: () => void }) {
 }
 
 /**
- * No enabled module can run on its own. The sentence alone was a dead end, so
- * the screen names the modules that could, says none of them is on, and sends
- * the reader to the App Store — the one place that switches a module on, with
- * its warning about what the module would bring back — already searching for
- * that module.
+ * No enabled module can run on its own. Names the modules that could and links
+ * to the App Store, already searching for that module: the one place that
+ * switches a module on, with its warning about what it would bring back.
  */
 function NothingToFocusOn({
   catalogue,
@@ -397,8 +380,7 @@ function NothingToFocusOn({
 }) {
   const { t } = useTranslation("common");
   const moduleLabels = useModuleLabels();
-  // Only what this installation actually has: a module the backend does not
-  // list cannot be switched on from anywhere.
+  // A module the backend does not list cannot be switched on from anywhere.
   const candidates = STANDALONE_MODULE_NAMES.flatMap((name) => {
     const entry = catalogue?.find((m) => m.name === name);
     return entry ? [{ name, labels: moduleLabels(entry) }] : [];
@@ -462,8 +444,8 @@ interface RenameRow {
 }
 
 /**
- * The preview, split into the three things showing one module does: switch
- * off, hide from navigation, rename core labels.
+ * The three things showing one module does: switch off, hide from navigation,
+ * rename core labels.
  */
 export function FocusDiffPreview({
   diff,
@@ -481,11 +463,9 @@ export function FocusDiffPreview({
     .getModulesWithLauncher(diff.final_enabled_modules)
     .filter((mod) => mod.name !== diff.focus_module)
     .map((mod) => mod.name);
-  // The module's i18n overrides apply the moment the module is enabled, so
-  // most "renames" already happened before this screen opened: current and
-  // next are the same word, and an arrow between them promises a change the
-  // decision cannot make. Only a row the screen can honestly rename stays
-  // in the arrow group; the rest are named as already in force.
+  // A module's overrides apply as soon as it is enabled, so most labels already
+  // read the new way: those are listed as in force, not as a change with an
+  // arrow.
   const pendingRenames = renameRows.filter((row) => row.current !== row.next);
   const alreadyNamed = renameRows.filter((row) => row.current === row.next);
   return (

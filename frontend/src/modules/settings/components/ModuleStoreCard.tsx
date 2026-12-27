@@ -18,8 +18,8 @@ interface ModuleStoreCardProps {
   isEnabled: boolean;
   isBusy: boolean;
   /**
-   * The modules this one requires that are not switched on here, named as
-   * their cards name them; empty when nothing is missing.
+   * The required modules that are not switched on here, named as their cards
+   * name them; empty when nothing is missing.
    */
   missingRequirementNames: string;
   /** Declared companions that are not switched on here, named likewise. */
@@ -31,17 +31,12 @@ interface ModuleStoreCardProps {
 const CORE_TEAM_AUTHOR = "Core Team";
 
 /**
- * The manifest facts under the description — and who, if anyone, vouches
- * for them.
+ * The manifest facts under the description, and who vouches for them.
  *
- * The author and the licence come off the package's own `module.yaml`,
- * merged into the manifest at install time (without that merge every
- * community module introduced itself as the core team). That merge cannot
- * make them true: a package writing its own author line is a package
- * vouching for itself. The signature can, because the digest covers
- * `module.yaml` — so a verified install names the key, and an unsigned one
- * says plainly that these are the package's own words. A module that came
- * with the tree claims neither: its code is in the repository.
+ * The author and the licence come from the package's own `module.yaml`, so
+ * alone they are the package vouching for itself. A signature covers that file,
+ * so a verified install names the key and an unsigned one says these are the
+ * package's own words. A module of this repository claims neither.
  */
 function ModuleMetaLine({
   version,
@@ -57,8 +52,8 @@ function ModuleMetaLine({
   signedBy?: string | null;
 }) {
   const { t } = useTranslation("common");
-  // The registry stamps "Core Team" on every module of the tree: a registry
-  // value, not a name, so it is said in the reader's language.
+  // "Core Team" is a value the registry stamps, not a name, so it is
+  // translated.
   const shownAuthor =
     author === CORE_TEAM_AUTHOR && !signatureStatus
       ? t("appStore.coreTeam")
@@ -98,10 +93,10 @@ function ModuleMetaLine({
 }
 
 /**
- * The module's project page, if the author declared one. Renders the hostname
- * as the link text — it is language-neutral, and it shows where the link
- * goes. A missing or non-HTTP(S) URL shows nothing: a `javascript:` href has
- * no business in a card that renders third-party package metadata.
+ * The module's project page, if the author declared one. The hostname is the
+ * link text, so it shows where the link goes. Anything but an HTTP(S) URL shows
+ * nothing: a `javascript:` href must not come from third-party package
+ * metadata.
  */
 function ModuleHomepageLink({ homepage }: { homepage?: string | null }) {
   if (!homepage) return null;
@@ -125,18 +120,8 @@ function ModuleHomepageLink({ homepage }: { homepage?: string | null }) {
 }
 
 /**
- * Every trust level draws its badge, `community` included: the row also
- * carries badges unrelated to trust (enabled, always on, needs an API
- * key), so a card without a trust badge does not read as "the base
- * level" — it reads as a badge that failed to load. The level is the one
- * fact the store exists to show, and the operator warning it colours was
- * written for exactly the community card.
- */
-/**
- * Which trust badge a card wears. "Core" reads as "always on" everywhere else
- * on the page, so a module the core team ships but an administrator can switch
- * off (API Keys) is badged for what it is, an official module — not "Core"
- * beside "Disabled · Activate".
+ * Which trust badge a card wears. "Core" reads as "always on" on this page, so
+ * a core module an administrator can switch off (API Keys) is badged official.
  */
 function trustLevel(moduleType: string, isAlwaysOn: boolean): string {
   return moduleType === "core" && !isAlwaysOn ? "official" : moduleType;
@@ -161,8 +146,8 @@ function moduleBadges(
   const isAlwaysOn = module.is_always_on === true;
   const className = "text-[10px] px-1.5 py-0";
   return {
-    // The one trust fact the store exists to show: every level draws its
-    // badge, the base level included.
+    // Every known level has its badge, `community` included: beside the other
+    // badges, a missing one would read as failed to load.
     trust: module.module_type in TRUST_BADGES && (
       <Badge
         variant={
@@ -175,8 +160,7 @@ function moduleBadges(
         {t(TRUST_BADGES[trustLevel(module.module_type, isAlwaysOn)])}
       </Badge>
     ),
-    // One status badge on every module. An always-on one says so in the place
-    // its neighbours say "Enabled".
+    // One status badge on every module, always-on ones included.
     status:
       isEnabled || isAlwaysOn ? (
         <Badge variant="success" className={className}>
@@ -222,9 +206,8 @@ function moduleBadges(
 }
 
 /**
- * The declared resource words, as a person who runs a shop would say them.
- * A community module may declare a word not listed here; it is shown as
- * written rather than hidden.
+ * The declared resource words in plain language. A word not listed here is
+ * shown as written rather than hidden.
  */
 const CAPABILITY_LABELS: Record<string, string> = {
   database: "appStore.capability_database",
@@ -234,11 +217,10 @@ const CAPABILITY_LABELS: Record<string, string> = {
 };
 
 /**
- * The steps a module passes through on its way up, in the reader's words.
+ * The steps of starting a module, in the reader's words.
  *
- * `GET /modules/available` names the steps that failed only for an
- * administrator — the people who can act on the log. A step this build does
- * not know is left out rather than shown as the server's identifier.
+ * `GET /modules/available` names the failed steps only to an administrator, who
+ * can act on the log.
  */
 const DEGRADED_PART_LABELS: Record<string, string> = {
   routes: "appStore.degradedPartRoutes",
@@ -248,14 +230,12 @@ const DEGRADED_PART_LABELS: Record<string, string> = {
 };
 
 /**
- * What a module that did not fully start stops doing, in the reader's words.
+ * What a module that did not fully start stops doing.
  *
- * A module may say, per failed step, what that step takes away
- * (`degradedHintByPart`), and once more for a reader the API withholds the
- * steps from (`degradedHint`). Steps take away different things: a failed
- * Nutrition startup loses the barcode lookup while a label is still read. A
- * failed step the module says nothing about is named; without steps or a
- * sentence of the module's, the general one stays.
+ * A module may give a sentence per failed step (`degradedHintByPart`) and one
+ * for a reader the API withholds the steps from (`degradedHint`). A failed step
+ * without a sentence is named; without steps or a sentence of the module's, the
+ * general one stays.
  */
 function DegradedNotice({ module }: { module: ModuleInfo }) {
   const { t } = useTranslation(["common", "modules"]);
@@ -293,8 +273,8 @@ function DegradedNotice({ module }: { module: ModuleInfo }) {
     });
     text = explained.length > 0 ? `${explained.join(" ")} ${named}` : named;
   } else if (explained.length > 1 && moduleHint) {
-    // Two steps that each take part of the module away: its own sentence
-    // covers both, where the two in a row would say the barcode twice.
+    // The module's own sentence covers several steps, where theirs in a row
+    // would repeat themselves.
     text = `${moduleHint} ${t("appStore.degradedAdvice")}`;
   } else if (explained.length > 0) {
     text = `${explained.join(" ")} ${t("appStore.degradedAdvice")}`;
@@ -307,9 +287,8 @@ function DegradedNotice({ module }: { module: ModuleInfo }) {
 }
 
 /**
- * What the module declares it needs — this is information
- * for the operator, not a boundary, and the store is where the decision
- * to switch a module on is made.
+ * What the module declares it needs: information for the operator, not a
+ * boundary.
  */
 function CapabilitiesLine({ capabilities }: { capabilities?: string[] }) {
   const { t } = useTranslation("common");
@@ -343,9 +322,8 @@ function ModuleIcon({
       )}
       aria-hidden="true"
     >
-      {/* From the manifest, so a module without a launcher tile still
-              draws something. An unknown name resolves to a package, never to
-              an empty square. */}
+      {/* From the manifest, so a module without a launcher tile has an icon
+          too. An unknown name resolves to a package, never an empty square. */}
       <DynamicIcon
         name={module.icon || "box"}
         size={22}
@@ -370,10 +348,7 @@ function ModuleFacts({
   const hasOverrides = moduleRegistry.hasOverrides(module.name);
   return (
     <>
-      {/* Both facts arrive from the API and had no reader here:
-              `nutrition` comes back degraded and its card looked like every
-              other one. They belong before the decision to switch a module on,
-              not after. */}
+      {/* These belong before the decision to switch a module on. */}
       {module.degraded && <DegradedNotice module={module} />}
       {module.requires_api_key && (
         <p className="text-xs text-on-secondary mt-1 leading-snug">
@@ -390,8 +365,7 @@ function ModuleFacts({
           {t("appStore.screensMissingHint")}
         </p>
       )}
-      {/* An override only takes effect while the module is on, so the
-              sentence is in the tense that is true. */}
+      {/* An override only takes effect while the module is on. */}
       {hasOverrides && (
         <p className="text-xs text-on-warning mt-1 leading-snug">
           {isEnabled
@@ -399,10 +373,8 @@ function ModuleFacts({
             : t("appStore.changesUiHintOff")}
         </p>
       )}
-      {/* A soft companion never blocks enabling, and the module works
-              without it, so one sentence is true before and after the press.
-              A second one for the module that is on ("the integration is
-              unavailable") read as a fault the first had ruled out. */}
+      {/* A missing companion never blocks enabling and is no fault, so the
+          sentence is the same whether the module is on or off. */}
       {!isAlwaysOn && missingCompanionNames && (
         <p className="text-xs text-on-warning mt-1 leading-snug">
           {t("appStore.optionalCompanionsHint", {
@@ -440,10 +412,8 @@ function ModuleSwitch({
   });
   return (
     <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-end">
-      {/* A requirement does block it. The sentence sits beside the button
-            that will not work without it — the content above can be a screen
-            away on a phone, and the toast after the press arrives only once
-            the reader has already tried. */}
+      {/* A requirement does block it. The sentence sits beside the button,
+          because on a phone the content above can be a screen away. */}
       {!isEnabled && !isAlwaysOn && missingRequirementNames && (
         <p className="text-xs text-on-warning leading-snug sm:mr-auto">
           {t("appStore.requiresHint", { names: missingRequirementNames })}
@@ -482,9 +452,9 @@ function ModuleSwitch({
 }
 
 /**
- * The module's first screen: where its tile leads, or its settings section
- * when that is the only screen it has. Null for a module that only adds to
- * other modules' screens, or whose screens are not in this build.
+ * The module's first screen: where its tile leads, or its settings section when
+ * that is the only one. Null for a module that only adds to other modules'
+ * screens, or whose screens are not in this build.
  */
 function moduleScreen(moduleName: string): string | null {
   const registered = moduleRegistry.getModule(moduleName);
@@ -501,13 +471,9 @@ export const moduleCardId = (moduleName: string) => `module-${moduleName}`;
 /**
  * One tile in the module store.
  *
- * Everything it says about the module comes from `GET /modules/available`.
- * The category, the icon and whether the module can be switched off come from
- * this endpoint, not from the frontend launcher tile: only modules with a tile
- * declare them there.
- *
- * The launcher tile still supplies the accent colour, which is a matter of
- * how the module looks in this build rather than what it is.
+ * What it says about the module comes from `GET /modules/available`, not from
+ * the launcher tile, which not every module has. The tile supplies only the
+ * accent colour.
  */
 export default function ModuleStoreCard(props: ModuleStoreCardProps) {
   const { t } = useTranslation(["common", "modules"]);
@@ -515,9 +481,8 @@ export default function ModuleStoreCard(props: ModuleStoreCardProps) {
   const badges = moduleBadges(t, module, isEnabled);
 
   return (
-    // `h-full` plus a column layout: the grid stretches every card to the
-    // tallest in its row, and without it the Activate buttons of neighbouring
-    // cards sat at three different heights.
+    // `h-full` and a column layout keep the buttons of neighbouring cards at
+    // one height.
     <Card
       id={moduleCardId(module.name)}
       className={cn(
@@ -531,9 +496,7 @@ export default function ModuleStoreCard(props: ModuleStoreCardProps) {
         <ModuleIcon module={module} />
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-1.5 flex-wrap">
-            {/* h2, not h3: the shell header carries the page's h1, so the module
-                name is the page's second level — a jump straight to h3 left a
-                level out of the heading tree. */}
+            {/* h2: the shell header carries the page's h1. */}
             <h2 className="font-semibold text-on text-sm leading-tight">
               {t(`modules.${module.name}.name`, {
                 ns: "modules",

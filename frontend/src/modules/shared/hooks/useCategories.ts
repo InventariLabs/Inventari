@@ -8,30 +8,18 @@ import { invalidation } from "@/lib/api/invalidation";
 import { useShowModuleData } from "@/modules/settings/hooks/useOrganization";
 
 /**
- * The raw category list, with every question about scope left to the caller.
+ * The raw category list; the caller decides the scope.
+ * `scripts/check-category-scope.mjs` refuses a bare `useCategories()`, so a
+ * call site has to say which it needs:
  *
- * The call sites were resolved once, when the scope gate was added:
- *
- * - **Names a row (`all`)** — a category already on a record has to resolve
- *   whatever the module-data policy is, or the row reads "Unknown" over a
- *   field that is perfectly well known. These call `useAllCategories`:
- *   the equipment module's own screens (`ImportEquipmentModal`,
- *   `ModelGridCard`, `AssetInfoTab`, `ModelEditModal`, `useEquipmentForm`,
- *   `AssetListPage`, `AddEquipmentPage`), the product detail
- *   (`ItemDetailContent`) and storage detail (`StorageDetailPage`) rows, and
- *   `useQuickAdd`'s name lookup.
- * - **Offers a choice (`scoped`)** — a picker or filter on a general screen
- *   must not offer what the same policy keeps off its lists, or it hands out
- *   a filter that narrows to nothing. These call `useScopedCategories`:
- *   `PutawayMatchFields`, `StockTakeAddItemForm`, `BulkEditModal`,
- *   `ItemEditModal`, `ItemsPage`, `PutawayRulesPage`, and `useQuickAdd`'s
- *   picker.
- * - **Own scope** — `CategoriesPage` and `EquipmentCategoriesPage` are
- *   management screens that pass `excludeModuleContexts` themselves to
+ * - **Names a row**: `useAllCategories`, because a category already on a record
+ *   has to resolve whatever the module-data policy is, or the row reads
+ *   "Unknown".
+ * - **Offers a choice**: `useScopedCategories`, because a picker or filter on a
+ *   general screen must not offer a category whose rows the policy hides.
+ * - **Own scope**: the management screens (`CategoriesPage`,
+ *   `EquipmentCategoriesPage`) pass `excludeModuleContexts` themselves to
  *   include or count hidden rows.
- *
- * `scripts/check-category-scope.mjs` refuses a bare `useCategories()` so a
- * new call site has to say which of the three it is.
  */
 export function useCategories(
   includeInactive?: boolean,
@@ -40,8 +28,8 @@ export function useCategories(
   options?: { enabled?: boolean; countRecords?: boolean },
 ) {
   return useQuery<CategoryDTO[]>({
-    // The flags belong in the key: a list cached without counts cannot answer
-    // a caller that asked for them.
+    // The flags belong in the key: a list cached without counts cannot answer a
+    // caller that asked for them.
     queryKey: [
       ...queryKeys.categories.all,
       {
@@ -63,12 +51,9 @@ export function useCategories(
 }
 
 /**
- * Every category the organization has, on purpose.
- *
- * The naming twin of `useScopedCategories`: a record already on screen has to
- * be able to say what category it is filed under, whatever the module-data
- * policy keeps off the general pickers. The explicit `false` is the point —
- * "do not exclude", not "unspecified".
+ * Every category the organization has, for naming a record already on screen
+ * whatever the module-data policy hides. The explicit `false` means "do not
+ * exclude", not "unspecified".
  */
 export function useAllCategories(options?: { enabled?: boolean }) {
   return useCategories(undefined, false, undefined, options);
@@ -79,24 +64,21 @@ export interface ScopedCategories {
   all: CategoryDTO[] | undefined;
   /** The categories a general screen may offer as a filter. */
   scoped: CategoryDTO[] | undefined;
-  /** Why `scoped` is still missing, once the lookup has failed — a screen
-   *  that acts on the list must not read the gap as "no categories". */
+  /**
+   * Why `scoped` is missing once the lookup has failed; a screen must not read
+   * the gap as "no categories".
+   */
   error: unknown;
   refetch: () => void;
 }
 
 /**
- * The two answers a general (non-module) screen needs about categories.
- *
- * The twin of `useLocationOffer`, and for the same reason: the organization
- * policy that keeps module-owned rows off the general lists has to govern
- * what a screen *offers* as well as what it shows. The product list applied
- * it to its rows and to its location filter but not to its category filter,
- * so the picker went on listing the equipment categories whose rows the list
- * had just hidden — every one of them a filter that narrows to nothing.
+ * The two category lists a general (non-module) screen needs. Like
+ * `useLocationOffer`, it applies the module-data policy to what a screen
+ * offers, so no filter narrows to rows the policy hides.
  *
  * `keepId` keeps one category in `scoped` regardless of its context, so a
- * filter already carried in the URL does not silently clear itself.
+ * filter already in the URL does not clear itself.
  */
 export function useScopedCategories(keepId?: string | null): ScopedCategories {
   const excludeModuleContexts = !useShowModuleData();
@@ -106,8 +88,7 @@ export function useScopedCategories(keepId?: string | null): ScopedCategories {
     undefined,
     excludeModuleContexts,
     undefined,
-    // With the policy off both queries would return the same list; asking
-    // twice for it is a request nobody reads.
+    // With the policy off both queries would return the same list.
     { enabled: excludeModuleContexts },
   );
   const scopedData = scopedQuery.data;
@@ -131,14 +112,10 @@ export function useScopedCategories(keepId?: string | null): ScopedCategories {
 }
 
 /**
- * How many categories the module-data policy keeps off a general list.
- *
- * The twin of `useHiddenItemCount`: an empty *filtered* answer can mean
- * "nothing is here" or "kept out by the policy", and zero cannot tell — and
- * a *populated* list hides the same fact behind its own rows. One unfiltered
- * probe answers it; it runs beside the list for as long as the reader has
- * not narrowed the list themselves, and the counter is the difference
- * between what exists and what this list shows.
+ * How many categories the module-data policy keeps off a general list: the
+ * difference between one unfiltered probe and what the list shows. A populated
+ * list can hide some too, so the probe runs beside it for as long as the reader
+ * has not narrowed the list themselves.
  */
 export function useHiddenCategoryCount(
   excludeModuleContexts: boolean,
@@ -155,13 +132,13 @@ export function useHiddenCategoryCount(
   const { data, isError, error, refetch } = useCategories(true, false, true, {
     enabled: shouldProbe,
   });
-  // While the reader narrows the list themselves the counter steps aside:
-  // a stale probe answer must not speak over the filtering they are doing.
+  // While the reader narrows the list, a stale probe answer must not speak over
+  // their filter.
   if (!shouldProbe)
     return { count: 0, isError: false, error: null, refetch: () => {} };
   const unfilteredCount = data?.length ?? 0;
-  // A probe that failed knows nothing, which is not "nothing is hidden": the
-  // caller says so instead of showing a counter of zero.
+  // A failed probe is not "nothing is hidden": the caller says so instead of
+  // showing zero.
   return {
     count: Math.max(unfilteredCount - (listLength ?? 0), 0),
     isError,
@@ -177,9 +154,8 @@ export function useCreateCategory() {
     (qc) => {
       invalidation.categories(qc);
     },
-    // surface duplicate/validation errors instead of failing silently.
-    // extractApiError returns the server message (e.g. duplicate name) when
-    // present; this fallback only shows if extraction fails.
+    // The server's message (e.g. a duplicate name) comes first; this shows only
+    // when the answer carries none.
     { errorFallback: t("messages.createError") },
   );
 }

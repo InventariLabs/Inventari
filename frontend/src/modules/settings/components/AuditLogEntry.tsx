@@ -1,6 +1,6 @@
 /**
- * The parts one audit entry is made of. The table and a phone's row are both
- * built of them, so the two say the same thing.
+ * The parts of one audit entry, shared by the table and a phone's row so the
+ * two say the same.
  */
 import type { TFunction } from "i18next";
 import { Copy, KeyRound } from "lucide-react";
@@ -32,13 +32,8 @@ function shortUuid(uuid: string): string {
 const CHANGES_SHOWN = 2;
 
 /**
- * The number of the record an approval entry is about, when the entry
- * carries one.
- *
- * An entry about an approval request is really about the thing being
- * approved: the request's uuid ("8d6f4bf7 Wniosek o akceptację") names
- * nothing a reader can look up, while the number its module wrote beside
- * it is the record the log is asked about.
+ * The number of the record an approval entry is about, when the entry carries
+ * one. The request's own uuid names nothing a reader can look up.
  */
 function approvedTargetNumber(row: AuditLogEntry): string | null {
   if (row.target_type !== "approval_request") return null;
@@ -49,13 +44,9 @@ function approvedTargetNumber(row: AuditLogEntry): string | null {
 }
 
 /**
- * What a record that is not named by a person reads as.
- *
- * The snapshot carries the code's own key for these — `maker`, `equipment_wms`
- * — which is a name nobody has met on a screen. A module is known by the name
- * the App Store prints, a workspace mode by the one Settings prints, and an
- * invitation by the address it went to and the role it offered: the id it is
- * filed under says nothing the reader came for.
+ * The label of a module, workspace mode or invitation. The snapshot carries the
+ * code's key (`maker`, `equipment_wms`), so modules and modes read as the App
+ * Store and Settings print them, and an invitation as its address and role.
  */
 function codedTargetLabel(row: AuditLogEntry, t: TranslateFn): string | null {
   const snapshot = row.snapshot;
@@ -82,8 +73,7 @@ function codedTargetLabel(row: AuditLogEntry, t: TranslateFn): string | null {
 
 /**
  * The booking's borrower, for rows written before the target carried the
- * borrower and the equipment together. A name the reader could have typed
- * answers more than eight characters of the row's uuid.
+ * borrower and the equipment together.
  */
 function rentalBookingTarget(snapshot: unknown): string | null {
   if (typeof snapshot !== "object" || snapshot === null) return null;
@@ -92,16 +82,8 @@ function rentalBookingTarget(snapshot: unknown): string | null {
 }
 
 /**
- * What the Target column says a row is about.
- *
- * A document is known by its number, so its entry names the number rather than
- * eight characters of a UUID: an auditor filtering for `IN/2026/009` reads the
- * number they filtered on.
- */
-/**
- * The number of a document, or of what an approval is about, as a screen
- * titles it: a draft is named by its kind, not by the identifier it carries
- * until it is numbered.
+ * The number of a document, or of what an approval is about. A draft is named
+ * by its kind, not by the identifier it carries until it is numbered.
  */
 function numberedTargetLabel(
   row: AuditLogEntry,
@@ -140,12 +122,9 @@ function reasonLabel(reason: string, t: (key: string) => string): string {
 }
 
 /**
- * The key an entry was written by, when one was — `meta_data.actor.key_prefix`.
- *
- * An entry a key wrote carries the key's prefix in `meta_data`; the same
- * person's entry from the screen carries only `user_email`. Once the key is
- * revoked it leaves the list of keys, so this prefix is the only thing that
- * still ties a row to the credential that wrote it.
+ * The prefix of the API key an entry was written by, or null when a person
+ * wrote it on a screen. A revoked key leaves the list of keys, so this is all
+ * that still ties the row to the credential.
  */
 export function apiKeyActor(row: AuditLogEntry): string | null {
   const actor = row.meta_data?.actor;
@@ -164,9 +143,8 @@ function apiKeyName(row: AuditLogEntry): string | null {
 }
 
 /**
- * The explanation a count's correction carries in its meta_data — the code
- * for what the counter found (damaged, lost, …). The entry's own `reason`
- * says why the write happened; this says what the difference was.
+ * What a stock count found (damaged, lost, …), from the correction's meta_data.
+ * The entry's own `reason` says why the write happened.
  */
 function discrepancyCodeOf(row: AuditLogEntry): string | null {
   const code = row.meta_data?.discrepancy_reason_code;
@@ -174,10 +152,9 @@ function discrepancyCodeOf(row: AuditLogEntry): string | null {
 }
 
 /**
- * The names of the sub-collections a deleted recipe collection took with it,
- * from `meta_data.removed_collections` — a list of `{id, name}`. The row
- * names only the collection that was deleted; the children went in the same
- * cascade and nothing else in the log says they ever existed.
+ * The sub-collections deleted together with a recipe collection, from
+ * `meta_data.removed_collections` (a list of `{id, name}`). Nothing else in the
+ * log names them.
  */
 export function removedCollectionNames(row: AuditLogEntry): string[] {
   const removed = row.meta_data?.removed_collections;
@@ -189,11 +166,10 @@ export function removedCollectionNames(row: AuditLogEntry): string[] {
 }
 
 /**
- * The kind an entry's Target column names. An asset is a record of the
- * product ledger, so its create and edit entries are written as `item`, while
- * its status changes are `equipment_asset`: one record under two words. A
- * product entry that names the equipment module as its owner, or carries the
- * equipment block without naming one, reads as the asset it is.
+ * The kind an entry's Target column names. An asset's create and edit entries
+ * are written as `item` and its status changes as `equipment_asset`, so a
+ * product entry owned by the equipment module, or carrying the equipment block
+ * without naming an owner, reads as the asset it is.
  */
 function targetKindOf(row: AuditLogEntry): string {
   if (row.target_type !== "item") return row.target_type;
@@ -210,8 +186,8 @@ function targetKindOf(row: AuditLogEntry): string {
 
 export function targetTypeLabel(targetType: string, t: TranslateFn): string {
   const translated = t(`settings.audit.targetTypes.${targetType}`);
-  // A module that journals its records under its own name has no entry here:
-  // the module catalogue already calls it something, switched on or not.
+  // A module that journals records under its own name has no entry here; the
+  // module catalogue names it, switched on or not.
   return translated === `settings.audit.targetTypes.${targetType}`
     ? auditModuleName(t, targetType)
     : translated;
@@ -238,11 +214,9 @@ function AuditChangeText({
 }
 
 /**
- * The change list in one cell: two lines, then the rest on request.
- *
- * A product's nutrition data from a food database is a JSON document; printed
- * whole on both sides of the arrow it would fill half a screen for one entry,
- * so the cell shows only its first lines.
+ * The change list in one cell: two entries, then the rest on request. A
+ * product's nutrition data is a JSON document that would otherwise fill half a
+ * screen.
  */
 function AuditChanges({
   changes,
@@ -258,8 +232,7 @@ function AuditChanges({
   /** A module's own names for its settings, when the entry is about them. */
   titles?: Record<string, string>;
 }) {
-  // Empty hands back nothing: whether the cell needs a dash instead is the
-  // row's call, made after the reason and the code have had their say.
+  // No dash here: the row adds one only when it has no reason or code either.
   if (changes.length === 0) return null;
   const shown = expanded ? changes : changes.slice(0, CHANGES_SHOWN);
   return (
@@ -309,8 +282,8 @@ export function AuditTarget({
       </div>
       <div className="text-on-muted flex items-center gap-1 whitespace-nowrap">
         <span>{targetTypeLabel(targetKindOf(row), t)}</span>
-        {/* A module's row is filed under the organization's own id, the same
-            on every one of them. */}
+        {/* A module's row has the organization's own id, the same on all of
+            them. */}
         {row.target_type !== "module" && (
           <Button
             type="button"
@@ -330,16 +303,11 @@ export function AuditTarget({
 }
 
 /**
- * Who did it: the account, the key when the account sent a machine, and the
- * system when no person was there at all.
+ * Who did it: the account, the key it used, or the system.
  *
- * The reader sorting a leak from a habit needs both halves on the row — the
- * person who owns the credential and which credential it was — and the key's
- * name and prefix on the entry still answer after the key has been revoked
- * and left the list of keys. A cut-off by the circuit breaker is the third actor:
- * nobody's account to name, and "Unknown user" read like the act of someone
- * whose account was since deleted — the breaker itself is the actor, and the
- * row says so.
+ * Both the account and the key are named, because the key's name and prefix
+ * still answer after it has been revoked. An entry of the circuit breaker names
+ * the system, not an unknown user.
  */
 export function AuditActor({ row, t }: { row: AuditLogEntry; t: TFunction }) {
   const prefix = apiKeyActor(row);
@@ -384,10 +352,8 @@ export function AuditActor({ row, t }: { row: AuditLogEntry; t: TFunction }) {
 }
 
 /**
- * The person without an account who answered, when one did — an equipment
- * holder confirming or reporting an asset from the public link. The entry has
- * no user; `meta_data.actor` carries who they are, so the row does not read
- * as an unknown user.
+ * The person without an account who confirmed or reported an asset from the
+ * public link. The entry has no user; `meta_data.actor` carries who they are.
  */
 function holderActor(row: AuditLogEntry): string | null {
   const actor = row.meta_data?.actor;
@@ -399,9 +365,8 @@ function holderActor(row: AuditLogEntry): string | null {
 }
 
 /**
- * Whether the customer acted through their order link from the public page.
- * The entry has no user; `meta_data.actor` says where the action came from so
- * the row does not read as an unknown account.
+ * Whether the customer acted through their order link from the public page. The
+ * entry has no user; only `meta_data.actor` says where it came from.
  */
 function customerLinkActor(row: AuditLogEntry): boolean {
   const actor = row.meta_data?.actor;
@@ -411,12 +376,9 @@ function customerLinkActor(row: AuditLogEntry): boolean {
 }
 
 /**
- * Whether the system, not a person, wrote this entry.
- *
- * New entries say so by the structured actor (`meta_data.actor.type`); the
- * breaker's older rows only carry its mark (`auto_disabled`), and they are
- * the same actor wearing an older spelling — the safety switch, never an
- * unknown user.
+ * Whether the system, not a person, wrote this entry: the structured actor
+ * (`meta_data.actor.type`), or the `auto_disabled` mark of the circuit
+ * breaker's older rows.
  */
 function systemActor(row: AuditLogEntry): boolean {
   const actor = row.meta_data?.actor;
@@ -442,29 +404,20 @@ export function importFileOf(row: AuditLogEntry): string | null {
 }
 
 /**
- * The caller's own words, when the write asked for a reason — a correction
- * carries why the number changed beside the source that asked for it. The
- * Detail column prints it, and the CSV export keeps it for the auditor.
+ * The caller's own words, when the write asked for a reason. The Detail column
+ * prints it, and the CSV export keeps it for the auditor.
  */
 export function reasonTextOf(row: AuditLogEntry): string | null {
   return stringMeta(row, "reason_text");
 }
 
 /**
- * The document behind the entry, named and reachable.
+ * The document behind the entry; a correction names both itself and the
+ * document it corrects.
  *
- * The number was written into `meta_data` from the day the executors started
- * carrying one — a receipt or a dispatch names the document that moved the
- * goods, and a correction names both itself and the one it corrects — and
- * the Detail column read only the change list and the reason. "Document
- * execution" without a number says something else wrote the change and
- * nothing about which document to look up.
- *
- * The number becomes a link only where the link leads somewhere: the module
- * has to be enabled for the organization and the account allowed to read
- * documents, or following it would be a refusal arriving after the click.
- * A numbered row with no document id — an entry from before the id was
- * recorded — shows the number as plain text.
+ * The number is a link only where the module is enabled and the account may
+ * read documents, else following it would be refused. A row from before the
+ * document id was recorded shows the number as plain text.
  */
 function AuditDocumentReference({
   row,
@@ -489,9 +442,9 @@ function AuditDocumentReference({
           to={`/warehouse/documents/${documentId}`}
           className={cn(
             "inline-flex min-h-6 items-center text-on-primary hover:underline",
-            // On a phone the press area runs down over the entry's padding,
-            // and up over the reason: 44 px. With no reason above, the next
-            // control's area is there, and it stays at 37 px.
+            // On a phone the press area runs down over the entry's padding, and
+            // up over the reason: 44 px. With no reason above, it must not
+            // cover the next control's area and stays at 37 px.
             "max-md:relative max-md:after:absolute max-md:after:inset-x-0 max-md:after:-top-px max-md:after:-bottom-3",
             (row.reason || reasonTextOf(row)) && "max-md:after:-top-2",
           )}
@@ -511,14 +464,7 @@ function AuditDocumentReference({
   );
 }
 
-/**
- * What changed, and why.
- *
- * Numbers and reason were an either/or, so the entry with the richer record
- * showed less: a stock take's correction answered "what changed" but dropped
- * the why, and one carrying only a reason kept that. Both halves are shown
- * now, one under the other.
- */
+/** What changed, and why: one under the other. */
 export function AuditDetail({
   row,
   changes,
@@ -541,13 +487,11 @@ export function AuditDetail({
   const document = stringMeta(row, "document_number");
   const reasonText = reasonTextOf(row);
   const importFile = importFileOf(row);
-  // A production run's reason is a code without a number; the run is named
-  // beside it so two runs on one day do not read the same.
+  // A production run's reason is a code without a number; naming the run tells
+  // two runs on one day apart.
   const runNumber = stringMeta(row, "production_order_number");
-  // The person's half of the breaker: it switched the channel off by
-  // itself, and this entry says someone switched it back on. Without the
-  // sentence the row reads as a plain update over a channel that was never
-  // off.
+  // Someone switched back on a channel the circuit breaker had switched off.
+  // Without the sentence the row reads as a plain update.
   const reactivated = row.meta_data?.reactivated_after_circuit_breaker;
   const removedCollections = removedCollectionNames(row);
   return (

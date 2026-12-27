@@ -93,13 +93,15 @@ interface LineItemsEditorProps {
   testIds?: LineItemsEditorTestIds;
   lineErrors?: Record<string, LineItemErrors>;
   /**
-   * The lines name records that may be opened packages, so their quantity
-   * fields take the fraction below one that is left in one. Defaults to
-   * false: a purchase order or a shopping list has only sealed pieces.
+   * The lines name records that may be opened packages, so the quantity fields
+   * take the fraction left in one. Defaults to false: a purchase order or a
+   * shopping list has only sealed pieces.
    */
   allowOpenRemainder?: boolean;
-  /** A line draws on the picked record alone, so its stock figure is worded as
-   *  that record's. Defaults to false: the figure is the place's. */
+  /**
+   * A line draws on the picked record alone, so its stock figure is worded as
+   * that record's. Defaults to false: the figure is the place's.
+   */
   oneRecordPerLine?: boolean;
   onAddLine: () => void;
   onRemoveLine: (key: string) => void;
@@ -116,10 +118,9 @@ interface LineItemsEditorProps {
 }
 
 /**
- * Static grid-column literals for every supported feature combination.
- * Must stay as full literals — Tailwind JIT only generates classes it sees
- * verbatim in source, so runtime-composed `xl:grid-cols-[...]` strings are
- * silently dropped and the grid falls back to stacked full-width rows.
+ * Grid columns for every supported feature combination. They must stay full
+ * literals: Tailwind generates only classes it finds verbatim in source, and
+ * drops a runtime-composed `xl:grid-cols-[...]` silently.
  */
 const GRID_COLUMN_CLASSES = {
   "value:off,optional:off": "xl:grid-cols-[minmax(0,1fr)_110px_100px_40px]",
@@ -145,13 +146,13 @@ export function buildGridClass(features: LineItemsEditorFeatures): string {
 }
 
 /**
- * Brings the lines header to the top of whatever scrolls it when the camera
- * opens: the camera opens right under the scan switch, and on a phone the
- * switch can sit at the bottom edge of the sheet, which would leave the
- * viewfinder below the fold — the worker sees nothing happen, and WebKit does
- * not start a muted video it counts out of view, so the reader gets no frame.
- * The header carries `scroll-mt-16` to stay clear of the fixed app bar when
- * the editor sits in a page rather than a sheet.
+ * Scrolls the lines header to the top when the camera opens. On a phone the
+ * scan switch can sit at the bottom edge of the sheet, which leaves the
+ * viewfinder below the fold, and WebKit does not start a muted video it counts
+ * as out of view, so the reader gets no frame.
+ *
+ * The header carries `scroll-mt-16` to stay clear of the fixed app bar when the
+ * editor sits in a page rather than a sheet.
  */
 function useScanHeaderInView(scan: LineItemsScanState | undefined) {
   const ref = useRef<HTMLDivElement>(null);
@@ -163,9 +164,9 @@ function useScanHeaderInView(scan: LineItemsScanState | undefined) {
 }
 
 /**
- * With no panel above the table header it sits against the card's top
- * border and shares its rounded corners; below xl the shell keeps its
- * overflow visible so a first row's code badge can sit above the card.
+ * With no panel above it the table header shares the card's rounded top
+ * corners. Below xl the shell keeps its overflow visible, so a first row's code
+ * badge can sit above the card.
  */
 function cardTopHeaderClass(
   features: LineItemsEditorFeatures,
@@ -328,16 +329,13 @@ export function LineItemsEditor({
               </div>
             ) : (
               <>
-                {/* Torch and the processing badge are positioned against this
-                    box, which holds only the video: against the black wrapper
-                    they landed on the hint line and the manual-code row. The
-                    one aim box is html5-qrcode's own qrbox — the only area
-                    that decodes — so no second reticle is drawn. The camera
-                    is a square (aspectRatio 1.0 in the hook), so a box as
-                    wide as the dialog would be as tall as it and push the
-                    manual-code row and the lines off the screen on a
-                    desktop; narrowed and centred, the video stays uncropped
-                    and the torch stays on its corner. */}
+                {/* Holds only the video, because the torch and the processing
+                    badge are positioned against it. No reticle is drawn:
+                    html5-qrcode's own qrbox is the only area that decodes.
+
+                    `max-w-sm`, because the camera is a square (aspectRatio 1.0
+                    in the hook): at the dialog's full width it would push the
+                    manual-code row and the lines off a desktop screen. */}
                 <div
                   data-testid="scan-camera-box"
                   className="relative mx-auto w-full max-w-sm overflow-hidden"
@@ -367,9 +365,8 @@ export function LineItemsEditor({
                 </p>
               </>
             )}
-            {/* Reachable whether or not the camera is delivering — including
-                the error branch above, which is exactly when a reader needs
-                it most. */}
+            {/* Offered whether or not the camera works; in the error branch
+                above it is needed most. */}
             {scan.onManualCode && (
               <ManualCodeEntry
                 onSubmit={scan.onManualCode}
@@ -422,9 +419,8 @@ export function LineItemsEditor({
                   </p>
                 </>
               )}
-              {/* The remove column is an icon-only trash button; the full
-                  "Remove line" label overflows the 40px cell and reads as a
-                  merge of neighbouring headers. Keep it for screen readers. */}
+              {/* The full "Remove line" label overflows the 40px cell, so it is
+                  kept for screen readers only. */}
               <p className="sr-only text-right text-[10px] font-medium uppercase tracking-wide text-on-muted whitespace-nowrap truncate">
                 {labels.removeLine}
               </p>

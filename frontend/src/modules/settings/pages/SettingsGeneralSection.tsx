@@ -9,28 +9,22 @@ import SettingsDataTab from "../components/SettingsDataTab";
 import { useOrganization } from "../hooks/useOrganization";
 
 /**
- * General settings section rendered at /settings (index).
- * Combines organization profile management with app-level data settings.
- * The module set (product profile) switch lives in its own admin-only
- * section at /settings/my-modules.
+ * General settings, rendered at /settings (index): the organization's profile
+ * and app-level data settings.
  */
 export default function SettingsGeneralSection() {
   const { t } = useTranslation("common");
   const { setHeader } = useModulePageHeader();
   const { hash, key } = useLocation();
   const { data: org, isError, errorUpdateCount } = useOrganization();
-  // With the organization unread, or a later read failed over the copy, the
-  // card below says so once and offers the retry; the switches would only
-  // repeat it. `unread` keeps them away while that retry is in flight, when
-  // the query is pending rather than in error.
+  // The card below reports the failure and offers the retry, so the switches
+  // stay away. `unread` keeps them away while that retry is in flight, when the
+  // query is pending rather than in error.
   const unread = !org && errorUpdateCount > 0;
   const orgUnavailable = isError || unread;
 
-  // The screens that keep module-owned data out of their lists deep-link
-  // here: "/settings#module-data" must land on the switch, not on the top of
-  // a page where it sits below the fold. The sidebar's "People" entry is the
-  // same kind of link, to the members and invitations, and the archive of
-  // equipment points at the permanent-deletion switch the same way.
+  // The targets of these links (from lists that hide module-owned data, the
+  // sidebar's "People" entry, the archive of equipment) sit below the fold.
   useEffect(() => {
     if (
       hash !== "#module-data" &&

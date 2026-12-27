@@ -15,14 +15,12 @@ import {
 /**
  * Org-level switch for permanent deletion.
  *
- * Described by its effect, not by the field name: turning it on hands users
- * an irreversible action, which is why audited business profiles default to
- * off. The toggle writes the explicit `allow_permanent_delete` setting; when
- * unset, the backend derives the value from the product profile.
+ * It writes the explicit `allow_permanent_delete` setting; when unset, the
+ * backend derives the value from the product profile (audited business profiles
+ * default to off).
  *
- * Arming an irreversible action took one click and said nothing back, which
- * is a lot of consequence for a checkbox. Turning it on now asks first;
- * turning it off is the safe direction and saves straight away.
+ * Turning it on allows an irreversible action, so it asks first; turning it off
+ * saves straight away.
  */
 export default function PermanentDeleteSettings() {
   const { t } = useTranslation("common");
@@ -33,8 +31,7 @@ export default function PermanentDeleteSettings() {
     refetch: refetchOrg,
   } = useOrganization();
   const updateOrg = useUpdateOrganization();
-  // Same as the module-data switch: readable by every member, writable by an
-  // administrator, and the screen says so instead of failing on save.
+  // Readable by every member, writable by an administrator.
   const isAdmin = useHasPermission("admin:access");
   const [confirmingEnable, setConfirmingEnable] = useState(false);
 
@@ -60,8 +57,8 @@ export default function PermanentDeleteSettings() {
     save(false);
   };
 
-  // Without the organization the switch would show the profile default as
-  // the saved choice, and flipping it would write over the real settings.
+  // Without the organization the switch would show the profile default as the
+  // saved choice, and flipping it would write over the real settings.
   if (orgFailed) {
     return (
       <Card className="p-4">
@@ -71,8 +68,7 @@ export default function PermanentDeleteSettings() {
   }
 
   return (
-    // Same class as the module-data card: the row is the label, so the words
-    // toggle the switch and the hit area grows without the square doing it.
+    // The whole row is the label, so the words toggle the switch too.
     <>
       <Card id="permanent-delete" className="p-0">
         <label className="flex items-center justify-between gap-4 p-4 cursor-pointer">

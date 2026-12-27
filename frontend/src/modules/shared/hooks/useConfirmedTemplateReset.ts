@@ -15,10 +15,9 @@ type Confirm = (options: {
 }) => Promise<boolean>;
 
 /**
- * "Reset to built-in" for a template card: the one template action that
- * throws the organization's own work away, so it says so before it does and
- * names the result afterwards. Every screen that lists copies of a built-in
- * hands its own `confirm` and gets the same question and the same words.
+ * "Reset to built-in" for a template card. It throws the organization's own
+ * work away, so it asks first and names the result afterwards. Each screen
+ * passes its own `confirm`.
  */
 export function useConfirmedTemplateReset(
   module: TemplateUrlSegment,

@@ -1,12 +1,10 @@
 /**
- * What is on a scanned location label — the answer to "what is on this
- * shelf, and how much".
+ * What is on a scanned location label, and how much.
  *
- * A location label does one thing: it sets the scan context. A rack whose
- * stock stands on its shelves says nothing, because the location
- * page lists only what lies on the location itself. This sheet asks the
- * shelves instead (`/stock-quants` answers for the whole subtree) and offers
- * what a person standing at the rack does next.
+ * Asks `/stock-quants`, which answers for the whole subtree: the location page
+ * lists only what lies on the location itself, so a rack whose stock stands on
+ * its shelves would look empty there. It also offers what a person at the rack
+ * does next.
  */
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -46,14 +44,15 @@ import { BarcodeLabelSheet } from "./BarcodeLabelSheet";
 const LINES = 100;
 
 interface LocationContentsSheetProps {
-  /** `archived` says the place is named, not offered: a sheet that opens one
-   *  offers only what stays true of a retired place. */
+  /**
+   * `archived` marks a retired place: the sheet offers only what stays true of
+   * one.
+   */
   location: { id: string; name: string; archived?: boolean };
   onClose: () => void;
   /** Offered where the screen keeps a scan context to point at the place. */
   onUseAsContext?: () => void;
-  /** Offered where a torn or missing sticker is the next job: prints this
-   *  place's label from the sheet. */
+  /** Offers printing this place's label, for a torn or missing sticker. */
   offerLabel?: boolean;
 }
 
@@ -70,9 +69,8 @@ export function LocationContentsSheet({
   const archived = location.archived === true;
   const mayCount = useCanWrite("stock_takes") && isModuleEnabled("stock_takes");
   // A stock take counts where stock flows go, and its picker leaves out the
-  // places a module owns: a count started on one opened a form whose
-  // location field could not show the place it came from. The button waits
-  // for the same answer the picker gives.
+  // places a module owns. The button waits for the picker's own answer, or the
+  // form would open with an empty location field.
   const countable = useOfferedLocations([location.id], { enabled: mayCount });
   const canCount = mayCount && !!countable.data?.includes(location.id);
   const [printing, setPrinting] = useState(false);
@@ -178,8 +176,8 @@ export function LocationContentsSheet({
       </SheetBody>
 
       <SheetFooter>
-        {/* Up to five long labels: one column, so none spills out of its
-            button and the rows stay even at every width. */}
+        {/* Up to five long labels: in one column none spills out of its
+            button. */}
         <SheetActions className="grid grid-cols-1">
           {!archived && onUseAsContext && (
             <Button
@@ -222,8 +220,7 @@ export function LocationContentsSheet({
             <Button
               variant="outline"
               leftIcon={<ArrowRightLeft size={16} />}
-              // Move is a promise about one field, so the address says which
-              // one the edit sheet should land on.
+              // The address names the field the edit sheet should land on.
               onClick={go(
                 `/inventory/locations/${location.id}?configure=true&focus=move`,
               )}

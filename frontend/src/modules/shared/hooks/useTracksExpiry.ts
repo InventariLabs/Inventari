@@ -4,18 +4,13 @@ import { useModuleQuery } from "@/hooks/queries/useModuleQuery";
 import { useStorageTypesTrackExpiry } from "./useStorages";
 
 /**
- * Whether this organization tracks expiry — the one decision, for the health
- * card, the detail cards, the alerts and the products list alike.
+ * Whether this organization tracks expiry: a location that behaves that way, or
+ * a record that carries a date. The health card, the detail cards, the alerts
+ * and the products list all ask here.
  *
- * Two signals, either of which settles it: a location that behaves that way, or
- * a record that carries a date. The four screens that ask this question share
- * one answer, so two of them cannot disagree in the same organization.
- *
- * The second signal is the statistics overview, read over its route under the
- * key the stats module's own overview uses, so both share one answer. With the
- * stats module off it is never asked, and the locations decide alone. It lives
- * here rather than in stats because the products list asks it too, and stats
- * is optional to the inventory.
+ * The second signal is the statistics overview, under the key the stats
+ * module's own overview uses, so both share one answer. With the stats module
+ * off it is not asked, and the locations decide alone.
  */
 export function useTracksExpiry(): boolean {
   const byStorageType = useStorageTypesTrackExpiry();

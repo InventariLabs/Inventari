@@ -53,22 +53,13 @@ const CATEGORY_ORDER: ModuleCategory[] = [
 const EMPTY_SLOT_DATA = {};
 
 /**
- * Modules whose "off" reaches outside the workspace, and the sentence that says
- * how.
+ * The question for modules whose switch-off revokes something live at once:
+ * every key stops authenticating, every MCP assistant is refused, every
+ * endpoint stops being sent to. It is said before the switch, because an admin
+ * may be reaching for it over a leaked key.
  *
- * Switching one of these off revokes something that is live right now: every
- * key issued here stops authenticating, every assistant connected over MCP is
- * refused, every endpoint stops being sent to. The
- * toast afterwards is too late to be a warning, and an admin reaching for this
- * lever because they suspect a leaked key deserves to be told it is the right
- * lever — the sentence works both ways.
- *
- * Every other module asks too, with the general sentence about its data
- * (``offConsequencesGeneral``): screens disappear, data stays, switching back
- * undoes it. An admin tidying the store could not tell a module they never
- * used from one with production history inside — the toggle alone said
- * nothing either way — so the map below is an upgrade of the sentence, not
- * the question's gate.
+ * Every other module asks too, with the general sentence
+ * (`offConsequencesGeneral`): screens disappear, data stays.
  */
 const OFF_HAS_CONSEQUENCES: Record<string, string> = {
   api_keys: "appStore.offConsequencesApiKeys",
@@ -77,12 +68,10 @@ const OFF_HAS_CONSEQUENCES: Record<string, string> = {
 };
 
 /**
- * The sentence for a module whose switch-on would put saved things into
- * motion, said before it happens (the module answers how many through
- * `GET /modules/{name}/enable-preview`). Webhooks is the one that answers: its
- * saved addresses start receiving as soon as it is on, which the person who
- * switched it off may no longer remember — and the person switching it on may
- * never have known.
+ * The question for a module whose switch-on would put saved things into motion;
+ * the module says how many through `GET /modules/{name}/enable-preview`.
+ * Webhooks' saved addresses start receiving at once, which the person switching
+ * it on may not know.
  */
 const ON_RESUMES: Record<string, string> = {
   webhooks: "appStore.onResumesWebhooks",
@@ -99,10 +88,7 @@ const CATEGORY_LABEL_KEY: Record<ModuleCategory, string> = {
   other: "appStore.categoryOther",
 };
 
-/**
- * AppStore — module marketplace page at /apps.
- * Admin-only: lists all available modules with activate/deactivate controls.
- */
+/** Module marketplace page at /apps, admin-only. */
 export default function AppStore() {
   const { t, i18n } = useTranslation(["common", "modules"]);
   const { isModuleEnabled, refreshModules, hiddenModules } = useModules();
@@ -122,8 +108,7 @@ export default function AppStore() {
 
   const isAdmin = useHasPermission("admin:access");
 
-  // A refusal is an answer, not a bounce. The store does not `navigate("/")`,
-  // so a manager who follows a link to it sees what was refused and why.
+  // No redirect for a refused reader: they see what was refused and why.
 
   const isPhone = useMediaQuery(PHONE_QUERY);
   const [status, setStatus] = useState<StatusFilter>("all");
@@ -132,9 +117,8 @@ export default function AppStore() {
   const [openModule, setOpenModule] = useState<string | null>(null);
   const [search, setSearch] = useState("");
 
-  // `?module=partners` — a screen elsewhere sent the reader here to switch one
-  // module on. Landing them on sixteen tiles and letting them hunt is how the
-  // name got lost between the two screens, so the search opens on it.
+  // `?module=partners`: a screen elsewhere sent the reader here to switch one
+  // module on, so the search opens on it.
   const [searchParams] = useSearchParams();
   const requestedModule = searchParams.get("module");
   const searchSeeded = useRef(false);
@@ -200,8 +184,7 @@ export default function AppStore() {
     currentlyEnabled: boolean,
     displayName: string,
   ) => {
-    // Every switch-off asks first; the map above only upgrades the sentence
-    // for the modules whose off reaches outside the workspace.
+    // Every switch-off asks first; the map only picks a stronger sentence.
     if (currentlyEnabled) {
       setPendingOff({
         name: moduleName,
@@ -211,10 +194,9 @@ export default function AppStore() {
       });
       return;
     }
-    // Switching on asks only when something saved would start acting. The
-    // answer is advice: a read that fails must not leave the module unable to
-    // be switched on, so it falls through to the plain switch, which reports
-    // its own refusal.
+    // Switching on asks only when something saved would start acting. A failed
+    // read must not block the switch, so it falls through to the plain one,
+    // which reports its own refusal.
     const { resumes } = await enablePreview
       .mutateAsync(moduleName)
       .catch(() => ({ resumes: 0 }));
@@ -240,8 +222,7 @@ export default function AppStore() {
         { replace: true },
       );
       await refreshModules();
-      // fall back to the human display name (not the raw module id)
-      // when the i18n key is missing.
+      // Fall back to the display name, not the raw module id.
       const moduleTitle = t(`modules.${moduleName}.name`, {
         ns: "modules",
         defaultValue: displayName || moduleName,
@@ -252,23 +233,20 @@ export default function AppStore() {
         toast.success(t("modules:success.disabled", { name: moduleTitle }));
       }
     } catch (error) {
-      // The server explains itself here — "Module 'printing' is always enabled
-      // and cannot be turned off" — and the empty catch replaced that with a
-      // generic sentence, so the reader kept clicking a button that could
-      // never work.
+      // Show the server's own reason, e.g. that a module is always enabled and
+      // cannot be turned off.
       toast.error(extractApiError(error, t("modules:errors.updateFailed")));
     }
   };
 
-  // Only categories with something in them. A filter that can only ever
-  // answer "No modules found" — the same sentence a failed search gets — is
-  // worse than no filter: it reads as "not installed".
+  // Only categories with something in them: an empty one answers "No modules
+  // found", which reads as "not installed".
   const presentCategories = new Set(
     availableModules.map((mod) => mod.category ?? "other"),
   );
 
-  // Requirements and soft companions are named on the card, so they need their own entry here:
-  // the translated name and the display-name fallback both live on ModuleInfo.
+  // Requirements and companions are named on the card, so they need their own
+  // entry here.
   const modulesByName = new Map(availableModules.map((mod) => [mod.name, mod]));
 
   /** Which of *names* are modules in the store that are not switched on here. */
@@ -283,8 +261,7 @@ export default function AppStore() {
       );
 
   // One request per module, each valid by itself: a refusal half-way leaves
-  // what is already on, and the card then names what is still missing. The
-  // module itself goes the usual way, with its own questions and answers.
+  // what is already on, and the card names what is still missing.
   const switchOnWithRequired = async (
     target: ModuleInfo,
     required: ModuleInfo[],
@@ -304,9 +281,8 @@ export default function AppStore() {
     await handleToggle(target.name, false, target.display_name);
   };
 
-  // Named as each module's own card names it. Built outside the hint's t()
-  // call on purpose: a nested t() with its own namespace inside the options
-  // object makes check-i18n-keys read the outer key as the inner namespace's.
+  // Built outside the hint's t() call on purpose: a nested t() with its own
+  // namespace makes check-i18n-keys read the outer key in the inner namespace.
   const moduleNames = (mods: ModuleInfo[]): string =>
     mods
       .map((other) =>
@@ -326,18 +302,16 @@ export default function AppStore() {
     presentCategories.has(id),
   ).map((id) => ({ id, label: t(CATEGORY_LABEL_KEY[id]) }));
 
-  // In the order of the names as the tiles show them, which the server's
-  // order is not in any language but its own.
+  // Sorted by the names on the tiles; the server's order does not follow the
+  // reader's language.
   const byShownName = [...availableModules].sort((a, b) =>
     moduleLabel(a).name.localeCompare(moduleLabel(b).name, i18n.language),
   );
   const filteredModules = byShownName.filter((mod) => {
     const isEnabled = isModuleEnabled(mod.name);
 
-    // Text search: the translated label/description come first — that is what
-    // the user sees on the tile. The technical name and the manifest originals
-    // stay in the haystack on purpose: someone who knows `maker` must still
-    // find it.
+    // The translated label is what the user sees; the technical name and the
+    // manifest originals stay so that someone who knows `maker` still finds it.
     if (search.trim()) {
       const needle = search.toLowerCase();
       const label = moduleLabel(mod);
@@ -368,8 +342,6 @@ export default function AppStore() {
       missingRequirementNames: moduleNames(required),
       missingCompanionNames: moduleNames(notSwitchedOn(mod.optional_requires)),
       onToggle: () =>
-        // The module already says what is missing; the press offers to switch
-        // all of it on.
         !isEnabled && required.length > 0
           ? setPendingChain({ target: mod, required })
           : void handleToggle(mod.name, isEnabled, mod.display_name),
@@ -422,11 +394,8 @@ export default function AppStore() {
     );
   }
 
-  // The subtitle counts what arrived against what exists, so an empty answer
-  // renders as "0 of the 0 modules offered here are switched on" — the same
-  // sentence shape that says "11 of the 15" when the catalogue is there, and
-  // therefore read as a fact about the installation. The count is withheld
-  // along with the grid it counts.
+  // Withhold the subtitle too: "0 of the 0 modules" would read as a fact about
+  // the installation.
   if (isError) {
     return (
       <PageContainer wide className="space-y-4 md:space-y-6">
@@ -438,9 +407,8 @@ export default function AppStore() {
 
   return (
     <PageContainer wide className="space-y-4 md:space-y-6">
-      {/* The shared header, not a hand-rolled one: the back arrow it draws
-          pops history first and falls back to `backTo`, and it is hidden on a
-          phone where the shell bar already carries one. */}
+      {/* The shared header's back arrow pops history before falling back to
+          `backTo`, and is hidden on a phone, where the shell bar has one. */}
       <PageHeader
         title={t("appStore.title")}
         subtitle={t("appStore.subtitle", {

@@ -3,10 +3,7 @@ import { uomsApi } from "@/lib/api/admin";
 import { queryKeys } from "@/hooks/queries/keys";
 import type { Uom, UomCategory } from "@/types";
 
-/**
- * Returns all UoM categories with their associated UoMs.
- * Used in forms to determine field visibility (e.g., hide weight field for discrete units).
- */
+/** All UoM categories with their UoMs. */
 export function useUoms() {
   return useQuery<UomCategory[]>({
     queryKey: queryKeys.uoms.categories,
@@ -16,10 +13,7 @@ export function useUoms() {
   });
 }
 
-/**
- * Flat list of all UoMs (used in item/shopping list forms).
- * Use `useUoms()` for the category-grouped view (UomCategory[]).
- */
+/** Flat list of all UoMs. Use `useUoms()` for the category-grouped view. */
 export function useFlatUoms() {
   return useQuery<Uom[]>({
     queryKey: queryKeys.uoms.all,
@@ -29,8 +23,8 @@ export function useFlatUoms() {
 }
 
 /**
- * Returns the UoM itself, so callers can reach its `factor` for conversions
- * instead of guessing from the symbol.
+ * The UoM itself, so callers can use its `factor` for conversions instead of
+ * guessing from the symbol.
  */
 export function findUom(
   categories: UomCategory[] | undefined,
@@ -52,10 +46,7 @@ export function findFlatUom(
   return uoms?.find((uom) => uom.id === uomId) ?? null;
 }
 
-/**
- * Returns the category name for a given uom_id based on loaded UomCategories.
- * Useful for deciding field visibility (Weight/Volume vs discrete).
- */
+/** The category name of a unit. */
 export function getUomCategoryName(
   categories: UomCategory[] | undefined,
   uomId: string | null | undefined,
@@ -73,8 +64,8 @@ export function getUomCategoryName(
 const CONTINUOUS_UOM_CATEGORIES = ["Weight", "Volume"];
 
 /**
- * Check if a category name is a continuous one (Weight or Volume).
- * A row counted in one already says its weight or volume in the quantity.
+ * Whether a category is Weight or Volume: a row counted in one already says its
+ * weight or volume in the quantity.
  */
 export function isContinuousUomCategory(
   name: string | null | undefined,
@@ -83,8 +74,8 @@ export function isContinuousUomCategory(
 }
 
 /**
- * Check if a uom_id refers to a continuous unit (Weight or Volume).
- * If so, 'quantity' IS the weight/volume and the separate 'weight' field should be hidden.
+ * Whether a unit is a Weight or Volume one. If so, `quantity` is the weight or
+ * volume and the separate `weight` field should be hidden.
  */
 export function isContinuousUom(
   categories: UomCategory[] | undefined,
@@ -94,9 +85,8 @@ export function isContinuousUom(
 }
 
 /**
- * The categories a product is counted in: one piece, or one bulk package.
- * They seed one unit per category, so the names are the contract here — the
- * same way `isContinuousUom` names Weight and Volume.
+ * The categories a product is counted in: one piece, or one bulk package. The
+ * names are the contract with the seeded units.
  */
 const PACKAGE_UOM_CATEGORIES = ["Pack", "Can", "Bottle", "Box", "Bag"];
 const COUNTED_UOM_CATEGORIES = ["Unit", ...PACKAGE_UOM_CATEGORIES];
@@ -107,13 +97,12 @@ export function isPackageCategory(name: string | null | undefined): boolean {
 }
 
 /**
- * Check if a uom_id refers to a counted unit — a piece or a bulk package
- * (pack, can, bottle, box, bag) — rather than a measured quantity. A counted
- * unit has no scale of its own, so a line in g/ml meets it only through the
- * product card's weight or volume per unit (ADR-015); the bridge reads the
- * template's measure the same way whichever counted category the unit is in.
- * Measured goods live in Weight, Volume and Length, where the card's
- * per-unit measure is not the way to another scale.
+ * Whether a unit is counted (a piece or a bulk package) rather than measured.
+ *
+ * A counted unit has no scale of its own, so a line in g/ml meets it only
+ * through the product card's weight or volume per unit (ADR-015). For measured
+ * goods (Weight, Volume, Length) that per-unit measure is not the way to
+ * another scale.
  */
 export function isCountedUom(
   categories: UomCategory[] | undefined,

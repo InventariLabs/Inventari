@@ -37,9 +37,8 @@ export function PermissionGroupList({
   const { t } = useTranslation("common");
   const groupLabel = usePermissionGroupLabel();
   const [search, setSearch] = useState("");
-  // Collapsed unless something is granted there at the start. Opening the list
-  // should show what is held, not ten headings the reader has to open one by
-  // one — and the per-group count says what is behind the ones that stay shut.
+  // Collapsed unless something is granted there at the start, so opening the
+  // list shows what is held. The per-group count covers the closed ones.
   const [collapsed, setCollapsed] = useState<Set<string>>(
     () =>
       new Set(
@@ -74,7 +73,7 @@ export function PermissionGroupList({
       <Input
         value={search}
         onChange={(e) => setSearch(e.target.value)}
-        // The list sits inside forms: Enter ends the search, it saves nothing.
+        // The list sits inside forms, where Enter would save.
         onKeyDown={(e) => {
           if (e.key === "Enter") e.preventDefault();
         }}
@@ -88,14 +87,13 @@ export function PermissionGroupList({
       {sections.map(({ group, label, visible }) => (
         <PermissionGroupSection
           key={group.id}
-          // While a search narrows the section, its count and its header box
-          // cover the rows on screen: a tick never grants an unseen one.
+          // While a search narrows the section, its count and header box cover
+          // only the rows on screen: a tick never grants an unseen one.
           group={{ ...group, permissions: visible }}
           label={label}
           granted={granted}
           readOnly={readOnly}
-          // Whoever searches has named the thing they want, so every section
-          // that still has a match is open.
+          // While searching, every section with a match is open.
           expanded={!collapsed.has(group.id) || search.trim().length > 0}
           onToggleExpanded={() => toggleExpanded(group.id)}
           onToggle={onToggle}

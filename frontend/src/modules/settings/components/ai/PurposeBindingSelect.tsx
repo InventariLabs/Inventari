@@ -21,15 +21,9 @@ const squash = (text: string) => text.toLowerCase().replace(/[^a-z0-9]/g, "");
 /**
  * One connection, named so it can be told from the others.
  *
- * The options read "minimax · MiniMax-M3", "minimax m3 · MiniMax-M3",
- * "deepseek-flash · deepseek-v4-flash" — the same word twice on every line,
- * and no sign of the one thing that separated the first two, which was the
- * provider they went through.
- *
- * The connection's own name always stays: it is unique within the
- * organization, so it is what makes two entries tellable apart. The provider
- * joins it only when the name does not already say it, and the model only
- * when it is not just the name written differently.
+ * The connection's own name always stays, being unique in the organization. The
+ * provider joins it only when the name does not already say it, and the model
+ * only when it is not the name written differently.
  */
 function optionLabel(
   connection: AiConnection,
@@ -54,9 +48,9 @@ interface PurposeBindingSelectProps {
   /** False when the module that declared this purpose is switched off. */
   available?: boolean;
   /**
-   * Whether to print the owning module beside the purpose name. The global
-   * AI screen lists purposes from several modules and needs it; a module's
-   * own settings page would repeat its name at every field it owns.
+   * Whether to print the owning module beside the purpose name. The global AI
+   * screen lists purposes of several modules; a module's own page would repeat
+   * its name.
    */
   showOwnerModule?: boolean;
 }
@@ -69,9 +63,8 @@ export function PurposeBindingSelect({
 }: PurposeBindingSelectProps) {
   const { t } = useTranslation("modules");
   const moduleLabels = useModuleLabels();
-  // Binding a purpose is an organization setting: the endpoint checks
-  // `org:settings:write`, and an account without it could still pick a
-  // connection here and meet the refusal only after the change.
+  // The endpoint checks `org:settings:write`. Without it the select must not
+  // offer a choice that would be refused.
   const canWriteBinding = useHasPermission("org:settings:write");
   const setBinding = useSetAiBinding(t("config.bindingFailed"));
 
@@ -81,10 +74,8 @@ export function PurposeBindingSelect({
     [connections, purpose.capability],
   );
 
-  // A connection whose test for this very capability came back failed is not
-  // a candidate for it: the backend refuses to hand it out, so offering it
-  // here would only produce "nothing is configured" later, from a screen
-  // where something plainly was.
+  // The backend refuses to hand out a connection whose test for this capability
+  // failed, so it is not offered.
   const failed = useMemo(
     () =>
       declared.filter(
@@ -97,28 +88,23 @@ export function PurposeBindingSelect({
     [declared, failed],
   );
 
-  // The org's current choice is always on its own list, refused verdict or
-  // not. A binding that is missing from the options makes the browser fall
-  // back to rendering "Not configured" as already chosen — so no change
-  // event can ever fire, and the binding can be neither detached nor the
-  // connection deleted. Leaving it off the list is how a connection that
-  // failed its test became a dead end instead of a repairable state.
+  // The org's current choice is always on the list, even after a failed test:
+  // otherwise the browser renders "Not configured" as already chosen, no change
+  // event can fire, and the binding cannot be removed nor the connection
+  // deleted.
   const options = useMemo(() => {
     const bound = connections.find((c) => c.id === purpose.bound_connection_id);
     if (!bound || eligible.includes(bound)) return eligible;
     return [...eligible, bound];
   }, [connections, purpose.bound_connection_id, eligible]);
 
-  // Nothing chosen, yet the purpose runs: the server's own default model
-  // serves it. The empty option names that default whether or not something
-  // is chosen now, because choosing it lands there.
+  // Nothing chosen, yet the purpose runs on the server's default model. The
+  // empty option always names that default, because choosing it lands there.
   const servedByServerDefault =
     purpose.bound_connection_id == null && purpose.server_default;
-  // "Pick a connection" is advice only to a reader who has one to pick.
   const canPick = canWriteBinding && eligible.length > 0;
-  // With nothing to pick, the way to the screen that creates a connection:
-  // always when nothing runs, and under the server default for a reader who
-  // may bind what they create.
+  // The link to the screen that creates a connection: always when nothing runs,
+  // and under the server default for a reader who may bind what they create.
   const offerSetUp =
     eligible.length === 0 && (!servedByServerDefault || canWriteBinding);
 
@@ -133,13 +119,10 @@ export function PurposeBindingSelect({
     <div className="grid grid-rows-subgrid row-span-3 gap-y-1.5 space-y-0">
       <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-medium text-on-muted uppercase max-md:normal-case max-md:tracking-normal tracking-wide">
         {t(purpose.label_key, { defaultValue: purpose.key })}
-        {/* Which module asked for this. The purposes read as one flat list,
-            so two of them phrased alike gave no way to tell whose setting
-            was whose — and this one binding is the only one there is: the
-            module's own settings page drives the same value. A module's own
-            page does not repeat its name at every field it owns. */}
-        {/* /80 blended this 12px label to 3.18:1 — under AA (UI_GUIDELINES
-            §6: no opacity de-emphasis on small text). */}
+        {/* Which module asked for this: two purposes phrased alike would
+            otherwise not be told apart. */}
+        {/* No opacity on this 12px label: /80 gave 3.18:1, under AA
+            (UI_GUIDELINES §6). */}
         {showOwnerModule && (
           <span className="normal-case font-medium text-on-muted">
             {
@@ -193,8 +176,8 @@ export function PurposeBindingSelect({
           </p>
         )}
         {available && failed.length > 0 && (
-          // Silently dropping it would leave a connection on the Connections
-          // screen that this screen refuses to admit exists.
+          // Dropping it silently would contradict the Connections screen, which
+          // still lists it.
           <p className="text-xs text-on-warning">
             {t("config.connectionFailedCapability", {
               names: failed.map((c) => c.name).join(", "),
@@ -210,9 +193,6 @@ export function PurposeBindingSelect({
           </p>
         )}
         {available && offerSetUp && (
-          // Saying there is nothing to pick is only half an answer, so the
-          // message carries the way to the screen that creates one rather than
-          // leaving the reader to find it.
           <p
             className={cn(
               "text-xs",

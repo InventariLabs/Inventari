@@ -31,26 +31,34 @@ export interface PriceForAmount {
 }
 
 interface PriceForAmountInputProps {
-  /** The unit the price is about — the line's, the product's stock unit, or
-   *  the measure a conversion row states. Its category holds the units the
-   *  price can be quoted in. */
+  /**
+   * The unit the price is about: the line's, the product's stock unit, or the
+   * measure a conversion row states. Its category holds the units the price can
+   * be quoted in.
+   */
   baseUomId: string | null;
-  /** The unit the price is quoted per. Without one the field asks per
-   *  `defaultPriceUnit` of the base: a kilogram for a gram line. `""` leaves
-   *  it for the reader to choose. */
+  /**
+   * The unit the price is quoted per. Without one the field asks per
+   * `defaultPriceUnit` of the base: a kilogram for a gram line. `""` leaves it
+   * for the reader to choose.
+   */
   uomId?: string | null;
   /** What the paid field starts with: a rate per `uomId`. Read once. */
   initialRate?: string;
   currency?: string;
-  /** The money the rate under the field is in, when it is not the one the
-   *  paid field names: a saved amount in a former currency, restated per
-   *  another amount or unit, stays in its own. Defaults to `currency`. */
+  /**
+   * The currency of the rate under the field, when it differs from the paid
+   * field's: a saved amount in a former currency stays in its own when restated
+   * per another amount or unit. Defaults to `currency`.
+   */
   rateCurrency?: string | null;
   /** The accessible name of the paid field. */
   label: string;
   onChange: (price: PriceForAmount) => void;
-  /** Puts the cursor in the paid field as the field opens — for a field the
-   *  reader has just asked to edit, never for one that opens with the page. */
+  /**
+   * Puts the cursor in the paid field as it opens. For a field the reader has
+   * just asked to edit, never for one that opens with the page.
+   */
   focusOnOpen?: boolean;
   onKeyDown?: React.KeyboardEventHandler<HTMLElement>;
   /** A test id for the paid field. */
@@ -149,21 +157,19 @@ function PriceNotes({
 }
 
 /**
- * "[2,50] zł za [20] [g ▾]" — a price as people know it.
+ * "[2,50] zł za [20] [g ▾]": what was paid, for how much, in which unit.
+ * Answers with the rate per that unit (`ratePer`).
  *
- * Nobody knows the price of a gram: they know what a bag cost and how much
- * was in it. The field takes both and the unit they are in, and answers with
- * the rate per that unit (`ratePer`). The units offered are those of the
- * base unit's category; a unit the price was quoted in before the line moved
- * to another category stays offered, so the select never names a unit the
- * price is not per. A line with no unit has no amount to ask for, so only
- * the price is asked, and the caption says the unit is still to come. Each
- * field carries its own label; notes and errors sit under the row so a
- * refusal does not move the fields beside them, and on a phone the fields
- * wrap in fixed widths rather than being squeezed.
+ * The units offered are those of the base unit's category, plus the one the
+ * price was already quoted in, so the select never names a unit the price is
+ * not per. A line with no unit is asked for the price alone, and the caption
+ * says the unit is still to come.
+ *
+ * Notes and errors sit under the row so a refusal does not move the fields. On
+ * a phone the fields wrap in fixed widths instead of being squeezed.
  *
  * Both numbers are text fields: a number field writes the decimal mark of the
- * browser's own language, not the reader's.
+ * browser's language, not the reader's.
  */
 export function PriceForAmountInput({
   baseUomId,
@@ -189,8 +195,8 @@ export function PriceForAmountInput({
   const paidErrorId = useId();
   const unitNoteId = useId();
   const paidRef = useRef<HTMLInputElement>(null);
-  // Read once: a field that opens unfocused is not pulled to the paid field
-  // later, when the reader is already typing in another part of it.
+  // Read once: a later change must not pull the focus from another field the
+  // reader is typing in.
   const [focusAtOpen] = useState(focusOnOpen);
   useEffect(() => {
     if (focusAtOpen) paidRef.current?.focus();

@@ -2,12 +2,9 @@ import { formatDate, formatDateTime } from "@/utils/formatters";
 import type { TranslateFn } from "@/types/i18n";
 
 /**
- * How a row dates what a document did.
- *
- * A document is filed, searched and printed under its own date, while a row
- * about what it did shows the moment it was done. When the two fall on one
- * day the moment says both; on different days each is named, so neither is
- * read as the other.
+ * How a row dates what a document did. A document is filed under its own date,
+ * while the row shows the moment it was done. On one day the moment says both;
+ * on different days each is named, so neither is read as the other.
  */
 export function momentLines(
   t: TranslateFn,

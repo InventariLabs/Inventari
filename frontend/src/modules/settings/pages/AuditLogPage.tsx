@@ -1,18 +1,9 @@
 /**
- * AuditLogPage — /settings/audit-log
+ * /settings/audit-log, admin-only: the organization's immutable audit log with
+ * filters and a client-side CSV export.
  *
- * Lists immutable AuditLog rows for the current org
- * with client-side filters (target_type, user_id, since) and a
- * client-side CSV export. Reads from GET /api/v1/audit-log via
- * ``useAuditLog``. Admin-only (SettingsShell group is gated on
- * isAdmin).
- *
- * The table now shows
- * human-readable labels — user_email (LEFT JOIN in backend),
- * snapshot.name for the target, i18n-mapped action/reason badges,
- * and a user picker instead of raw-UUID input. The UUID is retained
- * in tooltips and in CSV export (audit log must stay precise even
- * when names mutate).
+ * Rows show readable names. The ids stay in tooltips and in the CSV, because a
+ * name can change later.
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -83,11 +74,9 @@ import type { AuditActorFilter } from "@/lib/api/auditLog";
 const PAGE_SIZE = 100;
 
 /**
- * An act can have a word of its own for one kind of record. The log files a
- * revoked invitation or API key as a soft delete and an accepted invitation as
- * a "use" — words of the stock vocabulary that say nothing about an access
- * that was taken back or given. Each entry is a pair the writers produce; the
- * rest of the actions read the same on every record.
+ * Words for an act on one kind of record, where the stock vocabulary says
+ * nothing: the log files a revoked invitation or API key as a soft delete and
+ * an accepted invitation as a "use".
  */
 const TARGET_ACTION_LABELS: Record<
   string,
@@ -100,17 +89,15 @@ const TARGET_ACTION_LABELS: Record<
   api_key: {
     SOFT_DELETE: (t) => t("settings.audit.revoked"),
   },
-  // Taking a role, a webhook channel or an AI connection away is an
-  // administrative act on the organization's setup, not a stock "hard delete".
+  // Taking these away is an administrative act, not a stock "hard delete".
   role: { HARD_DELETE: (t) => t("settings.audit.removed") },
   webhook_endpoint: { HARD_DELETE: (t) => t("settings.audit.removed") },
   ai_connection: { HARD_DELETE: (t) => t("settings.audit.removed") },
 };
 
 /**
- * The act a rental booking journal row carries, in the words its own screen
- * uses. The row's audit action is UPDATE; the snapshot's `action` is what
- * says whether it was a hand-out, a return, an extension or a cancellation.
+ * A rental booking's act, in the words of its own screen. The row's audit
+ * action is UPDATE; the snapshot's `action` says which act it was.
  */
 const RENTAL_ACTION_LABELS: Record<string, string> = {
   PICKUP: "settings.audit.rentalActions.PICKUP",
@@ -120,9 +107,8 @@ const RENTAL_ACTION_LABELS: Record<string, string> = {
 };
 
 /**
- * What a sales order or price list row's `act` says happened, in the words
- * its own screen uses. The row's audit action is CREATE or UPDATE; the act
- * is the verb the person performed — "Close", "Payment", "Add price".
+ * What a sales order or price list row's `act` says happened, in the words of
+ * its own screen. The row's audit action is only CREATE or UPDATE.
  */
 const SALES_ACTION_LABELS: Record<string, string> = {
   create: "settings.audit.salesActions.create",
@@ -146,10 +132,8 @@ const SALES_ACTION_LABELS: Record<string, string> = {
 };
 
 /**
- * What an order link row's `act` says happened, in the words its owner's
- * screen uses. The row's audit action is CREATE or UPDATE; the act is the
- * event the link recorded — issued, replaced, sent, switched off, or an
- * order the customer sent or withdrew through it.
+ * What an order link row's `act` says happened, in the words of its owner's
+ * screen. The row's audit action is only CREATE or UPDATE.
  */
 const ORDER_LINK_ACTION_LABELS: Record<string, string> = {
   issued: "settings.audit.orderLinkActions.issued",
@@ -196,9 +180,8 @@ function moduleAction(
       ? t("settings.audit.moduleEnabled")
       : t("settings.audit.moduleDisabled");
   }
-  // A profile writes its module settings when it is applied (onboarding, a
-  // switch), under the person who chose it. The row says so instead of
-  // passing for that person's own edit of a setting.
+  // A profile writes its module settings when it is applied, under the person
+  // who chose it. The row must not pass for that person's own edit.
   return String(row.snapshot?.subject ?? "").startsWith("profile:")
     ? t("settings.audit.profileDefault")
     : null;
@@ -231,23 +214,16 @@ function actionLabel(
 }
 
 /**
- * Which module a row is about, when it is about one.
- *
- * A module's entries carry the module's name where a record carries its name —
- * the toggle and the settings write both put it in the snapshot — which is
- * also what the Target column reads. It is the key to asking that module how
- * its settings call themselves.
+ * The module a row is about, or null. A module's entries carry its name in the
+ * snapshot, where the Target column reads it too.
  */
 function moduleOf(row: AuditLogEntry): string | null {
   return row.target_type === "module" ? snapshotIdentity(row.snapshot) : null;
 }
 
 /**
- * The exported journal, columns matching the row plus the key's prefix.
- *
- * The export is the copy an auditor takes away, and the one place a revoked
- * key can still be asked about: keeping the prefix out of it would leave the
- * file unable to tell a key's work from its owner's.
+ * The exported journal: the row's columns plus the key's prefix, without which
+ * an auditor could not tell a key's work from its owner's.
  */
 function auditLogCsv(rows: AuditLogEntry[]): string {
   const header = [
@@ -288,14 +264,12 @@ function auditLogCsv(rows: AuditLogEntry[]): string {
 }
 
 /**
- * What the filters are built from: the kinds of record in the log (built from
- * the log itself — a hand-typed list offered modules this profile does not
- * install and left out the things that actually changed) and the members.
- * Either failing leaves its select with nothing to offer, which the page says.
+ * What the filters are built from: the kinds of record in the log itself, and
+ * the members. Either failing leaves its select with nothing to offer, which
+ * the page says.
  *
- * The members query is local — settings owns its own member picker rather
- * than importing useOrgMembers from the approvals module (frontend/AGENTS.md §2:
- * a module's internals are off-limits).
+ * The members query is settings' own; useOrgMembers belongs to the approvals
+ * module, whose internals are off-limits (frontend/AGENTS.md §2).
  */
 function useAuditFilterLookups() {
   const targetTypesQuery = useAuditTargetTypes();
@@ -332,14 +306,11 @@ export default function AuditLogPage() {
   const [actor, setActor] = useState<AuditActorFilter | "">("");
   const [since, setSince] = useState<string>("");
   const [until, setUntil] = useState<string>("");
-  // An empty journal answers two different questions: an organization that
-  // has not done anything yet, and a filter that matched nothing. The first
-  // is the state of the data; the second is the state of the ask (the same
-  // distinction `ItemsEmptyState` draws with its `hasFilters`).
+  // An empty journal means either that nothing has happened yet or that the
+  // filter matched nothing.
   const hasFilters = Boolean(targetType || userId || actor || since || until);
-  // Rows the reader asked to see in full. A change list is short by default
-  // so that the size of a product's nutrition document stops deciding the
-  // height of the row it changed.
+  // Rows shown in full. A change list is short by default, so a product's
+  // nutrition document does not decide the height of its row.
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
 
   // A phone's list opens one row at a time.
@@ -348,9 +319,8 @@ export default function AuditLogPage() {
   const { targetTypes, members, lookupError, retryLookups } =
     useAuditFilterLookups();
 
-  // The organization the journal belongs to. Every row here is about it, and
-  // its name is what an `organization_id` in a snapshot means — the shell has
-  // already loaded it, so this asks the cache rather than the network.
+  // Names an `organization_id` in a snapshot. The shell has already loaded it,
+  // so this reads the cache.
   const { data: organization } = useOrganization();
 
   const question = useMemo(
@@ -364,8 +334,8 @@ export default function AuditLogPage() {
     [targetType, userId, actor, since, until],
   );
 
-  // Any change to the question starts the journal again from its first page:
-  // a position in one list means nothing in another.
+  // A new question starts from the first page: a position in one list means
+  // nothing in another.
   const paging = useKeysetPaging(question);
 
   const filters = useMemo(
@@ -375,35 +345,28 @@ export default function AuditLogPage() {
 
   const { data, isLoading, isError, error, isPlaceholderData, refetch } =
     useAuditLog(filters);
-  // Memoised because `resolveId` reads it: `?? []` is a fresh array on every
-  // render, and a dependency that always changes is a memo that never holds.
+  // Memoised because `resolveId` depends on it, and `?? []` is a fresh array on
+  // every render.
   const rows: AuditLogEntry[] = useMemo(() => data?.items ?? [], [data]);
   const total = data?.total ?? 0;
-  // The journal counts only as far as the server's cap, as every list that
-  // grows with the organization does; past it the bar says "more than".
+  // The server counts only up to a cap; past it the bar says "more than".
   const totalCapped = data?.total_capped ?? false;
 
   /**
-   * A name for an id, from what this page can vouch for.
+   * A name for an id, from what this page can vouch for, in this order:
    *
-   * Four sources, in the order they can be trusted:
+   * 1. The organization, whose name does not depend on the rows shown.
+   * 2. The category list, asked for only when an entry points at a category
+   *   without naming it.
+   * 3. Rows of the same kind as the field asks for. By kind, because a module's
+   *   row has the organization's id as its target and a module's name in its
+   *   snapshot.
+   * 4. The members, loaded for the filter.
    *
-   * 1. Rows of the *same* kind as the field asks for. A module switch-on puts
-   *    the organization's id in its target column while its snapshot names the
-   *    module — the one map this replaced held both by id alone, so a product
-   *    row on the same page read `Organization: stats`. Names are kept by
-   *    kind now, and only the kind the field names is asked for.
-   * 2. The organization this page belongs to, which the settings shell has
-   *    already loaded: every entry in the journal is about it, and its name
-   *    does not depend on which rows the page is showing.
-   * 3. The members, loaded above for the filter — a user id is a user id.
-   * 4. The category list, asked for only when an entry on the page points at
-   *    a category without naming it.
-   *
-   * Anything else is an id this page has no name for, and it says so.
+   * Anything else has no name here.
    */
-  // A key's row and a role's row both list permissions; the catalogue that
-  // names them is read only when such a row is on the page.
+  // Both list permissions; the catalogue that names them is read only when such
+  // a row is on the page.
   const showsPermissions = rows.some(
     (row) => row.target_type === "api_key" || row.target_type === "role",
   );
@@ -428,8 +391,7 @@ export default function AuditLogPage() {
     }
     return (uuid: string, kind?: string) => {
       if (kind === "permission") {
-        // A permission is named by what the key's dialog calls it; one the
-        // catalogue does not list is left to the caller.
+        // One the catalogue does not list is left to the caller.
         return permissionLabel(uuid);
       }
       if (kind === "organization" && organization?.id === uuid) {
@@ -447,8 +409,8 @@ export default function AuditLogPage() {
   }, [members, rows, organization, permissionLabel, categories, t]);
 
   const { data: units } = useUoms();
-  // Places that share a name are told apart by their paths, and the system's
-  // own places are named as the product screens name them.
+  // Places that share a name are told apart by their paths; the system's own
+  // places are named as the product screens name them.
   const { byId: places } = useLocationsById(
     useMemo(() => placeIdsOf(rows), [rows]),
   );
@@ -485,7 +447,7 @@ export default function AuditLogPage() {
     });
 
   const onExport = useCallback(() => {
-    // The file is dated the day the reader took it out, in their own zone.
+    // Dated the day the reader took it out, in their own zone.
     downloadCsv(auditLogCsv(rows), `audit-log-${getTodayFilename()}.csv`);
   }, [rows]);
 
@@ -774,8 +736,8 @@ export default function AuditLogPage() {
         </>
       )}
 
-      {/* The error card replaces the rows, so a count of rows or a pager
-          over them would describe what is not there. */}
+      {/* With the error card in place of the rows, a count or a pager would
+          describe what is not there. */}
       {!isError && (
         <Pagination
           skip={paging.page * PAGE_SIZE}
@@ -784,9 +746,8 @@ export default function AuditLogPage() {
           totalCapped={totalCapped}
           keyset={{ rows: rows.length, hasNext: Boolean(data?.next_cursor) }}
           onPrev={paging.goPrev}
-          // The cursor on screen belongs to the page it came with; while the
-          // next page loads the old rows are still shown, and their cursor must
-          // not be taken for the new page's.
+          // While the next page loads the old rows are still shown, and their
+          // cursor must not be taken for the new page's.
           onNext={() => !isPlaceholderData && paging.goNext(data?.next_cursor)}
         />
       )}

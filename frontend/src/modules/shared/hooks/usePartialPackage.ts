@@ -37,10 +37,9 @@ interface PartialPackageItem {
 }
 
 /**
- * The partly-used-package answer for a record, with the card's unit symbols
- * resolved from the loaded catalogue. Weight wins when a card records both.
- * Returns `null` until the catalogue has loaded, so a row reads as it always
- * did for the moment before the symbol is known.
+ * The partly-used-package answer for a record, with unit symbols from the
+ * loaded catalogue. Weight wins when a card records both. `null` until the
+ * catalogue has loaded.
  */
 export function usePartialPackage(): (
   item: PartialPackageItem,
