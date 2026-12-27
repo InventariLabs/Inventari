@@ -2,6 +2,15 @@
 import animate from "tailwindcss-animate";
 import plugin from "tailwindcss/plugin.js";
 
+// How tall a control is drawn, valued in `src/index.css`: UI_GUIDELINES §2.2.
+const controlSizes = {
+  control: "var(--control)",
+  "control-sm": "var(--control-sm)",
+  "control-lg": "var(--control-lg)",
+  "record-row": "var(--record-row)",
+  touch: "var(--touch)",
+};
+
 export default {
   content: ["./index.html", "./src/**/*.{js,ts,jsx,tsx}"],
   darkMode: "class",
@@ -10,6 +19,10 @@ export default {
   future: { hoverOnlyWhenSupported: true },
   theme: {
     extend: {
+      height: controlSizes,
+      minHeight: controlSizes,
+      width: controlSizes,
+      minWidth: controlSizes,
       fontFamily: {
         sans: [
           "Red Hat Text",

@@ -11,22 +11,15 @@ import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 import { Table, Th } from "@/module-sdk";
-import { momentLines } from "@/modules/shared/lib/momentLines";
 import { formatDate } from "@/utils/helpers";
 import {
   moveQuantityText,
   moveReasonLabel,
-  moveSourceKind,
 } from "@/modules/inventory/moveWording";
-import { useModules } from "@/contexts/ModulesContext";
-import { useDocumentNumbers } from "@/modules/inventory/hooks/useDocumentNumbers";
-import { useMoveSourceLink } from "@/modules/inventory/moveSourceLink";
-import { useRelocationReading } from "@/modules/inventory/moveRelocation";
-import { readMoveRoute } from "@/modules/inventory/moveRoute";
+import { useMoveReading } from "@/modules/inventory/hooks/useMoveReading";
 import type { StockMoveRow } from "@/lib/api/stockMoves";
 import { MoveSource } from "./moves/MoveSource";
 import { ApiKeyName } from "./ApiKeyName";
-import { useStorageLocationLabels } from "@/modules/shared/hooks/useStorageLocationLabels";
 
 interface StockMovesTableProps {
   moves: StockMoveRow[];
@@ -45,23 +38,7 @@ export function StockMovesTable({
   showProduct = true,
 }: StockMovesTableProps) {
   const { t } = useTranslation(["inventory", "common", "items"]);
-  const sourceLink = useMoveSourceLink();
-  const placeName = useStorageLocationLabels(
-    moves.flatMap((move) => [move.from_location_id, move.to_location_id]),
-  );
-  const relocation = useRelocationReading();
-  const { isModuleEnabled } = useModules();
-  // A source badge that says "Document" answers the kind; the recall
-  // question is "which one". The register names the rows shown here in one
-  // ask — and is asked at all only when it is there to answer.
-  const documents = useDocumentNumbers(
-    moves.map((move) =>
-      move.reference_type === "document" ? move.reference_id : null,
-    ),
-    isModuleEnabled("warehouse"),
-  );
-  const outsideFrom = t("inventory:moves.outsideFrom");
-  const outsideTo = t("inventory:moves.outsideTo");
+  const read = useMoveReading(moves);
 
   return (
     <div className="bg-surface-card rounded-xl sm:rounded-2xl shadow-sm border border-border overflow-hidden">
@@ -85,29 +62,14 @@ export function StockMovesTable({
           </thead>
           <tbody>
             {moves.map((move) => {
-              const carried = relocation(move);
-              const route = readMoveRoute(
-                move,
-                placeName,
-                carried,
-                outsideFrom,
-                outsideTo,
-              );
-              const source =
-                move.reference_type === "document" && move.reference_id
-                  ? documents.data?.[move.reference_id]
-                  : undefined;
+              const { route, when, source } = read(move);
               return (
                 <tr
                   key={move.id}
                   className="border-b border-border last:border-0 text-sm hover:bg-surface-raised/50"
                 >
                   <td className="px-4 py-2.5 whitespace-nowrap text-on-secondary">
-                    {momentLines(
-                      t,
-                      move.completed_at ?? move.created_at ?? "",
-                      source?.document_date,
-                    ).map((line) => (
+                    {when.map((line) => (
                       <span key={line} className="block">
                         {line}
                       </span>
@@ -182,21 +144,8 @@ export function StockMovesTable({
                         named by its number, when the register answered for
                         the rows shown, and leads to its page where the app
                         has one. */}
-                      {move.reference_type ? (
-                        (() => {
-                          const kind = carried?.kind ?? moveSourceKind(t, move);
-                          return (
-                            <MoveSource
-                              href={sourceLink(move)}
-                              kind={kind}
-                              number={
-                                source?.number ??
-                                move.reference_label ??
-                                undefined
-                              }
-                            />
-                          );
-                        })()
+                      {source ? (
+                        <MoveSource {...source} />
                       ) : (
                         <span className="text-on-muted">—</span>
                       )}

@@ -53,7 +53,7 @@ export default function RecipeCostSection({
                 variant="link"
                 size="contentSm"
                 onClick={onEditRecipe}
-                className="px-0 text-xs min-h-11 md:min-h-0 min-w-11 md:min-w-0"
+                className="px-0 text-xs min-h-touch md:min-h-0 min-w-touch md:min-w-0"
               >
                 {t("common:form.edit")}
               </Button>

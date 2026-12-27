@@ -104,8 +104,9 @@ describe("closing a run asks what it needs", () => {
       fireEvent.change(qty, { target: { value: typed } });
 
       expect(completeButton()).toBeDisabled();
+      // The unit printed in the field is read with it.
       expect(qty).toHaveAccessibleDescription(
-        "Enter a quantity greater than zero.",
+        "L Enter a quantity greater than zero.",
       );
       expect(screen.queryByText(/^Fill in:/)).not.toBeInTheDocument();
     },

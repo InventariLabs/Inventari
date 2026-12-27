@@ -629,6 +629,8 @@ function CountStepper({
         </Button>
         <QuantityInput
           uomSymbol={line.uom_symbol}
+          // The caption under the stepper names it.
+          unitShownBeside
           // Zero is an answer: nothing of this line arrived.
           min={0}
           aria-label={t("receiving.phone.howMany", {
@@ -636,7 +638,7 @@ function CountStepper({
           })}
           value={quantity}
           onQuantityChange={(next) => onChange(next ?? 0)}
-          className="h-12 md:h-12 text-center text-lg font-semibold"
+          className="h-control-lg md:h-12 text-center text-lg font-semibold"
           wrapperClassName="w-28"
         />
         <Button
@@ -1095,9 +1097,8 @@ export default function WmsReceivingPhone({
   const [chosenId, setChosenId] = useState<string | null>(null);
   const [scannedId, setScannedId] = useState<string | null>(null);
   // The count set on each card, kept while the worker scans another item
-  // and comes back to this one — and, in this tab, across Back and resume:
-  // the header says the sheet saves as it goes, and a count typed but not
-  // yet confirmed lives nowhere else.
+  // and comes back to this one — and, in this tab, across Back and resume.
+  // A typed count reaches the server once confirmed: the header says as much.
   const countsKey = cardCountsKeyOf(session.id);
   const [counts, setCounts] = useState<Record<string, number>>(() =>
     startingCounts(session.id, documentId, lines),
@@ -1264,14 +1265,17 @@ export default function WmsReceivingPhone({
           </Button>
           {/* Before the receipt exists nothing here outlives a reload. */}
           {documentId && (
-            <span className="px-2 text-sm text-on-secondary">
-              {t("receiving.phone.savesAsYouGo")}
+            <span className="px-2 text-right text-sm text-on-secondary">
+              {t("receiving.phone.confirmedSaved")}
             </span>
           )}
         </div>
         <div className="space-y-1.5 px-2">
           <div className="space-y-0.5">
-            <h2 id={headingId} className="text-lg font-semibold text-on">
+            <h2
+              id={headingId}
+              className="text-base md:text-lg font-semibold text-on"
+            >
               {title}
             </h2>
             {document?.number && (

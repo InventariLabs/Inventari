@@ -99,7 +99,7 @@ export default function ReportPage() {
   }, [setHeader, t, isPhone, periodSelect, period]);
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-3.5 md:gap-5">
       {/* The page header drops its subtitle on a phone. */}
       <p className="m-0 text-sm text-on-muted sm:hidden">
         {t("report.subtitle")}
@@ -164,7 +164,7 @@ function Report({ data }: { data: SalesReport }) {
           description={t("report.emptyHint")}
         />
       ) : (
-        <div className="grid items-start gap-5 xl:grid-cols-5">
+        <div className="grid items-start gap-3.5 md:gap-5 xl:grid-cols-5">
           <ProductTable rows={data.products} />
           <CustomerTable rows={data.customers} />
         </div>
@@ -183,7 +183,7 @@ function ProductTable({ rows }: { rows: ReportProduct[] }) {
       : `${formatQuantityLocale(row.quantity)} ×`;
   return (
     <Card className="min-w-0 p-0 xl:col-span-3">
-      <h2 className="m-0 px-4 py-3 text-base font-semibold">
+      <h2 className="m-0 px-4 py-3 text-sm md:text-base font-semibold">
         {t("report.byProduct")}
       </h2>
       <div className="overflow-x-auto">
@@ -294,7 +294,7 @@ function CustomerTable({ rows }: { rows: ReportCustomer[] }) {
   const money = useMoney();
   return (
     <Card className="min-w-0 p-0 xl:col-span-2">
-      <h2 className="m-0 px-4 py-3 text-base font-semibold">
+      <h2 className="m-0 px-4 py-3 text-sm md:text-base font-semibold">
         {t("report.byCustomer")}
       </h2>
       <div className="overflow-x-auto">

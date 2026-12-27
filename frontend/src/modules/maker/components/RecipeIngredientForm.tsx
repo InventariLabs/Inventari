@@ -9,7 +9,11 @@ import { unitLabel } from "@/lib/i18nHelpers";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { cn } from "@/lib/utils";
-import { FIELD_LABEL_CLASS, useFormGuard } from "@/module-sdk";
+import {
+  FIELD_LABEL_CLASS,
+  useFormGuard,
+  PHONE_FORM_SECTION_TITLE,
+} from "@/module-sdk";
 import { UomSelect } from "@/modules/shared/components/UomSelect";
 import { ProductSearchInput } from "@/modules/maker/components/ProductSearchInput";
 import {
@@ -228,7 +232,12 @@ export function RecipeIngredientForm({
       className={cn("border-t border-border pt-3 space-y-3", className)}
       data-holds-input={!untouched || undefined}
     >
-      <h4 className="text-xs uppercase tracking-widest text-on-muted font-medium">
+      <h4
+        className={cn(
+          "text-xs uppercase tracking-widest text-on-muted font-medium",
+          PHONE_FORM_SECTION_TITLE,
+        )}
+      >
         {start.title}
       </h4>
       <div className={cn("grid grid-cols-1 gap-x-2 gap-y-1.5", layout.grid)}>
@@ -237,7 +246,7 @@ export function RecipeIngredientForm({
             <div className="min-w-0 space-y-1.5">
               <span className={FIELD_LABEL_CLASS}>{t("bom.childLabel")}</span>
               <div
-                className="flex h-11 min-w-0 items-center gap-2 rounded-lg border border-border bg-surface-card px-3 text-sm md:h-10"
+                className="flex h-control min-w-0 items-center gap-2 rounded-lg border border-border bg-surface-card px-3 text-sm md:h-10"
                 data-testid={`${testId}-child-selected`}
               >
                 <span className="flex-1 min-w-0 truncate font-medium text-on">
@@ -340,7 +349,7 @@ export function RecipeIngredientForm({
           type="button"
           variant="ghost"
           onClick={() => setShowMore((v) => !v)}
-          className="px-1 min-h-11 md:min-h-0 min-w-11 md:min-w-0 gap-1 text-xs uppercase tracking-widest text-on-muted font-medium hover:text-on hover:bg-transparent active:bg-transparent"
+          className="px-1 min-h-touch md:min-h-0 min-w-touch md:min-w-0 gap-1 text-xs uppercase tracking-widest text-on-muted font-medium hover:text-on hover:bg-transparent active:bg-transparent"
           aria-expanded={showMore}
           aria-label={named(t("composition.moreFields"))}
           data-testid={`${testId}-more-toggle`}

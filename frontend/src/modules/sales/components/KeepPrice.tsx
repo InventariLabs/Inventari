@@ -61,7 +61,7 @@ export function KeepPrice({
       <Button
         variant="outline"
         size="contentSm"
-        className="min-h-11 max-w-full py-1.5 text-left whitespace-normal [overflow-wrap:anywhere] md:min-h-8"
+        className="min-h-control-sm max-w-full py-1.5 text-left whitespace-normal [overflow-wrap:anywhere] md:min-h-8"
         disabled={save.isPending}
         onClick={() =>
           save.mutate(

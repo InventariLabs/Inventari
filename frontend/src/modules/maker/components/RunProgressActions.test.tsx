@@ -308,13 +308,14 @@ describe("FinishRunAction", () => {
     fireEvent.change(field, { target: { value: "-3" } });
     expect(finish).toBeDisabled();
     expect(finish).not.toHaveAccessibleDescription();
+    // The unit printed in the field is read with it.
     expect(field).toHaveAccessibleDescription(
-      "Enter a quantity greater than zero.",
+      "L Enter a quantity greater than zero.",
     );
 
     fireEvent.change(field, { target: { value: "9" } });
     expect(finish).toBeEnabled();
-    expect(field).not.toHaveAccessibleDescription();
+    expect(field).toHaveAccessibleDescription("L");
   });
 
   it("leaves the quantity out after portions, saying it is what they add up to", async () => {

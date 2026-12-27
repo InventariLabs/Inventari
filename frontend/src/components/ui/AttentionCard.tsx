@@ -348,7 +348,7 @@ function AttentionStrip({
       {busy && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <div className="flex min-w-0 grow flex-wrap items-center gap-x-3 gap-y-2">
-            <h2 className="flex items-center gap-2 text-base font-semibold text-on">
+            <h2 className="flex items-center gap-2 text-sm md:text-base font-semibold text-on">
               <AlertTriangle
                 size={18}
                 className="shrink-0 text-on-warning"
@@ -362,7 +362,7 @@ function AttentionStrip({
                 <Link
                   key={chip.key}
                   to={chip.href}
-                  className="inline-flex min-h-11 md:min-h-8 items-center gap-1.5 rounded-full border border-border bg-surface-card px-3 text-xs font-medium text-on hover:bg-surface-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+                  className="inline-flex min-h-control-sm md:min-h-8 items-center gap-1.5 rounded-full border border-border bg-surface-card px-3 text-xs font-medium text-on hover:bg-surface-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
                 >
                   {severity && (
                     <span

@@ -39,7 +39,7 @@ export function ImportMappingStep({
 }: ImportMappingStepProps) {
   const { t } = useTranslation(["common"]);
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 md:space-y-6">
       {/* File confirmation */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2 text-sm font-semibold text-on-muted uppercase tracking-widest">
@@ -51,7 +51,7 @@ export function ImportMappingStep({
       </div>
 
       {/* Mapping form */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 bg-surface/50 p-6 rounded-xl border border-border">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 md:gap-6 bg-surface/50 p-6 rounded-xl border border-border">
         {fields.map((field) => (
           <div key={field.key} className="space-y-1.5">
             <Select

@@ -146,7 +146,7 @@ export default function RecipeCookingHistory({
                 onClick={() => startEditSession(session)}
                 variant="link"
                 size="contentSm"
-                className="min-h-11 md:min-h-0 min-w-11 md:min-w-0 px-0"
+                className="min-h-touch md:min-h-0 min-w-touch md:min-w-0 px-0"
               >
                 {t("history.edit")}
               </Button>
@@ -171,7 +171,7 @@ export default function RecipeCookingHistory({
                   }
                   variant="link"
                   size="contentSm"
-                  className="min-h-11 md:min-h-0 px-0"
+                  className="min-h-touch md:min-h-0 px-0"
                   aria-label={t("leftovers.open_named", {
                     date: session.cooked_at
                       ? formatDateMedium(session.cooked_at)
@@ -232,7 +232,7 @@ export default function RecipeCookingHistory({
                     onClick={() => setEditingSessionId(null)}
                     variant="ghost"
                     size="contentSm"
-                    className="min-h-11 md:min-h-0 min-w-11 md:min-w-0 px-0 hover:bg-transparent"
+                    className="min-h-touch md:min-h-0 min-w-touch md:min-w-0 px-0 hover:bg-transparent"
                   >
                     {t("common:form.cancel")}
                   </Button>

@@ -30,11 +30,11 @@ export default function PurchasePatternsGrid({
   const money = useMoney();
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-5 md:space-y-8">
       {/* Recurring Products */}
       {data.top_recurring_products && data.top_recurring_products.length > 0 ? (
         <Card className="p-6 border border-transparent">
-          <h3 className="row-name text-sm font-semibold text-on-muted uppercase tracking-[0.2em] mb-6 ml-1 flex items-center gap-2">
+          <h3 className="row-name text-sm font-semibold text-on-muted uppercase tracking-[0.2em] mb-4 md:mb-6 ml-1 flex items-center gap-2">
             <TrendingUp size={16} />
             {t("stats:analytics.patterns.recurring")}
           </h3>
@@ -95,7 +95,7 @@ export default function PurchasePatternsGrid({
       {/* Seasonal Products */}
       {data.seasonal_products && data.seasonal_products.length > 0 ? (
         <Card className="p-6 border border-transparent">
-          <h3 className="row-name text-sm font-semibold text-on-muted uppercase tracking-[0.2em] mb-6 ml-1 flex items-center gap-2">
+          <h3 className="row-name text-sm font-semibold text-on-muted uppercase tracking-[0.2em] mb-4 md:mb-6 ml-1 flex items-center gap-2">
             <Calendar size={16} />
             {t("stats:analytics.patterns.seasonal")}
           </h3>
@@ -150,7 +150,7 @@ export default function PurchasePatternsGrid({
       {/* Bulk Opportunities */}
       {data.bulk_opportunities && data.bulk_opportunities.length > 0 ? (
         <Card className="p-6 bg-amber-50 border border-amber-200 dark:bg-amber-500/10 dark:border-amber-500/20">
-          <h3 className="row-name text-sm font-semibold text-on uppercase tracking-[0.2em] mb-6 ml-1 flex items-center gap-2">
+          <h3 className="row-name text-sm font-semibold text-on uppercase tracking-[0.2em] mb-4 md:mb-6 ml-1 flex items-center gap-2">
             <PiggyBank size={16} />
             {t("stats:analytics.patterns.bulk")}
           </h3>

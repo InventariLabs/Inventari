@@ -56,7 +56,8 @@
     "closedEmpty": "Vazio",
     "closedCounted": "Encerrado",
     "closedByAt": "{{name}}, {{at}}",
-    "away": "Fora do local"
+    "away": "Fora do local",
+    "differencesChip": "Diferenças e não contados"
   },
   "empty": {
     "title": "Nenhuma contagem de estoque",
@@ -353,5 +354,7 @@
     "countEveryDays": "Contar cada local a cada (dias)",
     "countEveryDaysDescription": "Cada local que contém estoque aparece em A fazer depois desse número de dias desde a última contagem. 0 desativa."
   },
-  "backToList": "Voltar às contagens"
+  "backToList": "Voltar às contagens",
+  "total_one": "{{count}} contagem",
+  "total_other": "{{count}} contagens"
 }

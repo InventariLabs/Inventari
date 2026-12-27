@@ -70,7 +70,7 @@ export function StorageEditFields({
   const inheritedCustom = inherited?.inherited_field_definitions ?? [];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 md:space-y-6">
       <section className="space-y-4">
         <div className="flex items-center justify-between gap-2">
           <h3 className="text-sm font-semibold text-on">
@@ -226,7 +226,7 @@ export function StorageEditFields({
               {inheritedCustom.map((field) => (
                 <li
                   key={field.key}
-                  className="flex min-h-10 items-center justify-between gap-3 rounded-xl border border-border bg-surface-inset px-3 py-2 text-sm"
+                  className="flex min-h-control md:min-h-10 items-center justify-between gap-3 rounded-xl border border-border bg-surface-inset px-3 py-2 text-sm"
                 >
                   <span className="font-semibold text-on">
                     {field.label || field.key}

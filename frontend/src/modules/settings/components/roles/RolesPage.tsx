@@ -147,7 +147,7 @@ export default function RolesPage() {
   const hasCustomRole = list.some((role) => !role.is_system);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 md:space-y-6">
       {/* "No custom roles yet" is an answer about this organization. A failed
           read knows nothing about it — and there were seven. */}
       {isError ? (

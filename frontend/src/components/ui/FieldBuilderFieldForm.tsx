@@ -8,6 +8,8 @@ import { FieldDefinition } from "@/types";
 import FieldBuilderRequiredToggle from "./FieldBuilderRequiredToggle";
 import FieldBuilderOptionsEditor from "./FieldBuilderOptionsEditor";
 import { needsOptions, type FieldType } from "./fieldTypes";
+import { PHONE_FORM_SECTION_TITLE } from "./fieldLabel";
+import { cn } from "@/lib/utils";
 
 export interface FieldFormValues {
   label: string;
@@ -123,7 +125,12 @@ export default function FieldBuilderFieldForm({
     >
       {isAdd && (
         <div className="flex items-center justify-between">
-          <span className="text-[10px] font-medium uppercase tracking-widest text-on-muted">
+          <span
+            className={cn(
+              "text-[10px] font-medium uppercase tracking-widest text-on-muted",
+              PHONE_FORM_SECTION_TITLE,
+            )}
+          >
             {t("modules:fieldBuilder.addCustomField")}
           </span>
           <Button

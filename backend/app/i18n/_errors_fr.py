@@ -17,6 +17,7 @@ ERRORS_FR: ErrorMessages = {
     'uom_not_found': 'Unité de mesure introuvable',
     'import_job_not_found': 'Import introuvable',
     'export_job_not_found': 'Export introuvable',
+    'data_export_not_found': 'Copie des données introuvable',
     'user_not_found': 'Utilisateur introuvable',
     'user_email_required': 'Ce compte n’a pas d’adresse e-mail et n’a donc aucun actif à afficher.',
     'user_inactive': "Votre compte est en attente d'approbation par un administrateur.",
@@ -434,6 +435,8 @@ ERRORS_FR: ErrorMessages = {
     'import_job_interrupted': 'L’importation a été interrompue avant la fin.',
     'export_job_failed': 'L’export s’est arrêté à cause d’une erreur inattendue.',
     'export_job_interrupted': 'L’export a été interrompu avant la fin.',
+    'data_export_failed': 'La copie n’a pas pu être préparée à cause d’une erreur inattendue. Demandez-la de nouveau.',
+    'data_export_interrupted': 'La préparation de la copie a été interrompue avant la fin. Demandez-la de nouveau.',
     'import_column_not_a_number': 'Colonne « {column} » : « {value} » n’est pas un nombre',
     'import_quantity_not_positive': 'Colonne « {column} » : la quantité doit être supérieure à zéro, « {value} » ne l’est pas',
     'import_column_location_not_found': 'Colonne « {column} » : emplacement « {value} » introuvable',
@@ -480,6 +483,10 @@ ERRORS_FR: ErrorMessages = {
     'uom_conversion_unavailable': (
         'La quantité en {unit} ne peut pas être convertie en unité de '
         'stock {stock_unit}'
+    ),
+    'uom_record_has_no_unit': (
+        'Cet article en stock n’a pas d’unité : impossible d’en retirer une '
+        'quantité en {unit}'
     ),
     'webhook_not_found': 'Webhook introuvable',
     'putaway_rule_not_found': 'Règle de stockage introuvable',

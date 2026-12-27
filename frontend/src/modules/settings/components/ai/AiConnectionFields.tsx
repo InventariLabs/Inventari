@@ -338,7 +338,7 @@ export function AiConnectionFields({
       <div>
         {/* A heading over a group of checkboxes rather than a label: a label
             names one control, and this names several. */}
-        <p className="block text-xs font-medium text-on-muted uppercase tracking-wide mb-1.5">
+        <p className="block text-xs font-medium text-on-muted uppercase max-md:normal-case max-md:tracking-normal tracking-wide mb-1.5">
           {t("config.fieldCapabilities")}
           <RequiredStar />
         </p>

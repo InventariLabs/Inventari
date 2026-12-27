@@ -264,11 +264,13 @@ export const itemsApi = {
     quantity: number = 1,
     reason: string = "USED",
     notes?: string,
+    uomId?: string,
   ): Promise<Item> =>
     writeOnce.patch<Item>(`/items/${id}/consume`, {
       quantity,
       reason,
       notes,
+      uom_id: uomId,
     }),
 
   /** Opens a package, or says how much of an open one is left. `left` absent
@@ -291,11 +293,13 @@ export const itemsApi = {
     quantity: number = 1,
     reason: string = "DISPOSED",
     notes?: string,
+    uomId?: string,
   ): Promise<Item> =>
     writeOnce.patch<Item>(`/items/${id}/discard`, {
       quantity,
       reason,
       notes,
+      uom_id: uomId,
     }),
 
   /** Move a record; *expiry_date* gives it a new date as it moves (into a

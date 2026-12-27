@@ -31,7 +31,7 @@ export function ProfilePresetsSection({
 }: ProfilePresetsSectionProps) {
   const { t } = useTranslation("warehouse");
   return (
-    <section className="space-y-6">
+    <section className="space-y-4 md:space-y-6">
       <div>
         <h2 className={titleClassName}>{t("profile.presetsLabel")}</h2>
         <p className={descriptionClassName}>{t("profile.presetsHint")}</p>

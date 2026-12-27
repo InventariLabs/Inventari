@@ -90,7 +90,7 @@ export default function InviteLinkDialog({
         </p>
 
         <div className="space-y-2">
-          <div className="w-full rounded-xl bg-surface-inset border border-border px-4 py-3 min-h-[56px] flex items-center">
+          <div className="w-full rounded-xl bg-surface-inset border border-border px-4 py-3 min-h-record-row flex items-center">
             <code className="text-sm font-mono text-on break-words select-all leading-relaxed">
               <BreakableLink link={link} />
             </code>
@@ -123,7 +123,11 @@ export default function InviteLinkDialog({
       </div>
 
       <div className="px-5 pb-5">
-        <Button variant="primary" className="w-full" onClick={onClose}>
+        <Button
+          variant="primary"
+          className="bar-controls w-full"
+          onClick={onClose}
+        >
           {t("settings.organization.inviteLinkDone")}
         </Button>
       </div>

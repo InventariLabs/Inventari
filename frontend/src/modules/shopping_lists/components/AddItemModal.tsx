@@ -134,6 +134,7 @@ export default function AddItemModal({ listId, onClose, onSuccess }: Props) {
           <QuantityInput
             label={t("addItem.quantityLabel")}
             uomId={formData.uom_id}
+            unitShownBeside
             max={QUANTITY_MAX}
             value={formData.quantity ?? ""}
             onQuantityChange={(quantity) =>
@@ -184,7 +185,7 @@ export default function AddItemModal({ listId, onClose, onSuccess }: Props) {
         />
 
         <div className="flex items-center justify-between pt-2 border-t border-border mt-4">
-          <span className="text-xs font-medium uppercase tracking-wider text-on-secondary">
+          <span className="text-xs font-medium uppercase max-md:normal-case max-md:tracking-normal tracking-wider text-on-secondary">
             {t("addItem.priorityLabel")}
           </span>
           <div className="flex bg-surface-raised p-1 rounded-lg">

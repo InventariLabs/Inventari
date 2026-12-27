@@ -143,7 +143,7 @@ describe("TabsList", () => {
     expect(screen.getByRole("tablist").className).not.toContain("h-10");
   });
 
-  it("is no taller than its 44px tabs beside a phone's other controls", () => {
+  it("is no taller than its tabs beside a phone's other controls", () => {
     render(bar());
 
     const classes = screen.getByRole("tablist").className.split(/\s+/);
@@ -164,7 +164,7 @@ describe("TabsList", () => {
   it("draws the active and focus rings inside the unpadded phone strip", () => {
     render(bar());
 
-    // Below `md:` the 44px tab fills the 44px strip, so an outer ring would
+    // Below `md:` the tab fills the strip, so an outer ring would
     // be clipped by the horizontal scrollport. Inset rings stay visible.
     expect(screen.getByRole("tab", { name: "First" }).className).toContain(
       "max-md:ring-inset",

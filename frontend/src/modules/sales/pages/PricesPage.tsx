@@ -194,7 +194,9 @@ export default function PricesPage() {
     ) : null;
 
   return (
-    <div className={cn("flex flex-col", onPhone ? "gap-3" : "gap-5")}>
+    <div
+      className={cn("flex flex-col", onPhone ? "gap-3" : "gap-3.5 md:gap-5")}
+    >
       <ReadOnlyNotice module="sales" right="manage" />
       {onPhone ? (
         <PhonePricesTop

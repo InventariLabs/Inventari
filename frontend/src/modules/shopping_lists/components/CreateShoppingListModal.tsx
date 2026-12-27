@@ -52,12 +52,12 @@ export default function CreateShoppingListModal({ onClose, onSuccess }: Props) {
       aria-label={t("modal.title")}
     >
       <div className="p-6 flex-1 overflow-y-auto">
-        <div className="flex items-center justify-between mb-6">
+        <div className="flex items-center justify-between mb-4 md:mb-6">
           <div className="flex items-center gap-3">
             <div className="p-2 bg-primary-50 text-primary-600 rounded-xl">
               <ShoppingCart size={20} />
             </div>
-            <h3 className="text-lg font-semibold text-on">
+            <h3 className="text-base md:text-lg font-semibold text-on">
               {t("modal.title")}
             </h3>
           </div>
@@ -71,11 +71,11 @@ export default function CreateShoppingListModal({ onClose, onSuccess }: Props) {
           </Button>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-5">
+        <form onSubmit={handleSubmit} className="space-y-3.5 md:space-y-5">
           <div>
             <label
               htmlFor="listName"
-              className="block text-[10px] font-medium text-on-muted uppercase tracking-widest mb-2"
+              className="block text-[10px] max-md:text-xs font-medium text-on-muted uppercase max-md:normal-case max-md:tracking-normal tracking-widest mb-2"
             >
               {t("modal.nameLabel")}
             </label>

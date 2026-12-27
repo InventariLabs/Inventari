@@ -22,7 +22,7 @@ export function QuarantineLocationSection({
 }: QuarantineLocationSectionProps) {
   const { t } = useTranslation("warehouse");
   return (
-    <section className="space-y-6">
+    <section className="space-y-4 md:space-y-6">
       <div>
         <h2 className={titleClassName}>{t("profile.quarantine")}</h2>
         <p className={descriptionClassName}>{t("profile.quarantineHint")}</p>

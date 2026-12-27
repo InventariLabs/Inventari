@@ -96,7 +96,7 @@ export default function ProductionPlanPage() {
   );
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 md:space-y-6">
       <div className="flex flex-wrap items-center gap-2">
         <div
           role="group"

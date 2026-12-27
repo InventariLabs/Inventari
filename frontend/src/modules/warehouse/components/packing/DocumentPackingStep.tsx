@@ -246,7 +246,9 @@ function PackingStepBody({
     // Still the Pack step, under its name: the page's banner points at it.
     return (
       <Card ref={cardRef} className="p-4 sm:p-6 space-y-3">
-        <h2 className="text-lg font-semibold text-on">{t("packing.title")}</h2>
+        <h2 className="text-sm md:text-lg font-semibold text-on">
+          {t("packing.title")}
+        </h2>
         <InlineQueryError
           error={error}
           message={t("packing.errors.loadFailed")}
@@ -287,7 +289,9 @@ function PackingStepBody({
   return (
     <Card ref={cardRef} className="p-4 sm:p-6 space-y-4">
       <div>
-        <h2 className="text-lg font-semibold text-on">{t("packing.title")}</h2>
+        <h2 className="text-sm md:text-lg font-semibold text-on">
+          {t("packing.title")}
+        </h2>
         <p className="text-sm text-on-secondary mt-1">
           {subtitleText(t, view.editable, canWrite, isPhone)}
         </p>

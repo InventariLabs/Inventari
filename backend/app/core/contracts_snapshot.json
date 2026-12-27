@@ -483,6 +483,7 @@
       "members": [
         "CREATE",
         "DISPOSE",
+        "DOWNLOAD",
         "HARD_DELETE",
         "IMPORT",
         "MOVE",
@@ -551,6 +552,7 @@
         "APPROVAL_REQUEST",
         "CATEGORY",
         "CYCLE_COUNT_SCHEDULE",
+        "DATA_EXPORT",
         "DOCUMENT",
         "DOCUMENT_TEMPLATE",
         "EQUIPMENT_ASSET",

@@ -207,7 +207,7 @@ export default function EquipmentCategoriesPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 md:space-y-6">
       <ReadOnlyNotice module="categories" permission="categories:write" />
       {/* List */}
       {isError ? (

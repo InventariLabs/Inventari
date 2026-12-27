@@ -111,7 +111,7 @@ export default function ApiKeysPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 md:space-y-6">
       <ReadOnlyNotice module="api_keys" permission="org:settings:write" />
       {/* With both reads down the list's block speaks for the page, and its
           retry asks both again: two identical blocks say no more than one. */}

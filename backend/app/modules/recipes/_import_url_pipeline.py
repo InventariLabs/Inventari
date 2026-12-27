@@ -17,12 +17,13 @@ from app.core.logging import get_logger
 from app.core.public_api import core_api
 from app.core.public_api.llm import LlmProviderRefusalError, LlmPurposeUnboundError
 
-from ._allergens import infer_allergens
+from ._allergens import ALLERGEN_KEYS, infer_allergens
 from ._types import PreviewData, UsageContext
 
 if TYPE_CHECKING:
     from app.core.contracts import UomDTO
 
+    from .ingredient_parser_basic import ParsedIngredient
     from .schemas import RecipeCreate
     from .scrapers.base import ScrapedRecipe
 
@@ -35,6 +36,14 @@ async def _find_uom(
     if not symbol:
         return None
     return await core_api.uoms.get_by_symbol_async(db, symbol, org_id)
+
+
+def _allergens_of(parsed: ParsedIngredient) -> list[str]:
+    """Allergens from the displayed name and from its English one: the keywords are
+    Polish and English, so a name in another language alone matches none.
+    """
+    found = {*infer_allergens(parsed.name), *infer_allergens(parsed.name_en or '')}
+    return [key for key in ALLERGEN_KEYS if key in found]
 
 
 async def _check_ai_limit(db: AsyncSession, org_id: UUID) -> None:
@@ -185,7 +194,7 @@ async def _parse_import_url(
             uom_id=uom.id if (uom := units[idx]) else None,
             is_optional=False,
             sort_order=idx,
-            allergens=infer_allergens(parsed.name),
+            allergens=_allergens_of(parsed),
         )
         for idx, parsed in enumerate(parsed_list)
     ]
@@ -316,7 +325,7 @@ async def _preview_import_url(
                 else None,
                 template_name=template_names.get(idx),
                 is_optional=False,
-                allergens=infer_allergens(parsed.name),
+                allergens=_allergens_of(parsed),
                 original_quantity=float(parsed.original_quantity)
                 if parsed.original_quantity is not None
                 else None,

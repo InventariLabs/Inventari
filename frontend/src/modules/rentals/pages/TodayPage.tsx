@@ -81,11 +81,11 @@ export default function TodayPage() {
   }, [setHeader, t, today.data, timezone, canWrite, isPhone]);
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-3.5 md:gap-5">
       <ReadOnlyNotice module="rentals" />
       <QueryResult query={today}>
         {(data) => (
-          <div className="flex flex-col gap-5">
+          <div className="flex flex-col gap-3.5 md:gap-5">
             <Counters counts={data} phone={isPhone} />
 
             {/* A phone draws only the sections that hold something, and says a
@@ -96,8 +96,8 @@ export default function TodayPage() {
               </Card>
             ) : null}
 
-            <div className="flex flex-wrap items-start gap-5">
-              <div className="flex min-w-0 flex-[999_1_520px] flex-col gap-5">
+            <div className="flex flex-wrap items-start gap-3.5 md:gap-5">
+              <div className="flex min-w-0 flex-[999_1_520px] flex-col gap-3.5 md:gap-5">
                 <Section
                   title={t("today.lateTitle")}
                   hidden={isPhone && !data.late.length}
@@ -429,7 +429,7 @@ function Section({
   if (hidden) return null;
   return (
     <section className="overflow-hidden rounded-xl border border-border bg-surface-card">
-      <h2 className="border-b border-border px-4 py-3.5 text-base font-semibold">
+      <h2 className="border-b border-border px-4 py-3.5 text-sm md:text-base font-semibold">
         {title}
         {count ? <span className="ml-2 text-on-muted">{count}</span> : null}
       </h2>

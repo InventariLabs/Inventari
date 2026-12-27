@@ -1431,7 +1431,7 @@
         "zone": "L'emplacement de la dernière livraison ici"
       },
       "back": "Retour",
-      "savesAsYouGo": "Enregistré au fur et à mesure",
+      "confirmedSaved": "Les articles confirmés sont enregistrés",
       "title": "Livraison de {{partner}}",
       "progress_one": "{{count}} sur {{total}}",
       "progress_other": "{{count}} sur {{total}}",

@@ -374,7 +374,7 @@ function FactRows({ item, facts }: { item: Item; facts: Facts }) {
       )}
       <dl className="mt-4 divide-y divide-border border-y border-border">
         <Fact label={t("items:table.quantity")}>
-          <span className="text-base font-medium tabular-nums">
+          <span className="text-sm md:text-base font-medium tabular-nums">
             {facts.quantity}
           </span>
           {facts.partial && (

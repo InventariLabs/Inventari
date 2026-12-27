@@ -426,7 +426,7 @@ export default function NewBookingPage() {
     <Sheet open onClose={close} maxWidth="2xl" aria-label={t("form.newTitle")}>
       <SheetHeader title={t("form.newTitle")} onClose={close} />
       <SheetBody className="p-5">
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-4 md:gap-6">
           {optionsFailed ? (
             <ChoicesFailed
               choices={[models, assets, kits, members, partnerList]}

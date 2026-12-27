@@ -104,19 +104,18 @@ const LANGUAGES = [
 
 const DEMO_INBOX_URL = "https://demo.test/mailpit/";
 // A strip's height is the sum of its rows plus 4 px between them and 8 px of
-// padding: a row with an action is 44 px on a phone (the touch target) and
-// 32 px on a desktop, the sentence alone 16 px, a row of links 24 px. The
+// padding: a row with an action is 32 px, the sentence alone 16 px, a row of links 24 px. The
 // notice carries the invitation to scan a product's barcode, so at 360 px it
 // takes one line more than the demo's schedule alone did.
 const VIEWPORTS = [
   // Four rows at 360 px: the sentence, the inbox link with the label sheet,
   // "Start over" with "Write to us", and the discussions. The sentence takes
-  // three lines in German and Spanish, 180 px measured.
-  { name: "a narrow phone", width: 360, height: 800, strip: 180, lines: 3 },
+  // three lines in German and Spanish, 156 px measured.
+  { name: "a narrow phone", width: 360, height: 800, strip: 156, lines: 3 },
   // Three rows: the sentence on two lines, the inbox link with the label sheet
   // and "Start over", and "Write to us" with the discussions in a second row
-  // of 44 px. English fits in 116 px, with the discussions alone in the last.
-  { name: "a phone", width: 390, height: 844, strip: 136, lines: 2 },
+  // of 32 px. English fits in 104 px, with the discussions alone in the last.
+  { name: "a phone", width: 390, height: 844, strip: 112, lines: 2 },
   // One row of 32 px buttons. The notice keeps the long sentence, the
   // invitation to scan a product's barcode and the inbox sentence; the
   // Portuguese one wraps to three 16 px lines, so the strip is 56 px.
@@ -222,8 +221,9 @@ for (const viewport of VIEWPORTS) {
           stripHeight,
           `${language.code} strip is ${stripHeight} px tall at ${width} px`,
         ).toBeLessThanOrEqual(viewport.strip);
-        // The way to write to us is a button one can see: a thumb's target under
-        // a finger, no taller than a line of links with a mouse.
+        // The way to write to us is a button one can see: a small control on a
+        // phone, a thumb's target on a wider touch screen, no taller than a line
+        // of links with a mouse.
         const writeToUs = strip.getByRole("button", {
           name: language.writeToUs,
         });
@@ -231,7 +231,7 @@ for (const viewport of VIEWPORTS) {
         const coarsePointer = await page.evaluate(
           () => matchMedia("(pointer: coarse)").matches,
         );
-        expect(writeHeight).toBe(isPhone || coarsePointer ? 44 : 24);
+        expect(writeHeight).toBe(isPhone ? 32 : coarsePointer ? 44 : 24);
         if (!isPhone) {
           // A desktop keeps the strip one row tall, under the bar as the page scrolls.
           expect(position).toBe("sticky");

@@ -20,6 +20,13 @@ under each release's tag:
 
 ### Added
 
+- **Copy of all data**: an administrator takes everything the organization has,
+  records and uploaded files, as one ZIP from **Settings → General**, without
+  asking whoever runs the server. Passwords, keys and stored secrets are left
+  out.
+- Removing stock offers the other units of the same kind beside the amount, so
+  300 g comes off a record kept in kilograms by typing 300. In the API,
+  `consume` and `discard` take an optional `uom_id`.
 - **Inspections** in Equipment: plans that repeat every few months for one asset
   or a whole category, a list of what is overdue and coming up, and a record of
   each inspection. An asset that fails cannot be handed out until it passes.
@@ -106,6 +113,10 @@ under each release's tag:
 - The screens are laid out anew for a phone: lists show rows instead of tall
   cards, the step that is due stands in a bar at the bottom, and the other
   actions are behind the three dots.
+- On a phone, buttons, fields, text, icons and gaps are one step smaller on
+  every screen, so a list and a form show more at once; a finger may still press
+  a little above and below what is drawn. Form labels are in sentence case, and a
+  product's date is a coloured badge only once it is past.
 - A product opens as a card with its quantity, place, batch, date and actions,
   from the product list, from a place and after a scan. The rows of the product
   list carry no action buttons any more.
@@ -304,6 +315,11 @@ under each release's tag:
   bookings, kits and service blocks, sales orders, roles, modules and the audit
   log have that list on a phone too. An audit log entry and a module open in place: the
   entry shows all that changed, the module its details and its switch.
+- On a phone, stock movements, batches, categories, labels, archived products,
+  stock takes and their reports, and stock on a date have that list too.
+  Freeing or deleting a label is behind the three dots of its preview, deleting
+  a category in its form, and deleting a stock take behind the three dots of the
+  opened count.
 - On a phone, a long name in a list row wraps whole instead of ending in an
   ellipsis after two lines, so similar names can be told apart. Products and
   documents included, and rows that open in place, as in counting and prices.
@@ -551,6 +567,8 @@ under each release's tag:
   recipe label's `unchecked` has no `template_id` for one. A production recipe
   made before this update does not list what it left out: compare it with its
   kitchen recipe.
+- A recipe imported from a web address is asked for in Brazilian Portuguese when
+  the interface is in Portuguese, not in English.
 
 
 ### Removed

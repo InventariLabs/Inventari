@@ -268,7 +268,7 @@ export default function ReplenishSuggestionsModal({
             <Sparkles size={20} />
           </div>
           <div>
-            <h3 className="text-lg font-semibold text-on leading-none">
+            <h3 className="text-base md:text-lg font-semibold text-on leading-none md:leading-none">
               {t("dashboard.replenishModalTitle")}
             </h3>
             <p className="text-xs text-on-secondary mt-1">

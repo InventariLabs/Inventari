@@ -11,6 +11,7 @@ import borderWeight from "./border-weight.mjs";
 import buttonIconSize from "./button-icon-size.mjs";
 import buttonSizeOverride from "./button-size-override.mjs";
 import contrastWash from "./contrast-wash.mjs";
+import controlHeight from "./control-height.mjs";
 import contentSizeUnpadded from "./content-size-unpadded.mjs";
 import destructiveOutsideConfirm from "./destructive-outside-confirm.mjs";
 import destructiveAsNeutral from "./destructive-as-neutral.mjs";
@@ -45,6 +46,7 @@ export const DETECTORS = [
   buttonSizeOverride,
   contrastWash,
   contentSizeUnpadded,
+  controlHeight,
   sheetScrollLayer,
   footerHalfWidth,
   footerActionRows,
@@ -81,13 +83,14 @@ export const DETECTORS = [
  * only a missing currency: the two-argument call, without a locale, passes.
  *
  * Deliberately not written: a separate `h-auto` guard (`button-size-override`
- * covers it), and one on a raw `<button>` with a height or vertical padding (day
- * cells, swatches and emoji cells are right; `disclosure-indicator` guards the
- * section header).
+ * covers it), and one on a raw `<button>` with vertical padding (day cells,
+ * swatches and emoji cells are right; `disclosure-indicator` guards the section
+ * header, `control-height` a height written as a number).
  */
 export const BLOCKING = new Set([
   "border-weight",
   "content-size-unpadded",
+  "control-height",
   "button-icon-size",
   "button-size-override",
   "contrast-wash",

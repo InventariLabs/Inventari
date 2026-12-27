@@ -49,6 +49,8 @@ class ParsedIngredient:
     original_quantity: Decimal | None = None
     original_unit_text: str | None = None
     unit_display: str | None = None
+    # Only for inferring allergens, whose keywords are Polish and English.
+    name_en: str | None = None
 
 
 _FRACTION_MAP: dict[str, str] = {

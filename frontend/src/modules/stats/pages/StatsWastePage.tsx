@@ -22,7 +22,7 @@ export default function StatsWastePage() {
   const { data, isLoading, error, refetch } = useConsumption(days);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 md:space-y-6">
       <StatsTabs analyticsEnabled={statsConfig?.enable_analytics ?? true} />
       <NativeSelect
         label={t("stats:waste.period")}

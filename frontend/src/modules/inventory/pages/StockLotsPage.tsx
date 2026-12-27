@@ -22,7 +22,14 @@ import { ListControlBar } from "@/components/ui/ListControlBar";
 import { ActionMenu } from "@/components/ui/ActionMenu";
 import { Badge } from "@/components/ui/Badge";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { Pagination } from "@/module-sdk";
+import {
+  Pagination,
+  PHONE_QUERY,
+  PhoneList,
+  PhoneListRow,
+  PhoneListTop,
+  useMediaQuery,
+} from "@/module-sdk";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { QueryFailure } from "@/components/ui/QueryResult";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
@@ -78,6 +85,7 @@ export default function StockLotsPage() {
   // An address is typed by hand too: a state no batch has reads as all.
   const statusFilter =
     STATUSES.find((value) => value === list.values.status) ?? "all";
+  const isPhone = useMediaQuery(PHONE_QUERY);
   const [pending, setPending] = useState<LotStatusRequest | null>(null);
   const setStatus = useSetLotStatus();
 
@@ -137,40 +145,54 @@ export default function StockLotsPage() {
         }),
     }));
 
+  const countLabel = t("inventory:lots.count", { count: total });
+  const statusTabs = {
+    value: statusFilter,
+    onChange: (value: string) => list.setFilter("status", value),
+    options: [
+      { value: "all", label: t("inventory:moves.direction.all") },
+      // The tab names are plural-title friendly ("Active", not the
+      // singular-feminine "Aktywna" the status badge carries beside a
+      // batch number), and spelled out so each stays a literal key.
+      {
+        value: "active",
+        label: t("inventory:lots.statusFilter.active"),
+      },
+      {
+        value: "quarantined",
+        label: t("inventory:lots.statusFilter.quarantined"),
+      },
+      { value: "held", label: t("inventory:lots.statusFilter.held") },
+      {
+        value: "expired",
+        label: t("inventory:lots.statusFilter.expired"),
+      },
+      {
+        value: "recalled",
+        label: t("inventory:lots.statusFilter.recalled"),
+      },
+    ],
+  };
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-2 md:space-y-6">
       <ReadOnlyNotice module="items" />
-      <ListControlBar
-        primaryTabs={{
-          value: statusFilter,
-          onChange: (value) => list.setFilter("status", value),
-          options: [
-            { value: "all", label: t("inventory:moves.direction.all") },
-            // The tab names are plural-title friendly ("Active", not the
-            // singular-feminine "Aktywna" the status badge carries beside a
-            // batch number), and spelled out so each stays a literal key.
-            {
-              value: "active",
-              label: t("inventory:lots.statusFilter.active"),
-            },
-            {
-              value: "quarantined",
-              label: t("inventory:lots.statusFilter.quarantined"),
-            },
-            { value: "held", label: t("inventory:lots.statusFilter.held") },
-            {
-              value: "expired",
-              label: t("inventory:lots.statusFilter.expired"),
-            },
-            {
-              value: "recalled",
-              label: t("inventory:lots.statusFilter.recalled"),
-            },
-          ],
-        }}
-        resultCount={isError ? undefined : total}
-        resultCountLabel={t("inventory:lots.count", { count: total })}
-      />
+      {isPhone ? (
+        <PhoneListTop
+          summary={data && `${total} ${countLabel}`}
+          sheet={{
+            activeCount: statusFilter === "all" ? 0 : 1,
+            onClear: () => list.setFilter("status", "all"),
+            children: <ListControlBar primaryTabs={statusTabs} />,
+          }}
+        />
+      ) : (
+        <ListControlBar
+          primaryTabs={statusTabs}
+          resultCount={isError ? undefined : total}
+          resultCountLabel={countLabel}
+        />
+      )}
 
       {isError ? (
         <QueryFailure error={error} onRetry={() => void refetch()} />
@@ -199,67 +221,52 @@ export default function StockLotsPage() {
               a phone; the table also breaks a batch number at its hyphens. */}
           <TableOrCards
             cards={
-              <ul data-testid="lot-cards" className="space-y-3">
+              <PhoneList data-testid="lot-cards">
                 {lots.map((lot) => (
-                  <li
+                  <PhoneListRow
                     key={lot.id}
                     data-testid="lot-card"
-                    className="bg-surface-card rounded-2xl border border-border shadow-sm p-4 space-y-3"
-                  >
-                    <div className="flex flex-wrap items-start justify-between gap-2">
-                      <Link
-                        to={`/inventory/lots/${lot.id}`}
-                        className="font-mono font-semibold text-on-primary hover:underline whitespace-nowrap"
-                      >
-                        {lot.name}
-                      </Link>
+                    to={`/inventory/lots/${lot.id}`}
+                    title={lot.name}
+                    badges={
                       <Badge variant={STATUS_TONE[lot.status] ?? "secondary"}>
                         {statusLabel(lot.status)}
                       </Badge>
-                    </div>
-                    <div className="text-sm text-on break-words">
-                      {lot.product_name ?? "—"}
-                    </div>
-                    {lot.status_reason && (
-                      <p className="text-xs text-on-secondary break-words">
-                        {lot.status_reason}
-                      </p>
+                    }
+                    value={formatQuantityLocalized(
+                      t,
+                      formatDecimalQty(lot.on_hand),
+                      lot.uom_symbol,
                     )}
-                    <dl className="grid grid-cols-2 gap-3 text-sm">
-                      <div>
-                        <dt className="text-xs font-medium text-on-muted uppercase tracking-wide">
-                          {t("inventory:lots.columns.expiry")}
-                        </dt>
-                        <dd className="mt-0.5 text-on-secondary tabular-nums">
-                          {lot.expiry_date ? formatDate(lot.expiry_date) : "—"}
-                        </dd>
-                      </div>
-                      <div className="text-right">
-                        <dt className="text-xs font-medium text-on-muted uppercase tracking-wide">
-                          {t("inventory:lots.columns.onHand")}
-                        </dt>
-                        <dd className="mt-0.5 tabular-nums text-on">
-                          {formatQuantityLocalized(
-                            t,
-                            formatDecimalQty(lot.on_hand),
-                            lot.uom_symbol,
-                          )}
-                        </dd>
-                      </div>
-                    </dl>
-                    {canWrite && (
-                      <div className="flex justify-end">
+                    action={
+                      canWrite && (
                         <ActionMenu
                           label={t("inventory:lots.actionsFor", {
                             name: lot.name,
                           })}
                           actions={statusActions(lot)}
                         />
-                      </div>
+                      )
+                    }
+                  >
+                    <p className="mt-0.5 break-words text-xs text-on-secondary">
+                      {lot.product_name ?? "—"}
+                    </p>
+                    {lot.expiry_date && (
+                      <p className="text-xs text-on-secondary tabular-nums">
+                        {t("inventory:moves.expires", {
+                          date: formatDate(lot.expiry_date),
+                        })}
+                      </p>
                     )}
-                  </li>
+                    {lot.status_reason && (
+                      <p className="text-xs text-on-secondary [overflow-wrap:anywhere]">
+                        {lot.status_reason}
+                      </p>
+                    )}
+                  </PhoneListRow>
                 ))}
-              </ul>
+              </PhoneList>
             }
             table={
               <div className="bg-surface-card rounded-xl sm:rounded-2xl shadow-sm border border-border overflow-hidden">

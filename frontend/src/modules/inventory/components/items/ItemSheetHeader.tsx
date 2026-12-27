@@ -63,7 +63,7 @@ export function ItemSheetHeader({
         <div className="min-w-0">
           <h2
             id="edit-modal-title"
-            className="text-lg font-semibold leading-tight text-on"
+            className="text-base md:text-lg font-semibold leading-tight md:leading-tight text-on"
           >
             {canWrite ? t("editItem") : t("viewItem")}
           </h2>

@@ -49,7 +49,7 @@ export function BuiltInTemplatePreview({
         <div className="flex items-center justify-between p-4 border-b border-border">
           <h2
             id="builtin-template-preview-title"
-            className="text-lg font-semibold text-on"
+            className="text-base md:text-lg font-semibold text-on"
           >
             {t("templates.builtInPreviewTitle")}
           </h2>

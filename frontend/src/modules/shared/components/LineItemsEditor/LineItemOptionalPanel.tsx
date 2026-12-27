@@ -4,6 +4,7 @@ import { Input } from "@/components/ui/Input";
 import { DateInput } from "@/components/ui/DateInput";
 import { Textarea } from "@/components/ui/Textarea";
 import type { LineItem, LineItemsEditorLabels } from "./types";
+import { FIELD_LABEL_CLASS } from "@/module-sdk";
 
 interface LineItemOptionalPanelProps {
   index: number;
@@ -81,16 +82,14 @@ export function LineItemOptionalPanel({
                 variant="ghost"
                 size="contentSm"
                 onClick={onExpiryToggle}
-                className="px-1 py-2 min-h-11 md:min-h-10 text-xs font-medium"
+                className="px-1 py-2 min-h-touch md:min-h-10 text-xs font-medium"
               >
                 {labels.hideExpiryField}
               </Button>
             </>
           ) : (
             <>
-              <span className="block text-xs font-medium uppercase text-on-secondary tracking-wide">
-                {labels.expiryDate}
-              </span>
+              <span className={FIELD_LABEL_CLASS}>{labels.expiryDate}</span>
               <Button
                 type="button"
                 variant="outline"

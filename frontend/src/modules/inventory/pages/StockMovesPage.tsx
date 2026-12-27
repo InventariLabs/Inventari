@@ -23,6 +23,7 @@ import {
   LocationCombobox,
   PageActions,
   PHONE_QUERY,
+  PhoneListTop,
   useMediaQuery,
 } from "@/module-sdk";
 import { useLocationsById } from "@/module-sdk";
@@ -46,7 +47,7 @@ import { stockMovesApi } from "@/lib/api/stockMoves";
 import { useStockMoves } from "../hooks/useStockMoves";
 import { useShowModuleData } from "@/modules/settings/hooks/useOrganization";
 import { StockMovesTable } from "../components/StockMovesTable";
-import { StockMoveCards } from "../components/StockMoveCards";
+import { StockMovePhoneRows } from "../components/moves/StockMovePhoneRows";
 import type { StockMoveDirection } from "@/lib/api/stockMoves";
 
 const PAGE_SIZE = 50;
@@ -143,6 +144,126 @@ function locationFilterName(
   return chosen
     ? getStorageLocationPath(chosen, undefined, {}, locations)
     : t("inventory:moves.filters.oneStorage");
+}
+
+type MoveFilters = Pick<
+  ReturnType<typeof useFilteredList>,
+  "values" | "setFilter"
+>;
+
+/** The place and the days the ledger is narrowed to. */
+function MoveFilterFields({ filters }: { filters: MoveFilters }) {
+  const { t } = useTranslation(["inventory", "common"]);
+  return (
+    <>
+      <LocationCombobox
+        label={t("inventory:moves.filters.location")}
+        title={t("inventory:moves.filters.location")}
+        creatable={false}
+        wrapperClassName="w-full sm:w-64"
+        // Archived places too: a card links here with its own place.
+        scope={{ includeArchived: true }}
+        value={String(filters.values.location)}
+        onChange={(value) => filters.setFilter("location", value)}
+        placeholder={t("inventory:moves.filters.anyLocation")}
+        searchPlaceholder={t("common:actions.search")}
+        emptyMessage={t("common:noResults")}
+        clearable
+        clearLabel={t("inventory:moves.filters.anyLocation")}
+      />
+      <DateInput
+        label={t("inventory:moves.filters.since")}
+        value={String(filters.values.since)}
+        onChange={(value) => filters.setFilter("since", value)}
+        presets={["minus1Week", "minus1Month"]}
+        wrapperClassName="w-full sm:w-44"
+      />
+      <DateInput
+        label={t("inventory:moves.filters.until")}
+        value={String(filters.values.until)}
+        onChange={(value) => filters.setFilter("until", value)}
+        presets={["today", "yesterday"]}
+        wrapperClassName="w-full sm:w-44"
+      />
+    </>
+  );
+}
+
+/** The ledger's top on a phone: the direction as chips, the rest in the sheet. */
+function MovesPhoneTop({
+  filters,
+  direction,
+  directions,
+  summary,
+}: {
+  filters: MoveFilters;
+  direction: string;
+  directions: { value: string; label: string }[];
+  summary: string | undefined;
+}) {
+  const fields = ["location", "since", "until"];
+  return (
+    <PhoneListTop
+      chips={directions.map(({ value, label }) => ({
+        key: value,
+        label,
+        active: value === direction,
+        onToggle: () => filters.setFilter("direction", value),
+      }))}
+      summary={summary}
+      sheet={{
+        activeCount: fields.filter((key) => filters.values[key]).length,
+        onClear: () => fields.forEach((key) => filters.setFilter(key, "")),
+        children: <MoveFilterFields filters={filters} />,
+      }}
+    />
+  );
+}
+
+/**
+ * Two different emptinesses. "Nothing has moved yet" is false the moment a
+ * filter is on: something moved, just not this. Saying it anyway sends the
+ * reader looking for a fault in the warehouse instead of in the question they
+ * asked.
+ */
+function NoMoves({
+  filters,
+  narrowed,
+  onClear,
+}: {
+  /** The filters that are on, in words. */
+  filters: string[];
+  narrowed: boolean;
+  onClear: () => void;
+}) {
+  const { t } = useTranslation("inventory");
+  if (!narrowed) {
+    return (
+      <EmptyState
+        icon={ArrowLeftRight}
+        title={t("moves.empty.title")}
+        description={t("moves.empty.description")}
+      />
+    );
+  }
+  return (
+    <EmptyState
+      icon={ArrowLeftRight}
+      title={t("moves.empty.filteredTitle")}
+      description={t("moves.empty.filtered", {
+        count: filters.length,
+        filters: filters.join(" · "),
+      })}
+      primaryAction={
+        <EmptyStateAction
+          label={t("clearFilters")}
+          onClick={onClear}
+          variant="outline"
+          leftIcon={FilterX}
+        />
+      }
+    />
+  );
 }
 
 export default function StockMovesPage() {
@@ -268,27 +389,41 @@ export default function StockMovesPage() {
       : undefined,
   });
 
+  const countLabel = t("inventory:moves.movements", { count: total });
+  const count = totalCapped
+    ? t("common:pagination.moreThan", { count: total })
+    : total;
+
+  const directions = DIRECTIONS.map((value) => ({
+    value,
+    label: t(`inventory:moves.direction.${value}`),
+  }));
+
   return (
-    <div className="space-y-6">
-      <ListControlBar
-        primaryTabs={{
-          value: direction,
-          onChange: (value) => list.setFilter("direction", value),
-          wrap: true,
-          options: DIRECTIONS.map((value) => ({
-            value,
-            label: t(`inventory:moves.direction.${value}`),
-          })),
-        }}
-        filterButton={{
-          activeCount: activeFilterCount,
-          onClick: () => setShowFilters((previous) => !previous),
-        }}
-        resultCount={isError ? undefined : total}
-        resultCountCapped={totalCapped}
-        resultCountLabel={t("inventory:moves.movements", { count: total })}
-        primaryAction={
-          isPhone ? undefined : (
+    <div className="space-y-2 md:space-y-6">
+      {isPhone ? (
+        <MovesPhoneTop
+          filters={list}
+          direction={direction}
+          directions={directions}
+          summary={data && `${count} ${countLabel}`}
+        />
+      ) : (
+        <ListControlBar
+          primaryTabs={{
+            value: direction,
+            onChange: (value) => list.setFilter("direction", value),
+            wrap: true,
+            options: directions,
+          }}
+          filterButton={{
+            activeCount: activeFilterCount,
+            onClick: () => setShowFilters((previous) => !previous),
+          }}
+          resultCount={isError ? undefined : total}
+          resultCountCapped={totalCapped}
+          resultCountLabel={countLabel}
+          primaryAction={
             <Button
               variant="outline"
               onClick={() => void handleExport()}
@@ -297,42 +432,14 @@ export default function StockMovesPage() {
             >
               {t("common:actions.export")}
             </Button>
-          )
-        }
-      />
+          }
+        />
+      )}
 
-      {showFilters && (
+      {showFilters && !isPhone && (
         <Card className="p-4">
           <div className="flex flex-wrap items-end gap-3">
-            <LocationCombobox
-              label={t("inventory:moves.filters.location")}
-              title={t("inventory:moves.filters.location")}
-              creatable={false}
-              wrapperClassName="w-full sm:w-64"
-              // Archived places too: a card links here with its own place.
-              scope={{ includeArchived: true }}
-              value={locationId}
-              onChange={(value) => list.setFilter("location", value)}
-              placeholder={t("inventory:moves.filters.anyLocation")}
-              searchPlaceholder={t("common:actions.search")}
-              emptyMessage={t("common:noResults")}
-              clearable
-              clearLabel={t("inventory:moves.filters.anyLocation")}
-            />
-            <DateInput
-              label={t("inventory:moves.filters.since")}
-              value={since}
-              onChange={(value) => list.setFilter("since", value)}
-              presets={["minus1Week", "minus1Month"]}
-              wrapperClassName="w-full sm:w-44"
-            />
-            <DateInput
-              label={t("inventory:moves.filters.until")}
-              value={until}
-              onChange={(value) => list.setFilter("until", value)}
-              presets={["today", "yesterday"]}
-              wrapperClassName="w-full sm:w-44"
-            />
+            <MoveFilterFields filters={list} />
           </div>
         </Card>
       )}
@@ -363,41 +470,16 @@ export default function StockMovesPage() {
       ) : isLoading ? (
         <LoadingSpinner />
       ) : moves.length === 0 ? (
-        // Two different emptinesses. "Nothing has moved yet" is false the
-        // moment a filter is on: something moved, just not this. Saying it
-        // anyway sends the reader looking for a fault in the warehouse
-        // instead of in the question they asked.
-        <EmptyState
-          icon={ArrowLeftRight}
-          title={
-            narrowed
-              ? t("inventory:moves.empty.filteredTitle")
-              : t("inventory:moves.empty.title")
-          }
-          description={
-            narrowed
-              ? t("inventory:moves.empty.filtered", {
-                  count: activeFilters.length,
-                  filters: activeFilters.join(" · "),
-                })
-              : t("inventory:moves.empty.description")
-          }
-          primaryAction={
-            narrowed && (
-              <EmptyStateAction
-                label={t("inventory:clearFilters")}
-                onClick={list.clearFilters}
-                variant="outline"
-                leftIcon={FilterX}
-              />
-            )
-          }
+        <NoMoves
+          filters={activeFilters}
+          narrowed={narrowed}
+          onClear={list.clearFilters}
         />
       ) : (
         <>
           <TableOrCards
             table={<StockMovesTable moves={moves} />}
-            cards={<StockMoveCards moves={moves} />}
+            cards={<StockMovePhoneRows moves={moves} />}
           />
           <Pagination
             skip={list.page * PAGE_SIZE}

@@ -201,7 +201,7 @@ function SectionHeader({
   label: string;
 }) {
   return (
-    <h2 className="hidden md:flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-on-muted mb-3 mt-6 first:mt-0">
+    <h2 className="hidden md:flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-on-muted mb-3 mt-4 md:mt-6 first:mt-0">
       <Icon size={14} strokeWidth={2} />
       {label}
     </h2>
@@ -308,7 +308,7 @@ export default function Launcher() {
   const greeting = useLauncherGreeting();
 
   return (
-    <div className="max-w-screen-2xl mx-auto space-y-6 pb-32 pt-2">
+    <div className="max-w-screen-2xl mx-auto space-y-4 md:space-y-6 pb-32 max-md:-mt-1 md:pt-2">
       {/* ── Header ─────────────────────────────────────────────── */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
@@ -326,7 +326,7 @@ export default function Launcher() {
       </div>
 
       {/* ── Main content: modules + sidebar ────────────────────── */}
-      <div className="flex flex-col md:flex-row gap-6">
+      <div className="flex flex-col md:flex-row gap-4 md:gap-6">
         {/* Module sections */}
         <section
           aria-labelledby="launcher-modules-heading"

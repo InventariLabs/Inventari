@@ -78,7 +78,7 @@ export function DocumentExtraCostsSection({
   return (
     <Card className="p-4 sm:p-6 space-y-4">
       <div>
-        <h2 className="text-lg font-semibold text-on">
+        <h2 className="text-sm md:text-lg font-semibold text-on">
           {t("warehouse:extraCosts.title")}
         </h2>
         <p className="text-sm text-on-secondary mt-1">

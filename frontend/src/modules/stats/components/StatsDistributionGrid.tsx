@@ -67,7 +67,7 @@ export function StatsDistributionGrid({
           {t("stats:storageDistribution")}
         </h2>
         {storageStats && storageStats.length > 0 ? (
-          <div className="space-y-6">
+          <div className="space-y-4 md:space-y-6">
             {/* Fullest first, so the places that matter lead and the empty
                 ones close the list. */}
             {[...storageStats]
@@ -115,7 +115,7 @@ export function StatsDistributionGrid({
           </p>
         )}
         {categoryStats && categoryStats.length > 0 ? (
-          <div className="space-y-6">
+          <div className="space-y-4 md:space-y-6">
             {[...categoryStats]
               // Ordering follows the figure the reader can see: the value
               // while money is on, the count the bars are drawn from once

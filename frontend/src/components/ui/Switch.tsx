@@ -25,7 +25,7 @@ export function Switch({
   return (
     <label
       className={cn(
-        "flex min-h-11 cursor-pointer select-none items-center justify-between gap-3 text-sm text-on",
+        "flex min-h-touch max-md:min-h-control cursor-pointer select-none items-center justify-between gap-3 text-sm text-on",
         disabled && "cursor-not-allowed opacity-50",
         className,
       )}

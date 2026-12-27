@@ -41,7 +41,7 @@ export function StockQuantCards({ rows }: StockQuantCardsProps) {
             className="bg-surface-card rounded-xl shadow-sm border border-border p-4 space-y-2"
           >
             <div className="flex items-start justify-between gap-3">
-              <span className="row-name font-medium text-on">
+              <span className="row-name font-medium text-on max-md:text-sm">
                 {row.product_name ?? "—"}
               </span>
               <dl className="shrink-0 text-right text-sm">

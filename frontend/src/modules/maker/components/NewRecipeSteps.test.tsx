@@ -12,12 +12,12 @@ describe("NewRecipeSteps", () => {
     );
 
     const minutes = screen.getByTestId("maker-new-recipe-step-minutes-0");
-    expect(minutes).toHaveClass("h-11", "md:h-10");
+    expect(minutes).toHaveClass("h-control", "md:h-10");
     expect(minutes).not.toHaveClass("h-8");
 
     const remove = screen.getByRole("button", { name: "Remove step 1" });
     expect(remove.parentElement).toHaveClass("flex", "items-end");
     expect(remove.parentElement).toContainElement(minutes);
-    expect(remove).toHaveClass("h-11", "md:h-10");
+    expect(remove).toHaveClass("h-touch", "md:h-10");
   });
 });

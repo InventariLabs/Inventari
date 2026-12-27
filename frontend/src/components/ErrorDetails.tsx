@@ -83,7 +83,7 @@ export default function ErrorDetails({ error }: { error: unknown }) {
   };
 
   return (
-    <div className="mt-6 w-full max-w-2xl text-left">
+    <div className="mt-4 md:mt-6 w-full max-w-2xl text-left">
       <pre
         tabIndex={0}
         aria-label={t("errors.detailsLabel")}

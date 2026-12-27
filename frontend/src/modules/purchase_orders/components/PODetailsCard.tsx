@@ -112,7 +112,7 @@ export function PODetailsCard({
   }
 
   return (
-    <Card className="p-4 sm:p-6 space-y-5">
+    <Card className="p-4 sm:p-6 space-y-3.5 md:space-y-5">
       <h2 className="text-sm font-medium text-on-secondary">{t("details")}</h2>
       <dl className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-sm">
         <Field label={t("form.partner")} value={partnerName} showWhenEmpty />

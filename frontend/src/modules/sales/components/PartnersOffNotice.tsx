@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { Info } from "lucide-react";
+import { FIELD_LABEL_CLASS } from "@/module-sdk";
 
 interface PartnersOffNoticeProps {
   /** The field's label, so the notice stands where the picker would. */
@@ -19,9 +20,7 @@ export function PartnersOffNotice({ label }: PartnersOffNoticeProps) {
   const { t } = useTranslation("sales");
   return (
     <div className="space-y-1.5">
-      <p className="block text-xs font-medium uppercase text-on-secondary tracking-wide">
-        {label}
-      </p>
+      <p className={FIELD_LABEL_CLASS}>{label}</p>
       <div
         className="flex items-start gap-2 rounded-lg border border-border bg-surface-inset p-3 text-xs text-on-secondary"
         role="note"

@@ -411,7 +411,7 @@ const TreeRow = memo(function TreeRow({
         }}
         className={cn(
           // A thumb's height below `md:`, where the tree stands in a sheet.
-          "group flex min-h-11 cursor-pointer items-center gap-1 rounded-lg pr-1 text-sm md:min-h-0",
+          "group flex min-h-touch cursor-pointer items-center gap-1 rounded-lg pr-1 text-sm md:min-h-0",
           "hover:bg-surface-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
           selected
             ? "bg-primary-50 text-primary-800 dark:bg-primary-950/40 dark:text-primary-200"
@@ -501,7 +501,7 @@ const TreeRow = memo(function TreeRow({
                   onSelect: () => onArchive(node),
                 },
               ]}
-              triggerClassName="h-6 w-6 touch:min-h-11 touch:min-w-11"
+              triggerClassName="h-6 w-6 touch:min-h-touch touch:min-w-touch"
             />
           </span>
         )}

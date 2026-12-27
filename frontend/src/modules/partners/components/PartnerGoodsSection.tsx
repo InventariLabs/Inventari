@@ -35,7 +35,7 @@ export function PartnerGoodsSection({
 
   if (stock.isError) {
     return (
-      <div className="mt-5">
+      <div className="mt-3.5 md:mt-5">
         <InlineQueryError
           error={stock.error}
           onRetry={() => void stock.refetch()}
@@ -107,7 +107,10 @@ export function PartnerGoodsSection({
   }
 
   return (
-    <section className="mt-5 space-y-3" aria-labelledby="partner-goods-heading">
+    <section
+      className="mt-3.5 md:mt-5 space-y-3"
+      aria-labelledby="partner-goods-heading"
+    >
       <h3
         id="partner-goods-heading"
         className="text-xs font-medium uppercase tracking-wide text-on-muted"

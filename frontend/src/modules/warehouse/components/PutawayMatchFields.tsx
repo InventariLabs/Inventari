@@ -11,7 +11,7 @@ import { useStorageTypes } from "@/modules/shared/hooks/useStorages";
 import { documentsApi } from "@/modules/warehouse/api/documents";
 import type { CatalogueSearchResult } from "@/modules/warehouse/api/documents";
 import type { PutawayMatchForm } from "./putawayRuleForm";
-import { RequiredStar } from "@/module-sdk";
+import { RequiredStar, PHONE_FORM_SECTION_TITLE, cn } from "@/module-sdk";
 
 interface PutawayMatchFieldsProps {
   form: PutawayMatchForm;
@@ -136,7 +136,12 @@ export function PutawayMatchFields({
   return (
     <div className="space-y-4">
       <div>
-        <p className="text-[10px] font-medium uppercase tracking-widest text-on-muted">
+        <p
+          className={cn(
+            "text-[10px] font-medium uppercase tracking-widest text-on-muted",
+            PHONE_FORM_SECTION_TITLE,
+          )}
+        >
           {t("putaway.match.section", "Match conditions")}
           <RequiredStar />
         </p>

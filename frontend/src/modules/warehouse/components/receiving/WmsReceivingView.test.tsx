@@ -223,7 +223,7 @@ describe("WmsReceivingView", () => {
     await screen.findByText("Widget — 5 pcs.");
 
     const close = screen.getByRole("button", { name: "Close" });
-    expect(close).toHaveClass("h-11", "w-11");
+    expect(close).toHaveClass("h-touch", "w-touch");
     expect(close).not.toHaveClass("h-8");
   });
 

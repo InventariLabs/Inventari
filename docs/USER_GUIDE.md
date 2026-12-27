@@ -731,6 +731,9 @@ things before or after they go into Inventari.
   for the product and pick it; or open the product's page and press **Attach a
   label**, then choose a free label from the pool (or make a new one). A product
   that already has a label keeps it and does not offer either door.
+- **On a phone** a tap on a label opens its preview, and **⋯** there frees or
+  deletes it. To print or delete several, press **⋯** beside the title and
+  **Select labels**.
 
 Shelf labels with a Code 128 barcode, for a business warehouse, are printed
 from the Warehouse module (chapter 2, *Location codes*).
@@ -984,6 +987,11 @@ needed is on the shelf — and **Nearly there** — at least half of it is.
   sets one. **Import from JSON** takes Inventari's own recipe format. Both end
   in a review step before **Save recipe**, where a line whose unit the import
   could not read is marked and has to be given a unit before it can be saved.
+  From a web page, the import asks the AI to write the title, the instructions
+  and the ingredient names in the language of your interface, to convert
+  measures such as cups to metric units, and to match the ingredients to your
+  products. Check all of it in the review step: names, amounts, units and
+  matched products can be corrected there.
 - **Tags**, **New collection** and **Select recipes** organize them; a recipe
   card can be dragged onto a collection.
 
@@ -2113,10 +2121,11 @@ prefix starts its own count.
 | Who did what | **Settings → Audit Log → Export CSV**: the page of entries the screen shows, under the filters chosen (person, API keys or people, kind of record, dates). It takes one page of 100 entries at a time, so a long range is exported in stretches |
 | Read-only access for the auditor | An account whose role grants reading only (the built-in **Viewer**, or your own role with just the read permissions, **Access & Roles**) looks but changes nothing. Check in **Access & Roles** that the role reaches the screens the auditor needs; the audit log is for administrators only |
 
-There is no single package that exports documents, lines, movements and log
-together in a fixed machine-readable format; the exports above are separate
-files, and the business should say in its own description which are produced
-for an audit, by whom, and where copies are kept.
+**Settings → General → Copy of all data** (14) holds documents, lines,
+movements and the log together, as JSON lines in one ZIP, for an administrator.
+The exports above are the files a person reads. The business should say in its
+own description which are produced for an audit, by whom, and where copies are
+kept.
 
 **Printouts are not stored.** A PDF is produced from the document's data when
 you press **Download PDF**; Inventari does not keep a copy of what was
@@ -2653,7 +2662,16 @@ lacks and whom to ask.
   permanent deletion is allowed — for archived products and for archived
   equipment assets alike. Changing the currency does not convert
   amounts already recorded. At the foot, **Export** downloads a copy of your
-  products and **Import** adds products in bulk.
+  products and **Import** adds products in bulk. An administrator also has
+  **Copy of all data** there: one ZIP with every record of the organization,
+  the modules' included, and the uploaded files. It is prepared in the
+  background, the row says how far it is, and then **Download the copy** serves
+  it for a day. Each table is a file of JSON lines under `data/`, the uploads
+  are under `files/`, and the `README.md` inside says what each file holds and
+  what was left out: passwords, API keys and other stored secrets. Asking for a
+  copy and downloading it are entries in the Audit Log. Inventari does not read
+  a copy back in: restoring an installation is what the operator's backup is
+  for (see [DEPLOYMENT.md](../DEPLOYMENT.md)).
 - **My profile** — your name, the language the app speaks to you and your
   password.
 - **Workspace mode** — the one place that decides which modules the workspace

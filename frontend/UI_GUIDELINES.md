@@ -19,7 +19,7 @@ The rest of the file is reference: you do not need it end to end.
    `text-on-*` for text on a tint (§1.1).
 4. **Type**: the scale is 10/12/14/16/18/20, `font-semibold` for titles only (§1.2).
 5. **A page inside `ModuleShell`** hands its header to `useModulePageHeader()` and returns
-   `<div className="space-y-6">` — no `<h1>`, no `<PageContainer>` (§2.6, §11); a list page starts
+   `<div className="space-y-4 md:space-y-6">` — no `<h1>`, no `<PageContainer>` (§2.6, §11); a list page starts
    with `<ListControlBar>` (§2.7).
 6. **A modal or sheet is `<Sheet>`** with `SheetHeader`, `SheetBody`, `SheetFooter` + `SheetActions`
    (§4.3); one Escape closes one layer.
@@ -172,28 +172,29 @@ drawn tight, so an `h1` or `h2` takes no `tracking-tight`, `CardTitle` and `Dial
 for Russian: four faces, declared for the Cyrillic range only, so a page in another language never
 fetches them.
 
-| Role                   | Classes                                                           |
-| ---------------------- | ----------------------------------------------------------------- |
-| Page title             | `text-lg md:text-xl font-semibold text-on`                        |
-| Card title             | `text-lg font-semibold text-on` (`CardTitle`, an `h2`)            |
-| Section title          | `text-base font-semibold text-on`                                 |
-| **Record name**        | `text-sm font-semibold text-on`                                   |
-| Body text              | `text-sm text-on-secondary`                                       |
-| Secondary/hint text    | `text-sm text-on-secondary font-medium`                           |
-| Muted/disabled text    | `text-on-muted`                                                   |
-| Form label             | `text-xs font-medium uppercase text-on-secondary tracking-wide`   |
-| Micro label (metadata) | `text-[10px] font-medium uppercase tracking-widest text-on-muted` |
-| Navigation label       | `text-[10px] font-medium uppercase tracking-widest`               |
-| Code/mono              | `font-mono text-[10px] font-bold tracking-tighter`                |
+| Role                   | Classes                                                                                                   |
+| ---------------------- | --------------------------------------------------------------------------------------------------------- |
+| Page title             | `text-lg md:text-xl font-semibold text-on`                                                                |
+| Card title             | `text-sm md:text-lg font-semibold text-on` (`CardTitle`, an `h2`)                                         |
+| Sheet or dialog title  | `text-base md:text-lg font-semibold text-on` (`SheetTitle`, `DialogTitle`)                                |
+| Section title          | `text-sm md:text-base font-semibold text-on`                                                              |
+| **Record name**        | `text-sm font-semibold text-on`                                                                           |
+| Body text              | `text-sm text-on-secondary`                                                                               |
+| Secondary/hint text    | `text-sm text-on-secondary font-medium`                                                                   |
+| Muted/disabled text    | `text-on-muted`                                                                                           |
+| Form label             | `FIELD_LABEL_CLASS`: `text-xs font-medium text-on-secondary`; uppercase with `tracking-wide` from `md` up |
+| Micro label (metadata) | `text-[10px] font-medium uppercase tracking-widest text-on-muted`                                         |
+| Navigation label       | `text-[10px] font-medium uppercase tracking-widest`                                                       |
+| Code/mono              | `font-mono text-[10px] font-bold tracking-tighter`                                                        |
 
 #### ⛔ RULE: each weight has one job
 
-| Weight              | Its one job                                                                                                |
-| ------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `font-semibold` 600 | **Titles only**: page (20), card (18), section (16), **record name (14)** — and the selected state (§1.1). |
-| `font-medium` 500   | Labels: form label, column header, micro-label, status pill.                                               |
-| (none) 400          | Content and data. Digits get `tabular-nums`, not weight.                                                   |
-| `font-bold` 700     | **Retired**, except a monospace code — there weight is the only thing separating a serial from prose.      |
+| Weight              | Its one job                                                                                                                             |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `font-semibold` 600 | **Titles only**: page (20), card (18), section (16), **record name (14)**, a step less each on a phone — and the selected state (§1.1). |
+| `font-medium` 500   | Labels: form label, column header, micro-label, status pill.                                                                            |
+| (none) 400          | Content and data. Digits get `tabular-nums`, not weight.                                                                                |
+| `font-bold` 700     | **Retired**, except a monospace code — there weight is the only thing separating a serial from prose.                                   |
 
 - **Nothing below `text-sm` may carry `font-semibold`** (`check-type-scale` fails on it). A
   micro-label is the smaller and lesser of the two label roles; the heavier weight inverts the pair.
@@ -219,7 +220,8 @@ fetches them.
 #### ⛔ RULE: uppercase is a label role, a column header or a status, nothing else
 
 The label roles are the three uppercase rows of the table above — form label, micro label,
-navigation label. Content is never uppercase: the signal "this is a label" dies when fifty
+navigation label. Below `md` a form label is in sentence case too, and the heading of a form's part
+takes `PHONE_FORM_SECTION_TITLE` (14px semibold) to stand above it. Content is never uppercase: the signal "this is a label" dies when fifty
 things are labels.
 
 - `<Badge>` is sentence case. `<StatusBadge>` adds the uppercase back.
@@ -255,11 +257,11 @@ custom field (`DynamicFieldsCard`, any other) matches it rather than writing its
 | Use case           | Standard values                                                                                                   |
 | ------------------ | ----------------------------------------------------------------------------------------------------------------- |
 | Inline gaps        | `gap-1.5` (xs), `gap-2` (sm), `gap-3` (md)                                                                        |
-| Section gaps       | `gap-4` (lg), `gap-6` (xl)                                                                                        |
+| Section gaps       | `gap-4` (lg), `gap-4 md:gap-6` (xl)                                                                               |
 | Card padding       | `p-6`                                                                                                             |
 | Modal padding      | `p-5` header, `px-5 pt-3` footer (`SheetHeader`/`SheetFooter`); `p-5` body, by the caller (`SheetBody` sets none) |
 | Page container     | `p-3 lg:p-4 2xl:p-6 3xl:p-8`                                                                                      |
-| Form section space | `space-y-4` or `space-y-5`                                                                                        |
+| Form section space | `space-y-3.5 md:space-y-5`                                                                                        |
 | Form field space   | `space-y-1.5` (label-to-input)                                                                                    |
 | Section divider    | `border-t border-border mt-4 pt-4`                                                                                |
 
@@ -270,17 +272,17 @@ look at. Card footers carry `pt-3` and no border.
 
 ### 1.4 Border Radius
 
-| Component              | Radius           |
-| ---------------------- | ---------------- |
-| Button (sm/md)         | `rounded-lg`     |
-| Button (lg)            | `rounded-xl`     |
-| Card                   | `rounded-xl`     |
-| Form control (all)     | `rounded-lg`     |
-| Badge                  | `rounded-lg`     |
-| Modal (desktop)        | `rounded-2xl`    |
-| Bottom sheet (mobile)  | `rounded-t-3xl`  |
-| Bottom sheet (desktop) | `sm:rounded-2xl` |
-| Confirm dialog         | `rounded-2xl`    |
+| Component                       | Radius           |
+| ------------------------------- | ---------------- |
+| Button (sm/md)                  | `rounded-lg`     |
+| Button (lg)                     | `rounded-xl`     |
+| Card, a list's frame on a phone | `rounded-xl`     |
+| Form control (all)              | `rounded-lg`     |
+| Badge                           | `rounded-lg`     |
+| Modal (desktop)                 | `rounded-2xl`    |
+| Bottom sheet (mobile)           | `rounded-t-3xl`  |
+| Bottom sheet (desktop)          | `sm:rounded-2xl` |
+| Confirm dialog                  | `rounded-2xl`    |
 
 ### 1.5 Shadows
 
@@ -374,10 +376,10 @@ box never takes focus itself).
 // Success (marks the chosen member of a set — a state, never an action; see below)
 <Button variant="success" aria-pressed>Chosen</Button>
 
-// Sizes: sm (h-11, md:h-8), md (h-11, md:h-10, default), lg (h-12),
-//        icon (h-11 w-11, md:h-10 w-10), iconSm (h-8 w-8), inline (intrinsic),
-//        row (full width, height from content), content / contentSm (height from content)
-//        `md:` is a mouse's density: a finger gets h-11 at every width (below)
+// Sizes: sm, md (default), lg; icon (no frame, a 44px square on a phone),
+//        iconSm (h-8 w-8), inline (intrinsic), row (full width, height from
+//        content), content / contentSm (height from content).
+//        How tall each is drawn: "The height of a control" below
 <Button size="sm">Small</Button>
 
 // Loading state
@@ -403,22 +405,48 @@ may mark the chosen one.
 `inline` for an icon inside content — a colour swatch, a star on a tile — sits below the 44px touch
 floor deliberately, so use it only next to a larger target or on a surface clickable as a whole.
 
+#### The height of a control
+
+A control's height has a name. The values are in `src/index.css`, one set for a phone and one for
+everything wider, so a height is changed there and nowhere else:
+
+| Name         | Below `md` | A finger from `md` up | With a mouse                        | Text and icon on a phone | For                                                                                                                  |
+| ------------ | ---------- | --------------------- | ----------------------------------- | ------------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| `control`    | 36px       | 44px                  | the `md:` step beside it, `md:h-10` | 14 / 16                  | A field, a list, a date, a search field and the filter button joined to it, `Button` `md`, paging                    |
+| `control-sm` | 32px       | 44px                  | `md:h-8`, chips `md:h-7`            | 12 / 14                  | `Button` `sm`, also the create button in the header; filter chips, tabs, a filter button in their row, small choices |
+| `control-lg` | 40px       | 48px                  | the step beside it                  | 14 / 16                  | The buttons of a bottom bar and of a sheet's footer, menu rows, name-and-value rows                                  |
+| `record-row` | 48px       | 56px                  | the step beside it                  | 14                       | A row that opens something, the tiles of a start screen                                                              |
+| `touch`      | 44px       | 44px                  | the step beside it                  | its own glyph            | An icon with no frame, the label around a checkbox: what is pressed and not drawn                                    |
+
+- Write the name and the mouse's step after it: `h-control md:h-10`, `min-h-touch md:min-h-0`.
+  `lint:ui` (`control-height`) refuses a control height written as a number outside
+  `components/ui`. A height that is not a control's (a thumbnail, an avatar) keeps its number; where
+  the rule takes one for a control, a `ui-patterns: allow control-height` comment names the reason.
+- `bar-controls` on the box around a row of buttons gives them the 40px step. `SheetFooter`,
+  `SheetActions` and `DialogFooter` carry it.
+- **The drawn size and the target are two things.** `hit-y` lets a control answer 4px above and
+  below its edge, 3px where it has a border: a 36px control has a target of 42–44px, a 32px one of
+  38–40px. Controls one above the
+  other therefore stand at least 8px apart; a pair that stands closer drops the area with
+  `max-md:after:hidden`, as two targets never overlap. Every shared control has it, except a typed
+  field, which cannot draw one. A row that scrolls sideways clips it, so it goes in a `ScrollRow`,
+  whose track leaves 4px.
+
 **The pointer decides the size of a control, the width decides the layout.** A tablet, and a phone
 held sideways, are as wide as a desktop window and are pressed with a finger.
 
-- Write the press size first and the mouse's density after it: `h-11 md:h-10`,
-  `min-h-11 md:min-h-0`. The `md:` step applies where the main pointer is a mouse. Under a finger
-  (`pointer: coarse`) `index.css` keeps every `h-11` and `min-h-11` at 44px or more at any width, and
-  `w-11`, `min-w-11` and an `h-11` button that is an icon with an `aria-label` likewise in width. A
-  laptop with a touch screen and a touchpad counts as a mouse.
-- A label short enough to fall under 44px across names `touch:min-w-11` itself. Do so only where
+- Under a finger (`pointer: coarse`) `index.css` keeps a named size as the floor at any width, so the
+  `md:` step applies to a mouse alone. The width is kept too on `w-control`, `w-touch`, `min-w-touch`
+  and on a button that is an icon with an `aria-label`. A laptop with a touch screen and a touchpad
+  counts as a mouse. A module from outside the repository may still write `h-11`.
+- A label short enough to fall under 44px across names `touch:min-w-touch` itself. Do so only where
   the button cannot be squeezed: a minimum width lets a tight row cut a longer label.
 - A control written with a small size alone (`h-8`, `py-1.5`) stays small under a finger. Name
-  `min-h-11` with its `md:` step on it, or `touch:min-h-11` where a narrow window with a mouse is
-  to keep the small size.
+  `min-h-touch` with its `md:` step on it, or `touch:min-h-touch` where a narrow window with a mouse
+  is to keep the small size.
 - `touch:` is for what a grown control needs around it: a strip that gives up its inset
   (`touch:py-0`), or a negative margin that lets the press area grow over empty space while the row
-  keeps its height (`touch:-my-2 touch:min-h-11`). The margin never reaches the next control's area.
+  keeps its height (`touch:-my-2 touch:min-h-touch`). The margin never reaches the next control's area.
 - A table row holding a bare `<Checkbox touchTarget>` is at least 44px under a finger, so the boxes of
   two rows do not meet. `index.css` does this for every table.
 - Columns, tables and navigation follow the width as before; never use `touch:` to switch a layout.
@@ -590,7 +618,7 @@ export default function MyModulePage() {
   }, [t, setHeader]);
 
   // Return content only — no <h1>, no <PageContainer>
-  return <div className="space-y-6">{/* ... */}</div>;
+  return <div className="space-y-4 md:space-y-6">{/* ... */}</div>;
 }
 ```
 
@@ -651,7 +679,7 @@ import { ListControlBar } from "@/components/ui/ListControlBar";
 
 **Rules:**
 
-- Place `<ListControlBar>` as the **first element** inside the page's `<div className="space-y-6">`.
+- Place `<ListControlBar>` as the **first element** inside the page's `<div className="space-y-4 md:space-y-6">`.
 - Pass no props when there are truly no controls — the component returns `null` for consistent vertical spacing.
 - An ESLint rule forbids a raw `<select>`, and a raw `<input>` with no `type` or `type="text"`, in `src/modules/**/pages/*.tsx`.
 - Use `primaryTabs` for **mutually exclusive** status/type filters; use `secondaryFilters` chips for **independent** boolean toggles.
@@ -729,16 +757,17 @@ role in §1.2); `check-type-scale.mjs` fails on a smaller one.
 Controls that do the same job must **look** like they do the same job. Every form control — `Input`, `Textarea`, `NativeSelect`, `Select`, `DateInput`,
 `SearchableCombobox` — uses one scale:
 
-| Property        | Value                                                                                        |
-| --------------- | -------------------------------------------------------------------------------------------- |
-| Height          | `h-11 md:h-10` (44px for a finger, 40px for a mouse); `Textarea` is `min-h-24 resize-y`      |
-| Radius          | `rounded-lg` (8px)                                                                           |
-| Border          | `border border-border` (1px, in every context)                                               |
-| Horizontal pad  | `px-3`; a `<select>` takes `pr-10` for its indicator                                         |
-| Text            | `text-sm`; typed text is 16px below `md` and on touch screens (`index.css`), hints stay 14px |
-| Label → control | `space-y-1.5` (6px), owned by the control's own wrapper                                      |
-| Label display   | `block` — an inline label inherits the wrapper's line-height                                 |
-| Error message   | `text-xs text-red-600 font-medium`, below the control (`Select` shows it inside its trigger) |
+| Property        | Value                                                                                                                                             |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Height          | `h-control md:h-10` (§2.2); `Textarea` is `min-h-24 resize-y`                                                                                     |
+| Radius          | `rounded-lg` (8px)                                                                                                                                |
+| Border          | `border border-border` (1px, in every context)                                                                                                    |
+| Horizontal pad  | `px-3`; a `<select>` takes `pr-10` for its indicator                                                                                              |
+| Text            | `text-sm`; typed text is 16px below `md` and on touch screens (`index.css`), hints stay 14px                                                      |
+| Label → control | `space-y-1.5` (6px), owned by the control's own wrapper                                                                                           |
+| Label case      | sentence case below `md`, uppercase from `md` up (§1.2)                                                                                           |
+| Label display   | `block` — an inline label inherits the wrapper's line-height                                                                                      |
+| Error message   | `text-xs text-red-600 font-medium`, below the control (`Select` shows it inside its trigger)                                                      |
 
 - **Pass `label` to the control; never hand-roll a `<label>` beside it** — the wrapper owns the
   gap, and only the prop puts the name in the accessibility tree. `lint:ui` (`label-without-field`)
@@ -748,6 +777,11 @@ Controls that do the same job must **look** like they do the same job. Every for
   `ChoiceGroup` (`components/ui/ChoiceGroup.tsx`) names the group through
   `aria-labelledby` (a `radiogroup`) and marks the chosen chip `aria-checked`, so the choice
   is not carried by colour alone.
+- **A quantity field shows its unit, in the field or in a picker right beside it.** A bare number
+  does not say whether it is a kilogram, a gram or a piece. `QuantityInput` prints the unit of the
+  `uomId` or `uomSymbol` it is given inside the field and reads it with the field; where a picker or
+  a caption right beside the field already names it, pass `unitShownBeside` so it is not said twice.
+  A record with no unit shows nothing.
 - **Filled is not a state.** Having a value never recolors the border, the
   background, or the font weight — two filled controls of different kinds must
   read as the same kind of field, and only `error` and `:focus` may tint the
@@ -755,7 +789,7 @@ Controls that do the same job must **look** like they do the same job. Every for
   (`text-on-muted` / `data-[placeholder]` vs `text-on`), exactly like `Input`.
 - **No `border-2` for emphasis** — on controls, cards and selection tiles alike; emphasis is
   colour plus a tint. `lint:ui` (`border-weight`) names its one exception.
-- `size="sm"` on `Select` is the one compact variant (`h-11 md:h-8`, `text-xs` — the
+- `size="sm"` on `Select` is the one compact variant (`h-control-sm md:h-8`, `text-xs` — the
   height of `Button size="sm"`); it keeps the same radius and border weight.
 - **Label geometry is shared, not negotiated per screen.** `labelClassName` exists for what is
   _not_ geometry — today, responsive visibility (`xl:sr-only` in `LineItemsEditor`, where a column
@@ -920,7 +954,7 @@ working screens, and never only in the global settings shell.
 ┌─── APP SHELL (top bar, always visible) ─────────────────────────────────────┐
 │  [🏠] [📦][🖥️][👨‍🍳][📊]  · Active Module ·  [⌘K]  🔔  👤              │
 ├─── MODULE SHELL (module-scoped nav, when module has nav) ───────────────────┤
-│  [Dashboard] [Items] [Storages] [Labels] [Scan]          (desktop: h-11 bar) │
+│  [Dashboard] [Items] [Storages] [Labels] [Scan]          (desktop: 44px bar) │
 ├─── MODULE CONTENT ──────────────────────────────────────────────────────────┤
 │  Header / Title / Filters (sticky if needed)                                 │
 │  Content: grid/list                                                          │
@@ -954,18 +988,18 @@ Mobile:
 > A view root either uses `<PageContainer>` (standard or `wide`) or sets no width limit at all.
 > `max-w-*` **inside** content (forms, paragraphs, empty-state cards) is intentional and stays.
 >
-> **Exception — Module pages inside ModuleShell**: Module pages rendered inside `ModuleShell` must NOT use `<PageContainer>`. The shell already provides padding — `AppShell` pads the page, and `ModuleShell` adds the wider desktop gutter from `md:` up (below that it adds nothing, because two 12px layers ate 6% of a 390px phone screen). Return `<div className="space-y-6">` directly from your module page component.
+> **Exception — Module pages inside ModuleShell**: Module pages rendered inside `ModuleShell` must NOT use `<PageContainer>`. The shell already provides padding — `AppShell` pads the page, and `ModuleShell` adds the wider desktop gutter from `md:` up (below that it adds nothing, because two 12px layers ate 6% of a 390px phone screen). Return `<div className="space-y-4 md:space-y-6">` directly from your module page component.
 
 ```tsx
 import { PageContainer } from '@/components/ui/PageContainer';
 
 // Outside ModuleShell only. Standard (1536px) — forms, lists
-<PageContainer className="space-y-6">
+<PageContainer className="space-y-4 md:space-y-6">
   {/* content */}
 </PageContainer>
 
 // Outside ModuleShell only. Wide (1920px) — dashboards, data tables, grids
-<PageContainer wide className="space-y-6">
+<PageContainer wide className="space-y-4 md:space-y-6">
   {/* content */}
 </PageContainer>
 ```
@@ -1011,9 +1045,9 @@ Page padding:
 
 Every new page outside `ModuleShell` MUST use `<PageContainer>` (wraps `max-w-screen-2xl` or `max-w-[1920px]`). `AppShell.tsx` provides `p-3 lg:p-4 2xl:p-6 3xl:p-8` padding — pages must NOT add their own top-level padding.
 
-> **Module pages** (inside `ModuleShell`) are an exception: they must NOT wrap in `<PageContainer>` because the shell already provides sizing and padding. Return `<div className="space-y-6">` directly.
+> **Module pages** (inside `ModuleShell`) are an exception: they must NOT wrap in `<PageContainer>` because the shell already provides sizing and padding. Return `<div className="space-y-4 md:space-y-6">` directly.
 
-> **Shell height tokens**: AppShell top bar = `var(--app-bar-height)` (56px plus the status bar's inset, `top-0`); whatever stands under it takes its offset from that variable, never from `3.5rem`. ModuleShell nav bar = `h-11` (44px, `sticky`, its links as tall as the bar under a finger, below the top bar and any app notice: `top-[calc(var(--app-bar-height)+var(--app-notice-height,0px))]`). The mobile bottom nav (`MobileModuleNav`, rendered by AppShell) is `fixed bottom-0` at `--mobile-nav-height` (3.25rem, 52px). A screen with a step that is due shows its action bar there instead (§11.4), and the bar sets the same variable to its own height. AppShell pads `<main>` by that height and the safe-area inset on phones, so a page adds no bottom padding for either. The page reaches the screen's edges (`viewport-fit=cover`): `body` pads the top and side insets for what is in the flow, and anything `fixed` to an edge of the screen pads that edge's `env(safe-area-inset-*)` itself (`Sheet` and `ModalShell` already do).
+> **Shell height tokens**: AppShell top bar = `var(--app-bar-height)` (56px plus the status bar's inset, `top-0`); whatever stands under it takes its offset from that variable, never from `3.5rem`. ModuleShell nav bar = `h-touch` (44px, `sticky`, its links as tall as the bar under a finger, below the top bar and any app notice: `top-[calc(var(--app-bar-height)+var(--app-notice-height,0px))]`). The mobile bottom nav (`MobileModuleNav`, rendered by AppShell) is `fixed bottom-0` at `--mobile-nav-height` (3.25rem, 52px). A screen with a step that is due shows its action bar there instead (§11.4), and the bar sets the same variable to its own height. AppShell pads `<main>` by that height and the safe-area inset on phones, so a page adds no bottom padding for either. The page reaches the screen's edges (`viewport-fit=cover`): `body` pads the top and side insets for what is in the flow, and anything `fixed` to an edge of the screen pads that edge's `env(safe-area-inset-*)` itself (`Sheet` and `ModalShell` already do).
 
 The widths are the two tiers of §3.2a — `<PageContainer>` (1536px) and `<PageContainer wide>`
 (1920px) — and `PageContainer` sets them; a page root never writes `max-w-*` itself.
@@ -1021,15 +1055,15 @@ The widths are the two tiers of §3.2a — `<PageContainer>` (1536px) and `<Page
 #### Rules
 
 1. **Never add `p-*` or `px-*` padding** — the app shell (`AppShell.tsx`) provides it. Duplicate padding creates inconsistent gutters.
-2. **`space-y-6`** for vertical section spacing, the same rhythm as a module page (§10 #17).
+2. **`space-y-4 md:space-y-6`** for vertical section spacing, the same rhythm as a module page (§10 #17).
 3. **Optional entry animation**: `animate-in fade-in slide-in-from-bottom-2 duration-300`.
 
 ```tsx
 // ❌ BAD — a width on the page root, duplicate padding
-<div className="max-w-4xl mx-auto px-4 py-6 space-y-6">
+<div className="max-w-4xl mx-auto px-4 py-6 space-y-4 md:space-y-6">
 
 // ✅ GOOD — outside ModuleShell
-<PageContainer className="space-y-6">
+<PageContainer className="space-y-4 md:space-y-6">
 ```
 
 ---
@@ -1118,7 +1152,8 @@ non-destructive actions come first and the destructive ones after the separator.
 keep its own width says `!flex-none` (the row's selector outranks a plain utility); content that
 belongs on the left — a count of what is about to be saved — takes `mr-auto`.
 
-`SheetFooter` is the chrome around it: the separator, the padding, and the bottom safe-area inset. Use
+`SheetFooter` is the chrome around it: the separator, the padding, the buttons' height on a phone
+(40px, §2.2) and the bottom safe-area inset. Use
 it even where the surface is not a `Sheet` — a page whose footer is pinned to the bottom of the
 viewport gets the same inset; never hand-roll one.
 
@@ -1401,8 +1436,8 @@ active:scale-[0.98]
 14. **❌ `font-bold` for page titles** — Always `font-semibold`
 15. **❌ Decorative icon before page title** — Module identity is in the ModuleShell nav bar, not repeated in page header
 16. **❌ Oversized CTA (`h-12 px-6`)** — Use default Button size; use `size="lg"` only for onboarding/wizards
-17. **❌ `space-y-4` or `space-y-8` or `space-y-10` on PageContainer** — Always `space-y-6` for consistent vertical rhythm
-18. **❌ Raw `<main>` or `<div>` as page root outside `ModuleShell`** — wrap it in `<PageContainer>`. A module page inside `ModuleShell` returns `<div className="space-y-6">` instead (§3.2a)
+17. **❌ `space-y-4` or `space-y-8` or `space-y-10` on PageContainer** — Always `space-y-4 md:space-y-6` for consistent vertical rhythm
+18. **❌ Raw `<main>` or `<div>` as page root outside `ModuleShell`** — wrap it in `<PageContainer>`. A module page inside `ModuleShell` returns `<div className="space-y-4 md:space-y-6">` instead (§3.2a)
 19. **❌ `dark:text-white` on titles** — `text-on` already handles dark mode via CSS vars
 20. **❌ A width or a height in `className` that the component already declares** — use a variant, or `wrapperClassName` for a field's box. `twMerge` drops the plain class and keeps the responsive one, so the override wins on a phone and loses on every desktop (see §2.0)
 
@@ -1416,7 +1451,7 @@ active:scale-[0.98]
 
 Every list/dashboard page in a module follows this exact structure. The shell (`ModuleShell`) renders
 the header and sizes the page, so the page hands its header to the shell and returns a plain
-`<div className="space-y-6">` — no `<PageContainer>`, no `<h1>` (§3.2a, §11.5):
+`<div className="space-y-4 md:space-y-6">` — no `<PageContainer>`, no `<h1>` (§3.2a, §11.5):
 
 ```tsx
 const { setHeader } = useModulePageHeader();
@@ -1450,7 +1485,7 @@ useEffect(() => {
 }, [t, setHeader]);
 
 return (
-  <div className="space-y-6">
+  <div className="space-y-4 md:space-y-6">
     {/* === TOOLBAR (search + filters) — §11.6 === */}
     <ListControlBar
       search={{
@@ -1596,7 +1631,8 @@ footer of a list, a settings page or a packing step is this one.
 - **NEVER** use `size="sm"` for page-level CTAs — `sm` is for inline/table actions only.
 - **All icon sizes in buttons**: `size={16}` for `leftIcon`/`rightIcon`. Not 18, not 20. Two
   sanctioned exceptions, both by the button's own size: `size="sm"` / `contentSm` (`text-xs`) may
-  use `14`, and `size="lg"` (`text-base`, the prominent phone CTA) may use `20`. The
+  use `14`, and `size="lg"` (`text-base`) may use `20`. On a phone the button sets the icon to its
+  own step (§2.2), whatever number is written. The
   `button-icon-size` detector (`lint:ui`) fails on any other number; icon-only buttons are not read.
 - **Primary CTA always has a `<Plus size={16} />` icon** when the action is "create/add".
 - **An icon-only button carries `aria-label` _and_ `title` — both, with the same
@@ -1620,11 +1656,11 @@ footer of a list, a settings page or a packing step is this one.
 
 ### 11.5 Page Container Rules
 
-| Page type                                                           | Container                                    | Example                                                |
-| ------------------------------------------------------------------- | -------------------------------------------- | ------------------------------------------------------ |
-| Module page inside `ModuleShell` (list, detail, settings tab, CRUD) | none — return `<div className="space-y-6">`  | Items, Storages, Stats, Asset Detail, Categories       |
-| Page outside `ModuleShell`, full width                              | `<PageContainer wide className="space-y-6">` | App Store (`modules/settings/components/AppStore.tsx`) |
-| Page outside `ModuleShell`, standard width                          | `<PageContainer className="space-y-6">`      | the focus-mode gate (`components/FocusLockGate.tsx`)   |
+| Page type                                                           | Container                                                 | Example                                                |
+| ------------------------------------------------------------------- | --------------------------------------------------------- | ------------------------------------------------------ |
+| Module page inside `ModuleShell` (list, detail, settings tab, CRUD) | none — return `<div className="space-y-4 md:space-y-6">`  | Items, Storages, Stats, Asset Detail, Categories       |
+| Page outside `ModuleShell`, full width                              | `<PageContainer wide className="space-y-4 md:space-y-6">` | App Store (`modules/settings/components/AppStore.tsx`) |
+| Page outside `ModuleShell`, standard width                          | `<PageContainer className="space-y-4 md:space-y-6">`      | the focus-mode gate (`components/FocusLockGate.tsx`)   |
 
 #### ⛔ RULES
 
@@ -1765,7 +1801,7 @@ card per figure or per line spend the screen on frames.
 #### ⛔ RULES
 
 - **A field is one row** (`FieldRows`): name on the left, value on the right, a long value under its name.
-  No icon per field.
+  No icon per field. Such a row is 40px high, one that opens something 48px (§2.2).
 - **Empty fields are folded** behind one line that counts them, and a section where all are empty says so
   in one sentence. `FieldRows` does both; a field that needs attention sets `attention` and stays.
 - **Small related sections share one frame** (`RecordFrame`), e.g. purchase, warranty and valuation.
@@ -2024,8 +2060,8 @@ they do.
 
 Below `md` a record list is `PhoneListTop`, then `PhoneList` holding one `PhoneListRow` per record
 (`@/components/ui/PhoneList`, also in the module SDK). The lists of products, documents,
-partners, equipment, production, the warehouse, purchasing, recipes, rentals, sales orders, roles,
-modules and the audit log use them; a list that still draws a card per record moves to them.
+partners, equipment, production, the warehouse, stock, purchasing, recipes, rentals, sales orders,
+roles, modules and the audit log use them; a list that still draws a card per record moves to them.
 
 **The header** stays one row: the title, `⋯`, the create button (§11.4). Actions that are not the
 next step, "select" among them, are in the menu.
@@ -2036,13 +2072,16 @@ next step, "select" among them, are in the menu.
   **every** filter and the sorting, with "Clear" and "Show" at the bottom; `activeCount` puts the
   number of filters that are on onto the button. The order is not a filter and is not counted.
   A list with nothing to filter or sort leaves `sheet` out and has the search field alone.
-  A list with no search leaves `search` out, and the filter button ends the row of chips.
-- `chips` — only the few filters worth one tap, with "All" first. The rest are fields and
+  A list with no search leaves `search` out: the filter button then ends the line of chips, or
+  the count line where there are none, and is `control-sm` like the chips.
+- `chips` — only the few filters worth one tap, with "All" first. The one in force is a tint, a thin
+  ring and medium weight: in the light theme the tint alone cannot be told from the page. The rest are fields and
   `Switch`es in the sheet.
 - One count line: `summary`, then `hidden` (what the list leaves out, as words to tap for the
   explanation), and `sortLabel` at the end. No notice block above the rows.
 
-**The row** (`PhoneListRow`), inside one frame with dividers:
+**The row** (`PhoneListRow`), inside one frame with dividers and the 12px corner of a card. The name
+and the value are 14px, the quiet lines 12px:
 
 - Left: the name, which is the row's heading and what a tap on the row opens (§2.3a): a link with
   `to` where the record has a page, a button with `onOpen` where it opens a sheet or a form, plain
@@ -2053,6 +2092,9 @@ next step, "select" among them, are in the menu.
   as wide as the lines and the value together, cut short rather than wrapped. A third line with a
   fact at each end, such as an order's delivery date and what arrived of it, goes there too, so that
   the two share a width of their own; where both do not fit, the second goes under the first.
+- A warning takes a mark only when it asks for something. The date a product is judged by stands on
+  the quiet line beside its place: plain while there is time, warning text with an icon once it is
+  near, a filled badge once it is past. Low stock follows it the same way.
 - Right: the number that matters (`value`, with `subValue` under it), then **one** action — a button
   for what is done many times a day, or a `⋯` menu where there are several. A row that opens the
   record's card (§4.5) has neither.

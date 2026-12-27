@@ -52,7 +52,7 @@ export function RatingPrompt({
           {recipeName}
         </p>
 
-        <div className="flex items-center justify-center gap-1.5 mb-5">
+        <div className="flex items-center justify-center gap-1.5 mb-3.5 md:mb-5">
           {[1, 2, 3, 4, 5].map((star) => (
             <Button
               key={star}

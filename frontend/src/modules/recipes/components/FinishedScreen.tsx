@@ -404,7 +404,7 @@ export function FinishedScreen({
           </Button>
         </div>
 
-        <div className="flex-1 overflow-y-auto px-5 py-8 flex flex-col items-center gap-6">
+        <div className="flex-1 overflow-y-auto px-5 py-8 flex flex-col items-center gap-4 md:gap-6">
           <div className="text-center">
             <div className="w-14 h-14 rounded-full bg-accent-50 flex items-center justify-center mx-auto mb-3">
               <ChefHat size={28} className="text-accent-600" />

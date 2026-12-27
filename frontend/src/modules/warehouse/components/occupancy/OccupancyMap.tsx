@@ -412,7 +412,7 @@ function PickedShelf({
       <Button
         variant="link"
         size="contentSm"
-        className="min-h-11 px-0 py-2 md:min-h-10"
+        className="min-h-touch px-0 py-2 md:min-h-10"
         onClick={() => onOpenSettings(node)}
       >
         {t("occupancy.map.setLimits")}

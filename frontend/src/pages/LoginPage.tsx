@@ -44,7 +44,7 @@ function SignOutNotice() {
       {signOutReason === "passwordChanged" && (
         <div
           role="status"
-          className="mb-6 flex items-start gap-2.5 rounded-lg bg-blue-50 px-3 py-2.5 text-sm text-on-info"
+          className="mb-4 md:mb-6 flex items-start gap-2.5 rounded-lg bg-blue-50 px-3 py-2.5 text-sm text-on-info"
         >
           <KeyRound size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
           <p>{t("login.passwordChanged")}</p>
@@ -54,7 +54,7 @@ function SignOutNotice() {
       {signOutReason === "sessionEnded" && (
         <div
           role="status"
-          className="mb-6 flex items-start gap-2.5 rounded-lg bg-blue-50 px-3 py-2.5 text-sm text-on-info"
+          className="mb-4 md:mb-6 flex items-start gap-2.5 rounded-lg bg-blue-50 px-3 py-2.5 text-sm text-on-info"
         >
           <LogOut size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
           <p>{t("common:errors.sessionEndedRead")}</p>
@@ -188,7 +188,7 @@ export default function LoginPage() {
         {awaitingStatus && <LoadingSpinner />}
         {showAccountForm && (
           <div id={ACCOUNT_FORM_ID}>
-            <div className="mb-8 text-center sm:text-left">
+            <div className="mb-5 md:mb-8 text-center sm:text-left">
               <h2 className="text-xl font-semibold text-on mb-3 leading-none">
                 {t("login.title", { defaultValue: "Welcome back" })}
               </h2>
@@ -204,7 +204,7 @@ export default function LoginPage() {
                         ? `/register?invite=${encodeURIComponent(inviteCode)}`
                         : "/register"
                     }
-                    className="inline-flex min-h-11 items-center md:min-h-0 text-primary-700 hover:text-primary-800 dark:text-primary-500 dark:hover:text-primary-500 transition-colors underline decoration-2 underline-offset-4"
+                    className="inline-flex min-h-touch items-center md:min-h-0 text-primary-700 hover:text-primary-800 dark:text-primary-500 dark:hover:text-primary-500 transition-colors underline decoration-2 underline-offset-4"
                   >
                     {inviteCode || isUninitialized
                       ? t("createAccount")
@@ -222,7 +222,10 @@ export default function LoginPage() {
             </div>
 
             {!passwordsOff && (
-              <form onSubmit={handleSubmit} className="space-y-5">
+              <form
+                onSubmit={handleSubmit}
+                className="space-y-3.5 md:space-y-5"
+              >
                 <Input
                   id="email"
                   label={t("login.emailLabel", { defaultValue: "Email" })}
@@ -233,7 +236,7 @@ export default function LoginPage() {
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="name@example.com"
                   leftIcon={<Mail size={16} />}
-                  className="h-12 font-semibold"
+                  className="h-control-lg font-semibold"
                 />
                 <Input
                   id="password"
@@ -245,13 +248,13 @@ export default function LoginPage() {
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
                   leftIcon={<Lock size={16} />}
-                  className="h-12 font-semibold"
+                  className="h-control-lg font-semibold"
                 />
 
                 <div className="flex justify-end">
                   <Link
                     to="/forgot-password"
-                    className="inline-flex min-h-11 items-center md:min-h-0 text-xs font-medium text-primary-700 hover:text-primary-800 dark:text-primary-500 dark:hover:text-primary-500 transition-colors underline decoration-2 underline-offset-4"
+                    className="inline-flex min-h-touch items-center md:min-h-0 text-xs font-medium text-primary-700 hover:text-primary-800 dark:text-primary-500 dark:hover:text-primary-500 transition-colors underline decoration-2 underline-offset-4"
                   >
                     {t("login.forgotPassword", {
                       defaultValue: "Forgot password?",
@@ -265,7 +268,7 @@ export default function LoginPage() {
                     type="submit"
                     disabled={isLoading}
                     isLoading={isLoading}
-                    className="w-full h-12 text-base shadow-md shadow-accent-600/10 font-semibold tracking-tight"
+                    className="w-full h-control-lg text-sm md:text-base shadow-md shadow-accent-600/10 font-semibold tracking-tight"
                   >
                     {t("login.submitButton", { defaultValue: "Log in" })}
                   </Button>
@@ -281,7 +284,7 @@ export default function LoginPage() {
         )}
 
         {demoInboxUrl && (
-          <div className="mt-6 flex items-start gap-2.5 rounded-lg bg-blue-50 px-3 py-2.5 text-xs text-on-info">
+          <div className="mt-4 md:mt-6 flex items-start gap-2.5 rounded-lg bg-blue-50 px-3 py-2.5 text-xs text-on-info">
             <Inbox size={16} className="mt-px shrink-0" aria-hidden="true" />
             <p>
               {t("login.demoInboxNotice")}{" "}

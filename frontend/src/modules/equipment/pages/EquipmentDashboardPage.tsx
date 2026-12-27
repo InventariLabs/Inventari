@@ -110,7 +110,7 @@ export default function EquipmentDashboardPage() {
   const noAssetsYet = d != null && fleetSize(d) === 0 && !failed;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 md:space-y-6">
       <ReadOnlyNotice module="equipment" />
       {!noAssetsYet && (
         <AttentionCard
@@ -187,7 +187,7 @@ export default function EquipmentDashboardPage() {
           // valuation table's min-content and pushes both cards past a phone
           // screen, where the root's overflow-x-hidden clips them out of
           // reach. A zero-min track is what lets the cards shrink instead.
-          "grid grid-cols-[minmax(0,1fr)] gap-6",
+          "grid grid-cols-[minmax(0,1fr)] gap-4 md:gap-6",
           hasValuation && "lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]",
         )}
       >

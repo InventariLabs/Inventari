@@ -33,9 +33,12 @@ function Tick({
 }) {
   const { t } = useTranslation("shopping_lists");
   const mark = item.is_purchased ? (
-    <CheckCircle size={24} className="text-on-success" />
+    <CheckCircle
+      size={24}
+      className="text-on-success max-md:size-5 max-md:stroke-[1.75]"
+    />
   ) : (
-    <Circle size={24} />
+    <Circle size={24} className="max-md:size-5 max-md:stroke-[1.75]" />
   );
   if (!canWrite) {
     return (

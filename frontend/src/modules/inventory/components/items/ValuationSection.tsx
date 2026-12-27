@@ -4,6 +4,8 @@ import type { ProductTemplate } from "@/lib/api/productTemplates";
 import { useOrganizationCurrency } from "@/hooks/useOrganizationCurrency";
 import { useShowInventoryValue } from "@/modules/shared/hooks/useShowInventoryValue";
 import { UnitPriceText } from "@/modules/shared/components/UnitPrice";
+import { PHONE_FORM_SECTION_TITLE } from "@/components/ui/fieldLabel";
+import { cn } from "@/lib/utils";
 
 interface ValuationSectionProps {
   template: ProductTemplate | null;
@@ -38,7 +40,12 @@ export function ValuationSection({
     <div className="space-y-3">
       <div className="flex items-center gap-2 border-b pb-2">
         <Coins size={14} className="text-on-muted" />
-        <h3 className="text-[10px] font-medium uppercase tracking-wider text-on-secondary">
+        <h3
+          className={cn(
+            "text-[10px] font-medium uppercase tracking-wider text-on-secondary",
+            PHONE_FORM_SECTION_TITLE,
+          )}
+        >
           {t("valuation.title", { defaultValue: "Valuation" })}
         </h3>
       </div>
@@ -63,7 +70,7 @@ export function ValuationSection({
               })}
             </p>
           </div>
-          <p className="text-right text-lg font-semibold text-on">
+          <p className="text-right text-base md:text-lg font-semibold text-on">
             <UnitPriceText
               amount={template.current_valuation_rate}
               currency={currency}

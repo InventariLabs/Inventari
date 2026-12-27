@@ -50,7 +50,7 @@ export function FocusModeMarker() {
         to="/settings/my-modules"
         aria-label={t("focusMarker.label", { module: moduleName })}
         title={t("focusLock.exit")}
-        className={`${className} min-h-11 md:min-h-0 hover:bg-surface-raised hover:text-on transition-colors`}
+        className={`${className} min-h-touch md:min-h-0 hover:bg-surface-raised hover:text-on transition-colors`}
       >
         {body(t("focusMarker.mode"))}
       </Link>

@@ -13,7 +13,7 @@ import { useUnassignLabel } from "@/modules/shared/hooks/useLabels";
  * so the question and the words are the same wherever the mistake is seen.
  * The screen renders `confirmDialogProps` in a `ConfirmDialog`.
  */
-export function useFreeLabel() {
+export function useFreeLabel(onFreed?: () => void) {
   const { t } = useTranslation(["labels", "inventory"]);
   const { confirm, confirmDialogProps } = useConfirm();
   const unassign = useUnassignLabel();
@@ -30,11 +30,13 @@ export function useFreeLabel() {
       });
       if (!agreed) return;
       unassign.mutate(code, {
-        onSuccess: () =>
-          toast.success(t("inventory:toasts.archivedLabelFreed")),
+        onSuccess: () => {
+          toast.success(t("inventory:toasts.archivedLabelFreed"));
+          onFreed?.();
+        },
       });
     },
-    [confirm, t, unassign],
+    [confirm, t, unassign, onFreed],
   );
 
   return { freeLabel, isFreeing: unassign.isPending, confirmDialogProps };

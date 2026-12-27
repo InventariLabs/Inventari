@@ -408,7 +408,7 @@ function FieldRow({ path, field, value, onChange }: FieldRowProps) {
             and a thumb that lands next to a bare square hits the card and
             nothing happens. The square keeps its size, the label carries the
             44px floor, and it is what gives the field its name. */}
-        <label className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center">
+        <label className="flex h-touch w-touch shrink-0 cursor-pointer items-center justify-center">
           <input
             data-testid={`field-${path}`}
             type="checkbox"

@@ -7,21 +7,22 @@ import { test, expect } from "./fixtures/auth";
  * layout, so a class assertion passes on a link that is still 15px tall; this
  * reads the rendered boxes. The shell (header, bottom bar) is out of scope --
  * it has its own measurements -- but everything inside `main` is measured,
- * the app store's filters among it. The page's primary actions are held
- * to the 44px the rest of the phone UI keeps.
+ * the app store's filters among it. The page's primary actions are held to the
+ * target of a small control: drawn 32px high, pressed up to 4px above and below that
+ * (UI_GUIDELINES §2.2).
  *
  * The file name keeps the word "responsive": the `mobile` project selects its
  * specs by that pattern (see playwright.config.ts).
  */
 const FLOOR = 24;
-const PRIMARY = 44;
+const PRIMARY = { width: 44, height: 38 };
 
 /**
  * What must be on screen before the boxes are read: both screens fill in
  * after their queries answer, and a read taken on the skeleton measures
  * nothing. Each entry of `ready` is waited for on its own, so a screen whose
  * links arrive before its switches (or the reverse) is not read half-drawn.
- * `primary` names the controls that carry the 44px floor, in both dimensions.
+ * `primary` names the controls held to `PRIMARY`.
  */
 const SCREENS = [
   {
@@ -103,16 +104,31 @@ for (const screen of SCREENS) {
             const target = el.closest("li h3") ? el.closest("li")! : el;
             const box = target.getBoundingClientRect();
             if (!box.width || !box.height) continue;
-            // A primary action keeps its floor in both dimensions: held to 44
-            // tall and only 24 wide, a 30 px wide button passed.
+            // The area a finger may press reaches past the drawn edge.
+            const area = getComputedStyle(target, "::after");
+            const drawn =
+              area.content !== "none" && area.position === "absolute";
+            // Its offsets count from inside the border.
+            const past = (offset: string, border: number) =>
+              drawn ? Math.max(0, -parseFloat(offset) - border) : 0;
+            const edge = parseFloat(getComputedStyle(target).borderTopWidth);
+            const pressed = {
+              width: box.width + past(area.left, edge) + past(area.right, edge),
+              height:
+                box.height + past(area.top, edge) + past(area.bottom, edge),
+            };
+            // A primary action keeps its floor in both dimensions: held to its
+            // height and only 24 wide, a 30 px wide button passed.
             const needs =
-              primarySelector && el.matches(primarySelector) ? primary : floor;
+              primarySelector && el.matches(primarySelector)
+                ? primary
+                : { width: floor, height: floor };
             // Rounded as the report prints it: a layout box of 23.88 px is a
             // 24 px control by its CSS, and "24x24" must never be the reason
             // a check fails.
             if (
-              Math.round(box.width) < needs ||
-              Math.round(box.height) < needs
+              Math.round(pressed.width) < needs.width ||
+              Math.round(pressed.height) < needs.height
             ) {
               const name = (
                 el.getAttribute("aria-label") ||
@@ -122,7 +138,7 @@ for (const screen of SCREENS) {
                 .trim()
                 .slice(0, 40);
               found.push(
-                `${el.tagName.toLowerCase()} "${name}" ${Math.round(box.width)}x${Math.round(box.height)}`,
+                `${el.tagName.toLowerCase()} "${name}" ${Math.round(pressed.width)}x${Math.round(pressed.height)}`,
               );
             }
           }

@@ -13,10 +13,6 @@
       "reason": "The module switcher breaks a long module name over two lines on purpose (ModuleSwitcher), so the name stays whole beside the bar's icons."
     },
     {
-      "match": "@320: wrapped: button \"navigation.shopping navigation.switchModule\"",
-      "reason": "The module switcher breaks a long module name over two lines on purpose (ModuleSwitcher), so the name stays whole beside the bar's icons."
-    },
-    {
       "match": "@320: wrapped: button \"workflow-submit-btn\"",
       "reason": "The German label is longer than a 320 px phone has room for. It takes a second line inside the button, which grows with it, and is read in full."
     },
@@ -33,23 +29,7 @@
       "reason": "The German label is longer than a 320 px phone has room for. It takes a second line inside the button, which grows with it, and is read in full."
     },
     {
-      "match": "@320: wrapped: button \"maker-label-edit\"",
-      "reason": "The German label is longer than a 320 px phone has room for. It takes a second line inside the button, which grows with it, and is read in full."
-    },
-    {
       "match": "@320: wrapped: button \"status.generateFirst\"",
-      "reason": "The German label is longer than a 320 px phone has room for. It takes a second line inside the button, which grows with it, and is read in full."
-    },
-    {
-      "match": "@320: wrapped: button \"count.chooseFirst\"",
-      "reason": "The German label is longer than a 320 px phone has room for. It takes a second line inside the button, which grows with it, and is read in full."
-    },
-    {
-      "match": "@320: wrapped: button \"maker-steps-edit\"",
-      "reason": "The German label is longer than a 320 px phone has room for. It takes a second line inside the button, which grows with it, and is read in full."
-    },
-    {
-      "match": "@320: wrapped: button \"invoice.pdf\"",
       "reason": "The German label is longer than a 320 px phone has room for. It takes a second line inside the button, which grows with it, and is read in full."
     },
     {
@@ -62,11 +42,11 @@
     },
     {
       "match": "@320: wrapped: button \"maker-detail-complete-button\"",
-      "reason": "A label of the bottom bar takes a second line beside another step. The bar's buttons are 48 px high whatever their words, so it is read in full."
+      "reason": "A label of the bottom bar takes a second line beside another step. The bar's buttons are 40 px high whatever their words, so it is read in full."
     },
     {
       "match": "@390: wrapped: button \"detail.printPickList\"",
-      "reason": "A label of the bottom bar takes a second line beside another step. The bar's buttons are 48 px high whatever their words, so it is read in full."
+      "reason": "A label of the bottom bar takes a second line beside another step. The bar's buttons are 40 px high whatever their words, so it is read in full."
     },
     {
       "match": "@320: wrapped: button \"start.actions.receive.title",
@@ -99,6 +79,10 @@
     {
       "match": "/recipes @1024: wrapped: button \"Resteverwertung-Wochenende\"",
       "reason": "A tag is the user's own word. On a narrow recipe card a long one is read in full on two lines rather than cut."
+    },
+    {
+      "match": "/maker/production/plan @768: wrapped: span \"maker-order-coverage\"",
+      "reason": "A day of the week's plan is 95 px wide on a tablet. The coverage takes two lines inside its day and is read in full."
     },
     {
       "match": "/recipes/meal-planner/:mealPlan @768: wrapped: button \"meal_planner.cook_now_named\"",

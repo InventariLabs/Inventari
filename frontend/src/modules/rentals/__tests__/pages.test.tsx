@@ -1339,9 +1339,9 @@ describe("rentals screens", () => {
     const selectRow = increase.parentElement?.parentElement;
     const countSlot = increase.parentElement;
     expect(selectRow).toContainElement(model);
-    expect(model).toHaveClass("h-11", "md:h-10");
-    expect(increase).toHaveClass("h-11", "md:h-10");
-    expect(countSlot).toHaveClass("h-11", "md:h-10");
+    expect(model).toHaveClass("h-control", "md:h-10");
+    expect(increase).toHaveClass("h-control", "md:h-10");
+    expect(countSlot).toHaveClass("h-control", "md:h-10");
     // The stepper takes what it needs, not a fixed 144px that starves the
     // picker on a phone; the picker keeps the rest of the row.
     expect(countSlot).not.toHaveClass("w-36");
@@ -1373,17 +1373,17 @@ describe("rentals screens", () => {
     await user.selectOptions(unit, ITEM_ID);
     const fits = await screen.findByText("Available", { exact: true });
     expect(selectRow).toContainElement(fits);
-    expect(fits).toHaveClass("h-11", "md:h-10");
-    expect(countSlot).toHaveClass("h-11", "md:h-10");
+    expect(fits).toHaveClass("h-control", "md:h-10");
+    expect(countSlot).toHaveClass("h-control", "md:h-10");
     expect(card!.querySelector(".min-h-4")).not.toBeNull();
 
     await user.click(screen.getByRole("button", { name: "Kit" }));
     const kitPicker = screen.getByLabelText("Choose a kit");
     expect(selectRow).toContainElement(kitPicker);
-    expect(countSlot).toHaveClass("h-11", "md:h-10");
+    expect(countSlot).toHaveClass("h-control", "md:h-10");
     // A minimum height, not a fixed one: the chosen name wraps instead of
     // being clipped the way a native select clipped it.
-    expect(kitPicker).toHaveClass("min-h-11", "md:min-h-10");
+    expect(kitPicker).toHaveClass("min-h-control", "md:min-h-10");
     const kitSlot = card!.querySelector(".min-h-4");
     expect(kitSlot).not.toBeNull();
     // The closed picker shows the chosen kit's whole name; the name is the

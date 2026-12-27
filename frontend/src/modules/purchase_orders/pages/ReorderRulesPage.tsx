@@ -349,7 +349,7 @@ export default function ReorderRulesPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 md:space-y-6">
       <ReadOnlyNotice module="purchase_orders" />
       {/* The count and the search belong to a list. When the list could not
           be read they describe nothing — and "0 rules" beside "11 products

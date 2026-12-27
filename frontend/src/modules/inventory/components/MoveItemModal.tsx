@@ -109,7 +109,7 @@ export function MoveItemModal({
       backdropOpacity={60}
     >
       <div className="bg-primary-50/50 p-5 border-b flex items-center justify-between">
-        <h2 className="text-xl font-semibold text-on flex items-center gap-2">
+        <h2 className="text-base md:text-xl font-semibold text-on flex items-center gap-2">
           <Move size={24} className="text-primary-700" />
           {t("items:quickActions.move")}
         </h2>

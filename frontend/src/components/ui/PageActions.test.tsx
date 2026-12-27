@@ -219,7 +219,7 @@ describe("ActionBar", () => {
     );
     // A minimum height would let the longer label grow its button.
     for (const button of screen.getAllByRole("button")) {
-      expect(button).toHaveClass("h-12");
+      expect(button).toHaveClass("h-control-lg");
       expect(button.className).not.toContain("min-h-");
     }
   });

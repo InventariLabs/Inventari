@@ -48,10 +48,8 @@ interface Props {
  * −/+ buttons jumped by a whole kilogram and the browser called every
  * fraction invalid, a verdict nothing on screen read.
  *
- * The buttons and the field take the touch height below `md:` and the
- * desktop density above it, like every icon button and field: compact
- * 28px buttons were what the phone's list of goods with no order offered a
- * thumb, beside the receiving session's own 44px stepper. They keep their
+ * The buttons and the field take the shared control height, like every icon
+ * button and field. They keep their
  * width in a row the field stretches across, where a flex row squeezed
  * them to 37px.
  */

@@ -64,13 +64,13 @@ function NoticeLinks({ onLogs }: { onLogs: () => void }) {
         variant="link"
         size="contentSm"
         onClick={onLogs}
-        className="text-inherit underline font-medium min-h-11 md:min-h-0 min-w-11 md:min-w-0"
+        className="text-inherit underline font-medium min-h-touch md:min-h-0 min-w-touch md:min-w-0"
       >
         {t("logs")}
       </Button>
       <Link
         to="/settings/modules/webhooks"
-        className="inline-flex items-center min-h-11 md:min-h-0 underline font-medium"
+        className="inline-flex items-center min-h-touch md:min-h-0 underline font-medium"
       >
         {t("thresholdLink")}
       </Link>
@@ -310,7 +310,7 @@ export const WebhookCard = memo(function WebhookCard({
                 variant="link"
                 size="contentSm"
                 onClick={onLogs}
-                className="text-xs text-on-warning underline min-h-11 md:min-h-0"
+                className="text-xs text-on-warning underline min-h-touch md:min-h-0"
               >
                 {t("missedEvents", { total: webhook.missed_events })}
               </Button>

@@ -3,6 +3,8 @@
  * [blocking] or [report], and always exit 0 — even when it finds something —
  * because its job is a number two reviews can compare, not a verdict.
  */
+import { symlinkSync } from "node:fs";
+import { join, resolve } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { BLOCKING, DETECTORS } from "./ui-patterns/index.mjs";
@@ -13,6 +15,11 @@ afterEach(() => repo?.cleanup());
 
 const run = (files, args = [], options = {}) => {
   repo = makeRepo();
+  // A detector parses with the compiler, which the scratch tree resolves here.
+  symlinkSync(
+    resolve(import.meta.dirname, "../node_modules"),
+    join(repo.frontend, "node_modules"),
+  );
   repo.write(
     Object.fromEntries(
       Object.entries(files).map(([name, text]) => [

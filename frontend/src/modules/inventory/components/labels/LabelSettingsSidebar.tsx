@@ -7,6 +7,8 @@ import { formatQuantityLocalized } from "@/lib/i18nHelpers";
 import { useSettingsStore } from "@/store/settingsStore";
 import type { LabelPool } from "@/types";
 import type { PrintSettings } from "./LabelPreviewModal";
+import { PHONE_FORM_SECTION_TITLE } from "@/components/ui/fieldLabel";
+import { cn } from "@/lib/utils";
 
 /**
  * Sizes worth offering, by what the label is going to carry.
@@ -202,7 +204,12 @@ export function LabelSettingsSidebar({
   return (
     <div className="w-full md:w-96 md:shrink-0 bg-surface-card md:border-r md:border-border p-4 md:p-6 md:overflow-y-auto space-y-4">
       <div>
-        <p className="block text-[10px] font-medium text-on-muted uppercase tracking-widest mb-3">
+        <p
+          className={cn(
+            "block text-[10px] font-medium text-on-muted uppercase tracking-widest mb-3",
+            PHONE_FORM_SECTION_TITLE,
+          )}
+        >
           {t("previewModal.presets", { ns: "labels" })}
         </p>
         <div className="grid grid-cols-2 gap-2">
@@ -237,7 +244,12 @@ export function LabelSettingsSidebar({
 
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-1 gap-4">
         <div className="space-y-3">
-          <p className="block text-[10px] font-medium text-on-muted uppercase tracking-widest">
+          <p
+            className={cn(
+              "block text-[10px] font-medium text-on-muted uppercase tracking-widest",
+              PHONE_FORM_SECTION_TITLE,
+            )}
+          >
             {t("previewModal.globalSettings", { ns: "labels" })}
           </p>
           {/* Plain fields: a filled inset background reads as a disabled field
@@ -261,7 +273,12 @@ export function LabelSettingsSidebar({
         </div>
 
         <div className="space-y-3">
-          <p className="block text-[10px] font-medium text-on-muted uppercase tracking-widest">
+          <p
+            className={cn(
+              "block text-[10px] font-medium text-on-muted uppercase tracking-widest",
+              PHONE_FORM_SECTION_TITLE,
+            )}
+          >
             {t("previewModal.customSize", { ns: "labels" })}{" "}
             <span className="normal-case">(mm)</span>
           </p>
@@ -376,7 +393,12 @@ export function LabelSettingsSidebar({
       />
 
       <div className="space-y-3">
-        <p className="block text-[10px] font-medium text-on-muted uppercase tracking-widest">
+        <p
+          className={cn(
+            "block text-[10px] font-medium text-on-muted uppercase tracking-widest",
+            PHONE_FORM_SECTION_TITLE,
+          )}
+        >
           {t("previewModal.copies", {
             ns: "labels",
             defaultValue: "Copies per label",

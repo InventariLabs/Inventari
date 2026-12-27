@@ -122,12 +122,12 @@ describe("CostLinesEditor", () => {
     const label = screen.getByTestId("maker-cost-line-label");
     const amount = screen.getByTestId("maker-cost-line-amount");
     for (const field of [kind, label, amount]) {
-      expect(field).toHaveClass("h-11", "md:h-10");
+      expect(field).toHaveClass("h-control", "md:h-10");
       expect(field).not.toHaveClass("h-8");
     }
     for (const name of ["Save", "Cancel"]) {
       const button = screen.getByRole("button", { name });
-      expect(button).toHaveClass("h-11", "md:h-10");
+      expect(button).toHaveClass("h-touch", "md:h-10");
       expect(button).not.toHaveClass("md:h-8");
     }
   });

@@ -32,7 +32,7 @@ export function ChangingNotice({
       <h2
         ref={headingRef}
         tabIndex={-1}
-        className="m-0 scroll-mt-8 text-base font-semibold"
+        className="m-0 scroll-mt-8 text-sm md:text-base font-semibold"
       >
         {stale
           ? t("public.notWaitingTitle", { number })

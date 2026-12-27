@@ -130,7 +130,7 @@ export function StorageSettingsTab({
   if (!canWrite) {
     const parentName = parent.byId.get(storage.parent_id ?? "")?.name ?? "—";
     return (
-      <div className="space-y-6">
+      <div className="space-y-4 md:space-y-6">
         <Card className="space-y-4">
           <h3 className="text-sm font-semibold text-on">
             {t("locations:settings.basic")}
@@ -164,8 +164,8 @@ export function StorageSettingsTab({
   }
 
   return (
-    <div className="space-y-6">
-      <Card className="space-y-6">
+    <div className="space-y-4 md:space-y-6">
+      <Card className="space-y-4 md:space-y-6">
         <StorageEditFields
           formData={formData}
           setFormData={setFormData}

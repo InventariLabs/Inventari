@@ -89,7 +89,7 @@ const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
         <label
           htmlFor={id}
           className={cn(
-            "flex min-h-11 min-w-11 items-center gap-2 cursor-pointer select-none md:min-h-0 md:min-w-0",
+            "flex min-h-touch min-w-touch items-center gap-2 cursor-pointer select-none md:min-h-0 md:min-w-0",
             props.disabled && "cursor-not-allowed opacity-50",
           )}
         >
@@ -108,7 +108,7 @@ const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
         <label
           htmlFor={inputId}
           className={cn(
-            "inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center md:min-h-0 md:min-w-0 md:touch:relative md:touch:-m-3.5",
+            "inline-flex min-h-touch min-w-touch cursor-pointer items-center justify-center md:min-h-0 md:min-w-0 md:touch:relative md:touch:-m-3.5",
             props.disabled && "cursor-not-allowed",
           )}
         >

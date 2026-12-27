@@ -303,7 +303,7 @@ test.describe("Floor shelf card — receiving", () => {
     await floor.api.confirmDocument(floor.token, doc.id);
     await page.goto(`/warehouse/documents/${doc.id}`);
     await page.getByRole("button", { name: "Scan receiving" }).click();
-    await expect(page.getByText("Saves as you go")).toBeVisible();
+    await expect(page.getByText("Confirmed lines are saved")).toBeVisible();
   }
 
   test("the card names the shelf, and the scanned product is received onto it", async ({

@@ -1440,11 +1440,17 @@ export class ApiHelper {
     return await response.json();
   }
 
+  /** Counts lines of a stock take; `item_id` is the line's id. */
   async bulkCountStockTakeItems(
     token: string,
     stockTakeId: string,
-    items: Array<{ item_id: string; counted_quantity: number; notes?: string }>,
-  ): Promise<Record<string, unknown>> {
+    items: Array<{
+      item_id: string;
+      counted_quantity: number;
+      discrepancy_reason_code?: string;
+      notes?: string;
+    }>,
+  ): Promise<Array<Record<string, unknown>>> {
     const response = await this.request.patch(
       `/api/v1/stock-takes/${stockTakeId}/items/bulk-count`,
       {
@@ -1452,7 +1458,7 @@ export class ApiHelper {
           Authorization: `Bearer ${token}`,
           "Content-Type": "application/json",
         },
-        data: { items },
+        data: items,
       },
     );
     if (!response.ok())

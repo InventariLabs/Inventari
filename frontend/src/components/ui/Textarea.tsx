@@ -1,7 +1,7 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
 import { isMarkedInvalid } from "./isMarkedInvalid";
-import { RequiredStar } from "./fieldLabel";
+import { FIELD_LABEL_CLASS, RequiredStar } from "./fieldLabel";
 import { LengthLimitNote } from "./LengthLimitNote";
 import { useLengthLimit } from "./useLengthLimit";
 
@@ -56,7 +56,7 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
               // See Input.tsx — `block` keeps the label out of an inherited
               // line box, so the field starts at the same height as its
               // neighbours.
-              "block text-xs font-medium uppercase text-on-secondary tracking-wide",
+              FIELD_LABEL_CLASS,
               labelClassName,
             )}
           >

@@ -9,8 +9,8 @@ import StockTakeOutsideItemsBar from "./StockTakeOutsideItemsBar";
  */
 describe("StockTakeOutsideItemsBar — touch targets", () => {
   it.each([
-    ["unfolded", false, "touch:min-h-11"],
-    ["folded", true, "min-h-11"],
+    ["unfolded", false, "h-control-sm"],
+    ["folded", true, "min-h-control-sm"],
   ])("gives the %s bar's add button the floor", (_, folded, floor) => {
     render(
       <StockTakeOutsideItemsBar

@@ -594,7 +594,7 @@ export default function DocumentsLocationsPage() {
 
   if (topLevelError || capacityError || settingsError) {
     return (
-      <div className="space-y-6">
+      <div className="space-y-4 md:space-y-6">
         <QueryFailure
           error={topLevelFailure ?? capacityFailure ?? settingsFailure}
           message={t("errors.loadLocationsFailed")}
@@ -610,7 +610,7 @@ export default function DocumentsLocationsPage() {
 
   if (topLevelLoading || !firstTopLevel || !capacity || !settings) {
     return (
-      <div className="space-y-6">
+      <div className="space-y-4 md:space-y-6">
         <LoadingSpinner />
       </div>
     );
@@ -618,7 +618,7 @@ export default function DocumentsLocationsPage() {
 
   if (!warehouseId) {
     return (
-      <div className="space-y-6">
+      <div className="space-y-4 md:space-y-6">
         <EmptyState
           title={t("putaway.locations.empty.title")}
           description={t("putaway.locations.empty.description")}
@@ -635,7 +635,7 @@ export default function DocumentsLocationsPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 md:space-y-6">
       <ReadOnlyNotice module="warehouse" />
       <ListControlBar
         search={{
@@ -802,7 +802,7 @@ function LocationsEmpty({
                 key={row.id}
                 variant="outline"
                 size="contentSm"
-                className="py-2 min-h-11 md:min-h-10"
+                className="py-2 min-h-control-sm md:min-h-10"
                 onClick={() => onOpenElsewhere(row.id)}
               >
                 {row.full_path ?? row.name}
@@ -982,7 +982,7 @@ function LocationsTable({
                 <Button
                   variant="ghost"
                   size="content"
-                  className="h-auto min-h-11 flex-1 justify-start px-1 py-0.5 text-left"
+                  className="h-auto min-h-touch flex-1 justify-start px-1 py-0.5 text-left"
                   onClick={() => onOpen(storage)}
                 >
                   <span className="block font-medium text-on">

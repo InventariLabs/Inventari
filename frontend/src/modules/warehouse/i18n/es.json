@@ -1431,7 +1431,7 @@
         "zone": "La ubicación de la última entrega aquí"
       },
       "back": "Volver",
-      "savesAsYouGo": "Se guarda sobre la marcha",
+      "confirmedSaved": "Los artículos confirmados se guardan",
       "title": "Entrega de {{partner}}",
       "progress_one": "{{count}} de {{total}}",
       "progress_other": "{{count}} de {{total}}",

@@ -17,7 +17,8 @@
     "freeLabelNamed": "Free label {{code}}",
     "freeLabelConfirm": "Label {{code}} will no longer point at {{name}}. It can be attached to another product or reused.",
     "freeLabelFailed": "Could not free the label",
-    "previewLabel": "Print preview of label {{code}}"
+    "previewLabel": "Print preview of label {{code}}",
+    "selectLabels": "Select labels"
   },
   "filters": {
     "statusAll": "All Statuses",

@@ -57,7 +57,9 @@ ORG = SystemPermission.ORG_READ.value
 
 #: Dependencies that let only an administrator or a superuser through: a
 #: route behind one of them is closed to a key and to an ordinary member.
-_ROLE_GATES = frozenset({'get_current_admin_user', 'get_superuser'})
+_ROLE_GATES = frozenset(
+    {'get_current_admin_user', 'get_downloading_admin', 'get_superuser'}
+)
 
 #: Routes that ask for no permission on purpose, each with the reason. Keyed
 #: by methods and path as the application serves them and a failure prints

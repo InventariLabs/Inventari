@@ -779,7 +779,7 @@ export default function RecipesPage() {
           error={collectionsQuery.error}
           onRetry={() => void collectionsQuery.refetch()}
         />
-        <div className="flex gap-6 items-start">
+        <div className="flex gap-4 md:gap-6 items-start">
           <CollectionsSidebar
             collections={collections}
             activeCollectionId={activeCollectionId}

@@ -508,7 +508,7 @@ export default function ItemsPage() {
   );
 
   return (
-    <div className="space-y-6 max-md:space-y-3">
+    <div className="space-y-4 md:space-y-6 max-md:space-y-3">
       <ReadOnlyNotice module="items" />
       <Slot name="items_page_header_extra" />
 
@@ -517,8 +517,8 @@ export default function ItemsPage() {
         onBulkDelete={bulkDelete.mutateAsync}
         onBulkDeleteCancel={bulkDelete.cancel}
         consumeDialogItem={consumeDialogItem}
-        onConsume={async (item, quantity, reason, notes) => {
-          await consumeMutation.mutateAsync(item.id, quantity, reason, notes);
+        onConsume={async (item, ...answer) => {
+          await consumeMutation.mutateAsync(item.id, ...answer);
           setConsumeDialogItem(null);
         }}
         onConsumeCancel={() => setConsumeDialogItem(null)}

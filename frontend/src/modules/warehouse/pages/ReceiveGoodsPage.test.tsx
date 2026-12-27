@@ -2922,7 +2922,8 @@ describe("ReceiveGoodsPage", () => {
 
     const price = screen.getByLabelText("Unit price: Jasmine Rice");
     await waitFor(() => expect(price).toBeInvalid());
-    expect(price).toHaveAccessibleDescription("Price is not a number");
+    // The currency printed in the field is read with it, before the refusal.
+    expect(price).toHaveAccessibleDescription("PLN Price is not a number");
     expect(price).toHaveFocus();
     expect(
       screen.getByLabelText("VAT rate: Jasmine Rice"),
@@ -3460,7 +3461,9 @@ describe("ReceiveGoodsPage", () => {
       expect(state.confirm).not.toHaveBeenCalled();
       expect(state.assign).not.toHaveBeenCalled();
       // A reload now would lose the lines, so the card claims no saving.
-      expect(screen.queryByText("Saves as you go")).not.toBeInTheDocument();
+      expect(
+        screen.queryByText("Confirmed lines are saved"),
+      ).not.toBeInTheDocument();
 
       await user.click(screen.getByRole("button", { name: "Back" }));
 

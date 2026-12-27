@@ -1431,7 +1431,7 @@
         "zone": "The location of the last delivery here"
       },
       "back": "Back",
-      "savesAsYouGo": "Saves as you go",
+      "confirmedSaved": "Confirmed lines are saved",
       "title": "Delivery from {{partner}}",
       "progress_one": "{{count}} of {{total}}",
       "progress_other": "{{count}} of {{total}}",

@@ -173,7 +173,7 @@ function TermCards({
     </>
   );
   const rowClass =
-    "flex min-h-11 min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1 py-3 pr-3 text-left";
+    "flex min-h-touch min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1 py-3 pr-3 text-left";
 
   return (
     <Card className="divide-y divide-border overflow-hidden">

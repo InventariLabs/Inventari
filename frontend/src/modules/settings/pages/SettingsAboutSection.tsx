@@ -62,7 +62,7 @@ export default function SettingsAboutSection() {
   const sourceUrl = webLinkOrNull(info?.source_code_url);
 
   return (
-    <div className="max-w-2xl space-y-6 pb-32">
+    <div className="max-w-2xl space-y-4 md:space-y-6 pb-32">
       <Card>
         <CardHeader>
           <CardTitle>

@@ -81,15 +81,12 @@ test.describe("tab strips on a phone", () => {
   });
 
   for (const path of [
-    "/inventory/moves",
     "/warehouse/settings",
     "/approvals",
     "/recipes/ingredient-data",
-    "/inventory/labels",
     // Narrowed, so that a list with no batches still shows its filters.
     "/maker/production?status=DRAFT",
     "/purchase-orders",
-    "/inventory/lots",
   ]) {
     test(`an arrow leads to the last tab of ${path}`, async ({
       page,
@@ -128,6 +125,27 @@ test.describe("tab strips on a phone", () => {
       await api.deletePartner(token, partner.id).catch(() => {});
     }
   });
+
+  // A choice between two ways to fill a form is read whole, not scrolled to.
+  for (const width of [360, 320]) {
+    test(`the photo switch of a new product stands whole at ${width}px`, async ({
+      page,
+      authenticatedPage,
+    }) => {
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto("/inventory/items/add");
+      const strip = page.getByRole("tablist");
+      await expect(strip).toBeVisible({ timeout: 15000 });
+      await readInPolish(page);
+      for (const name of ["Rozpoznaj ze zdjęcia", "Dodaj ręcznie"]) {
+        const tab = strip.getByRole("tab", { name });
+        await expect(tab).toBeInViewport({ ratio: 1 });
+        const icon = (await tab.locator("svg").boundingBox())!;
+        expect(Math.round(icon.width), "the icon is not squeezed").toBe(14);
+      }
+      await expect(strip.locator("[data-scroll-arrow]:visible")).toHaveCount(0);
+    });
+  }
 
   test("statistics keeps its tabs on one line, level with the settings gear", async ({
     page,

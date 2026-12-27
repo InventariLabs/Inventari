@@ -2,8 +2,7 @@
 
 from __future__ import annotations
 
-import json
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from decimal import Decimal, InvalidOperation
 from typing import Any
 from uuid import UUID
@@ -11,8 +10,14 @@ from uuid import UUID
 import httpx
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.exceptions import LimitReachedError
 from app.core.logging import get_logger
-from app.core.public_api.llm import LlmContractError, extract_json
+from app.core.public_api.llm import (
+    LlmContractError,
+    extract_json,
+    extract_json_object,
+)
+from app.i18n import Language
 
 from ._llm_client import call_llm_async
 from ._types import UsageContext
@@ -24,14 +29,24 @@ from .ingredient_parser_basic import (
 
 log = get_logger(__name__)
 
-_LANG_NAMES: dict[str, str] = {
-    'pl': 'Polish',
+# What the prompts call each interface language; one entry per supported language.
+_LANG_NAMES: dict[Language, str] = {
     'en': 'English',
+    'pl': 'Polish',
     'de': 'German',
     'fr': 'French',
     'es': 'Spanish',
-    'it': 'Italian',
+    'pt': 'Brazilian Portuguese',
+    'ru': 'Russian',
 }
+
+
+def target_language_name() -> str:
+    """The reader's language as a prompt names it."""
+    from app.i18n.service import get_current_lang
+
+    return _LANG_NAMES[get_current_lang()]
+
 
 _FALLBACK_CONVERSION_TABLE = """\
     1 cup:
@@ -67,6 +82,9 @@ For each ingredient line return an object with these fields:
   Include useful qualifiers such as preparation style, fat content, or variety
   (e.g. "sweet ground paprika", "heavy cream 30%", "extra-virgin olive oil").
   Do NOT include quantity or unit here.
+
+- "name_en": "name" in plain English. Keep every word that says what the food is
+  made of (e.g. "coconut milk", "peanut butter", "wheat flour").
 
 - "group_name": short canonical product name for inventory matching, 1-3 words,
   lowercase, nominative form in {target_language}.
@@ -128,6 +146,7 @@ _INGREDIENT_SCHEMA: dict[str, Any] = {
                 'type': 'object',
                 'properties': {
                     'name': {'type': 'string'},
+                    'name_en': {'type': ['string', 'null']},
                     'group_name': {'type': ['string', 'null']},
                     'quantity': {'type': 'number'},
                     'unit_text': {'type': ['string', 'null']},
@@ -140,6 +159,39 @@ _INGREDIENT_SCHEMA: dict[str, Any] = {
         },
     },
     'required': ['ingredients'],
+}
+
+_NAMES_PROMPT = """\
+Translate each numbered recipe ingredient below from any source language.
+
+Return a JSON object {{"names": [...]}} with one entry per line:
+- "index": the number of the line.
+- "name": the whole text in {target_language}. Keep measure words such as "cup".
+- "name_en": the same in plain English. Keep every word that says what the food is
+  made of (e.g. "coconut milk", "peanut butter", "wheat flour").
+
+Ingredients:
+{names}
+
+Return ONLY valid JSON. No explanation."""
+
+_NAMES_SCHEMA: dict[str, Any] = {
+    'type': 'object',
+    'properties': {
+        'names': {
+            'type': 'array',
+            'items': {
+                'type': 'object',
+                'properties': {
+                    'index': {'type': 'integer'},
+                    'name': {'type': 'string'},
+                    'name_en': {'type': 'string'},
+                },
+                'required': ['index', 'name', 'name_en'],
+            },
+        },
+    },
+    'required': ['names'],
 }
 
 
@@ -195,6 +247,8 @@ def _parse_ingredients_payload(parsed: Any) -> list[ParsedIngredient]:
         name = str(item.get('name') or item.get('original') or '').strip()
         if not name:
             continue
+        raw_name_en = item.get('name_en')
+        name_en = str(raw_name_en).strip() if raw_name_en else None
         raw_group = item.get('group_name')
         group_name = str(raw_group).strip().lower() if raw_group else None
         original_text = str(item.get('original', '')).strip() or None
@@ -208,6 +262,7 @@ def _parse_ingredients_payload(parsed: Any) -> list[ParsedIngredient]:
                 original_quantity=orig_qty_final,
                 original_unit_text=orig_unit_text,
                 unit_display=unit_display,
+                name_en=name_en,
             )
         )
 
@@ -223,6 +278,66 @@ class IngredientParseOutcome:
     fallback_reason: str | None = None
 
 
+def _with_translated_names(
+    items: list[ParsedIngredient], rows: object
+) -> list[ParsedIngredient]:
+    """*items* renamed from the model's *rows*.
+
+    A row counts only with both names: a translated name without its English one could
+    lose an allergen the original name gives.
+    """
+    translated = list(items)
+    for row in rows if isinstance(rows, list) else []:
+        if not isinstance(row, dict):
+            continue
+        index, name, name_en = (row.get(key) for key in ('index', 'name', 'name_en'))
+        if type(index) is not int or not 0 <= index < len(items):
+            continue
+        if not isinstance(name, str) or not isinstance(name_en, str):
+            continue
+        if name.strip() and name_en.strip():
+            translated[index] = replace(
+                items[index], name=name.strip(), name_en=name_en.strip()
+            )
+    return translated
+
+
+async def _translate_names_async(
+    db: AsyncSession,
+    org_id: UUID,
+    items: list[ParsedIngredient],
+    usage_ctx: UsageContext | None,
+) -> list[ParsedIngredient]:
+    """The basic parser's rows with their names translated, or unchanged when that
+    fails too: a degraded import is better than none.
+    """
+    prompt = _NAMES_PROMPT.format(
+        target_language=target_language_name(),
+        names='\n'.join(f'{index}: {item.name}' for index, item in enumerate(items)),
+    )
+    try:
+        raw_content = await call_llm_async(
+            db,
+            org_id,
+            prompt,
+            usage_ctx=usage_ctx,
+            action_type='recipe_import',
+            json_schema=_NAMES_SCHEMA,
+        )
+        rows = extract_json_object(raw_content).get('names')
+    except (
+        httpx.HTTPError,
+        ValueError,
+        KeyError,
+        TypeError,
+        RuntimeError,
+        LimitReachedError,
+    ) as exc:
+        log.warning('Ingredient names stay untranslated: %s', exc)
+        return items
+    return _with_translated_names(items, rows)
+
+
 async def parse_ingredients_llm_with_status_async(
     db: AsyncSession,
     org_id: UUID,
@@ -233,22 +348,15 @@ async def parse_ingredients_llm_with_status_async(
     """Parse ingredient lines, saying whether the basic regex parser stood in.
 
     The fallback covers any failure (no AI connection, provider error, malformed
-    JSON). Its rows have no translation and no original units, so callers warn the
-    user that the preview is degraded. *conversion_table* replaces the built-in
-    English one.
+    JSON). Its rows have no original units, and translated names only when the model
+    answered, so callers warn the user that the preview is degraded.
+    *conversion_table* replaces the built-in English one.
     """
     if not lines:
         return IngredientParseOutcome()
 
-    from app.i18n.service import get_current_lang
-
-    lang_code = str(get_current_lang())
-    target_language = _LANG_NAMES.get(lang_code, 'English')
-    log.info(
-        'Ingredient parsing → target_language=%s (lang=%s)',
-        target_language,
-        lang_code,
-    )
+    target_language = target_language_name()
+    log.info('Ingredient parsing → target_language=%s', target_language)
     ct = conversion_table or _FALLBACK_CONVERSION_TABLE
     prompt = _INGREDIENT_PROMPT.format(
         lines='\n'.join(lines),
@@ -264,33 +372,33 @@ async def parse_ingredients_llm_with_status_async(
             action_type='recipe_import',
             json_schema=_INGREDIENT_SCHEMA,
         )
-        parsed = extract_json(raw_content)
-        result = _parse_ingredients_payload(parsed)
-        if result:
-            return IngredientParseOutcome(items=result)
-        log.warning(
-            'LLM ingredient parsing returned no ingredients, falling back to basic'
-        )
-        return IngredientParseOutcome(
-            items=parse_ingredients_basic(lines),
-            used_fallback=True,
-            fallback_reason='empty_result',
-        )
-    except (
-        httpx.HTTPError,
-        json.JSONDecodeError,
-        ValueError,
-        KeyError,
-        TypeError,
-        InvalidOperation,
-        RuntimeError,
-    ) as exc:
+    except (httpx.HTTPError, ValueError, KeyError, TypeError, RuntimeError) as exc:
         log.warning('LLM ingredient parsing failed, falling back to basic: %s', exc)
         return IngredientParseOutcome(
             items=parse_ingredients_basic(lines),
             used_fallback=True,
             fallback_reason=str(exc),
         )
+
+    try:
+        result = _parse_ingredients_payload(extract_json(raw_content))
+        reason = 'empty_result'
+    except (ValueError, KeyError, TypeError, InvalidOperation) as exc:
+        result = []
+        reason = str(exc)
+    if result:
+        return IngredientParseOutcome(items=result)
+
+    log.warning('LLM ingredient answer unusable, falling back to basic: %s', reason)
+    # The model does answer, so it gets a different and much smaller question, even
+    # after an empty answer: without English names a foreign recipe loses its allergens.
+    return IngredientParseOutcome(
+        items=await _translate_names_async(
+            db, org_id, parse_ingredients_basic(lines), usage_ctx
+        ),
+        used_fallback=True,
+        fallback_reason=reason,
+    )
 
 
 async def parse_ingredients_llm_async(

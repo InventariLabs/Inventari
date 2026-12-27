@@ -247,7 +247,7 @@ function FormReadOnly({ editItemId }: { editItemId: string | undefined }) {
   const { t } = useTranslation("equipment");
   const navigate = useNavigate();
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 md:space-y-6">
       <ReadOnlyNotice module="equipment" />
       {/* The notice says the reader may look; the form is not the place to
           look. Point at the one that is: the asset's card when there is
@@ -431,7 +431,7 @@ export default function AddEquipmentPage() {
 
   if (isFetchingItem) {
     return (
-      <div className="space-y-6">
+      <div className="space-y-4 md:space-y-6">
         <LoadingSpinner />
       </div>
     );
@@ -458,7 +458,7 @@ export default function AddEquipmentPage() {
 
   if (bulkLabelResult) {
     return (
-      <div className="space-y-6">
+      <div className="space-y-4 md:space-y-6">
         <BatchLabelsSuccess
           count={bulkLabelResult.count}
           printTarget={{ labelIds: bulkLabelResult.labelIds }}
@@ -479,7 +479,7 @@ export default function AddEquipmentPage() {
     navigate(cancelPath(editItemId), { replace: true });
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 md:space-y-6">
       {!isEditMode ? (
         <Tabs
           defaultValue="single"
@@ -507,7 +507,7 @@ export default function AddEquipmentPage() {
           }
           handleSubmit(event);
         }}
-        className="space-y-6"
+        className="space-y-4 md:space-y-6"
       >
         {pickersFailed && (
           <QueryError

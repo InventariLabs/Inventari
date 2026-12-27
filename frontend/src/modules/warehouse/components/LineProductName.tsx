@@ -15,7 +15,7 @@ export function LineProductName({
   return (
     <Link
       to={`/inventory/stock?template=${templateId}`}
-      className="inline-flex min-h-11 items-center text-on-primary hover:underline md:min-h-0"
+      className="inline-flex min-h-touch items-center text-on-primary hover:underline md:min-h-0"
     >
       {name}
     </Link>

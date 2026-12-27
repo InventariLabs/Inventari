@@ -89,7 +89,7 @@ export default function ModuleSettingsPage({
   const storeLink = (to = "/apps") => (
     <Link
       to={to}
-      className="inline-flex items-center justify-center h-10 touch:min-h-11 px-4 rounded-lg bg-primary-700 dark:bg-primary-800 text-white text-sm font-medium hover:bg-primary-800 dark:hover:bg-primary-900"
+      className="inline-flex items-center justify-center h-control md:h-10 px-4 rounded-lg bg-primary-700 dark:bg-primary-800 text-white text-sm font-medium hover:bg-primary-800 dark:hover:bg-primary-900"
     >
       {t("settings.modules.openAppStore", "Open Modules")}
     </Link>
@@ -165,7 +165,7 @@ export default function ModuleSettingsPage({
         <div className="flex items-start gap-3">
           <Settings className="text-on-muted shrink-0 mt-0.5" size={20} />
           <div>
-            <h2 className="text-base font-semibold text-on leading-tight">
+            <h2 className="text-sm md:text-base font-semibold text-on leading-tight md:leading-tight">
               {t(
                 "settings.moduleSettings.noSchema",
                 "This module has no settings",

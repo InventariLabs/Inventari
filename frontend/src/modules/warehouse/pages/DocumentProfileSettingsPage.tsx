@@ -75,7 +75,7 @@ function ProfileLoadFailed({
 }) {
   const { t } = useTranslation("warehouse");
   return (
-    <div className="space-y-8">
+    <div className="space-y-5 md:space-y-8">
       <ReceivingSettingsSection quietOnFailure />
       <SettingsSaveBar
         guardLabel={t("profile.guardName")}
@@ -227,7 +227,7 @@ function ConfigurationPage() {
   return (
     // no ad-hoc max-w at the view root — ModuleShell owns padding;
     // like the rest of the module, the page spans the available width.
-    <div className="space-y-6 pb-8 animate-in fade-in duration-300">
+    <div className="space-y-4 md:space-y-6 pb-8 animate-in fade-in duration-300">
       {/* The form below stays readable — knowing how the organization has
           its documents set up is not administration. Only the Save is. */}
       <ReadOnlyNotice module="warehouse" right="manage" />
@@ -280,7 +280,7 @@ function ConfigurationPage() {
                 // Radix leaves a force-mounted panel visible; the attribute is
                 // what takes the other sections off the screen.
                 hidden={key !== section}
-                className="mt-4 space-y-6 md:mt-0"
+                className="mt-4 space-y-4 md:space-y-6 md:mt-0"
               >
                 {panels[key]}
               </TabsContent>

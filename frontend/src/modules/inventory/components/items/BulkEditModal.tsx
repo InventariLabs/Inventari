@@ -91,7 +91,7 @@ function BulkPriceField({
         className="w-5 h-5 rounded-lg border border-border text-primary-600 focus:ring-primary-500 transition-all"
         label={
           <span
-            className={`font-medium text-xs uppercase tracking-[0.1em] ${enabled ? "text-on" : "text-on-muted"}`}
+            className={`font-medium text-xs uppercase max-md:normal-case max-md:tracking-normal tracking-[0.1em] ${enabled ? "text-on" : "text-on-muted"}`}
           >
             {t("bulkEdit.price")} ({currency})
           </span>
@@ -246,7 +246,7 @@ export default function BulkEditModal({
       {/* Header */}
       <div className="p-5 border-b flex items-center justify-between">
         <div>
-          <h3 className="text-xl font-semibold text-on">
+          <h3 className="text-base md:text-xl font-semibold text-on">
             {t("bulkEdit.title", { count: itemIds.length })}
           </h3>
           <p className="text-sm text-on-secondary">{t("bulkEdit.subtitle")}</p>
@@ -263,7 +263,7 @@ export default function BulkEditModal({
 
       <form
         onSubmit={handleSubmit}
-        className="p-5 overflow-y-auto space-y-6 custom-scrollbar"
+        className="p-5 overflow-y-auto space-y-4 md:space-y-6 custom-scrollbar"
       >
         {/* Storage Field */}
         {canReadLocations && (
@@ -274,7 +274,7 @@ export default function BulkEditModal({
               className="w-5 h-5 rounded-lg border border-border text-primary-600 focus:ring-primary-500 transition-all"
               label={
                 <span
-                  className={`font-medium text-xs uppercase tracking-[0.1em] ${enabledFields.location_id ? "text-on" : "text-on-muted"}`}
+                  className={`font-medium text-xs uppercase max-md:normal-case max-md:tracking-normal tracking-[0.1em] ${enabledFields.location_id ? "text-on" : "text-on-muted"}`}
                 >
                   {t("bulkEdit.location")}
                 </span>
@@ -304,7 +304,7 @@ export default function BulkEditModal({
             className="w-5 h-5 rounded-lg border border-border text-primary-600 focus:ring-primary-500 transition-all"
             label={
               <span
-                className={`font-medium text-xs uppercase tracking-[0.1em] ${enabledFields.category_id ? "text-on" : "text-on-muted"}`}
+                className={`font-medium text-xs uppercase max-md:normal-case max-md:tracking-normal tracking-[0.1em] ${enabledFields.category_id ? "text-on" : "text-on-muted"}`}
               >
                 {t("bulkEdit.category")}
               </span>
@@ -357,7 +357,7 @@ export default function BulkEditModal({
             className="w-5 h-5 rounded-lg border border-border text-primary-600 focus:ring-primary-500 transition-all"
             label={
               <span
-                className={`font-medium text-xs uppercase tracking-[0.1em] ${enabledFields.brand ? "text-on" : "text-on-muted"}`}
+                className={`font-medium text-xs uppercase max-md:normal-case max-md:tracking-normal tracking-[0.1em] ${enabledFields.brand ? "text-on" : "text-on-muted"}`}
               >
                 {t("bulkEdit.brand")}
               </span>
@@ -384,7 +384,7 @@ export default function BulkEditModal({
             className="w-5 h-5 rounded-lg border border-border text-primary-600 focus:ring-primary-500 transition-all"
             label={
               <span
-                className={`font-medium text-xs uppercase tracking-[0.1em] ${enabledFields.expiry_date ? "text-on" : "text-on-muted"}`}
+                className={`font-medium text-xs uppercase max-md:normal-case max-md:tracking-normal tracking-[0.1em] ${enabledFields.expiry_date ? "text-on" : "text-on-muted"}`}
               >
                 {t("bulkEdit.expiryDate")}
               </span>

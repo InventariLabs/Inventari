@@ -391,9 +391,9 @@ describe("LoginPage", () => {
     const register = await screen.findByRole("link", {
       name: /request access/i,
     });
-    expect(register).toHaveClass("min-h-11");
+    expect(register).toHaveClass("min-h-touch");
     const forgot = document.querySelector('a[href="/forgot-password"]');
-    expect(forgot).toHaveClass("min-h-11");
+    expect(forgot).toHaveClass("min-h-touch");
   });
 
   it("links to the access request on an initialized installation", async () => {
@@ -451,7 +451,7 @@ describe("LoginPage", () => {
 
     const privacy = await screen.findByRole("link", { name: "Privacy" });
     expect(privacy).toHaveAttribute("href", "/privacy");
-    expect(privacy).toHaveClass("min-h-11");
+    expect(privacy).toHaveClass("min-h-touch");
   });
 
   it("names the first-account bootstrap on an empty installation", async () => {

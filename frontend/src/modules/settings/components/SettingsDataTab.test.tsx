@@ -12,9 +12,18 @@ vi.mock("sonner", () => ({
 
 // One knob, flipped per test: the tab reads `items:write` to decide whether
 // the bulk import tile exists at all.
-const rights = vi.hoisted(() => ({ itemsWrite: true, itemsRead: true }));
+const rights = vi.hoisted(() => ({
+  itemsWrite: true,
+  itemsRead: true,
+  admin: false,
+}));
 vi.mock("@/hooks/useHasPermission", () => ({
-  useHasPermission: () => rights.itemsRead,
+  useHasPermission: (permission: string) =>
+    permission === "admin:access" ? rights.admin : rights.itemsRead,
+}));
+// The administrator's row asks the server for itself; its own test covers it.
+vi.mock("@/modules/settings/components/DataCopyRow", () => ({
+  default: () => <div>copy of all data</div>,
 }));
 vi.mock("@/hooks/useCanWrite", () => ({
   useCanWrite: (moduleName: string) =>
@@ -36,6 +45,16 @@ describe("SettingsDataTab", () => {
   afterEach(() => {
     rights.itemsWrite = true;
     rights.itemsRead = true;
+    rights.admin = false;
+  });
+
+  it("offers the copy of all data to an administrator only", () => {
+    renderTab();
+    expect(screen.queryByText("copy of all data")).not.toBeInTheDocument();
+
+    rights.admin = true;
+    renderTab();
+    expect(screen.getByText("copy of all data")).toBeInTheDocument();
   });
 
   it("hides the import tile from a role that cannot add products", () => {

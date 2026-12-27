@@ -19,7 +19,12 @@ import {
 import { QueryFailure } from "@/components/ui/QueryResult";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { useConfirm } from "@/hooks/useConfirm";
-import { useFocusOnMount, useAsksBeforeClosing } from "@/module-sdk";
+import {
+  useFocusOnMount,
+  useAsksBeforeClosing,
+  PHONE_FORM_SECTION_TITLE,
+  cn,
+} from "@/module-sdk";
 import { useFormGuard } from "@/hooks/useFormGuard";
 import { queryKeys } from "@/hooks/queries/keys";
 import { storagesApi } from "@/lib/api/storages";
@@ -704,7 +709,7 @@ function ShelfSettingsForm({
   return (
     <>
       <SheetBody>
-        <div className="space-y-6 px-5 py-5">
+        <div className="space-y-4 md:space-y-6 px-5 py-5">
           <MixingSection
             sequence={sequence}
             onSequenceChange={(value) => {
@@ -782,7 +787,7 @@ function ShelfSettingsForm({
 function ReadValue({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <p className="text-xs font-medium uppercase text-on-muted tracking-wide">
+      <p className="text-xs font-medium uppercase max-md:normal-case max-md:tracking-normal text-on-muted tracking-wide">
         {label}
       </p>
       <p className="mt-1 text-sm text-on">{value}</p>
@@ -914,7 +919,12 @@ function LimitsEditor({
     <>
       <section className="space-y-3">
         <div>
-          <p className="text-xs font-medium uppercase text-on-muted tracking-wide">
+          <p
+            className={cn(
+              "text-xs font-medium uppercase text-on-muted tracking-wide",
+              PHONE_FORM_SECTION_TITLE,
+            )}
+          >
             {t("putaway.locations.panel.limits")}
           </p>
           <p className="mt-1 text-sm text-on-secondary">

@@ -640,7 +640,7 @@ export default function WorkflowSettingsPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 md:space-y-6">
       {/* The two empty states below already say which boundary the reader is
           against. A list that is not empty said nothing, so a reader saw
           cards with no actions on them and no reason given. */}
@@ -674,7 +674,7 @@ export default function WorkflowSettingsPage() {
             size={48}
             className="text-on-muted/40 mb-4"
           />
-          <h3 className="text-lg font-medium text-on">
+          <h3 className="text-sm md:text-lg font-medium text-on">
             {t("workflows.emptyNoRead")}
           </h3>
           <p className="mt-1 max-w-md text-sm text-on-muted">
@@ -688,7 +688,7 @@ export default function WorkflowSettingsPage() {
             size={48}
             className="text-on-muted/40 mb-4"
           />
-          <h3 className="text-lg font-medium text-on">
+          <h3 className="text-sm md:text-lg font-medium text-on">
             {t("workflows.empty")}
           </h3>
           <p className="mt-1 max-w-md text-sm text-on-muted">

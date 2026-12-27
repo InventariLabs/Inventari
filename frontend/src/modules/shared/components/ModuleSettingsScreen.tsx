@@ -85,7 +85,7 @@ export function ModuleSettingsScreen({
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 md:space-y-6">
       <ModuleSettingsForm
         moduleName={moduleName}
         schema={data.settings_schema}

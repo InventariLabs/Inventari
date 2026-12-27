@@ -132,7 +132,7 @@ export function ReceiveLineRow({
         <td className="px-4 py-2.5">
           <div className="flex flex-col gap-0.5">
             {/* As tall as the inputs beside it, so the name sits on their line. */}
-            <div className="flex min-h-10 flex-col justify-center">
+            <div className="flex min-h-control md:min-h-10 flex-col justify-center">
               <span className="text-sm font-semibold text-on">{line.name}</span>
               {(line.sku || line.barcode) && (
                 <span className="text-xs text-on-secondary">
@@ -168,7 +168,7 @@ export function ReceiveLineRow({
           </div>
         </td>
         <td className="whitespace-nowrap px-2 py-2.5 text-xs tabular-nums text-on-secondary">
-          <div className="flex min-h-10 items-center">
+          <div className="flex min-h-control md:min-h-10 items-center">
             {line.ordered !== null
               ? `${formatQuantityLocale(line.ordered)} ${unitLabel(t, line.uomSymbol)}`.trim()
               : "—"}
@@ -199,7 +199,7 @@ export function ReceiveLineRow({
               className="text-right tabular-nums"
               {...{ [SCANNER_KEEP_ATTRIBUTE]: "" }}
             />
-            <span className="flex h-11 items-center text-xs text-on-secondary md:h-10">
+            <span className="flex h-control items-center text-xs text-on-secondary md:h-10">
               {unitLabel(t, line.uomSymbol)}
             </span>
           </div>

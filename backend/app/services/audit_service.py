@@ -61,6 +61,7 @@ _ANALYTICS_NEUTRAL_TARGETS: frozenset[str] = frozenset(
         AuditTargetType.IMPORT,
         # Access — rights, invitations, keys, delivery channels.
         AuditTargetType.ORG_MEMBER,
+        AuditTargetType.DATA_EXPORT,
         AuditTargetType.ROLE,
         AuditTargetType.INVITATION,
         AuditTargetType.API_KEY,

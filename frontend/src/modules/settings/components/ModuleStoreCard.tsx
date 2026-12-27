@@ -117,7 +117,7 @@ function ModuleHomepageLink({ homepage }: { homepage?: string | null }) {
       href={href.href}
       target="_blank"
       rel="noreferrer"
-      className="flex min-h-11 items-center text-[10px] text-primary-700 dark:text-primary-500 hover:underline sm:min-h-6"
+      className="flex min-h-touch items-center text-[10px] text-primary-700 dark:text-primary-500 hover:underline sm:min-h-6"
     >
       <span className="truncate">{href.hostname}</span>
     </a>

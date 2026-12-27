@@ -92,10 +92,10 @@ describe("what a colour swatch is called", () => {
     render(<ColorSwatchPicker value={null} onChange={() => {}} />);
 
     const swatch = screen.getByRole("radio", { name: "Violet" });
-    expect(swatch).toHaveClass("h-11", "w-11", "md:h-6", "md:w-6");
+    expect(swatch).toHaveClass("h-touch", "w-touch", "md:h-6", "md:w-6");
     expect(swatch.querySelector("span")).toHaveClass("h-6", "w-6");
     expect(screen.getByRole("radio", { name: "Auto" })).toHaveClass(
-      "h-11",
+      "h-control-sm",
       "md:h-6",
     );
   });

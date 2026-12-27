@@ -33,7 +33,7 @@ export function StoragesEmptyState({
   const archivedLink = (
     <Link
       to="/inventory/locations/archived"
-      className="inline-flex min-h-11 items-center gap-1.5 px-1 text-sm text-on-muted hover:text-on"
+      className="inline-flex min-h-touch items-center gap-1.5 px-1 text-sm text-on-muted hover:text-on"
     >
       <Archive size={14} aria-hidden="true" />
       {t("locations:tree.archivedLink")}
@@ -63,13 +63,13 @@ export function StoragesEmptyState({
 
   return (
     <div className="py-20 flex flex-col items-center justify-center text-center max-w-sm mx-auto">
-      <div className="w-20 h-20 rounded-2xl bg-primary-50 flex items-center justify-center mb-6">
+      <div className="w-20 h-20 rounded-2xl bg-primary-50 flex items-center justify-center mb-4 md:mb-6">
         <MapPin size={36} className="text-primary-400" />
       </div>
-      <h3 className="text-xl font-semibold text-on mb-2">
+      <h3 className="text-base md:text-xl font-semibold text-on mb-2">
         {t("locations:empty.title")}
       </h3>
-      <p className="text-on-secondary text-sm mb-8">
+      <p className="text-on-secondary text-sm mb-5 md:mb-8">
         {t("locations:empty.subtitle")}
       </p>
       <Button

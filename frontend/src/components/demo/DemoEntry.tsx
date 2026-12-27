@@ -32,7 +32,10 @@ export function DemoEntry({
   const { t } = useTranslation("auth");
 
   return (
-    <section aria-labelledby="demo-entry-title" className="mb-8 space-y-3">
+    <section
+      aria-labelledby="demo-entry-title"
+      className="mb-5 md:mb-8 space-y-3"
+    >
       <h2
         id="demo-entry-title"
         className="text-xl font-semibold text-on leading-none"
@@ -47,7 +50,7 @@ export function DemoEntry({
         disabled={isOpening}
         isLoading={isOpening}
         leftIcon={<Sparkles size={16} aria-hidden="true" />}
-        className="w-full h-12 text-base font-semibold tracking-tight"
+        className="w-full h-control-lg text-sm md:text-base font-semibold tracking-tight"
       >
         {t("demo.button")}
       </Button>
@@ -64,7 +67,7 @@ export function DemoEntry({
         onClick={onToggleAccountForm}
         aria-expanded={accountFormOpen}
         aria-controls={ACCOUNT_FORM_ID}
-        className="mx-auto mt-3 flex min-h-11 items-center gap-1.5 text-xs font-medium text-on-muted hover:text-on md:min-h-0"
+        className="mx-auto mt-3 flex min-h-touch items-center gap-1.5 text-xs font-medium text-on-muted hover:text-on md:min-h-0"
       >
         {t("demo.orSignIn")}
         <ChevronDown

@@ -4,7 +4,7 @@
 client secret encrypted.
 
 Revision ID: signinprov01
-Revises: useridentity01
+Revises: orgexport01
 Create Date: 2026-12-26
 """
 
@@ -15,7 +15,7 @@ from alembic import op
 from sqlalchemy.dialects import postgresql
 
 revision: str = 'signinprov01'
-down_revision: str | None = 'useridentity01'
+down_revision: str | None = 'orgexport01'
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

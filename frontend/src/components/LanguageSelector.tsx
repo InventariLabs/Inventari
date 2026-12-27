@@ -52,7 +52,7 @@ export function LanguageSelector({
         // for, the word the profile screen uses for the picker.
         aria-label={`${currentLanguage.name}, ${t("settings.language", "Language")}: ${currentLanguage.fullName}`}
         aria-expanded={isOpen}
-        className="min-h-11 px-3 py-1 md:min-h-0 md:h-8 md:px-2 hover:opacity-70 hover:bg-transparent"
+        className="min-h-touch px-3 py-1 md:min-h-0 md:h-8 md:px-2 hover:opacity-70 hover:bg-transparent"
       >
         <span className="text-xs font-medium text-on-secondary">
           {currentLanguage.name}
@@ -75,7 +75,7 @@ export function LanguageSelector({
                 onClick={() => handleLanguageChange(lang.code)}
                 variant="ghost"
                 size="contentSm"
-                className={`w-full px-4 py-2.5 touch:min-h-11 justify-between text-sm ${
+                className={`w-full px-4 py-2.5 max-md:h-auto max-md:min-h-control-lg max-md:after:hidden md:touch:min-h-touch justify-between text-sm ${
                   currentLanguageCode === lang.code
                     ? "bg-primary-50 hover:bg-primary-50 text-primary-700 font-semibold"
                     : "text-on-secondary hover:bg-surface"

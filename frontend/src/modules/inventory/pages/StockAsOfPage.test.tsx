@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   fireEvent,
@@ -6,10 +7,15 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { renderRouted as renderWithProviders } from "@/test/utils";
-import { PageHeaderContext } from "@/hooks/useModulePageHeader";
+import {
+  PageHeaderContext,
+  type PageHeaderData,
+} from "@/hooks/useModulePageHeader";
+import { mockPhoneViewport } from "@/test/viewport";
 import { todayIso } from "@/utils/formatters";
 import StockAsOfPage from "./StockAsOfPage";
 
@@ -560,5 +566,75 @@ describe("StockAsOfPage — the address carries the report", () => {
 
     expect(asked.query).toMatchObject({ as_of: todayIso() });
     expect(screen.getByRole("table")).toBeInTheDocument();
+  });
+});
+
+describe("StockAsOfPage on a phone", () => {
+  /** The page under a header that draws its actions, as the shell does. */
+  function Screen() {
+    const [data, setHeader] = useState<PageHeaderData>({ title: "" });
+    return (
+      <PageHeaderContext.Provider value={{ data, setHeader }}>
+        <header>{data.actions}</header>
+        <StockAsOfPage />
+      </PageHeaderContext.Provider>
+    );
+  }
+  const renderPhone = (address = "/inventory/stock/as-of") => {
+    mockPhoneViewport();
+    return renderWithProviders(<Screen />, { address });
+  };
+
+  beforeEach(() => {
+    state = { data: REPORT, isError: false };
+    locations = [];
+    showInventoryValue.current = true;
+  });
+
+  it("lists a product a row, with the total under them", () => {
+    renderPhone("/inventory/stock/as-of?date=2026-06-30");
+
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    const [flour, sugar] = within(
+      screen.getByTestId("stock-as-of-phone-list"),
+    ).getAllByRole("listitem");
+    expect(flour).toHaveTextContent(/Rye flour14 kg.*144\.84/);
+    // No cost history is not worth nothing.
+    expect(sugar).toHaveTextContent("Sugar3 kg—");
+    expect(screen.getAllByText(/144\.84/)).toHaveLength(2);
+    // The day the figures are for stands over them, not only in the sheet.
+    expect(screen.getByText(/^Jun 30, 2026 · /)).toBeInTheDocument();
+  });
+
+  it("shows no money when the organization keeps values off", () => {
+    showInventoryValue.current = false;
+    renderPhone();
+
+    expect(screen.getByTestId("stock-as-of-phone-list")).not.toHaveTextContent(
+      "—",
+    );
+    expect(screen.queryByText(/144\.84/)).not.toBeInTheDocument();
+  });
+
+  it("keeps the export, the print and the value movement in the header's menu", async () => {
+    const user = userEvent.setup();
+    renderPhone();
+
+    await user.click(screen.getByRole("button", { name: "More actions" }));
+    const menu = within(await screen.findByRole("dialog"));
+    expect(menu.getByText("Export")).toBeInTheDocument();
+    expect(menu.getByText("Print")).toBeInTheDocument();
+    expect(menu.getByText("Value movement")).toBeInTheDocument();
+  });
+
+  it("goes back to today from the sheet", async () => {
+    const user = userEvent.setup();
+    renderPhone("/inventory/stock/as-of?date=2026-06-30");
+
+    expect(screen.getByTestId("list-filters")).toHaveTextContent("1");
+    await user.click(screen.getByTestId("list-filters"));
+    const sheet = within(await screen.findByRole("dialog"));
+    await user.click(sheet.getByRole("button", { name: "Clear" }));
+    await waitFor(() => expect(asked.query.as_of).toBe(todayIso()));
   });
 });

@@ -9,7 +9,7 @@ import { Badge } from "./Badge";
 import { DynamicIcon } from "./DynamicIcon";
 import { InlineQueryError } from "./QueryResult";
 import { Sheet, type SheetZTier } from "./Sheet";
-import { RequiredStar } from "./fieldLabel";
+import { FIELD_LABEL_CLASS, RequiredStar } from "./fieldLabel";
 
 const LAYER_TO_CLASS: Record<SheetZTier, string> = {
   modal: "z-[var(--z-modal)]",
@@ -310,7 +310,7 @@ const ComboboxPanel: React.FC<ComboboxPanelProps> = ({
               if (visibleOptions.length > 0) handleSelect(visibleOptions[0].id);
             }}
             placeholder={searchPlaceholder}
-            className="w-full h-11 md:h-10 pl-9 pr-9 bg-surface border border-border rounded-lg outline-none focus:border-primary-500 focus:bg-surface-card transition-all text-sm"
+            className="w-full h-control md:h-10 pl-9 pr-9 bg-surface border border-border rounded-lg outline-none focus:border-primary-500 focus:bg-surface-card transition-all text-sm"
             autoFocus
           />
           {searchQuery && (
@@ -447,7 +447,7 @@ const ComboboxPanel: React.FC<ComboboxPanelProps> = ({
                 setOpen(false);
                 setSearchQuery("");
               }}
-              className="flex min-h-11 md:min-h-10 items-center gap-2 p-2.5 mx-2 mt-1 mb-2 rounded-lg border border-dashed border-border text-on-secondary hover:border-primary-400 hover:text-primary-600 hover:bg-primary-500/5 transition-all text-left"
+              className="flex min-h-control md:min-h-10 items-center gap-2 p-2.5 mx-2 mt-1 mb-2 rounded-lg border border-dashed border-border text-on-secondary hover:border-primary-400 hover:text-primary-600 hover:bg-primary-500/5 transition-all text-left"
             >
               <Plus size={16} className="shrink-0" />
               <span className="text-sm font-medium">
@@ -699,8 +699,8 @@ export const SearchableCombobox: React.FC<SearchableComboboxProps> = ({
       // sheet below `sm:` carries the same one.
       aria-controls={panelId}
       className={cn(
-        // 44px touch target below `md:`, desktop density above it; 1px border
-        // and 12px padding are the shared control scale (UI_GUIDELINES §2.10).
+        // The shared control height (§2.2); 1px border and 12px padding are the
+        // field's look (UI_GUIDELINES §2.10).
         // Filled is not a state: having a value never recolors the border or
         // the weight — only error and focus do — so the trigger reads the
         // same as the Input beside it (§2.10).
@@ -708,7 +708,7 @@ export const SearchableCombobox: React.FC<SearchableComboboxProps> = ({
         // A minimum height, not a height: the name of the chosen record
         // wraps so a phone can read which place the field holds, and the
         // trigger grows by a line instead of clipping it.
-        "w-full min-h-11 md:min-h-10 px-3 py-1.5 bg-surface-card border rounded-lg transition-all outline-none text-sm text-left flex items-center justify-between gap-3",
+        "hit-y w-full min-h-control md:min-h-10 px-3 py-1.5 bg-surface-card border rounded-lg transition-all outline-none text-sm text-left flex items-center justify-between gap-3",
         // The other half of that sentence: `outline-none` alone left the
         // trigger with no focus indicator at all, and once `filled` stopped
         // tinting the border there was nothing left to see. Same ring as
@@ -801,7 +801,7 @@ export const SearchableCombobox: React.FC<SearchableComboboxProps> = ({
           className={cn(
             // Same label geometry as Input: block, uppercase, 6px stack
             // owned by this wrapper (UI_GUIDELINES §2.10).
-            "block text-xs font-medium uppercase text-on-secondary tracking-wide",
+            FIELD_LABEL_CLASS,
             labelClassName,
           )}
         >

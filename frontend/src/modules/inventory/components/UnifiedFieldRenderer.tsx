@@ -351,7 +351,7 @@ export default function UnifiedFieldRenderer({
 
   return (
     <div
-      className={`grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-5 ${className}`}
+      className={`grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-3.5 md:gap-y-5 ${className}`}
     >
       {visibleFields.map((field) => {
         // Weight visibility follows the unit's category and is decided in

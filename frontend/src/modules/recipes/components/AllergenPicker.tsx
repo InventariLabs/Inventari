@@ -59,7 +59,7 @@ export function AllergenPicker({ value, onChange }: AllergenPickerProps) {
     >
       <>
         <div>
-          <p className="text-xs font-medium text-on-muted uppercase tracking-widest mb-2">
+          <p className="text-xs font-medium text-on-muted uppercase max-md:normal-case max-md:tracking-normal tracking-widest mb-2">
             {t("allergens.title")}
           </p>
           <div className="grid grid-cols-2 gap-x-2 gap-y-1">

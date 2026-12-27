@@ -93,7 +93,7 @@ function PriceRow({
             describedBy={problem ? problemId : undefined}
           />
         ) : (
-          <span className="text-base font-medium tabular-nums text-on">
+          <span className="text-sm md:text-base font-medium tabular-nums text-on">
             {money(line.price, currency)}
           </span>
         )

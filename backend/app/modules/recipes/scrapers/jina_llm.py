@@ -152,14 +152,10 @@ async def scrape_with_jina_llm_async(
     markdown_clean = _BOILERPLATE_RE.sub('\n', markdown_content)
     content_trimmed = markdown_clean[:24000]
 
-    from app.i18n.service import get_current_lang
+    from ..ingredient_parser_llm import target_language_name
 
-    from ..ingredient_parser_llm import _LANG_NAMES
-
-    lang_code = str(get_current_lang())
-    target_language = _LANG_NAMES.get(lang_code, 'English')
     prompt = _RECIPE_EXTRACTION_PROMPT.format(
-        content=content_trimmed, target_language=target_language
+        content=content_trimmed, target_language=target_language_name()
     )
     try:
         raw_content = await call_llm_async(

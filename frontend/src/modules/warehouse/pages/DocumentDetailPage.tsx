@@ -768,7 +768,7 @@ function DetailsCard({
 }) {
   const isPhone = useMediaQuery(PHONE_QUERY);
   return (
-    <Card className="p-4 sm:p-6 space-y-5">
+    <Card className="p-4 sm:p-6 space-y-3.5 md:space-y-5">
       {facts}
       {!isPhone && record}
     </Card>
@@ -1048,7 +1048,7 @@ export default function DocumentDetailPage() {
   );
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 md:space-y-6">
       <ReadOnlyNotice module="warehouse" />
       <StaleRecordNotice
         error={error}
@@ -1191,7 +1191,9 @@ export default function DocumentDetailPage() {
               }
             />
           ),
-          record: <Card className="p-4 space-y-5">{record}</Card>,
+          record: (
+            <Card className="p-4 space-y-3.5 md:space-y-5">{record}</Card>
+          ),
         }}
       />
 

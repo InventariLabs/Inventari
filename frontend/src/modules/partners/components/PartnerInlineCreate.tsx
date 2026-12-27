@@ -209,7 +209,7 @@ export function PartnerInlineCreate({
           onKeyDown={handleNameKeyDown}
           placeholder={t("form.taxIdPlaceholder")}
         />
-        <div className="flex items-center sm:h-10">
+        <div className="flex items-center sm:h-control md:h-10">
           <Checkbox
             id="partner-inline-create-consumer"
             label={t("fields.isConsumer")}
