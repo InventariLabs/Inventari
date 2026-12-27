@@ -30,13 +30,10 @@ function midTask(): boolean {
 }
 
 /**
- * Whether a record's screen is drawn as a phone draws it: its rows and frames
- * rather than cards and tables. The two are different trees, so a change of
- * width — a phone turned on its side — would close an open dialog and drop
- * what was typed. The screen keeps its shape until the reader is done.
- *
- * A dialog and a focused text field are seen without help. A form that is part
- * of the page says so itself with `data-holds-input`, as focus may have left it.
+ * Whether a record screen uses the phone layout. The layouts are different trees,
+ * so a width change (turning a phone) would close a dialog and drop input; the
+ * shape is held while a dialog is open, a text field is focused or a form marks
+ * itself `data-holds-input`.
  */
 export function useRecordOnPhone(): boolean {
   const phone = useMediaQuery(PHONE_QUERY);

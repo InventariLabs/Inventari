@@ -22,11 +22,8 @@ type LocationComboboxProps = Omit<
   /** What the field may offer; see `LocationScope`. */
   scope?: LocationScope;
   /**
-   * Whether the picker offers to make a place that is not on the list.
-   * Off by default: only a destination picker — a place the reader is
-   * putting something into now — should create a place in place. A source, a
-   * filter, a count or a setting chooses among the places that exist; there
-   * a new empty place is meaningless.
+   * Offer to create a missing place. Off by default: only a destination picker
+   * should create one, not a source, filter, count or setting.
    */
   creatable?: boolean;
   /** Places this pick leaves out of the offer. */
@@ -34,12 +31,8 @@ type LocationComboboxProps = Omit<
 };
 
 /**
- * A field that picks a location by searching for it.
- *
- * Every location picker is this one: the list is a page the server answers
- * for what was typed, so it costs the same with ten places as with ten
- * thousand, and the screen around it never holds the organization's
- * locations. `value` is named even when it is not on the page.
+ * The location picker: server-searched pages, so the screen never holds all
+ * locations. `value` is named even when not on the page.
  */
 export function LocationCombobox({
   scope = {},
@@ -64,9 +57,8 @@ export function LocationCombobox({
       ...option,
       badge: storageModuleBadge(t, contextTag),
     }));
-  // A place the reader can see in a module's tree but not pick here is named
-  // with the module, whether the search offered other places or none: an
-  // unexplained absence reads as a broken search.
+  // A place visible in a module's tree but not offered here is named with its
+  // module, so its absence does not read as a broken search.
   const owned = picker.keptOut
     .flatMap(({ name, contextTag }) => {
       const module = storageModuleName(t, contextTag);

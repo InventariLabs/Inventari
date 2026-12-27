@@ -7,13 +7,8 @@ import { resolveLang, type Language } from "@/i18n/languages";
 import { logger } from "@/utils/logger";
 
 /**
- * The interface language as one setting, wherever it is changed.
- *
- * The header selector and the profile screen both offer it. Read through
- * `useTranslation`, every holder re-renders when either one switches, so the
- * two cannot show different answers; and both save it the same way, to the
- * account when there is a session and to the pending sign-in choice when
- * there is none.
+ * The interface language as one setting for the header selector and profile
+ * screen: saved to the account with a session, else held for the next sign-in.
  */
 export function useLanguagePreference(): {
   language: Language;
@@ -27,9 +22,8 @@ export function useLanguagePreference(): {
     async (next: Language) => {
       i18n.changeLanguage(next);
       if (!isAuthenticated) {
-        // Nobody to save it for: the account call would only answer 401 and
-        // log an error for a refusal that is expected. Hold the choice for
-        // the next sign-in.
+        // Signed out, the account call would only 401; hold the choice for
+        // sign-in.
         rememberLanguageChoice(next);
         return;
       }

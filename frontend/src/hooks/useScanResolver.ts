@@ -16,36 +16,26 @@ import type { LabelScanView } from "@/types";
 
 interface UseScanResolverOptions {
   /**
-   * What this screen does with a recognized code. Return `true` when the
-   * screen handled it (including when it said so itself), `false` to hand the
-   * reader the "this is a X, open it there?" offer instead.
+   * What this screen does with a recognized code. `true`: handled (even if only
+   * by saying so); `false` shows the "this is a X, open it there?" offer.
    */
   handle: (result: LabelScanView, code: string) => boolean | Promise<boolean>;
   /**
-   * What this screen does with a code no provider recognized. A form that
-   * records a manufacturer barcode legitimately accepts one; a screen that
-   * looks records up does not, and gets the backend's SCAN_UNRECOGNIZED
-   * message instead.
+   * An unrecognized code, for a screen that legitimately takes one (recording a
+   * manufacturer barcode); otherwise the reader gets SCAN_UNRECOGNIZED.
    */
   acceptUnrecognized?: (code: string, error: unknown) => boolean;
   /**
-   * Set where each read is one piece: the code still waiting, read again, is
-   * then answered too. The camera reports a code it holds in view once, so its
-   * second report is a second showing.
+   * Each read is one piece, so the waiting code read again is answered too: the
+   * camera reports a held code once, so a second report is a second showing.
    */
   everyReadCounts?: boolean;
 }
 
 /**
- * One recognition chain for every scanning screen.
- *
- * Recognition is shared; what a screen does with the result is not. A screen
- * that cannot act on what was scanned says what it is and offers to hand the
- * reader on with the code intact — the code is never rejected as
- * "not found" when the system knows perfectly well what it is.
- *
- * A scanner does not wait for the screen: codes are looked up one at a time,
- * in the order they were read, and each one is answered.
+ * One recognition chain for every scanning screen. A code the screen cannot act
+ * on is named and offered elsewhere, never "not found". Codes are looked up one
+ * at a time, in order, and each is answered.
  */
 export function useScanResolver({
   handle,
@@ -63,9 +53,8 @@ export function useScanResolver({
   // that waited is judged against what the one before it changed.
   const screen = useRef({ handle, acceptUnrecognized });
   screen.current = { handle, acceptUnrecognized };
-  // A failed lookup offers to run the same code again, and the toast with
-  // that offer outlives the render that raised it — the attempt goes
-  // through whichever `resolve` is current when the button is pressed.
+  // The retry button in the toast outlives this render, so it calls the current
+  // `resolve`.
   const resolveRef = useRef<(rawCode: string) => Promise<void>>(async () => {});
 
   const announceElsewhere = useCallback(
@@ -116,10 +105,7 @@ export function useScanResolver({
           });
           return;
         }
-        // Not "scanning error" — nothing about scanning broke. The lookup
-        // is what went unanswered, and the sentence says so and hands the
-        // same code back: one press asks again, instead of the reader
-        // retyping a code they typed correctly the first time.
+        // The lookup went unanswered, so offer the same code again in one press.
         const failed = toast.error(
           scanLookupError(error, t("errorScanning"), t),
           {
@@ -143,9 +129,8 @@ export function useScanResolver({
     (rawCode: string): Promise<void> => {
       // A camera or a field may hand over a QR's whole address.
       const code = scannedCode(rawCode);
-      // Where a scan looks something up, the code just read, still
-      // unanswered, is the same reading: a nervous thumb or a symbol shown
-      // again asks nothing new.
+      // A repeat of the code still waiting is the same reading (unless
+      // `everyReadCounts`).
       const repeated = !everyReadCounts && pending.current.at(-1) === code;
       if (!code || repeated) return Promise.resolve();
       // A screen that is gone asks nothing more of what was still waiting:

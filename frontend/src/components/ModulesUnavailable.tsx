@@ -5,17 +5,10 @@ import { Button } from "./ui/Button";
 import { cn } from "@/lib/utils";
 
 /**
- * Shown when the organization's module list cannot be read (inside the shell,
- * in place of the screen), or when the code of a listed module did not load
- * (in place of the whole application).
- *
- * A failed `GET /modules/my` must not stand in the default install's module
- * list: a module the organization switched off would come back into the
- * navigation, the modules actually on would vanish, and the switched-off one's
- * complete route would render a data panel saying "error / try again" about a
- * 403 that never clears. Without the list no module can be offered, so this
- * screen says exactly that and offers the one action that can change the
- * outcome: asking again.
+ * Shown when the organization's module list cannot be read (in place of the
+ * screen) or a listed module's code did not load (in place of the app). The
+ * default install's list must not stand in: it would bring back disabled modules
+ * and hide enabled ones.
  */
 export default function ModulesUnavailable({
   onRetry,

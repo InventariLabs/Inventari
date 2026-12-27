@@ -13,17 +13,9 @@ const modeIcons = {
 } as const;
 
 /**
- * The theme control — a picker, not a carousel.
- *
- * A click on a cycle would ask the reader to know the order and hide which of
- * the three is chosen. Worse, two of the three look identical while the system
- * is light, so a click from "Light" to "Follow system" would change nothing on
- * screen and read as a broken button.
- *
- * So it is built like the `LanguageSelector` standing next to it in the user
- * menu: a trigger showing the current state and a list with the active option
- * marked. `themeStore` is untouched — what changes is how its three states are
- * offered, not what they do.
+ * A list of the three modes, not a cycling button: a cycle hides the choice, and
+ * on a light system "Light" and "Follow system" look alike. Built like
+ * `LanguageSelector`.
  */
 export function ThemeToggle() {
   const { t } = useTranslation("common");

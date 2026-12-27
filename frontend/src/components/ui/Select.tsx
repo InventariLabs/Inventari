@@ -49,10 +49,8 @@ const SelectItem = React.forwardRef<
     ref={ref}
     className={cn(
       "relative flex w-full cursor-pointer select-none items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium outline-none",
-      // Checked row: brand tint, neutral label (see UI_GUIDELINES §1.1) — the
-      // `dark:text-primary-300` override resolved to a dark teal on a dark
-      // popover for the default palette and to the profile's own dark step for
-      // a repainted one.
+      // Checked row: brand tint, neutral label (UI_GUIDELINES §1.1); a
+      // `dark:text-primary-300` label went dark on a dark popover.
       "focus:bg-surface-raised data-[state=checked]:bg-primary-50 data-[state=checked]:text-on data-[state=checked]:font-semibold",
       "data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
       className,
@@ -85,23 +83,18 @@ interface SimpleSelectProps {
   className?: string;
   size?: "sm" | "default";
   /**
-   * Renders the field label in the shared wrapper, the way Input and
-   * NativeSelect do. A hand-rolled `<label>` next to the trigger is what
-   * produced 0px label-to-field gaps on several forms — the wrapper owns
-   * that spacing so every control keeps the same vertical rhythm.
+   * Field label in the shared wrapper, so label-to-field spacing matches Input
+   * and NativeSelect.
    */
   label?: string;
   /**
-   * Marks the field required: an aria-hidden star joins the label and
-   * `aria-required` carries the state on the trigger. No native
-   * `required` here — the control is a button, not a form input.
+   * An aria-hidden star and `aria-required` on the trigger; no native `required`,
+   * as the control is a button.
    */
   required?: boolean;
   /**
-   * The name for a trigger that has no visible `label` of its own — a filter
-   * on a control bar, where the words beside it belong to the row rather than
-   * to this control. Without it the trigger is announced as its current
-   * value: "All locations", with nothing saying what is all locations.
+   * Name for a trigger with no visible label (a filter), else it is announced as
+   * just its value.
    */
   "aria-label"?: string;
   wrapperClassName?: string;
@@ -144,10 +137,8 @@ const SimpleSelect = React.forwardRef<HTMLButtonElement, SimpleSelectProps>(
           aria-label={ariaLabel}
           aria-required={required || undefined}
           className={cn(
-            // One control scale (UI_GUIDELINES §2.10): same height, radius and
-            // border weight as Input/NativeSelect/DateInput. This trigger used
-            // to be 12px-round with a 2px border next to 8px/1px selects in the
-            // same dialog.
+            // One control scale with Input, NativeSelect and DateInput
+            // (UI_GUIDELINES §2.10).
             "hit-y flex w-full items-center justify-between gap-3 rounded-lg border bg-surface-card text-sm",
             "focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500",
             "data-[placeholder]:text-on-secondary",
@@ -155,9 +146,7 @@ const SimpleSelect = React.forwardRef<HTMLButtonElement, SimpleSelectProps>(
             size === "sm"
               ? "h-control-sm md:h-8 px-3 text-xs"
               : "h-control md:h-10 px-3",
-            // Filled is not a state (§2.10): the border and background stay
-            // neutral whether or not a value is selected; the placeholder
-            // is muted via data-[placeholder] above.
+            // A selected value does not change border or background (§2.10).
             error ? "border-red-500 text-on" : "border-border text-on",
             className,
           )}
@@ -185,11 +174,7 @@ const SimpleSelect = React.forwardRef<HTMLButtonElement, SimpleSelectProps>(
       </SelectPrimitive.Root>
     );
 
-    // The box is always here, labelled or not — `wrapperClassName` must land
-    // somewhere on every call site. When the wrapper appeared only with a
-    // label, the prop was accepted, type-checked and silently thrown away on
-    // every other call site, which is the worst of the three. `NativeSelect`
-    // already fixed and documented the same shape; this is now its twin.
+    // Always boxed, so `wrapperClassName` applies with or without a label.
     return (
       <div className={cn("w-full space-y-1.5", wrapperClassName)}>
         {label && (

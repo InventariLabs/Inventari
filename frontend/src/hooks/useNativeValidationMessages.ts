@@ -46,21 +46,14 @@ function messageFor(field: Field, t: TFunction<"common">): string | null {
 }
 
 /**
- * The checks the browser performs on a form (`required`, `minLength`, `type`,
- * `min`…) speak the browser's language, which is not necessarily the one the
- * app was set to: an English app on a Polish browser told a reader to
- * "Wypełnij to pole". The bubble's sentence is the field's `validationMessage`
- * at the moment it is shown, so it is replaced when the field reports itself
- * invalid and handed back to the browser as soon as the field is edited.
- *
- * One listener for the whole document rather than a prop on every form: the
- * rule is the same on every screen, and a form added tomorrow is covered.
+ * Native validation bubbles speak the browser's language, not the app's, so the
+ * message is replaced when a field reports invalid and released when it is
+ * edited. One document-wide listener covers every form.
  */
 export function useNativeValidationMessages(): void {
   const { t } = useTranslation("common");
-  // Fields whose current custom message is ours, so one a screen set itself is
-  // never overwritten or cleared. Kept across a language change: the listeners
-  // are rebuilt for the new `t`, the fields they marked are still ours to release.
+  // Fields whose custom message is ours, so a screen's own is never touched. Kept
+  // across language changes.
   const ours = useRef(new WeakSet<Field>());
 
   useEffect(() => {

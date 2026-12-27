@@ -47,9 +47,8 @@ export function LanguageSelector({
         onClick={() => setIsOpen(!isOpen)}
         variant="ghost"
         size="contentSm"
-        // The button reads "EN": the name starts with what is on screen (a
-        // voice-control user says what they see) and then says what it is
-        // for, the word the profile screen uses for the picker.
+        // The name starts with the visible "EN", for voice control, then says
+        // what the button is for.
         aria-label={`${currentLanguage.name}, ${t("settings.language", "Language")}: ${currentLanguage.fullName}`}
         aria-expanded={isOpen}
         className="min-h-touch px-3 py-1 md:min-h-0 md:h-8 md:px-2 hover:opacity-70 hover:bg-transparent"

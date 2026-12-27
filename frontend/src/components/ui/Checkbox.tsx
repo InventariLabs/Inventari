@@ -9,19 +9,12 @@ export interface CheckboxProps extends Omit<
   label?: React.ReactNode;
   indeterminate?: boolean;
   /**
-   * A bare checkbox is 16×16; on a phone that is below the 44px floor. This
-   * wraps it in a label that is 44×44 below `md:` — the whole square toggles
-   * it — and drops back to the box itself above, so the desktop layout and
-   * its row heights do not move. Under a finger the square stays there too,
-   * laid over the padding around the box; a table row shorter than the square
-   * grows to hold it (`index.css`).
-   * Ignored when `label` already wraps it.
+   * Gives the 16px box a 44px target below `md:` and under touch (laid over its
+   * padding there, short table rows grow, see `index.css`). Ignored when `label`
+   * wraps it.
    */
   touchTarget?: boolean;
-  /**
-   * `round` marks a piece of work as done, so that it does not read as the
-   * square box that selects a row for an action on several.
-   */
+  /** `round` marks work done, unlike the square box that selects rows. */
   shape?: "square" | "round";
 }
 

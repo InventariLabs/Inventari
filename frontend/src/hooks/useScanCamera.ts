@@ -17,22 +17,21 @@ interface UseScanCameraOptions {
   onCodeScanned: (code: string) => void;
   /**
    * Whether this caller's scanner is on screen. Only the scanner opened last
-   * reads then, so one opened over another takes the camera and gives it
-   * back. Leave it out on a page whose only camera is this one.
+   * reads, so one opened over another takes the camera and gives it back. Omit on
+   * a page with a single camera.
    */
   open?: boolean;
   /**
-   * The code another screen's camera read just before this one took over. It
-   * is probably still in view, and is not read again until it has left.
+   * A code another screen's camera read just before this one took over; it is
+   * likely still in view, so it is not read again until it has left.
    */
   alreadyRead?: string | null;
 }
 
 /**
- * The one box that is both drawn (html5-qrcode shades everything outside it)
- * and decoded, sized from the picture as it is shown. It is a wide rectangle
- * so a 1-D code keeps its modules, and never taller than the part of the
- * picture the screen leaves visible, so the frame is never clipped.
+ * The box both drawn (html5-qrcode shades outside it) and decoded, sized from the
+ * picture as shown. Wide, so a 1-D code keeps its modules, and never taller than
+ * the visible part of the picture, so the frame is not clipped.
  */
 export function decodeRegion(
   videoWidth: number,
@@ -44,24 +43,20 @@ export function decodeRegion(
   return { width, height: Math.floor(Math.min(width * 0.6, maxHeight)) };
 }
 
-// html5-qrcode sizes the canvas it decodes from to the box in CSS pixels, so a
-// 288 px box holds a 95-module EAN at under 2 px per module however sharp the
-// camera is. The canvas is sized to the camera pixels the box covers instead
-// (longest edge capped, to keep the decode time in check).
+// html5-qrcode sizes its decode canvas in CSS pixels, so a 288 px box holds a
+// 95-module EAN at under 2 px per module. The canvas is sized to the camera
+// pixels the box covers, longest edge capped to limit decode time.
 const MAX_DECODE_EDGE = 1280;
 
-// How often the second reader is offered a frame while the bundled one is
-// failing: twice a second. Enough for a label held in front of the camera to
-// be read twice (the hook needs two readings of one code) within a second,
-// little enough that the phone spends most of its time in the cheaper reader.
+// How often the second reader gets a frame while the bundled one fails: often
+// enough for the two readings a report needs within a second, rarely enough to
+// stay mostly in the cheaper reader.
 const QR_FALLBACK_INTERVAL_MS = 500;
 
-// The 1-D reader picks one black point per row from a histogram, and a label
-// printed on a mid-tone surround gives that histogram three humps, so the
-// quiet zone reads as bars. Each pixel is judged against its own
-// neighbourhood instead: clearly darker than the local mean is ink, anything
-// else is paper, so a flat surround of any tone is paper while grey ink on
-// white paper (well above half the mean) still counts as ink.
+// The 1-D reader takes one black point per row, and a label on a mid-tone
+// surround makes the quiet zone read as bars. So each pixel is judged against its
+// own neighbourhood: clearly darker than the local mean is ink, else paper. A
+// flat surround stays paper, grey ink on white stays ink.
 export function binarizeLocally(image: ImageData, dropWide = false) {
   const { width, height, data } = image;
   const half = Math.max(4, width >> 4);
@@ -92,10 +87,9 @@ export function binarizeLocally(image: ImageData, dropWide = false) {
       const ink = luma[i] * (x1 - x0) * (y1 - y0) < total * 0.85;
       data[i * 4] = data[i * 4 + 1] = data[i * 4 + 2] = ink ? 0 : 255;
     }
-    // The edge of a dark package beside the label is ink to the threshold
-    // above and sits where the quiet zone must be white. A bar is a few
-    // modules wide; a run across a fortieth of the picture is not one. (A
-    // QR finder pattern is wider than a bar, so this is a separate pass.)
+    // A dark package edge beside the label would fill the quiet zone, so ink runs
+    // longer than 1/40 of the width are dropped; a bar is only a few modules. A
+    // separate pass, because a QR finder pattern is wider than a bar.
     if (!dropWide) continue;
     const widest = Math.max(4, width / 40);
     let start = 0;
@@ -114,17 +108,11 @@ export function binarizeLocally(image: ImageData, dropWide = false) {
 }
 
 /**
- * A second reader for the frames the bundled decoder reports it cannot read.
- *
- * html5-qrcode's zxing port fails to *locate* some valid QR matrices however
- * clean the picture is: a whole frame, a sharper camera or the library's
- * try-harder mode changes nothing, because the locator rejects the code
- * itself. Those are the labels that never scan in a browser whose
- * BarcodeDetector html5-qrcode cannot fall back on (Safari, Firefox). jsQR
- * locates and decodes the same frame, so it reads what the locator missed;
- * the hook gives it the frames only after the bundled decoder has missed one,
- * and not every one of them, because the everyday reader stays the cheaper
- * and more robust one.
+ * A second reader for frames the bundled decoder cannot read: html5-qrcode's
+ * zxing port fails to *locate* some valid QR codes however clean the picture,
+ * which in Safari and Firefox (no BarcodeDetector fallback) never scan. jsQR
+ * reads them. It gets only some of the missed frames, as the bundled reader is
+ * cheaper and more robust.
  */
 interface QrFallback {
   /** Whether this frame is one to spend the second decoder on. */
@@ -170,10 +158,9 @@ export function decodeAtCameraResolution(
     if (canvas.width !== width) canvas.width = width;
     if (canvas.height !== height) canvas.height = height;
     draw(source, args[1], args[2], sw, sh, 0, 0, width, height);
-    // One frame in three stays as the camera saw it, so a code the local
-    // threshold would not survive (faint print) still gets its plain read;
-    // the other two are thresholded, one of them also dropping the wide
-    // ink of a dark package edge, which a QR code cannot survive.
+    // One frame in three is left as seen, for faint print the threshold would
+    // lose. The other two are thresholded, one also dropping wide ink (a package
+    // edge), which a QR code cannot survive.
     const pass = frame++ % 3;
     if (pass === 0) {
       if (fallback && fallback.shouldRead()) {
@@ -182,9 +169,8 @@ export function decodeAtCameraResolution(
       return;
     }
     const picture = context.getImageData(0, 0, width, height);
-    // The second reader works from the frame as the camera saw it, not from
-    // the thresholded one below: its own threshold is part of what makes it
-    // find the codes the library's locator missed.
+    // The second reader gets the frame as seen: its own threshold is part of why
+    // it finds codes the library missed.
     if (fallback && fallback.shouldRead()) readFallback(fallback, picture);
     binarizeLocally(picture, pass === 2);
     context.putImageData(picture, 0, 0);
@@ -206,13 +192,9 @@ export function whenDecodeCanvas(
   return () => observer.disconnect();
 }
 
-// html5-qrcode calls play() on the video it puts in #qr-reader and drops the
-// promise. A reader closed before playback begins takes the video out of the
-// page, the browser rejects that promise with an AbortError, and nothing is
-// listening: an unhandled rejection in the console for a scan that was simply
-// cancelled. The interruption is the expected end of a cancelled start, so it
-// is absorbed for the reader's video only; any other play() failure, and any
-// other video, still surfaces.
+// html5-qrcode drops the promise of play() on its #qr-reader video, so a reader
+// closed before playback starts leaves an unhandled AbortError. Only that
+// rejection on that video is absorbed; other failures and videos still surface.
 const ABSORBED_PLAY = Symbol.for("inventari.readerPlayAbortAbsorbed");
 
 export function absorbReaderPlayAbort() {
@@ -245,12 +227,10 @@ interface ZxingHolder {
 }
 
 /**
- * Have the decoder keep a GS1-128's separators. Its Code 128 reader drops
- * every FNC1 unless told the code may be a GS1 one, and a lot followed by
- * another element can then not be told from it; told so, it writes the
- * symbology identifier `]C1` in front and ASCII 29 between the elements. A
- * code with no FNC1 reads as it did. html5-qrcode builds those hints itself
- * and has no option for this one.
+ * Keep a GS1-128's separators: the Code 128 reader drops every FNC1 unless told
+ * the code may be GS1; then it writes `]C1` in front and ASCII 29 between
+ * elements. A code without FNC1 reads unchanged. html5-qrcode has no option for
+ * this hint.
  */
 export function keepGs1Separators(reader: object) {
   const { qrcode } = reader as {
@@ -261,9 +241,9 @@ export function keepGs1Separators(reader: object) {
 }
 
 /**
- * What two readings of one symbol have in common. The browser's own detector
- * and zxing alternate frame by frame, and write a GS1 code differently: with
- * or without the symbology identifier and the leading separator.
+ * What two readings of one symbol share: the browser detector and zxing alternate
+ * frames and write a GS1 code with or without the symbology identifier and
+ * leading separator.
  */
 function symbolOf(text: string | null): string | null {
   return text === null ? null : withoutGs1Marks(text);
@@ -277,10 +257,8 @@ function hasTorch(track: MediaStreamTrack | null | undefined): boolean {
 }
 
 /**
- * Whether the person is busy over a full-screen camera: a question or a list
- * stands in front of the picture, or the keyboard is up for a field of the
- * answer under it. A code that drifts through the view then would change the
- * product under their hands.
+ * Whether a question, list or keyboard sits over a full-screen camera: a code
+ * drifting through view then would change the product under the person's hands.
  */
 function readerIsSetAside(): boolean {
   const screen = document
@@ -305,13 +283,9 @@ function subscribeToReader(notify: () => void) {
 }
 
 /**
- * The decoder's region, and the frame drawn from it, are sized once, when the
- * camera starts. A phone turned on its side kept the old ones: the landscape
- * frame, wider than the upright screen, hung off both edges and no longer
- * matched what the decoder read. So a turn restarts the camera; so does any
- * other change of the reader's box (a window dragged narrower, a split
- * screen) — a turn is only the commonest of them, and one that leaves the
- * screen landscape raises no orientation event at all.
+ * The decode region and frame are sized once, at camera start. Any change of the
+ * reader's box (phone turn, narrower window, split screen) restarts the camera;
+ * not all of these raise an orientation event.
  */
 function useRestartWhenReaderBoxChanges(
   isCameraRunning: boolean,
@@ -354,10 +328,9 @@ function useRestartWhenReaderBoxChanges(
   }, [isCameraRunning, aimedFor]);
 }
 
-// About a second of frames with nothing to read (the reader runs at 20 fps
-// and tries twice per frame). Long enough that a code merely hard to read
-// — a frame or three of blur — is still the same reading, short enough that
-// taking the code away and bringing it back reads as the second piece it is.
+// About a second of unread frames (20 fps, two tries each). Longer than a few
+// blurred frames, short enough that showing the code again counts as a second
+// piece.
 const MISSES_TO_LEAVE_VIEW = 40;
 
 // Two frames must read a code before it is reported: one frame's misread is
@@ -374,11 +347,9 @@ interface ReadState {
 }
 
 /**
- * The two callbacks every frame of a camera run goes through: one for a read
- * — made by the library or, when it reports the frame unreadable, by the
- * second reader — and one for a frame neither could read. Between them they
- * decide when a code has been shown once, and when it has gone away and come
- * back as a second piece.
+ * The callbacks for every frame of a camera run: a read (by either reader) and a
+ * miss. Together they decide when a code counts once and when it has left and
+ * come back as a second piece.
  */
 function createReadHandlers(state: ReadState, isMounted: () => boolean) {
   const onDecoded = (decodedText: string) => {
@@ -387,10 +358,9 @@ function createReadHandlers(state: ReadState, isMounted: () => boolean) {
 
     const symbol = symbolOf(decodedText);
     if (symbol === symbolOf(reportedCode.current)) {
-      // The reading already happened; the code is simply still there.
-      // Nothing to count and nothing to report. This holds behind whatever
-      // sets the reader aside too: misses are counted there, so a held code
-      // that is not seen there would be read again once the way is clear.
+      // Still the same code, nothing to report. Checked before
+      // `readerIsSetAside`, so a held code keeps resetting the misses and is not
+      // read again once the way clears.
       missedAttempts.current = 0;
       return;
     }
@@ -425,11 +395,9 @@ function createReadHandlers(state: ReadState, isMounted: () => boolean) {
     if (!isMounted()) return;
     const { reportedCode, missedAttempts } = state;
     state.zxingMissed.current = true;
-    // A frame the decoder could not read. The only one it matters for is a
-    // code already reported: once it has gone unread for long enough it
-    // counts as out of view, and showing it again is a second reading.
-    // Counted in frames rather than clock time, so a page the browser
-    // throttles cannot decide it.
+    // An unreadable frame matters only for a reported code: unread long enough,
+    // it is out of view. Counted in frames, not clock time, so a throttled page
+    // cannot decide it.
     if (reportedCode.current === null) return;
     if (++missedAttempts.current < MISSES_TO_LEAVE_VIEW) return;
     reportedCode.current = null;
@@ -449,33 +417,22 @@ export function useScanCamera({
   const scannerRef = useRef<Html5Qrcode | null>(null);
   const lastReadCode = useRef<string | null>(null);
   const readCount = useRef<number>(0);
-  // One presence is one read. A code held in front of the camera decodes on
-  // every frame, and the consensus counter alone cannot tell "still being
-  // shown" from "shown again": it reset the moment a read was reported, so
-  // two frames later the same code was read again, and a product held up for
-  // five seconds was added ten times. So a code once reported stays reported
-  // until the decoder stops seeing it — `missedAttempts` counts the frames
-  // the library tried and failed (it tries each frame twice, mirrored) with
-  // that code out of view. A different code arriving also clears it: the
-  // first one has left the frame.
+  // One presence is one read: a held code decodes on every frame, so once
+  // reported it stays reported until enough frames miss it or a different code
+  // arrives.
   const reportedCode = useRef<string | null>(null);
   const missedAttempts = useRef<number>(0);
-  // Whether the library's own decoder is currently failing on this camera
-  // run, which is the only time the second reader is offered a frame, and
-  // when it was last offered one (see QR_FALLBACK_INTERVAL_MS).
+  // Whether the library's decoder is failing on this run (only then is the second
+  // reader tried), and when that was last done.
   const zxingMissed = useRef(false);
   const lastQrFallbackAt = useRef(0);
-  // A turn of the phone restarts the camera only to size its frame for the
-  // new screen; the code in front of it never left. The run before the turn
-  // hands the code it reported to the run after it, which keeps it reported
-  // until the decoder stops seeing it — a held code was counted once more on
-  // every turn.
+  // A camera restart on a phone turn hands its reported code to the next run, so
+  // a code still held is not counted again.
   const reportedBeforeTurn = useRef<string | null>(alreadyRead);
   // The size of the reader's box the running camera's frame was computed for.
   const aimedFor = useRef<{ width: number; height: number } | null>(null);
-  // Read through a ref: at every call site this is an inline arrow, so as an
-  // effect dependency it tore the running camera down and started it again on
-  // each render — and publishing the device state below is itself a render.
+  // A ref: callers pass an inline arrow, which as an effect dependency would
+  // restart the camera on every render.
   const onCodeScannedRef = useRef(onCodeScanned);
   onCodeScannedRef.current = onCodeScanned;
 
@@ -485,26 +442,21 @@ export function useScanCamera({
       window.matchMedia("(pointer: coarse)").matches || window.innerWidth < 1024
     );
   });
-  // What the device is doing, not what the user asked for. `isCameraActive`
-  // is the wish to scan — it stays true while the camera is being started and
-  // while it is refusing — so a screen that drew "Scanning…" from it kept the
-  // label glowing over the sentence saying the camera had refused.
+  // What the device is doing, not what was asked: `isCameraActive` stays true
+  // while the camera starts or refuses.
   const [isCameraRunning, setIsCameraRunning] = useState(false);
   const [isTorchOn, setIsTorchOn] = useState(false);
 
-  // The camera belongs to the reader element: a caller that closes its
-  // scanner panel removes #qr-reader but cannot be relied on to switch the
-  // wish off too, and html5-qrcode keeps decoding a detached video. So the
-  // camera runs only while the element is on the page, and starts again by
-  // itself when the panel reopens.
+  // html5-qrcode keeps decoding a detached video, and a caller closing its panel
+  // may not switch scanning off. So the camera runs only while #qr-reader is on
+  // the page, and restarts when it returns.
   const isReaderMounted = useSyncExternalStore(
     subscribeToReader,
     readerIsMounted,
   );
-  // A hidden page (screen lock, another app in front) must not hold the
-  // camera: the phone's light stays on and, on return, the stream is often
-  // dead. Going hidden tears the camera down through the effect below, and
-  // coming back starts it again.
+  // A hidden page (screen lock, another app) must not hold the camera: the light
+  // stays on and the stream is often dead on return. Hiding tears it down,
+  // returning restarts it.
   const [isPageHidden, setIsPageHidden] = useState(
     () => document.visibilityState === "hidden",
   );
@@ -529,11 +481,8 @@ export function useScanCamera({
   const isUnderAnother = useRef(false);
   isUnderAnother.current = open === true && !isTopmost;
 
-  // The restart cooldown is delayed work on the global timer queue, and a
-  // component (or a test environment) that goes away inside the window used
-  // to take the callback with it — state set on a dead world, reported by
-  // vitest as an unhandled error: green tests, exit 1. The id is kept so
-  // unmount can take the timer back.
+  // Kept so unmount can cancel the restart: a late state update after teardown
+  // fails vitest as an unhandled error.
   const restartTimerRef = useRef<number | null>(null);
 
   const restartCamera = () => {
@@ -579,9 +528,8 @@ export function useScanCamera({
     } else if (isCameraActive) {
       startCamera();
     }
-    // Otherwise the reader never asked for the camera (a wide screen waits
-    // for "Start Camera"): a refused typed code must not start it here and
-    // swap the notice for a camera error nobody had asked about.
+    // Otherwise the camera was never asked for (a wide screen waits for "Start
+    // Camera"): a refused typed code must not start it and show a camera error.
   };
 
   const pauseCamera = async () => {
@@ -620,9 +568,8 @@ export function useScanCamera({
     }
   };
 
-  // The decoder's region, and the frame drawn from it, are sized once, when
-  // the camera starts. A change of the reader's box leaves them stale, so the
-  // camera starts again and the new start sizes both for the box as it stands.
+  // A changed reader box leaves the decode region and frame stale, so the camera
+  // restarts, keeping the reported code.
   useRestartWhenReaderBoxChanges(isCameraRunning, aimedFor, () => {
     reportedBeforeTurn.current = reportedCode.current;
     restartCameraRef.current();
@@ -636,11 +583,8 @@ export function useScanCamera({
     zxingMissed.current = false;
     lastQrFallbackAt.current = 0;
 
-    // A reader torn down and started again — the panel closed and reopened,
-    // the page hidden and shown — knows nothing about the code in front of
-    // it: what it established belongs to the run that established it, so a
-    // code still in view is read once more by the new one. A turn is the one
-    // restart that carries its reported code over (above).
+    // A restarted reader reads a code still in view once more; only a turn or box
+    // change carries the reported code over.
     const forgetReadState = () => {
       lastReadCode.current = null;
       readCount.current = 0;
@@ -678,10 +622,8 @@ export function useScanCamera({
             return;
           }
 
-          // The reader and its second decoder are a chunk of their own,
-          // fetched when a camera is opened rather than with every document
-          // screen that draws a scan button. A screen that never opens the
-          // camera never pays for them.
+          // Loaded only when a camera opens, not by every screen with a scan
+          // button.
           const [{ Html5Qrcode }, { decodeQrFallback }] = await Promise.all([
             import("html5-qrcode"),
             import("@/hooks/qrFallback"),
@@ -734,10 +676,8 @@ export function useScanCamera({
             },
           };
 
-          // One reading, whichever decoder made it: the library's own, or the
-          // second reader below when the library reported it could not read
-          // the frame. Both count towards the same consensus and the same
-          // "still in view" state, so a code read by either is one code.
+          // Both readers feed the same consensus and "still in view" state, so a
+          // code read by either is one code.
           const { onDecoded, onMiss } = createReadHandlers(
             {
               lastReadCode,
@@ -788,9 +728,8 @@ export function useScanCamera({
             }
           } else {
             setIsCameraRunning(true);
-            // The system can end the track under a visible page too (another
-            // app takes the camera); nothing else would notice, and the label
-            // would go on saying "Scanning…".
+            // The system can end the track on a visible page too (another app
+            // takes the camera), and nothing else would notice.
             const video =
               document.querySelector<HTMLVideoElement>("#qr-reader video");
             const stream = video?.srcObject as MediaStream | null | undefined;
@@ -807,10 +746,8 @@ export function useScanCamera({
           if (!isMounted) return;
           setIsCameraRunning(false);
 
-          // The exception text stays in the log, where it belongs. What
-          // reaches the screen is a sentence in the reader's language naming
-          // the next step; the browser's own words are not printed under a
-          // translated heading, where they answer nothing.
+          // The exception stays in the log; the screen gets a translated sentence
+          // with the next step.
           setScannerError(
             cameraErrorMessage(
               err,
@@ -833,13 +770,9 @@ export function useScanCamera({
       if (isUnderAnother.current) {
         reportedBeforeTurn.current = reportedCode.current;
       }
-      // Whatever the reader had established about the code in front of it
-      // belongs to the run that established it: the next start is a fresh
-      // reading, and a code still in view is read again.
+      // The next start is a fresh reading.
       forgetReadState();
-      // The effect tears down whenever the camera is switched off, restarted
-      // or the component goes away, and in every one of those cases nothing is
-      // delivering frames any more.
+      // Every teardown (off, restart, unmount) means no more frames.
       setIsCameraRunning(false);
       setIsTorchOn(false);
       setTorchAvailable(false);

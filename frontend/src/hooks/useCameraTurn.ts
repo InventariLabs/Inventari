@@ -2,10 +2,8 @@ import { useLayoutEffect, useState, useSyncExternalStore } from "react";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 
 /**
- * The cameras open on the page, in the order they were opened, once for the
- * readers and once for the views that draw them. A scanner can open over
- * another — the lot's own camera over the session's — and there is one
- * `#qr-reader` box and one device, so only the last one opened has them.
+ * Open cameras in opening order, for readers and for views: there is one
+ * `#qr-reader` and one device, so only the last opened has them.
  */
 const openCameras = { reader: [] as object[], view: [] as object[] };
 const listeners = new Set<() => void>();
@@ -39,8 +37,5 @@ export function useCameraTurn(
   );
 }
 
-/**
- * Whether an opened scanner covers the whole screen, as it does on a phone:
- * what a code came to is then said over the camera, not in the page under it.
- */
+/** Whether a scanner covers the screen (phone), so results show over the camera. */
 export const useCameraFillsScreen = () => useMediaQuery("(max-width: 767px)");

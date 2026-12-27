@@ -4,13 +4,9 @@ import { useCanWrite } from "@/hooks/useCanWrite";
 import { NewLocationSheet } from "@/modules/shared/components/NewLocationSheet";
 
 /**
- * The "new location" sheet a place picker opens from its create door.
- *
- * A picker offers the door with the text the reader was searching with; the
- * sheet opens with that name already in it, and hands back the place it made
- * so the picker can select it without leaving the screen. Opening the sheet
- * is a `locations:write` action, so a reader who may only look at places is
- * not offered a door that ends in a refusal.
+ * The "new location" sheet behind a place picker's create door: prefilled with
+ * the searched text, it hands the new place back to select. No door without
+ * `locations:write`.
  */
 export function useNewLocationSheet(
   onCreated: (storage: StorageLocation) => void,

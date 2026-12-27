@@ -1,10 +1,8 @@
 import { useLocation } from "react-router-dom";
 
 /**
- * Where a screen reached from another module's screen sends the back arrow.
- * The linking page passes `state={{ backTo: "/warehouse/todo" }}`; a screen
- * that can be entered that way hands the answer to its header. Only in-app
- * paths count — router state can be written by anything that navigates.
+ * Back target for a screen entered from another module via `state={{ backTo }}`.
+ * Only in-app paths count: any navigation can write router state.
  */
 export function useReturnTarget(): string | undefined {
   const state = useLocation().state as { backTo?: unknown } | null;

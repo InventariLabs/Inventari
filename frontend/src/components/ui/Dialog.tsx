@@ -63,9 +63,8 @@ const DialogContent = React.forwardRef<
     ref,
   ) => {
     const { t } = useTranslation("common");
-    // Every dialog here is controlled, so there is no Dialog.Trigger for Radix
-    // to hand focus back to and a keyboard user would restart from the top of
-    // the page. The element focused when the dialog opens is the one to return to.
+    // No `Dialog.Trigger` for Radix to restore focus to, so remember the element
+    // focused on open.
     const opener = React.useRef<HTMLElement | null>(null);
     const closeRef = React.useRef<HTMLButtonElement>(null);
     return (
@@ -91,9 +90,8 @@ const DialogContent = React.forwardRef<
             target.focus();
           }}
           onEscapeKeyDown={(event) => {
-            // A sheet opened from inside this dialog closes itself on Escape.
-            // Radix would dismiss the dialog under it in the same keystroke,
-            // so the form the reader was filling in would go with the picker.
+            // A sheet opened from this dialog handles Escape; keep Radix from
+            // closing the dialog too.
             if (isSheetOnTop()) event.preventDefault();
             onEscapeKeyDown?.(event);
           }}
@@ -105,11 +103,8 @@ const DialogContent = React.forwardRef<
         >
           <DialogLayer closeRef={closeRef} />
           {children}
-          {/* One shell, one close target. Sheet has always closed with a 44px
-            icon button below `md:`; Dialog closed with the glyph itself —
-            16×16, the size of the X and nothing around it, which on a phone
-            is a target a thumb cannot land on twice the same way. Same
-            Button, same size, same accessible name as the sheet's. */}
+          {/* The same close button, size and name as `Sheet`'s: a bare 16px X
+              is too small on a phone. */}
           <DialogPrimitive.Close asChild>
             <Button
               ref={closeRef}

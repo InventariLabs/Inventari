@@ -14,11 +14,9 @@ import { extractApiError } from "@/lib/errors";
 import { downloadBlob } from "@/utils/helpers";
 
 /**
- * The demo's own label sheet, one A4: this sandbox's shelves and a handful of
- * its products, as one PNG. The preview is the file the download gives —
- * print it once and the printed codes scan with a phone anywhere in the
- * demo, because the demo's seed gives the same shelves the same codes in
- * every sandbox.
+ * The demo's label sheet, one A4 PNG of shelves and products; the preview is the
+ * downloaded file. Printed codes scan in any sandbox: the seed gives the same
+ * codes.
  */
 export function DemoLabelSheet({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation(["auth", "common"]);

@@ -4,14 +4,10 @@ import { useThemeStore } from "@/store/themeStore";
 import { applyThemeVariables } from "@/lib/moduleRegistry/registryI18nTheme";
 
 /**
- * Profile palettes declare light-mode ramps. Applied inline on `<html>` they
- * beat the `.dark` token overrides in index.css, so a profile's text step 700
- * on surface-card would keep its light-mode contrast in dark mode. In dark
- * mode the tint steps are therefore remapped the way index.css remaps the
- * default palette: low tints take the ramp's dark end, and the text step 700
- * takes 400 (hue-safe — in the blue ramp 400 gives ≈ 5.9:1 on surface-card,
- * where 500 would give ≈ 4.0:1, below WCAG AA). Steps without a counterpart
- * in the profile's own ramp pass through unchanged.
+ * Profile ramps are light-mode and, inline on `<html>`, beat the `.dark` tokens,
+ * so in dark mode steps are remapped as index.css does: tints to the dark end,
+ * text 700 to 400 (≈5.9:1 on surface-card in blue; 500 would be ≈4.0:1). Steps
+ * without a counterpart pass through.
  */
 const DARK_STEP_MAP: Record<string, string> = {
   "50": "900",
@@ -33,22 +29,16 @@ export function resolveProfileThemeForMode(
     const target = match ? DARK_STEP_MAP[match[2]] : undefined;
     if (match && target) {
       const replacement = theme[`${match[1]}${target}`];
-      // A partial ramp is the dangerous case: keeping the light value for a
-      // tint step paints a near-white blob on a dark surface — a filled Select
-      // trigger uses `bg-primary-50`, and is what that looks like.
-      // Dropping the override instead lets the `.dark` block in index.css
-      // supply its own dark tint for that step.
+      // A step missing from a partial ramp is dropped, not kept light (a
+      // near-white blob on dark), so index.css supplies its dark value.
       if (replacement === undefined) return;
       resolved[varName] = replacement;
       return;
     }
     resolved[varName] = value;
   });
-  // Brand text (`text-on-primary`) takes the ramp's light 300, read from the
-  // profile's own declaration before the remap: the remapped 700 (its 400)
-  // is only 4.1:1 on surface-raised. The default dark value is a teal that
-  // would clash with the profile's hue. Without a 300 it falls back to the
-  // remapped 700.
+  // `text-on-primary` uses the profile's 300, read before the remap (remapped 700
+  // is only 4.1:1 on surface-raised); without a 300, the remapped 700.
   const brandText =
     theme["--color-primary-300"] ?? resolved["--color-primary-700"];
   if (brandText !== undefined) resolved["--on-primary"] = brandText;
@@ -56,14 +46,8 @@ export function resolveProfileThemeForMode(
 }
 
 /**
- * Applies the active profile's `theme` map as CSS variables on `<html>`.
- *
- * Switching profile must visibly change the
- * app. Ordering matters — module theme overrides are applied first
- * (ModulesContext/ModuleShell), this hook runs afterwards, so the profile
- * wins on conflicting keys. Originals are saved and restored when the
- * profile changes (or the hook unmounts), mirroring the module theme
- * save/restore semantics.
+ * Applies the profile's `theme` as CSS variables on `<html>`, after module theme
+ * overrides so the profile wins, and restores originals on change or unmount.
  */
 export function useProfileTheme() {
   const profile = useActiveProfile();

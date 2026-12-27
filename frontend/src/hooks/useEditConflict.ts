@@ -2,9 +2,8 @@ import { useCallback, useRef, useState } from "react";
 import { isEditConflict } from "@/lib/api/editVersion";
 
 /**
- * An edit form's side of optimistic locking: the copy its save names, and
- * what it shows when somebody else saved first (409 `EDIT_CONFLICT`, see
- * `lib/api/editVersion`). `StaleEditNotice` renders it.
+ * An edit form's optimistic locking: the version its save names, and the notice
+ * (`StaleEditNotice`) on 409 `EDIT_CONFLICT` (see `lib/api/editVersion`).
  */
 export interface EditConflict {
   /** The last save was refused: the record moved past this form's copy. */
@@ -14,21 +13,14 @@ export interface EditConflict {
   refresh: () => void;
   /** A save's variables, with the version of the copy they were made on. */
   named: <T extends object>(vars: T) => T & { version?: number };
-  /**
-   * An `onError` for the save: a conflict shows the notice, anything else
-   * goes to *otherwise* as before.
-   */
+  /** The save's `onError`: a conflict shows the notice, other errors go to *otherwise*. */
   onError: <E>(otherwise: (error: E) => void) => (error: E) => void;
 }
 
 /**
- * *version* is the copy the form's next save names — the record's, as the
- * form shows it — and *reload* brings the record back as it stands now.
- *
- * While the notice is up a save names the copy that was refused, so it is
- * refused again: a form that follows a refetch would otherwise have moved to
- * the newer copy under the notice, and a second Save would go through without
- * the reader ever looking at what changed. Only Refresh lifts it.
+ * *version* is the form's copy, *reload* refetches the record. While the notice
+ * is up saves keep naming the refused copy, so a refetch cannot let a second Save
+ * pass unreviewed; only Refresh lifts it.
  */
 export function useEditConflict(
   version: number | undefined,

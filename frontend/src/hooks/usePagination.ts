@@ -1,8 +1,7 @@
 import { useState, useEffect } from "react";
 
 /**
- * Generic client-side pagination hook.
- * Works with any in-memory array — use `slice(skip, skip + limit)` to get the visible slice.
+ * Client-side pagination over an in-memory array.
  *
  * @example
  * const { skip, limit, onPrev, onNext, reset } = usePagination(items.length, 10);

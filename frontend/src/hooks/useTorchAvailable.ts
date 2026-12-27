@@ -1,8 +1,6 @@
 import { useSyncExternalStore } from "react";
 
-// There is one reader on a page (the `qr-reader` element), so whether its
-// camera has a torch is one fact, read by whichever view draws the button
-// without every view being handed it through its props.
+// A page has one reader (`qr-reader`), so torch availability is one shared fact.
 let torchAvailable = false;
 const torchListeners = new Set<() => void>();
 
@@ -12,10 +10,7 @@ export function setTorchAvailable(available: boolean) {
   torchListeners.forEach((notify) => notify());
 }
 
-/**
- * Whether the camera that started has a torch to switch — the track says so
- * before any button is drawn, so a phone without one is never offered it.
- */
+/** Whether the started camera's track reports a torch. */
 export function useTorchAvailable(): boolean {
   return useSyncExternalStore(
     (notify) => {

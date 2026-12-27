@@ -45,10 +45,9 @@ function onceOnEntry(key: string, then: () => void): () => void {
 }
 
 /**
- * The browser's back button, which is how a phone closes a sheet. With a sheet
- * or dialog open it closes the topmost one and stays on the page, asking first
- * where that would drop typed text. On a page holding unsaved work it asks
- * before leaving.
+ * The browser's back button (how a phone closes a sheet) closes the topmost sheet
+ * or dialog, asking first if typed text would be lost; otherwise it asks before
+ * leaving a page with unsaved work.
  */
 export function BackButtonGuard() {
   const { guardNavigate, confirmDialogProps } = useNavLeaveGuard();

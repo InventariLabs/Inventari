@@ -12,13 +12,9 @@ interface CardLinkProps {
 }
 
 /**
- * A small text link in a card — "View all →" in a header, "Go to products"
- * in an empty state.
- *
- * The colour is the brand-text token the wordmark takes (`text-on-primary`;
- * `statusTokenContrast.test.ts` measures it): `primary-600` reads 3.6:1 on
- * the amber attention card and under 4:1 in dark mode, and the raw dark step is the profile's own 500 — 4.05:1 under
- * the blue palette. The token is short of neither.
+ * A small text link in a card. `text-on-primary` as the brand text colour:
+ * `primary-600` and the raw dark step fail contrast on the amber card, in dark
+ * mode or under the blue palette (`statusTokenContrast.test.ts`).
  */
 export function CardLink({
   to,

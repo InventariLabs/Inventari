@@ -3,11 +3,8 @@ import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
 
 /**
- * Says that a USB or Bluetooth barcode scanner can be used on this screen.
- * Render it only where `useScannerInput` is listening.
- *
- * Hidden on a phone: nothing tells the page whether a scanner is connected,
- * and someone with only a camera would go looking for one.
+ * Says a USB or Bluetooth scanner works here; render only where `useScannerInput`
+ * listens. Hidden on a phone: a connected scanner cannot be detected.
  */
 export function ScannerReadyHint({ className }: { className?: string }) {
   const { t } = useTranslation("common");

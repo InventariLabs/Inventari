@@ -20,8 +20,8 @@ interface StatusTimelineProps {
 }
 
 /**
- * The first step stands at the left edge, the last one at the right. A step is
- * never narrower than its longest word, so four of them still share a phone.
+ * First step at the left edge, last at the right; none narrower than its longest
+ * word, so four fit a phone.
  */
 function StepsAcross({
   title,
@@ -107,14 +107,8 @@ function StepsAcross({
 }
 
 /**
- * Where a record is in its lifecycle, drawn the same way everywhere.
- *
- * Documents had this axis and purchase orders did not, so two screens showing
- * the same kind of thing read as two products. The steps and their
- * vocabulary belong to the caller; this owns only the drawing.
- *
- * Vertical on phones: three long step labels plus dots and connectors exceed
- * 390px in a row, and the last label was the one clipped.
+ * A record's lifecycle, drawn the same everywhere; the caller owns the steps and
+ * words. Vertical on phones, where three long labels in a row do not fit.
  */
 export function StatusTimeline({
   title,

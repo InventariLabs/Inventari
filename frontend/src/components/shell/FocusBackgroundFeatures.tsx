@@ -13,9 +13,8 @@ import { moduleRegistry } from "@/lib/moduleRegistry";
 import { makeTDynamic } from "@/lib/i18nHelpers";
 
 /**
- * What the modules running behind the focused one offer, before the page's
- * own actions. Beside a page's three-dots menu they are rows of that menu; a
- * page with no actions gets the menu for them.
+ * What background modules offer in single-module view, ahead of the page's own
+ * rows in its three-dots menu; a page without actions gets the menu for them.
  */
 export function FocusBackgroundFeatures({
   moduleName,

@@ -13,9 +13,7 @@ export interface ColorSwatchPickerProps {
   showAuto?: boolean;
 }
 
-/** Saturated fill per key so the hue reads clearly at 24 px — the
- *  avatar itself renders a soft tint of the same hue. Static literals:
- *  Tailwind 3 only generates classes it can see. */
+/** Saturated fill so the hue reads at 24px; static literals for Tailwind. */
 const SWATCH_STYLES: Record<string, { bg: string; active: string }> = {
   accent: { bg: "bg-accent-400", active: "ring-accent-600" },
   sky: { bg: "bg-sky-400", active: "ring-sky-600" },
@@ -42,27 +40,13 @@ const OFFERED_KEYS: readonly string[] = FALLBACK_COLORS.filter(
 export const PALETTE_KEYS: string[] = Object.keys(SWATCH_STYLES);
 
 /**
- * Inline row of color swatches for category forms. Offers
- * ``FALLBACK_COLORS`` without ``teal``. A stored key that is not offered
- * (teal, purple, pink, indigo) still renders its swatch appended at the end
- * so the current selection is never invisible.
+ * Colour swatches for category forms: `FALLBACK_COLORS` without `teal`, plus the
+ * stored key if not offered, so the selection stays visible. "Auto" clears
+ * `color` and the name hash decides.
  *
- * The "Auto" option clears the ``color`` field so the renderer falls
- * back to a hash of the category name (consistent color per name).
- *
- * **What a swatch is called.** The palette is a design-system token
- * (`sky`, `slate`, `accent`), and those keys must never be the buttons'
- * accessible names — a screen reader would announce "slate" in a Polish
- * dialog, and `accent` is not even a colour but a role. The names live in
- * the catalogue instead, under ``modal.colors.<key>``, one per language:
- * `accent` is named after the role it plays ("Primary"), the rest after
- * the colour a person sees. A key added to the palette needs its name
- * there — `ColorSwatchPicker.test.tsx` fails on a palette key the
- * catalogues do not name.
- *
- * Below `md` each swatch keeps a 44px touch target with the dot itself
- * still 24px inside it (UI_GUIDELINES §2.10): the swatches are adjacent,
- * and at 24px the gap between neighbours was smaller than a thumb.
+ * Palette keys are never accessible names: each key has one per language under
+ * `modal.colors.<key>` (the test fails on a missing one). Below `md` each target
+ * is 44px around a 24px dot (UI_GUIDELINES §2.10).
  */
 export function ColorSwatchPicker({
   value,

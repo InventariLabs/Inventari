@@ -10,37 +10,22 @@ interface ReadOnlyNoticeProps {
   /** Backend module name — the namespace its permission keys live under. */
   module: string;
   /**
-   * The exact key to ask about, when the screen is not guarded by its own
-   * module's `:write`.
-   *
-   * Some are not: the API keys list is guarded by
-   * `org:settings:write`, because issuing a key that can act as the
-   * organization is an organization setting rather than something the module
-   * owns; the approval workflows are guarded by `approvals:configure`, which
-   * that module declares alongside a `:write` meaning something else
-   * entirely. Naming the key here is what keeps the notice and the endpoint
-   * asking the same question — `module` still says whose screen it is.
-   *
-   * A screen that other modules' read keys open as well (the categories, a
-   * product's card) names its `:write` key here too: whoever is looking at it
-   * can read it, with or without `module`'s own read.
+   * The exact key to check when it is not the module's `:write` (API keys use
+   * `org:settings:write`, approval workflows `approvals:configure`), so the
+   * notice asks what the endpoint asks. A screen other modules' read keys also
+   * open (categories, product card) names its `:write` here too, as its viewer
+   * can read it without `module`'s read.
    */
   permission?: string;
   /**
-   * Which right the hidden actions needed.
-   *
-   * `write` is the ordinary case: this account may not change the records.
-   * `manage` is the narrower one — it may change the records but not how the
-   * module behaves — and only modules declaring a `:manage` key have it.
-   * With an explicit `permission` the boundary is that key's, not the
-   * module's manage right, so the notice does not send the reader to
-   * whoever manages the module.
+   * The missing right: `write` (change records) or `manage` (change module
+   * behaviour; only modules with a `:manage` key). With an explicit `permission`,
+   * the notice does not send the reader to the module manager.
    */
   right?: "write" | "manage";
   /**
-   * For a screen that is only a form. With nothing on it to look at, "you can
-   * view this" would be false: the notice says the account cannot do this and
-   * links to the screen it can view.
+   * For a form-only screen, where "you can view this" would be false: says so and
+   * links to the viewable screen.
    */
   instead?: { to: string; label: string };
 }
@@ -66,22 +51,9 @@ function noticeText(
 }
 
 /**
- * One line saying why this screen has no buttons on it.
- *
- * Hiding the write actions from an account that may not write is only half an
- * answer. A list that loses its "Add", "Import" and eight bulk actions and
- * carries none reads as a broken page, not as a boundary — the reader has
- * no way to tell "you may not" from "it failed to load". So a module page that
- * hides its actions says this instead, in the same words the module settings
- * screen already uses for the same situation.
- *
- * An account that lacks the module's read permission gets a different
- * sentence: it cannot see the records at all, which "you can view this" would
- * contradict.
- *
- * Renders nothing for an account that holds the right, which is what lets a
- * page place it unconditionally. One that may write and not read is served by
- * a form or an import, and a list it cannot read answers with its own refusal.
+ * Says why a screen has no write buttons, so it does not look broken. Without the
+ * module's read permission it says so instead. Renders nothing for an account
+ * that holds the right, so place it unconditionally.
  */
 export function ReadOnlyNotice({
   module,
@@ -95,9 +67,8 @@ export function ReadOnlyNotice({
   // Hooks cannot be called conditionally, so the explicit key is always
   // asked about and only consulted when one was given.
   const holdsExplicit = useHasPermission(permission ?? `${module}:write`);
-  // "Your account can read this module" is only true of an account that holds
-  // the read key. A screen guarded by an explicit key (API keys, approval
-  // workflows) is not a module read screen, so the question is not asked there.
+  // "You can view" needs the read key; a screen guarded by an explicit key is not
+  // a module read screen.
   const canRead = useHasPermission(`${module}:read`);
   const cannotRead = !permission && !canRead;
 
@@ -108,10 +79,8 @@ export function ReadOnlyNotice({
       : canWrite;
   if (granted) return null;
 
-  // "You can use this, not reconfigure it" is false for an account that
-  // cannot write in the module either — a viewer may open the screen and
-  // nothing more. The manage sentence is for someone with the records but
-  // not the settings.
+  // The manage sentence only for someone who can write; a viewer can change
+  // nothing.
   const manageOnly = right === "manage" && !permission && canWrite;
   const [title, hint] = noticeText(t, {
     cannotRead,

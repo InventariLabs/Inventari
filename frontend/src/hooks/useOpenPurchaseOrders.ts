@@ -48,24 +48,12 @@ export interface UnconfirmedPurchaseOrder {
 }
 
 /**
- * The supplier's deliveries that are still expected.
- *
- * The receive screen loads an order's open lines as soon as the reader
- * names the supplier, so the shelf and the counts are filled in without
- * anybody retyping what the order already says. That read belongs to the
- * purchase-orders module, which the warehouse module must not import
- * (module boundaries): this hook reads its public HTTP contract instead,
- * and is skipped entirely when the module is off.
- *
- * A completed receipt has already moved `quantity_received`; an open one
- * has not, and the posting's over-receipt guard is what refuses a second
- * delivery of the same goods. The screen therefore shows what the order
- * still owes, which is the question the reader is answering at the door.
- *
- * A draft or an order waiting for approval is not open for receiving yet,
- * so it never fills the sheet; naming it alongside the waiting orders keeps
- * the supplier's order from looking lost, and lets the reader open or
- * confirm it.
+ * The supplier's expected deliveries, which the receive screen loads lines from.
+ * Read over the purchase-orders public HTTP contract (the warehouse module must
+ * not import that module) and skipped when it is off. Shows what the order still
+ * owes: completed receipts have moved `quantity_received`, open ones not, and the
+ * posting's over-receipt guard refuses a second delivery. Drafts and orders
+ * awaiting approval fill nothing but are named so they do not look lost.
  */
 export function useOpenPurchaseOrders(partnerId: string | null) {
   const confirmed = useSupplierOrders(partnerId, "CONFIRMED", true);
@@ -87,9 +75,8 @@ export function useOpenPurchaseOrders(partnerId: string | null) {
 
   return {
     ...confirmed,
-    // `isLoading` and `isFetching` stay the confirmed read's: the sheet is
-    // filled from that read alone, so a slower draft read must not hold it
-    // back, nor leave a counted order without its lines.
+    // Loading flags follow the confirmed read only, which alone fills the sheet;
+    // a slow draft read must not hold it back.
     unconfirmedLoading: drafts.isLoading || waiting.isLoading,
     isError: confirmed.isError || drafts.isError || waiting.isError,
     error: confirmed.error ?? drafts.error ?? waiting.error ?? null,
@@ -150,17 +137,10 @@ function unconfirmedPurchaseOrders(
 }
 
 /**
- * Whether confirming this draft would be refused for want of an approval
- * workflow.
- *
- * The server refuses only an order that needs an approval while no workflow
- * can take it; a draft the organization's rules exempt (below the approval
- * threshold, say) is confirmed as usual. So the receive screen leaves the
- * confirmation to the order's own screen, which explains what is missing,
- * only for an order the server says needs approval, and until it has said
- * so. Read from the approvals and purchase-orders public HTTP contracts,
- * under the keys the purchase-orders screens share. `null` asks nothing: there
- * is no draft to confirm.
+ * Whether confirming this draft would be refused for lack of an approval
+ * workflow. Only an order needing approval can be; the receive screen leaves it
+ * to the order screen then, and also until the server has answered. Public HTTP
+ * contracts, keys shared with the purchase-orders screens. `null` asks nothing.
  */
 export function useDraftConfirmRefused(poId: string | null): boolean {
   const { data: workflow } = useModuleQuery<
@@ -261,11 +241,8 @@ export function openPurchaseOrders(
 }
 
 /**
- * The supplier of one order, for a link that opens the receive screen on it.
- *
- * The order's own screen and its To do row name the order, not the supplier;
- * the receive screen loads expected lines by supplier, so it asks the order
- * whose they are. Same key as the order's own screen: one answer for both.
+ * The order's supplier: the receive screen loads lines by supplier, while links
+ * to it name the order. Same key as the order screen.
  */
 export function useOrderSupplier(orderId: string | null) {
   const query = useModuleQuery<PurchaseOrder>("purchase_orders", {
@@ -291,16 +268,10 @@ const OPEN_RECEIPT_STATUSES = new Set([
 ]);
 
 /**
- * The order's receipts that are open — drafted, confirmed or waiting for an
- * approval, and not yet posted — and hold goods the order still owes: a
- * correction, or a draft for a product the order no longer expects, speaks
- * for none of it (`holds_owed_goods`, read by the server from the lines).
- *
- * Such a receipt already speaks for part of what the order owes. A
- * delivery received beside it, on the receive screen, is weighed against
- * the order with that part spoken for — so the screen names the receipt
- * instead of leaving the reader to meet the refusal. Read through the
- * purchase-orders module's public HTTP contract, like the order itself.
+ * The order's unposted receipts (draft, confirmed, awaiting approval) holding
+ * goods it still owes (`holds_owed_goods`, from the server). They speak for part
+ * of what is owed, so the receive screen names them instead of letting the
+ * posting refuse. Public HTTP contract.
  */
 export function useOrderOpenReceipts(orderId: string | null) {
   const { data, error, isError, refetch } = useModuleQuery<LinkedReceipt[]>(

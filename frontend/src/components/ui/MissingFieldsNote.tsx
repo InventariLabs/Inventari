@@ -3,9 +3,8 @@ import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
 
 /**
- * Why a form's button is off: the fields it still waits for, by their labels.
- * The button names this note with `aria-describedby`, so it is heard as well as
- * seen. Renders nothing once the form is complete.
+ * The fields a disabled button still waits for. The button names this note with
+ * `aria-describedby`, so it is also heard.
  */
 export function MissingFieldsNote({
   id,

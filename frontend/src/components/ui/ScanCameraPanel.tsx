@@ -25,8 +25,8 @@ interface ScanCameraPanelProps {
   /** From `md` up, where the panel sits in the page. */
   className?: string;
   /**
-   * What the last code came to, in a sheet over the bottom of the phone's
-   * full-screen camera. From `md` up the page beside the panel says it.
+   * The last code's answer, in a bottom sheet over the phone's full-screen
+   * camera; from `md` the page beside says it.
    */
   children?: ReactNode;
   /** The buttons under `children`, which do not scroll away with it. */
@@ -34,8 +34,8 @@ interface ScanCameraPanelProps {
   /** Said over the phone's picture: how far the work has come. */
   status?: ReactNode;
   /**
-   * Takes a code typed by hand from the phone's full screen. Leave it out
-   * where the field the camera fills is itself the place to type.
+   * Takes a hand-typed code on the phone's full screen. Omit where the filled
+   * field is itself the place to type.
    */
   onManualCode?: (code: string) => void;
   /** The phone's layer, above the sheet the camera is opened from. */
@@ -61,11 +61,9 @@ function useMeasuredHeight() {
 }
 
 /**
- * The phone's camera: the whole screen, over the page it was opened from and
- * back onto it. The answer to a code docks at the bottom while the camera
- * goes on reading, and the picture moves up by half its height, so the frame
- * stands in the part left free. It moves rather than shrinks: the decoder is
- * sized to its box and a new size would start the camera again.
+ * The phone's full-screen camera. The answer docks at the bottom and the picture
+ * moves up by half its height, keeping the frame clear; moved, not resized, as a
+ * new size would restart the camera.
  */
 function ScanCameraScreen({
   hasReader,
@@ -177,10 +175,9 @@ function ScanCameraScreen({
 }
 
 /**
- * The drawn camera of every scanner opened from a screen: the reader area,
- * the torch, the refusal and the way back out of it. A caller owns its own
- * `useScanCamera` (telling it when it is `open`) and its own button. Below
- * `md` it fills the screen; from `md` up it is a panel where the caller put it.
+ * The camera UI of every screen scanner: reader, torch, refusal and close. The
+ * caller owns `useScanCamera` (telling it when `open`) and the button. Full
+ * screen below `md`, a panel above.
  */
 export function ScanCameraPanel({
   open,
@@ -221,9 +218,8 @@ export function ScanCameraPanel({
         </div>
       ) : (
         <>
-          {/* The torch is positioned against the video's own box, not the
-              panel: on a wide screen the panel is wider than the square video
-              and the button would land on the black beside it. */}
+          {/* The torch sits in the video's box; a wide panel is wider than
+              the square video. */}
           <div className="relative mx-auto w-full max-w-sm">
             {hasReader && <div id="qr-reader" className="w-full" />}
             {isCameraActive && hasTorch && (

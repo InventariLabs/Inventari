@@ -13,25 +13,21 @@ export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> 
   rightIcon?: React.ReactNode;
   description?: string;
   suffix?: string;
-  /**
-   * The field grows past the width it was given where its suffix would leave
-   * the figure no room.
-   */
+  /** The field grows past its width where the suffix would leave no room for the figure. */
   keepRoomForFigure?: boolean;
   wrapperClassName?: string;
   labelClassName?: string;
   /**
-   * Requiredness. `required` keeps its native meaning — the browser
-   * blocks submit and the star joins the label. Forms that validate inline
-   * pass `aria-required` instead: same star and announcement, no browser
-   * bubble hijacking their error flow. Never bake ` *` into the label string.
+   * `required` blocks submit natively and shows the star; forms validating inline
+   * pass `aria-required` (star and announcement, no browser bubble). Never put `
+   * *` in the label.
    */
   required?: boolean;
 }
 
 /**
- * The keyboard a phone brings up. An iPhone's keypad with digits and a
- * separator has no minus, so a number that may go below zero keeps the full one.
+ * The phone keyboard: an iPhone's decimal keypad has no minus, so a field that
+ * may go negative keeps the full one.
  */
 const keyboardFor = (
   type: string | undefined,
@@ -65,21 +61,17 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
     },
     ref,
   ) => {
-    // Required either natively or semantically (forms with their own inline
-    // validation): both get the star and the announcement, only the former
-    // the browser's submit blocking.
+    // The star and announcement for native or semantic requiredness.
     const requiredMark =
       required || ariaRequired === true || ariaRequired === "true";
-    // Callers rarely pass an id, and without one `htmlFor` pointed at nothing:
-    // the label was on screen but missing from the accessibility tree.
+    // Callers rarely pass an id; without one the label is not tied to the
+    // field for screen readers.
     const generatedId = React.useId();
     const inputId = id ?? generatedId;
     const limit = useLengthLimit(props.value, props.maxLength);
     const error = givenError ?? limit.over;
     const invalid = isMarkedInvalid(error, ariaInvalid);
-    // An error a screen reader cannot reach is not reported.
-    // The message carries an id, the field points at it, and `role="alert"`
-    // announces it when it appears — one mechanism for every form field.
+    // The error has an id the field points at, and `role="alert"` announces it.
     const errorId = `${inputId}-error`;
     const limitId = `${inputId}-limit`;
     const descriptionId = `${inputId}-description`;
@@ -106,10 +98,8 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
           <label
             htmlFor={inputId}
             className={cn(
-              // `block`, not the inline default: an inline label sits in a line
-              // box sized by the wrapper's inherited line-height, which pushed
-              // the field ~8px lower than the `block`-labelled controls beside
-              // it (DateInput, Select) in the same grid row.
+              // `block`: an inline label took the wrapper's line-height and
+              // pushed the field ~8px below neighbours in a row.
               FIELD_LABEL_CLASS,
               labelClassName,
             )}
@@ -145,9 +135,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
               invalid &&
                 "border-red-500 focus-visible:ring-red-500/20 focus-visible:border-red-500",
               className,
-              // Last, so a caller's own `px-*` cannot take back the room the
-              // suffix is drawn over before its width is measured: the unit
-              // sits 12px from the right edge.
+              // Last, so a caller's `px-*` cannot take back the suffix's room.
               suffix && "pr-12",
             )}
             style={{ ...style, ...suffixRoom.input }}

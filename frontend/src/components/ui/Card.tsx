@@ -20,14 +20,8 @@ interface CardProps
     React.HTMLAttributes<HTMLDivElement>,
     VariantProps<typeof cardVariants> {
   /**
-   * Lift the card under the pointer.
-   *
-   * It raises the shadow and nothing else. It does not add `cursor-pointer`,
-   * which is a promise the card cannot keep on its own: whether anything happens
-   * on click is the caller's business, and a card with no action at all must not
-   * point. A pointing cursor belongs to the element that
-   * actually does something — see the clickable-card pattern in
-   * UI_GUIDELINES §2.3a, which puts a real link there instead.
+   * Raises the shadow on hover only. No `cursor-pointer`: the element that acts
+   * has it (the clickable-card pattern, UI_GUIDELINES §2.3a).
    */
   hoverable?: boolean;
 }
@@ -57,11 +51,8 @@ CardHeader.displayName = "CardHeader";
 
 interface CardTitleProps extends React.HTMLAttributes<HTMLHeadingElement> {
   /**
-   * Heading level. The shell owns `h1` (the page title), so a card title is
-   * the first level of content and defaults to `h2` — rendering `h3` here left
-   * a hole in the outline that screen-reader users navigate by. Pass `h3` only
-   * for a card nested inside a section that already has its own `h2`, and `h1`
-   * only on a page without an account, which has no shell to title it.
+   * The shell owns `h1`, so card titles default to `h2`; `h3` only inside a
+   * section with its own `h2`, `h1` only on a page without an account.
    */
   as?: "h1" | "h2" | "h3" | "h4";
 }

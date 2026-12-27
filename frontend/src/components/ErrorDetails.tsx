@@ -6,10 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { useAutoResetFlag } from "@/hooks/useAutoResetFlag";
 import { copyText } from "@/lib/clipboard";
 
-/**
- * Pages whose address ends in a credential: the password reset, old-style
- * invitation and equipment attestation links that an e-mail hands out.
- */
+/** Paths ending in a credential: password reset, old invitation and equipment attestation links. */
 const SECRET_PATH_TAIL =
   /^(\/(?:reset-password|join|public\/attestation)\/)[^/]+/;
 /** Query parameters that carry one: registration and invitation links. */
@@ -17,9 +14,8 @@ const SECRET_PARAMS = ["token", "invite", "code"];
 const REDACTED = "redacted";
 
 /**
- * The page address with the credentials an e-mailed link put there masked.
- * A crash on such a page would otherwise hand a live token to wherever the
- * report is pasted — for a self-hosted install, often a public issue tracker.
+ * The page address with e-mailed credentials masked, as a crash report may be
+ * pasted into a public tracker.
  */
 function reportableAddress(href: string): string {
   const url = new URL(href);
@@ -48,12 +44,8 @@ function describeError(error: unknown): string {
 }
 
 /**
- * The error the screen could not cure, in a form a bug report can carry.
- *
- * Nothing on a self-hosted install receives the error, so the text shown here
- * is the only trace of it that leaves the browser — by the reader's hand.
- * Shared by the route error page and the error boundary, which would
- * otherwise each word the same hand-off differently.
+ * The unhandled error as text for a bug report (nothing on a self-hosted install
+ * receives it). Shared by the route error page and the error boundary.
  */
 export default function ErrorDetails({ error }: { error: unknown }) {
   const { t } = useTranslation("common");

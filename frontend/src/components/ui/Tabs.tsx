@@ -18,11 +18,8 @@ interface TabsProps {
   /** Which arrow keys move between tabs; set it when the list is laid out as a column. */
   orientation?: "horizontal" | "vertical";
   /**
-   * Whether this root mounts a `TabsContent` for its tabs. A bar that filters
-   * a list or switches a view rendered outside the root has no panel to
-   * name, and Radix stamps `aria-controls` on every trigger regardless — so
-   * the selected tab pointed at an id nothing on the page carries. Pass
-   * `false` and the triggers name no panel.
+   * Pass `false` when no `TabsContent` sits under this root (a filter or view
+   * switch): Radix stamps `aria-controls` regardless, pointing at a missing id.
    */
   panels?: boolean;
 }
@@ -81,15 +78,13 @@ interface TabsListProps extends React.ComponentPropsWithoutRef<
   typeof TabsPrimitive.List
 > {
   /**
-   * The bar scrolls its own tabs sideways rather than pushing them off the
-   * screen, with an arrow at the end that hides some. On by default; a column
-   * of tabs never does.
+   * Tabs that overflow scroll sideways with an arrow hinting at more. On by
+   * default; never for a column.
    */
   scrollable?: boolean;
   /**
-   * From `md:` up, tabs that do not fit one line break onto the next, so every
-   * label is read whole. Below `md:` the bar is one line and scrolls like any
-   * other: a phone cannot spare the list under it a second or third row.
+   * From `md:`, overflowing tabs wrap so each label is whole; below it they
+   * scroll, as a phone cannot spare more rows.
    */
   wrap?: boolean;
 }
@@ -108,31 +103,15 @@ const TabsList = React.forwardRef<
     <TabsPrimitive.List
       ref={ref}
       className={cn(
-        // The bar is as tall as the tabs it holds, plus its own padding, at
-        // every width. Pinning it to 40px above `md:` would leave 28px between
-        // the paddings — the height of a `size="sm"` tab exactly, and 12px short of
-        // a default one. An oversized tab overfills the padding it sits inside, and
-        // the ring that marks it active is drawn outside its box, where the
-        // scrollport clipped its top and bottom away.
-        //
-        // Nothing about a `size="sm"` bar moves: 28px of tab plus 12px of
-        // padding is the 40px it always was.
-        // On a phone and under a finger the strip is the height of its
-        // tabs, matching the buttons beside it; the vertical inset belongs to
-        // the compact tabs of a mouse. With no inset the tabs draw their active
-        // and focus rings inside, so the scrollport has nothing to clip.
+        // The bar is as tall as its tabs plus padding; a fixed 40px would clip
+        // the active ring of default-size tabs. On a phone or touch there is no
+        // vertical padding and tabs draw their rings inside.
         "inline-flex h-auto items-center rounded-xl bg-surface-raised/50 px-1.5 py-0 md:py-1.5 touch:py-0 text-on-secondary",
-        // `safe center` is `center` until the row overflows and `start` after —
-        // a plain `justify-center` in a scroll container puts the first tab at
-        // negative scroll offset, where no gesture can reach it. Wrapped rows
-        // start at the left edge like a list, so each line begins under the
-        // first.
+        // `safe center`: plain `justify-center` in a scroller puts the first tab
+        // at an unreachable negative offset. Wrapped rows start left.
         wrap ? "justify-start" : "[justify-content:safe_center]",
-        // The bar is `inline-flex` with `whitespace-nowrap` tabs, so past four
-        // or five of them it simply runs off a phone and takes the page with it
-        // sideways. Ten call sites answered that four different ways or not at
-        // all, so the bar answers it: it stops at the width it is given and
-        // scrolls inside, or from `md:` wraps when the caller asks.
+        // `whitespace-nowrap` tabs would push a phone page sideways, so the bar
+        // stops at its given width and scrolls, or wraps from `md:` when asked.
         wrap && "max-w-full md:flex-wrap",
         scrolls && "relative max-w-full",
         className,
@@ -149,9 +128,8 @@ const TabsList = React.forwardRef<
             style={edgeMask(edges, true)}
             className={cn(
               SCROLL_TRACK,
-              // Room for the rings a tab draws outside its box from `md:` up,
-              // and on a phone for the reach of their targets, taken back so
-              // the bar keeps its size.
+              // Room for the outer rings from `md:` and for hit targets on a
+              // phone, taken back with negative margin.
               "scroll-px-14 max-md:-my-1 max-md:py-1 md:-m-1.5 md:p-1.5 md:touch:m-0 md:touch:p-0",
               // The track fills a bar its caller made wider than the tabs, so
               // triggers that ask to share that width still can.
@@ -195,10 +173,8 @@ const TabsTrigger = React.forwardRef<
         "inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg font-medium ring-offset-background transition-all duration-200 md:overflow-hidden",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2",
         "disabled:pointer-events-none disabled:opacity-50",
-        // The raised card background and the ring carry "active"; the label stays
-        // on the neutral text token. `primary-600` was a brand colour on a
-        // surface — 4.0:1 in dark mode, and whatever a product profile repaints
-        // the ramp with after that.
+        // Card background and ring mark "active"; the label stays neutral, as
+        // `primary-600` fails contrast in dark mode and profiles repaint it.
         "data-[state=active]:bg-surface-card data-[state=active]:text-on data-[state=active]:font-semibold data-[state=active]:shadow-sm",
         "data-[state=inactive]:text-on-secondary data-[state=inactive]:hover:text-on data-[state=inactive]:hover:bg-surface-card/50",
         // A short label like "All" is narrower than a thumb, so the width has a
@@ -208,9 +184,8 @@ const TabsTrigger = React.forwardRef<
           ? "px-3 md:py-1.5 text-xs gap-1 rounded-lg data-[state=active]:ring-1 data-[state=active]:ring-border/60"
           : "px-3 sm:px-6 md:py-2.5 text-xs sm:text-sm data-[state=active]:ring-1 data-[state=active]:ring-gray-200 dark:data-[state=active]:ring-border",
         "flex-none",
-        // On a phone the strip has no vertical padding, so the tab
-        // fills the scrollport from edge to edge; an outer ring would be clipped
-        // at the top and bottom. Inset rings stay inside the tab's own box.
+        // Inset rings on a phone and touch: with no vertical padding an outer
+        // ring would be clipped.
         "max-md:ring-inset touch:ring-inset",
         className,
       )}
@@ -227,12 +202,9 @@ interface TabsContentProps extends React.ComponentPropsWithoutRef<
   typeof TabsPrimitive.Content
 > {
   /**
-   * Lay the panel over its siblings in one grid cell instead of swapping it
-   * for them. Every panel stays mounted and only the selected one is visible,
-   * so the cell is as tall as the tallest panel and the sheet around the tabs
-   * stops changing height — and jumping on screen — with every tab. Needs a
-   * `TabsPanels` parent. The hidden panels are `invisible`, so they leave the
-   * tab order and the accessibility tree the way an unmounted panel would.
+   * Stack all panels in one grid cell (needs a `TabsPanels` parent) so the sheet
+   * keeps the tallest panel's height instead of jumping. Hidden panels are
+   * `invisible`, out of the tab order and accessibility tree.
    */
   stacked?: boolean;
 }

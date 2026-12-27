@@ -11,29 +11,21 @@ interface PaginationProps {
   limit: number;
   total: number;
   /**
-   * The list stopped counting at `total` and holds more (`total_capped` on
-   * the page). The bar says "of more than …", offers the pages it counted,
-   * and keeps "next" open past them.
+   * The list stopped counting at `total` (`total_capped`): the bar says "of more
+   * than" and keeps "next" open past it.
    */
   totalCapped?: boolean;
-  /**
-   * Rows the reader's settings keep out of this list, and so out of `total`.
-   * Said beside the total, which would otherwise read as the whole.
-   */
+  /** Rows the reader's settings keep out of `total`, said beside it. */
   hidden?: number;
   /**
-   * A cursor-paged list: the rows on this page and whether a cursor leads
-   * past them. Given, the cursor decides "next", and a capped total the pages
-   * have walked past gives way to the rows walked — such a list counts on its
-   * first page only, so its later pages carry that first count.
+   * A cursor-paged list: the cursor decides "next". A capped total the pages have
+   * passed gives way to the rows walked, as later pages carry the first page's
+   * count.
    */
   keyset?: { rows: number; hasNext: boolean };
   onPrev: () => void;
   onNext: () => void;
-  /**
-   * Jump straight to a page (1-based). Omit and the bar keeps prev/next only —
-   * thirteen pages then cost twelve clicks to cross.
-   */
+  /** Jump to a 1-based page; without it only prev/next. */
   onPageChange?: (page: number) => void;
   /** Change rows per page. Omit to leave the picker out. */
   onLimitChange?: (limit: number) => void;

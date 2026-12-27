@@ -1,27 +1,15 @@
 /**
- * The open sheets and full-screen forms, in the order they were opened.
+ * The open sheets and form layers in opening order, deciding who owns an Escape
+ * press: one press, one layer, the highest one.
  *
- * Two problems meet here, and both are about who owns an Escape press.
+ * A `Sheet` over a Radix dialog closes from its own `document` listener, but
+ * Radix's capture listener is registered first and would dismiss the dialog too.
+ * The dialog asks {@link isSheetOnTop} in `onEscapeKeyDown` and, by preventing
+ * the event, stands down.
  *
- * A `Sheet` opened from inside a Radix dialog — the date picker below `sm:`,
- * for instance — closes itself on Escape from its own `document` listener.
- * Radix listens on `document` too, in the capture phase, and it registered
- * first, so one press dismissed the dialog underneath in the same keystroke
- * and took the half-filled form with it. Radix asks its `onEscapeKeyDown`
- * handler first and stands down when the event comes back prevented, so the
- * dialog only needs to know that a sheet is stacked above it —
- * {@link isSheetOnTop}.
- *
- * Facing the other way: two sheets, one over the other — the storage wizard
- * and the location list its first step opens. Both listen on `document`, and
- * a press must not close both: the list AND the wizard under it, which would
- * raise its "discard this draft?" question over a list that no longer exists. One
- * press belongs to one layer, the highest one, so every sheet registers here
- * and asks {@link OverlaySheetHandle.isTopmost} before it acts.
- *
- * A form standing in a `ModalShell` or a Radix dialog is a layer of the same
- * stack ({@link registerFormLayer}): a sheet it was opened over stands idle,
- * and the form answers the press itself.
+ * Of two sheets, only the topmost acts ({@link OverlaySheetHandle.isTopmost}).
+ * A form in a `ModalShell` or Radix dialog is a layer too
+ * ({@link registerFormLayer}): a sheet under it stands idle.
  *
  * The phone's back button reads the same stack ({@link getTopmostLayer}).
  */
@@ -60,12 +48,8 @@ export interface OverlaySheetHandle {
 }
 
 /**
- * Call when a sheet opens; call the returned handle's `release` when it
- * closes.
- *
- * `panel` is the sheet's own surface, so that focus has somewhere inside the
- * sheet to land when the element it came from is gone —
- * {@link getTopmostOverlaySheetPanel}.
+ * Call when a sheet opens, and `release` when it closes. `panel` is where focus
+ * can land if its source element is gone ({@link getTopmostOverlaySheetPanel}).
  */
 export function registerOverlaySheet(
   panel: HTMLElement | null = null,
@@ -88,9 +72,8 @@ export function getTopmostLayer(): Readonly<OpenLayer> | undefined {
 }
 
 /**
- * Says the highest layer asks before it throws typed work away, so nobody asks
- * on its behalf. Call while the form is dirty, which is while it is on top;
- * call the result once it is clean again.
+ * Marks the highest layer as asking before it discards typed work, so nobody asks
+ * for it. Call while its form is dirty; call the result once clean.
  */
 export function markTopmostLayerAsks(): () => void {
   const layer = openLayers[openLayers.length - 1];
@@ -101,21 +84,14 @@ export function markTopmostLayerAsks(): () => void {
   };
 }
 
-/**
- * Whether the highest layer is a sheet. A dialog opened over a form keeps its
- * own Escape, also when that form was opened from a sheet.
- */
+/** A dialog opened over a form keeps its own Escape, even if the form came from a sheet. */
 export function isSheetOnTop(): boolean {
   return openLayers[openLayers.length - 1]?.kind === "sheet";
 }
 
 /**
- * The panel of the highest open sheet, for focus to fall back to.
- *
- * A question raised over a sheet — `ConfirmDialog` — returns focus to the
- * element it took it from; when that element closed in the meantime (a list
- * the reader picked in), the sheet it belongs to is the next best address.
- * The panel carries `tabIndex={-1}` so it can take the focus at all.
+ * The panel of the highest open sheet, where focus falls back when the element it
+ * came from closed meanwhile (`tabIndex={-1}` lets it take focus).
  */
 export function getTopmostOverlaySheetPanel(): HTMLElement | null {
   for (let i = openLayers.length - 1; i >= 0; i -= 1) {
@@ -128,11 +104,8 @@ export function getTopmostOverlaySheetPanel(): HTMLElement | null {
 const focusReturns = new WeakMap<HTMLElement, HTMLElement>();
 
 /**
- * Where focus goes when `panel` closes and the element it came from is gone.
- *
- * A menu item that opens a sheet is that element: it unmounts with the menu
- * before the sheet mounts, so the sheet finds nothing to save. The menu knows
- * its own trigger, and tells the sheet it opened.
+ * Where focus goes when `panel` closes and its source is gone: a menu item that
+ * opened the sheet unmounts first, so the menu passes its own trigger.
  */
 export function setSheetFocusReturn(panel: HTMLElement, target: HTMLElement) {
   focusReturns.set(panel, target);
@@ -144,33 +117,19 @@ export function getSheetFocusReturn(panel: HTMLElement): HTMLElement | null {
 }
 
 /**
- * Whether a Radix popper layer — a popover, a combobox, a select — is open.
- *
- * The mirror image of the stack above: there, a sheet stacked on a dialog;
- * here, a list opened from inside a sheet. Radix closes that list from its
- * own document listener, and the sheet must not close itself in the same
- * keystroke, so an Escape aimed at a unit list must not take the form with it.
- *
- * Read from the DOM rather than counted, because these layers are opened by
- * Radix itself and nothing in this codebase is told when they appear.
+ * Whether a Radix popper (popover, combobox, select) is open; Radix closes it, so
+ * the sheet must not close on the same Escape. Read from the DOM, as nothing here
+ * is told when Radix opens one.
  */
 export function hasPopperLayerOpen(): boolean {
   return document.querySelector("[data-radix-popper-content-wrapper]") !== null;
 }
 
 /**
- * Whether a suggestion list — the product picker of a line editor — is open.
- *
- * The same problem as {@link hasPopperLayerOpen}, for a list that is not
- * Radix's: the picker closes itself from its input's key handler, which runs
- * after the sheet's capture-phase listener, so the sheet closed — or asked its
- * discard question — on an Escape aimed at the list.
- *
- * The list carries `role="listbox"` only while it holds results, so that role
- * cannot be the only signal: the empty "No products found" panel carries no
- * listbox, and an Escape aimed at it must not reach the sheet while the panel
- * stayed open. The picker marks every open panel with
- * `data-line-item-dropdown`, which is what this reads alongside the role.
+ * Whether the product picker's list is open. It closes from its input's key
+ * handler, after the sheet's capture listener, so the sheet must stand down. Its
+ * empty panel has no `listbox` role, hence the `data-line-item-dropdown` marker
+ * too.
  */
 export function hasListboxOpen(): boolean {
   return (
@@ -180,17 +139,10 @@ export function hasListboxOpen(): boolean {
 }
 
 /**
- * Whether a modal question — `ConfirmDialog`, which is Radix's
- * `role="alertdialog"` — is open over everything else.
- *
- * The other half of the same problem, facing the other way. Radix answers
- * Escape in the capture phase, so the question is already dismissed by the
- * time a sheet's own listener runs; what the sheet must not then do is act on
- * the same press — close itself, or ask its discard question a second time.
- *
- * `alertdialog` and never `dialog`: a sheet opened from *inside* a Radix
- * dialog — the date picker in a form — must still close on the key, and the
- * dialog underneath defers to it through {@link isSheetOnTop} instead.
+ * Whether a `ConfirmDialog` (`role="alertdialog"`) is open: Radix dismisses it
+ * first, so a sheet must not act on the same press. Never `dialog`: a sheet
+ * opened from inside one must still close, and the dialog defers via
+ * {@link isSheetOnTop}.
  */
 export function hasAlertDialogOpen(): boolean {
   return document.querySelector('[role="alertdialog"]') !== null;
@@ -204,9 +156,8 @@ export function hasOverlayOpen(): boolean {
 }
 
 /**
- * Whether anything modal stands over the page: a question, a sheet or a
- * dialog. What the page hears from the whole document, such as a barcode
- * reader, is not meant for it meanwhile.
+ * Whether a question, sheet or dialog is over the page, so document-wide input
+ * such as a barcode reader is not meant for the page.
  */
 export function hasModalLayerOpen(): boolean {
   return (

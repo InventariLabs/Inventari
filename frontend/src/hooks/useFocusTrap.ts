@@ -15,10 +15,8 @@ const FOCUSABLE_SELECTORS = [
 ].join(", ");
 
 /**
- * The last move of the focus: the element that lost it and the one that took
- * it. A field inside a sheet that focuses itself as it mounts has taken the
- * focus before the trap's effect runs, so `document.activeElement` is already
- * that field; the element that held the focus before is the one it came from.
+ * The last focus move: a field that autofocuses before the trap's effect has
+ * already taken focus, so this names where it came from.
  */
 let lastFocusMove: { from: EventTarget | null; to: EventTarget | null } | null =
   null;
@@ -32,10 +30,7 @@ if (typeof document !== "undefined") {
   );
 }
 
-/**
- * Traps keyboard focus within a modal container.
- * Returns a ref to attach to the container element.
- */
+/** Traps keyboard focus in the container the returned ref is attached to. */
 export function useFocusTrap<T extends HTMLElement = HTMLDivElement>(
   isActive: boolean,
 ) {
@@ -48,9 +43,8 @@ export function useFocusTrap<T extends HTMLElement = HTMLDivElement>(
     const container = containerRef.current;
     if (!container) return;
 
-    // The element to give the focus back to: what held it when this layer
-    // opened. A field inside that took the focus as it mounted has already
-    // moved it, so the move that brought it in names the opener.
+    // The element to restore focus to; if a field inside already took focus, the
+    // one it took it from.
     const active = document.activeElement;
     previousFocusRef.current =
       active && container.contains(active)
@@ -61,10 +55,8 @@ export function useFocusTrap<T extends HTMLElement = HTMLDivElement>(
           : null
         : active;
 
-    // A control inside that took the focus as it mounted — an `autoFocus`
-    // field, or one focused by its own effect, which runs before this one —
-    // keeps it. The first focusable element, usually the header's Close, is
-    // only where focus goes when nothing inside asked for it.
+    // A control that focused itself keeps focus; the first focusable (usually
+    // Close) is only the default.
     if (!container.contains(document.activeElement)) {
       container.querySelector<HTMLElement>(FOCUSABLE_SELECTORS)?.focus();
     }
@@ -111,11 +103,8 @@ export function useFocusTrap<T extends HTMLElement = HTMLDivElement>(
         opener.focus();
         return;
       }
-      // Whatever had the focus when this layer opened is gone (a list the
-      // reader picked in, a step that re-rendered) or was never a control.
-      // Focus left on a removed element falls to <body>, outside a sheet that
-      // is still open, and the next Tab leaves it. The sheet that stays open
-      // takes it instead.
+      // The opener is gone or was never a control; rather than let focus fall to
+      // <body> behind an open sheet, give it to that sheet.
       const panel = getTopmostOverlaySheetPanel();
       if (panel && panel !== container) panel.focus();
     };

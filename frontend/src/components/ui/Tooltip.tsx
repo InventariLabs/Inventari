@@ -1,27 +1,13 @@
 import { cn } from "@/lib/utils";
 
 /**
- * The words behind an icon-only control, shown on hover and on keyboard focus.
- *
- * Sits inside the control, which carries `relative group/tooltip` beside its
- * own classes: the bubble is positioned against the control and revealed by
- * its hover and its keyboard focus. The group is named rather than plain — a
- * list row is a `group` too, and an unnamed `group-hover` would open every
- * tooltip on the row the moment the pointer crossed any part of it.
- *
- * `title` is the usual spelling of this tooltip and is not carried beside it:
- * it answers hover only, never focus, and kept alongside this one it opens a
- * second bubble over the first. The words live here and in the control's
- * `aria-label` — the same words (UI_GUIDELINES §11.4).
- *
- * Hover opens it only where the pointer really hovers. A touch screen leaves
- * the last tapped control "hovered" until something else is tapped, which left
- * the words of a control standing over its row after the sheet it opened had
- * closed. The keyboard still opens it (`:focus-visible`, not plain focus: a sheet
- * returning focus to its trigger after a tap is not a keyboard user).
- *
- * A tooltip is not a control — nothing focuses it and nothing taps it — so it
- * carries `pointer-events-none` (UI_GUIDELINES §2.13c).
+ * Words for an icon-only control, on hover and keyboard focus. Place it inside
+ * the control, which needs `relative group/tooltip` (a named group, as a list row
+ * is a `group` too). No `title` beside it (a second bubble, hover only); the
+ * `aria-label` carries the same words (UI_GUIDELINES §11.4). Hover only on
+ * devices that really hover, as a touch screen leaves the last tap "hovered", and
+ * `:focus-visible`, not focus, so a sheet returning focus after a tap does not
+ * open it. `pointer-events-none` (§2.13c).
  */
 export function Tooltip({
   label,
@@ -29,10 +15,7 @@ export function Tooltip({
 }: {
   /** The words shown — the control's accessible name says the same. */
   label: string;
-  /**
-   * `left` for a control pressed against a surface that clips above it — the
-   * phone card's swipe layer is `overflow-hidden`.
-   */
+  /** `left` for a control against a clipping surface (the phone card's swipe layer). */
   side?: "top" | "left";
 }) {
   return (

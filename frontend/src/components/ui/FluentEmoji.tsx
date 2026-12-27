@@ -12,17 +12,8 @@ export interface FluentEmojiProps {
 }
 
 /**
- * Renders a self-hosted Fluent UI Emoji SVG.
- *
- * Self-hosting guarantees pixel-identical rendering on every OS.
- *
- * Falls back to the native font emoji when:
- *  - the emoji is not in ``FluentEmojiManifest`` (e.g. user-picked emoji
- *    outside our curated subset), or
- *  - the SVG ``<img>`` fails to load (network error, file removed).
- *
- * Both fallback paths render the glyph as a ``<span>`` with a reasonable
- * font size so the layout stays consistent.
+ * A self-hosted Fluent emoji SVG, the same on every OS. Falls back to the native
+ * emoji when it is not in `FluentEmojiManifest` or the image fails.
  */
 export function FluentEmoji({
   emoji,

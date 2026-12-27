@@ -16,9 +16,7 @@ import { useScanStore } from "@/store/scanStore";
 import { DemoSandboxFailureText } from "./DemoSandboxFailureText";
 import { DISCUSSIONS_URL } from "./links";
 
-/** Opened only when the banner's button is pressed, so a sheet's code
- *  stays out of the entry chunk the bundle budget guards — the click pays
- *  for its own chunk, the signed-out visitor pays nothing. */
+/** Lazy, so the sheet stays out of the entry chunk the bundle budget guards. */
 const DemoLabelSheet = lazy(() =>
   import("./DemoLabelSheet").then((m) => ({ default: m.DemoLabelSheet })),
 );
@@ -42,18 +40,11 @@ function StripLink({ href, children }: { href: string; children: ReactNode }) {
 }
 
 /**
- * The public demo, said once above every screen: what the visitor is in, how
- * long it lasts, where its mail lands, that a product already at hand can be
- * scanned with the phone, the sheet of labels the visitor prints and scans,
- * the way to a fresh copy, and the window that says where to write to us. That
- * window opens on a press and never by itself. The strip sits above the welcome and above the warehouse alike, so
- * the sheet is one click away from either, in focus mode included — which is
- * what makes it a way in rather than a place to find.
- *
- * Starting over takes a new organization off the pool and loads the app
- * again on it — a full load rather than a route change, so nothing cached in
- * memory for the organization being left behind survives into the new one.
- * What the browser keeps on disk is cleared in `startOver` itself.
+ * The public demo's banner above every screen (focus mode too): what it is, how
+ * long it lasts, where mail lands, phone scanning, the label sheet, a fresh copy,
+ * and a contact window that opens only on press. Starting over does a full load
+ * so nothing cached from the old organization survives; `startOver` clears the
+ * disk storage.
  */
 export function DemoSandboxNotice() {
   const { t, i18n } = useTranslation("auth");
@@ -63,9 +54,7 @@ export function DemoSandboxNotice() {
   const [failure, setFailure] = useState<DemoSandboxFailure | null>(null);
   const [labelSheet, setLabelSheet] = useState(false);
   const [contact, setContact] = useState(false);
-  // On a phone the strip is short lines — a sentence and the scan invitation,
-  // then the actions — and every further line pushes the screen below it down
-  // an 844px viewport.
+  // On a phone the strip stays short; each extra line pushes the screen down.
   const isPhone = useMediaQuery("(max-width: 639px)");
 
   if (!initStatus?.is_demo) return null;
@@ -83,10 +72,8 @@ export function DemoSandboxNotice() {
     setFailure(null);
     try {
       await authApi.openDemoSandbox(true, i18n.language.substring(0, 2));
-      // The sandbox just opened is another organization, and the reload
-      // below never runs the sign-out teardown that takes the scanner's
-      // remembered shelf with the identity: without this the fresh copy
-      // opens still showing the shelf of the one left behind.
+      // The reload skips the sign-out teardown, so clear the scanner's remembered
+      // shelf here.
       useScanStore.getState().clear();
       window.location.assign("/launcher");
     } catch (error: unknown) {

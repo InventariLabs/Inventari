@@ -34,23 +34,17 @@ export function MobileModuleNav({
   const { t } = useTranslation("common");
   const tDyn = makeTDynamic(t);
   const [moreOpen, setMoreOpen] = useState(false);
-  // The mobile bar is the phone's module menu — the same exit the desktop
-  // tabs guard. The capture handler stops a blocked click before
-  // the router or the more-menu's own close handler sees it.
+  // The phone's module menu asks a dirty form like the desktop tabs; capture
+  // stops a blocked click before the router or the more-menu sees it.
   const { guardClick, confirmDialogProps } = useNavLeaveGuard();
 
   return (
-    // A `<nav>`, so the phone's rotor finds the application's main navigation
-    // where the desktop band already is one. It was a plain `<div>`: at 390px
-    // the desktop band is `display:none`, which left the document with no
-    // navigation landmark at all.
+    // A `<nav>`: below `md` the desktop one is hidden, leaving no navigation
+    // landmark.
     <nav
       aria-label={t("navigation.moduleNavigation")}
-      // the bar background extends under the iOS home indicator via
-      // safe-area padding; the h-[var(--mobile-nav-height)] row keeps the
-      // interactive content above it. Height is shared with AppShell.
-      // z-index follows the layer system (--z-module-nav) — the
-      // literal 45 was not an override of any real conflict.
+      // The background extends under the home indicator via safe-area padding;
+      // the content row's height is shared with AppShell.
       onClickCapture={guardClick}
       className="md:hidden fixed bottom-0 left-0 right-0 bg-surface-card border-t border-border pb-[env(safe-area-inset-bottom,0px)] pl-[env(safe-area-inset-left,0px)] pr-[env(safe-area-inset-right,0px)] z-[var(--z-module-nav)]"
     >
@@ -71,11 +65,8 @@ export function MobileModuleNav({
                     className={cn(
                       "flex flex-col items-center justify-center py-2.5 rounded-xl transition-colors",
                       active
-                        ? // The tint carries "active"; the label stays on the
-                          // neutral token — `text-primary-600` on the card
-                          // measured 3.77:1 light / 3.95:1 dark at the bar's
-                          // 10px, and no primary pair survives the profile
-                          // ramp repaints centrally (UI_GUIDELINES §1.1).
+                        ? // The tint marks "active"; `text-primary-600` fails contrast at this size
+                          // and profiles repaint the ramp (UI_GUIDELINES §1.1).
                           "bg-primary-50 font-semibold text-on"
                         : "text-on-secondary hover:text-on hover:bg-surface-raised/50",
                     )}
@@ -138,9 +129,7 @@ export function MobileModuleNav({
               className={cn(
                 "flex flex-col w-full min-w-0 items-center justify-center py-2 rounded-xl transition-colors",
                 active
-                  ? // Weight and colour carry "active";
-                    // the label stays on the neutral token — the desktop
-                    // band's reason verbatim (UI_GUIDELINES §1.1).
+                  ? // Weight and colour mark "active"; neutral label, as above.
                     "font-semibold text-on"
                   : "text-on-muted hover:text-on-secondary",
               )}
@@ -149,9 +138,7 @@ export function MobileModuleNav({
             >
               <Icon size={20} />
               <span className="text-[10px] mt-0.5 leading-tight flex items-center gap-1 max-w-full">
-                {/* the label truncates, the badge never clips — the
-                    old `truncate max-w-[60px]` on the wrapper pushed the
-                    counter outside the item and rendered a green sliver. */}
+                {/* The label truncates, the badge never clips. */}
                 <span className="truncate max-w-full min-w-0">
                   {tDyn(labelKey)}
                 </span>

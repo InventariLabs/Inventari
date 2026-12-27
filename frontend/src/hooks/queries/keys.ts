@@ -1,8 +1,4 @@
-/**
- * Centralized query key constants.
- * Single source of truth for all TanStack Query keys.
- * Import and use these instead of raw string arrays.
- */
+/** All TanStack Query keys; use these, not raw arrays. */
 export const queryKeys = {
   auditLog: {
     list: (filters: unknown) => ["audit-log", filters] as const,
@@ -33,14 +29,15 @@ export const queryKeys = {
   },
   items: {
     all: ["items"] as const,
-    /** Under the namespace root on purpose: a receipt, a correction or a
-     * return funnels through `invalidation.documents()` → `items()`, which
-     * clears the `["items"]` prefix, so a singular root would escape those
-     * invalidations, and an open item card would keep the stock from before the
-     * write for the whole session. */
+    /**
+     * Under the `["items"]` root, which stock writes invalidate via
+     * `invalidation.documents()`, or an open item card would keep the old stock.
+     */
     detail: (id: string) => ["items", "detail", id] as const,
-    /** What an uploaded sheet would add to stock already here. Under the
-     * namespace root, so a write to stock asks again. */
+    /**
+     * What an uploaded sheet would add to existing stock; under the root, so a
+     * stock write asks again.
+     */
     importChecks: ["items", "import-check"] as const,
     /** `overwrite` is what else the answer depends on in the overwrite mode,
      * empty in the others. */
@@ -58,18 +55,20 @@ export const queryKeys = {
     history: ["items", "history"] as const,
     itemHistory: (itemId: string) => ["items", itemId, "history"] as const,
     storageItems: (storageId: string) => ["storage-items", storageId] as const,
-    /** Every location's product list at once — what a mutation invalidates
-     * when it does not know which shelf it just changed, including the case
-     * that matters most: a product moved from one to another. */
+    /**
+     * Every location's product list, for a mutation that does not know which
+     * shelf changed, e.g. a move.
+     */
     allStorageItems: ["storage-items"] as const,
     archived: ["items", "archived"] as const,
     attachments: (itemId: string) => ["attachments", itemId] as const,
   },
 
   inventory: {
-    /** The unit the catalogue will count a typed product in, asked as the
-     * form's fields stand — the barcode and the debounced name are both
-     * part of the question. */
+    /**
+     * The unit a typed product would be counted in; barcode and debounced name
+     * are both part of the question.
+     */
     templateUnitHint: (barcode: string, name: string) =>
       ["template-unit-hint", barcode, name] as const,
     /** Existing products whose name contains the one being typed. */
@@ -80,11 +79,11 @@ export const queryKeys = {
   storages: {
     all: ["storages"] as const,
     tree: ["storages-tree"] as const,
-    /** Under the namespace root on purpose: the tree editor, the hierarchy
-     * creation and the code generator do not know which card is open, and a
-     * detail on a root of its own (`["storage", id]`) escaped every prefix
-     * invalidation they fired — the open card kept the state from before the
-     * write for the whole staleTime. */
+    /**
+     * Under the namespace root: tree editor, hierarchy creation and code
+     * generator do not know which card is open, so only prefix invalidation
+     * reaches it.
+     */
     detail: (id: string) => ["storages", "detail", id] as const,
     /** Under the namespace root: a numbering rewrites codes the tree shows,
      *  and invalidating `storages` refreshes both. */
@@ -96,10 +95,10 @@ export const queryKeys = {
 
   categories: {
     all: ["categories"] as const,
-    /** The equipment campaign scope picker: the creation dialog and the
-     * parameters card ask the same question and must land on one entry.
-     * It stays under the `["categories"]` root, the prefix
-     * `invalidation.categories` clears. */
+    /**
+     * Shared by the campaign creation dialog and the parameters card; under
+     * `["categories"]` for `invalidation.categories`.
+     */
     equipmentScope: ["categories", "equipment-scope-picker"] as const,
   },
 
@@ -133,13 +132,12 @@ export const queryKeys = {
 
   webhooks: {
     all: ["webhooks"] as const,
-    /** The catalogue's sentences come from the server in the request's
-     * language, so the language is part of the key: switching it asks again
-     * instead of showing the previous language from cache. */
+    /** The server writes the catalogue in the request's language, so it is in the key. */
     events: (language: string) => ["webhook-events", language] as const,
-    /** Every language's catalogue at once: which events can fire follows the
-     * enabled modules, and the switch that changes them cannot know which
-     * language the reader last asked in. */
+    /**
+     * Every language: modules change which events fire, and the module switch
+     * does not know the reader's language.
+     */
     eventsAll: ["webhook-events"] as const,
     /** Every endpoint's delivery pages, refreshed beside the endpoint list. */
     deliveriesAll: ["webhook-deliveries"] as const,
@@ -159,9 +157,10 @@ export const queryKeys = {
   },
 
   admin: {
-    /** The bare `["admin"]` root — what `invalidation.admin()` clears. It is
-     * not the prefix of the cloud-admin entries below, which have roots of
-     * their own; the announcements list is the one key that sits under it. */
+    /**
+     * What `invalidation.admin()` clears. The cloud-admin entries have their own
+     * roots; only announcements sit under it.
+     */
     all: ["admin"] as const,
     announcements: ["admin", "announcements"] as const,
     registrationRequests: ["registration-requests"] as const,
@@ -186,10 +185,10 @@ export const queryKeys = {
     all: ["shopping-lists"] as const,
     active: ["active-shopping-list"] as const,
     detail: (id: string) => ["shopping-lists", "detail", id] as const,
-    /** The whole suggestions namespace, prefix of both the per-list
-     *  suggestions and the list-free preview below. What a list holds is
-     *  what makes a proposal obsolete, so a write to a list invalidates
-     *  this whole family, not only the list itself. */
+    /**
+     * All suggestions, including the list-free preview: a list write makes
+     * proposals obsolete, so it invalidates the whole family.
+     */
     suggestionsAll: ["shopping-suggestions"] as const,
     suggestions: (listId: string) => ["shopping-suggestions", listId] as const,
     /** The list-free preview: keyed by what was asked for, since the
@@ -205,15 +204,12 @@ export const queryKeys = {
       params
         ? (["recipes", "available", params] as const)
         : (["recipes", "available"] as const),
-    /** The whole detail family hangs off the namespace root: a list-level
-     * caller — a duplicate, a bulk delete, a tag change — invalidates the
-     * namespace without an id to hand, and a detail on a root of its own
-     * (`["recipe", id]`) escaped every one of them, leaving the open card on
-     * the state from before the write for the whole staleTime. */
+    /**
+     * Under the namespace root: list-level writes (duplicate, bulk delete, tags)
+     * have no id and must reach open cards.
+     */
     detail: (id: string) => ["recipes", "detail", id] as const,
-    /** Every servings value's availability at once — a stock write makes
-     *  all of them stale, and the writer does not know which one the open
-     *  card asked for. */
+    /** Every servings value: a stock write stales all of them. */
     availabilityAll: (id: string) =>
       ["recipes", "detail", id, "availability"] as const,
     availability: (id: string, servings: number) =>
@@ -229,9 +225,7 @@ export const queryKeys = {
      *  favorite and collection narrowing answer on the chips themselves. */
     tagsFor: (params: unknown) => ["recipe-tags", params] as const,
     collections: ["recipe-collections"] as const,
-    /** The global backlog of ingredients no recipe has linked yet — the
-     *  mass-matching screen's list. It hangs off the namespace root, so the
-     *  recipe mutations' prefix invalidation refreshes it too. */
+    /** Ingredients no recipe has linked; under the root so recipe mutations refresh it. */
     unlinkedIngredients: ["recipes", "unlinked-ingredients"] as const,
     /** The unit each linked ingredient is kept in, by template id — one
      * answer for the whole set, so the ids are part of the key. */
@@ -259,12 +253,11 @@ export const queryKeys = {
   },
 
   stockTakes: {
-    /** The namespace root — what a writer of stock takes invalidates. The
-     * parameterised list sits under `list`, the way `stockMoves` splits its
-     * own root from its filters: a parameterised `all(status)` stood here,
-     * and invalidating through it cleared `["stock-takes", ""]` and nothing
-     * beside it — not the other statuses, not the launcher actions, and not
-     * the take an open counting screen reads. */
+    /**
+     * The namespace root, which stock-take writers invalidate. The filtered list
+     * sits under `list`: a parameterised `all(status)` would miss other statuses,
+     * launcher actions and the open counting screen.
+     */
     all: ["stock-takes"] as const,
     list: (status?: string) => ["stock-takes", status ?? ""] as const,
     detail: (id: string) => ["stock-takes", "detail", id] as const,
@@ -368,11 +361,9 @@ export const queryKeys = {
     awaitingApprovalPage: (offset: number, limit: number) =>
       ["documents", "awaiting-my-approval", offset, limit] as const,
     /**
-     * The key of the document's approval entry. The requirement nests under
-     * it on purpose: the invalidation that clears the request also clears the
-     * rule that asked for one, so the two answers never drift apart.
+     * Prefix of every document's approval entry; the requirement nests under
+     * `approval`, so invalidating the request clears the rule too.
      */
-    /** Every document's approval entry — the prefix of `approval`. */
     approvalAll: ["document-approval"] as const,
     approval: (docId: string) => ["document-approval", docId] as const,
     approvalRequirement: (docId: string) =>
@@ -499,10 +490,10 @@ export const queryKeys = {
     builtIn: (module: string) => ["templates", module, "built-in"] as const,
   },
 
-  /** Rendered Jinja previews. The layout source is part of the key: the
-   * editor asks "does this render" on every keystroke, and an answer belongs
-   * to the exact source it was asked about. So does the UI language: the
-   * labels a layout prints are rendered in the language the request carried. */
+  /**
+   * Jinja preview renders, keyed by layout source (checked on every keystroke)
+   * and UI language, which the labels render in.
+   */
   templatePreview: {
     render: (module: string, bodyHtml: string, language: string) =>
       ["template-preview", module, bodyHtml, language] as const,
@@ -523,9 +514,7 @@ export const queryKeys = {
   },
 
   roles: {
-    /** The RBAC matrix's role list. Every create, rename, permission edit
-     * and delete clears the whole namespace — the pickers that read it are
-     * spread across screens. */
+    /** Every role write clears the whole namespace: the pickers reading it are on many screens. */
     all: ["roles"] as const,
     /** Who holds a role — fetched while the delete dialog is open, because
      * that is the one moment their names matter. */
@@ -541,9 +530,7 @@ export const queryKeys = {
      * under it, so one invalidation reaches everything a decision changes. */
     all: ["approvals"] as const,
     workflows: ["approvals", "workflows"] as const,
-    /** Whether a request would land for one target type — one bit, keyed by
-     *  the type it answers for. Nested under `workflows` so a workflow write
-     *  invalidates it with the list it was computed from. */
+    /** Under `workflows`, so a workflow write invalidates it with its list. */
     workflowConfigured: (targetType: string) =>
       ["approvals", "workflows", "configured", targetType] as const,
     /** What switching one workflow off would release; nested under
@@ -575,9 +562,7 @@ export const queryKeys = {
   },
 
   maker: {
-    /** The whole namespace at once — `["maker"]`, the root every BoM,
-     * production, pricing and recipe key sits under, and what
-     * `invalidation.maker` clears. */
+    /** The root of every maker key, cleared by `invalidation.maker`. */
     all: ["maker"] as const,
     bom: (templateId: string) => ["maker", "bom", templateId] as const,
     /** One recipe's tree; without `recipeId` the key is the prefix every
@@ -669,9 +654,8 @@ export const queryKeys = {
     /** Placeholder for a margin query that is disabled until a template is chosen. */
     marginNoop: ["maker", "pricing", "margin", "noop"] as const,
 
-    // BoM recipes. Shapes are byte-identical to the inline `["maker",
-    // "recipes", ...]` arrays that `modules/maker/hooks/useRecipes.ts` used
-    // before the migration, so nothing already cached is orphaned.
+    // Same shapes as the earlier inline arrays, so cached entries are not
+    // orphaned.
     recipesAll: ["maker", "recipes"] as const,
     recipeCatalog: (
       search: string | undefined,

@@ -11,16 +11,9 @@ import LoadingSpinner from "../LoadingSpinner";
 interface QueryErrorProps {
   onRetry?: () => void;
   message?: string;
-  /**
-   * The rejected query's error. Given it, a refusal (403) is told apart from
-   * a failure: the reader is told the account may not read this, and no retry
-   * is offered, because a refusal repeats itself.
-   */
+  /** The query's error: a 403 says the account may not read this and offers no retry. */
   error: unknown;
-  /**
-   * A page-level state names what failed, not only "An error occurred". A
-   * refusal leaves it out: "could not load" is not what happened.
-   */
+  /** Names what failed on a page-level state; omitted on a refusal. */
   title?: string;
   /** The way back a page-level state keeps beside the retry. */
   backTo?: string;
@@ -28,11 +21,8 @@ interface QueryErrorProps {
 }
 
 /**
- * The shared "we could not ask" state, and "you may not" when the error says so.
- *
- * `role="alert"` because it replaces content that was expected to appear: a
- * screen reader that is not told has no way to notice the message arrived and
- * left again, and none of the error states in the inventory announced anything.
+ * The shared "could not load" (or "you may not") state. `role="alert"` as it
+ * replaces expected content.
  */
 export function QueryError({
   onRetry,
@@ -114,12 +104,8 @@ interface InlineQueryErrorProps {
 }
 
 /**
- * The one-line "we could not ask" for a picker, a name lookup or a flag.
- *
- * A select whose options come from a query renders an empty list when the
- * request failed, which reads as "there is nothing to pick". This takes the
- * place of the control (or sits beside it) and says what happened, with the
- * retry where retrying can help.
+ * One-line error for a picker, lookup or flag, so a failed request does not read
+ * as an empty list. Retry only where it can help.
  */
 export function InlineQueryError({
   error,
@@ -157,10 +143,8 @@ export function InlineQueryError({
 }
 
 /**
- * The record is still on screen after a failed read: say its copy may be out
- * of date and offer to read it again, without taking the page away from what
- * the reader is doing over it. Renders nothing while the last read worked, so
- * a page places it unconditionally and nothing below it remounts.
+ * The record stays on screen after a failed re-read: warn it may be stale.
+ * Renders nothing otherwise, so place it unconditionally; nothing below remounts.
  */
 export function StaleRecordNotice({
   error,

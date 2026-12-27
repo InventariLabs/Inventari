@@ -16,12 +16,8 @@ interface DateInputNavProps {
 }
 
 /**
- * Month and year navigation for the `DateInput` panel.
- *
- * The year arrows are not decoration: with month steps alone, a date three
- * years out costs 36 clicks on the chevron, which is what the shortcut bar
- * above the calendar kept being asked to paper over. A year arrow steps one
- * year a click, so a date three years out is three clicks, not 36.
+ * Month and year steps for the `DateInput` panel; with months alone a date three
+ * years out takes 36 clicks.
  */
 export function DateInputNav({
   monthLabel,

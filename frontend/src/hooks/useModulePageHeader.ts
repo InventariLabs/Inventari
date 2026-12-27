@@ -10,10 +10,9 @@ interface PageHeaderData {
   /** When set, the shell renders a back arrow button linking to this path. */
   backTo?: string;
   /**
-   * The screen one level up, named above the title: for a phone that goes
-   * through a tree one level at a time, where the arrow in the app's bar says
-   * "back" but not to what. `onSelect` is the way there, so that a screen
-   * can pop the entry the reader came from instead of adding a second one.
+   * The level above, named over the title, as the phone's "back" arrow does not
+   * say to what. `onSelect` goes there, so a screen can pop instead of adding an
+   * entry.
    */
   parent?: { label: string; to: string; onSelect: () => void };
   /** Optional badge rendered next to the title (e.g. status). */
@@ -23,13 +22,9 @@ interface PageHeaderData {
 export type { PageHeaderData };
 
 /**
- * The default `setHeader` must not be `() => {}`: silence is the wrong
- * answer. Only `SettingsShell` and `ModuleShell` provide this context, so a
- * page rendered on a flat route under `AppShell` would lose its title and its
- * actions without a word. `/webhooks` shows the cost: the "Add webhook" button
- * lives in a header the page never reaches, and the empty state, which holds the
- * only other copy of it, disappears with the first webhook, leaving no way to
- * add a second one.
+ * Not a silent `() => {}`: only `SettingsShell` and `ModuleShell` provide the
+ * context, and a page on a flat `AppShell` route would lose its title and actions
+ * unnoticed.
  */
 function warnAboutMissingProvider(data: PageHeaderData): void {
   // The hook's own unmount cleanup passes `{}`; that one is not a complaint.
@@ -49,12 +44,8 @@ export const PageHeaderContext = createContext<{
 }>({ data: {}, setHeader: warnAboutMissingProvider });
 
 /**
- * Hook for module pages to access the shell-level page header.
- *
- * Auto-cleanup: registers an internal effect that resets the header to
- * empty when the consuming component unmounts. Callers that already do
- * `return () => setHeader({})` inside their own effect can safely remove
- * that manual cleanup line — the hook now handles it automatically.
+ * Shell page header for module pages; the header is reset on unmount, so callers
+ * need no cleanup.
  */
 export function useModulePageHeader() {
   const ctx = useContext(PageHeaderContext);

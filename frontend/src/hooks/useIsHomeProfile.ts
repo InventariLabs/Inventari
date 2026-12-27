@@ -1,11 +1,8 @@
 import { useActiveProfile } from "@/hooks/useActiveProfile";
 
 /**
- * Whether the organization keeps a home rather than a business.
- *
- * A home makes jam, not lots: its screens speak of a best-before date and jar
- * labels, and never ask for a batch code — the run still files its output
- * under one, named on its own.
+ * A home organization: screens speak of best-before dates and jar labels and
+ * never ask for a batch code (a run still gets one, named automatically).
  */
 export function useIsHomeProfile(): boolean {
   const profile = useActiveProfile();

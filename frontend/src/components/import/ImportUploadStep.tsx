@@ -4,10 +4,11 @@ import { Upload, Database, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/utils";
 
-/** A second tile naming a known source (Grocy, say). Without `accept` it
- *  opens the sheet picker; with it, a picker of its own that hands the file
- *  to `onFileSelect` — for a source that is not a sheet (Grocy's database
- *  file). `note` says what the reader needs to know before choosing it. */
+/**
+ * A second tile for a known source (Grocy, say). With `accept`, its own picker
+ * feeds `onFileSelect`, for a source that is not a sheet; without, the sheet
+ * picker. `note` is what to know before choosing.
+ */
 export interface SecondaryUpload {
   label: string;
   hint: string;

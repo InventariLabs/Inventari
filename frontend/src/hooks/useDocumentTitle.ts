@@ -13,25 +13,14 @@ function paint(): void {
 }
 
 /**
- * The tab, bookmark and history entry of a page: `<page> · Inventari`.
- *
- * A screen reader announces the document title on every navigation, and the
- * history menu lists nothing else; index.html's static `Inventari` made every
- * entry the same. Pass the text of the page's own heading, already in the
- * language on screen, and the title follows it when either changes.
- *
- * Several holders can be mounted at once (the shell's page header and a
- * not-found block inside it, a lazily loaded page beside the one it replaces),
- * so each keeps its own entry: the one that mounted last and has a title
- * names the tab, whatever order their titles change in, and when a holder
- * unmounts the one that is still mounted takes the tab back. The plain name
- * returns only when none is left, so a screen that sets no title cannot
- * inherit the last page's.
+ * Titles the tab and history entry `<page> · Inventari`, which screen readers
+ * announce on navigation. Pass the page heading in the current language. With
+ * several holders mounted, the last mounted one with a title wins, and on unmount
+ * the next takes over; the plain name returns when none is left.
  */
 export function useDocumentTitle(title: string | null | undefined): void {
-  // One entry per mount: a re-titled holder keeps the place it took when it
-  // mounted, so a language switch that re-titles two holders at once leaves
-  // the inner one naming the tab.
+  // One entry per mount, keeping its place when re-titled, so a language switch
+  // does not reorder holders.
   const holder = useRef<{ title: string | null }>({ title: null });
   useEffect(() => {
     const mine = holder.current;
