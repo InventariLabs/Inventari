@@ -20,6 +20,7 @@ import {
 import { holdsPermission } from "@/hooks/useHasPermission";
 import { useAuthStore } from "@/store/authStore";
 import { useModules } from "@/contexts/ModulesContext";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useNavLeaveGuard } from "@/hooks/useNavLeaveGuard";
 import { moduleRegistry, type SettingsSection } from "@/lib/moduleRegistry";
 import { makeTDynamic } from "@/lib/i18nHelpers";
@@ -27,6 +28,7 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { AccessRefused } from "@/components/ui/AccessRefused";
+import { PHONE_QUERY } from "@/components/ui/ActionBar";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Sheet";
 import { settingsRoutePermission } from "@/components/settingsAccess";
@@ -120,6 +122,9 @@ export default function SettingsShell() {
   const user = useAuthStore((s) => s.user);
   const location = useLocation();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  // Drawn once: a menu in both places would open twice.
+  const actionsInBar =
+    useMediaQuery(PHONE_QUERY) && Boolean(headerData.actionsInPhoneBar);
 
   const moduleSections: Array<SettingsSection & { moduleName: string }> =
     moduleRegistry.getSettingsSections(enabledModules);
@@ -312,6 +317,7 @@ export default function SettingsShell() {
                   <ChevronDown size={14} className="shrink-0 text-on-muted" />
                 </Button>
               </h1>
+              {actionsInBar && headerData.actions}
             </div>
 
             {/* Mobile nav bottom sheet — the shared primitive, so the sheet
@@ -397,7 +403,7 @@ export default function SettingsShell() {
             title={headerData.title}
             subtitle={headerData.subtitle}
             subtitleOnPhone={headerData.subtitleOnPhone}
-            actions={headerData.actions}
+            actions={actionsInBar ? undefined : headerData.actions}
             backTo={headerData.backTo}
             parent={headerData.parent}
             statusBadge={headerData.statusBadge}

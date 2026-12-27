@@ -4,7 +4,10 @@ import { useFormGuardStore } from "@/store/formGuardStore";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import SettingsShell from "./SettingsShell";
-import { useModulePageHeader } from "@/hooks/useModulePageHeader";
+import {
+  useModulePageHeader,
+  type PageHeaderData,
+} from "@/hooks/useModulePageHeader";
 import { useEffect } from "react";
 
 // Registering the two modules whose settings screens belong in the sidebar:
@@ -45,11 +48,13 @@ vi.mock("@/contexts/ModulesContext", () => ({
   }),
 }));
 
+let headerExtras: PageHeaderData = {};
+
 /** A module's settings page: it names itself through the shell's header. */
 function NamedModulePage() {
   const { setHeader } = useModulePageHeader();
   useEffect(() => {
-    setHeader({ title: "Webhooks" });
+    setHeader({ title: "Webhooks", ...headerExtras });
   }, [setHeader]);
   return <div>module settings body</div>;
 }
@@ -296,6 +301,33 @@ describe("SettingsShell access", () => {
     expect(pageTitle.closest("div.pt-3")?.className).toContain(
       "max-md:[&_h1]:hidden",
     );
+  });
+
+  it("draws a page's three dots in the phone bar when the page asks, and once", () => {
+    const wide = window.matchMedia;
+    window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+      matches: query.includes("max-width"),
+      media: query,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+    try {
+      for (const actionsInPhoneBar of [true, false]) {
+        headerExtras = { actions: <button>More</button>, actionsInPhoneBar };
+        const { unmount } = renderAt("/settings/modules/webhooks", "admin", [
+          "admin:access",
+        ]);
+        const bar = screen
+          .getByRole("button", { name: "Webhooks" })
+          .closest("div") as HTMLElement;
+        const more = screen.getByRole("button", { name: "More" });
+        expect(bar.contains(more)).toBe(actionsInPhoneBar);
+        unmount();
+      }
+    } finally {
+      headerExtras = {};
+      window.matchMedia = wide;
+    }
   });
 
   it("gives the mobile header's back control a 44px target", () => {

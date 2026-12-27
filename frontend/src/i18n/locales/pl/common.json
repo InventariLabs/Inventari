@@ -902,6 +902,13 @@
         "detail": "Szczegóły"
       },
       "until": "Do",
+      "period": {
+        "label": "Okres",
+        "all": "Cały okres",
+        "lastWeek": "Ostatnie 7 dni",
+        "from": "Od {{date}}",
+        "to": "Do {{date}}"
+      },
       "document": "Dokument",
       "corrects": "koryguje {{number}}",
       "secretChanged": "nowa wartość (ukryta)",
@@ -1930,6 +1937,7 @@
   },
   "phoneList": {
     "filters": "Filtry i kolejność",
+    "filtersOnly": "Filtry",
     "show": "Pokaż",
     "order": "Kolejność",
     "newest": "Najnowsze najpierw"

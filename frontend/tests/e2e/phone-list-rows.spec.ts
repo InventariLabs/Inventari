@@ -77,7 +77,13 @@ const listOf = (items: unknown[]) => ({
 });
 
 /** Lists filled by the browser: the address each one reads, and its records. */
-const ANSWERED: { path: string; url: string; json: unknown }[] = [
+const ANSWERED: {
+  path: string;
+  url: string;
+  json: unknown;
+  /** Where a list holds more than the six. */
+  rows?: number;
+}[] = [
   {
     path: "/recipes",
     url: "**/api/v1/recipes?*",
@@ -219,6 +225,7 @@ const ANSWERED: { path: string; url: string; json: unknown }[] = [
   },
   {
     path: "/settings/audit-log",
+    rows: 7,
     url: "**/api/v1/audit-log?*",
     json: {
       ...listOf(
@@ -452,8 +459,8 @@ test.describe("Phone lists: six ordinary records on one screen", () => {
     });
   }
 
-  for (const { path, url, json } of ANSWERED) {
-    test(`${path}: 6 whole rows`, async ({ page, authenticatedPage }) => {
+  for (const { path, url, json, rows = 6 } of ANSWERED) {
+    test(`${path}: ${rows} whole rows`, async ({ page, authenticatedPage }) => {
       await page.route(url, (route) => route.fulfill({ json }));
       await page.setViewportSize({ width: 390, height: 800 });
       await page.goto(path);
@@ -462,7 +469,7 @@ test.describe("Phone lists: six ordinary records on one screen", () => {
         .getByRole("listitem")
         .filter({ has: page.getByRole("heading", { level: 3 }) });
       await expect(listed).toHaveCount(HOW_MANY.length, { timeout: 15000 });
-      await expectRowsAboveFold(page, path, listed, 6);
+      await expectRowsAboveFold(page, path, listed, rows);
     });
   }
 

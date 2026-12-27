@@ -16,9 +16,10 @@
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { format, subWeeks } from "date-fns";
 import { isUnreachableError } from "@/lib/errors";
 import { downloadCsv, toCsv } from "@/lib/csv";
-import { Download, History, RefreshCw } from "lucide-react";
+import { Calendar, Download, History, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { NativeSelect } from "@/components/ui/NativeSelect";
@@ -46,7 +47,11 @@ import {
 } from "@/modules/settings/utils/auditChanges";
 import { useOrganization } from "@/modules/settings/hooks/useOrganization";
 import { referenceTargetType } from "@/modules/settings/utils/auditChanges";
-import { getTodayFilename } from "@/utils/formatters";
+import {
+  formatDate,
+  formatDateRange,
+  getTodayFilename,
+} from "@/utils/formatters";
 import { toast } from "sonner";
 import { copyTextOrExplain } from "@/lib/clipboard";
 import type { AuditLogEntry } from "@/types/core";
@@ -312,15 +317,26 @@ function useAuditFilterLookups() {
   };
 }
 
-/** Whose entries a phone lists, one tap away. */
-const ACTOR_CHIPS: {
-  value: AuditActorFilter | "";
-  label: (t: (key: string) => string) => string;
-}[] = [
-  { value: "", label: (t) => t("settings.audit.actor.everyone") },
-  { value: "human", label: (t) => t("settings.audit.actor.people") },
-  { value: "api_key", label: (t) => t("settings.audit.actor.apiKeys") },
-];
+/** The period in force, in the words of a phone's button. */
+function periodName(
+  since: string,
+  until: string,
+  t: (key: string, options?: Record<string, unknown>) => string,
+): string {
+  if (since && until) {
+    return since === until ? formatDate(since) : formatDateRange(since, until);
+  }
+  // The date field's own "A week ago".
+  if (since === format(subWeeks(new Date(), 1), "yyyy-MM-dd")) {
+    return t("settings.audit.period.lastWeek");
+  }
+  if (since) {
+    return t("settings.audit.period.from", { date: formatDate(since) });
+  }
+  return until
+    ? t("settings.audit.period.to", { date: formatDate(until) })
+    : t("settings.audit.period.all");
+}
 
 export default function AuditLogPage() {
   const { t } = useTranslation("common");
@@ -493,7 +509,8 @@ export default function AuditLogPage() {
     setHeader({
       title: t("settings.audit.title"),
       subtitle: t("settings.audit.subtitle"),
-      // Wider screens have both beside the filters.
+      actionsInPhoneBar: true,
+      // Wider screens have it beside the filters.
       actions: (
         <PageActions
           actions={[
@@ -505,19 +522,11 @@ export default function AuditLogPage() {
               disabled: isLoading,
               onSelect: () => void refetch(),
             },
-            {
-              id: "export",
-              label: t("settings.audit.exportCsv"),
-              icon: <Download size={16} />,
-              only: "phone",
-              disabled: rows.length === 0,
-              onSelect: onExport,
-            },
           ]}
         />
       ),
     });
-  }, [setHeader, t, isLoading, refetch, rows.length, onExport]);
+  }, [setHeader, t, isLoading, refetch]);
 
   const onCopy = async (uuid: string) => {
     if (await copyTextOrExplain(uuid, t("common:copy.failed"))) {
@@ -555,6 +564,23 @@ export default function AuditLogPage() {
       </NativeSelect>
     </>
   );
+  // What the organization did, or what its machine credentials did.
+  const actorField = (
+    <NativeSelect
+      label={t("settings.audit.actor.label")}
+      wrapperClassName="w-full sm:w-44"
+      value={actor}
+      onChange={(e) => setActor(e.target.value as AuditActorFilter | "")}
+    >
+      <option value="">{t("settings.audit.actor.everyone")}</option>
+      <option value="human">{t("settings.audit.actor.people")}</option>
+      <option value="api_key">{t("settings.audit.actor.apiKeys")}</option>
+    </NativeSelect>
+  );
+  const clearPeriod = () => {
+    setSince("");
+    setUntil("");
+  };
   const dateFields = (
     <>
       {/* Both ends: "since" alone cannot answer what happened that
@@ -611,30 +637,45 @@ export default function AuditLogPage() {
       {isPhone ? (
         <>
           <PhoneListTop
-            chips={ACTOR_CHIPS.map(({ value, label }) => ({
-              key: value || "everyone",
-              label: label(t),
-              active: actor === value,
-              onToggle: () => setActor(value),
-            }))}
             sheet={{
-              activeCount: [targetType, userId, since, until].filter(Boolean)
-                .length,
+              activeCount: [targetType, userId, actor, since || until].filter(
+                Boolean,
+              ).length,
               onClear: () => {
                 setTargetType("");
                 setUserId("");
                 setActor("");
-                setSince("");
-                setUntil("");
+                clearPeriod();
               },
               children: (
                 <>
                   {recordFields}
+                  {actorField}
                   {dateFields}
                   {lookupNotice}
                 </>
               ),
             }}
+            shortcut={{
+              icon: <Calendar size={16} aria-hidden="true" />,
+              title: t("settings.audit.period.label"),
+              value: periodName(since, until, t),
+              active: Boolean(since || until),
+              onClear: clearPeriod,
+              children: dateFields,
+            }}
+            end={
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={onExport}
+                disabled={rows.length === 0}
+                aria-label={t("settings.audit.exportCsv")}
+                title={t("settings.audit.exportCsv")}
+              >
+                <Download size={16} aria-hidden="true" />
+              </Button>
+            }
           />
           {placeholder ?? (
             <PhoneList>
@@ -643,7 +684,6 @@ export default function AuditLogPage() {
                   key={r.id}
                   row={r}
                   changes={changesOf(r)}
-                  actionVariant={ACTION_VARIANT[r.action] ?? "outline"}
                   actionLabel={actionLabel(r.action, t, r)}
                   expanded={openId === r.id}
                   onToggle={() => setOpenId(openId === r.id ? null : r.id)}
@@ -661,24 +701,7 @@ export default function AuditLogPage() {
           <Card className="p-4">
             <div className="flex flex-wrap items-end gap-3">
               {recordFields}
-              {/* What the organization did, or what its machine credentials
-                  did. */}
-              <NativeSelect
-                label={t("settings.audit.actor.label")}
-                wrapperClassName="w-full sm:w-44"
-                value={actor}
-                onChange={(e) =>
-                  setActor(e.target.value as AuditActorFilter | "")
-                }
-              >
-                <option value="">{t("settings.audit.actor.everyone")}</option>
-                <option value="human">
-                  {t("settings.audit.actor.people")}
-                </option>
-                <option value="api_key">
-                  {t("settings.audit.actor.apiKeys")}
-                </option>
-              </NativeSelect>
+              {actorField}
               {dateFields}
               <div className="flex w-full flex-wrap gap-2 sm:ml-auto sm:w-auto">
                 <Button

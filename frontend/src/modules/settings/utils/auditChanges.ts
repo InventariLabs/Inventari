@@ -1285,6 +1285,32 @@ export function auditChanges(
   return measured(shown, snapshot, t, units);
 }
 
+/**
+ * The changes without the names in "Fields:" that another line already gives
+ * from one value to the other. For a phone, where the row has one line for all
+ * of it. A field no line spells out keeps its name.
+ */
+export function withoutRepeatedFields(
+  changes: AuditChange[],
+  snapshot: unknown,
+  t: TranslateFn,
+): AuditChange[] {
+  if (!isPlainObject(snapshot)) return changes;
+  const moved = changes.filter((change) => change.from !== null);
+  const names = fieldNamesOf(snapshot[FIELDS_KEY]);
+  if (!names || moved.length === 0) return changes;
+  const rest = names.filter(
+    (name) =>
+      !moved.some(({ path }) => path === name || path.startsWith(`${name}.`)),
+  );
+  return changes.flatMap((change) => {
+    if (change.path !== FIELDS_KEY || change.from !== null) return [change];
+    return rest.length
+      ? [{ ...change, to: fieldsListText(rest, t) ?? change.to }]
+      : [];
+  });
+}
+
 /** The lines of an entry, every value as it was recorded. */
 function snapshotChanges(
   snapshot: Record<string, unknown>,
@@ -1335,12 +1361,7 @@ function withoutSpokenBlock(
   snapshot: Record<string, unknown>,
   moved: ReadonlySet<string>,
 ): Record<string, unknown> {
-  const value = snapshot[FIELDS_KEY];
-  const names = Array.isArray(value)
-    ? value.map(String)
-    : typeof value === "string"
-      ? value.split(",").map((name) => name.trim())
-      : null;
+  const names = fieldNamesOf(snapshot[FIELDS_KEY]);
   if (!names?.includes(STORAGE_BLOCK_KEY)) return snapshot;
   const spoken = [...moved].some((path) =>
     path.startsWith(`${STORAGE_BLOCK_KEY}.`),
@@ -1392,6 +1413,14 @@ function purposeWord(
   return t(labelKey, { defaultValue: "" }) || null;
 }
 
+/** The field names under `FIELDS_KEY`: a list, or one comma-joined string. */
+function fieldNamesOf(value: unknown): string[] | null {
+  if (Array.isArray(value)) return value.map(String);
+  return typeof value === "string"
+    ? value.split(",").map((name) => name.trim())
+    : null;
+}
+
 /**
  * The fields a writer says moved, in the reader's words.
  *
@@ -1401,16 +1430,12 @@ function purposeWord(
  * as that field's own line would.
  */
 function fieldsListText(value: unknown, t: TranslateFn): string | null {
-  const fields = Array.isArray(value)
-    ? value
-    : typeof value === "string"
-      ? value.split(",").map((field) => field.trim())
-      : null;
+  const fields = fieldNamesOf(value);
   if (!fields) return null;
   return (
     fields
-      .filter((field) => String(field).trim() !== "")
-      .map((field) => auditFieldLabel(String(field), t))
+      .filter((field) => field.trim() !== "")
+      .map((field) => auditFieldLabel(field, t))
       .join(", ") || "—"
   );
 }

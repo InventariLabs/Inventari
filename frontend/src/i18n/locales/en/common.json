@@ -898,6 +898,13 @@
         "detail": "Detail"
       },
       "until": "Until",
+      "period": {
+        "label": "Period",
+        "all": "All dates",
+        "lastWeek": "Last 7 days",
+        "from": "From {{date}}",
+        "to": "To {{date}}"
+      },
       "document": "Document",
       "corrects": "corrects {{number}}",
       "secretChanged": "a new value (hidden)",
@@ -1822,6 +1829,7 @@
   },
   "phoneList": {
     "filters": "Filters and sorting",
+    "filtersOnly": "Filters",
     "show": "Show",
     "order": "Order",
     "newest": "Newest first"
