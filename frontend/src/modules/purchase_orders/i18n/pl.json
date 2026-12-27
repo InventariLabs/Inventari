@@ -2,17 +2,18 @@
   "title": "Zamówienia zakupu",
   "launcher": {
     "title": "Zamówienia zakupu",
+    "titleShort": "Zamówienia zakupu",
     "description": "Zamówienia u dostawców z przyjęciem do magazynu"
   },
   "subtitle": "Zamówienia u dostawców: zamów towar i przyjmij dostawy do magazynu",
   "navigation": {
     "purchaseOrders": "Zamówienia zakupu",
+    "purchaseOrdersShort": "Zamówienia",
     "templates": "Szablony",
     "settings": "Ustawienia",
     "pricelist": "Ceny dostawców",
+    "pricelistShort": "Ceny",
     "reorderRules": "Reguły uzupełniania",
-    "purchaseOrdersShort": "Zamówienia",
-    "pricelistShort": "Ceny dostawców",
     "reorderRulesShort": "Uzupełnianie"
   },
   "createOrder": "Utwórz zamówienie",

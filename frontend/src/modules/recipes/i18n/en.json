@@ -6,11 +6,12 @@
   "navigation": {
     "recipes": "Recipes",
     "settings": "Settings",
+    "settingsShort": "Settings",
     "ingredientData": "Ingredient settings",
+    "ingredientDataShort": "Foods",
+    "mealPlannerShort": "Planner",
     "unlinkedIngredients": "Ingredients without a product",
-    "unlinkedIngredientsShort": "Unlinked",
-    "ingredientDataShort": "Ingredients",
-    "mealPlannerShort": "Planner"
+    "unlinkedIngredientsShort": "Unlinked"
   },
   "filters": {
     "search": "Search recipes…",

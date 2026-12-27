@@ -2,12 +2,15 @@
   "title": "Verleih",
   "description": "Geräte für einen Zeitraum reservieren, ausgeben und zurücknehmen.",
   "navigation": {
-    "title": "Verleih"
+    "title": "Verleih",
+    "titleShort": "Verleih"
   },
   "tabs": {
     "today": "Heute",
+    "todayShort": "Heute",
     "calendar": "Kalender",
     "bookings": "Buchungen",
+    "bookingsShort": "Buchungen",
     "blocks": "Servicesperren",
     "kits": "Sets",
     "settings": "Einstellungen"

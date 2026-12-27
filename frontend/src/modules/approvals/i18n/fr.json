@@ -1,6 +1,7 @@
 {
   "launcher": {
     "title": "Approbations",
+    "titleShort": "Validations",
     "description": "Flux d'approbation configurables à plusieurs étapes",
     "actionItems": {
       "pendingLabel": "En attente d'approbation",

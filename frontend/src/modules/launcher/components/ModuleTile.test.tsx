@@ -25,13 +25,14 @@ function renderTile(
 describe("ModuleTile status badge", () => {
   it("says what the number counts, not just the number", () => {
     renderTile({ count: 2, labelKey: "inventory:statusBadge.needsAttention" });
-    // A bare "2" on a tile says nothing; the pill names what it counts and
-    // the link carries the same sentence for a hover or a screen reader.
-    // Both layouts carry it: the phone layout has no room for a pill, so the
-    // sentence sits under the name there, visible rather than only a title.
+    // The desktop card spells the count out in a pill. A phone tile shows the
+    // number alone, in the badge on its icon, and keeps the sentence for a
+    // screen reader and the title.
     // The tile translates the module's key, as the feed does an action
     // item's: a module hands over a key, never words in one language.
-    expect(screen.getAllByText("2 need attention")).toHaveLength(2);
+    const [phone, desktop] = screen.getAllByText("2 need attention");
+    expect(phone).toHaveClass("sr-only");
+    expect(desktop).not.toHaveClass("sr-only");
     const link = screen.getByRole("link");
     expect(link).toHaveAccessibleName(/^Inventory.*2 need attention/);
     expect(link).toHaveAttribute("title", "Inventory, 2 need attention");
@@ -136,20 +137,19 @@ describe("ModuleTile phone label", () => {
   });
 });
 
-describe("ModuleTile of a module that names no colour", () => {
-  it("is filled like the others, so it does not read as switched off", () => {
-    const { container } = render(
+describe("ModuleTile name on a phone", () => {
+  it("is the short one where the module gives it, and the title says the full", () => {
+    const named = {
+      ...module,
+      launcher: { ...module.launcher, mobileDisplayName: "Stock" },
+    } as FrontendModule;
+    render(
       <MemoryRouter>
-        <ModuleTile module={module} />
+        <ModuleTile module={named} />
       </MemoryRouter>,
     );
-
-    const icons = container.querySelectorAll("svg");
-    expect(icons).toHaveLength(2);
-    for (const icon of icons) {
-      expect(icon).toHaveClass("text-white");
-      expect(icon.parentElement).toHaveClass("bg-primary-600");
-    }
-    expect(screen.getAllByText("Inventory")[0]).toHaveClass("text-on");
+    expect(screen.getByText("Stock")).toHaveClass("text-xs");
+    expect(screen.getByText("Inventory")).toHaveClass("text-sm");
+    expect(screen.getByRole("link")).toHaveAttribute("title", "Inventory");
   });
 });

@@ -1,6 +1,7 @@
 {
   "launcher": {
     "title": "Produkcja",
+    "titleShort": "Produkcja",
     "description": "Robisz coś i chcesz znać koszt i zapas: receptury, partie, koszty"
   },
   "navigation": {

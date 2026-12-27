@@ -1,6 +1,7 @@
 {
   "launcher": {
     "title": "Production",
+    "titleShort": "Production",
     "description": "You make things and want to know their cost and stock: recipes, batches, costs"
   },
   "navigation": {

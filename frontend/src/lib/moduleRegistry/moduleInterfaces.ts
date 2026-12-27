@@ -77,6 +77,12 @@ export function slotComponent<P extends object>(
 export interface LauncherConfig {
   /** i18n key for tile display name. */
   displayName: string;
+  /**
+   * i18n key for the tile's name on a phone, when a word of `displayName` is
+   * wider than a tile at 360px (de "Einkaufsbestellungen" → "Bestellungen").
+   * Falls back to `displayName`, which every other screen uses.
+   */
+  mobileDisplayName?: string;
   /** i18n key for one-line description (shown in App Store). */
   description?: string;
   /** Lucide icon for the tile. */
@@ -84,8 +90,9 @@ export interface LauncherConfig {
   /** Grouping category in App Store. */
   category?: "core" | "business" | "analytics" | "integrations" | "system";
   /**
-   * Tile accent color as a Tailwind class. MUST use design tokens: accent-*,
-   * primary-*, blue-*, amber-*. Never raw emerald-*.
+   * The module's colour as one Tailwind background class (`bg-blue-500`).
+   * MUST use design tokens: accent-*, primary-*, blue-*, amber-*. Never raw
+   * emerald-*. `ModuleIcon` derives the tint and the icon's colour from it.
    */
   color?: string;
   /** Sort order on launcher. Lower = first. Default: 100. */

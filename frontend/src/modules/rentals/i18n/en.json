@@ -2,12 +2,15 @@
   "title": "Rentals",
   "description": "Reserve equipment for a window, hand it out and take it back.",
   "navigation": {
-    "title": "Rentals"
+    "title": "Rentals",
+    "titleShort": "Rentals"
   },
   "tabs": {
     "today": "Today",
+    "todayShort": "Today",
     "calendar": "Calendar",
     "bookings": "Bookings",
+    "bookingsShort": "Bookings",
     "blocks": "Service blocks",
     "kits": "Kits",
     "settings": "Settings"

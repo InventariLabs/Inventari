@@ -33,6 +33,7 @@ moduleRegistry.register({
   },
   launcher: {
     displayName: "navigation.shopping",
+    mobileDisplayName: "navigation.shoppingShort",
     description: "shopping_lists:launcher.description",
     icon: ShoppingCart,
     color: "bg-pink-500",

@@ -1,6 +1,7 @@
 {
   "launcher": {
     "title": "Produção",
+    "titleShort": "Produção",
     "description": "Fabrica algo e quer saber custo e estoque: fórmulas, lotes, custos"
   },
   "navigation": {

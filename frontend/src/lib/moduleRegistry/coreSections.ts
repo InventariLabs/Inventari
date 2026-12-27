@@ -49,6 +49,7 @@ export const CORE_SECTION_NAV: Record<AdoptableCoreSection, ModuleNavItem> = {
     path: "/inventory/scan",
     icon: Camera,
     labelKey: "inventory:nav.scan",
+    mobileLabelKey: "inventory:nav.scanShort",
     order: 60,
     mobileBar: true,
     showOnMobile: true,
