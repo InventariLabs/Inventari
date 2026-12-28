@@ -46,13 +46,19 @@ def upgrade_module(
     signature_file: Path | None = None,
     allow_unsigned: bool = False,
     force: bool = False,
+    expect_commit: str | None = None,
 ) -> None:
     """Upgrade an already installed community module from *source*."""
-    from .module_packaging import _refuse_on_an_image_only_install, resolve_source
+    from .module_packaging import (
+        _refuse_a_moved_revision,
+        _refuse_outside_the_module_script,
+        resolve_source,
+    )
 
-    _refuse_on_an_image_only_install('upgraded')
+    _refuse_outside_the_module_script('upgrade')
     source_dir, is_tmp, commit = resolve_source(source, rev)
     try:
+        _refuse_a_moved_revision(rev, commit, expect_commit)
         _do_upgrade(
             source_dir,
             original_source=source,
@@ -151,11 +157,11 @@ def _check_version_direction(
 def _swap_module_files(
     name: str, source_dir: Path, meta: ModuleYaml
 ) -> tuple[bool, bool]:
-    """Replace the installed files with the package's, or leave them be.
+    """Replace the installed files with the package's and migrate, or change nothing.
 
     The old tree moves aside first, so a file v0.2 deleted does not survive to
-    import and register. If anything fails (AST validation included) the old tree
-    moves back.
+    import and register. If anything fails (AST validation and the module's
+    migrations included) the old tree moves back.
     """
     from .module_packaging import _copy_module_files, _refuse_unwritable_module_trees
 
@@ -184,6 +190,7 @@ def _swap_module_files(
             has_backend=meta['components'].get('backend', True),
             has_frontend=meta['components'].get('frontend', True),
         )
+        _run_module_migrations_after_upgrade(name)
     except BaseException:  # the previous copy is restored on any exit, then re-raised
         for dest, keep in saved:
             if dest.exists():
@@ -217,11 +224,8 @@ def _run_module_migrations_after_upgrade(name: str) -> None:
     except Exception as exc:  # the operator decides what to do next
         console.print(f'[red]✗ Module migrations failed: {exc}[/]')
         console.print(
-            '[red]  The new files are installed, but the upgrade is NOT '
-            'recorded: tracking still names the previous version, which is '
-            'the one the schema can answer for. Fix the migration and run '
-            '[bold]module upgrade[/bold] again — the forward path accepts '
-            'it — or [bold]db upgrade-modules[/bold] on the next start.[/]'
+            '[red]  The upgrade is not recorded. Run it again with a package '
+            'whose migration works.[/]'
         )
         raise SystemExit(1) from exc
 
@@ -236,7 +240,7 @@ def _do_upgrade(
     allow_unsigned: bool,
     force: bool,
 ) -> None:
-    from .module_packaging import _verify_package_signature
+    from .module_packaging import _print_commands, _verify_package_signature
 
     try:
         meta = _parse_module_yaml(source_dir)
@@ -260,11 +264,9 @@ def _do_upgrade(
         allow_unsigned=allow_unsigned,
     )
 
+    # Recorded only once the files and the migrations are both in place, so
+    # nothing says v0.2.0 while the schema is at 0.1.0.
     copied_backend, copied_frontend = _swap_module_files(name, source_dir, meta)
-
-    # Record only after the migrations succeed, so nothing says v0.2.0 while the
-    # schema is at 0.1.0; a retry then takes the forward path.
-    _run_module_migrations_after_upgrade(name)
 
     declares_frontend = meta['components'].get('frontend', True)
     # Written in full, not merged: a field the new source lacks (``--rev``) must not
@@ -294,11 +296,8 @@ def _do_upgrade(
     console.print(
         '[green]  Data was not touched: the module keeps the tables it had.[/]'
     )
-    console.print('')
-    console.print('[yellow]Next steps:[/]')
     # As for install: rebuild the production frontend, restart the dev server.
-    for command in deployment_steps(backend=True, frontend=copied_frontend):
-        console.print(f'  {command}', soft_wrap=True)
+    _print_commands(deployment_steps(backend=True, frontend=copied_frontend))
     console.print(
         f'[yellow]  The on_upgrade hook runs on that restart, from v'
         f'{meta["version"]}\'s own code, with old_version="{installed}".[/]'

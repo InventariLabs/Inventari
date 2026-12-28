@@ -10,18 +10,19 @@
 # scripts/init-env.sh) names the release; there is no `latest` default, so an
 # installation moves to a new release by changing that one line and pulling.
 #
-# The backend keeps no checkout's module trees mounted: a community module
-# installs by rebuilding the frontend image, which this install does not do.
-# An installation that wants community modules builds from source: remove the
-# COMPOSE_FILE line from .env, then
-# `docker compose -f docker-compose.prod.yml up -d --build`
-# (DEPLOYMENT.md, "Community modules"). Naming docker-compose.prod.yml alone
-# while the line stays leaves the next bare command on these images.
+# The backend keeps no checkout's module trees mounted. An outside module is
+# added with `sh scripts/module.sh install <address> --rev <version>`, which
+# layers docker-compose.modules.yml on this file (DEPLOYMENT.md, "Community
+# modules").
 services:
   backend:
     image: ghcr.io/inventarilabs/inventari-backend:${INVENTARI_VERSION:?set INVENTARI_VERSION in .env — the release to run, see QUICK_DEPLOY.md}
     build: !reset null
     pull_policy: always
+    environment:
+      # The screens are compiled into the frontend image: `manage.py module`
+      # leaves a module change to scripts/module.sh.
+      INVENTARI_PUBLISHED_IMAGES: "true"
     volumes: !override
       - uploads_data:/app/uploads
       - module_data:/app/data

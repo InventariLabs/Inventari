@@ -133,6 +133,7 @@ deploy: ## Deploy to production (build, or pull the published images, and recrea
 	@echo "$(BLUE)[INFO]$(NC) Deploying to production..."
 ifeq ($(PROD_ON_IMAGES),yes)
 	@$(PROD_COMPOSE) pull
+	@sh scripts/module.sh rebuild
 else
 	@$(PROD_COMPOSE) build --parallel
 endif

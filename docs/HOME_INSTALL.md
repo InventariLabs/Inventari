@@ -206,6 +206,10 @@ before using them; until then, put `sudo` in front.
 - **Updating** is one command, the install line ending in `update`
   ([QUICK_DEPLOY.md](../QUICK_DEPLOY.md#updating)). It takes a backup before it
   changes any service.
+- **Community modules** are added with one command in `/opt/inventari`,
+  `sh scripts/module.sh install <address> --rev <version>`. It builds the
+  module's screens on this computer, which takes about 1 GB of free memory
+  (*Community modules* in [DEPLOYMENT.md](../DEPLOYMENT.md#community-modules)).
 - **Changing the name later** — renaming the computer in Tailscale, or
   choosing another home-network name — means setting `DOMAIN` in `.env` to
   the new name and running `docker compose up -d`. Caddy gets a certificate

@@ -64,6 +64,7 @@ def _run_upgrade(
     )
 
     def fake_swap(name, source_dir, meta):
+        _module_upgrade._run_module_migrations_after_upgrade(name)
         return True, False
 
     def fake_migrations(name):

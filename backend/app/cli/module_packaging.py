@@ -35,11 +35,15 @@ from ._module_meta import (
     compose_command,
     deployment_steps,
     module_tree_permissions_command,
+    run_by_module_script,
     uses_production_compose,
+    uses_published_images,
 )
 from ._module_scaffold import (
     scaffold_community_module,  # noqa: F401  — re-exported for backward compatibility
 )
+from ._module_signing import package_walk
+from ._module_upgrade import _check_upgrade_guards
 
 console = Console()
 
@@ -151,11 +155,13 @@ def install_module(
     *,
     signature_file: Path | None = None,
     allow_unsigned: bool = False,
+    expect_commit: str | None = None,
 ) -> None:
     """Install a community module from *source* (local path or git URL)."""
-    _refuse_on_an_image_only_install()
+    _refuse_outside_the_module_script('install')
     source_dir, is_tmp, commit = resolve_source(source, rev)
     try:
+        _refuse_a_moved_revision(rev, commit, expect_commit)
         _do_install(
             source_dir,
             original_source=source,
@@ -169,27 +175,113 @@ def install_module(
             shutil.rmtree(source_dir, ignore_errors=True)
 
 
-def _refuse_on_an_image_only_install(done: str = 'installed') -> None:
-    """Stop before anything is fetched when the module trees are not mounted.
+def _refuse_outside_the_module_script(command: str) -> None:
+    """On the published images, leave a module change to ``scripts/module.sh``.
 
-    ``docker-compose.images.yml`` mounts neither tree, so the backend half would be
-    gone at the next recreate and the frontend half has nowhere to go. A
-    production backend with no frontend tree is that stack.
+    The screens there are compiled into the frontend image. A change made by this
+    command alone would leave them as they were.
     """
-    if not uses_production_compose() or FRONTEND_MODULES_DIR.exists():
+    if not uses_published_images() or run_by_module_script():
         return
     console.print(
-        '[red]✗ This installation runs the published images, which carry no '
-        f'module trees: a module {done} here would be lost at the next '
-        'restart.[/]'
+        "[red]✗ This installation runs the published images, where a module's "
+        'screens are rebuilt by a script on the machine itself. In the '
+        "installation's directory, run:[/]"
     )
+    what = '<name>' if command == 'uninstall' else '<address> --rev <version>'
+    console.print(f'  sh scripts/module.sh {command} {what}', soft_wrap=True)
+    raise SystemExit(1)
+
+
+def _refuse_a_moved_revision(
+    rev: str | None, commit: str | None, expected: str | None
+) -> None:
+    """Refuse a revision that names another commit than the one checked before."""
+    if not expected or commit == expected:
+        return
     console.print(
-        '  Community modules need the build from source. Remove the '
-        'COMPOSE_FILE line from .env, run [bold]docker compose -f '
-        'docker-compose.prod.yml up -d --build[/bold] (DEPLOYMENT.md, '
-        '"Community modules"), then run the command again.'
+        f'[red]✗ {rev} points at another commit than when the package was checked. '
+        'Run the command again.[/]'
     )
     raise SystemExit(1)
+
+
+# ---------------------------------------------------------------------------
+# Stage: every refusal, and the screens to build, before anything changes
+# ---------------------------------------------------------------------------
+
+
+def stage_module(
+    source: str,
+    rev: str | None,
+    into: Path,
+    *,
+    signature_file: Path | None = None,
+    allow_unsigned: bool = False,
+    upgrade: bool = False,
+    force: bool = False,
+) -> None:
+    """Check a package as an install or upgrade would, and lay its screens out.
+
+    Writes the module's ``name``, the checked-out ``commit`` and, for a package
+    that has them, ``screens/`` under *into*. The module trees stay as they are.
+    """
+    source_dir, is_tmp, commit = resolve_source(source, rev)
+    try:
+        _do_stage(
+            source_dir,
+            into,
+            signature_file=signature_file,
+            allow_unsigned=allow_unsigned,
+            upgrade=upgrade,
+            force=force,
+        )
+        (into / 'commit').write_text(commit or '', encoding='utf-8')
+    finally:
+        if is_tmp:
+            shutil.rmtree(source_dir, ignore_errors=True)
+
+
+def _do_stage(
+    source_dir: Path,
+    into: Path,
+    *,
+    signature_file: Path | None,
+    allow_unsigned: bool,
+    upgrade: bool,
+    force: bool,
+) -> None:
+    try:
+        meta = _parse_module_yaml(source_dir)
+    except ValueError as exc:
+        console.print(f'[red]✗ Invalid module.yaml: {exc}[/]')
+        raise SystemExit(1) from exc
+    name = meta['name']
+
+    _verify_package_signature(
+        source_dir,
+        meta,
+        signature_file=signature_file,
+        allow_unsigned=allow_unsigned,
+    )
+    if upgrade:
+        _check_upgrade_guards(meta, name, source_dir, force=force)
+    else:
+        _check_install_guards(meta, name, source_dir)
+
+    with tempfile.TemporaryDirectory(prefix='inventari_stage_') as scratch:
+        backend = stage_package_backend(source_dir, Path(scratch))
+        if backend is not None:
+            try:
+                _validate_copied_backend(backend)
+            except RuntimeError as exc:
+                console.print(f'[red]✗ {exc}[/]')
+                raise SystemExit(1) from exc
+
+    if meta['components'].get('frontend', True):
+        walked, _dropped = package_walk(source_dir, meta)
+        _copy_component(source_dir, walked, 'frontend', into / 'screens' / name)
+    (into / 'name').write_text(name, encoding='utf-8')
 
 
 def _check_install_guards(
@@ -401,8 +493,6 @@ def stage_package_backend(package_dir: Path, into: Path) -> Path | None:
     meta = _parse_module_yaml(package_dir)
     if not meta['components'].get('backend', True):
         return None
-    from ._module_signing import package_walk
-
     walked, _dropped = package_walk(package_dir, meta)
     dest = into / meta['name']
     _copy_component(package_dir, walked, 'backend', dest)
@@ -433,8 +523,6 @@ def _copy_module_files(
         # verified is what lands. It refuses symlinks and drops __pycache__ and
         # tests/ (they would be importable, or collected by the repository's
         # vitest run); what it dropped is named below.
-        from ._module_signing import package_walk
-
         walked, dropped = package_walk(source_dir, meta)
         if dropped:
             console.print(
@@ -491,16 +579,22 @@ def _copy_module_files(
     return copied_backend, copied_frontend
 
 
+def _print_commands(commands: list[str]) -> None:
+    if not commands:
+        return
+    console.print('')
+    console.print('[yellow]Next steps:[/]')
+    for command in commands:
+        # soft_wrap: a wrapped line hides where a command ends.
+        console.print(f'  {command}', soft_wrap=True)
+
+
 def _print_next_steps(
     name: str, *, copied_backend: bool, copied_frontend: bool, frontend_missing: bool
 ) -> None:
-    console.print('')
-    console.print('[yellow]Next steps:[/]')
     # The commands depend on the stack that ran the install: production's frontend
     # is nginx with no npm, and a bare `docker compose` there starts the dev stack.
-    for command in deployment_steps(backend=copied_backend, frontend=copied_frontend):
-        # soft_wrap: a wrapped line hides where a command ends.
-        console.print(f'  {command}', soft_wrap=True)
+    _print_commands(deployment_steps(backend=copied_backend, frontend=copied_frontend))
     if frontend_missing:
         # Said last: a warning further up scrolls past.
         console.print(
@@ -695,7 +789,7 @@ def _do_install(
 
 
 def uninstall_module(
-    name: str, *, force: bool = False, drop_data: bool = False
+    name: str, *, force: bool = False, drop_data: bool = False, check: bool = False
 ) -> None:
     """Remove an installed community module.
 
@@ -705,7 +799,10 @@ def uninstall_module(
     ``drop_data=True`` runs the ``on_uninstall`` hook, which by default downgrades
     the module's migrations to base (``DROP TABLE`` on every table it owns, for
     every organization), confirmed by typing ``data``.
+
+    ``check=True`` stops after the refusals, having changed nothing.
     """
+    _refuse_outside_the_module_script('uninstall')
 
     # 1. Guard: not a core module
     if name in _get_reserved_module_names():
@@ -739,6 +836,9 @@ def uninstall_module(
             console.print(f'    - {dep}')
         console.print('  Uninstall those modules first.')
         raise SystemExit(1)
+
+    if check:
+        return
 
     # 4. What stays behind. Before any prompt, while the module's models (the
     # source of the table names) are still on disk.
@@ -805,11 +905,9 @@ def uninstall_module(
         tables_left=tables_left,
         tables_dropped=tables_dropped,
     )
-    console.print('[yellow]Next steps:[/]')
-    for command in deployment_steps(
-        backend=True, frontend=bool(entry.get('has_frontend', True))
-    ):
-        console.print(f'  {command}', soft_wrap=True)
+    _print_commands(
+        deployment_steps(backend=True, frontend=bool(entry.get('has_frontend', True)))
+    )
 
 
 def _print_drop_summary(

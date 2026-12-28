@@ -20,6 +20,12 @@ under each release's tag:
 
 ### Added
 
+- **Community modules on the one-command install**:
+  `sh scripts/module.sh install <address> --rev <version>` adds one to an
+  installation that runs the published images, which used to have to move to
+  the build from source. The screens are built on the server, which needs about
+  1 GB of free memory; an update builds them again and names a module it leaves
+  out.
 - **Copy of all data**: an administrator takes everything the organization has,
   records and uploaded files, as one ZIP from **Settings → General**, without
   asking whoever runs the server. Passwords, keys and stored secrets are left
