@@ -14,6 +14,7 @@ from decimal import Decimal
 from typing import Any
 
 import pytest
+import time_machine
 from fastapi import status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
@@ -36,6 +37,8 @@ from tests.integration._shelf import (
     run_in_async_session,
     shelf_keeper,
 )
+
+pytestmark = pytest.mark.usefixtures('frozen_clock')
 
 REQUESTS = '/api/v1/warehouse/requests'
 
@@ -273,6 +276,7 @@ class TestTheWarehouseTakesItUp:
         asker: Member,
         storekeeper: Member,
         paper: ProductTemplate,
+        frozen_clock: time_machine.Traveller,
     ) -> None:
         needed = (date.today() + timedelta(days=3)).isoformat()
         doc_id = ask(client, asker, paper, '3', needed_by=needed)['id']
@@ -282,6 +286,8 @@ class TestTheWarehouseTakesItUp:
         assert accepted['state'] == 'accepted'
         assert accepted['number']
 
+        # The notices are read in the order their moments were stamped.
+        frozen_clock.shift(timedelta(seconds=1))
         done = client.patch(
             f'{DOCUMENTS}/{doc_id}/complete',
             headers=storekeeper.headers,

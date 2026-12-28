@@ -28,6 +28,7 @@ from .request_service import (
     offered_products_async,
     own_requests_async,
 )
+from .router import router as guarded_router
 
 router = APIRouter(
     prefix='/requests',
@@ -85,3 +86,10 @@ async def create_request(
         db, org_id, data, current_user.id, post_key=idempotency_key
     )
     return (await describe_requests_async(db, org_id, [doc]))[0]
+
+
+#: What the module mounts. Side by side: the guarded router asks read or write
+#: of all it holds, and somebody who may only ask for goods has neither.
+module_router = APIRouter()
+module_router.include_router(guarded_router)
+module_router.include_router(router)

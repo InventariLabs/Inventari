@@ -34,6 +34,8 @@ from app.modules.warehouse.tests.integration.test_a_member_asks_for_goods import
     stock,
 )
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 APPROVAL_DOCUMENTS = '/api/v1/approvals/documents'
 MINE = '/warehouse/requests'
 
