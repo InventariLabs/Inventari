@@ -464,13 +464,14 @@ you.
 
 ---
 
-## Pattern 9: Documents your module owns (change, cancel, keep the rest)
+## Pattern 9: Documents your module owns (change, cancel, correct, keep the rest)
 
 **When:** Your module keeps orders of its own and holds their goods through
 a warehouse document: a customer order confirms a dispatch, which holds the
 stock its lines name. The order changes later and is cancelled sometimes,
 and the document has to follow; when the document completes short, the
-order, not a backorder, waits for the rest.
+order, not a backorder, waits for the rest. Or your module receives goods and
+somebody finds later that it wrote down too many.
 
 **How:**
 
@@ -516,6 +517,24 @@ def owns_its_rest(line) -> bool:  # a DocumentLineToPostDTO
 warehouse_api.register_line_remainder_owner(MODULE, owns_its_rest)
 ```
 
+A receipt goes the same way, with one step more. `DocumentCreate` and
+`DocumentLineCreate` come from `warehouse_api` too:
+
+```python
+receipt = await warehouse_api.create_and_confirm_document_async(
+    db, org_id, DocumentCreate(type='INTERNAL_IN', ...), user_id, module=MODULE
+)
+# Books every line at the quantity it expects.
+await warehouse_api.complete_document_async(db, org_id, receipt.id, MODULE, user_id)
+
+# Later: that line was three too many. Returns the correction.
+await warehouse_api.correct_receipt_async(
+    db, org_id, receipt.id, MODULE, user_id, deltas={line_id: Decimal('-3')}
+)
+```
+
+`examples/lot_certificates/backend/opening_stock.py` does both.
+
 **Rules:**
 
 - **Who may.** `create_and_confirm_document_async(..., module=...)` records
@@ -534,6 +553,23 @@ warehouse_api.register_line_remainder_owner(MODULE, owns_its_rest)
   cancellation; a line with goods picked keeps its quantity and cannot be
   removed (`picked`), and the document cannot be cancelled. A quantity
   already shipped belongs to a completed document, which nothing changes.
+- **Completing.** `complete_document_async` ships what a dispatch holds and
+  books what a receipt expects. A pre-post check that refuses it raises its
+  own `InterceptorError`, not `DocumentChangeRefusedError`.
+- **Correcting.** Only a completed receipt, by a change per line. The receipt
+  keeps its quantities; a correction dated today carries the difference, so a
+  receipt from a closed month can be corrected while the current month is
+  open. Taking off more than is left of the line, or more than still stands
+  in stock, is refused (`invalid`); the message names the line. Goods past the
+  over-receipt tolerance go on a new receipt. An approval may hold the
+  correction: it comes back in `PENDING_APPROVAL`, moves the stock once it is
+  granted, and until then your module may cancel it.
+- **Two at once.** Two corrections of one receipt wait for each other, and
+  the second is weighed against what the first left. In a transaction that
+  does more, lock your own row first, then make the corrections in one fixed
+  order, then the new receipt: that makes deadlocks rarer, not impossible.
+  When the database does stop one, let its error through: an HTTP request
+  is run again from the start, a background job has to run again itself.
 - **A refusal changes nothing.** Each call runs in a savepoint of your
   transaction, so you may catch `DocumentChangeRefusedError` and go on; its
   message is for your screen, `reason` the word to branch on, and `line_id`
@@ -572,6 +608,7 @@ warehouse_api.register_line_remainder_owner(MODULE, owns_its_rest)
 | Walk the warehouse in your own order while picking | **Pick-order strategy** | `warehouse_api.register_pick_order_strategy(...)` |
 | Keep goods off shelves that are wrong for them when they are put away | **Putaway criterion** | `warehouse_api.register_putaway_criterion(...)` |
 | Change or cancel a document your module created, and keep its lines' rest on your order | **Documents your module owns** | `warehouse_api.change_document_lines_async(...)`, `warehouse_api.register_line_remainder_owner(...)` |
+| Receive goods from your module, and correct what it received | **Documents your module owns** | `warehouse_api.create_and_confirm_document_async(...)`, `warehouse_api.correct_receipt_async(...)` |
 | Add a column to another module's table | **Not supported** — use Sidecar or meta_data | — |
 
 ---

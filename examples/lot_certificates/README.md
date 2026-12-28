@@ -17,6 +17,7 @@ What it plugs into the warehouse, and where:
 | A receiving rule (a pre-post check) | `examples/lot_certificates/backend/seams.py` `require_certificates`, at `post` |
 | A pick order (a registered strategy) | `examples/lot_certificates/backend/seams.py` `by_zone_then_weight` |
 | A column, a filter and an action on the documents | `examples/lot_certificates/frontend/module.ts`; the filter's server half is `examples/lot_certificates/backend/seams.py` `certified` |
+| Receiving goods and correcting its own receipt | `examples/lot_certificates/backend/opening_stock.py`, for code to call: it has no screen |
 | Its own table and migration chain | `examples/lot_certificates/backend/models.py`, `examples/lot_certificates/backend/migrations/` |
 
 ## Trying it

@@ -647,6 +647,11 @@ export default page;
   no signed-in client and no permission hooks.
 - **The page draws itself whole**, from the parts described below: there is no
   shell around it.
+- **A list and a form on a phone** are the application's own, from the same
+  SDK: `PhoneList` with a `PhoneListRow` per record, and `Sheet` with
+  `SheetHeader`, `SheetBody`, `SheetFooter` and `SheetActions`
+  ([UI_GUIDELINES.md](../frontend/UI_GUIDELINES.md) §14.7 and §13.3).
+  `PhoneListTop`, with its search and filters, is in `@/module-sdk` only.
 - **It reads with `publicApi`** and keys the query with
   `queryKeys.publicPage.read("warranty_tracker", token)`.
 - **Its words** come from your module's catalogs, in the language of `?lang=`

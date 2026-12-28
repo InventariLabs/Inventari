@@ -1,9 +1,10 @@
-"""A module changes or cancels a document it created (``created_by_module``).
+"""A module changes, cancels, completes or corrects a document it created
+(``created_by_module``).
 
-Only where the warehouse has not started on what would change: an open scanning
-session or packages refuse everything; a line with anything picked
-(``done_quantity``) keeps its quantity and place, and its document cannot be
-cancelled.
+A change or a cancellation goes through only where the warehouse has not
+started on what would change: an open scanning session or packages refuse
+everything; a line with anything picked (``done_quantity``) keeps its quantity
+and place, and its document cannot be cancelled.
 
 A refusal is a ``DocumentChangeRefusedError``. Each call runs in a savepoint, so
 a refusal leaves the document, its holds and the caller's transaction as they
@@ -24,10 +25,16 @@ from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from app.core.contracts import AuditAction, AuditTargetType
-from app.core.exceptions import PeriodClosedError, ServiceRejectionError
+from app.core.exceptions import (
+    PeriodClosedError,
+    ServiceRejectionError,
+    StockUnavailableError,
+)
 from app.core.module_sdk import InterceptorError
 from app.core.public_api import core_api
 
@@ -49,8 +56,12 @@ from ._document_workflow_transitions import (
     _require_stock_rows_on_lines,
     cancel_document,
     complete_document,
+    confirm_document,
 )
+from ._over_receipt import OverReceiptRefusedError
 from ._stock_executor_helpers import lock_document_stock_async
+from ._types import CorrectionDelta
+from .document_correction_service import create_correction
 from .document_line_resolver import build_document_line
 from .document_profile_service import get_or_create_profile
 from .document_validation_service import (
@@ -59,7 +70,7 @@ from .document_validation_service import (
 )
 from .document_value_service import recompute_document_values
 from .inventory_period_service import period_label
-from .models import Document, DocumentLine, DocumentStatus
+from .models import CorrectionReasonCode, Document, DocumentLine, DocumentStatus
 from .packing_service import list_packages_async
 from .pre_post_checks import run_pre_post_checks_async
 from .schemas import DocumentComplete
@@ -71,7 +82,7 @@ _ZERO = Decimal('0')
 
 
 class DocumentChangeRefusedError(ServiceRejectionError):
-    """A module's change or cancellation of a document, refused; nothing changed.
+    """A module's call on a document it created, refused; nothing changed.
 
     Raised as ``DocumentChangeRefusedError('<key>', why=..., on_line=...,
     **values)``. The message is for the module's screen, ``line_id`` names the
@@ -203,12 +214,12 @@ async def cancel_document_async(
 async def complete_document_async(
     db: AsyncSession, org_id: UUID, doc_id: UUID, module: str, user_id: UUID
 ) -> Document:
-    """Complete a confirmed dispatch *module* created, shipping what it holds.
+    """Complete a confirmed document *module* created, as planned.
 
-    Completed as planned: every line ships its confirmed quantity through the
-    usual stock posting. Refused for a document not created by *module*, not
-    confirmed, or with a scanning session or packages. Runs in a savepoint; the
-    caller commits.
+    Every line posts its confirmed quantity through the usual stock posting: a
+    dispatch ships what it holds, a receipt books what it expects. Refused for a
+    document not created by *module*, not confirmed, or with a scanning session or
+    packages. Runs in a savepoint; the caller commits.
     """
     async with _savepoint(db):
         doc = await _owned_document_async(db, org_id, doc_id, module, completing=True)
@@ -224,6 +235,88 @@ async def complete_document_async(
             user_id,
             DocumentComplete(complete_as_planned=True),
         )
+
+
+async def correct_receipt_async(
+    db: AsyncSession,
+    org_id: UUID,
+    doc_id: UUID,
+    module: str,
+    user_id: UUID,
+    *,
+    deltas: Mapping[UUID, Decimal],
+) -> Document:
+    """Correct a completed receipt *module* created, and post the correction.
+
+    The correction is *module*'s document too, so it may cancel one an approval
+    holds. The receipt's own month may be closed: a correction is dated today.
+    """
+    async with _savepoint(db):
+        # Read afresh but not under its row lock: a person's correction takes the
+        # advisory lock first and needs the row after it.
+        receipt = await db.scalar(
+            select(Document)
+            .options(selectinload(Document.lines))
+            .where(Document.id == doc_id, Document.organization_id == org_id)
+            .execution_options(populate_existing=True)
+        )
+        if receipt is None:
+            raise DocumentChangeRefusedError('document_not_found', why='not_found')
+        _refuse_unless_created_by(receipt, module)
+        if not dt.is_receipt(receipt.type):
+            raise DocumentChangeRefusedError('document_correction_type_not_correctable')
+        if receipt.status != DocumentStatus.COMPLETED.value:
+            raise DocumentChangeRefusedError(
+                'document_correction_requires_completed', why='status'
+            )
+        lines = _touched_lines(receipt, deltas)
+        try:
+            correction = await create_correction(
+                db,
+                receipt.id,
+                [
+                    CorrectionDelta(
+                        original_line_number=line.line_number,
+                        quantity_delta=deltas[line.id],
+                    )
+                    for line in lines
+                    if deltas[line.id]
+                ],
+                org_id,
+                user_id,
+                reason_code=CorrectionReasonCode.DATA_ENTRY_ERROR.value,
+                created_by_module=module,
+            )
+            correction = await confirm_document(
+                db, org_id, correction.id, user_id, complete_on_approval=True
+            )
+            if correction.status == DocumentStatus.CONFIRMED.value:
+                correction = await complete_document(
+                    db,
+                    org_id,
+                    correction.id,
+                    user_id,
+                    DocumentComplete(complete_as_planned=True),
+                )
+        except PeriodClosedError as exc:
+            today = await core_api.organizations.today_async(db, org_id)
+            raise DocumentChangeRefusedError(
+                'period_closed_for_correction',
+                period=period_label(today.year, today.month),
+            ) from exc
+        except (
+            InterceptorError,
+            OverReceiptRefusedError,
+            StockUnavailableError,
+        ) as exc:
+            raise DocumentChangeRefusedError(
+                'document_change_refused_by_check',
+                number=receipt.number,
+                detail=str(exc),
+            ) from exc
+        await db.flush()
+    await db.refresh(correction, attribute_names=['lines'])
+    return correction
 
 
 @asynccontextmanager
@@ -259,13 +352,7 @@ async def _owned_document_async(
         doc = await _get_doc_for_update(db, org_id, doc_id)
     except ServiceRejectionError as exc:
         raise DocumentChangeRefusedError(exc.key, why='not_found') from exc
-    if doc.created_by_module != module:
-        raise DocumentChangeRefusedError(
-            'document_change_not_created_by_module',
-            why='not_yours',
-            number=doc.number,
-            module=module,
-        )
+    _refuse_unless_created_by(doc, module)
     if completing and is_dated_as_planned(doc):
         return doc
     on = await document_day_async(db, org_id, doc)
@@ -274,6 +361,16 @@ async def _owned_document_async(
     except PeriodClosedError as exc:
         raise _period_closed_refusal(doc, on) from exc
     return doc
+
+
+def _refuse_unless_created_by(doc: Document, module: str) -> None:
+    if doc.created_by_module != module:
+        raise DocumentChangeRefusedError(
+            'document_change_not_created_by_module',
+            why='not_yours',
+            number=doc.number,
+            module=module,
+        )
 
 
 def _period_closed_refusal(doc: Document, on: date) -> DocumentChangeRefusedError:

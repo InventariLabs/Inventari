@@ -46,6 +46,7 @@ from ._module_documents import (
     cancel_document_async,
     change_document_lines_async,
     complete_document_async,
+    correct_receipt_async,
 )
 from ._over_receipt import OverReceiptRefusedError, order_surplus_async
 from ._po_receipt_guard import (
@@ -254,14 +255,16 @@ class WarehouseAPI:
         module: str | None = None,
         hold_on_records_shelf: bool = False,
     ) -> Document:
-        """Create and confirm a document.
+        """Create and confirm a document from a ``DocumentCreate``.
 
         Pass ``currency`` when the document is derived from something already
         priced: the amounts are not converted, so their currency travels too.
 
         Pass ``module``, your module's name, to own the document: only your module
-        may then change its lines (``change_document_lines_async``) or cancel it
-        (``cancel_document_async``). Without it a person changes it on the screens.
+        may then change its lines (``change_document_lines_async``), cancel it
+        (``cancel_document_async``), complete it (``complete_document_async``) or
+        correct what it received (``correct_receipt_async``). Without it a person
+        changes it on the screens.
 
         Merge ``planned_date_meta`` into ``meta_data`` when ``scheduled_date`` is
         only the day you plan the goods to move.
@@ -400,20 +403,54 @@ class WarehouseAPI:
         module: str,
         user_id: UUID,
     ) -> Document:
-        """Complete a confirmed dispatch your module created, shipping what it holds.
+        """Complete a confirmed document your module created, as it was planned.
 
-        Every line ships the quantity held at confirmation, through the same stock
-        posting as completing it in the warehouse. A dispatch dated after today, or
+        A dispatch ships the quantity each line held at confirmation, a receipt
+        books the quantity each line expects, through the same stock posting as
+        completing it in the warehouse. A document dated after today, or
         on a planned date (``planned_date_meta``), is dated today, and takes a new
         number if that moves it to another numbering period. Refused with
         ``DocumentChangeRefusedError``, nothing changed: a document your module
         did not create, one not confirmed (draft, waiting for approval, completed,
-        cancelled), one with an open scanning session or packages, one in a closed
-        month, and one a pre-post check refuses. Runs in a savepoint; the caller
-        commits.
+        cancelled), one with an open scanning session or packages, and one in a
+        closed month. A pre-post check that refuses raises its own
+        ``InterceptorError``. Runs in a savepoint; the caller commits.
         """
 
         return await complete_document_async(db, org_id, document_id, module, user_id)
+
+    async def correct_receipt_async(
+        self,
+        db: AsyncSession,
+        org_id: UUID,
+        document_id: UUID,
+        module: str,
+        user_id: UUID,
+        *,
+        deltas: Mapping[UUID, Decimal],
+    ) -> Document:
+        """Correct a completed receipt your module created.
+
+        ``deltas`` is ``{line_id: change}`` in each line's own unit: ``-3`` takes
+        three off what the line received. Lines left out, and a change of zero,
+        stay as they are. Posts a correction dated today and returns it; the
+        receipt keeps its quantities. A correction an approval holds comes back in
+        PENDING_APPROVAL and moves the stock once it is granted; until then your
+        module may cancel it (``cancel_document_async``).
+
+        Refused with ``DocumentChangeRefusedError``, nothing changed: a receipt a
+        person or another module created (``not_yours``), one not completed
+        (``status``), a line it does not have (``unknown_line``), and, as
+        ``invalid``, a document that is not a receipt, more than is left of the
+        line or in stock, a surplus past the over-receipt tolerance (receive the
+        extra on a new receipt), a closed current month, and a pre-post check that
+        refuses. Two corrections of one receipt wait for each other. Runs in a
+        savepoint; the caller commits.
+        """
+
+        return await correct_receipt_async(
+            db, org_id, document_id, module, user_id, deltas=deltas
+        )
 
     @staticmethod
     def planned_date_meta(day: date | None) -> dict[str, dict[str, object]]:
@@ -1655,6 +1692,8 @@ warehouse_api = WarehouseAPI()
 
 __all__ = [
     'DocumentChangeRefusedError',
+    'DocumentCreate',
+    'DocumentLineCreate',
     'OverReceiptRefusedError',
     'PostDispatch',
     'PostedDocument',

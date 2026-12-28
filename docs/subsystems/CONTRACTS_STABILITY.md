@@ -252,10 +252,11 @@ when one is missing.
 | `search_document_ids_by_number_async` | stable | find documents by their number |
 | `putaway_capacity_for_pair_async` | experimental | a shelf's limit for one product |
 | `putaway_capacity_map_async` | experimental | the same for many pairs in one read |
-| `create_and_confirm_document_async` | experimental | takes the module's `DocumentCreate` and returns its document row; `module=` records your module as the one that created it |
+| `create_and_confirm_document_async` | experimental | takes the module's `DocumentCreate` with its `DocumentLineCreate` lines (both importable from `warehouse_api`) and returns its document row; `module=` records your module as the one that created it |
 | `change_document_lines_async` | experimental | change, remove and add the lines of a confirmed document your module created — `CROSS_MODULE_EXTENSION.md` Pattern 9; lowering releases, raising holds more or refuses naming the record, and a refusal (`DocumentChangeRefusedError`, with `reason` and `line_id`) changes nothing |
 | `cancel_document_async` | experimental | cancel a document your module created that is not completed, releasing what it holds |
-| `complete_document_async` | experimental | complete a confirmed dispatch your module created, shipping the quantities its confirmation held — the module's own hand-over |
+| `complete_document_async` | experimental | complete a confirmed document your module created: a dispatch ships the quantities its confirmation held, a receipt books the quantities it expects |
+| `correct_receipt_async` | experimental | correct a completed receipt your module created, by a change per line; returns the correction, and refuses more than is left of the line or in stock — `CROSS_MODULE_EXTENSION.md` Pattern 9 |
 | `planned_date_meta` | experimental | the `meta_data` of a document whose date is only the day your module plans the goods to move; completion then dates it the day they did, unless a person chose another date |
 | `shelf_life_meta` | stable | the `meta_data` of a dispatch line whose goods must have so many days of shelf life left; completion then takes only records that last that long |
 | `register_line_remainder_owner` | stable | keep the unshipped rest of your lines on your order instead of a backorder — the claim receives `DocumentLineToPostDTO` |
