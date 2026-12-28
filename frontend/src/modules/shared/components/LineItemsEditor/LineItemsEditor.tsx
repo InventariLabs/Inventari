@@ -1,17 +1,15 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
-  Camera,
-  CameraOff,
+  Package,
   Keyboard,
   Loader2,
-  Package,
+  Camera,
+  CameraOff,
   Plus,
   Sparkles,
 } from "lucide-react";
-import { Button } from "@/components/ui/Button";
-import { Input } from "@/components/ui/Input";
-import { formatMoney } from "@/utils/formatters";
 import { LineItemRow } from "./LineItemRow";
+import { LineItemsTotalsFooter } from "./LineItemsTotalsFooter";
 import type {
   LineItem,
   LineItemErrors,
@@ -26,6 +24,8 @@ import type {
   RenderUomSelect,
 } from "./types";
 import { FIELD_LABEL_CLASS } from "@/module-sdk";
+import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
 
 function ManualCodeEntry({
   onSubmit,
@@ -70,6 +70,157 @@ function ManualCodeEntry({
       />
       <Button type="button" variant="outline" size="sm" onClick={send}>
         {submit}
+      </Button>
+    </div>
+  );
+}
+
+/** The torch switch, drawn only for a camera that has a torch. */
+function TorchButton({
+  scan,
+  labels,
+}: {
+  scan: LineItemsScanState;
+  labels: LineItemsEditorLabels;
+}) {
+  if (!scan.torchAvailable) return null;
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      size="sm"
+      onClick={scan.onToggleTorch}
+      className="absolute bottom-2 right-2 bg-black/60 text-white hover:bg-black/70"
+    >
+      {scan.torchOn ? labels.torchOff : labels.torchOn}
+    </Button>
+  );
+}
+
+/** Reading a code into the list: the camera and, with or without it, typing. */
+function LineItemsScanPanel({
+  scan,
+  labels,
+}: {
+  scan: LineItemsScanState;
+  labels: LineItemsEditorLabels;
+}) {
+  return (
+    <div className="border-b border-border bg-black relative">
+      {scan.error ? (
+        <div
+          className="p-4 text-center text-sm text-red-400"
+          data-testid="scan-error"
+        >
+          {scan.error}
+        </div>
+      ) : (
+        <>
+          {/* Holds only the video, because the torch and the processing
+                    badge are positioned against it. No reticle is drawn:
+                    html5-qrcode's own qrbox is the only area that decodes.
+
+                    `max-w-sm`, because the camera is a square (aspectRatio 1.0
+                    in the hook): at the dialog's full width it would push the
+                    manual-code row and the lines off a desktop screen. */}
+          <div
+            data-testid="scan-camera-box"
+            className="relative mx-auto w-full max-w-sm overflow-hidden"
+          >
+            <div id="qr-reader" className="w-full" />
+            {scan.cameraActive ? (
+              <>
+                {scan.loading && (
+                  <div
+                    data-testid="scan-processing"
+                    className="pointer-events-none absolute bottom-12 left-1/2 -translate-x-1/2 rounded-full bg-black/70 px-3 py-1 text-xs font-medium text-white"
+                  >
+                    {labels.scanProcessing ?? "Processing..."}
+                  </div>
+                )}
+                <TorchButton scan={scan} labels={labels} />
+              </>
+            ) : (
+              <div className="flex items-center justify-center py-10 text-xs uppercase tracking-widest text-on-muted">
+                <Loader2 size={14} className="mr-2 animate-spin" />
+                {labels.scanOpening ?? "Opening camera..."}
+              </div>
+            )}
+          </div>
+          <p className="text-center text-[10px] uppercase tracking-widest text-gray-400 py-1.5 bg-black">
+            {labels.scanHint}
+          </p>
+        </>
+      )}
+      {/* Offered whether or not the camera works; in the error branch
+                above it is needed most. */}
+      {scan.onManualCode && (
+        <ManualCodeEntry
+          onSubmit={scan.onManualCode}
+          label={labels.scanManualLabel}
+          placeholder={labels.scanManualPlaceholder}
+          submit={labels.scanManualSubmit}
+        />
+      )}
+    </div>
+  );
+}
+
+interface Props {
+  labels: LineItemsEditorLabels;
+  /** Absent where the list takes no codes. */
+  scan?: LineItemsScanState;
+  /** Absent while there is nothing to merge. */
+  onConsolidate?: () => void;
+  onAddLine: () => void;
+}
+
+/** What can be done to the list as a whole: merge, scan into it, add a line. */
+function LineItemsToolbar({ labels, scan, onConsolidate, onAddLine }: Props) {
+  return (
+    <div className="ml-auto flex flex-wrap items-center justify-end gap-2 [&>button]:whitespace-nowrap">
+      {onConsolidate && (
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          onClick={onConsolidate}
+          className="text-amber-700 hover:text-amber-800 hover:bg-amber-50 dark:text-amber-400 dark:hover:bg-amber-950/20"
+          leftIcon={<Sparkles size={14} />}
+        >
+          {labels.consolidate}
+        </Button>
+      )}
+      {scan && (
+        <Button
+          type="button"
+          variant={scan.open ? "primary" : "ghost"}
+          aria-expanded={scan.open}
+          size="sm"
+          onClick={scan.onToggle}
+          className={scan.open ? "" : "text-on-secondary hover:text-on"}
+          leftIcon={
+            scan.loading ? (
+              <Loader2 size={14} className="animate-spin" />
+            ) : scan.open ? (
+              <CameraOff size={14} />
+            ) : (
+              <Camera size={14} />
+            )
+          }
+        >
+          {scan.open ? labels.scanClose : labels.scanOpen}
+        </Button>
+      )}
+      <Button
+        type="button"
+        onClick={onAddLine}
+        variant="ghost"
+        size="sm"
+        className="text-on-primary hover:underline"
+        leftIcon={<Plus size={14} />}
+      >
+        {labels.addLine}
       </Button>
     </div>
   );
@@ -179,28 +330,6 @@ function cardTopHeaderClass(
   return panelAbove ? "" : "rounded-t-2xl";
 }
 
-/** The torch switch, drawn only for a camera that has a torch. */
-function TorchButton({
-  scan,
-  labels,
-}: {
-  scan: LineItemsScanState;
-  labels: LineItemsEditorLabels;
-}) {
-  if (!scan.torchAvailable) return null;
-  return (
-    <Button
-      type="button"
-      variant="ghost"
-      size="sm"
-      onClick={scan.onToggleTorch}
-      className="absolute bottom-2 right-2 bg-black/60 text-white hover:bg-black/70"
-    >
-      {scan.torchOn ? labels.torchOff : labels.torchOn}
-    </Button>
-  );
-}
-
 export function LineItemsEditor({
   lines,
   mode,
@@ -267,51 +396,14 @@ export function LineItemsEditor({
         className="flex scroll-mt-16 flex-wrap items-center justify-between gap-2"
       >
         <p className={FIELD_LABEL_CLASS}>{labels.lines} *</p>
-        <div className="ml-auto flex flex-wrap items-center justify-end gap-2 [&>button]:whitespace-nowrap">
-          {features.consolidate && hasDuplicates && onConsolidate && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={onConsolidate}
-              className="text-amber-700 hover:text-amber-800 hover:bg-amber-50 dark:text-amber-400 dark:hover:bg-amber-950/20"
-              leftIcon={<Sparkles size={14} />}
-            >
-              {labels.consolidate}
-            </Button>
-          )}
-          {features.scan && scan && (
-            <Button
-              type="button"
-              variant={scan.open ? "primary" : "ghost"}
-              aria-expanded={scan.open}
-              size="sm"
-              onClick={scan.onToggle}
-              className={scan.open ? "" : "text-on-secondary hover:text-on"}
-              leftIcon={
-                scan.loading ? (
-                  <Loader2 size={14} className="animate-spin" />
-                ) : scan.open ? (
-                  <CameraOff size={14} />
-                ) : (
-                  <Camera size={14} />
-                )
-              }
-            >
-              {scan.open ? labels.scanClose : labels.scanOpen}
-            </Button>
-          )}
-          <Button
-            type="button"
-            onClick={onAddLine}
-            variant="ghost"
-            size="sm"
-            className="text-on-primary hover:underline"
-            leftIcon={<Plus size={14} />}
-          >
-            {labels.addLine}
-          </Button>
-        </div>
+        <LineItemsToolbar
+          labels={labels}
+          scan={features.scan ? scan : undefined}
+          onConsolidate={
+            features.consolidate && hasDuplicates ? onConsolidate : undefined
+          }
+          onAddLine={onAddLine}
+        />
       </div>
 
       <div
@@ -319,63 +411,7 @@ export function LineItemsEditor({
         className="rounded-2xl border border-border bg-surface-card xl:overflow-hidden"
       >
         {features.scan && scan?.open && (
-          <div className="border-b border-border bg-black relative">
-            {scan.error ? (
-              <div
-                className="p-4 text-center text-sm text-red-400"
-                data-testid="scan-error"
-              >
-                {scan.error}
-              </div>
-            ) : (
-              <>
-                {/* Holds only the video, because the torch and the processing
-                    badge are positioned against it. No reticle is drawn:
-                    html5-qrcode's own qrbox is the only area that decodes.
-
-                    `max-w-sm`, because the camera is a square (aspectRatio 1.0
-                    in the hook): at the dialog's full width it would push the
-                    manual-code row and the lines off a desktop screen. */}
-                <div
-                  data-testid="scan-camera-box"
-                  className="relative mx-auto w-full max-w-sm overflow-hidden"
-                >
-                  <div id="qr-reader" className="w-full" />
-                  {scan.cameraActive ? (
-                    <>
-                      {scan.loading && (
-                        <div
-                          data-testid="scan-processing"
-                          className="pointer-events-none absolute bottom-12 left-1/2 -translate-x-1/2 rounded-full bg-black/70 px-3 py-1 text-xs font-medium text-white"
-                        >
-                          {labels.scanProcessing ?? "Processing..."}
-                        </div>
-                      )}
-                      <TorchButton scan={scan} labels={labels} />
-                    </>
-                  ) : (
-                    <div className="flex items-center justify-center py-10 text-xs uppercase tracking-widest text-on-muted">
-                      <Loader2 size={14} className="mr-2 animate-spin" />
-                      {labels.scanOpening ?? "Opening camera..."}
-                    </div>
-                  )}
-                </div>
-                <p className="text-center text-[10px] uppercase tracking-widest text-gray-400 py-1.5 bg-black">
-                  {labels.scanHint}
-                </p>
-              </>
-            )}
-            {/* Offered whether or not the camera works; in the error branch
-                above it is needed most. */}
-            {scan.onManualCode && (
-              <ManualCodeEntry
-                onSubmit={scan.onManualCode}
-                label={labels.scanManualLabel}
-                placeholder={labels.scanManualPlaceholder}
-                submit={labels.scanManualSubmit}
-              />
-            )}
-          </div>
+          <LineItemsScanPanel scan={scan} labels={labels} />
         )}
 
         {features.quickAdd && quickAddPanel && (
@@ -459,36 +495,12 @@ export function LineItemsEditor({
         )}
 
         {showTotals && (
-          <div className="border-t border-border px-4 py-4">
-            <div className="flex flex-col items-end gap-1 px-2">
-              <div className="flex flex-wrap items-center justify-end gap-x-3">
-                <span className="text-sm text-on-secondary">
-                  {labels.subtotal}:
-                </span>
-                <span className="text-base md:text-lg font-medium text-on">
-                  {formatMoney(totals.subtotal, totalsCurrency, dateLang)}
-                </span>
-              </div>
-              {Number(totals.tax) > 0 && (
-                <div className="flex flex-wrap items-center justify-end gap-x-3">
-                  <span className="text-sm text-on-secondary">
-                    {labels.taxAmount}:
-                  </span>
-                  <span className="text-base md:text-lg font-medium text-on">
-                    {formatMoney(totals.tax, totalsCurrency, dateLang)}
-                  </span>
-                </div>
-              )}
-              <div className="flex flex-wrap items-center justify-end gap-x-3">
-                <span className="text-sm text-on-secondary">
-                  {labels.total}:
-                </span>
-                <span className="text-xl font-semibold text-on">
-                  {formatMoney(totals.total, totalsCurrency, dateLang)}
-                </span>
-              </div>
-            </div>
-          </div>
+          <LineItemsTotalsFooter
+            totals={totals}
+            currency={totalsCurrency}
+            lang={dateLang}
+            labels={labels}
+          />
         )}
       </div>
     </div>

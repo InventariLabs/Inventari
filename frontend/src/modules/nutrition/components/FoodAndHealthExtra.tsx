@@ -1,21 +1,22 @@
 import React, { useState } from "react";
-import { makeTDynamic } from "@/lib/i18nHelpers";
-import { Leaf, Camera, Check } from "lucide-react";
+import { Leaf, Camera } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import NutritionScanner from "./NutritionScanner";
 import { useManualNutrition } from "@/modules/nutrition/hooks/useManualNutrition";
 import type { ProductTemplateNutritionInfo } from "@/lib/api/productTemplates";
 import type { Item } from "@/types";
 import { NutritionEmptyState } from "./NutritionEmptyState";
-import { isFromOpenFoodFacts } from "../productNutrition";
 import { NutritionEditForm } from "./NutritionEditForm";
 import { NutritionValuesGrid } from "./NutritionValuesGrid";
+import { IngredientsText } from "./IngredientsText";
+import { NutritionSource } from "./NutritionSource";
 import { productNutrition } from "../productNutrition";
 import { Button } from "@/components/ui/Button";
 import { useModules } from "@/contexts/ModulesContext";
 import { useCanWrite } from "@/module-sdk";
 import { useCountsAsFood } from "@/modules/inventory/moduleApi";
 import type { RegisterBeforeSubmit } from "@/lib/moduleRegistry";
+import { makeTDynamic } from "@/lib/i18nHelpers";
 
 interface FoodNutrition {
   nutrient_levels?: Record<string, string>;
@@ -85,13 +86,107 @@ function useIsShown(data: Props["data"]): (hasData: boolean) => boolean {
   return (hasData) => hasData || !categoryId || countsAsFood === true;
 }
 
-const FoodAndHealthExtra: React.FC<Props> = ({ data }) => {
+function getLevelColor(level: string) {
+  switch (level) {
+    case "low":
+      return "bg-accent-500";
+    case "moderate":
+      return "bg-yellow-500";
+    case "high":
+      return "bg-red-500";
+    default:
+      return "bg-gray-300";
+  }
+}
+
+function getNutriColor(score: string) {
+  switch (score) {
+    case "A":
+      return "bg-accent-600";
+    case "B":
+      return "bg-accent-400";
+    case "C":
+      return "bg-yellow-400";
+    case "D":
+      return "bg-orange-500";
+    case "E":
+      return "bg-red-600";
+    default:
+      return "bg-gray-400";
+  }
+}
+
+/** The grades at a glance: the Nutri-Score and the level of each nutrient. */
+function NutritionRatings({
+  score,
+  nutrientLevels,
+}: {
+  score?: string;
+  nutrientLevels: Record<string, string>;
+}) {
   const { t } = useTranslation(["nutrition", "common"]);
   const tDyn = makeTDynamic(t);
+  let nutriScore: string | undefined = score?.toUpperCase();
+
+  // Validate Nutri-Score (A-E only)
+  if (nutriScore && !["A", "B", "C", "D", "E"].includes(nutriScore)) {
+    nutriScore = undefined;
+  }
+
+  const getLevelLabel = (level: string, nutrient: string) => {
+    return tDyn(`levels.${nutrient}.${level}`, {
+      defaultValue: `${nutrient}: ${level}`,
+    });
+  };
+
+  return (
+    <div className="flex flex-col sm:flex-row gap-4">
+      {nutriScore && (
+        <div className="flex-shrink-0">
+          <p className="text-[10px] font-medium text-on-muted uppercase mb-1">
+            {t("nutriScore")}
+          </p>
+          <div
+            className={`w-10 h-10 ${getNutriColor(nutriScore)} text-white flex items-center justify-center rounded-xl font-semibold text-xl shadow-sm`}
+          >
+            {nutriScore}
+          </div>
+        </div>
+      )}
+
+      {Object.keys(nutrientLevels).length > 0 && (
+        <div className="flex-1 min-w-0">
+          <p className="text-[10px] font-medium text-on-muted uppercase mb-1">
+            {t("nutrientLevels")}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {Object.entries(nutrientLevels).map(
+              ([nutrient, level]: [string, string]) => (
+                <div
+                  key={nutrient}
+                  className="flex items-center gap-1.5 px-2 py-1 bg-surface border rounded-lg"
+                >
+                  <div
+                    className={`w-2 h-2 rounded-full ${getLevelColor(level)}`}
+                  />
+                  <span className="text-[10px] font-medium text-on-secondary uppercase tracking-tight">
+                    {getLevelLabel(level, nutrient)}
+                  </span>
+                </div>
+              ),
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+const FoodAndHealthExtra: React.FC<Props> = ({ data }) => {
+  const { t } = useTranslation(["nutrition", "common"]);
   const item = data?.item;
   const manual = useManualNutrition(data);
   const [showScanner, setShowScanner] = useState(false);
-  const [showFullIngredients, setShowFullIngredients] = useState(false);
 
   // Reading a photo belongs to the vision module. Where it is off the request would be
   // refused, so both camera entries hide.
@@ -101,13 +196,6 @@ const FoodAndHealthExtra: React.FC<Props> = ({ data }) => {
   if (!item) return null;
 
   const metadata = (item.metadata || {}) as FoodMetadata;
-  let nutriScore: string | undefined = metadata.nutriscore?.toUpperCase();
-
-  // Validate Nutri-Score (A-E only)
-  if (nutriScore && !["A", "B", "C", "D", "E"].includes(nutriScore)) {
-    nutriScore = undefined;
-  }
-
   const ingredients = metadata.ingredients;
   const nutrition = metadata.nutrition || {};
   const nutrientLevels =
@@ -117,42 +205,6 @@ const FoodAndHealthExtra: React.FC<Props> = ({ data }) => {
   const values = productNutrition(item);
   const hasData = Boolean(metadata.off_enriched || values || ingredients);
   if (!isShown(hasData)) return null;
-
-  const getLevelColor = (level: string) => {
-    switch (level) {
-      case "low":
-        return "bg-accent-500";
-      case "moderate":
-        return "bg-yellow-500";
-      case "high":
-        return "bg-red-500";
-      default:
-        return "bg-gray-300";
-    }
-  };
-
-  const getLevelLabel = (level: string, nutrient: string) => {
-    return tDyn(`levels.${nutrient}.${level}`, {
-      defaultValue: `${nutrient}: ${level}`,
-    });
-  };
-
-  const getNutriColor = (score: string) => {
-    switch (score) {
-      case "A":
-        return "bg-accent-600";
-      case "B":
-        return "bg-accent-400";
-      case "C":
-        return "bg-yellow-400";
-      case "D":
-        return "bg-orange-500";
-      case "E":
-        return "bg-red-600";
-      default:
-        return "bg-gray-400";
-    }
-  };
 
   const nutritionFields: Array<{
     key: keyof ProductTemplateNutritionInfo;
@@ -233,105 +285,17 @@ const FoodAndHealthExtra: React.FC<Props> = ({ data }) => {
       </div>
 
       <>
-        <div className="flex flex-col sm:flex-row gap-4">
-          {nutriScore && (
-            <div className="flex-shrink-0">
-              <p className="text-[10px] font-medium text-on-muted uppercase mb-1">
-                {t("nutriScore")}
-              </p>
-              <div
-                className={`w-10 h-10 ${getNutriColor(nutriScore)} text-white flex items-center justify-center rounded-xl font-semibold text-xl shadow-sm`}
-              >
-                {nutriScore}
-              </div>
-            </div>
-          )}
-
-          {Object.keys(nutrientLevels).length > 0 && (
-            <div className="flex-1 min-w-0">
-              <p className="text-[10px] font-medium text-on-muted uppercase mb-1">
-                {t("nutrientLevels")}
-              </p>
-              <div className="flex flex-wrap gap-2">
-                {Object.entries(nutrientLevels).map(
-                  ([nutrient, level]: [string, string]) => (
-                    <div
-                      key={nutrient}
-                      className="flex items-center gap-1.5 px-2 py-1 bg-surface border rounded-lg"
-                    >
-                      <div
-                        className={`w-2 h-2 rounded-full ${getLevelColor(level)}`}
-                      />
-                      <span className="text-[10px] font-medium text-on-secondary uppercase tracking-tight">
-                        {getLevelLabel(level, nutrient)}
-                      </span>
-                    </div>
-                  ),
-                )}
-              </div>
-            </div>
-          )}
-        </div>
+        <NutritionRatings
+          score={metadata.nutriscore}
+          nutrientLevels={nutrientLevels}
+        />
 
         {values && <NutritionValuesGrid values={values} />}
 
-        {ingredients && (
-          <div className="flex-1 min-w-0">
-            <p className="text-[10px] font-medium text-on-muted uppercase mb-1">
-              {t("ingredients")}
-            </p>
-            <p
-              className={`text-xs text-on-secondary italic leading-relaxed transition-all duration-300 ${
-                showFullIngredients ? "" : "line-clamp-3"
-              }`}
-            >
-              {ingredients}
-            </p>
-            {ingredients.length > 150 && (
-              <Button
-                type="button"
-                onClick={() => setShowFullIngredients(!showFullIngredients)}
-                variant="link"
-                size="contentSm"
-                className="min-h-touch md:min-h-0 min-w-touch md:min-w-0 px-0 mt-1 text-[10px] font-medium uppercase"
-              >
-                {showFullIngredients
-                  ? t("common:actions.lessOptions")
-                  : t("common:actions.moreOptions")}
-              </Button>
-            )}
-          </div>
-        )}
+        {ingredients && <IngredientsText ingredients={ingredients} />}
       </>
 
-      {/* Attribution */}
-      {isFromOpenFoodFacts(metadata as Record<string, unknown>) ? (
-        <div className="flex items-center gap-1.5 text-[10px]">
-          <Leaf size={11} className="text-accent-600" />
-          {/* The database's own name is cited, not translated. */}
-          <span className="text-accent-700 font-medium">Open Food Facts</span>
-          <span className="text-on-muted">·</span>
-          <a
-            href="https://world.openfoodfacts.org"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-accent-600 font-semibold hover:underline"
-          >
-            {t("source.learnMore")}
-          </a>
-          <span className="text-on-muted">·</span>
-          <span className="text-on-muted">{t("source.communityNote")}</span>
-        </div>
-      ) : (
-        metadata.nutrition_source === "vision_capture" && (
-          <div className="flex items-center gap-1.5 text-[10px]">
-            <Check size={11} className="text-accent-600" />
-            <span className="text-accent-700 font-medium">
-              {t("source.visionCapture")}
-            </span>
-          </div>
-        )
-      )}
+      <NutritionSource metadata={metadata as Record<string, unknown>} />
 
       {/* Manual nutrition edit form */}
       {editForm}
