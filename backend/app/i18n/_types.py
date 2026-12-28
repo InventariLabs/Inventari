@@ -809,6 +809,14 @@ class ErrorMessages(TypedDict):
     sign_in_secret_unreadable: str
     sign_in_domains_required: str
     sign_in_domain_invalid: str
+    backup_service_silent: str
+    backup_already_ordered: str
+    backup_stopped_title: str
+    backup_stopped_content: str
+    backup_database_failed_title: str
+    backup_database_failed_content: str
+    backup_files_failed_title: str
+    backup_files_failed_content: str
     storage_own_parent: str
     storage_short_code_in_use: str
     storage_would_cycle: str

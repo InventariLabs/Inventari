@@ -921,6 +921,7 @@ and its `.env`:
 | `inventari_module_data` | the tracking file of installed community modules | no — back it up with the checkout (*Community modules*) |
 | `inventari_caddy_data` | the TLS certificates and the ACME account | no — Caddy orders them again, within the certificate authority's rate limits |
 | `inventari_caddy_config` | Caddy's autosaved configuration | no — rebuilt on start |
+| `inventari_backup_status` | the list of backups the application shows, and its order for a new one | no — written again on start |
 | `inventari_redis_data` | the response cache | no — fills itself |
 | `inventari_redis_critical_data` | the token store, including the JWT blacklist, and the rate-limit counters | no — see *Cache and token store* |
 | `inventari_products_data` | the Open Food Facts database (`food` profile) | no — imported again |
@@ -953,6 +954,31 @@ plan the disk for that, from the size of the volume today:
 ```bash
 docker compose -f docker-compose.prod.yml exec backend du -sh /app/uploads
 ```
+
+### The Backups screen
+
+**Settings → Backups** shows the administrator of the installation (the
+superuser) every backup kept here: when it was made, its size, and how many
+products, records, people and files it holds. **Back up now** makes one within
+seconds. It takes the place of the daily, weekly and monthly copy of the same
+day, week and month, so ordering several in a day leaves the last one.
+
+The administrator gets a notification when there has been no new backup for 26
+hours, or when the database or the files cannot be copied, and again every week
+until it is mended. It is shown in the application alone, so it does not replace
+watching the server: while the application is down, nobody is told.
+
+The application never sees `./backups/`. The service writes the list into the
+`backup_status` volume, and the backend can only leave an order there. The counts
+come from a small `contents-<timestamp>.txt` beside each backup. It is plain text
+even beside an encrypted backup and holds numbers only, no name or value from the
+database. Putting a backup back is not on the screen: it is done on the server,
+by the steps below.
+
+A stack with Compose files of its own needs that volume too: mounted at
+`/status` in `db-backup` and at `/app/backup-status` in `backend`, with
+`BACKUP_STATUS_DIR=/app/backup-status` set for the backend. Without the variable
+the screen says that no backup service runs here, and no warning is sent.
 
 ### What the nightly backup does not cover
 
@@ -1032,8 +1058,9 @@ Whether the nightly backups are encrypted is up to you, and
   encrypted organisation secrets included — so do not copy these files off the
   host yourself. The `offsite` copy below will not do it either.
 - **`AGE_RECIPIENT` set.** The dump is piped through `gzip` and
-  [`age`](https://age-encryption.org) before it is written, so the backup volume
-  only ever holds ciphertext (`<db>-<timestamp>.sql.gz.age`). Encryption uses
+  [`age`](https://age-encryption.org) before it is written, so the data reaches
+  the backup folder only as ciphertext (`<db>-<timestamp>.sql.gz.age`); the
+  counts of *The Backups screen* are all that stays readable. Encryption uses
   the age **public** key; the private key never has to exist on the server, and
   a stolen `./backups/` directory or disk is useless without it.
 
@@ -1115,7 +1142,8 @@ so they run the stack the installation runs.
 
 ### Manual backup
 
-The service backs up at every start and then daily; a manual run is one shot:
+The service backs up at every start and then daily. **Back up now** in
+**Settings → Backups** orders one more; on the server, a manual run is one shot:
 
 ```bash
 docker compose -f docker-compose.prod.yml run --rm -e BACKUP_ONCE=true db-backup

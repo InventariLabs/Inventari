@@ -320,6 +320,8 @@ apart.
 | `ATTESTATION_REFUSED` | This attestation link cannot accept this action. Ask the organisation that sent it for a new link. |
 | `ATTESTATION_REMINDERS_NOT_ACTIVE` | Reminders can only be sent for a campaign that is running |
 | `ATTESTATION_SCOPE_EXCEEDS_LIMIT` | The scope covers more than {limit} items. Narrow it, or split the attestation into smaller ones. |
+| `BACKUP_ALREADY_ORDERED` | A backup is already on its way. It shows on the list when it is done. |
+| `BACKUP_SERVICE_SILENT` | The backup service is not answering, so it cannot take an order. Whoever runs the server has to look at it. |
 | `BARCODE_ALREADY_EXISTS` | Barcode {barcode} already exists |
 | `BARCODE_IN_USE` | Barcode already in use: {barcode} |
 | `BARCODE_IS_A_CARTON_CODE` | {barcode} is a carton code: it names a pack, not one piece of this product, and would count as one. |

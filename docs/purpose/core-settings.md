@@ -23,11 +23,13 @@ AuditLog, SystemSetting.
 
 ## Deliberately not done
 - **Not a second place to see stock.** A count on a settings screen is a defect, not a convenience.
+  The counts on Backups describe a backup, so that a wrong one is noticed, not the stock.
 - **No per-user preferences beyond language and the account itself.** Settings decides for the
   organization; personal taste is not an organization decision.
 - **No editing of what the audit log recorded.** It is a record, not a document.
-- **No installation-level administration** — hosting, backups, deployment. That is DEPLOYMENT.md and
-  the host, not a screen.
+- **No installation-level administration** — hosting, deployment, putting a backup back. That is
+  DEPLOYMENT.md and the host, not a screen. The superuser does see the list of backups and can order
+  one, because backups that stopped unnoticed are the ones missing when they are needed.
 
 ## Switched off
 Cannot be. Individual sections disappear together with the module they configure — a settings

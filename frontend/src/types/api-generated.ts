@@ -58,6 +58,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/backups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Backups
+         * @description The installation's backups, and whether they are still being made.
+         */
+        get: operations["get_backups_api_v1_admin_backups_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/backups/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Order Backup
+         * @description Order a backup now. The backup service starts it within seconds.
+         *
+         *     Like the nightly one, it replaces the copy kept for today, this week and
+         *     this month.
+         */
+        post: operations["order_backup_api_v1_admin_backups_order_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/sign-in-provider": {
         parameters: {
             query?: never;
@@ -15036,6 +15079,92 @@ export interface components {
              * @default true
              */
             available: boolean;
+        };
+        /** BackupFailure */
+        BackupFailure: {
+            /**
+             * Part
+             * @description What could not be copied.
+             * @enum {string}
+             */
+            part: "database" | "files";
+            /**
+             * Since
+             * Format: date-time
+             * @description The first failure since the last success.
+             */
+            since: string;
+        };
+        /**
+         * BackupOut
+         * @description One backup. A count is None when the backup carries no record of it.
+         */
+        BackupOut: {
+            /**
+             * Taken At
+             * Format: date-time
+             */
+            taken_at: string;
+            /** Kept As */
+            kept_as: ("daily" | "weekly" | "monthly")[];
+            /** Database Bytes */
+            database_bytes: number;
+            /** Files Bytes */
+            files_bytes: number | null;
+            /** Files */
+            files: number | null;
+            /** People */
+            people: number | null;
+            /** Products */
+            products: number | null;
+            /** Stock Records */
+            stock_records: number | null;
+        };
+        /** BackupsOut */
+        BackupsOut: {
+            /**
+             * Is Set Up
+             * @default false
+             */
+            is_set_up: boolean;
+            /**
+             * Is Responding
+             * @default false
+             */
+            is_responding: boolean;
+            /**
+             * Is Ordered
+             * @default false
+             */
+            is_ordered: boolean;
+            /**
+             * Is Running
+             * @default false
+             */
+            is_running: boolean;
+            /**
+             * Is Stopped
+             * @default false
+             */
+            is_stopped: boolean;
+            failure?: components["schemas"]["BackupFailure"] | null;
+            /**
+             * Is Encrypted
+             * @default false
+             */
+            is_encrypted: boolean;
+            /** Restore Checked At */
+            restore_checked_at?: string | null;
+            /**
+             * Files Are Elsewhere
+             * @default false
+             */
+            files_are_elsewhere: boolean;
+            /**
+             * Backups
+             * @default []
+             */
+            backups: components["schemas"]["BackupOut"][];
         };
         /** BasePriceIn */
         "BasePriceIn-Input": {
@@ -38181,6 +38310,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AboutResponse"];
+                };
+            };
+        };
+    };
+    get_backups_api_v1_admin_backups_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackupsOut"];
+                };
+            };
+        };
+    };
+    order_backup_api_v1_admin_backups_order_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackupsOut"];
                 };
             };
         };

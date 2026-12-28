@@ -2707,6 +2707,14 @@ lacks and whom to ask.
 - **Email** — the SMTP server for invitations, purchase orders and
   notifications, with **Send Test Email** and a list of mail that never
   arrived, going back 120 days unless the installation is set up otherwise.
+- **Backups** (the superuser only) — the copies of the whole installation the
+  server keeps: when each was made, its size, and how many products, records,
+  people and files it holds, so that a copy that suddenly holds less stands out.
+  **Back up now** makes one within seconds; it replaces the copy kept for today,
+  this week and this month. When no new backup has been made for more than a day,
+  or a part cannot be copied, the page says so and a notification comes, again
+  every week until it is mended. A backup is put back on the server, not here:
+  the page links to the steps.
 - **AI connections** — the AI providers Inventari may use (hosted services such
   as OpenAI, Anthropic, Gemini or OpenRouter, or a local model through Ollama,
   LM Studio or vLLM), with **Test connection**, and which connection serves

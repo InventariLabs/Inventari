@@ -399,6 +399,51 @@
       "saved": "Réglages de connexion enregistrés",
       "saveFailed": "Impossible d'enregistrer les réglages de connexion."
     },
+    "backups": {
+      "subtitle": "Des copies de toute l’installation : chaque organisation, avec ses photos et pièces jointes.",
+      "demo": "Ceci est la démo publique : ses sauvegardes ne sont pas affichées ici.",
+      "order": "Sauvegarder maintenant",
+      "inProgress": "Une sauvegarde est en cours. Elle apparaîtra d’elle-même dans la liste.",
+      "stopped": "Aucune nouvelle sauvegarde depuis plus d’un jour. Si le serveur tombe en panne maintenant, tout ce qui a été saisi depuis la dernière est perdu.",
+      "failed": {
+        "database": "Depuis le {{date}}, la base de données ne peut pas être copiée : il n’y a pas de nouvelle sauvegarde. Les anciennes sont toujours là.",
+        "files": "Depuis le {{date}}, les photos et pièces jointes envoyées ne peuvent pas être copiées. La base de données est toujours sauvegardée."
+      },
+      "silent": "Le service de sauvegarde ne répond pas : aucune nouvelle sauvegarde n’est faite.",
+      "whereToLook": "La raison se trouve dans le journal du service db-backup sur le serveur.",
+      "listTitle": "Sauvegardes, les plus récentes d’abord",
+      "made": "Faite le",
+      "keptAs": "Conservée comme",
+      "size": "Taille",
+      "period": {
+        "daily": "quotidienne",
+        "weekly": "hebdomadaire",
+        "monthly": "mensuelle"
+      },
+      "count": {
+        "products": "Produits",
+        "stock_records": "Enregistrements",
+        "people": "Personnes",
+        "files": "Fichiers"
+      },
+      "filesMissing": "manquants",
+      "filesElsewhere": "Les photos et pièces jointes envoyées sont dans votre stockage S3, que ces sauvegardes ne couvrent pas.",
+      "none": "Pas encore de sauvegarde",
+      "noneHint": "La première est faite dès que le service de sauvegarde démarre.",
+      "rotation": "Une sauvegarde est faite une fois par jour et chaque fois que vous en demandez une. La plus récente remplace celle gardée pour aujourd’hui, cette semaine et ce mois.",
+      "notSetUp": "Aucun service de sauvegarde ici",
+      "notSetUpHint": "L’installation décrite dans le guide de déploiement se sauvegarde chaque jour. Une installation faite autrement doit être sauvegardée par la personne qui gère le serveur.",
+      "guide": "Fonctionnement des sauvegardes (en anglais)",
+      "restoreTitle": "Restaurer une sauvegarde",
+      "restoreHint": "Cela remplace tout ce qui est ici par le contenu de la sauvegarde ; c’est donc fait sur le serveur, pas depuis cet écran. Les étapes sont dans le guide.",
+      "restoreChecked": "Une sauvegarde a été essayée pour la dernière fois, dans une base de test, le {{date}}.",
+      "restoreNeverChecked": "Aucune sauvegarde n’a encore été essayée. La commande make backup-verify sur le serveur restaure la plus récente dans une base de test.",
+      "restoreGuide": "Étapes de restauration (en anglais)",
+      "encrypted": "Le chiffrement est activé",
+      "encryptedHint": "Seule la clé privée ouvre une sauvegarde chiffrée, et elle n’est pas sur ce serveur. Vérifiez que vous savez où elle est conservée.",
+      "notEncrypted": "Le chiffrement est désactivé",
+      "notEncryptedHint": "Quiconque accède au disque de ce serveur peut lire les sauvegardes. Le guide montre comment activer le chiffrement."
+    },
     "tabs": {
       "general": "Général",
       "people": "Personnes",
@@ -408,6 +453,7 @@
       "roles": "Rôles et accès",
       "email": "E-mail",
       "signIn": "Connexion",
+      "backups": "Sauvegardes",
       "ai": "Connexions IA",
       "about": "À propos",
       "profile": "Mon profil"

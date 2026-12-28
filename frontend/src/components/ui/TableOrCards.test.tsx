@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mockPhoneViewport } from "@/test/viewport";
 import { TableOrCards } from "./TableOrCards";
 
-const list = (below?: "sm" | "md" | "lg") => (
+const list = (below?: "sm" | "md" | "lg" | "xl") => (
   <TableOrCards below={below} table={<p>table</p>} cards={<p>cards</p>} />
 );
 
@@ -26,6 +26,7 @@ describe("TableOrCards", () => {
     [undefined, "(max-width: 767px)"],
     ["sm", "(max-width: 639px)"],
     ["lg", "(max-width: 1023px)"],
+    ["xl", "(max-width: 1279px)"],
   ] as const)("shows the cards alone under %s", (below, query) => {
     mockPhoneViewport(query);
     render(list(below));

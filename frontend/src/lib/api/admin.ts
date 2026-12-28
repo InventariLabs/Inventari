@@ -53,6 +53,21 @@ export const signInProviderApi = {
   },
 };
 
+export type Backups = components["schemas"]["BackupsOut"];
+export type Backup = components["schemas"]["BackupOut"];
+
+export const backupsApi = {
+  get: async (): Promise<Backups> => {
+    const response = await api.get<Backups>("/admin/backups");
+    return response.data;
+  },
+
+  order: async (): Promise<Backups> => {
+    const response = await api.post<Backups>("/admin/backups/order");
+    return response.data;
+  },
+};
+
 export const uomsApi = {
   getAll: async (): Promise<Uom[]> => {
     return getEveryPage<Uom>("/uoms");
