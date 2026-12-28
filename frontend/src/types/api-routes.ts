@@ -251,6 +251,7 @@ export const API_ROUTES = [
   "/api/v1/maker/settings",
   "/api/v1/modules/available",
   "/api/v1/modules/focus",
+  "/api/v1/modules/focus/mine",
   "/api/v1/modules/focus/preview",
   "/api/v1/modules/my",
   "/api/v1/modules/toggle",

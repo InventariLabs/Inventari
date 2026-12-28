@@ -5294,6 +5294,33 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/modules/focus/mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Personal Focus Endpoint
+         * @description The one module the caller chose to see, or null for the whole application.
+         */
+        get: operations["get_personal_focus_endpoint_api_v1_modules_focus_mine_get"];
+        /**
+         * Set Personal Focus Endpoint
+         * @description Choose the one module the caller sees, or clear it with null.
+         *
+         *     Any member, for themselves only. It switches no module on or off and grants or
+         *     withholds no access.
+         */
+        put: operations["set_personal_focus_endpoint_api_v1_modules_focus_mine_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/modules/focus/preview": {
         parameters: {
             query?: never;
@@ -27647,6 +27674,14 @@ export interface components {
             permissions?: string[];
         };
         /**
+         * PersonalFocus
+         * @description The one module a member chose to see; null for the whole application.
+         */
+        PersonalFocus: {
+            /** Focus Module */
+            focus_module: string | null;
+        };
+        /**
          * PickOrderStrategySchema
          * @description One registered pick order, for the warehouse settings' chooser.
          *
@@ -48135,6 +48170,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FocusModeResponse"];
+                };
+            };
+        };
+    };
+    get_personal_focus_endpoint_api_v1_modules_focus_mine_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonalFocus"];
+                };
+            };
+        };
+    };
+    set_personal_focus_endpoint_api_v1_modules_focus_mine_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PersonalFocus"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonalFocus"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

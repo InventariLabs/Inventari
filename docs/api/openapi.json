@@ -19325,6 +19325,84 @@
         ]
       }
     },
+    "/api/v1/modules/focus/mine": {
+      "get": {
+        "tags": [
+          "Modules"
+        ],
+        "summary": "Get Personal Focus Endpoint",
+        "description": "The one module the caller chose to see, or null for the whole application.",
+        "operationId": "get_personal_focus_endpoint_api_v1_modules_focus_mine_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonalFocus"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Modules"
+        ],
+        "summary": "Set Personal Focus Endpoint",
+        "description": "Choose the one module the caller sees, or clear it with null.\n\nAny member, for themselves only. It switches no module on or off and grants or\nwithholds no access.",
+        "operationId": "set_personal_focus_endpoint_api_v1_modules_focus_mine_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PersonalFocus"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonalFocus"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ]
+      }
+    },
     "/api/v1/modules/focus/preview": {
       "post": {
         "tags": [
@@ -91931,6 +92009,29 @@
         "type": "object",
         "title": "PermissionUpdate",
         "description": "Request body for the permission-replace endpoint."
+      },
+      "PersonalFocus": {
+        "properties": {
+          "focus_module": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 50,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Focus Module"
+          }
+        },
+        "type": "object",
+        "required": [
+          "focus_module"
+        ],
+        "title": "PersonalFocus",
+        "description": "The one module a member chose to see; null for the whole application."
       },
       "PickOrderStrategySchema": {
         "properties": {

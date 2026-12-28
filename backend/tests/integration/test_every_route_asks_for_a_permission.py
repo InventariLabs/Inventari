@@ -139,6 +139,8 @@ _OPEN = {
     'GET /api/v1/modules/available': 'the shell reads it on every screen',
     'GET /api/v1/modules/my': 'the shell reads it on every screen',
     'GET /api/v1/modules/focus': 'the shell reads it on every screen',
+    'GET /api/v1/modules/focus/mine': "the caller's own view preference",
+    'PUT /api/v1/modules/focus/mine': "the caller's own view preference",
     # Reference catalogues no permission names.
     'GET /api/v1/profiles': 'installation-wide catalogue of profiles',
     'GET /api/v1/profiles/{profile_id}': 'installation-wide catalogue of profiles',

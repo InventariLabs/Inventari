@@ -500,6 +500,7 @@ _ADDED_AFTER_BASELINE_COLUMNS = {
     ('product_templates', 'opened_shelf_life_days'),
     ('product_templates', 'frozen_shelf_life_days'),
     ('users', 'is_assistant'),
+    ('users', 'focus_module'),
 }
 
 #: The foreign keys they put on the columns they add, by name.
