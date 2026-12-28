@@ -216,6 +216,57 @@ function FefoMismatch({
   );
 }
 
+/** Spices and auto-skipped rows, collapsed. */
+function SkippedRows({
+  items,
+  refusals,
+  onTap,
+  onUndo,
+  recipeId,
+  onLinked,
+}: {
+  items: PickingItem[];
+  refusals: Record<string, PickingRefusal>;
+  onTap: (item: PickingItem) => void;
+  onUndo: (item: PickingItem) => void;
+  recipeId: string;
+  onLinked: () => void;
+}) {
+  const { t } = useTranslation(["recipes", "common"]);
+  const [expanded, setExpanded] = useState(false);
+  return (
+    <div>
+      <Button
+        size="content"
+        variant="ghost"
+        onClick={() => setExpanded((v) => !v)}
+        // `active:scale-100` on purpose: shrinking a full-width row by
+        // 2% reads as a glitch, not a press. The `active:` background
+        // is the feedback, as for the item rows above.
+        className="w-full justify-between px-5 py-2.5 text-xs text-on-secondary hover:bg-surface active:bg-surface rounded-none active:scale-100"
+      >
+        <span>{t("picking.spices_section", { count: items.length })}</span>
+        <ChevronDown
+          size={16}
+          className={`transition-transform ${expanded ? "rotate-180" : ""}`}
+        />
+      </Button>
+      {expanded &&
+        items.map((item) => (
+          <PickingItemRow
+            key={item.ingredient_id}
+            item={item}
+            refusal={refusals[item.ingredient_id]}
+            onTap={onTap}
+            onUndo={onUndo}
+            recipeId={recipeId}
+            onLinked={onLinked}
+          />
+        ))}
+    </div>
+  );
+}
+
 export default function PickingActivePhase({
   phase,
   session,
@@ -242,7 +293,6 @@ export default function PickingActivePhase({
   const barcodeRef = useRef<HTMLInputElement>(null);
   const [showCompleteConfirm, setShowCompleteConfirm] = useState(false);
   const [barcodeValue, setBarcodeValue] = useState("");
-  const [skippedExpanded, setSkippedExpanded] = useState(false);
   const [amountFor, setAmountFor] = useState<PickingItem | null>(null);
 
   const trackableItems = items.filter((i) => i.status !== "skipped");
@@ -352,39 +402,15 @@ export default function PickingActivePhase({
 
           <EmptyList items={items} t={t} />
 
-          {/* Spices and auto-skipped rows, collapsed. */}
           {skippedItems.length > 0 && (
-            <div>
-              <Button
-                size="content"
-                variant="ghost"
-                onClick={() => setSkippedExpanded((v) => !v)}
-                // `active:scale-100` on purpose: shrinking a full-width row by
-                // 2% reads as a glitch, not a press. The `active:` background
-                // is the feedback, as for the item rows above.
-                className="w-full justify-between px-5 py-2.5 text-xs text-on-secondary hover:bg-surface active:bg-surface rounded-none active:scale-100"
-              >
-                <span>
-                  {t("picking.spices_section", { count: skippedItems.length })}
-                </span>
-                <ChevronDown
-                  size={16}
-                  className={`transition-transform ${skippedExpanded ? "rotate-180" : ""}`}
-                />
-              </Button>
-              {skippedExpanded &&
-                skippedItems.map((item) => (
-                  <PickingItemRow
-                    key={item.ingredient_id}
-                    item={item}
-                    refusal={refusals[item.ingredient_id]}
-                    onTap={onTapIngredient}
-                    onUndo={onUndoIngredient}
-                    recipeId={recipeId}
-                    onLinked={onLinked}
-                  />
-                ))}
-            </div>
+            <SkippedRows
+              items={skippedItems}
+              refusals={refusals}
+              onTap={onTapIngredient}
+              onUndo={onUndoIngredient}
+              recipeId={recipeId}
+              onLinked={onLinked}
+            />
           )}
         </div>
 

@@ -2,13 +2,16 @@
 /**
  * check-function-baseline.mjs
  *
- * A whole-file `complexity: "off"` stops measuring everything in the file, so
- * this is a ratchet: every function still over the limit has its frozen
- * complexity in scripts/function-baseline.json. A plain run re-lints the relaxed
- * files with the limit on and fails on any mismatch: growth, a new function over
- * the limit, an unrecorded payoff, or an entry that silences nothing.
+ * Every function over the complexity limit has its frozen number in
+ * scripts/function-baseline.json, and eslint.config.js relaxes exactly the files
+ * named there. A whole-file `complexity: "off"` stops measuring everything in the
+ * file, so a plain run re-lints those files with the limit on and fails on any
+ * mismatch: growth, a new function over the limit, an unrecorded payoff, or an
+ * entry that silences nothing. A new function over the limit in any other file is
+ * eslint's to refuse.
  *
- * `--write-baseline` is the only writer and records only current violations.
+ * `--write-baseline` is the only writer: it lints all of src and records the
+ * current violations.
  *
  *   node scripts/check-function-baseline.mjs                  # check
  *   node scripts/check-function-baseline.mjs --write-baseline # snapshot now
@@ -24,9 +27,9 @@ const BASELINE_PATH = resolve(ROOT, "scripts/function-baseline.json");
 
 /**
  * The rule the baseline covers. `blockName` is the `name` of the override in
- * the config file eslint.config.js that lists the relaxed files, so one relaxed
- * there but unknown here fails. A function's length in lines is deliberately not
- * measured: a line count forces splits by number, not by meaning.
+ * eslint.config.js that relaxes the listed files. A function's length in lines
+ * is deliberately not measured: a line count forces splits by number, not by
+ * meaning.
  */
 export const COMPLEXITY = {
   key: "complexity",
@@ -175,13 +178,6 @@ export function sortSnapshot(snapshot) {
 function measureConfig(config) {
   const relaxed = new Map();
   for (const rule of RULES) {
-    const block = config.find((entry) => entry.name === rule.blockName);
-    if (!block) {
-      throw new Error(
-        `eslint.config.js has no "${rule.blockName}" block — the ratchet has ` +
-          `nothing to read its file list from.`,
-      );
-    }
     const limit = config.find((entry) => Array.isArray(entry.rules?.[rule.ruleId]))
       ?.rules[rule.ruleId];
     if (!limit) {
@@ -216,38 +212,15 @@ async function main() {
   const errors = [];
 
   for (const rule of RULES) {
-    const block = config.find((entry) => entry.name === rule.blockName);
-    const listed = block.files ?? [];
-    const missing = listed.filter((file) => !existsSync(resolve(ROOT, file)));
-    const present = listed.filter((file) => existsSync(resolve(ROOT, file)));
-    const results = present.length ? await eslint.lintFiles(present) : [];
+    const listed = Object.keys(frozen[rule.key] ?? {});
+    // A listed file that is gone is left to compareRule, which reports its
+    // entries as no longer standing.
+    const targets = writeBaseline
+      ? ["src/**/*.{ts,tsx}"]
+      : listed.filter((file) => existsSync(resolve(ROOT, file)));
+    const results = targets.length ? await eslint.lintFiles(targets) : [];
     const snapshot = parseViolations(results, rule, ROOT);
     measured[rule.key] = snapshot;
-
-    for (const file of missing) {
-      errors.push(
-        `${file} is relaxed for ${rule.label} in eslint.config.js, but the ` +
-          `file no longer exists — remove it from the list.`,
-      );
-    }
-    for (const file of present) {
-      if (!snapshot[file]) {
-        errors.push(
-          `${file} is relaxed for ${rule.label} in eslint.config.js, but no ` +
-            `function in it is above the limit — remove the file from the ` +
-            `list; the ratchet only turns down.`,
-        );
-      }
-    }
-    for (const file of Object.keys(frozen[rule.key] ?? {})) {
-      if (!listed.includes(file)) {
-        errors.push(
-          `scripts/function-baseline.json freezes ${rule.label} in ${file}, ` +
-            `which eslint.config.js no longer relaxes — drop it with ` +
-            `--write-baseline.`,
-        );
-      }
-    }
     errors.push(...compareRule(rule.label, snapshot, frozen[rule.key] ?? {}));
   }
 
@@ -255,10 +228,10 @@ async function main() {
     const body = {
       generatedBy: "node scripts/check-function-baseline.mjs --write-baseline",
       note:
-        "Per-function debt frozen because the whole-file eslint override for " +
-        "that rule is still needed. A plain run of " +
-        "scripts/check-function-baseline.mjs fails on any mismatch in either " +
-        "direction; this snapshot is the only writer.",
+        "Per-function debt over the eslint limit; eslint.config.js relaxes the " +
+        "files named here. A plain run of scripts/check-function-baseline.mjs " +
+        "fails on any mismatch in either direction. Only --write-baseline " +
+        "writes this file.",
       complexity: sortSnapshot(measured[COMPLEXITY.key]),
     };
     writeFileSync(BASELINE_PATH, `${JSON.stringify(body, null, 2)}\n`);
@@ -268,8 +241,7 @@ async function main() {
     );
     console.log(
       `function-baseline.json written: ${count} file(s) across ` +
-        `${RULES.length} rule(s). Run the check without --write-baseline to ` +
-        `see what the config's file lists must drop.`,
+        `${RULES.length} rule(s).`,
     );
     process.exit(0);
   }
@@ -280,8 +252,7 @@ async function main() {
     );
     for (const error of errors) console.error(`  - ${error}`);
     console.error(
-      `\nThe frozen values live in scripts/function-baseline.json; the file ` +
-        `lists they cover live in eslint.config.js.`,
+      `\nThe frozen values live in scripts/function-baseline.json.`,
     );
     process.exit(1);
   }

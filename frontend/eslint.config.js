@@ -23,6 +23,15 @@ const a11yBaselineFiles = Object.keys(
   ).files,
 );
 
+const complexityBaselineFiles = Object.keys(
+  JSON.parse(
+    readFileSync(
+      new URL("./scripts/function-baseline.json", import.meta.url),
+      "utf8",
+    ),
+  ).complexity,
+);
+
 // ─── Local rule: an icon-only button needs a name ────────────────────────
 // `recommended` has no rule that asks a button for a name, and the plugin's
 // control-has-associated-label treats any capitalised child (`<X />`) as
@@ -335,13 +344,11 @@ export default tseslint.config(
       "@typescript-eslint/no-explicit-any": "error",
       "@typescript-eslint/ban-ts-comment": "off",
       "no-console": ["warn", { allow: ["error"] }],
-      // A function is measured by its branches (mirrors backend ruff C901),
-      // not by its length: a line count, per file or per function, forces
-      // splits by number rather than by responsibility.
-      // Threshold calibrated 2026-08-09 so existing code needs no mass
-      // grandfathering beyond the baseline override below; do not raise it
-      // without a measurement pass.
-      complexity: ["error", { max: 25 }],
+      // A function is measured by its branches, not by its length: a line
+      // count, per file or per function, forces splits by number rather than
+      // by responsibility. 20 is ESLint's own default. A function already over
+      // it is frozen at its number in scripts/function-baseline.json.
+      complexity: ["error", { max: 20 }],
 
       // Architecture boundary: core components must not import from modules.
       // Modules inject UI via the Slot system instead.
@@ -361,37 +368,21 @@ export default tseslint.config(
     },
   },
 
-  // ─── Baseline: grandfathered files for function-level metrics ──────────
-  // Files that still hold a function over the limit. This list is the file
-  // half of scripts/function-baseline.json: check-function-baseline.mjs
-  // re-lints every file here with the limits switched back on and freezes
-  // each function's number, so a frozen function may not grow, a new one in
-  // a listed file is measured from its first line, and an entry that
-  // silences nothing fails the run. Do not add a file by hand — nothing but
-  // `--write-baseline` adds an entry, and it is the entry that shows in the
-  // diff as debt.
-  {
-    name: "baseline:complexity-function-ratchet",
-    files: [
-      "src/modules/approvals/pages/ApprovalsDashboard.tsx",
-      "src/modules/warehouse/components/DocumentActionButtons.tsx",
-      "src/modules/warehouse/components/DocumentFormModal.tsx",
-      "src/modules/warehouse/hooks/useDocumentWorkspaceState.ts",
-      "src/modules/equipment/pages/AssetListPage.tsx",
-      "src/modules/inventory/hooks/useItemForm.ts",
-      "src/modules/nutrition/components/FoodAndHealthExtra.tsx",
-      "src/modules/partners/components/PartnerFormModal.tsx",
-      "src/modules/recipes/components/PickingActivePhase.tsx",
-      "src/modules/recipes/components/RecipeForm.tsx",
-      "src/modules/shared/components/LineItemsEditor/LineItemRow.tsx",
-      "src/modules/shared/components/LineItemsEditor/LineItemsEditor.tsx",
-      "src/modules/stats/pages/StatsPage.tsx",
-      "src/modules/webhooks/components/WebhookForm.tsx",
-    ],
-    rules: {
-      complexity: "off",
-    },
-  },
+  // ─── Baseline: the files that still hold a function over the limit ─────
+  // The files scripts/function-baseline.json names. The whole file is relaxed
+  // here, and check-function-baseline.mjs re-lints it with the limit on, so a
+  // frozen function may not grow and a new one beside it is measured too.
+  ...(complexityBaselineFiles.length
+    ? [
+        {
+          name: "baseline:complexity-function-ratchet",
+          files: complexityBaselineFiles,
+          rules: {
+            complexity: "off",
+          },
+        },
+      ]
+    : []),
 
   // ─── Accessibility: jsx-a11y recommended rules on product markup ───────
   // Test files are left out on purpose: specs render stand-in components
