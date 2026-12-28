@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import axios from "axios";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/Button";
@@ -12,7 +11,11 @@ import {
   SheetHeader,
 } from "@/components/ui/Sheet";
 import { DiscardDraftDialog, useDiscardGuard } from "@/module-sdk";
-import { extractApiError } from "@/lib/errors";
+import {
+  extractApiError,
+  apiErrorStatus,
+  extractApiErrorDetail,
+} from "@/lib/errors";
 import { AiConnectionFields } from "@/modules/settings/components/ai/AiConnectionFields";
 import { providerDefaults } from "@/modules/settings/components/ai/providers";
 import {
@@ -66,9 +69,8 @@ const INLINE_ERROR_FIELDS: ReadonlySet<string> = new Set([
 const fieldErrorsFrom422 = (
   error: unknown,
 ): Partial<Record<keyof AiConnectionDraft, string>> | null => {
-  if (!axios.isAxiosError(error)) return null;
-  if (error.response?.status !== 422) return null;
-  const detail: unknown = error.response.data?.detail;
+  if (apiErrorStatus(error) !== 422) return null;
+  const detail = extractApiErrorDetail(error);
   if (!Array.isArray(detail) || detail.length === 0) return null;
 
   const next: Record<string, string> = {};

@@ -224,10 +224,56 @@ const noDeepRelativeImport = {
   },
 };
 
+// ─── Local rule: a refusal is read by one reader ─────────────────────────
+// `x.response.data` and `x.response.status` skip what `lib/errors` knows: a 5xx
+// detail is not for the screen, an ended session carries its status without a
+// response. A success is `response.data`, one member shorter, and passes.
+const noHandReadErrorResponse = {
+  meta: {
+    type: "problem",
+    docs: { description: "a server error is read through @/lib/errors" },
+    schema: [],
+    messages: {
+      hand: "Read a server error through @/lib/errors (extractApiError, extractApiErrorDetail, extractApiErrorCode, apiErrorStatus), not from its response by hand.",
+    },
+  },
+  create(context) {
+    const read = new Set(["data", "status"]);
+    // `error.response!` and `(error as T).response` are the same read.
+    const unwrap = (node) =>
+      node?.type === "TSNonNullExpression" || node?.type === "TSAsExpression"
+        ? unwrap(node.expression)
+        : node;
+    const isResponseOf = (node) => {
+      const inner = unwrap(node);
+      return (
+        inner?.type === "MemberExpression" &&
+        inner.property.name === "response"
+      );
+    };
+    const takes = (pattern) =>
+      pattern.type === "ObjectPattern" &&
+      pattern.properties.some((property) => read.has(property.key?.name));
+    return {
+      MemberExpression(node) {
+        if (read.has(node.property.name) && isResponseOf(node.object)) {
+          context.report({ node, messageId: "hand" });
+        }
+      },
+      VariableDeclarator(node) {
+        if (takes(node.id) && isResponseOf(node.init)) {
+          context.report({ node, messageId: "hand" });
+        }
+      },
+    };
+  },
+};
+
 const localRules = {
   rules: {
     "timers-in-effects": timersInEffects,
     "no-deep-relative-import": noDeepRelativeImport,
+    "no-hand-read-error-response": noHandReadErrorResponse,
   },
 };
 
@@ -456,6 +502,21 @@ export default tseslint.config(
     files: ["src/**/*.{ts,tsx}"],
     plugins: { "local-rules": localRules },
     rules: { "local-rules/no-deep-relative-import": "error" },
+  },
+
+  // ─── Local rule: server errors are read through lib ──────────────────
+  // Test files build refusals and assert on them, so they are not judged.
+  {
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: [
+      "src/lib/**",
+      "src/**/*.test.*",
+      "src/**/__tests__/**",
+      "src/test/**",
+      "src/__mocks__/**",
+    ],
+    plugins: { "local-rules": localRules },
+    rules: { "local-rules/no-hand-read-error-response": "error" },
   },
 
   // ─── Local rule: timers outside effects must be owned ──────────────────

@@ -15,12 +15,11 @@ import { useFormGuard } from "@/hooks/useFormGuard";
 import { partnerRoleOf } from "@/hooks/partnerRoles";
 import { toast } from "sonner";
 import { TriangleAlert } from "lucide-react";
-import axios from "axios";
 import { Button } from "@/components/ui/Button";
 import { FormSheetFooter } from "@/components/ui/FormSheetFooter";
 import { Sheet } from "@/components/ui/Sheet";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
-import { extractApiError } from "@/lib/errors";
+import { extractApiError, extractApiErrorDetail } from "@/lib/errors";
 import { parseApiValidationErrors } from "@/lib/validationErrors";
 import { useDocumentPlaces } from "@/modules/warehouse/hooks/useDocumentPlaces";
 import {
@@ -603,9 +602,7 @@ export default function DocumentFormModal({
 
   const handleApiError = useCallback(
     (err: Error) => {
-      const detail = axios.isAxiosError(err)
-        ? err.response?.data?.detail
-        : undefined;
+      const detail = extractApiErrorDetail(err);
       const apiErrors = parseApiValidationErrors(detail, indexToKey);
       const fallback =
         isEdit && document

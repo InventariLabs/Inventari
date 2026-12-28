@@ -1,10 +1,9 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
-import axios from "axios";
 import { ChevronDown, ChevronRight, Plus, X } from "lucide-react";
 import { toast } from "sonner";
-import { extractApiError } from "@/lib/errors";
+import { extractApiError, apiErrorStatus } from "@/lib/errors";
 import { unitLabel } from "@/lib/i18nHelpers";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -210,8 +209,7 @@ export function RecipeIngredientForm({
         onDone?.();
       },
       onError: (err: unknown) => {
-        const duplicate =
-          axios.isAxiosError(err) && err.response?.status === 409;
+        const duplicate = apiErrorStatus(err) === 409;
         setError(
           duplicate
             ? t("composition.errors.duplicateIngredient")

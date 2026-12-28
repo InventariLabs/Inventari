@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import axios from "axios";
 import { useQueryClient } from "@tanstack/react-query";
 import { PackageSearch, ShieldAlert } from "lucide-react";
 import { toast } from "sonner";
@@ -23,6 +22,7 @@ import {
   countryLabel,
   extractApiError,
   useDocumentTitle,
+  isForbiddenError,
 } from "@/module-sdk";
 import { resolveModuleTarget, moduleRegistry } from "@/lib/moduleRegistry";
 import { useMyModules } from "@/modules/settings/hooks/useModules";
@@ -304,7 +304,7 @@ export default function OnboardingPage() {
       settingUp.current = false;
       // A 403 is final for this account, so "please try again" would be wrong: say so
       // and offer the way out.
-      if (axios.isAxiosError(error) && error.response?.status === 403) {
+      if (isForbiddenError(error)) {
         setForbidden(true);
         return;
       }

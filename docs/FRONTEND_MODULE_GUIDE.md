@@ -221,6 +221,8 @@ import { extractApiError } from "@/module-sdk";
 
 The `example_widgets` page shows it on a failed create.
 
+Where a screen acts on the refusal itself, `apiErrorStatus` returns its status and `extractApiErrorDetail` its `detail`, whatever shape that has; nothing outside `lib/` reads `error.response`. A request for a file or plain text also gets its refusal in that form, so end it with `.catch(unwrapBlobError)` or `.catch(unwrapTextError)`.
+
 **With TanStack Query (recommended):**
 ```typescript
 import { useQuery } from "@tanstack/react-query";

@@ -5,8 +5,7 @@ import { DiscardDraftDialog } from "@/components/ui/DiscardDraftDialog";
 import { FormSheetFooter } from "@/components/ui/FormSheetFooter";
 import { NativeSelect } from "@/components/ui/NativeSelect";
 import { Sheet } from "@/components/ui/Sheet";
-import axios from "axios";
-import { extractApiError } from "@/lib/errors";
+import { extractApiError, extractApiErrorDetail } from "@/lib/errors";
 import { todayIso } from "@/utils/formatters";
 import { CURRENCY_CODES, currencyLabel } from "@/lib/currencies";
 import { useOrganizationCurrency } from "@/hooks/useOrganizationCurrency";
@@ -67,9 +66,7 @@ function refusedLinePrices(
   err: unknown,
   lines: POLineInput[],
 ): Record<string, string> {
-  const detail = axios.isAxiosError(err)
-    ? err.response?.data?.detail
-    : undefined;
+  const detail = extractApiErrorDetail(err);
   if (!Array.isArray(detail)) return {};
   return Object.fromEntries(
     detail.flatMap(({ loc, msg }: { loc: unknown[]; msg: string }) => {

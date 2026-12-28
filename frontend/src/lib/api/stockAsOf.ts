@@ -3,8 +3,8 @@
  * ledger's first movement comes back as a 400 that names the boundary, and that
  * sentence has to reach the reader.
  */
-import axios from "axios";
 import { api } from "./client";
+import { unwrapBlobError } from "./fileRefusal";
 import type { components } from "@/types/api-generated";
 
 export type StockAsOfReport = components["schemas"]["StockAsOfReportDTO"];
@@ -26,19 +26,6 @@ function toParams(query: StockAsOfQuery): Record<string, unknown> {
   if (query.limit !== undefined) params.limit = query.limit;
   if (query.offset !== undefined) params.offset = query.offset;
   return params;
-}
-
-/** Asking for a blob means the refusal arrives as one too. */
-async function unwrapBlobError(error: unknown): Promise<never> {
-  if (axios.isAxiosError(error) && error.response?.data instanceof Blob) {
-    const text = await error.response.data.text();
-    try {
-      error.response.data = JSON.parse(text);
-    } catch {
-      error.response.data = { detail: text };
-    }
-  }
-  throw error;
 }
 
 export const stockAsOfApi = {
