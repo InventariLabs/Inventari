@@ -42,6 +42,8 @@ from ._module_meta import (
 from ._module_scaffold import (
     scaffold_community_module,  # noqa: F401  — re-exported for backward compatibility
 )
+from ._module_signing import package_walk
+from ._module_upgrade import _check_upgrade_guards
 
 console = Console()
 
@@ -249,9 +251,6 @@ def _do_stage(
     upgrade: bool,
     force: bool,
 ) -> None:
-    from ._module_signing import package_walk
-    from ._module_upgrade import _check_upgrade_guards
-
     try:
         meta = _parse_module_yaml(source_dir)
     except ValueError as exc:
@@ -494,8 +493,6 @@ def stage_package_backend(package_dir: Path, into: Path) -> Path | None:
     meta = _parse_module_yaml(package_dir)
     if not meta['components'].get('backend', True):
         return None
-    from ._module_signing import package_walk
-
     walked, _dropped = package_walk(package_dir, meta)
     dest = into / meta['name']
     _copy_component(package_dir, walked, 'backend', dest)
@@ -526,8 +523,6 @@ def _copy_module_files(
         # verified is what lands. It refuses symlinks and drops __pycache__ and
         # tests/ (they would be importable, or collected by the repository's
         # vitest run); what it dropped is named below.
-        from ._module_signing import package_walk
-
         walked, dropped = package_walk(source_dir, meta)
         if dropped:
             console.print(

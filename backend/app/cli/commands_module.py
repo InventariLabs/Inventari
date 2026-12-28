@@ -10,6 +10,7 @@ from rich.console import Console
 from rich.markup import escape
 from rich.table import Table
 
+from app.cli.module_packaging import stage_module
 from app.core.logging import get_logger
 from app.core.module_safety import REPO_SHIPPED_MODULES
 from app.i18n import MAINTAINED_LANGUAGES, SUPPORTED_LANGUAGES
@@ -200,8 +201,6 @@ def stage(
     force: bool = typer.Option(False, '--force', '-f'),
 ):
     """Check a package and lay its screens out; part of ``scripts/module.sh``."""
-    from app.cli.module_packaging import stage_module
-
     try:
         stage_module(
             source,
