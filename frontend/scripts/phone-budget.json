@@ -51,7 +51,7 @@
     },
     "start": {
       "chunks": [
-        "DocumentsTodoPage"
+        "WarehouseStartPage"
       ],
       "budget": {
         "jsKiB": 581,

@@ -777,6 +777,7 @@
         "production_date": "Production date",
         "rate": "Rate (%)",
         "reference_direction": "What the result is measured against",
+        "requested_by": "Asked by",
         "requester_scope": "Whose submissions it holds",
         "single_product": "One product only",
         "stages": "Stages",

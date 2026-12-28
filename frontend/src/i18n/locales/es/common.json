@@ -777,6 +777,7 @@
         "production_date": "Fecha de producción",
         "rate": "Tipo (%)",
         "reference_direction": "Con qué se compara el resultado",
+        "requested_by": "Pedido por",
         "requester_scope": "De quién retiene las solicitudes",
         "single_product": "Un solo producto",
         "stages": "Etapas",

@@ -781,6 +781,7 @@
         "production_date": "Data produkcji",
         "rate": "Stawka (%)",
         "reference_direction": "Z czym porównujemy wynik",
+        "requested_by": "Zgłaszający",
         "requester_scope": "Czyje zgłoszenia wstrzymuje",
         "single_product": "Tylko jeden produkt",
         "stages": "Etapy",
