@@ -20,6 +20,12 @@ under each release's tag:
 
 ### Added
 
+- **Requests for goods** in Warehouse: with the new **Ask for goods**
+  permission, which the Manager and Member roles have, a person asks for
+  products on **My requests**, sees how each request stands and is told when it
+  is approved, rejected or issued, without being able to issue anything. A
+  request is a draft internal issue
+  ([the guide](docs/USER_GUIDE.md#1012-asking-for-goods)).
 - **Community modules on the one-command install**:
   `sh scripts/module.sh install <address> --rev <version>` adds one to an
   installation that runs the published images, which used to have to move to

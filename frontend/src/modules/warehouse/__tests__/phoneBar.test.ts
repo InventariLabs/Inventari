@@ -26,7 +26,7 @@ const byMobileOrder = (a: (typeof items)[number], b: (typeof items)[number]) =>
 // keeps the three it works from in the bottom bar; configuration and the
 // desk's board sit behind it / wait for a wider screen.
 describe("the warehouse module's navigation", () => {
-  it("has Start, Board, History, Places, Codes and labels and Configuration on a desktop, in that order", () => {
+  it("has Start, Board, History, My requests, Places, Codes and labels and Configuration on a desktop, in that order", () => {
     expect(
       items
         .filter((item) => item.showOnDesktop !== false)
@@ -36,6 +36,7 @@ describe("the warehouse module's navigation", () => {
       "/warehouse/todo",
       "/warehouse/board",
       "/warehouse/history",
+      "/warehouse/requests",
       "/inventory/locations",
       "/warehouse/location-settings",
       "/warehouse/settings",
@@ -51,12 +52,13 @@ describe("the warehouse module's navigation", () => {
     ).toEqual(["/warehouse/todo", "/warehouse/scan", "/warehouse/history"]);
   });
 
-  it("keeps Places, the shelf codes and Configuration in the phone's module menu and the board off it", () => {
+  it("keeps My requests, Places, the shelf codes and Configuration in the phone's module menu and the board off it", () => {
     const more = items
       .filter((item) => item.showOnMobile !== false && !item.mobileBar)
       .sort(byMobileOrder)
       .map((item) => item.path);
     expect(more).toEqual([
+      "/warehouse/requests",
       "/inventory/locations",
       "/warehouse/location-settings",
       "/warehouse/settings",

@@ -340,6 +340,14 @@ export function DocumentMetadataGrid({
         </p>
         <p className="text-on text-sm">{creatorName(doc)}</p>
       </div>
+      {doc.requested_by_name && (
+        <div>
+          <p className="text-xs text-on-muted mb-0.5">
+            {t("warehouse:fields.requestedBy")}
+          </p>
+          <p className="text-on text-sm">{doc.requested_by_name}</p>
+        </div>
+      )}
       {doc.scheduled_date && (
         <div>
           <p className="text-xs text-on-muted mb-0.5">

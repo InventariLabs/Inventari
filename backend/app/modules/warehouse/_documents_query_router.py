@@ -27,6 +27,7 @@ from .document_todo_service import (
     backorder_drafts_async,
     own_drafts_async,
     quarantine_holds_async,
+    requested_drafts_async,
     todo_documents_async,
 )
 from .schemas import (
@@ -190,6 +191,9 @@ async def get_documents_todo(
         limit=max(limit, reach),
         location_ids=location_ids,
     )
+    requests, requests_total = await requested_drafts_async(
+        db, org_id, limit=max(limit, reach), location_ids=location_ids
+    )
     quarantine, quarantine_total = await quarantine_holds_async(db, org_id, limit=limit)
     work_items = await assemble_work_items_async(
         db,
@@ -209,12 +213,14 @@ async def get_documents_todo(
         backorders=backorders,
         approvals=approvals,
         drafts=drafts,
+        requests=requests,
         documents_total=(
             inbound_total
             + outbound_total
             + backorders_total
             + drafts_total
             + approvals_total
+            + requests_total
         ),
         location_ids=location_ids,
         location_epochs=location_epochs,

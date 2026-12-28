@@ -13,6 +13,8 @@ export interface DraftDeletionFacts {
   createdByModule?: string | null;
   /** The draft only records stock another step already took. */
   stockAlreadyApplied?: boolean;
+  /** Who asked for the goods, when the draft is somebody's request. */
+  requestedBy?: string | null;
 }
 
 /**
@@ -28,6 +30,8 @@ export function useCanDeleteDraft(draft: DraftDeletionFacts): boolean {
   const userId = useAuthStore((s) => s.user?.id);
   if (!canWrite) return false;
   if (isNumberedDocument({ number: draft.number })) return false;
+  // Somebody else waits for it: cancelled, it stays on their list and says so.
+  if (draft.requestedBy && draft.requestedBy !== userId) return false;
   if (canManage) return true;
   return (
     !!userId &&

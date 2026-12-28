@@ -79,7 +79,8 @@
     "linesCount_one": "{{count}} linha",
     "linesCount_other": "{{count}} linhas",
     "reversedBy": "Estornado por",
-    "location": "Local"
+    "location": "Local",
+    "requestedBy": "Pedido por"
   },
   "lines": {
     "item": "Item",
@@ -469,7 +470,8 @@
     "start": "Início",
     "board": "Painel",
     "configuration": "Configuração",
-    "codesAndLabels": "Códigos e etiquetas"
+    "codesAndLabels": "Códigos e etiquetas",
+    "requests": "Minhas solicitações"
   },
   "picker": {
     "receiveTitle": "Recebimento de mercadorias",
@@ -1646,7 +1648,9 @@
     "manage": "Operações administrativas de documentos",
     "manageDesc": "Pode cancelar e excluir documentos, fechar períodos de estoque e alterar os ajustes em Armazém → Configuração",
     "receiveOverTolerance": "Receber acima da tolerância",
-    "receiveOverToleranceDesc": "Pode registrar mais mercadorias que o esperado — ou mais que o restante de uma linha do pedido — além da tolerância de recebimento excedente."
+    "receiveOverToleranceDesc": "Pode registrar mais mercadorias que o esperado — ou mais que o restante de uma linha do pedido — além da tolerância de recebimento excedente.",
+    "request": "Pedir mercadorias",
+    "requestDesc": "Pode pedir mercadorias ao armazém e acompanhar as próprias solicitações, sem ver nem alterar os documentos dele"
   },
   "reasons": {
     "correction": {
@@ -1899,7 +1903,8 @@
       "countLocationNever": "Contar {{subject}} — nunca contado",
       "putaway": "Guardar {{quantity}} {{subject}}",
       "putawayTo": "Guardar {{quantity}} {{subject}} em {{location}}",
-      "replenish": "Levar {{quantity}} {{subject}} da reserva para {{location}}"
+      "replenish": "Levar {{quantity}} {{subject}} da reserva para {{location}}",
+      "request": "Solicitação de {{subject}}"
     },
     "membersFailed": "Não foi possível carregar as pessoas para atribuir tarefas.",
     "putAway": "Guardar",
@@ -2664,5 +2669,42 @@
     "rejectTitle": "Rejeitar este recebimento?",
     "rejectMessage": "É cancelado e o estoque não muda. O assistente pode ler o motivo indicado.",
     "keep": "Voltar"
+  },
+  "requests": {
+    "title": "Minhas solicitações",
+    "subtitle": "O que você pediu ao armazém",
+    "ask": "Pedir mercadorias",
+    "send": "Enviar solicitação",
+    "sent": "Solicitação enviada",
+    "sendFailed": "Não foi possível enviar a solicitação",
+    "empty": "Nenhuma solicitação ainda",
+    "emptyHint": "Peça ao armazém o que precisa e acompanhe aqui até a saída.",
+    "product": "Produto",
+    "productSearch": "Buscar por nome ou código",
+    "productRequired": "Adicione pelo menos um produto",
+    "quantity": "Quantidade",
+    "quantityRequired": "Informe quanto você precisa",
+    "onHand": "Em estoque: {{quantity}}",
+    "moreThanOnHand": "Mais do que há em estoque. Você pode pedir mesmo assim; o armazém verá.",
+    "removeLine": "Remover {{name}}",
+    "purpose": "Para que é",
+    "neededBy": "Necessário em",
+    "what": "Produtos",
+    "askedOn": "Pedido em",
+    "status": "Status",
+    "reason": "Motivo: {{reason}}",
+    "issuedOnly": "(saiu: {{quantity}})",
+    "askedOnDay": "Pedido em {{date}}",
+    "neededByDay": "Necessário em {{date}}",
+    "state": {
+      "waiting": "Aguardando o armazém",
+      "waitingApproval": "Aguardando aprovação",
+      "approved": "Aprovada",
+      "accepted": "Aceita",
+      "picking": "Em separação",
+      "issued": "Entregue",
+      "rejected": "Rejeitada",
+      "cancelled": "Cancelada"
+    }
   }
 }

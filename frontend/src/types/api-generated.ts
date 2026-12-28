@@ -12679,6 +12679,53 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/warehouse/requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Own Requests
+         * @description The caller's own requests, newest first.
+         */
+        get: operations["list_own_requests_api_v1_warehouse_requests_get"];
+        put?: never;
+        /**
+         * Create Request
+         * @description Ask the warehouse for goods.
+         *
+         *     Saved as a draft internal issue, or sent to approval where one is asked.
+         *     Sending the same ``Idempotency-Key`` again returns the first request.
+         */
+        post: operations["create_request_api_v1_warehouse_requests_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/warehouse/requests/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Requestable Products
+         * @description The products a name, code or SKU finds, with what is on hand.
+         */
+        get: operations["list_requestable_products_api_v1_warehouse_requests_products_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/warehouse/settings/type-configs": {
         parameters: {
             query?: never;
@@ -18639,6 +18686,10 @@ export interface components {
             cancelled_by_name?: string | null;
             /** Created By Name */
             created_by_name?: string | null;
+            /** Requested By */
+            requested_by?: string | null;
+            /** Requested By Name */
+            requested_by_name?: string | null;
             /**
              * Created By Assistant
              * @default false
@@ -18717,7 +18768,8 @@ export interface components {
          *
          *     ``held_by`` names the module a document in ``PENDING_APPROVAL`` waits
          *     for; empty on every document nothing holds. ``confirmed_by`` is who
-         *     submitted it, once it is confirmed.
+         *     submitted it, once it is confirmed. ``requested_by`` is who asked for its
+         *     goods on the warehouse's request screen, on such a request only.
          */
         DocumentStateDTO: {
             /**
@@ -18735,6 +18787,8 @@ export interface components {
             confirmed_by?: string | null;
             /** Held By */
             held_by?: string | null;
+            /** Requested By */
+            requested_by?: string | null;
         };
         /**
          * DocumentStatus
@@ -26495,6 +26549,42 @@ export interface components {
              */
             total_capped: boolean;
         };
+        /** PaginatedResponse[RequestSchema] */
+        PaginatedResponse_RequestSchema_: {
+            /** Items */
+            items: components["schemas"]["RequestSchema"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /** Has More */
+            has_more: boolean;
+            /**
+             * Total Capped
+             * @default false
+             */
+            total_capped: boolean;
+        };
+        /** PaginatedResponse[RequestableProduct] */
+        PaginatedResponse_RequestableProduct_: {
+            /** Items */
+            items: components["schemas"]["RequestableProduct"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /** Has More */
+            has_more: boolean;
+            /**
+             * Total Capped
+             * @default false
+             */
+            total_capped: boolean;
+        };
         /** PaginatedResponse[RoleDTO] */
         PaginatedResponse_RoleDTO_: {
             /** Items */
@@ -30100,6 +30190,10 @@ export interface components {
             cancelled_by_name?: string | null;
             /** Created By Name */
             created_by_name?: string | null;
+            /** Requested By */
+            requested_by?: string | null;
+            /** Requested By Name */
+            requested_by_name?: string | null;
             /**
              * Created By Assistant
              * @default false
@@ -32425,6 +32519,88 @@ export interface components {
             meta_data?: {
                 [key: string]: unknown;
             } | null;
+        };
+        /** RequestCreate */
+        RequestCreate: {
+            /** Lines */
+            lines: components["schemas"]["RequestLineCreate"][];
+            /** Purpose */
+            purpose?: string | null;
+            /** Needed By */
+            needed_by?: string | null;
+        };
+        /**
+         * RequestLine
+         * @description One product of a request, whatever shelves it is taken from.
+         */
+        RequestLine: {
+            /** Name */
+            name: string;
+            /** Quantity */
+            quantity: string;
+            /** Issued Quantity */
+            issued_quantity?: string | null;
+            /** Uom Symbol */
+            uom_symbol?: string | null;
+        };
+        /** RequestLineCreate */
+        RequestLineCreate: {
+            /**
+             * Product Template Id
+             * Format: uuid
+             */
+            product_template_id: string;
+            /** Quantity */
+            quantity: number | string;
+        };
+        /** RequestSchema */
+        RequestSchema: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Number */
+            number?: string | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "waiting" | "waiting_approval" | "approved" | "accepted" | "picking" | "issued" | "rejected" | "cancelled";
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Needed By */
+            needed_by?: string | null;
+            /** Purpose */
+            purpose?: string | null;
+            /** Lines */
+            lines: components["schemas"]["RequestLine"][];
+            /** Rejection Reason */
+            rejection_reason?: string | null;
+        };
+        /**
+         * RequestableProduct
+         * @description A product offered to ask for.
+         */
+        RequestableProduct: {
+            /**
+             * Product Template Id
+             * Format: uuid
+             */
+            product_template_id: string;
+            /** Name */
+            name: string;
+            /** Sku */
+            sku?: string | null;
+            /** Brand */
+            brand?: string | null;
+            /** Uom Symbol */
+            uom_symbol?: string | null;
+            /** On Hand */
+            on_hand: string;
         };
         /**
          * RequesterLabel
@@ -63306,6 +63482,105 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RegisterResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_own_requests_api_v1_warehouse_requests_get: {
+        parameters: {
+            query?: {
+                offset?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedResponse_RequestSchema_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_request_api_v1_warehouse_requests_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "idempotency-key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequestCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestSchema"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_requestable_products_api_v1_warehouse_requests_products_get: {
+        parameters: {
+            query?: {
+                search?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedResponse_RequestableProduct_"];
                 };
             };
             /** @description Validation Error */

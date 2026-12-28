@@ -394,6 +394,7 @@ apart.
 | `DOCUMENT_CORRECTION_TYPE_NOT_CORRECTABLE` | Documents of this type cannot be corrected |
 | `DOCUMENT_CORRECTION_WOULD_GO_NEGATIVE` | The correction would take {item} below zero: current {current}, change {delta}, result {result}. |
 | `DOCUMENT_DELETE_NUMBERED` | A document that already has a number cannot be deleted — cancel it instead |
+| `DOCUMENT_DELETE_REQUESTED` | Somebody asked for these goods, so the request cannot be deleted. Cancel it instead, and they will see that it was cancelled. |
 | `DOCUMENT_DELETE_STATUS` | Only DRAFT documents can be deleted |
 | `DOCUMENT_DELIVERY_LINES_REFERENCE_ITEMS` | Delivery document lines must reference existing items |
 | `DOCUMENT_DONE_QUANTITY_ABOVE_EXPECTED` | The done quantity {quantity} exceeds the expected quantity (max {expected}). |
@@ -431,6 +432,7 @@ apart.
 | `DOCUMENT_RECEIPT_LINES_NEED_PRODUCT` | Lines {lines} name no product from your list, and a receipt puts only products into stock — pick each one from the list or add it as a new product |
 | `DOCUMENT_RECORD_ON_A_MODULE_PLACE` | The record "{item_name}" stands on "{record_shelf}", but the document takes from "{document_shelf}". A warehouse document cannot take from "{record_shelf}" — choose a warehouse shelf for the document and move the record onto it first |
 | `DOCUMENT_RECORD_STANDS_ELSEWHERE` | The record "{item_name}" stands on "{record_shelf}", but the document takes from "{document_shelf}" — point the document at the shelf the record stands on, or move the record first |
+| `DOCUMENT_REQUEST_NEEDED_IN_THE_PAST` | The day the goods are needed by cannot be in the past. |
 | `DOCUMENT_RETURN_NO_LINES` | A return needs at least one line |
 | `DOCUMENT_RETURN_POSTS_NOTHING` | This document only records goods another step already took — it moved no stock, so it cannot be returned. |
 | `DOCUMENT_RETURN_QUANTITY_EXCEEDS_LEFT` | A return of {quantity} is more than what is left of line {line} ({left} of {done}) |

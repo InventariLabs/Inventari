@@ -23,6 +23,7 @@ def record_status_change(
     old_status: str | None = None,
     changed_by: UUID | None = None,
     changed_at: datetime | None = None,
+    reason: str | None = None,
 ) -> DocumentStatusChange:
     """Write *status* to the document's timeline with its time and actor."""
     change = DocumentStatusChange(
@@ -32,6 +33,7 @@ def record_status_change(
         old_status=old_status,
         changed_by=changed_by,
         changed_at=changed_at or datetime.now(UTC),
+        reason=reason,
     )
     db.add(change)
     return change

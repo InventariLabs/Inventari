@@ -895,6 +895,7 @@ class WarehouseAPI:
                 Document.status,
                 Document.confirmed_by,
                 Document.held_by,
+                Document.requested_by,
             ).where(
                 Document.organization_id == org_id, in_ids(Document.id, document_ids)
             )
@@ -907,6 +908,7 @@ class WarehouseAPI:
                 status=row.status,
                 confirmed_by=row.confirmed_by,
                 held_by=row.held_by,
+                requested_by=row.requested_by,
             )
             for row in rows.all()
         }

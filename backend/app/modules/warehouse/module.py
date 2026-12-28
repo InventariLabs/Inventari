@@ -110,9 +110,17 @@ if _approvals_installed():
 
 
 def _get_router() -> Any:
+    from fastapi import APIRouter
+
+    from app.modules.warehouse._requests_router import router as requests_router
     from app.modules.warehouse.router import router
 
-    return router
+    # Side by side: the module's router asks read or write of all it holds, and
+    # somebody who may only ask for goods has neither.
+    both = APIRouter()
+    both.include_router(router)
+    both.include_router(requests_router)
+    return both
 
 
 def register_event_payloads(context: ModuleContext | None = None) -> None:

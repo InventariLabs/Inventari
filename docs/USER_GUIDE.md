@@ -1364,7 +1364,8 @@ differed as one document in the register (7, 10.1). Under them sit the day's
 work and activity. Sections 10.1 to 10.9 describe the documents,
 the office's own draft flow (the **Documents** list, in History) and the
 settings behind both; 10.10 walks one order from the delivery that stocked it
-to the parcel that leaves.
+to the parcel that leaves, and 10.12 how people outside the warehouse ask it
+for goods.
 
 On a phone, **Receive goods**, **Issue goods** and **Move** keep a bar at the
 bottom of the screen with **Scan** and **Enter a name**; once something is
@@ -2164,6 +2165,46 @@ who is authorized to confirm, close periods and read the log; how long records
 are kept and on what media; the backup and restore routine (see
 [DEPLOYMENT.md](../DEPLOYMENT.md)); and how the exports above are taken, dated
 and stored when an audit is announced.
+
+### 10.12 Asking for goods
+
+Somebody who does not work in the warehouse can ask it for goods and follow the
+request, without being able to issue anything. A request is a draft **Internal
+issue** that carries the asker's name.
+
+**Setting it up**
+
+1. The built-in **Manager** and **Member** roles can ask already. For a person
+   who should only ask, make a role in **Settings → Access & Roles** → **Create
+   role** with **Ask for goods** alone, and give it to them under **Settings →
+   General → People**. The module opens for them on **My requests**, and they
+   see no documents.
+2. To have requests approved before they are issued, switch on **Approvals**,
+   list *Internal issue* in **Warehouse → Configuration → Approvals**, and make
+   a workflow for documents in **Approvals → Workflows** and switch it on
+   (10.7). Without approval, a request waits for a storekeeper.
+
+**One request**
+
+1. The asker opens **Warehouse → My requests** → **Ask for goods**, finds the
+   products, each shown with what is on hand, enters the quantities, says what
+   it is for and by when, and presses **Send request**. More than is on hand
+   can be asked for.
+2. The approver finds it under **To approve** and approves it, or rejects it
+   with a reason. A request for more than is on hand is not sent for approval;
+   it waits for a storekeeper.
+3. An approved request is outbound work on Start's **To do** list, whatever day
+   it is needed by, and is picked and completed like any internal issue. One
+   still waiting is a task there that opens the draft to **Confirm**, or to
+   **Send for approval** where approval is on. The document says who it was
+   **Asked by** and who completed it.
+4. **My requests** shows each request's state — waiting, waiting for approval,
+   approved or accepted, being picked, issued with what was handed over where
+   that differs, rejected with the reason, or cancelled — and the asker is
+   notified when it is approved or accepted, rejected, cancelled and issued.
+
+A request somebody else made cannot be deleted; cancel it, and they see that it
+was cancelled.
 
 ---
 

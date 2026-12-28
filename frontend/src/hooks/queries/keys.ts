@@ -308,6 +308,8 @@ export const queryKeys = {
       ["documents", documentId, "extra-costs"] as const,
     /** Every cost that reached no product, across the organization. */
     costVariances: ["documents", "cost-variances"] as const,
+    /** The reader's own requests for goods. */
+    requests: (offset: number) => ["documents", "requests", offset] as const,
     /** The scanning session still open over the document, if any. */
     scanSession: (documentId: string) =>
       ["documents", documentId, "scan-session"] as const,

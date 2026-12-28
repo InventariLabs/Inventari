@@ -1,4 +1,5 @@
 import i18n from "i18next";
+import { signedInHolds } from "@/module-sdk";
 import { documentsApi } from "@/modules/warehouse/api/documents";
 import {
   documentTitle,
@@ -14,7 +15,7 @@ export async function searchDocumentsByNumber(
 ): Promise<SearchResult[]> {
   // Every number holds a digit; without one "out" would answer with the newest
   // deliveries.
-  if (!/\d/.test(query)) return [];
+  if (!/\d/.test(query) || !signedInHolds("warehouse:read")) return [];
   const { items } = await documentsApi.list({ number: query, limit: 5 });
   return items.map((doc) => ({
     id: `document-${doc.id}`,

@@ -6,6 +6,7 @@ import {
   FileScan,
   FileText,
   Gauge,
+  HandHelping,
   History,
   LayoutDashboard,
   Package,
@@ -21,7 +22,8 @@ import { searchDocumentsByNumber } from "./lib/searchDocuments";
 const CostVariancesPage = lazy(() => import("./pages/CostVariancesPage"));
 const DocumentsPage = lazy(() => import("./pages/DocumentsPage"));
 const DocumentDetailPage = lazy(() => import("./pages/DocumentDetailPage"));
-const DocumentsTodoPage = lazy(() => import("./pages/DocumentsTodoPage"));
+const WarehouseStartPage = lazy(() => import("./pages/WarehouseStartPage"));
+const RequestsPage = lazy(() => import("./pages/RequestsPage"));
 const DocumentApprovalsPage = lazy(
   () => import("./pages/DocumentApprovalsPage"),
 );
@@ -97,10 +99,25 @@ moduleRegistry.register({
   readPermission: ["warehouse:read"],
   routes: [
     // The former list's address redirects to History, query string included.
-    { path: "/warehouse", component: DocumentsLegacyRedirect },
+    {
+      path: "/warehouse",
+      component: DocumentsLegacyRedirect,
+      // Back from a request leads here, and on to the requests.
+      readPermission: ["warehouse:read", "warehouse:request"],
+    },
     // The former document list, with the filters and opening-stock import.
     { path: "/warehouse/all", component: DocumentsPage },
-    { path: "/warehouse/todo", component: DocumentsTodoPage },
+    {
+      path: "/warehouse/todo",
+      component: WarehouseStartPage,
+      // The launcher leads here; whoever may only ask is sent on to their own.
+      readPermission: ["warehouse:read", "warehouse:request"],
+    },
+    {
+      path: "/warehouse/requests",
+      component: RequestsPage,
+      readPermission: ["warehouse:request"],
+    },
     { path: "/warehouse/board", component: DocumentsBoardPage },
     { path: "/warehouse/approvals", component: DocumentApprovalsPage },
     { path: "/warehouse/history", component: DocumentHistoryPage },
@@ -128,6 +145,7 @@ moduleRegistry.register({
     items: [
       {
         path: "/warehouse/todo",
+        permission: "warehouse:read",
         icon: LayoutDashboard,
         labelKey: "warehouse:navigation.start",
         titleKey: "warehouse:start.title",
@@ -141,6 +159,7 @@ moduleRegistry.register({
       },
       {
         path: "/warehouse/board",
+        permission: "warehouse:read",
         icon: Columns3,
         labelKey: "warehouse:navigation.board",
         order: 20,
@@ -149,6 +168,7 @@ moduleRegistry.register({
       },
       {
         path: "/warehouse/history",
+        permission: "warehouse:read",
         icon: History,
         labelKey: "warehouse:navigation.history",
         titleKey: "warehouse:history.title",
@@ -167,6 +187,7 @@ moduleRegistry.register({
       },
       {
         path: "/warehouse/scan",
+        permission: "warehouse:read",
         // Not a camera: a one-module phone keeps the product scan beside it.
         icon: FileScan,
         labelKey: "warehouse:navigation.scan",
@@ -179,7 +200,19 @@ moduleRegistry.register({
         showOnDesktop: false,
       },
       {
+        path: "/warehouse/requests",
+        permission: "warehouse:request",
+        icon: HandHelping,
+        labelKey: "warehouse:navigation.requests",
+        titleKey: "warehouse:requests.title",
+        subtitleKey: "warehouse:requests.subtitle",
+        order: 35,
+        mobileOrder: 35,
+        showOnMobile: true,
+      },
+      {
         path: "/warehouse/settings",
+        permission: "warehouse:read",
         icon: Settings2,
         labelKey: "warehouse:navigation.configuration",
         titleKey: "warehouse:settings.moduleTitle",
@@ -197,6 +230,7 @@ moduleRegistry.register({
       {
         // Not a tab: only names the page for the shell.
         path: "/warehouse/all",
+        permission: "warehouse:read",
         icon: FileCheck,
         labelKey: "warehouse:navigation.documents",
         titleKey: "warehouse:title",
@@ -209,6 +243,7 @@ moduleRegistry.register({
         // Warehouse-focused workspaces reach the places the pickers use. Same
         // path as `keepCoreNav` appends in focus mode, so the shell dedupes it.
         path: "/inventory/locations",
+        permission: "warehouse:read",
         icon: Package,
         labelKey: "inventory:nav.storages",
         titleKey: "locations:title",
@@ -221,6 +256,7 @@ moduleRegistry.register({
       {
         // Shelf codes and label printing are daily work, so it sits in the bar.
         path: "/warehouse/location-settings",
+        permission: "warehouse:read",
         icon: Tags,
         labelKey: "warehouse:navigation.codesAndLabels",
         titleKey: "warehouse:putaway.locations.title",
@@ -233,6 +269,7 @@ moduleRegistry.register({
       {
         // Not a tab: Configuration links here.
         path: "/warehouse/occupancy",
+        permission: "warehouse:read",
         icon: Gauge,
         labelKey: "warehouse:occupancy.navLabel",
         titleKey: "warehouse:occupancy.title",
@@ -244,6 +281,7 @@ moduleRegistry.register({
       {
         // The month close is reached from the office panel in History.
         path: "/warehouse/periods",
+        permission: "warehouse:read",
         icon: CalendarCheck,
         labelKey: "warehouse:periods.title",
         titleKey: "warehouse:periods.title",
@@ -257,6 +295,7 @@ moduleRegistry.register({
       {
         // Reached from the office panel in History, beside the register.
         path: "/warehouse/cost-variances",
+        permission: "warehouse:read",
         icon: ReceiptText,
         labelKey: "warehouse:costVariances.navLabel",
         titleKey: "warehouse:costVariances.title",
