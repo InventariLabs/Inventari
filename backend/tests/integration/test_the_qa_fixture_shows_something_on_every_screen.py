@@ -166,7 +166,9 @@ def _start_refusal(org: _Org) -> str:
             MakerRecipe.name == 'QA formula',
         )
     ).one()
-    assert run.production_date == date.today()
+    # The last day of the week the plan opens on, whichever day this runs.
+    assert run.production_date.isoweekday() == 7
+    assert 0 <= (run.production_date - date.today()).days < 7
     context = UserContextDTO(
         id=org.admin.id,
         email=org.admin.email,

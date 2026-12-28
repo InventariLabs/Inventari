@@ -18,7 +18,6 @@ import { settle } from "@/test/time";
 describe("a module list that changes under the reader", () => {
   let queryClient: QueryClient;
   let modules: string[];
-  let aboutReads: number;
 
   beforeEach(() => {
     tokenStore.set("test-token");
@@ -45,13 +44,11 @@ describe("a module list that changes under the reader", () => {
       },
     });
     modules = ["core", "inventory"];
-    aboutReads = 0;
     server.use(
       http.get("*/api/v1/modules/my", () => HttpResponse.json(modules)),
-      http.get("*/api/v1/about", () => {
-        aboutReads += 1;
-        return HttpResponse.json({ version: "1.0.0", source_code_url: null });
-      }),
+      http.get("*/api/v1/about", () =>
+        HttpResponse.json({ version: "1.0.0", source_code_url: null }),
+      ),
     );
   });
 
@@ -67,16 +64,19 @@ describe("a module list that changes under the reader", () => {
     const copyright = /Copyright ©/;
     await screen.findByText(copyright);
     await settle();
-    const readsBefore = aboutReads;
+    const pageBefore = screen.getByText(copyright);
 
     modules = ["core", "inventory"];
     await act(async () => {
       await queryClient.invalidateQueries({ queryKey: queryKeys.modules.my });
     });
-    // The page mounted by the rebuilt router reads again. Ending before that
-    // read is answered would leave it to the next test.
-    await waitFor(() => expect(aboutReads).toBeGreaterThan(readsBefore));
-    // Give the rebuilt router the turns it needs to redirect, if it will.
+    // The rebuilt router mounts the page anew. Its element is the sign of that:
+    // whether it also reads the version again depends on the query cache.
+    await waitFor(() =>
+      expect(screen.getByText(copyright)).not.toBe(pageBefore),
+    );
+    // Give the rebuilt router the turns it needs to redirect, if it will, and
+    // a read it started its answer, so none is left to the next test.
     await settle();
 
     expect(screen.queryByText(copyright)).not.toBeNull();
