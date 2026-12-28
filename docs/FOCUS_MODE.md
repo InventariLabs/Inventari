@@ -10,6 +10,18 @@ focused module and its dependency closure on, also when the mode was chosen
 at first run, before the module was ever enabled. Each module the exit
 switches is recorded in the audit log. No data is removed.
 
+## A member's own choice
+
+Any member can also store one module for themselves, or none, with
+`GET` / `PUT /api/v1/modules/focus/mine`. No screen offers it yet. It only hides:
+it switches no module on or off and is not access control. The write takes a
+module the organization has enabled, or null; while the organization shows a
+single module, only that one or null. A stored choice that stops qualifying reads
+as null until it qualifies again. The server does not know which modules declare
+`standalone`, so a client offers only those.
+
+## What a focused module shows
+
 A declaration explicitly adopts or renounces labels, scanning, statistics,
 stock takes and archives. `keepCoreNav` keeps the inventory sections needed to
 finish the focused workflow. These pages retain their URLs and APIs while

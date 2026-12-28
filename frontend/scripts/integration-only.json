@@ -84,6 +84,12 @@
       "verdict": "to-wire",
       "reason": "Read, update and delete of one document type's configuration. No settings screen calls it. Deferred on 2026-11-17: the screen is a board task, and the date is when this entry is read again."
     },
+    "/api/v1/modules/focus/mine": {
+      "owner": "maintainers",
+      "expires": "2027-02-28",
+      "verdict": "to-wire",
+      "reason": "GET and PUT for a member's own focus module. No screen offers the choice yet, so it is set through the API. Deferred on 2026-12-28: the screen is separate work, and the date is when this entry is read again."
+    },
     "/api/v1/warehouse/tax-summary": {
       "owner": "maintainers",
       "expires": "2027-02-28",

@@ -99,6 +99,11 @@ class User(Base):
         index=True,
     )
 
+    #: The one module this member chose to see, or NULL for all of them. It only
+    #: hides screens, and counts only while the organization covers it
+    #: (``focus_mode_service``), so a switched-off module's name may sit here.
+    focus_module: Mapped[str | None] = mapped_column(String(50), nullable=True)
+
     # Relationships
     organization: Mapped['Organization'] = relationship(
         back_populates='members', foreign_keys=[organization_id], lazy='selectin'
