@@ -239,12 +239,27 @@ def uses_production_compose() -> bool:
     return os.environ.get('INVENTARI_DEPLOYMENT', '').strip().lower() == 'production'
 
 
+def uses_published_images() -> bool:
+    """Whether the screens here are compiled into a published image.
+
+    ``docker-compose.images.yml`` sets it. ``scripts/module.sh`` then does what a
+    build from source does with a module's screens.
+    """
+    return os.environ.get('INVENTARI_PUBLISHED_IMAGES', '').strip().lower() == 'true'
+
+
+def run_by_module_script() -> bool:
+    """Whether ``scripts/module.sh`` is running this command."""
+    return os.environ.get('INVENTARI_MODULE_SCRIPT') == '1'
+
+
 def compose_command() -> str:
     """The compose invocation the next-step commands must use here.
 
-    A bare ``docker compose`` on a production host picks up the development file.
+    A bare ``docker compose`` on a production host picks up the development file,
+    unless ``.env`` names the files, as on the published images.
     """
-    if uses_production_compose():
+    if uses_production_compose() and not uses_published_images():
         return f'docker compose -f {PRODUCTION_COMPOSE_FILE}'
     return 'docker compose'
 
@@ -254,8 +269,11 @@ def deployment_steps(*, backend: bool, frontend: bool) -> list[str]:
 
     Development needs a restart of each service. Production mounts the backend
     module tree but bakes the frontend into its nginx image (no npm), so screens
-    need an image rebuild.
+    need an image rebuild. On the published images the script that runs the
+    command does both.
     """
+    if uses_published_images():
+        return []
     compose = compose_command()
     steps: list[str] = []
     if backend:

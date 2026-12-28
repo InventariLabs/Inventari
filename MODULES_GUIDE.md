@@ -1515,11 +1515,11 @@ with an AI coding agent* in MODULE_QUICKSTART.md.
 
 ### Install a community module
 
-A production installation that runs the published container images
-(`docker-compose.images.yml`) mounts neither module tree, so `module install`
-and `module upgrade` refuse there before they fetch anything. Community modules
-need the build from source: see *Community modules* in
-[DEPLOYMENT.md](DEPLOYMENT.md#community-modules).
+On an installation from the published images (the one-command install), run
+`sh scripts/module.sh install <address> --rev <version>` in its directory; it
+takes a git address, and `upgrade` and `uninstall <name>` work the same way:
+*Community modules* in [DEPLOYMENT.md](DEPLOYMENT.md#community-modules). The
+commands below are those of the build from source and of a development stack.
 
 ```bash
 # From a local directory
@@ -2111,6 +2111,7 @@ Run `python manage.py module schema` to export the full JSON Schema for `manifes
 | `module new-community <name> [-l pl]` | Scaffold a community module package (English catalogs; `-l` adds languages) |
 | `module install <source>` | Install a community module from path or git URL |
 | `module upgrade <source>` | Upgrade an installed community module to a newer package; keeps its data (`--rev` for git, `--allow-unsigned`, `--force`) |
+| `module stage <source> --into <dir>` | What `scripts/module.sh` runs on the published images: checks a package and lays out its screens, installs nothing |
 | `module sign <source> --key <file> --key-id <id>` | Sign a community module package so installers can verify it (writes `module.sig`) |
 | `module uninstall <name>` | Remove an installed community module |
 | `module list` | Show all registered modules (table) |

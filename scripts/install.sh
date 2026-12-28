@@ -36,9 +36,10 @@
 #
 # What update does, in this order: checks the release's tag out in the
 # installation's directory, stops if its compose files require a value .env
-# does not give, writes the release into .env, downloads its images, takes a
-# backup and sets it aside, recreates the services, migrates the database and
-# waits until the address answers. No service changes before the backup.
+# does not give, writes the release into .env, downloads its images, builds the
+# screens of installed outside modules (scripts/module.sh), takes a backup and
+# sets it aside, recreates the services, migrates the database and waits until
+# the address answers. No service changes before the backup.
 #
 # Run again on a finished installation, or on one already at its release, it
 # changes nothing and says so. After a step that failed it continues from that
@@ -560,6 +561,8 @@ pull_images() {
     images=$(dc config --images) || fail "docker compose cannot read the installation's files (its message is above)."
     missing=""
     for image in $images; do
+        # Built on this machine by scripts/module.sh, never downloaded.
+        case "$image" in inventari-frontend-modules:*) continue ;; esac
         $docker image inspect "$image" >/dev/null 2>&1 || missing="$missing $image"
     done
     [ -z "$missing" ] || fail "These images could not be downloaded:$missing (Docker's message is above)." \
@@ -688,9 +691,34 @@ checkout_release() {
     git -C "$dir" fetch --quiet --tags origin \
         || fail "Release $version could not be fetched (git's message is above)." \
             "Check this machine's connection to github.com."
+    check_module_names
     git -C "$dir" -c advice.detachedHead=false checkout --quiet "v$version" \
         || fail "The files of $version could not be checked out (git's message is above)." \
             "A file of the release changed by hand can stop this: git -C $dir status shows it; move your change aside."
+}
+
+# ── Outside modules ────────────────────────────────────────────────────────
+
+has_outside_modules() {
+    case ":$(env_value COMPOSE_FILE):" in
+        *:docker-compose.modules.yml:*) return 0 ;;
+        *) return 1 ;;
+    esac
+}
+
+# A release may ship a module under the name of an installed outside one.
+check_module_names() {
+    has_outside_modules || return 0
+    for path in "$dir"/backend/app/modules/*/ "$dir"/frontend/src/modules/*/; do
+        [ -d "$path" ] || continue
+        path=${path%/}
+        name=${path##*/}
+        tree=${path#"$dir"/}
+        [ -z "$(git -C "$dir" ls-files -- "$tree")" ] || continue
+        ! git -C "$dir" cat-file -e "v$version:$tree" 2>/dev/null \
+            || refuse "Release $version has a module of its own called $name, and so does this installation." \
+                "Remove the outside one first; its data is kept: cd $dir && sh scripts/module.sh uninstall $name"
+    done
 }
 
 env_names() { grep -oE '^[A-Z0-9_]+' "$1" | sort -u; }
@@ -802,12 +830,17 @@ update() {
     say "Every release on the way has its section in $changelog;"
     say "a change marked Breaking says there what it asks of you."
     [ -z "$backup" ] || way_back=$(way_back_text)
+    # Asked before anything changes: the screens of outside modules are built on
+    # this machine, which takes memory.
+    ! has_outside_modules || sh "$dir/scripts/module.sh" memory || exit 1
     checkout_release
     check_env
     # From here .env no longer says what is running, so the record does.
     record_update
     set_release
     pull_images
+    ! has_outside_modules || sh "$dir/scripts/module.sh" rebuild \
+        || fail "The screens could not be built, so no service was changed (the messages are above)."
     if [ -z "$backup" ]; then
         backup_before_update
         way_back=$(way_back_text)
@@ -823,6 +856,15 @@ update() {
 
 # ── What the reader is told ────────────────────────────────────────────────
 
+# Said again here: the build's own message is far up the log.
+say_left_out_modules() {
+    [ -s "$dir/.inventari-left-out" ] || return 0
+    say ""
+    say "The screens of these modules do not build on $version and are left out; their data is kept:"
+    sed 's/^/    /' "$dir/.inventari-left-out"
+    say "A newer version of one is added with: sh scripts/module.sh upgrade <address> --rev <version>"
+}
+
 closing_update() {
     printf '\nInventari %s is running at\n\n    https://%s\n\n' "$version" "$domain"
     say "It was updated from $from. The backup taken before the update is"
@@ -830,6 +872,7 @@ closing_update() {
     say "Once the new release has run for a while, remove it:"
     say "sudo rm -r $dir/$backup"
     say "A variable you added to .env belongs in the copy you keep off this machine too."
+    say_left_out_modules
     where_to_write
 }
 
