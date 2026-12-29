@@ -65,6 +65,8 @@
     "missing": "Не хватает",
     "unknown": "Неизвестно",
     "link_to_product": "Связать с товаром",
+    "have_of": "Есть {{have}} из {{total}}",
+    "link_short": "Связать",
     "link_search_placeholder": "Поиск товаров…",
     "link_no_results": "Подходящие товары не найдены",
     "linked_success": "Ингредиент связан с товаром",
@@ -341,6 +343,8 @@
   },
   "shopping": {
     "add_missing_button": "Добавить недостающее в список покупок",
+    "add_missing_compact": "Добавить недостающее",
+    "add_missing_short": "В покупки",
     "target_list_label": "Добавить в список",
     "lists_unavailable": "Не удалось загрузить списки; добавляемые товары попадут в новый список.",
     "added_toast": "В список «{{list}}» добавлено товаров: {{count}}",
@@ -360,6 +364,7 @@
   },
   "history": {
     "title": "История приготовления",
+    "last_cooked": "Последний раз {{date}}",
     "empty": "Завершённых приготовлений пока нет",
     "edit": "Изменить",
     "notes_placeholder": "Заметки…",

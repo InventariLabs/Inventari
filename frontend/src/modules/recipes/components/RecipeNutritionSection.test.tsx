@@ -2,17 +2,25 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import RecipeNutritionSection from "./RecipeNutritionSection";
 
+const nutrition = vi.hoisted(() => ({
+  data: null as null | {
+    coverage: number;
+    per_serving: { calories_kcal: number };
+  },
+}));
+
 vi.mock("../hooks/useRecipes", () => ({
   useRecipeNutrition: () => ({
     isLoading: false,
     isFetched: true,
-    data: null,
+    data: nutrition.data,
   }),
 }));
 
 describe("RecipeNutritionSection — a11y", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    nutrition.data = null;
   });
 
   it("exposes aria-expanded on the toggle", () => {
@@ -46,5 +54,19 @@ describe("RecipeNutritionSection — empty state exit", () => {
     expect(
       screen.queryByRole("button", { name: /edit/i }),
     ).not.toBeInTheDocument();
+  });
+});
+
+describe("RecipeNutritionSection — folded", () => {
+  it.each([
+    [1, true],
+    [0.5, false],
+  ])("shows a portion's calories at coverage %s: %s", (coverage, shown) => {
+    nutrition.data = { coverage, per_serving: { calories_kcal: 420 } };
+    render(<RecipeNutritionSection recipeId="r1" activeServings={2} />);
+
+    expect(screen.getByRole("button").textContent?.includes("420 kcal")).toBe(
+      shown,
+    );
   });
 });

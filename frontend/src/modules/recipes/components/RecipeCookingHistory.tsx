@@ -48,7 +48,9 @@ export default function RecipeCookingHistory({
     portionsLeft: number;
   } | null>(null);
 
-  const historyQuery = useRecipeHistory(showHistory ? recipeId : undefined);
+  const historyQuery = useRecipeHistory(recipeId);
+  // Newest first. The list is one page long, so it says when, not how often.
+  const lastCooked = historyQuery.data?.[0]?.cooked_at;
   const patchHistoryMutation = usePatchCookingHistory(recipeId);
 
   const startEditSession = (session: {
@@ -93,6 +95,11 @@ export default function RecipeCookingHistory({
   return (
     <CollapsibleDetailSection
       title={t("history.title")}
+      hint={
+        lastCooked
+          ? t("history.last_cooked", { date: formatDateMedium(lastCooked) })
+          : undefined
+      }
       open={showHistory}
       onToggle={() => setShowHistory((v) => !v)}
     >

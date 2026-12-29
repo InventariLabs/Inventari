@@ -265,7 +265,7 @@ test.describe("Recipes — exploratory: recipe detail page", () => {
       .waitForLoadState("networkidle", { timeout: 10000 })
       .catch(() => {});
 
-    const nutritionBtn = page.getByRole("button", { name: /^nutrition$/i });
+    const nutritionBtn = page.getByRole("button", { name: /^nutrition/i });
     await expect(nutritionBtn).toHaveAttribute("aria-expanded", "false");
     await nutritionBtn.click();
     await expect(nutritionBtn).toHaveAttribute("aria-expanded", "true");
@@ -874,7 +874,7 @@ test.describe("Recipes — follow-ups", () => {
       .catch(() => {});
 
     const addBtn = page.getByRole("button", {
-      name: /add missing to shopping list/i,
+      name: /^add missing/i,
     });
     await expect(addBtn).toBeEnabled({ timeout: 10000 });
     await addBtn.click();

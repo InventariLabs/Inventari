@@ -1,4 +1,5 @@
-import { describe, it, expect, vi } from "vitest";
+import { useState, type ComponentProps } from "react";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import {
   render,
   screen,
@@ -8,9 +9,15 @@ import {
 } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
+import { signInWith, signOut } from "@/test/auth";
 import { mockPhoneViewport, mockResizableViewport } from "@/test/viewport";
-import { RecipeDetailActions } from "./RecipeDetailActions";
+import {
+  RecipeCookButtons,
+  RecipeDetailActions,
+  type RecipeSheet,
+} from "./RecipeDetailActions";
 import type { Recipe } from "../types/core";
+import { PHONE_QUERY, useMediaQuery } from "@/module-sdk";
 import {
   moduleRegistry,
   slotComponent,
@@ -46,7 +53,8 @@ moduleRegistry.register({
 vi.mock("@/contexts/ModulesContext", () => ({
   useModules: () => ({
     enabledModules: ["recipes", "maker"],
-    isModuleEnabled: (name: string) => name === "maker",
+    isModuleEnabled: (name: string) =>
+      name === "maker" || name === "shopping_lists",
     isLoading: false,
     refreshModules: vi.fn(),
   }),
@@ -79,12 +87,37 @@ vi.mock("@/modules/recipes/hooks/useMealPlans", () => ({
   useAddMealPlanEntry: mealPlanMocks.useAddMealPlanEntry,
 }));
 
+const shopping = vi.hoisted(() => ({
+  statuses: [] as string[],
+  add: vi.fn(),
+}));
+
 vi.mock("@/modules/recipes/hooks/useRecipes", () => ({
   useExportRecipe: () => ({
     mutateAsync: vi.fn().mockResolvedValue({}),
     isPending: false,
   }),
+  useRecipeAvailability: () => ({
+    data: {
+      ingredients: shopping.statuses.map((status) => ({
+        status,
+        excluded: false,
+      })),
+    },
+  }),
+  useOpenShoppingLists: () => ({ data: [], isError: false, isLoading: false }),
+  useAddToShoppingList: () => ({
+    mutateAsync: shopping.add.mockResolvedValue({ added: 1 }),
+    isPending: false,
+  }),
 }));
+
+beforeEach(() => {
+  // The shopping list is written through `recipes:write`.
+  signInWith(["recipes:read", "recipes:write"]);
+  shopping.statuses = [];
+  shopping.add.mockClear();
+});
 
 const recipe: Recipe = {
   id: "r1",
@@ -105,25 +138,63 @@ const recipe: Recipe = {
   allergens: [],
 };
 
-const renderActions = (overrides: Partial<Recipe> = {}) => {
-  const resolved = { ...recipe, ...overrides };
-  return render(
+afterEach(() => signOut());
+
+type Overrides = Partial<Recipe> & { picking_open?: boolean };
+
+/** The header's actions and the buttons beside the recipe, as the page puts
+ * them together: it holds the open sheet and draws the buttons from `md` up. */
+function Harness({
+  recipe: shown,
+  onStartCooking,
+}: {
+  recipe: Recipe;
+  onStartCooking: () => void;
+}) {
+  const [sheet, setSheet] = useState<RecipeSheet | null>(null);
+  const isPhone = useMediaQuery(PHONE_QUERY);
+  const cooking: ComponentProps<typeof RecipeCookButtons> = {
+    recipe: shown,
+    activeServings: 2,
+    justCompleted: false,
+    hasInstructions: Boolean(shown.instructions),
+    onStartPicking: vi.fn(),
+    onStartCooking,
+    onPlan: () => setSheet("plan"),
+  };
+  return (
+    <>
+      <RecipeDetailActions
+        {...cooking}
+        sheet={sheet}
+        onSheetChange={setSheet}
+        onToggleFavorite={vi.fn()}
+        onDuplicate={vi.fn()}
+        onEdit={vi.fn()}
+        onDelete={vi.fn()}
+      />
+      {!isPhone && <RecipeCookButtons {...cooking} />}
+    </>
+  );
+}
+
+const renderActions = (
+  overrides: Overrides = {},
+  onStartCooking: () => void = vi.fn(),
+) =>
+  render(
     <QueryClientProvider client={new QueryClient()}>
       <MemoryRouter>
-        <RecipeDetailActions
-          recipe={resolved}
-          justCompleted={false}
-          hasInstructions={Boolean(resolved.instructions)}
-          onToggleFavorite={vi.fn()}
-          onDuplicate={vi.fn()}
-          onEdit={vi.fn()}
-          onDelete={vi.fn()}
-          onStartPicking={vi.fn()}
-          onStartCooking={vi.fn()}
+        <Harness
+          recipe={{ ...recipe, ...overrides }}
+          onStartCooking={onStartCooking}
         />
       </MemoryRouter>
     </QueryClientProvider>,
   );
+
+const openMenu = () => {
+  fireEvent.click(screen.getByRole("button", { name: "More actions" }));
 };
 
 describe("RecipeDetailActions", () => {
@@ -134,25 +205,36 @@ describe("RecipeDetailActions", () => {
   });
 
   it("offers to resume a picking that is still open", () => {
-    renderActions({ picking_open: true } as Partial<Recipe>);
+    renderActions({ picking_open: true });
     expect(screen.getByText("Resume picking")).toBeInTheDocument();
     expect(screen.queryByText("Take from stock")).not.toBeInTheDocument();
   });
 
-  it("frames the stock/meal-plan pair at the height of its neighbours", () => {
+  it("offers cooking a batch for stock behind the ⋯ menu", () => {
     renderActions();
-    const frame = screen.getByTitle(
-      "Schedules this recipe in the meal calendar",
-    ).parentElement!;
+    expect(
+      screen.queryByRole("button", { name: "Cook a batch for stock" }),
+    ).not.toBeInTheDocument();
 
-    // A border with vertical padding stood 46 px beside 40 px controls.
-    expect(frame).toHaveClass("ring-1");
-    expect(frame).not.toHaveClass("border");
-    expect(frame).not.toHaveClass("py-0.5");
-    // The frame is the pair's one outline; borders on both buttons inside
-    // would read as a double frame.
-    expect(within(frame).getAllByRole("button")[0]).toHaveClass("border-0");
-    expect(within(frame).getAllByRole("button")[1]).toHaveClass("border-0");
+    openMenu();
+    fireEvent.click(screen.getByTestId("cook-for-stock-button"));
+
+    expect(screen.getByRole("dialog")).toHaveTextContent("Cook Test Recipe");
+  });
+
+  it("puts what the recipe lacks on a shopping list from its button", async () => {
+    shopping.statuses = ["missing", "available", "unknown"];
+    renderActions();
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Add missing (2)",
+      }),
+    );
+
+    await waitFor(() =>
+      expect(shopping.add).toHaveBeenCalledWith({ servings: 2 }),
+    );
   });
 
   it("keeps the ⋯ overflow available on every screen size", () => {
@@ -171,7 +253,7 @@ describe("RecipeDetailActions", () => {
     ).not.toBeNull();
   });
 
-  it("adds the recipe to a meal plan from the header", () => {
+  it("adds the recipe to a meal plan from its button", () => {
     mealPlanMocks.useMealPlans.mockReturnValue({
       data: [
         {
@@ -195,38 +277,25 @@ describe("RecipeDetailActions", () => {
     expect(screen.getByTestId("meal-plan-picker-plan")).toBeInTheDocument();
   });
 
-  it.each(["cook-for-stock-button", "add-to-meal-plan-button"])(
-    "keeps the sheet behind %s across a change of width",
-    (opener) => {
-      const resize = mockResizableViewport();
-      renderActions();
-      fireEvent.click(screen.getByTestId(opener));
-      const sheet = screen.getByRole("dialog");
+  it.each([
+    ["cook-for-stock-button", openMenu],
+    ["add-to-meal-plan-button", () => {}],
+  ])("keeps the sheet behind %s across a change of width", (opener, reveal) => {
+    const resize = mockResizableViewport();
+    renderActions();
+    reveal();
+    fireEvent.click(screen.getByTestId(opener));
+    const sheet = screen.getByRole("dialog");
 
-      resize(true);
-      expect(screen.getByRole("dialog")).toBe(sheet);
-      resize(false);
-      expect(screen.getByRole("dialog")).toBe(sheet);
-    },
-  );
+    resize(true);
+    expect(screen.getByRole("dialog")).toBe(sheet);
+    resize(false);
+    expect(screen.getByRole("dialog")).toBe(sheet);
+  });
 
   it("renders 'Cook step by step' as the primary action when instructions exist", () => {
     const onStartCooking = vi.fn();
-    render(
-      <MemoryRouter>
-        <RecipeDetailActions
-          recipe={{ ...recipe, instructions: "Mix everything." }}
-          justCompleted={false}
-          hasInstructions
-          onToggleFavorite={vi.fn()}
-          onDuplicate={vi.fn()}
-          onEdit={vi.fn()}
-          onDelete={vi.fn()}
-          onStartPicking={vi.fn()}
-          onStartCooking={onStartCooking}
-        />
-      </MemoryRouter>,
-    );
+    renderActions({ instructions: "Mix everything." }, onStartCooking);
     const cookButton = screen.getByRole("button", {
       name: "Cook step by step",
     });
@@ -268,8 +337,8 @@ describe("RecipeDetailActions on a phone", () => {
       .getAllByRole("button")
       .map((button) => button.textContent);
 
-  const openMenu = () => {
-    fireEvent.click(screen.getByRole("button", { name: "More actions" }));
+  const menu = () => {
+    openMenu();
     return screen.getByRole("dialog", { name: "More actions" });
   };
 
@@ -285,7 +354,7 @@ describe("RecipeDetailActions on a phone", () => {
     renderActions({
       instructions: "Mix everything.",
       picking_open: true,
-    } as Partial<Recipe>);
+    });
 
     expect(barLabels()).toEqual(["Cook step by step", "Resume picking"]);
   });
@@ -297,10 +366,23 @@ describe("RecipeDetailActions on a phone", () => {
     expect(barLabels()).toEqual(["Take from stock"]);
   });
 
+  it("offers the shopping list beside cooking while something is missing", async () => {
+    mockPhoneViewport();
+    shopping.statuses = ["missing"];
+    renderActions({ instructions: "Mix everything." });
+
+    expect(barLabels()).toEqual(["To shopping list", "Cook step by step"]);
+    fireEvent.click(screen.getByRole("button", { name: "To shopping list" }));
+    await waitFor(() => expect(shopping.add).toHaveBeenCalled());
+    expect(
+      within(menu()).getByRole("button", { name: "Take from stock" }),
+    ).toBeInTheDocument();
+  });
+
   it("keeps every other action behind the three dots", () => {
     mockPhoneViewport();
     renderActions();
-    const menu = openMenu();
+    const shown = menu();
 
     for (const name of [
       "Favorite",
@@ -311,7 +393,7 @@ describe("RecipeDetailActions on a phone", () => {
       "Print",
       "Delete",
     ]) {
-      expect(within(menu).getByRole("button", { name })).toBeInTheDocument();
+      expect(within(shown).getByRole("button", { name })).toBeInTheDocument();
     }
   });
 
@@ -321,7 +403,7 @@ describe("RecipeDetailActions on a phone", () => {
   ])("opens the sheet of %s once the menu has closed", async (label, shown) => {
     mockPhoneViewport();
     renderActions();
-    fireEvent.click(within(openMenu()).getByRole("button", { name: label }));
+    fireEvent.click(within(menu()).getByRole("button", { name: label }));
 
     await waitFor(() =>
       expect(

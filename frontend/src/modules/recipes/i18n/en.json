@@ -57,6 +57,8 @@
     "missing": "Missing",
     "unknown": "Unknown",
     "link_to_product": "Link to product",
+    "have_of": "You have {{have}} of {{total}}",
+    "link_short": "Link",
     "linked_product": "Linked product: {{name}}",
     "link_search_placeholder": "Search products…",
     "link_no_results": "No matching products",
@@ -346,6 +348,8 @@
   },
   "shopping": {
     "add_missing_button": "Add missing to shopping list",
+    "add_missing_compact": "Add missing",
+    "add_missing_short": "To shopping list",
     "target_list_label": "Add to list",
     "lists_unavailable": "Your lists could not be loaded; what you add will start a new list.",
     "added_toast": "Added {{count}} items to list \"{{list}}\"",
@@ -359,6 +363,7 @@
   },
   "history": {
     "title": "Cooking history",
+    "last_cooked": "Last cooked {{date}}",
     "empty": "No completed cooking sessions yet",
     "edit": "Edit",
     "notes_placeholder": "Notes…",

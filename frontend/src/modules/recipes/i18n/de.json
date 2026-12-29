@@ -57,6 +57,8 @@
     "missing": "Fehlt",
     "unknown": "Unbekannt",
     "link_to_product": "Mit Produkt verknüpfen",
+    "have_of": "{{have}} von {{total}} vorhanden",
+    "link_short": "Verknüpfen",
     "linked_product": "Verknüpftes Produkt: {{name}}",
     "link_search_placeholder": "Produkte suchen…",
     "link_no_results": "Keine passenden Produkte",
@@ -346,6 +348,8 @@
   },
   "shopping": {
     "add_missing_button": "Fehlende zur Einkaufsliste hinzufügen",
+    "add_missing_compact": "Fehlendes hinzufügen",
+    "add_missing_short": "Einkaufen",
     "target_list_label": "Auf Liste",
     "lists_unavailable": "Die Listen konnten nicht geladen werden; die Artikel kommen auf eine neue Liste.",
     "added_toast": "{{count}} Artikel zur Liste „{{list}}“ hinzugefügt",
@@ -359,6 +363,7 @@
   },
   "history": {
     "title": "Kochverlauf",
+    "last_cooked": "Zuletzt {{date}}",
     "empty": "Noch keine abgeschlossenen Kochsitzungen",
     "edit": "Bearbeiten",
     "notes_placeholder": "Notizen …",

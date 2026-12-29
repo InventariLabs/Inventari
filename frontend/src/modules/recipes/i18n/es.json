@@ -57,6 +57,8 @@
     "missing": "Faltante",
     "unknown": "Desconocido",
     "link_to_product": "Vincular al producto",
+    "have_of": "Tienes {{have}} de {{total}}",
+    "link_short": "Vincular",
     "linked_product": "Producto vinculado: {{name}}",
     "link_search_placeholder": "Buscar productos…",
     "link_no_results": "No hay productos coincidentes",
@@ -346,6 +348,8 @@
   },
   "shopping": {
     "add_missing_button": "Añadir faltantes a la lista de compras",
+    "add_missing_compact": "Añadir lo que falta",
+    "add_missing_short": "A la compra",
     "target_list_label": "Añadir a la lista",
     "lists_unavailable": "No se pudieron cargar tus listas; los artículos irán a una lista nueva.",
     "added_toast": "{{count}} artículos añadidos a la lista «{{list}}»",
@@ -359,6 +363,7 @@
   },
   "history": {
     "title": "Historial de cocina",
+    "last_cooked": "Última vez el {{date}}",
     "empty": "Aún no hay sesiones de cocina completadas",
     "edit": "Editar",
     "notes_placeholder": "Notas…",

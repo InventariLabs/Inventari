@@ -57,6 +57,8 @@
     "missing": "Em falta",
     "unknown": "Desconhecido",
     "link_to_product": "Vincular ao produto",
+    "have_of": "Você tem {{have}} de {{total}}",
+    "link_short": "Vincular",
     "linked_product": "Produto vinculado: {{name}}",
     "link_search_placeholder": "Buscar produtos…",
     "link_no_results": "Nenhum produto correspondente",
@@ -346,6 +348,8 @@
   },
   "shopping": {
     "add_missing_button": "Adicionar o que falta à lista de compras",
+    "add_missing_compact": "Adicionar o que falta",
+    "add_missing_short": "Às compras",
     "target_list_label": "Adicionar à lista",
     "lists_unavailable": "Não foi possível carregar as suas listas; os itens vão para uma lista nova.",
     "added_toast": "{{count}} itens adicionados à lista \"{{list}}\"",
@@ -359,6 +363,7 @@
   },
   "history": {
     "title": "Histórico de preparo",
+    "last_cooked": "Última vez em {{date}}",
     "empty": "Nenhum preparo concluído ainda",
     "edit": "Editar",
     "notes_placeholder": "Anotações…",

@@ -24,6 +24,10 @@ under each release's tag:
   Dough and Filling. They show on the recipe page, in cooking mode and in print,
   survive export, import and copying, and an import from a web address brings
   them along. A Schema.org export from Inventari can now be imported back.
+- **A recipe page laid out like a cookbook**: a heading in the instructions that
+  carries a group's name puts its steps beside that group's ingredients (under
+  them on a phone). The photo, facts and main buttons stand in their own column
+  on a computer, and cooking a batch for stock moved into the **⋯** menu.
 - **Your own view**: under **My profile** any member can show just one module,
   such as Equipment, without changing what colleagues see. Nothing is switched
   off, and **Show all** in the header leads back.

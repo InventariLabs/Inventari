@@ -69,6 +69,8 @@
     "missing": "Brakuje",
     "unknown": "Nieznane",
     "link_to_product": "Powiąż z produktem",
+    "have_of": "Masz {{have}} z {{total}}",
+    "link_short": "Powiąż",
     "linked_product": "Powiązany produkt: {{name}}",
     "link_search_placeholder": "Szukaj produktów…",
     "link_no_results": "Brak pasujących produktów",
@@ -378,6 +380,8 @@
   },
   "shopping": {
     "add_missing_button": "Dodaj brakujące do listy zakupów",
+    "add_missing_compact": "Dodaj brakujące",
+    "add_missing_short": "Do zakupów",
     "target_list_label": "Dodaj do listy",
     "lists_unavailable": "Nie udało się wczytać list; dodane pozycje trafią na nową listę.",
     "added_toast": "Dodano {{count}} pozycji do listy „{{list}}”",
@@ -397,6 +401,7 @@
   },
   "history": {
     "title": "Historia gotowania",
+    "last_cooked": "Ostatnio {{date}}",
     "empty": "Brak ukończonych sesji gotowania",
     "edit": "Edytuj",
     "notes_placeholder": "Notatki…",

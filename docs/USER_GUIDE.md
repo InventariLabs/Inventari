@@ -1019,6 +1019,11 @@ shelf it stands on and a warning when the pack due first is within 30 days of
 its date and a later-dated one is in stock too. The servings control rescales
 the view, nutrition and cost without changing the recipe.
 
+The page reads like a cookbook. A heading in the instructions that carries the
+name of an ingredient group (letter case aside) puts the steps under it beside
+that group's ingredients, or under them on a phone. Without such a heading, all
+the ingredients stand together, beside the whole instructions.
+
 ![Shakshuka: its photograph, an estimated cost of $11.06, two servings in 25 minutes and eggs as its allergen; each ingredient with the shelf it is on — the eggs in Fridge A, the tomatoes and the olive oil on Shelf A — the onion missing, and a button that puts what is missing on the shopping list](images/recipe.webp)
 
 - **Link to product** tells Inventari which product an ingredient is. Stock
@@ -1027,11 +1032,12 @@ the view, nutrition and cost without changing the recipe.
   that gets no cost from a product is costed by the **Price** typed on it.
 - The house icon marks an ingredient as **Always at Home** — something you never
   want on a meal-plan shopping list.
-- **Add missing to shopping list** adds the ingredients you lack, in the
-  quantity you are short of — what the recipe asks for less what the shelf
-  holds — to your newest open shopping list (or to a new list called *Shopping
-  list*). With several open lists, **Add to list** beside the button picks
-  another, and this browser remembers the choice for the next recipe.
+- **Add missing** (**To shopping list** on a phone) adds the ingredients you
+  lack, in the quantity you are short of — what the recipe asks for less what
+  the shelf holds — to your newest open shopping list (or to a new list called
+  *Shopping list*). With several open lists, **Add to list** by the button
+  (above the ingredients on a phone) picks another, and this browser remembers
+  the choice for the next recipe.
   Ingredients marked *Always at Home* are left out. One already on the list is
   updated to what the recipe is short of now: pressed again at more servings,
   or with less left on the shelf, the line grows; pressed again at fewer
@@ -1065,8 +1071,9 @@ the view, nutrition and cost without changing the recipe.
   you can type another. The leftovers are valued at their share of what the
   ingredients cost: two of four portions carry half. Once leftovers from a
   cook are in stock, that cook can no longer be cancelled.
-- **Cook a batch for stock** (with Production on) prepares a batch that makes
-  a stocked product; **Plan the batch** writes it down as **Planned**
+- **Cook a batch for stock** (in the **⋯** menu, with Production on) prepares
+  a batch that makes a stocked product; **Plan the batch** writes it down as
+  **Planned**
   (chapter 12). An ingredient that names no product is listed before the batch
   is planned, so you can link it then (chapter 12.1, *Missing ingredients*).
 - **Add to meal plan** puts the recipe on a day of a plan.
