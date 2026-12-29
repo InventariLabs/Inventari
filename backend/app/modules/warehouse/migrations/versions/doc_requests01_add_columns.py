@@ -10,7 +10,7 @@ document is dated; they also have to read why a request was refused.
 * Downgrade — drops the three columns.
 
 Revision ID: doc_requests01
-Revises: doc_unscanned_quantity01
+Revises: doc_move_dates01
 Create Date: 2026-12-28
 """
 
@@ -20,7 +20,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = 'doc_requests01'
-down_revision: str | None = 'doc_unscanned_quantity01'
+down_revision: str | None = 'doc_move_dates01'
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
