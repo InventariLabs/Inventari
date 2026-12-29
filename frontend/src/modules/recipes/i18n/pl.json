@@ -362,6 +362,7 @@
   "nutrition": {
     "title": "Wartości odżywcze",
     "per_serving": "na 1 porcję",
+    "kcal_per_serving": "{{kcal}} kcal na porcję",
     "total": "łącznie {{kcal}} kcal",
     "carbs": "Węglowodany",
     "calories": "Kalorie",

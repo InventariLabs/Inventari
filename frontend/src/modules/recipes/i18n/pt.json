@@ -330,6 +330,7 @@
   "nutrition": {
     "title": "Nutrição",
     "per_serving": "por porção",
+    "kcal_per_serving": "{{kcal}} kcal por porção",
     "total": "total de {{kcal}} kcal",
     "carbs": "Carboidratos",
     "calories": "Calorias",

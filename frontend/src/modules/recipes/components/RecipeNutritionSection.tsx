@@ -35,7 +35,9 @@ export default function RecipeNutritionSection({
       : null;
   const hint =
     calories != null && calories > 0
-      ? `${formatNumberLocale(calories, 0)} kcal ${t("recipe.per_serving")}`
+      ? t("nutrition.kcal_per_serving", {
+          kcal: formatNumberLocale(calories, 0),
+        })
       : undefined;
 
   return (

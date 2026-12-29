@@ -33,7 +33,7 @@ const STEP_LIST: Components = {
 };
 
 const STEP_CLASSES =
-  "[&_ol]:list-none [&_ol]:pl-0 [&_ol>li]:relative [&_ol>li]:min-h-7 [&_ol>li]:pl-10 [&_ol>li]:mb-3 [&_ol>li]:[counter-increment:step] [&_ol>li]:before:absolute [&_ol>li]:before:left-0 [&_ol>li]:before:top-0 [&_ol>li]:before:flex [&_ol>li]:before:size-7 [&_ol>li]:before:items-center [&_ol>li]:before:justify-center [&_ol>li]:before:rounded-full [&_ol>li]:before:bg-accent-50 [&_ol>li]:before:text-xs [&_ol>li]:before:font-semibold [&_ol>li]:before:text-accent-700 [&_ol>li]:before:content-[counter(step)]";
+  "[&_ol]:list-none [&_ol]:pl-0 [&_ol>li]:relative [&_ol>li]:min-h-7 [&_ol>li]:pl-10 [&_ol>li]:mb-3 [&_ol>li]:[counter-increment:step] [&_ol>li]:before:absolute [&_ol>li]:before:left-0 [&_ol>li]:before:top-0 [&_ol>li]:before:flex [&_ol>li]:before:size-7 [&_ol>li]:before:items-center [&_ol>li]:before:justify-center [&_ol>li]:before:rounded-full [&_ol>li]:before:bg-accent-50 [&_ol>li]:before:text-xs [&_ol>li]:before:font-medium [&_ol>li]:before:text-accent-700 [&_ol>li]:before:content-[counter(step)]";
 
 /**
  * Text shown to read: Markdown rendered, anything else as typed.

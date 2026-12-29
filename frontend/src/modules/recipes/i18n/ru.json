@@ -326,6 +326,7 @@
   "nutrition": {
     "title": "Пищевая ценность",
     "per_serving": "на порцию",
+    "kcal_per_serving": "{{kcal}} ккал на порцию",
     "total": "всего {{kcal}} ккал",
     "carbs": "Углеводы",
     "calories": "Калорийность",

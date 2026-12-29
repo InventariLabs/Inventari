@@ -25,7 +25,7 @@ function readHeading(line: string): { level: number; title: string } | null {
 }
 
 /** Group names are compared ignoring case and outer spaces. */
-export function groupKey(name: string): string {
+function groupKey(name: string): string {
   return name.trim().toLowerCase();
 }
 

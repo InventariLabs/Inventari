@@ -32,7 +32,22 @@ import { MealPlanPickerModal } from "./MealPlanPickerModal";
 import { AddMissingToList } from "./AddMissingToList";
 import { useAddMissing } from "../hooks/useAddMissing";
 import { useExportRecipe } from "../hooks/useRecipes";
+import type { TranslateFn } from "@/types/i18n";
 import type { Recipe } from "../types/core";
+
+/** What the button that takes the ingredients from stock says right now. */
+function takeFace(t: TranslateFn, justCompleted: boolean, resumes: boolean) {
+  if (justCompleted) {
+    return {
+      label: t("picking.just_completed"),
+      icon: <CheckCircle2 size={16} aria-hidden="true" />,
+    };
+  }
+  return {
+    label: resumes ? t("picking.resume") : t("actions.start_picking"),
+    icon: <PackageOpen size={16} aria-hidden="true" />,
+  };
+}
 
 /** What a press on the page's cooking buttons needs to know. */
 interface CookingProps {
@@ -193,6 +208,7 @@ export function RecipeCookButtons({
 }: CookingProps & { onPlan: () => void }) {
   const { t } = useTranslation(["recipes", "common"]);
   if (!canWrite) return null;
+  const take = takeFace(t, justCompleted, Boolean(recipe.picking_open));
   return (
     <div className="mt-4 flex flex-col gap-2">
       {hasInstructions && canConsume && (
@@ -209,19 +225,8 @@ export function RecipeCookButtons({
           disabled={justCompleted}
           className="w-full gap-2"
         >
-          {justCompleted ? (
-            <>
-              <CheckCircle2 size={16} />
-              {t("picking.just_completed")}
-            </>
-          ) : (
-            <>
-              <PackageOpen size={16} />
-              {recipe.picking_open
-                ? t("picking.resume")
-                : t("actions.start_picking")}
-            </>
-          )}
+          {take.icon}
+          {take.label}
         </Button>
       )}
 
@@ -365,34 +370,26 @@ function OverflowMenu({
 }
 
 /**
- * The same recipe on a phone: cooking and taking from stock in the bar,
- * everything else behind the three dots. A picking already open is the step
- * due.
+ * Cooking, taking from stock and buying what is missing, on a phone. The bar
+ * holds the first two that apply and the rest wait in the menu; a picking
+ * already open is the step due.
  */
-function PhoneRecipeActions({
+function usePhoneCookingActions({
   recipe,
   activeServings,
   justCompleted,
   hasInstructions,
-  onToggleFavorite,
-  onDuplicate,
-  onEdit,
-  onDelete,
   onStartPicking,
   onStartCooking,
   canWrite = true,
   canConsume = true,
-  cookForStock,
-  onSheetChange,
-}: LayoutProps) {
-  const { t } = useTranslation(["recipes", "common"]);
-  const { exportJson, exportSchemaOrg, exporting } = useRecipeExports(recipe);
+}: CookingProps): (PageAction | false)[] {
+  const { t } = useTranslation("recipes");
   const buy = useAddMissing(recipe.id, activeServings);
   const consumes = canWrite && canConsume;
   const cooks = consumes && hasInstructions;
   const resumes = Boolean(recipe.picking_open);
   const takesFirst = !justCompleted && (resumes || !cooks);
-  // The bar holds the first two that apply; the rest wait in the menu.
   const bar = [
     takesFirst && consumes && "take",
     cooks && "cook",
@@ -402,7 +399,7 @@ function PhoneRecipeActions({
   const roleOf = (id: string): PageAction["role"] =>
     bar[0] === id ? "next" : bar[1] === id ? "second" : undefined;
 
-  const offered: (PageAction | false)[] = [
+  return [
     cooks && {
       id: "cook",
       label: t("cooking_mode.start_cooking"),
@@ -412,16 +409,7 @@ function PhoneRecipeActions({
     },
     consumes && {
       id: "take",
-      label: justCompleted
-        ? t("picking.just_completed")
-        : resumes
-          ? t("picking.resume")
-          : t("actions.start_picking"),
-      icon: justCompleted ? (
-        <CheckCircle2 size={16} aria-hidden="true" />
-      ) : (
-        <PackageOpen size={16} aria-hidden="true" />
-      ),
+      ...takeFace(t, justCompleted, resumes),
       role: roleOf("take"),
       disabled: justCompleted,
       onSelect: onStartPicking,
@@ -429,14 +417,38 @@ function PhoneRecipeActions({
     buy.offered && {
       id: "buy",
       label: roleOf("buy")
-        ? t("recipes:shopping.add_missing_short")
-        : t("recipes:shopping.add_missing_button"),
+        ? t("shopping.add_missing_short")
+        : t("shopping.add_missing_button"),
       icon: <ShoppingCart size={16} aria-hidden="true" />,
       role: roleOf("buy"),
       disabled: buy.disabled,
       isLoading: buy.pending,
       onSelect: () => void buy.add(),
     },
+  ];
+}
+
+/**
+ * The same recipe on a phone: what cooking it asks for in the bar, everything
+ * else behind the three dots.
+ */
+function PhoneRecipeActions(props: LayoutProps) {
+  const {
+    recipe,
+    onToggleFavorite,
+    onDuplicate,
+    onEdit,
+    onDelete,
+    canWrite = true,
+    cookForStock,
+    onSheetChange,
+  } = props;
+  const { t } = useTranslation(["recipes", "common"]);
+  const { exportJson, exportSchemaOrg, exporting } = useRecipeExports(recipe);
+  const cooking = usePhoneCookingActions(props);
+
+  const offered: (PageAction | false)[] = [
+    ...cooking,
     canWrite && {
       id: "favorite",
       label: t("common:a11y.favorite"),

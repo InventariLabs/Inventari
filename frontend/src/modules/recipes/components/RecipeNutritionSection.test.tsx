@@ -65,8 +65,7 @@ describe("RecipeNutritionSection — folded", () => {
     nutrition.data = { coverage, per_serving: { calories_kcal: 420 } };
     render(<RecipeNutritionSection recipeId="r1" activeServings={2} />);
 
-    expect(screen.getByRole("button").textContent?.includes("420 kcal")).toBe(
-      shown,
-    );
+    const hint = screen.queryByText("420 kcal per serving");
+    expect(hint !== null).toBe(shown);
   });
 });
