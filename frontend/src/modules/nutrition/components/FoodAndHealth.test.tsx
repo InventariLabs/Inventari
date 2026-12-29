@@ -343,13 +343,13 @@ describe("FoodAndHealthExtra", () => {
       render(
         <FoodAndHealthExtra
           data={{
-            item: {
+            item: buildItem({
               ...foodItem,
               metadata: {
                 ...foodItem.metadata,
                 nutrient_levels: { [nutrient]: "high" },
               },
-            } as never,
+            }),
             storageType: { type_code: "FRIDGE" },
           }}
         />,
