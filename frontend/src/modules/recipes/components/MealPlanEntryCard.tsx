@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes } from "react";
+import type { ReactNode } from "react";
 import { useDraggable } from "@dnd-kit/core";
 
 import { DND_LABEL } from "@/lib/dndA11y";
@@ -25,8 +25,7 @@ interface MealPlanEntryCardProps {
 function EntryActions({
   entry,
   isPast,
-  moves,
-  drag,
+  grip,
   onCook,
   onEat,
   t,
@@ -34,9 +33,8 @@ function EntryActions({
   MealPlanEntryCardProps,
   "entry" | "isPast" | "onCook" | "onEat" | "t"
 > & {
-  moves: boolean;
-  /** The drag attributes and listeners, for the grip. */
-  drag: ButtonHTMLAttributes<HTMLButtonElement>;
+  /** The drag handle; false where the entry cannot move. */
+  grip: ReactNode;
 }) {
   // Cooking and eating check `recipes:consume`, not the plan's `recipes:write`:
   // the person at the stove and the one planning the week hold different grants.
@@ -48,7 +46,7 @@ function EntryActions({
     (entry.picking_open || (!isPast && !entry.is_completed));
   // What was eaten is often ticked off afterwards, so a past meal keeps it.
   const eats = entry.kind === "product" && !entry.is_completed;
-  if (!cooks && !eats && !moves) return null;
+  if (!cooks && !eats && !grip) return null;
   return (
     <div className="flex flex-wrap items-center gap-1 mt-auto pt-0.5">
       {cooks && canConsume && (
@@ -82,25 +80,7 @@ function EntryActions({
           {t("recipes:meal_planner.eaten")}
         </Button>
       )}
-      {moves && (
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          {...drag}
-          // The calendar finds this handle by its entry, to give back the
-          // focus lost when the card remounts in another cell
-          // (MealPlanCalendar's entryToRefocus).
-          data-entry-handle={entry.id}
-          aria-label={t("recipes:meal_planner.drag_to_move_named", {
-            recipe: name,
-          })}
-          title={t("recipes:meal_planner.drag_to_move")}
-          className="ml-auto text-on-muted hover:text-on cursor-grab active:cursor-grabbing touch-none hover:bg-transparent md:h-8 md:w-8"
-        >
-          <GripVertical size={16} />
-        </Button>
-      )}
+      {grip}
     </div>
   );
 }
@@ -221,8 +201,28 @@ export function MealPlanEntryCard({
         <EntryActions
           entry={entry}
           isPast={isPast}
-          moves={moves}
-          drag={{ ...attributes, ...listeners }}
+          grip={
+            moves && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                {...attributes}
+                {...listeners}
+                // The calendar finds this handle by its entry, to give back the
+                // focus lost when the card remounts in another cell
+                // (MealPlanCalendar's entryToRefocus).
+                data-entry-handle={entry.id}
+                aria-label={t("recipes:meal_planner.drag_to_move_named", {
+                  recipe: name,
+                })}
+                title={t("recipes:meal_planner.drag_to_move")}
+                className="ml-auto text-on-muted hover:text-on cursor-grab active:cursor-grabbing touch-none hover:bg-transparent md:h-8 md:w-8"
+              >
+                <GripVertical size={16} />
+              </Button>
+            )
+          }
           onCook={onCook}
           onEat={onEat}
           t={t}
