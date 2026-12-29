@@ -9,6 +9,8 @@ const GAP = 8;
 const STACK_GAP = 14;
 /** How far the close button hangs out over a notification's top edge. */
 const CLOSE_OVERHANG = 13;
+/** A notification squeezed for room keeps one line of its text. */
+const MIN_HEIGHT = 58;
 /** What a phone's notification never covers, besides the focused field. */
 const KEPT_CLEAR = "[data-keep-clear], h1";
 const TYPED_IN =
@@ -23,35 +25,71 @@ function openedHeight(toast: HTMLElement) {
   );
 }
 
-/**
- * The lowest bottom edge, from the top of the window, at which `height` covers
- * none of `boxes` (given lowest first: moving up can only run into what stands
- * higher).
- */
-function freeEdge(boxes: DOMRect[], lowest: number, height: number) {
-  let edge = lowest;
-  for (const box of boxes) {
-    if (box.bottom > edge - height && box.top < edge) edge = box.top - GAP;
+const textOf = (toast: HTMLElement) =>
+  toast.querySelector<HTMLElement>("[data-content]");
+
+/** A notification's height with none of its text cut off by a limit. */
+function wholeHeight(toast: HTMLElement) {
+  const text = textOf(toast);
+  const hidden = text ? text.scrollHeight - text.clientHeight : 0;
+  return Math.max(openedHeight(toast), toast.offsetHeight + hidden);
+}
+
+const keepFromSonner = (event: Event) => event.stopPropagation();
+
+/** Cuts every notification to `height`, its text scrolling; none lifts that. */
+function limit(toasts: HTMLElement[], height?: number) {
+  for (const toast of toasts) {
+    // Behind the front one a notification takes the stack's height and hides
+    // its text, so its box is cut. Elsewhere its height follows its text.
+    const behind =
+      toast.dataset.front !== "true" && toast.dataset.expanded !== "true";
+    toast.toggleAttribute("data-cramped", height !== undefined);
+    toast.style.maxHeight = behind && height !== undefined ? `${height}px` : "";
+    const text = textOf(toast);
+    if (!text) continue;
+    const cut = behind ? undefined : height;
+    // Besides the text: padding, and an action dropped onto its own row.
+    text.style.maxHeight =
+      cut === undefined
+        ? ""
+        : `${cut - (toast.offsetHeight - text.offsetHeight)}px`;
+    // A finger scrolling the text is no swipe: sonner never hears the scroll
+    // end, and would leave the notification dragged aside.
+    text.onpointerdown = cut === undefined ? null : keepFromSonner;
   }
-  return edge;
+}
+
+/**
+ * The stretches above `lowest` that none of `boxes` (given lowest first) stands
+ * in, lowest first: how tall each is and where its bottom edge is.
+ */
+function freeSpaces(boxes: DOMRect[], lowest: number) {
+  const spaces = [];
+  let bottom = lowest;
+  for (const box of boxes) {
+    if (box.top >= bottom) continue;
+    if (box.bottom < bottom)
+      spaces.push({ bottom, height: bottom - box.bottom });
+    bottom = box.top - GAP;
+  }
+  spaces.push({ bottom, height: bottom });
+  return spaces;
 }
 
 /** Measures from the screen as it is and moves the toaster's bottom edge. */
-function standClear() {
-  const toasts = [
-    ...document.querySelectorAll<HTMLElement>(
-      "[data-sonner-toast][data-visible='true']",
-    ),
-  ];
+function standClear(toasts: HTMLElement[]) {
   const front = toasts.find((toast) => toast.dataset.front === "true");
   if (!front) return;
+  // What a stacked notification takes besides the front one's own height.
+  const around = STACK_GAP * (toasts.length - 1) + CLOSE_OVERHANG;
+  const closed = wholeHeight(front) + around;
   // A touch or a pointer opens the stack upwards. The room for that is taken
   // at once: a stack that moved as it opened would leave the pointer.
-  const opened =
-    toasts.reduce((sum, toast) => sum + openedHeight(toast), CLOSE_OVERHANG) +
-    STACK_GAP * (toasts.length - 1);
-  const closed =
-    front.offsetHeight + STACK_GAP * (toasts.length - 1) + CLOSE_OVERHANG;
+  const opened = toasts.reduce(
+    (sum, toast) => (toast === front ? sum : sum + openedHeight(toast)),
+    closed,
+  );
 
   const kept = [...document.querySelectorAll(KEPT_CLEAR)];
   const focused = document.activeElement;
@@ -67,19 +105,31 @@ function standClear() {
   const lowest =
     (viewport ? viewport.offsetTop + viewport.height : window.innerHeight) -
     GAP;
-  // A short window may have no room for the opened stack anywhere.
-  let height = opened;
-  let edge = freeEdge(boxes, lowest, height);
-  if (edge < height) {
-    height = closed;
-    edge = freeEdge(boxes, lowest, height);
-  }
+  // A short window may have no room for the opened stack, or for any: then
+  // the notification is cut to the tallest stretch rather than cover what is
+  // kept clear.
+  const spaces = freeSpaces(boxes, lowest);
+  const roomFor = (height: number) =>
+    spaces.find((space) => space.height >= height);
+  const room = roomFor(opened) ?? roomFor(closed);
+  const space =
+    room ??
+    spaces.reduce((best, next) => (next.height > best.height ? next : best));
+  const cut = room ? undefined : Math.max(space.height - around, MIN_HEIGHT);
+  limit(toasts, cut);
+  const edge = Math.max(space.bottom, cut === undefined ? 0 : cut + around);
 
   document.documentElement.style.setProperty(
     "--toast-bottom",
-    `${Math.ceil(window.innerHeight - Math.max(edge, height))}px`,
+    `${Math.ceil(window.innerHeight - edge)}px`,
   );
 }
+
+const visibleToasts = () => [
+  ...document.querySelectorAll<HTMLElement>(
+    "[data-sonner-toast][data-visible='true']",
+  ),
+];
 
 /**
  * Where notifications stand. On a phone: at the bottom, above whatever carries
@@ -98,12 +148,18 @@ export function useToastPlacement() {
     if (!following) return;
     let frame = 0;
     const follow = () => {
-      setDialogOpen(document.querySelector(MODAL) !== null);
-      standClear();
+      const modal = document.querySelector(MODAL) !== null;
+      setDialogOpen(modal);
+      // At the top of a dialog there is nothing to squeeze between.
+      if (modal) limit(visibleToasts());
+      else standClear(visibleToasts());
       frame = requestAnimationFrame(follow);
     };
     follow();
-    return () => cancelAnimationFrame(frame);
+    return () => {
+      cancelAnimationFrame(frame);
+      limit(visibleToasts());
+    };
   }, [following]);
 
   return { isPhone, dialogOpen };

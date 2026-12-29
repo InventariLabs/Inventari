@@ -1045,3 +1045,19 @@ body:has([role="dialog"][aria-modal="true"] [data-scanner-screen])
   [data-sonner-toaster][data-y-position="top"] {
   top: 5.75rem !important;
 }
+
+/* A phone's notification with no room for all of its text (`data-cramped`,
+   `useToastPlacement`): the text scrolls, the close box and the action stay. */
+[data-sonner-toast][data-cramped] [data-content] {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+
+/* Sonner opens a stack to the heights it read, which a limit may have cut. */
+@media (max-width: 767px) {
+  body [data-sonner-toast][data-cramped][data-expanded="true"],
+  body [data-sonner-toast][data-front="true"][data-expanded="true"] {
+    height: auto;
+  }
+}

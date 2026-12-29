@@ -1,4 +1,4 @@
-import { act, render, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, waitFor } from "@testing-library/react";
 import { toast } from "sonner";
 import {
   afterEach,
@@ -52,6 +52,14 @@ async function notify() {
 }
 
 const toaster = () => document.querySelector("[data-sonner-toaster]");
+
+const frames = () =>
+  act(
+    () =>
+      new Promise<void>((done) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => done())),
+      ),
+  );
 
 const bottomEdge = () =>
   document.documentElement.style.getPropertyValue("--toast-bottom");
@@ -122,6 +130,48 @@ describe("where a notification stands on a phone", () => {
     });
 
     await waitFor(() => expect(bottomEdge()).toBe("676px"));
+  });
+
+  it("is cut to the tallest free stretch rather than cover the title", async () => {
+    // A title, a focused field and a bar leave 127, 112 and 64px: none holds a
+    // notification 170px tall.
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(170);
+    place("h1", 72, 100);
+    place("input", 220, 256).focus();
+    const bar = place("div", 391, 768);
+    bar.setAttribute("data-keep-clear", "");
+    await notify();
+    const shown = () =>
+      document.querySelector<HTMLElement>("[data-sonner-toast]")!;
+
+    const text = shown().querySelector<HTMLElement>("[data-content]")!;
+
+    await waitFor(() => expect(text.style.maxHeight).toBe("114px"));
+    expect(shown()).toHaveAttribute("data-cramped");
+    expect(bottomEdge()).toBe("385px");
+
+    // Sonner reads heights again from the cut notification; its text still
+    // counts whole, so the limit holds.
+    Object.defineProperties(text, {
+      scrollHeight: { value: 156 },
+      clientHeight: { value: 100 },
+    });
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(114);
+    shown().style.setProperty("--initial-height", "114px");
+    await frames();
+    expect(text.style.maxHeight).toBe("114px");
+
+    // A finger on the scrolling text starts no swipe.
+    const pressed = vi.fn();
+    shown().addEventListener("pointerdown", pressed);
+    fireEvent.pointerDown(text);
+    expect(pressed).not.toHaveBeenCalled();
+
+    // With the bar gone there is room for all of it again.
+    bar.remove();
+
+    await waitFor(() => expect(text.style.maxHeight).toBe(""));
+    expect(shown()).not.toHaveAttribute("data-cramped");
   });
 
   it("leaves the focused field uncovered", async () => {
