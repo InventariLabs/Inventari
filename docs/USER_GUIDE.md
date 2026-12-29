@@ -1091,11 +1091,16 @@ slots you use (breakfast, lunch, dinner, snack) and servings per meal.
 
 ![This week's meal plan: breakfast and dinner over seven days, the meal still to cook, from today on, marked Cook Now, and under the week each day's carbohydrates, protein, fat and calories for one serving of each planned meal, with a note on the days whose ingredients have nutrition data only in part](images/meal-plan.webp)
 
-- Click an empty slot to **Pick a recipe**. The **Suggested** tab favours
-  recipes you can cook now, that use up what expires soon, that you have not
-  cooked lately and that are quick.
-- Drag meals between days. **Cook Now** starts taking the ingredients from stock
-  for that meal.
+- Click an empty slot to fill it with one of three things. A **Recipe**: the
+  **Suggested** tab favours recipes you can cook now, that use up what expires
+  soon, that you have not cooked lately and that are quick. A **Product** with a
+  quantity, such as two yoghurts. Or a **Note** ("Eating out"), which counts in
+  neither the shopping list nor the nutrition figures.
+- Drag meals between days; on a phone, use **Move** in a meal's menu. **Cook
+  Now** starts taking the ingredients from stock for a recipe. **Eaten** takes
+  the planned amount of a product out of stock; there is no undo.
+- Under the week are each day's calories: one serving of each recipe and the
+  whole quantity of each product. Open **Nutrition** for protein, fat and carbs.
 - **Copy to another week** makes a new plan with the same meals, shifted.
 - **Generate Shopping List** (with Shopping Lists on) collects what the whole
   plan needs, adds only what you are short of, and leaves out anything marked

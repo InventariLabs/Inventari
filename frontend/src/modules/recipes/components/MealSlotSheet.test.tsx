@@ -1,11 +1,39 @@
-import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { render, screen, fireEvent, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
-import { RecipePickerModal } from "./RecipePickerModal";
+import { signInWith, signOut } from "@/test/auth";
+import { QueryWrapper } from "@/test/queryWrapper";
+import { MealSlotSheet } from "./MealSlotSheet";
 
 const mocks = vi.hoisted(() => ({
   useMealPlanSuggestions: vi.fn(),
   useRecipes: vi.fn(),
+  searchProducts: vi.fn(),
+  getItems: vi.fn(),
+  isModuleEnabled: vi.fn(),
+}));
+
+vi.mock("@/lib/api/productTemplates", () => ({
+  productTemplatesApi: { search: mocks.searchProducts },
+}));
+vi.mock("@/lib/api/items", () => ({ itemsApi: { getAll: mocks.getItems } }));
+vi.mock("@/contexts/ModulesContext", () => ({
+  useModules: () => ({ isModuleEnabled: mocks.isModuleEnabled }),
+}));
+vi.mock("@/hooks/queries/useLocations", () => ({
+  useLocationsById: () => ({
+    byId: new Map([["fridge", { id: "fridge", name: "Fridge" }]]),
+  }),
+}));
+vi.mock("@/modules/shared/hooks/useUoms", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/modules/shared/hooks/useUoms")>()),
+  useFlatUoms: () => ({
+    data: [
+      { id: "g", symbol: "g", category_id: "weight" },
+      { id: "kg", symbol: "kg", category_id: "weight" },
+      { id: "l", symbol: "l", category_id: "volume" },
+    ],
+  }),
 }));
 
 vi.mock("@/modules/recipes/hooks/useMealPlanSuggestions", () => ({
@@ -26,20 +54,19 @@ function LocationProbe() {
   );
 }
 
-function renderModal(onClose = vi.fn(), canWrite = true) {
+function renderModal(onClose = vi.fn(), canWrite = true, onAdd = vi.fn()) {
   return render(
     <MemoryRouter initialEntries={["/recipes/meal-planner/mp1"]}>
       <Routes>
         <Route
           path="/recipes/meal-planner/:id"
           element={
-            <RecipePickerModal
-              isOpen
+            <MealSlotSheet
               date="2026-09-01"
               slot="DINNER"
               planId="mp1"
               canWrite={canWrite}
-              onSelect={vi.fn()}
+              onAdd={onAdd}
               onClose={onClose}
             />
           }
@@ -47,10 +74,21 @@ function renderModal(onClose = vi.fn(), canWrite = true) {
         <Route path="/recipes" element={<LocationProbe />} />
       </Routes>
     </MemoryRouter>,
+    { wrapper: QueryWrapper },
   );
 }
 
-describe("RecipePickerModal — an empty picker is not a dead end", () => {
+/** The suggested and all lists, inside the recipe tab's own panel. */
+function recipeLists() {
+  const recipeTab = screen.getAllByRole("tabpanel")[0];
+  return within(recipeTab).getAllByRole("tabpanel", { hidden: true });
+}
+
+function openTab(name: string) {
+  fireEvent.mouseDown(screen.getByRole("tab", { name }));
+}
+
+describe("MealSlotSheet — an empty picker is not a dead end", () => {
   it("offers a way to create a recipe and a way out when there are none", () => {
     mocks.useMealPlanSuggestions.mockReturnValue({
       data: [],
@@ -162,7 +200,7 @@ describe("RecipePickerModal — an empty picker is not a dead end", () => {
   });
 });
 
-describe("RecipePickerModal — a recipe without a photo", () => {
+describe("MealSlotSheet — a recipe without a photo", () => {
   it("shows the module's icon instead of an empty square that reads as loading", () => {
     mocks.useMealPlanSuggestions.mockReturnValue({
       data: [],
@@ -189,7 +227,7 @@ describe("RecipePickerModal — a recipe without a photo", () => {
   });
 });
 
-describe("RecipePickerModal — a failed suggestions read", () => {
+describe("MealSlotSheet — a failed suggestions read", () => {
   it("says it failed, with a retry, instead of 'No suggestions for this slot'", () => {
     const refetch = vi.fn();
     mocks.useMealPlanSuggestions.mockReturnValue({
@@ -214,7 +252,7 @@ describe("RecipePickerModal — a failed suggestions read", () => {
   });
 });
 
-describe("RecipePickerModal — one height for both lists", () => {
+describe("MealSlotSheet — one height for both lists", () => {
   function twoLists() {
     mocks.useMealPlanSuggestions.mockReturnValue({
       data: [
@@ -249,7 +287,7 @@ describe("RecipePickerModal — one height for both lists", () => {
 
     // Both lists stay in the layout, one over the other, and the cell is as tall
     // as the taller, so the dialog does not move on every switch.
-    const panels = screen.getAllByRole("tabpanel", { hidden: true });
+    const panels = recipeLists();
     expect(panels).toHaveLength(2);
     for (const panel of panels) {
       expect(panel.className).toContain("col-start-1");
@@ -260,8 +298,8 @@ describe("RecipePickerModal — one height for both lists", () => {
   it("opens the other list at its top, not where this one was scrolled to", () => {
     twoLists();
     renderModal();
-    const scroller = screen.getAllByRole("tabpanel", { hidden: true })[0]
-      .parentElement?.parentElement as HTMLElement;
+    const scroller = recipeLists()[0].parentElement
+      ?.parentElement as HTMLElement;
     scroller.scrollTop = 120;
 
     fireEvent.mouseDown(screen.getByRole("tab", { name: "All Recipes" }));
@@ -270,7 +308,7 @@ describe("RecipePickerModal — one height for both lists", () => {
   });
 });
 
-describe("RecipePickerModal — the All Recipes tab states what is on the shelf", () => {
+describe("MealSlotSheet — the All Recipes tab states what is on the shelf", () => {
   it("writes the same coverage on a listed recipe as the suggestions do", () => {
     mocks.useMealPlanSuggestions.mockReturnValue({
       data: [],
@@ -309,5 +347,143 @@ describe("RecipePickerModal — the All Recipes tab states what is on the shelf"
     expect(screen.getByRole("button", { name: /Water/ })).not.toHaveTextContent(
       /\d/,
     );
+  });
+});
+
+describe("MealSlotSheet — a note", () => {
+  beforeEach(() => {
+    mocks.useMealPlanSuggestions.mockReturnValue({
+      data: [],
+      isLoading: false,
+      isError: false,
+    });
+    mocks.useRecipes.mockReturnValue({
+      data: { items: [], total: 0 },
+      isError: false,
+      refetch: vi.fn(),
+    });
+  });
+
+  it("names the day and the meal it is filling", () => {
+    renderModal();
+
+    expect(
+      screen.getByRole("dialog", { name: "Tuesday, dinner" }),
+    ).toBeInTheDocument();
+  });
+
+  it("takes a ready phrase and adds it as the meal", () => {
+    const onAdd = vi.fn();
+    renderModal(vi.fn(), true, onAdd);
+    openTab("Note");
+
+    const add = screen.getByRole("button", { name: "Add to plan" });
+    expect(add).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Eating out" }));
+    expect(screen.getByRole("textbox", { name: "Note" })).toHaveValue(
+      "Eating out",
+    );
+    fireEvent.click(add);
+
+    expect(onAdd).toHaveBeenCalledWith({ notes: "Eating out" });
+  });
+});
+
+describe("MealSlotSheet — a product", () => {
+  beforeEach(() => {
+    signInWith(["recipes:read", "recipes:write", "items:read"]);
+    mocks.isModuleEnabled.mockReturnValue(true);
+    mocks.useMealPlanSuggestions.mockReturnValue({
+      data: [],
+      isLoading: false,
+      isError: false,
+    });
+    mocks.useRecipes.mockReturnValue({
+      data: { items: [], total: 0 },
+      isError: false,
+      refetch: vi.fn(),
+    });
+    mocks.searchProducts.mockResolvedValue([
+      { id: "flour", name: "Flour", uom_id: "g" },
+      { id: "milk", name: "Flat milk", uom_id: "l" },
+    ]);
+    mocks.getItems.mockResolvedValue({
+      items: [
+        {
+          template_id: "flour",
+          uom_id: "g",
+          quantity: "100",
+          location_id: "fridge",
+          packs: { ids: ["a", "b"], quantity: "300", places: 1 },
+        },
+      ],
+    });
+  });
+  afterEach(signOut);
+
+  async function search(term: string) {
+    openTab("Product");
+    fireEvent.change(screen.getByLabelText("Search products…"), {
+      target: { value: term },
+    });
+    return screen.findByRole("button", { name: /Flour/ });
+  }
+
+  it("says where each match is and how much there is, or that there is none", async () => {
+    renderModal();
+    const flour = await search("fl");
+
+    expect(
+      await screen.findByText("Fridge · you have 300 g"),
+    ).toBeInTheDocument();
+    expect(flour).toHaveAttribute("aria-pressed", "false");
+    expect(
+      screen.getByText("none at home, goes on the shopping list"),
+    ).toBeInTheDocument();
+  });
+
+  it("does not promise a shopping list the home does not have", async () => {
+    mocks.isModuleEnabled.mockReturnValue(false);
+    renderModal();
+    await search("fl");
+
+    expect(await screen.findByText("none at home")).toBeInTheDocument();
+  });
+
+  it("adds the picked product in the chosen amount and unit", async () => {
+    const onAdd = vi.fn();
+    renderModal(vi.fn(), true, onAdd);
+    fireEvent.click(await search("fl"));
+
+    // Only units that convert into the product's own are offered.
+    const unit = screen.getByRole("combobox", { name: "Unit" });
+    expect(
+      within(unit)
+        .getAllByRole("option")
+        .map((option) => (option as HTMLOptionElement).value),
+    ).toEqual(["g", "kg"]);
+    fireEvent.change(unit, { target: { value: "kg" } });
+    fireEvent.change(screen.getByLabelText(/How much/), {
+      target: { value: "2" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Add to plan" }));
+
+    expect(onAdd).toHaveBeenCalledWith({
+      template_id: "flour",
+      quantity: "2",
+      uom_id: "kg",
+    });
+  });
+
+  it("drops the choice when the search changes, so nothing unseen is added", async () => {
+    renderModal();
+    fireEvent.click(await search("fl"));
+    expect(screen.getByRole("button", { name: "Add to plan" })).toBeEnabled();
+
+    fireEvent.change(screen.getByLabelText("Search products…"), {
+      target: { value: "flo" },
+    });
+
+    expect(screen.getByRole("button", { name: "Add to plan" })).toBeDisabled();
   });
 });

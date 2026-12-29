@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { useHasPermission } from "@/hooks/useHasPermission";
 import { cn } from "@/lib/utils";
 import type { MealPlanEntry } from "@/modules/recipes/types/mealplans";
+import { EntryKindIcon, entryAmount, entryName } from "./mealPlanEntry";
 
 interface MealPlanEntryCardProps {
   entry: MealPlanEntry;
@@ -14,6 +15,7 @@ interface MealPlanEntryCardProps {
   /** Whether to offer cooking, removing and dragging the entry. */
   canWrite?: boolean;
   onCook: (id: string) => void;
+  onEat: (id: string) => void;
   onRemove: (id: string) => void;
   t: (key: string, opts?: Record<string, unknown>) => string;
 }
@@ -28,16 +30,29 @@ export function MealPlanEntryCard({
   isPast,
   canWrite = true,
   onCook,
+  onEat,
   onRemove,
   t,
 }: MealPlanEntryCardProps) {
-  // Cooking checks `recipes:consume`, not the plan's `recipes:write`: the
-  // person at the stove and the one planning the week hold different grants.
+  // Cooking and eating check `recipes:consume`, not the plan's `recipes:write`:
+  // the person at the stove and the one planning the week hold different grants.
   const canConsume = useHasPermission("recipes:consume");
+  const name = entryName(entry);
+  const amount = entryAmount(entry, t);
+  const isNote = entry.kind === "note";
+  const isProduct = entry.kind === "product";
+  // A picking is offered until the meal is past; what was eaten is often ticked
+  // off afterwards, so that link stays.
+  const cooks =
+    !isNote &&
+    !isProduct &&
+    (entry.picking_open || (!isPast && !entry.is_completed));
+  const eats = isProduct && !entry.is_completed;
+  const moves = !isPast && !entry.is_completed;
   const { attributes, listeners, setNodeRef, transform, isDragging } =
     useDraggable({
       id: entry.id,
-      data: { type: "meal-plan-entry", [DND_LABEL]: entry.recipe_name },
+      data: { type: "meal-plan-entry", [DND_LABEL]: name },
     });
 
   const style = {
@@ -51,10 +66,11 @@ export function MealPlanEntryCard({
       ref={setNodeRef}
       style={style}
       className={cn(
-        "rounded border p-1.5 flex flex-col gap-0.5 relative",
+        "min-h-24 rounded border p-1.5 flex flex-col gap-0.5 relative",
         isPast
           ? "bg-surface-inset/30 border-border/50"
           : "bg-surface-card border-border",
+        isNote && "border-dashed border-amber-300 bg-amber-50",
         entry.is_completed && "border-accent/50",
         isDragging && "shadow-lg ring-1 ring-primary/40",
       )}
@@ -63,18 +79,28 @@ export function MealPlanEntryCard({
         <CheckCircle
           size={12}
           className="absolute top-1 right-1 text-accent"
-          aria-label={t("recipes:meal_planner.completed")}
+          aria-label={t(
+            isProduct
+              ? "recipes:meal_planner.eaten"
+              : "recipes:meal_planner.completed",
+          )}
         />
       )}
 
       {/* The name keeps clear of the remove button in the corner beside it. */}
-      <p className="text-xs font-medium leading-tight line-clamp-2 pr-9 min-h-8">
-        {entry.recipe_name}
-      </p>
+      <div className="flex min-h-8 items-start gap-1 pr-9">
+        <EntryKindIcon entry={entry} t={t} />
+        <p
+          className={cn(
+            "min-w-0 break-words text-xs font-medium leading-tight",
+            isNote ? "line-clamp-4" : "line-clamp-2",
+          )}
+        >
+          {name}
+        </p>
+      </div>
 
-      <p className="text-xs text-on-muted">
-        {t("recipes:meal_planner.servings", { count: entry.servings })}
-      </p>
+      {amount && <p className="text-xs text-on-muted">{amount}</p>}
 
       {entry.picking_open && (
         <p className="text-xs font-medium text-on-warning">
@@ -82,15 +108,19 @@ export function MealPlanEntryCard({
         </p>
       )}
 
-      {isPast && !entry.is_completed && !entry.picking_open && (
-        <p className="text-xs text-on-muted/70 italic">
-          {t("recipes:meal_planner.not_cooked")}
-        </p>
-      )}
+      {isPast &&
+        !entry.is_completed &&
+        !entry.picking_open &&
+        !isProduct &&
+        !isNote && (
+          <p className="text-xs text-on-muted/70 italic">
+            {t("recipes:meal_planner.not_cooked")}
+          </p>
+        )}
 
       {/* Remove sits in the corner, away from the grip: side by side, a thumb
           aiming at the grip presses "remove this meal". */}
-      {!isPast && !entry.is_completed && canWrite && (
+      {moves && canWrite && (
         <Button
           type="button"
           variant="ghost"
@@ -99,7 +129,7 @@ export function MealPlanEntryCard({
           // Named after its meal, or a week of cards reads as one "Remove meal
           // from plan" after another.
           aria-label={t("recipes:meal_planner.remove_entry_named", {
-            recipe: entry.recipe_name,
+            recipe: name,
           })}
           title={t("recipes:meal_planner.remove_entry")}
           className="absolute right-0.5 top-0.5 text-on-muted hover:text-on-danger md:h-8 md:w-8"
@@ -109,9 +139,9 @@ export function MealPlanEntryCard({
       )}
 
       {/* An open session is finished from its card, past or cooked alike. */}
-      {(entry.picking_open || (!isPast && !entry.is_completed)) && canWrite && (
+      {(cooks || eats || moves) && canWrite && (
         <div className="flex flex-wrap items-center gap-1 mt-auto pt-0.5">
-          {canConsume && (
+          {cooks && canConsume && (
             <Button
               size="content"
               type="button"
@@ -119,12 +149,8 @@ export function MealPlanEntryCard({
               onClick={() => onCook(entry.id)}
               aria-label={
                 entry.picking_open
-                  ? t("recipes:picking.resume_named", {
-                      recipe: entry.recipe_name,
-                    })
-                  : t("recipes:meal_planner.cook_now_named", {
-                      recipe: entry.recipe_name,
-                    })
+                  ? t("recipes:picking.resume_named", { recipe: name })
+                  : t("recipes:meal_planner.cook_now_named", { recipe: name })
               }
               className="p-0 text-xs text-accent-700 gap-0.5 min-h-8"
             >
@@ -134,7 +160,19 @@ export function MealPlanEntryCard({
                 : t("recipes:meal_planner.cook_now")}
             </Button>
           )}
-          {!isPast && !entry.is_completed && (
+          {eats && canConsume && (
+            <Button
+              size="content"
+              type="button"
+              variant="link"
+              onClick={() => onEat(entry.id)}
+              aria-label={t("recipes:meal_planner.eaten_named", { name })}
+              className="p-0 text-xs text-accent-700 min-h-8"
+            >
+              {t("recipes:meal_planner.eaten")}
+            </Button>
+          )}
+          {moves && (
             <Button
               type="button"
               variant="ghost"
@@ -146,7 +184,7 @@ export function MealPlanEntryCard({
               // (MealPlanCalendar's entryToRefocus).
               data-entry-handle={entry.id}
               aria-label={t("recipes:meal_planner.drag_to_move_named", {
-                recipe: entry.recipe_name,
+                recipe: name,
               })}
               title={t("recipes:meal_planner.drag_to_move")}
               className="ml-auto text-on-muted hover:text-on cursor-grab active:cursor-grabbing touch-none hover:bg-transparent md:h-8 md:w-8"

@@ -332,8 +332,8 @@
     "daily_no_data": "Não há dados nutricionais para os ingredientes deste dia",
     "estimate_note": "Uma estimativa somada a partir dos valores dos produtos dos ingredientes (rótulos ou Open Food Facts, uma base de dados comunitária). Compare com o rótulo.",
     "estimate_generic_note": "Uma estimativa somada a partir dos ingredientes. Alguns usam valores genéricos em vez dos de um produto; o resto vem de rótulos de produtos ou do Open Food Facts (uma base de dados comunitária). Compare com o rótulo.",
-    "daily_estimate_note": "Os totais diários somam uma porção de cada refeição planejada, com rótulos ou Open Food Facts. Use-os como orientação.",
-    "daily_estimate_generic_note": "Os totais diários somam uma porção de cada refeição planejada. Algumas usam valores genéricos em vez dos de um produto. Use-os como orientação."
+    "daily_estimate_note": "Os totais diários somam uma porção de cada receita e a quantidade inteira de cada produto, a partir dos rótulos ou do Open Food Facts. São apenas uma referência.",
+    "daily_estimate_generic_note": "Os totais diários somam uma porção de cada receita e a quantidade inteira de cada produto. Alguns usam valores genéricos em vez dos do produto. São apenas uma referência."
   },
   "shopping": {
     "add_missing_button": "Adicionar o que falta à lista de compras",
@@ -675,7 +675,6 @@
     "no_plans_description": "Planeje um intervalo de dias e preencha as refeições com receitas — o planejamento pode gerar uma lista de compras.",
     "no_plans_descriptionReadOnly": "Os planos de refeições aparecem aqui quando alguém os criar.",
     "plan_not_found": "Planejamento não encontrado",
-    "pick_recipe": "Escolha uma receita",
     "tab_suggested": "Sugeridas",
     "tab_all": "Todas as receitas",
     "search_recipes": "Buscar receitas…",
@@ -696,8 +695,8 @@
     "slot_conflict_entries_other": "{{count}} refeições planejadas",
     "slot_conflict_confirm": "Desativar e remover entradas",
     "generate_error": "Não foi possível gerar a lista de compras",
-    "entry_add_error": "Não foi possível adicionar a receita",
-    "entry_remove_error": "Não foi possível remover a receita",
+    "entry_add_error": "Não foi possível adicionar ao plano",
+    "entry_remove_error": "Não foi possível remover do plano",
     "slots": {
       "breakfast": "Café da manhã",
       "lunch": "Almoço",
@@ -741,7 +740,7 @@
     "rate_submit": "Avaliar",
     "rate_success": "Avaliação salva",
     "rate_error": "Não foi possível salvar a avaliação",
-    "daily_nutrition": "Nutrição diária",
+    "daily_nutrition": "Nutrição: proteínas, gorduras, carboidratos",
     "add_to_plan": "Adicionar ao planejamento",
     "add_to_slot_named": "Adicionar uma refeição: {{slot}}, {{day}}",
     "add_to_plan_title": "Adicionar ao planejamento de refeições",
@@ -770,7 +769,49 @@
     "load_error": "Não foi possível carregar os planos de refeições.",
     "copy_note": "A cópia é um novo plano. As refeições já planejadas nesses dias não mudam.",
     "plan_count_one": "{{count}} planejamento",
-    "plan_count_other": "{{count}} planejamentos"
+    "plan_count_other": "{{count}} planejamentos",
+    "kind": {
+      "recipe": "Receita",
+      "product": "Produto",
+      "note": "Nota"
+    },
+    "slot_title": "{{day}}, {{slot}}",
+    "slots_inline": {
+      "breakfast": "café da manhã",
+      "lunch": "almoço",
+      "dinner": "jantar",
+      "snack": "lanche"
+    },
+    "search_products": "Buscar produtos…",
+    "no_products": "Nenhum produto com esse nome",
+    "on_hand": "você tem {{amount}}",
+    "in_places_one": "{{count}} local",
+    "in_places_many": "{{count}} locais",
+    "in_places_other": "{{count}} locais",
+    "none_at_home": "não há em casa",
+    "none_goes_shopping": "não há em casa, vai para a lista de compras",
+    "how_much": "Quanto",
+    "unit": "Unidade",
+    "add_to_the_plan": "Adicionar ao plano",
+    "note": "Nota",
+    "note_placeholder": "ex.: réveillon na casa da Kasia",
+    "quick_notes": {
+      "eating_out": "Comer fora",
+      "leftovers": "Sobras",
+      "takeaway": "Vamos pedir"
+    },
+    "eaten": "Consumido",
+    "eaten_named": "Consumido: {{name}}",
+    "eat_confirm_title": "Marcar como consumido?",
+    "eat_confirm_message": "Sairá do estoque {{amount}} de {{name}}.",
+    "eaten_success": "Baixado do estoque",
+    "eat_error": "Não foi possível marcar como consumido",
+    "add_here": "Adicionar a esta refeição",
+    "move": "Mover",
+    "move_named": "Mover: {{name}}",
+    "meal": "Refeição",
+    "dish_actions_named": "Ações: {{name}}",
+    "kcal": "kcal"
   },
   "cooking": {
     "rateSession_one": "Avaliar com {{count}} estrela",

@@ -35,13 +35,25 @@ vi.mock("@/contexts/ModulesContext", () => ({
   }),
 }));
 
-const { updatePlanMock, pickingSessionMock, nutritionDays, planState } =
-  vi.hoisted(() => ({
-    updatePlanMock: vi.fn(),
-    pickingSessionMock: vi.fn(),
-    nutritionDays: { current: [] as MealPlan["daily_nutrition_summary"] },
-    planState: { empty: false, missing: false },
-  }));
+const {
+  updatePlanMock,
+  pickingSessionMock,
+  addMock,
+  eatMock,
+  nutritionDays,
+  planState,
+} = vi.hoisted(() => ({
+  updatePlanMock: vi.fn(),
+  pickingSessionMock: vi.fn(),
+  addMock: vi.fn(),
+  eatMock: vi.fn(),
+  nutritionDays: { current: [] as MealPlan["daily_nutrition_summary"] },
+  planState: {
+    empty: false,
+    missing: false,
+    entries: null as MealPlan["entries"] | null,
+  },
+}));
 
 vi.mock("@/modules/recipes/hooks/useMealPlans", () => ({
   useMealPlan: () =>
@@ -57,8 +69,9 @@ vi.mock("@/modules/recipes/hooks/useMealPlans", () => ({
           refetch: vi.fn(),
         }
       : { data: planFixture(), isLoading: false },
-  useAddMealPlanEntry: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useAddMealPlanEntry: () => ({ mutateAsync: addMock, isPending: false }),
   useDeleteMealPlanEntry: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useEatMealPlanEntry: () => ({ mutateAsync: eatMock, isPending: false }),
   useUpdateMealPlan: () => ({ mutateAsync: updatePlanMock, isPending: false }),
   useUpdateMealPlanEntry: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useCopyPlanToWeek: () => ({ mutateAsync: vi.fn(), isPending: false }),
@@ -68,7 +81,16 @@ vi.mock("@/modules/recipes/hooks/useMealPlans", () => ({
   }),
 }));
 
+vi.mock("@/modules/recipes/hooks/useMealPlanSuggestions", () => ({
+  useMealPlanSuggestions: () => ({
+    data: [],
+    isLoading: false,
+    isError: false,
+  }),
+}));
+
 vi.mock("@/modules/recipes/hooks/useRecipes", () => ({
+  useRecipes: () => ({ data: { items: [], total: 0 }, isError: false }),
   usePatchCookingHistory: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));
 
@@ -107,6 +129,7 @@ vi.mock("@/modules/recipes/hooks/usePickingSession", () => ({
 function planFixture(): MealPlan {
   const plan = basePlan();
   if (planState.empty) plan.entries = [];
+  if (planState.entries) plan.entries = planState.entries;
   return plan;
 }
 
@@ -126,8 +149,10 @@ function basePlan(): MealPlan {
         id: "e1",
         date: "2026-08-14",
         slot: "DINNER",
+        kind: "recipe",
         recipe_id: "r1",
         recipe_name: "Pasta",
+        product_name: "",
         recipe_image_url: null,
         servings: 2,
         notes: null,
@@ -140,8 +165,10 @@ function basePlan(): MealPlan {
         id: "e2",
         date: "2026-08-14",
         slot: "DINNER",
+        kind: "recipe",
         recipe_id: "r2",
         recipe_name: "Soup",
+        product_name: "",
         recipe_image_url: null,
         servings: 2,
         notes: null,
@@ -154,8 +181,10 @@ function basePlan(): MealPlan {
         id: "e3",
         date: "2026-08-15",
         slot: "DINNER",
+        kind: "recipe",
         recipe_id: "r1",
         recipe_name: "Pasta",
+        product_name: "",
         recipe_image_url: null,
         servings: 2,
         notes: null,
@@ -168,8 +197,10 @@ function basePlan(): MealPlan {
         id: "e4",
         date: "2026-08-14",
         slot: "LUNCH",
+        kind: "recipe",
         recipe_id: "r2",
         recipe_name: "Soup",
+        product_name: "",
         recipe_image_url: null,
         servings: 1,
         notes: null,
@@ -454,6 +485,10 @@ describe("MealPlanDetailPage cook flow", () => {
   });
 });
 
+function unfoldNutrition() {
+  fireEvent.click(screen.getByRole("button", { name: /^Nutrition:/ }));
+}
+
 describe("MealPlanDetailPage daily nutrition", () => {
   beforeEach(() => {
     signInWith(["recipes:read"]);
@@ -477,6 +512,7 @@ describe("MealPlanDetailPage daily nutrition", () => {
       },
     ];
     renderPage();
+    unfoldNutrition();
 
     expect(
       screen.getByText("Nutrition data available for 90% of ingredients only"),
@@ -505,11 +541,13 @@ describe("MealPlanDetailPage daily nutrition", () => {
       },
     ];
     renderPage();
+    unfoldNutrition();
 
-    const note = screen.getByText(
+    const table = within(screen.getByRole("table"));
+    const note = table.getByText(
       "Nutrition data available for 33% of ingredients only",
     );
-    expect(screen.getAllByText(/ingredients only/)).toHaveLength(1);
+    expect(table.getAllByText(/ingredients only/)).toHaveLength(1);
     // The note belongs to the partly measured day, not to the complete one.
     const first = within(screen.getByRole("table"))
       .getByText(/14 Aug/)
@@ -517,5 +555,105 @@ describe("MealPlanDetailPage daily nutrition", () => {
     expect(first).toContainElement(note);
     expect(within(first).getAllByText("–")).toHaveLength(2);
     expect(screen.queryByText("0 g")).not.toBeInTheDocument();
+  });
+});
+
+describe("MealPlanDetailPage products and notes", () => {
+  const entry = {
+    date: "2026-08-14",
+    slot: "LUNCH" as const,
+    recipe_id: null,
+    recipe_name: "",
+    product_name: "",
+    recipe_image_url: null,
+    servings: 1,
+    notes: null,
+    order: 0,
+    is_completed: false,
+    picking_session_id: null,
+    picking_open: false,
+  };
+  const yoghurt = {
+    ...entry,
+    id: "p1",
+    kind: "product" as const,
+    template_id: "t1",
+    product_name: "Yoghurt",
+    quantity: "2",
+    uom_id: "pcs",
+    uom_symbol: "pcs",
+  };
+  const note = {
+    ...entry,
+    id: "n1",
+    kind: "note" as const,
+    notes: "Eating out",
+  };
+
+  beforeEach(() => {
+    signInWith(["recipes:read", "recipes:write", "recipes:consume"]);
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-08-14T08:00:00"));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    planState.entries = null;
+    addMock.mockReset();
+    eatMock.mockReset();
+    signOut();
+  });
+
+  it("asks before a planned product leaves stock, then takes it", async () => {
+    planState.entries = [yoghurt];
+    eatMock.mockResolvedValue(yoghurt);
+    renderPage();
+
+    fireEvent.click(screen.getByRole("button", { name: "Eaten: Yoghurt" }));
+    const question = screen.getByRole("alertdialog");
+    expect(question).toHaveTextContent(
+      "2 pcs. of Yoghurt will be taken out of stock.",
+    );
+    expect(eatMock).not.toHaveBeenCalled();
+    fireEvent.click(within(question).getByRole("button", { name: "Eaten" }));
+
+    await waitFor(() =>
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument(),
+    );
+    expect(eatMock).toHaveBeenCalledWith({ planId: "mp1", entryId: "p1" });
+    expect(toast.success).toHaveBeenCalledWith("Taken out of stock");
+  });
+
+  it("adds a note to the day and meal the sheet was opened on", async () => {
+    planState.entries = [];
+    addMock.mockResolvedValue(note);
+    renderPage();
+
+    fireEvent.click(
+      screen.getAllByRole("button", { name: /Add a meal: Lunch/ })[0],
+    );
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "Note" }));
+    fireEvent.click(screen.getByRole("button", { name: "Eating out" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add to plan" }));
+
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+    expect(addMock).toHaveBeenCalledWith({
+      planId: "mp1",
+      data: { date: "2026-08-14", slot: "LUNCH", notes: "Eating out" },
+    });
+  });
+
+  it("has nothing to shop for when the plan holds only notes", () => {
+    planState.entries = [note];
+    renderPage();
+
+    expect(
+      screen.getByRole("button", { name: "Generate Shopping List" }),
+    ).toBeDisabled();
+    expect(
+      screen.getByRole("button", { name: "Copy to another week" }),
+    ).toBeEnabled();
   });
 });

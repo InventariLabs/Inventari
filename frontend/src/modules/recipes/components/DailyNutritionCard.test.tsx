@@ -1,5 +1,6 @@
+import type { ReactElement } from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { withLanguage } from "@/test/mocks/i18n";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { DailyNutritionCard } from "./DailyNutritionCard";
@@ -20,26 +21,51 @@ const day = (generic_values: boolean, date = "2026-11-02") => ({
   generic_values,
 });
 
+function renderOpen(card: ReactElement) {
+  const rendered = render(card);
+  fireEvent.click(screen.getByRole("button", { expanded: false }));
+  return rendered;
+}
+
+describe("DailyNutritionCard — folded until asked for", () => {
+  it("shows only its title, then the table with the calories first", () => {
+    render(<DailyNutritionCard days={[day(false)]} />);
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Nutrition: protein, fat, carbs",
+        expanded: false,
+      }),
+    );
+
+    // Beside the date, so a phone shows them without scrolling sideways.
+    expect(
+      screen.getAllByRole("columnheader").map((cell) => cell.textContent),
+    ).toEqual(["Date", "Calories", "Carbs", "Protein", "Fat"]);
+  });
+});
+
 describe("DailyNutritionCard — where the totals come from", () => {
   it("says the totals add up estimates from labels or Open Food Facts", () => {
-    render(<DailyNutritionCard days={[day(false)]} />);
+    renderOpen(<DailyNutritionCard days={[day(false)]} />);
     expect(
-      screen.getByText(
-        /add up one serving of each planned meal.*Open Food Facts/,
-      ),
+      screen.getByText(/add up one serving of each recipe.*Open Food Facts/),
     ).toBeVisible();
     expect(screen.queryByText(/generic values/)).not.toBeInTheDocument();
   });
 
   it("says so when any day used generic values", () => {
-    render(<DailyNutritionCard days={[day(false), day(true, "2026-11-03")]} />);
+    renderOpen(
+      <DailyNutritionCard days={[day(false), day(true, "2026-11-03")]} />,
+    );
     expect(screen.getByText(/Some use generic values/)).toBeVisible();
   });
 });
 
 describe("DailyNutritionCard — a value stays whole", () => {
   it("keeps every number with its unit on one line", () => {
-    render(<DailyNutritionCard days={[day(false)]} />);
+    renderOpen(<DailyNutritionCard days={[day(false)]} />);
     for (const text of ["130.0 g", "24.0 g", "10.0 g", "700 kcal"]) {
       expect(screen.getByText(text)).toHaveClass("whitespace-nowrap");
     }
@@ -50,7 +76,7 @@ describe("DailyNutritionCard — a value stays whole", () => {
 describe("DailyNutritionCard — the reader's decimal mark and an estimate's precision", () => {
   it("writes fractional totals with the decimal comma on a Polish screen", async () => {
     await withLanguage("pl", () => {
-      render(
+      renderOpen(
         <DailyNutritionCard
           days={[
             {
@@ -73,7 +99,7 @@ describe("DailyNutritionCard — the reader's decimal mark and an estimate's pre
 describe("DailyNutritionCard — the date column on a phone", () => {
   it("drops the weekday prefix so the calories column keeps its room", () => {
     vi.mocked(useMediaQuery).mockReturnValue(true);
-    render(<DailyNutritionCard days={[day(false, "2026-11-02")]} />);
+    renderOpen(<DailyNutritionCard days={[day(false, "2026-11-02")]} />);
 
     // A 390 px phone cannot fit the weekday and the calories column; the
     // date alone still tells the days apart.
@@ -84,7 +110,7 @@ describe("DailyNutritionCard — the date column on a phone", () => {
 
 describe("DailyNutritionCard — a day nothing was measured on", () => {
   it("says there is no data rather than data for 0% of ingredients", () => {
-    render(<DailyNutritionCard days={[{ ...day(false), coverage: 0 }]} />);
+    renderOpen(<DailyNutritionCard days={[{ ...day(false), coverage: 0 }]} />);
 
     expect(
       screen.getByText("No nutrition data for this day's ingredients"),

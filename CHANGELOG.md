@@ -20,6 +20,12 @@ under each release's tag:
 
 ### Added
 
+- **Products and notes in the meal plan**: a meal takes a recipe, a product with
+  a quantity, or a few words. A planned product counts in the shopping list and
+  the nutrition figures, and **Eaten** takes its amount out of stock; a note
+  counts in neither. The calories of each day sit under the week, and the other
+  nutrients are folded below. In the API, a meal-plan entry has a `kind`, and
+  its `recipe_id` is empty for a product or a note.
 - **Your own view**: under **My profile** any member can show just one module,
   such as Equipment, without changing what colleagues see. Nothing is switched
   off, and **Show all** in the header leads back.
@@ -76,6 +82,8 @@ under each release's tag:
 - `@/module-sdk` exports `typedDecimal`, which reads a number typed into a
   text box the way the reader's language writes it, and `readSessionJson` and
   `writeSessionJson`, which remember a value for the browser tab.
+- For a module: `useOnHandOfProducts` in `@/module-sdk` says what is on hand of
+  a few products, summed per product.
 - For a module: `warehouse_api.correct_receipt_async` corrects a completed
   receipt the module created. A `PhoneListRow` takes a line as wide as the whole
   row (`below`), and `@/module-public-sdk` exports the phone list and the sheet

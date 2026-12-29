@@ -82,6 +82,20 @@ export function useDeleteMealPlanEntry() {
   );
 }
 
+/** Takes a planned product out of stock. */
+export function useEatMealPlanEntry() {
+  return useAppMutation(
+    ({ planId, entryId }: { planId: string; entryId: string }) =>
+      recipesApi.eatMealPlanEntry(planId, entryId),
+    (qc, _result, { planId }) => {
+      invalidation.mealPlans(qc, planId);
+      // The shelves and the ledger moved, as after a pick.
+      invalidation.picking(qc);
+      invalidation.recipeAvailability(qc);
+    },
+  );
+}
+
 export function useUpdateMealPlanEntry() {
   const queryClient = useQueryClient();
   return useAppMutation(

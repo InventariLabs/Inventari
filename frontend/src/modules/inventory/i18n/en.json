@@ -59,6 +59,7 @@
       "opening_balance": "Opening balance",
       "import": "Import",
       "recipe_picking": "Cooking",
+      "meal_plan": "Meal plan",
       "location_relocation": "Moved with location",
       "item_deletion": "Deletion",
       "item_restore": "Restore"

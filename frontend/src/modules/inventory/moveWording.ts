@@ -54,6 +54,7 @@ const SOURCE_KEYS: Record<string, string> = {
   import: "inventory:moves.source.import",
   recipe_picking: "inventory:moves.source.recipe_picking",
   location_relocation: "inventory:moves.source.location_relocation",
+  meal_plan: "inventory:moves.source.meal_plan",
   item_deletion: "inventory:moves.source.item_deletion",
   item_restore: "inventory:moves.source.item_restore",
 };

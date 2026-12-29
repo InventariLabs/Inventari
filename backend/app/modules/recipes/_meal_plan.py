@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import date, timedelta
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy import Select, delete, func, select
@@ -27,6 +28,7 @@ from ._meal_plan_async_schema import (
     _plan_to_schema_async,
     _require_plan_async,
 )
+from ._meal_plan_eating import carried_over_eaten, check_planned_product
 from ._meal_plan_helpers import (
     _MAX_PLAN_DAYS,
     _next_order_in_cell_async,
@@ -370,12 +372,17 @@ async def _insert_entry_at_a_free_position_async(
             )
 
 
-async def add_entry_async(
-    db: AsyncSession, plan_id: UUID, data: MealPlanEntryCreate, org_id: UUID
-) -> MealPlanEntrySchema:
-    plan = await _require_plan_async(db, plan_id, org_id)
-    _validate_entry(plan, data.date, data.slot)
+async def _check_what_is_planned_async(
+    db: AsyncSession, data: MealPlanEntryCreate, org_id: UUID
+) -> None:
+    """Refuse a recipe or a product this organization cannot plan.
 
+    The recipe is locked, so it is not deleted under the entry being written.
+    """
+    if data.template_id is not None:
+        await check_planned_product(db, data, org_id)
+    if data.recipe_id is None:
+        return
     recipe = await db.scalar(
         select(Recipe)
         .where(
@@ -387,13 +394,22 @@ async def add_entry_async(
     if recipe is None:
         raise NotFoundException('recipe', get_current_lang())
 
+
+def _planned_fields(data: MealPlanEntryCreate) -> dict[str, Any]:
+    return data.model_dump(exclude={'order'})
+
+
+async def add_entry_async(
+    db: AsyncSession, plan_id: UUID, data: MealPlanEntryCreate, org_id: UUID
+) -> MealPlanEntrySchema:
+    plan = await _require_plan_async(db, plan_id, org_id)
+    _validate_entry(plan, data.date, data.slot)
+
+    await _check_what_is_planned_async(db, data, org_id)
+
     entry = MealPlanEntry(
+        **_planned_fields(data),
         meal_plan_id=plan_id,
-        date=data.date,
-        slot=data.slot,
-        recipe_id=data.recipe_id,
-        servings=data.servings,
-        notes=data.notes,
         order=data.order
         if data.order is not None
         else await _next_order_in_cell_async(db, plan_id, data.date, data.slot),
@@ -428,6 +444,8 @@ async def update_entry_async(
         raise NotFoundException('meal_plan_entry', get_current_lang())
 
     if data.recipe_id is not None:
+        if entry.recipe_id is None:
+            raise ServiceRejectionError('meal_plan_entry_kind_fixed')
         await get_org_owned_or_404_async(
             db, Recipe, data.recipe_id, org_id, lang=get_current_lang()
         )
@@ -436,7 +454,9 @@ async def update_entry_async(
     if data.servings is not None:
         entry.servings = data.servings
     if data.notes is not None:
-        entry.notes = data.notes
+        entry.notes = data.notes.strip() or None
+        if entry.notes is None and not (entry.recipe_id or entry.template_id):
+            raise ServiceRejectionError('meal_plan_entry_one_thing')
     if data.order is not None:
         entry.order = data.order
 
@@ -502,28 +522,17 @@ async def bulk_save_entries_async(
 
     for entry_data in data.entries:
         _validate_entry(plan, entry_data.date, entry_data.slot)
-        recipe = await db.scalar(
-            select(Recipe)
-            .where(
-                Recipe.id == entry_data.recipe_id,
-                Recipe.organization_id == org_id,
-            )
-            .with_for_update()
-        )
-        if recipe is None:
-            raise NotFoundException('recipe', get_current_lang())
+        await _check_what_is_planned_async(db, entry_data, org_id)
 
+    eaten_at = await carried_over_eaten(db, plan_id, data.entries)
     await db.execute(delete(MealPlanEntry).where(MealPlanEntry.meal_plan_id == plan_id))
     await db.flush()
 
     for idx, entry_data in enumerate(data.entries):
         entry = MealPlanEntry(
+            **_planned_fields(entry_data),
             meal_plan_id=plan_id,
-            date=entry_data.date,
-            slot=entry_data.slot,
-            recipe_id=entry_data.recipe_id,
-            servings=entry_data.servings,
-            notes=entry_data.notes,
+            eaten_at=eaten_at[idx],
             order=entry_data.order if entry_data.order is not None else idx,
         )
         db.add(entry)
@@ -600,6 +609,9 @@ async def copy_plan_to_week_async(
                 date=target_date,
                 slot=entry.slot,
                 recipe_id=entry.recipe_id,
+                template_id=entry.template_id,
+                quantity=entry.quantity,
+                uom_id=entry.uom_id,
                 servings=entry.servings,
                 notes=entry.notes,
                 order=entry.order,

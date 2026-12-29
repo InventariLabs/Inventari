@@ -364,8 +364,8 @@
     "daily_no_data": "Brak danych odżywczych dla składników z tego dnia",
     "estimate_note": "Szacunek zsumowany z wartości produktów użytych jako składniki (etykiety lub Open Food Facts, baza społecznościowa). Porównaj go z etykietą.",
     "estimate_generic_note": "Szacunek zsumowany ze składników. Część używa wartości ogólnych zamiast wartości produktu; reszta pochodzi z etykiet produktów lub Open Food Facts (bazy społecznościowej). Porównaj go z etykietą.",
-    "daily_estimate_note": "Sumy dzienne dodają jedną porcję każdego zaplanowanego posiłku, z etykiet produktów lub Open Food Facts. Traktuj je orientacyjnie.",
-    "daily_estimate_generic_note": "Sumy dzienne dodają jedną porcję każdego zaplanowanego posiłku. Część używa wartości ogólnych zamiast wartości produktu. Traktuj je orientacyjnie."
+    "daily_estimate_note": "Sumy dzienne liczą jedną porcję każdego przepisu i całą ilość każdego produktu, z etykiet produktów lub Open Food Facts. Traktuj je orientacyjnie.",
+    "daily_estimate_generic_note": "Sumy dzienne liczą jedną porcję każdego przepisu i całą ilość każdego produktu. Część używa wartości ogólnych zamiast wartości produktu. Traktuj je orientacyjnie."
   },
   "shopping": {
     "add_missing_button": "Dodaj brakujące do listy zakupów",
@@ -744,7 +744,6 @@
     "no_plans_description": "Zaplanuj zakres dni i wypełnij go przepisami — plan może zasilić listę zakupów.",
     "no_plans_descriptionReadOnly": "Plany posiłków pojawią się tutaj, gdy ktoś je utworzy.",
     "plan_not_found": "Plan nie znaleziony",
-    "pick_recipe": "Wybierz przepis",
     "tab_suggested": "Sugerowane",
     "tab_all": "Wszystkie",
     "search_recipes": "Szukaj przepisów…",
@@ -769,8 +768,8 @@
     "slot_conflict_entries_other": "{{count}} zaplanowanych posiłków",
     "slot_conflict_confirm": "Wyłącz i usuń wpisy",
     "generate_error": "Nie udało się wygenerować listy",
-    "entry_add_error": "Nie udało się dodać przepisu",
-    "entry_remove_error": "Nie udało się usunąć przepisu",
+    "entry_add_error": "Nie udało się dodać do planu",
+    "entry_remove_error": "Nie udało się usunąć z planu",
     "slots": {
       "breakfast": "Śniadanie",
       "lunch": "Obiad",
@@ -824,7 +823,7 @@
     "rate_submit": "Oceń",
     "rate_success": "Ocena zapisana",
     "rate_error": "Nie udało się zapisać oceny",
-    "daily_nutrition": "Dzienne wartości odżywcze",
+    "daily_nutrition": "Wartości odżywcze: białko, tłuszcze, węglowodany",
     "add_to_plan": "Do planu posiłków",
     "add_to_slot_named": "Dodaj posiłek: {{slot}}, {{day}}",
     "add_to_plan_title": "Dodaj do planu posiłków",
@@ -857,7 +856,50 @@
     "plan_count_one": "{{count}} plan",
     "plan_count_few": "{{count}} plany",
     "plan_count_many": "{{count}} planów",
-    "plan_count_other": "{{count}} planu"
+    "plan_count_other": "{{count}} planu",
+    "kind": {
+      "recipe": "Przepis",
+      "product": "Produkt",
+      "note": "Notatka"
+    },
+    "slot_title": "{{day}}, {{slot}}",
+    "slots_inline": {
+      "breakfast": "śniadanie",
+      "lunch": "obiad",
+      "dinner": "kolacja",
+      "snack": "przekąska"
+    },
+    "search_products": "Szukaj produktów…",
+    "no_products": "Nie ma produktu o takiej nazwie",
+    "on_hand": "masz {{amount}}",
+    "in_places_one": "{{count}} miejsce",
+    "in_places_few": "{{count}} miejsca",
+    "in_places_many": "{{count}} miejsc",
+    "in_places_other": "{{count}} miejsca",
+    "none_at_home": "brak w domu",
+    "none_goes_shopping": "brak w domu, trafi na zakupy",
+    "how_much": "Ile",
+    "unit": "Jednostka",
+    "add_to_the_plan": "Dodaj do planu",
+    "note": "Notatka",
+    "note_placeholder": "np. sylwester u Kasi",
+    "quick_notes": {
+      "eating_out": "Jemy na mieście",
+      "leftovers": "Resztki",
+      "takeaway": "Zamawiamy"
+    },
+    "eaten": "Zjedzone",
+    "eaten_named": "Zjedzone: {{name}}",
+    "eat_confirm_title": "Oznaczyć jako zjedzone?",
+    "eat_confirm_message": "Ze stanu zejdzie {{amount}} produktu {{name}}.",
+    "eaten_success": "Zdjęto ze stanu",
+    "eat_error": "Nie udało się oznaczyć jako zjedzone",
+    "add_here": "Dodaj do tego posiłku",
+    "move": "Przenieś",
+    "move_named": "Przenieś: {{name}}",
+    "meal": "Posiłek",
+    "dish_actions_named": "Akcje: {{name}}",
+    "kcal": "kcal"
   },
   "cooking": {
     "rateSession_one": "Oceń {{count}} gwiazdką",

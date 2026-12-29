@@ -55,7 +55,9 @@ function entry(id: string, date: string): MealPlanEntry {
     date,
     slot: "LUNCH",
     recipe_id: "r1",
+    kind: "recipe",
     recipe_name: `Danie ${id}`,
+    product_name: "",
     recipe_image_url: null,
     servings: 2,
     notes: null,
@@ -92,6 +94,7 @@ function renderCalendar(plan: MealPlan, onMoveEntry = vi.fn()) {
       onAddEntry={vi.fn()}
       onRemoveEntry={vi.fn()}
       onCookEntry={vi.fn()}
+      onEatEntry={vi.fn()}
       onMoveEntry={onMoveEntry}
       t={tFor("recipes")}
     />,
@@ -142,6 +145,7 @@ describe("MealPlanCalendar keeps the keyboard's place when an entry moves", () =
         onAddEntry={vi.fn()}
         onRemoveEntry={vi.fn()}
         onCookEntry={vi.fn()}
+        onEatEntry={vi.fn()}
         onMoveEntry={vi.fn()}
         t={tFor("recipes")}
       />,

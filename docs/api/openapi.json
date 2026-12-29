@@ -27944,6 +27944,67 @@
         }
       }
     },
+    "/api/v1/recipes/meal-plans/{plan_id}/entries/{entry_id}/eaten": {
+      "post": {
+        "tags": [
+          "Recipes"
+        ],
+        "summary": "Eat Plan Entry",
+        "operationId": "eat_plan_entry_api_v1_recipes_meal_plans__plan_id__entries__entry_id__eaten_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "plan_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Plan Id"
+            }
+          },
+          {
+            "name": "entry_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Entry Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MealPlanEntrySchema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/recipes/meal-plans/{plan_id}/generate-shopping-list": {
       "post": {
         "tags": [
@@ -80803,9 +80864,56 @@
             "$ref": "#/components/schemas/MealSlot"
           },
           "recipe_id": {
-            "type": "string",
-            "format": "uuid",
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Recipe Id"
+          },
+          "template_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Template Id"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 9999999.999,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantity"
+          },
+          "uom_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uom Id"
           },
           "servings": {
             "anyOf": [
@@ -80844,10 +80952,19 @@
         "type": "object",
         "required": [
           "date",
-          "slot",
-          "recipe_id"
+          "slot"
         ],
-        "title": "MealPlanEntryCreate"
+        "title": "MealPlanEntryCreate",
+        "description": "A recipe, a product with its quantity, or neither: a free note."
+      },
+      "MealPlanEntryKind": {
+        "type": "string",
+        "enum": [
+          "recipe",
+          "product",
+          "note"
+        ],
+        "title": "MealPlanEntryKind"
       },
       "MealPlanEntrySchema": {
         "properties": {
@@ -80864,14 +80981,25 @@
           "slot": {
             "$ref": "#/components/schemas/MealSlot"
           },
+          "kind": {
+            "$ref": "#/components/schemas/MealPlanEntryKind"
+          },
           "recipe_id": {
-            "type": "string",
-            "format": "uuid",
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Recipe Id"
           },
           "recipe_name": {
             "type": "string",
-            "title": "Recipe Name"
+            "title": "Recipe Name",
+            "default": ""
           },
           "recipe_image_url": {
             "anyOf": [
@@ -80885,8 +81013,66 @@
             "title": "Recipe Image Url"
           },
           "servings": {
-            "type": "integer",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Servings"
+          },
+          "template_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Template Id"
+          },
+          "product_name": {
+            "type": "string",
+            "title": "Product Name",
+            "default": ""
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantity"
+          },
+          "uom_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uom Id"
+          },
+          "uom_symbol": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uom Symbol"
           },
           "notes": {
             "anyOf": [
@@ -80931,9 +81117,7 @@
           "id",
           "date",
           "slot",
-          "recipe_id",
-          "recipe_name",
-          "servings",
+          "kind",
           "order"
         ],
         "title": "MealPlanEntrySchema"

@@ -59,6 +59,7 @@
       "item_history": "Историческая запись",
       "opening_balance": "Начальный остаток",
       "recipe_picking": "Приготовление",
+      "meal_plan": "План питания",
       "location_relocation": "Перемещено вместе с местом хранения"
     },
     "cookingPutBack": "Приготовление – возврат",
