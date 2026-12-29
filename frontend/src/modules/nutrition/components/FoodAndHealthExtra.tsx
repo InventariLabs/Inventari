@@ -133,9 +133,12 @@ function NutritionRatings({
     nutriScore = undefined;
   }
 
-  const getLevelLabel = (level: string, nutrient: string) => {
+  const getLevelLabel = (level: string, stored: string) => {
+    // Open Food Facts writes `saturated-fat`; the catalogue import and the
+    // translations write `saturated_fat`.
+    const nutrient = stored.replaceAll("-", "_");
     return tDyn(`levels.${nutrient}.${level}`, {
-      defaultValue: `${nutrient}: ${level}`,
+      defaultValue: `${stored}: ${level}`,
     });
   };
 
