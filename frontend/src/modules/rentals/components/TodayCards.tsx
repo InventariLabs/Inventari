@@ -274,7 +274,7 @@ export function LateReturn({
   const owed = item.money;
   const due = item.until ?? item.at;
   return (
-    <article className="flex flex-col gap-3 rounded-xl border border-l-4 border-red-200 border-l-on-danger bg-red-50 p-3 xl:flex-row xl:items-center xl:gap-4 xl:px-4">
+    <article className="flex flex-col gap-3 rounded-xl border border-l-4 border-red-200 border-l-red-700 bg-red-50 p-3 xl:flex-row xl:items-center xl:gap-4 xl:px-4">
       <div className="flex min-w-0 flex-1 flex-wrap items-center gap-3">
         <Pictures item={item} />
         <div className="min-w-0 flex-[1_1_12rem] space-y-1">

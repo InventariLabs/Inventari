@@ -50,7 +50,7 @@ const money = {
 };
 
 const day = {
-  date: "2026-12-30T00:00:00Z",
+  date: "2026-12-23T00:00:00Z",
   pickups_count: 0,
   returns_count: 0,
   late_count: 0,
@@ -123,8 +123,8 @@ describe("the Today board", () => {
     renderToday();
 
     expect(
-      await screen.findByRole("heading", { name: /30/ }),
-    ).toHaveTextContent("Wednesday, December 30");
+      await screen.findByRole("heading", { name: /23/ }),
+    ).toHaveTextContent("Wednesday, December 23");
     expect(screen.getByText("3 pickups · 1 return")).toBeInTheDocument();
     expect(screen.getByText("2 late")).toBeInTheDocument();
   });
