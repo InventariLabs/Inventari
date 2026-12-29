@@ -33,6 +33,13 @@ under each release's tag:
   records and uploaded files, as one ZIP from **Settings → General**, without
   asking whoever runs the server. Passwords, keys and stored secrets are left
   out.
+- **Backups on a screen**: **Settings → Backups** shows the administrator of the
+  installation every backup the server keeps and what it holds, and **Back up
+  now** makes one. A notification comes when backups stop or fail. Putting one
+  back stays a procedure on the server. If you keep a Compose file of your own,
+  add the `backup_status` volume to `db-backup` and `backend` and set
+  `BACKUP_STATUS_DIR` ([how](DEPLOYMENT.md#the-backups-screen)); the files that
+  come with a release have both.
 - Removing stock offers the other units of the same kind beside the amount, so
   300 g comes off a record kept in kilograms by typing 300. In the API,
   `consume` and `discard` take an optional `uom_id`.

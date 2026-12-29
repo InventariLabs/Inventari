@@ -77,10 +77,13 @@ function renderAt(path: string, role: string, permissions: string[] = []) {
   );
 }
 
-describe("SettingsShell and the sign-in provider", () => {
-  it("lists it for the installation's administrator alone", () => {
+describe("SettingsShell and the settings of the installation", () => {
+  it.each([
+    ["Sign-in", "/settings/sign-in"],
+    ["Backups", "/settings/backups"],
+  ])("lists %s for the installation's administrator alone", (name, path) => {
     const { rerender } = renderAt("/settings", "admin", ["admin:manage"]);
-    expect(screen.queryByRole("link", { name: "Sign-in" })).toBeNull();
+    expect(screen.queryByRole("link", { name })).toBeNull();
 
     authState.user = { role: "admin", is_superuser: true, permissions: [] };
     rerender(
@@ -90,9 +93,9 @@ describe("SettingsShell and the sign-in provider", () => {
         </Routes>
       </MemoryRouter>,
     );
-    expect(screen.getAllByRole("link", { name: "Sign-in" })[0]).toHaveAttribute(
+    expect(screen.getAllByRole("link", { name })[0]).toHaveAttribute(
       "href",
-      "/settings/sign-in",
+      path,
     );
   });
 });

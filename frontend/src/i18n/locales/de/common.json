@@ -399,6 +399,51 @@
       "saved": "Anmeldeeinstellungen gespeichert",
       "saveFailed": "Die Anmeldeeinstellungen konnten nicht gespeichert werden."
     },
+    "backups": {
+      "subtitle": "Kopien der ganzen Installation: alle Organisationen mit ihren Fotos und Anhängen.",
+      "demo": "Dies ist die öffentliche Demo, daher werden ihre Sicherungen hier nicht gezeigt.",
+      "order": "Jetzt sichern",
+      "inProgress": "Eine Sicherung wird gerade erstellt. Sie erscheint von selbst in der Liste.",
+      "stopped": "Seit mehr als einem Tag gibt es keine neue Sicherung. Fällt der Server jetzt aus, ist alles verloren, was seit der letzten eingegeben wurde.",
+      "failed": {
+        "database": "Seit {{date}} lässt sich die Datenbank nicht kopieren, es gibt also keine neue Sicherung. Die älteren sind noch da.",
+        "files": "Seit {{date}} lassen sich die hochgeladenen Fotos und Anhänge nicht kopieren. Die Datenbank wird weiterhin gesichert."
+      },
+      "silent": "Der Sicherungsdienst antwortet nicht, daher entstehen keine neuen Sicherungen.",
+      "whereToLook": "Der Grund steht im Protokoll des Dienstes db-backup auf dem Server.",
+      "listTitle": "Sicherungen, neueste zuerst",
+      "made": "Erstellt",
+      "keptAs": "Aufbewahrt als",
+      "size": "Größe",
+      "period": {
+        "daily": "täglich",
+        "weekly": "wöchentlich",
+        "monthly": "monatlich"
+      },
+      "count": {
+        "products": "Produkte",
+        "stock_records": "Datensätze",
+        "people": "Personen",
+        "files": "Dateien"
+      },
+      "filesMissing": "fehlen",
+      "filesElsewhere": "Hochgeladene Fotos und Anhänge liegen in Ihrem S3-Speicher, den diese Sicherungen nicht erfassen.",
+      "none": "Noch keine Sicherung",
+      "noneHint": "Die erste entsteht, sobald der Sicherungsdienst startet.",
+      "rotation": "Eine Sicherung entsteht einmal am Tag und immer, wenn Sie eine auslösen. Die neueste ersetzt die für heute, diese Woche und diesen Monat aufbewahrte.",
+      "notSetUp": "Hier läuft kein Sicherungsdienst",
+      "notSetUpHint": "Die in der Installationsanleitung beschriebene Installation sichert sich jeden Tag selbst. Eine anders eingerichtete muss sichern, wer den Server betreut.",
+      "guide": "So funktionieren Sicherungen (auf Englisch)",
+      "restoreTitle": "Eine Sicherung zurückspielen",
+      "restoreHint": "Das ersetzt alles hier durch den Inhalt der Sicherung und geschieht deshalb auf dem Server, nicht auf dieser Seite. Die Schritte stehen in der Anleitung.",
+      "restoreChecked": "Zuletzt wurde eine Sicherung am {{date}} erprobt, indem sie in eine Testdatenbank zurückgespielt wurde.",
+      "restoreNeverChecked": "Noch keine Sicherung wurde erprobt. Der Befehl make backup-verify auf dem Server spielt die neueste in eine Testdatenbank zurück.",
+      "restoreGuide": "Schritte zum Zurückspielen (auf Englisch)",
+      "encrypted": "Verschlüsselung ist an",
+      "encryptedHint": "Eine verschlüsselte Sicherung öffnet nur der private Schlüssel, und der liegt nicht auf diesem Server. Prüfen Sie, ob Sie wissen, wo er aufbewahrt wird.",
+      "notEncrypted": "Verschlüsselung ist aus",
+      "notEncryptedHint": "Wer an die Festplatte dieses Servers gelangt, kann die Sicherungen lesen. Die Anleitung zeigt, wie man die Verschlüsselung einschaltet."
+    },
     "tabs": {
       "general": "Allgemein",
       "people": "Personen",
@@ -408,6 +453,7 @@
       "roles": "Rollen & Rechte",
       "email": "E-Mail",
       "signIn": "Anmeldung",
+      "backups": "Sicherungen",
       "ai": "KI-Verbindungen",
       "about": "Über",
       "profile": "Mein Profil"

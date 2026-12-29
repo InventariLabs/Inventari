@@ -173,6 +173,7 @@ export const queryKeys = {
     cloudOrganizations: ["cloud-organizations"] as const,
     initStatus: ["init-status"] as const,
     signInProvider: ["sign-in-provider"] as const,
+    backups: ["backups"] as const,
     signInRefusal: (code: string | null, language: string) =>
       ["sign-in-refusal", code, language] as const,
     registerApprovedRequest: (token: string | null) =>

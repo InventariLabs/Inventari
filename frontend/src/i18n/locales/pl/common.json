@@ -403,6 +403,51 @@
       "saved": "Ustawienia logowania zapisane",
       "saveFailed": "Nie udało się zapisać ustawień logowania."
     },
+    "backups": {
+      "subtitle": "Kopie całej instalacji: wszystkich organizacji, razem ze zdjęciami i załącznikami.",
+      "demo": "To publiczne demo, więc jego kopii zapasowych tu nie widać.",
+      "order": "Zrób kopię teraz",
+      "inProgress": "Kopia zapasowa właśnie powstaje. Sama pojawi się na liście.",
+      "stopped": "Od ponad doby nie ma nowej kopii zapasowej. Jeśli serwer teraz zawiedzie, przepadnie wszystko, co wpisano od ostatniej.",
+      "failed": {
+        "database": "Od {{date}} nie udaje się skopiować bazy danych, więc nie ma nowej kopii zapasowej. Starsze są nadal na miejscu.",
+        "files": "Od {{date}} nie udaje się skopiować wgranych zdjęć i załączników. Baza danych nadal jest kopiowana."
+      },
+      "silent": "Usługa kopii zapasowych nie odpowiada, więc nowe kopie nie powstają.",
+      "whereToLook": "Przyczynę podaje dziennik usługi db-backup na serwerze.",
+      "listTitle": "Kopie zapasowe, od najnowszej",
+      "made": "Zrobiona",
+      "keptAs": "Przechowywana jako",
+      "size": "Rozmiar",
+      "period": {
+        "daily": "dzienna",
+        "weekly": "tygodniowa",
+        "monthly": "miesięczna"
+      },
+      "count": {
+        "products": "Produkty",
+        "stock_records": "Rekordy",
+        "people": "Osoby",
+        "files": "Pliki"
+      },
+      "filesMissing": "brak",
+      "filesElsewhere": "Wgrane zdjęcia i załączniki są w Twoim zasobniku S3, którego te kopie nie obejmują.",
+      "none": "Nie ma jeszcze żadnej kopii",
+      "noneHint": "Pierwsza powstaje, gdy tylko ruszy usługa kopii zapasowych.",
+      "rotation": "Kopia powstaje raz na dobę i zawsze, gdy ją zlecisz. Najnowsza zajmuje miejsce tej przechowywanej za dziś, za ten tydzień i za ten miesiąc.",
+      "notSetUp": "Nie działa tu usługa kopii zapasowych",
+      "notSetUpHint": "Instalacja opisana w przewodniku wdrożenia codziennie robi swoją kopię. O kopie instalacji postawionej inaczej musi zadbać osoba, która opiekuje się serwerem.",
+      "guide": "Jak działają kopie zapasowe (po angielsku)",
+      "restoreTitle": "Przywracanie kopii",
+      "restoreHint": "Przywrócenie zastępuje wszystko, co tu jest, zawartością kopii, dlatego robi się to na serwerze, a nie z tego ekranu. Kroki są w przewodniku.",
+      "restoreChecked": "Ostatnia próba przywrócenia kopii do testowej bazy udała się {{date}}.",
+      "restoreNeverChecked": "Żadnej kopii jeszcze nie wypróbowano. Polecenie make backup-verify na serwerze przywraca najnowszą do testowej bazy.",
+      "restoreGuide": "Jak przywrócić kopię, krok po kroku (po angielsku)",
+      "encrypted": "Szyfrowanie jest włączone",
+      "encryptedHint": "Zaszyfrowaną kopię otwiera tylko klucz prywatny, którego nie ma na tym serwerze. Sprawdź, czy wiesz, gdzie jest przechowywany.",
+      "notEncrypted": "Szyfrowanie jest wyłączone",
+      "notEncryptedHint": "Każdy, kto dostanie się do dysku serwera, może odczytać kopie. Przewodnik pokazuje, jak włączyć szyfrowanie."
+    },
     "tabs": {
       "general": "Ogólne",
       "people": "Osoby",
@@ -412,6 +457,7 @@
       "roles": "Role i uprawnienia",
       "email": "Poczta",
       "signIn": "Logowanie",
+      "backups": "Kopie zapasowe",
       "ai": "Połączenia AI",
       "about": "O programie",
       "profile": "Mój profil"

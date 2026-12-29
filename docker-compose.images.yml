@@ -26,6 +26,7 @@ services:
     volumes: !override
       - uploads_data:/app/uploads
       - module_data:/app/data
+      - backup_status:/app/backup-status
 
   frontend:
     image: ghcr.io/inventarilabs/inventari-frontend:${INVENTARI_VERSION:?set INVENTARI_VERSION in .env — the release to run, see QUICK_DEPLOY.md}

@@ -1,7 +1,7 @@
-import { useEffect, type ReactNode } from "react";
+import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { ExternalLink } from "lucide-react";
+import { OutLink } from "../components/OutLink";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import { queryKeys } from "@/hooks/queries/keys";
 import { aboutApi } from "@/lib/api/about";
@@ -20,20 +20,6 @@ const COPYRIGHT = "Copyright © 2026 Jerzy Piątek";
 const LICENSE_URL = "https://www.gnu.org/licenses/agpl-3.0.html";
 
 const ODBL_URL = "https://opendatacommons.org/licenses/odbl/1-0/";
-
-function OutLink({ href, children }: { href: string; children: ReactNode }) {
-  return (
-    <a
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="inline-flex items-center gap-1 text-sm font-medium text-primary-700 hover:underline dark:text-primary-500"
-    >
-      {children}
-      <ExternalLink size={14} aria-hidden="true" />
-    </a>
-  );
-}
 
 /**
  * /settings/about, open to every member.

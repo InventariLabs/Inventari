@@ -399,6 +399,51 @@
       "saved": "Sign-in settings saved",
       "saveFailed": "Could not save the sign-in settings."
     },
+    "backups": {
+      "subtitle": "Copies of the whole installation: every organization, with its photos and attachments.",
+      "demo": "This is the public demo, so its backups are not shown here.",
+      "order": "Back up now",
+      "inProgress": "A backup is being made. It will appear on the list by itself.",
+      "stopped": "There has been no new backup for more than a day. If this server fails now, everything entered since the last one is lost.",
+      "failed": {
+        "database": "Since {{date}} the database could not be copied, so there is no new backup. The older ones are still there.",
+        "files": "Since {{date}} the uploaded photos and attachments could not be copied. The database is still being backed up."
+      },
+      "silent": "The backup service is not answering, so no new backups are being made.",
+      "whereToLook": "The reason is in the log of the db-backup service on the server.",
+      "listTitle": "Backups, newest first",
+      "made": "Made",
+      "keptAs": "Kept as",
+      "size": "Size",
+      "period": {
+        "daily": "daily",
+        "weekly": "weekly",
+        "monthly": "monthly"
+      },
+      "count": {
+        "products": "Products",
+        "stock_records": "Records",
+        "people": "People",
+        "files": "Files"
+      },
+      "filesMissing": "missing",
+      "filesElsewhere": "Uploaded photos and attachments are in your S3 bucket, which these backups do not cover.",
+      "none": "No backup yet",
+      "noneHint": "The first one is made as soon as the backup service starts.",
+      "rotation": "A backup is made once a day and whenever you order one. The newest replaces the one kept for today, this week and this month.",
+      "notSetUp": "No backup service runs here",
+      "notSetUpHint": "The installation described in the deployment guide backs itself up every day. One set up another way has to be backed up by whoever looks after the server.",
+      "guide": "How backups work",
+      "restoreTitle": "Putting a backup back",
+      "restoreHint": "It replaces everything here with what the backup holds, so it is done on the server and not from this screen. The steps are in the guide.",
+      "restoreChecked": "A backup was last tried out, by restoring it to a test database, on {{date}}.",
+      "restoreNeverChecked": "No backup has been tried out yet. The command make backup-verify on the server restores the newest one to a test database.",
+      "restoreGuide": "Steps for putting a backup back",
+      "encrypted": "Encryption is on",
+      "encryptedHint": "Only the private key opens a backup made with it, and that key is not on this server. Check that you know where it is kept.",
+      "notEncrypted": "Encryption is off",
+      "notEncryptedHint": "Whoever gets to this server’s disk can read the backups. The guide shows how to turn encryption on."
+    },
     "tabs": {
       "general": "General",
       "people": "People",
@@ -408,6 +453,7 @@
       "roles": "Access & Roles",
       "email": "Email",
       "signIn": "Sign-in",
+      "backups": "Backups",
       "ai": "AI connections",
       "about": "About",
       "profile": "My profile"

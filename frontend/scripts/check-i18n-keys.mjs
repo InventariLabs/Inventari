@@ -298,6 +298,10 @@ const DYNAMIC_ALLOWLIST = [
   { ns: "common", prefix: "units" }, // DefaultInputField: t(`common:units.${u}`)
   { ns: "common", prefix: "datePresets" }, // DateInput: t(`datePresets.${preset}`)
   { ns: "common", prefix: "settings.organization.memberRoles" }, // OrganizationSettings: t(`...${role}`)
+  // BackupsOverview: one label per count, failing part and retention period.
+  { ns: "common", prefix: "settings.backups.count" },
+  { ns: "common", prefix: "settings.backups.failed" },
+  { ns: "common", prefix: "settings.backups.period" },
   { ns: "common", prefix: "settings.audit.actions" }, // AuditLogPage (ns=common)
   // AuditLogPage's sales act table: the row's own `act` picks one word.
   { ns: "common", prefix: "settings.audit.salesActions" },

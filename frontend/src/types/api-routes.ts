@@ -6,6 +6,8 @@ export const API_ROUTES = [
   "/",
   "/api/",
   "/api/v1/about",
+  "/api/v1/admin/backups",
+  "/api/v1/admin/backups/order",
   "/api/v1/admin/sign-in-provider",
   "/api/v1/admin/sign-in-provider/test",
   "/api/v1/admin/stats/activity",

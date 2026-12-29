@@ -68,6 +68,66 @@
         ]
       }
     },
+    "/api/v1/admin/backups": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Get Backups",
+        "description": "The installation's backups, and whether they are still being made.",
+        "operationId": "get_backups_api_v1_admin_backups_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackupsOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/backups/order": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Order Backup",
+        "description": "Order a backup now. The backup service starts it within seconds.\n\nLike the nightly one, it replaces the copy kept for today, this week and\nthis month.",
+        "operationId": "order_backup_api_v1_admin_backups_order_post",
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackupsOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ]
+      }
+    },
     "/api/v1/admin/sign-in-provider": {
       "get": {
         "tags": [
@@ -55784,6 +55844,195 @@
           "description"
         ],
         "title": "AvailableEventResponse"
+      },
+      "BackupFailure": {
+        "properties": {
+          "part": {
+            "type": "string",
+            "enum": [
+              "database",
+              "files"
+            ],
+            "title": "Part",
+            "description": "What could not be copied."
+          },
+          "since": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Since",
+            "description": "The first failure since the last success."
+          }
+        },
+        "type": "object",
+        "required": [
+          "part",
+          "since"
+        ],
+        "title": "BackupFailure"
+      },
+      "BackupOut": {
+        "properties": {
+          "taken_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Taken At"
+          },
+          "kept_as": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "daily",
+                "weekly",
+                "monthly"
+              ]
+            },
+            "type": "array",
+            "title": "Kept As"
+          },
+          "database_bytes": {
+            "type": "integer",
+            "title": "Database Bytes"
+          },
+          "files_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Files Bytes"
+          },
+          "files": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Files"
+          },
+          "people": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "People"
+          },
+          "products": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Products"
+          },
+          "stock_records": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stock Records"
+          }
+        },
+        "type": "object",
+        "required": [
+          "taken_at",
+          "kept_as",
+          "database_bytes",
+          "files_bytes",
+          "files",
+          "people",
+          "products",
+          "stock_records"
+        ],
+        "title": "BackupOut",
+        "description": "One backup. A count is None when the backup carries no record of it."
+      },
+      "BackupsOut": {
+        "properties": {
+          "is_set_up": {
+            "type": "boolean",
+            "title": "Is Set Up",
+            "default": false
+          },
+          "is_responding": {
+            "type": "boolean",
+            "title": "Is Responding",
+            "default": false
+          },
+          "is_ordered": {
+            "type": "boolean",
+            "title": "Is Ordered",
+            "default": false
+          },
+          "is_running": {
+            "type": "boolean",
+            "title": "Is Running",
+            "default": false
+          },
+          "is_stopped": {
+            "type": "boolean",
+            "title": "Is Stopped",
+            "default": false
+          },
+          "failure": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BackupFailure"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "is_encrypted": {
+            "type": "boolean",
+            "title": "Is Encrypted",
+            "default": false
+          },
+          "restore_checked_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Restore Checked At"
+          },
+          "files_are_elsewhere": {
+            "type": "boolean",
+            "title": "Files Are Elsewhere",
+            "default": false
+          },
+          "backups": {
+            "items": {
+              "$ref": "#/components/schemas/BackupOut"
+            },
+            "type": "array",
+            "title": "Backups",
+            "default": []
+          }
+        },
+        "type": "object",
+        "title": "BackupsOut"
       },
       "BasePriceIn-Input": {
         "properties": {
