@@ -67,7 +67,7 @@ const laptops = {
     total_value: "67200.00",
     currency: "USD",
     lines_count: 1,
-    scheduled_date: "2027-01-08",
+    scheduled_date: "2026-07-30",
   },
 };
 
