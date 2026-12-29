@@ -206,7 +206,7 @@ async def scrape_with_jina_llm_async(
     return _build_scraped_recipe(data)
 
 
-def _ingredient_lines(raw: list[Any]) -> tuple[list[str], list[str | None]]:
+def _ingredient_lines(raw: list[object]) -> tuple[list[str], list[str | None]]:
     """The ingredient lines and each one's group heading. A provider that ignores
     the schema answers with bare strings, which have no heading.
     """

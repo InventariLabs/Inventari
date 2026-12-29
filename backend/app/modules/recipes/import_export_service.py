@@ -90,7 +90,7 @@ def export_recipe_schema_org(recipe: Recipe) -> dict[str, object]:
     return result
 
 
-def _from_own_schema_org(data: dict[str, Any]) -> dict[str, Any]:
+def _from_own_schema_org(data: dict[str, object]) -> dict[str, object]:
     """An Inventari Schema.org export in the internal JSON shape; any other
     document is returned as it is.
     """
