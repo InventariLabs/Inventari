@@ -328,6 +328,72 @@ describe("the axis of a booking", () => {
     expect(axis).toHaveTextContent("75 days");
   });
 
+  describe("where a bar is too narrow for its words", () => {
+    // jsdom lays nothing out: every piece of text is 100px wide in a 6px box.
+    beforeEach(() => {
+      Object.defineProperties(HTMLElement.prototype, {
+        scrollWidth: { configurable: true, get: () => 100 },
+        clientWidth: { configurable: true, get: () => 6 },
+      });
+    });
+    afterEach(() => {
+      Reflect.deleteProperty(HTMLElement.prototype, "scrollWidth");
+      Reflect.deleteProperty(HTMLElement.prototype, "clientWidth");
+    });
+
+    it("writes the period and the price under it", async () => {
+      const ends = Date.parse(reserved.starts_at) + DAY / 12;
+      open({
+        ...reserved,
+        ends_at: new Date(ends).toISOString(),
+        charges: charges({
+          days: 1,
+          lines: [
+            {
+              ...charges().lines[0],
+              counted: {
+                months: 0,
+                weeks: 0,
+                days: 0,
+                hours: 2,
+                further: false,
+              },
+              amount: "40.00",
+              periods: [{ unit: "hour", count: 2, price: "20.00" }],
+            },
+          ],
+        }),
+      });
+
+      expect(await screen.findByTestId("booking-axis-words")).toHaveTextContent(
+        /^2 hours · PLN\s40\.00$/,
+      );
+    });
+
+    it("counts the periods of a price cut into several bars", async () => {
+      open({ ...reserved, charges: charges() });
+
+      expect(await screen.findByTestId("booking-axis-words")).toHaveTextContent(
+        /^1 week \+ 1 day \+ 2 further · PLN\s740\.00$/,
+      );
+    });
+
+    it("writes the late fee under the days past the end", async () => {
+      open({ ...late, charges: charges({ late_fee: lateFee }) });
+
+      expect(await screen.findByTestId("booking-axis-words")).toHaveTextContent(
+        /past the end.*\+PLN\s190\.00$/,
+      );
+    });
+  });
+
+  it("writes nothing under bars that hold their words", async () => {
+    open({ ...reserved, charges: charges() });
+
+    await row();
+    expect(screen.queryByTestId("booking-axis-words")).toBeNull();
+  });
+
   it("cuts no word short in the bars of a week and of a few days", async () => {
     const ends = Date.parse(reserved.starts_at) + 40 * DAY;
     open({

@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Package } from "lucide-react";
 
@@ -18,6 +19,7 @@ import {
   lateBar,
   percentBetween,
   priceBars,
+  type Axis,
   type LateBar,
   type PriceBar,
 } from "../lib/axis";
@@ -304,7 +306,6 @@ function WideAxis({ booking, length }: { booking: Booking; length: string }) {
         </div>
         {booking.lines.map((line) => {
           const charged = words.charged(line);
-          const stretch = lateBar(booking, line, now);
           return (
             <div
               key={line.id}
@@ -328,49 +329,15 @@ function WideAxis({ booking, length }: { booking: Booking; length: string }) {
                   </span>
                 </div>
               </div>
-              <div
-                className={cn(
-                  "relative",
-                  compact ? "min-h-record-row" : "min-h-[84px]",
-                )}
-              >
-                <DayColumns days={axis.days} shaded={isWeekend} />
-                {/* Under the bars, whose words it would strike through. */}
-                <NowLine percent={nowAt} className="bg-current" />
-                {priceBars(booking, charged, axis.step).map((bar) => (
-                  <Bar
-                    key={bar.startMs}
-                    narrow={
-                      isOneColumn(bar, axis.step) &&
-                      words.price(bar).length > COLUMN_LETTERS
-                        ? words.plainPrice(bar)
-                        : undefined
-                    }
-                    look={barLook(booking, bar)}
-                    joined={stretch !== null && bar.endMs === stretch.startMs}
-                    compact={compact}
-                    wordless={axis.step > 1 && isFurther(bar)}
-                    left={at(bar.startMs)}
-                    right={at(bar.endMs)}
-                    label={words.period(bar, line, charged) || length}
-                    amount={words.price(bar)}
-                  />
-                ))}
-                {stretch ? (
-                  <Bar
-                    look={cn(
-                      booking.charges?.late_fee?.cancelled_at
-                        ? WAIVED_BAR
-                        : LATE_BAR,
-                      "rounded-l-none",
-                    )}
-                    compact={compact}
-                    left={at(stretch.startMs)}
-                    right={at(stretch.endMs)}
-                    {...words.late(stretch)}
-                  />
-                ) : null}
-              </div>
+              <Track
+                booking={booking}
+                line={line}
+                axis={axis}
+                now={now}
+                compact={compact}
+                shaded={isWeekend}
+                length={length}
+              />
               <div className="flex flex-col items-end justify-center border-l border-border px-4 text-right">
                 {booking.charges ? (
                   <span className="whitespace-nowrap text-sm font-semibold tabular-nums">
@@ -392,7 +359,158 @@ function WideAxis({ booking, length }: { booking: Booking; length: string }) {
   );
 }
 
+/**
+ * The bars of the cells that are cut, by their ``data-bar``. Only the screen knows
+ * how wide a bar is, so their words are measured.
+ */
+function useCutBars() {
+  const ref = useRef<HTMLDivElement>(null);
+  const [cut, setCut] = useState("");
+  useLayoutEffect(() => {
+    const track = ref.current;
+    if (!track) return;
+    const measure = () =>
+      setCut(
+        Array.from(track.querySelectorAll<HTMLElement>("[data-bar]"))
+          .filter((bar) =>
+            Array.from(bar.children).some(
+              (words) => words.scrollWidth > words.clientWidth,
+            ),
+          )
+          .map((bar) => bar.dataset.bar)
+          .join(" "),
+      );
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(track);
+    return () => observer.disconnect();
+  });
+  return { ref, cut: cut ? cut.split(" ") : [] };
+}
+
+/** One thing's days. A bar too narrow for its words has them written under it. */
+function Track({
+  booking,
+  line,
+  axis,
+  now,
+  compact,
+  shaded,
+  length,
+}: {
+  booking: Booking;
+  line: BookedLine;
+  axis: Axis;
+  now: number;
+  compact: boolean;
+  shaded: (day: string) => boolean;
+  length: string;
+}) {
+  const { t } = useTranslation("rentals");
+  const words = useLineWords(booking);
+  const { ref, cut } = useCutBars();
+  const at = (ms: number) => percentBetween(ms, axis.startMs, axis.endMs);
+  const charged = words.charged(line);
+  const stretch = lateBar(booking, line, now);
+  const late = stretch ? words.late(stretch) : null;
+  const bars = priceBars(booking, charged, axis.step).map((bar) => ({
+    ...bar,
+    id: `price-${bar.startMs}`,
+    label: words.period(bar, line, charged) || length,
+    price: words.price(bar),
+  }));
+
+  const cutPrices = bars.filter((bar) => cut.includes(bar.id));
+  const cutLate = late && cut.includes("late") ? late : null;
+  // Several bars share one price: it is said once, as the whole line's.
+  const priceWords = !cutPrices.length
+    ? []
+    : bars.length > 1 && charged
+      ? [countedText(t, charged.counted), words.total(charged)]
+      : [cutPrices[0].label, cutPrices[0].price];
+  const first = cutPrices[0] ?? (cutLate ? stretch : null);
+  const from = first ? at(first.startMs) : 0;
+  const to = first ? at(first.endMs) : 0;
+
+  return (
+    <div className="relative flex flex-col">
+      <DayColumns days={axis.days} shaded={shaded} />
+      {/* Under the bars, whose words it would strike through. */}
+      <NowLine percent={at(now)} className="bg-current" />
+      <div
+        ref={ref}
+        className={cn(
+          "relative grow",
+          compact ? "min-h-record-row" : "min-h-[84px]",
+        )}
+      >
+        {bars.map((bar) => (
+          <Bar
+            key={bar.id}
+            id={bar.id}
+            cut={cut.includes(bar.id)}
+            narrow={
+              isOneColumn(bar, axis.step) && bar.price.length > COLUMN_LETTERS
+                ? words.plainPrice(bar)
+                : undefined
+            }
+            look={barLook(booking, bar)}
+            joined={stretch !== null && bar.endMs === stretch.startMs}
+            compact={compact}
+            wordless={axis.step > 1 && isFurther(bar)}
+            left={at(bar.startMs)}
+            right={at(bar.endMs)}
+            label={bar.label}
+            amount={bar.price}
+          />
+        ))}
+        {stretch && late ? (
+          <Bar
+            id="late"
+            cut={cut.includes("late")}
+            look={cn(
+              booking.charges?.late_fee?.cancelled_at ? WAIVED_BAR : LATE_BAR,
+              "rounded-l-none",
+            )}
+            compact={compact}
+            left={at(stretch.startMs)}
+            right={at(stretch.endMs)}
+            {...late}
+          />
+        ) : null}
+      </div>
+      {first ? (
+        // Starts where its bar does, or ends there in the right half.
+        <p
+          data-testid="booking-axis-words"
+          className={cn(
+            "relative m-0 pb-1.5 text-xs tabular-nums",
+            from + to > 100 && "text-right",
+          )}
+          style={
+            from + to > 100
+              ? { paddingRight: `${Math.max(100 - to, 0)}%` }
+              : { paddingLeft: `${Math.max(from, 0)}%` }
+          }
+        >
+          <span className="bg-surface-card">
+            {priceWords.filter(Boolean).join(" · ")}
+          </span>
+          {cutLate ? (
+            <span className="bg-surface-card text-on-danger">
+              {priceWords.length ? " · " : ""}
+              {[cutLate.label, cutLate.amount].filter(Boolean).join(" · ")}
+            </span>
+          ) : null}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 function Bar({
+  id,
+  cut,
   look,
   joined = false,
   compact,
@@ -403,6 +521,9 @@ function Bar({
   amount,
   narrow = amount,
 }: {
+  id: string;
+  /** Its words do not fit: they keep their place unseen, to be measured again. */
+  cut: boolean;
   look: string;
   /** Runs into the late stretch after it. */
   joined?: boolean;
@@ -418,6 +539,7 @@ function Bar({
 }) {
   return (
     <div
+      data-bar={id}
       title={[label, amount].filter(Boolean).join(" · ")}
       className={cn(
         "absolute flex min-w-2 flex-col justify-center overflow-hidden whitespace-nowrap rounded-lg px-2 text-xs",
@@ -431,7 +553,7 @@ function Bar({
       }}
     >
       {wordless ? null : (
-        <span className="truncate font-medium">
+        <span className={cn("truncate font-medium", cut && "invisible")}>
           {label}
           {compact && amount ? (
             <span className="font-normal"> · {narrow}</span>
@@ -439,7 +561,9 @@ function Bar({
         </span>
       )}
       {!wordless && !compact && amount ? (
-        <span className="truncate tabular-nums">{narrow}</span>
+        <span className={cn("truncate tabular-nums", cut && "invisible")}>
+          {narrow}
+        </span>
       ) : null}
     </div>
   );
