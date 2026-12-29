@@ -12,8 +12,12 @@ switches is recorded in the audit log. No data is removed.
 
 ## A member's own choice
 
-Any member can also store one module for themselves, or none, with
-`GET` / `PUT /api/v1/modules/focus/mine`. No screen offers it yet. It only hides:
+Any member can also choose one module for themselves, or the whole app, under
+**My profile → Your view** (`GET` / `PUT /api/v1/modules/focus/mine`). The list
+holds the enabled modules that declare `standalone`, so a module from outside is
+offered by declaring it. The header marker and the pages set aside for focus
+mode lead straight back to the whole app. While the organization shows a single
+module, that one applies to everybody and the choice is not offered. It only hides:
 it switches no module on or off and is not access control. The write takes a
 module the organization has enabled, or null; while the organization shows a
 single module, only that one or null. A stored choice that stops qualifying reads

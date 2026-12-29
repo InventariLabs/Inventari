@@ -1305,6 +1305,13 @@
         "demoLocked": "This is the public demo, so the password cannot be changed here. The demo is wiped every night.",
         "none": "This account has no password: you sign in through the provider. To add one, sign out and choose “Forgot your password?”.",
         "turnedOff": "Passwords are turned off here: you sign in through {{provider}}."
+      },
+      "focus": {
+        "title": "Your view",
+        "hint": "Show the whole app or just one module. This changes only what you see: nothing is switched off, and your colleagues' view stays as it is.",
+        "label": "What to show",
+        "wholeApp": "Whole app",
+        "loadFailed": "Could not read what you chose to see."
       }
     }
   },
@@ -1467,13 +1474,17 @@
     "exit": "Open Workspace mode",
     "unknownTitle": "Could not check which modules are showing",
     "unknownBody": "Which modules this workspace shows could not be read, so the app launcher and the Modules page are not shown. Try again, or open Workspace mode.",
-    "retry": "Try again"
+    "retry": "Try again",
+    "showAll": "Show whole app",
+    "personalBody": "You chose to see one module, so the app launcher and the Modules page are set aside."
   },
   "focusMarker": {
     "label": "You see only {{module}}",
     "memberLabel": "You see only {{module}}, set by an administrator",
     "mode": "Only this module",
-    "memberMode": "Set by an admin"
+    "memberMode": "Set by an admin",
+    "personalLabel": "{{module}} only. Show all",
+    "showAll": "Show all"
   },
   "appStore": {
     "activate": "Activate",

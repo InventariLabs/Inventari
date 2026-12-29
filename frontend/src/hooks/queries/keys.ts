@@ -279,6 +279,8 @@ export const queryKeys = {
     my: ["my-modules"] as const,
     available: ["modules", "available"] as const,
     focus: ["modules", "focus"] as const,
+    /** Under `focus`, so refreshing that refreshes the member's own choice. */
+    personalFocus: ["modules", "focus", "mine"] as const,
     settings: (name: string) => ["modules", "settings", name] as const,
     /** Placeholder for a settings query that is disabled until a module is chosen. */
     settingsNone: ["modules", "settings", "none"] as const,

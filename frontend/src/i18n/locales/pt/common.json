@@ -1305,6 +1305,13 @@
         "demoLocked": "Esta é a demonstração pública, então a senha não pode ser alterada aqui. A demonstração é apagada toda noite.",
         "none": "Esta conta não tem senha: você entra pelo provedor. Para criar uma, saia e escolha “Esqueceu sua senha?”.",
         "turnedOff": "As senhas estão desativadas aqui: você entra por {{provider}}."
+      },
+      "focus": {
+        "title": "Sua visualização",
+        "hint": "Mostre o aplicativo inteiro ou só um módulo. Isso muda apenas o que você vê: nada é desativado e os colegas continuam vendo o mesmo.",
+        "label": "O que mostrar",
+        "wholeApp": "Aplicativo inteiro",
+        "loadFailed": "Não foi possível ler sua escolha."
       }
     }
   },
@@ -1471,13 +1478,17 @@
     "exit": "Abrir Modo de trabalho",
     "unknownTitle": "Não foi possível verificar quais módulos estão sendo exibidos",
     "unknownBody": "Não foi possível ler quais módulos este espaço de trabalho mostra, então o menu de aplicativos e a página Módulos não são exibidos. Tente novamente ou abra Modo de trabalho.",
-    "retry": "Tentar novamente"
+    "retry": "Tentar novamente",
+    "showAll": "Mostrar o aplicativo inteiro",
+    "personalBody": "Você escolheu ver um único módulo, por isso o lançador de aplicativos e a página Módulos ficam de lado."
   },
   "focusMarker": {
     "label": "Você vê só {{module}}",
     "memberLabel": "Você vê só {{module}}, definido por um administrador",
     "mode": "Só este módulo",
-    "memberMode": "Definido por um admin"
+    "memberMode": "Definido por um admin",
+    "personalLabel": "Só {{module}}. Ver tudo",
+    "showAll": "Ver tudo"
   },
   "appStore": {
     "activate": "Ativar",

@@ -5,16 +5,20 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { FocusLockGate } from "./FocusLockGate";
 
 const refreshFocus = vi.fn();
+const choose = vi.fn();
 const state: {
   focusModule: string | null;
   focusStatus: "loading" | "failed" | "ready";
-} = { focusModule: null, focusStatus: "ready" };
+  focusIsPersonal: boolean;
+} = { focusModule: null, focusStatus: "ready", focusIsPersonal: false };
 
 vi.mock("@/contexts/ModulesContext", () => ({
   useModules: () => ({
     focusModule: state.focusModule,
     focusStatus: state.focusStatus,
+    focusIsPersonal: state.focusIsPersonal,
     refreshFocus,
+    personal: { choose, saving: false },
   }),
 }));
 
@@ -32,7 +36,9 @@ describe("FocusLockGate", () => {
   beforeEach(() => {
     state.focusModule = null;
     state.focusStatus = "ready";
+    state.focusIsPersonal = false;
     refreshFocus.mockReset();
+    choose.mockReset();
   });
 
   it("shows the screen when every module is showing", () => {
@@ -49,6 +55,18 @@ describe("FocusLockGate", () => {
     expect(
       screen.getByRole("link", { name: "Open Workspace mode" }),
     ).toHaveAttribute("href", "/settings/my-modules");
+  });
+
+  it("lets a member leave their own choice right there", () => {
+    state.focusModule = "equipment";
+    state.focusIsPersonal = true;
+    renderGate();
+
+    expect(screen.queryByText("Browse apps")).not.toBeInTheDocument();
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Show whole app" }));
+
+    expect(choose).toHaveBeenCalledWith(null);
   });
 
   it("does not offer the screen while the focus read is pending", () => {

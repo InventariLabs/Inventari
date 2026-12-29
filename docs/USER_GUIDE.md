@@ -2687,8 +2687,10 @@ lacks and whom to ask.
   copy and downloading it are entries in the Audit Log. Inventari does not read
   a copy back in: restoring an installation is what the operator's backup is
   for (see [DEPLOYMENT.md](../DEPLOYMENT.md)).
-- **My profile** — your name, the language the app speaks to you and your
-  password.
+- **My profile** — your name, the language the app speaks to you, your
+  password and **Your view**: the whole app, or just one module that can stand
+  alone. It changes only what you see. **Show all** in the header takes you
+  back. It is not offered while the whole workspace shows one module.
 - **Workspace mode** — the one place that decides which modules the workspace
   shows. Changing the choice made at setup: **What will change** lists the
   modules to be switched on and off before you **Apply**. Modules you switched

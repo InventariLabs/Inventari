@@ -1305,6 +1305,13 @@
         "demoLocked": "Dies ist die öffentliche Demo, daher lässt sich das Passwort hier nicht ändern. Die Demo wird jede Nacht gelöscht.",
         "none": "Dieses Konto hat kein Passwort: Sie melden sich über den Anbieter an. Um eines festzulegen, melden Sie sich ab und wählen Sie „Passwort vergessen?“.",
         "turnedOff": "Passwörter sind hier ausgeschaltet: Sie melden sich über {{provider}} an."
+      },
+      "focus": {
+        "title": "Deine Ansicht",
+        "hint": "Die ganze App anzeigen oder nur ein Modul. Das ändert nur, was du siehst: Nichts wird abgeschaltet, und für die anderen bleibt alles wie bisher.",
+        "label": "Was angezeigt wird",
+        "wholeApp": "Ganze App",
+        "loadFailed": "Deine Auswahl konnte nicht gelesen werden."
       }
     }
   },
@@ -1467,13 +1474,17 @@
     "exit": "„Arbeitsbereich“ öffnen",
     "unknownTitle": "Angezeigte Module konnten nicht geprüft werden",
     "unknownBody": "Welche Module dieser Arbeitsbereich zeigt, konnte nicht gelesen werden, daher wird der App-Start nicht angezeigt. Versuchen Sie es erneut oder öffnen Sie „Arbeitsbereich“.",
-    "retry": "Erneut versuchen"
+    "retry": "Erneut versuchen",
+    "showAll": "Ganze App anzeigen",
+    "personalBody": "Du hast ein einzelnes Modul gewählt, deshalb sind der App-Launcher und die Seite „Module“ ausgeblendet."
   },
   "focusMarker": {
     "label": "Sie sehen nur {{module}}",
     "memberLabel": "Sie sehen nur {{module}} — von einem Administrator festgelegt",
     "mode": "Nur dieses Modul",
-    "memberMode": "Vom Admin gesetzt"
+    "memberMode": "Vom Admin gesetzt",
+    "personalLabel": "Nur {{module}}. Alle zeigen",
+    "showAll": "Alle zeigen"
   },
   "appStore": {
     "activate": "Aktivieren",

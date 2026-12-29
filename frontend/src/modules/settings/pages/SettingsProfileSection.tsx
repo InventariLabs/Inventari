@@ -17,6 +17,7 @@ import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import { LANGUAGES, communityCoverage, type Language } from "@/i18n/languages";
 import { extractApiError } from "@/lib/errors";
 import { useAuthStore } from "@/store/authStore";
+import { PersonalFocusCard } from "../components/PersonalFocusCard";
 import ProfilePasswordCard from "../components/ProfilePasswordCard";
 
 /**
@@ -65,6 +66,7 @@ export default function SettingsProfileSection() {
     <div className="space-y-4 md:space-y-6 pb-32 animate-in fade-in slide-in-from-bottom-2 duration-300">
       <NameCard onDirtyChange={reportNameDirty} />
       <LanguageCard />
+      <PersonalFocusCard />
       <ProfilePasswordCard onDirtyChange={reportPasswordDirty} />
     </div>
   );

@@ -1305,6 +1305,13 @@
         "demoLocked": "Ceci est la démo publique : le mot de passe ne peut donc pas être modifié ici. La démo est effacée chaque nuit.",
         "none": "Ce compte n'a pas de mot de passe : vous vous connectez via le fournisseur. Pour en ajouter un, déconnectez-vous et choisissez « Mot de passe oublié ? ».",
         "turnedOff": "Les mots de passe sont désactivés ici : vous vous connectez via {{provider}}."
+      },
+      "focus": {
+        "title": "Votre affichage",
+        "hint": "Affichez toute l’application ou un seul module. Cela ne change que ce que vous voyez : rien n’est désactivé, et l’affichage des autres reste le même.",
+        "label": "Ce qui est affiché",
+        "wholeApp": "Toute l’application",
+        "loadFailed": "Impossible de lire votre choix."
       }
     }
   },
@@ -1467,13 +1474,17 @@
     "exit": "Ouvrir « Mode d'espace de travail »",
     "unknownTitle": "Impossible de vérifier les modules affichés",
     "unknownBody": "Impossible de lire les modules affichés par cet espace de travail ; le lanceur d'apps n'est donc pas affiché. Réessayez ou ouvrez « Mode d'espace de travail ».",
-    "retry": "Réessayer"
+    "retry": "Réessayer",
+    "showAll": "Afficher toute l’application",
+    "personalBody": "Vous avez choisi d’afficher un seul module : le lanceur d’applications et la page Modules sont donc mis de côté."
   },
   "focusMarker": {
     "label": "Vous ne voyez que {{module}}",
     "memberLabel": "Vous ne voyez que {{module}}, défini par un administrateur",
     "mode": "Ce module uniquement",
-    "memberMode": "Défini par l'admin"
+    "memberMode": "Défini par l'admin",
+    "personalLabel": "{{module}} seulement. Tout voir",
+    "showAll": "Tout voir"
   },
   "appStore": {
     "activate": "Activer",
