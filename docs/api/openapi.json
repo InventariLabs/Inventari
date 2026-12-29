@@ -71107,6 +71107,17 @@
             ],
             "title": "Display Text"
           },
+          "section_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Section Name"
+          },
           "required_quantity": {
             "type": "number",
             "title": "Required Quantity"
@@ -93314,6 +93325,17 @@
             ],
             "title": "Group Name"
           },
+          "section_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Section Name"
+          },
           "template_id": {
             "anyOf": [
               {
@@ -103622,6 +103644,17 @@
             ],
             "title": "Ingredient Group Name"
           },
+          "section_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Section Name"
+          },
           "quantity": {
             "type": "string",
             "title": "Quantity"
@@ -103821,6 +103854,18 @@
               }
             ],
             "title": "Ingredient Group Name"
+          },
+          "section_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Section Name"
           },
           "quantity": {
             "anyOf": [

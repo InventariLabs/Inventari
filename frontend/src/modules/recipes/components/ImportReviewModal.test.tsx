@@ -328,3 +328,34 @@ describe("ImportReviewModal — a unit the import could not read", () => {
     expect(onSave).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("ImportReviewModal — ingredient groups", () => {
+  it("shows the groups and saves each line in its own", () => {
+    const imported = preview();
+    imported.ingredients[1] = {
+      ...imported.ingredients[1],
+      uom_id: "uom-pcs",
+      section_name: "Filling",
+    };
+    const onSave = vi.fn<(data: RecipeCreateInput) => void>();
+    render(
+      <ImportReviewModal
+        preview={imported}
+        onSave={onSave}
+        onBack={vi.fn()}
+        isSaving={false}
+      />,
+    );
+
+    expect(
+      screen.getByRole("heading", { name: "Filling" }),
+    ).toBeInTheDocument();
+    // An added line joins the group of the last one.
+    fireEvent.click(screen.getByRole("button", { name: "Add ingredient" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save recipe" }));
+
+    expect(
+      onSave.mock.calls[0]?.[0].ingredients?.map((i) => i.section_name),
+    ).toEqual([null, "Filling", "Filling"]);
+  });
+});

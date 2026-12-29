@@ -14,6 +14,7 @@ import type {
 } from "@/modules/recipes/types/nutrition";
 import { unitLabel } from "@/lib/i18nHelpers";
 import { toAmount } from "@/utils/formatters";
+import { groupBySection } from "../utils";
 
 interface RecipePrintViewProps {
   recipe: Recipe;
@@ -170,16 +171,32 @@ export function RecipePrintView({
             {t("recipes:recipe.ingredients")}
           </h2>
           <table className="w-full text-sm mt-2">
-            <tbody>
-              {ingredients.map((ing) => (
-                <tr key={ing.id ?? ing.name} className="border-b border-border">
-                  <td className="py-1 pr-2 font-medium">{ing.name}</td>
-                  <td className="py-1 text-right whitespace-nowrap">
-                    {formatQty(ing.quantity)} {unitLabel(t, ing.uom_symbol)}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
+            {groupBySection(ingredients).map((section) => (
+              <tbody key={section.name ?? ""}>
+                {section.name && (
+                  <tr className="border-b border-border">
+                    <th
+                      scope="rowgroup"
+                      colSpan={2}
+                      className="pt-2 pb-1 text-left font-semibold"
+                    >
+                      {section.name}
+                    </th>
+                  </tr>
+                )}
+                {section.items.map((ing) => (
+                  <tr
+                    key={ing.id ?? ing.name}
+                    className="border-b border-border"
+                  >
+                    <td className="py-1 pr-2 font-medium">{ing.name}</td>
+                    <td className="py-1 text-right whitespace-nowrap">
+                      {formatQty(ing.quantity)} {unitLabel(t, ing.uom_symbol)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            ))}
           </table>
         </section>
 

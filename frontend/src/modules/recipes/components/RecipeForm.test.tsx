@@ -924,3 +924,159 @@ describe("RecipeForm — field errors", () => {
     expect(field).not.toHaveAttribute("aria-invalid", "true");
   });
 });
+
+describe("RecipeForm — ingredient groups", () => {
+  const line = (
+    id: string,
+    name: string,
+    section: string | null,
+    order: number,
+  ): RecipeIngredient => ({
+    id,
+    recipe_id: "r1",
+    name,
+    template_id: null,
+    ingredient_group_name: null,
+    section_name: section,
+    quantity: "100",
+    uom_id: "uom-g",
+    uom_symbol: "g",
+    is_optional: false,
+    is_spice: false,
+    picking_skip: null,
+    sort_order: order,
+    calories_kcal_per_100g: null,
+    display_text: null,
+    original_quantity: null,
+    original_unit_text: null,
+    price: null,
+    price_uom_id: null,
+    price_currency: null,
+    allergens: [],
+  });
+
+  function renderRecipe(lines: RecipeIngredient[]) {
+    const onSubmit =
+      vi.fn<React.ComponentProps<typeof RecipeForm>["onSubmit"]>();
+    renderForm({
+      initial: { id: "r1", name: "Pierogi", servings: 2, ingredients: lines },
+      onSubmit,
+      onCancel: vi.fn(),
+    });
+    const saved = () => {
+      fireEvent.click(screen.getByRole("button", { name: "Save" }));
+      const [data] = onSubmit.mock.calls.at(-1)!;
+      return data.ingredients!.map((i) => [
+        i.name,
+        i.section_name,
+        i.sort_order,
+      ]);
+    };
+    return { saved };
+  }
+
+  const groupNames = () =>
+    screen
+      .queryAllByRole("textbox", { name: "Group name" })
+      .map((input) => (input as HTMLInputElement).value);
+
+  const pierogi = () => [
+    line("i1", "Salt", null, 0),
+    line("i2", "Flour", "Dough", 1),
+    line("i3", "Curd", "Filling", 2),
+  ];
+
+  it("shows each group over its lines and saves them as they were", () => {
+    const { saved } = renderRecipe(pierogi());
+
+    expect(groupNames()).toEqual(["Dough", "Filling"]);
+    expect(saved()).toEqual([
+      ["Salt", null, 0],
+      ["Flour", "Dough", 1],
+      ["Curd", "Filling", 2],
+    ]);
+  });
+
+  it("moves a line to another group and numbers the lines in that order", () => {
+    const { saved } = renderRecipe(pierogi());
+
+    fireEvent.change(screen.getAllByRole("combobox", { name: "Group" })[0], {
+      target: { value: "1" },
+    });
+
+    expect(saved()).toEqual([
+      ["Flour", "Dough", 0],
+      ["Salt", "Filling", 1],
+      ["Curd", "Filling", 2],
+    ]);
+  });
+
+  it("renames a group for all its lines", () => {
+    const { saved } = renderRecipe(pierogi());
+
+    fireEvent.change(
+      screen.getAllByRole("textbox", { name: "Group name" })[0],
+      {
+        target: { value: " Pastry " },
+      },
+    );
+
+    expect(saved()[1]).toEqual(["Flour", "Pastry", 1]);
+  });
+
+  it("takes a heading away and keeps its lines", () => {
+    const { saved } = renderRecipe(pierogi());
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Remove group Dough, keep its ingredients",
+      }),
+    );
+
+    expect(groupNames()).toEqual(["Filling"]);
+    expect(saved()).toEqual([
+      ["Salt", null, 0],
+      ["Flour", null, 1],
+      ["Curd", "Filling", 2],
+    ]);
+  });
+
+  it("adds a line at the end of the group it was asked for", () => {
+    renderRecipe(pierogi());
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Add ingredient to Dough" }),
+    );
+
+    const groups = screen
+      .getAllByRole("combobox", { name: "Group" })
+      .map((select) => (select as HTMLSelectElement).value);
+    expect(groups).toEqual(["", "0", "0", "1"]);
+  });
+
+  it("offers groups and names them in the hint only once there are some", async () => {
+    const user = userEvent.setup();
+    renderRecipe([line("i1", "Salt", null, 0)]);
+    const hint = /A heading named like a group/;
+    expect(screen.queryByRole("combobox", { name: "Group" })).toBeNull();
+    expect(screen.queryByText(hint)).toBeNull();
+
+    await user.click(screen.getByRole("button", { name: "Add group" }));
+
+    const name = screen.getByRole("textbox", { name: "Group name" });
+    expect(name).toHaveFocus();
+    await user.type(name, "Dough");
+    expect(screen.getByText(hint)).toBeInTheDocument();
+    expect(screen.getAllByRole("combobox", { name: "Group" })).toHaveLength(2);
+  });
+
+  it("moves the untouched first line of a new recipe into the new group", () => {
+    renderForm({ onSubmit: vi.fn(), onCancel: vi.fn() });
+
+    fireEvent.click(screen.getByRole("button", { name: "Add group" }));
+
+    expect(
+      screen.getAllByRole("spinbutton", { name: "Quantity" }),
+    ).toHaveLength(1);
+  });
+});

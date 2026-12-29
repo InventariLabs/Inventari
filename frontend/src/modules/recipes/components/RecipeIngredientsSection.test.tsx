@@ -120,6 +120,10 @@ const renderSection = (
       onUpdate={onUpdate as never}
       onRemove={vi.fn()}
       onAdd={vi.fn()}
+      sections={[]}
+      onAddSection={vi.fn()}
+      onRenameSection={vi.fn()}
+      onRemoveSection={vi.fn()}
       onNameBlur={vi.fn()}
     />,
   );

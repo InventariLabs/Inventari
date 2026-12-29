@@ -11,6 +11,8 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { NativeSelect } from "@/components/ui/NativeSelect";
+import type { SectionDraft } from "@/modules/recipes/hooks/useIngredientRows";
 import { UomSelect } from "@/modules/shared/components/UomSelect";
 import {
   isCountedUom,
@@ -45,6 +47,8 @@ export interface IngredientDraft extends Omit<
   | "picking_skip"
 > {
   _key: number;
+  /** The key of the group the row stands in; null or absent when ungrouped. */
+  _section?: number | null;
   quantity: string;
   calories_kcal_per_100g: string;
   /** The price as a rate per `price_uom_id`; empty when none is typed. */
@@ -124,6 +128,41 @@ interface RecipeIngredientRowProps {
   stockUnit?: IngredientStockUnit;
   /** The conversion table the picker reads its household measures from. */
   conversions?: UnitConversion[];
+  /** The recipe's groups; with none, the row offers no choice of group. */
+  sections?: SectionDraft[];
+}
+
+/** Moves a row between the recipe's groups. */
+function SectionSelect({
+  value,
+  sections,
+  onChange,
+}: {
+  value: number | null;
+  sections: SectionDraft[];
+  onChange: (section: number | null) => void;
+}) {
+  const { t } = useTranslation("recipes");
+  return (
+    <NativeSelect
+      aria-label={t("form.ingredient_group")}
+      value={value ?? ""}
+      onChange={(e) => {
+        const select = e.currentTarget;
+        onChange(select.value === "" ? null : Number(select.value));
+        // The row moves to its group, which drops the focus on the way.
+        requestAnimationFrame(() => select.focus());
+      }}
+      wrapperClassName="w-40 ml-auto"
+    >
+      <option value="">{t("form.ingredient_group_none")}</option>
+      {sections.map((section) => (
+        <option key={section.key} value={section.key}>
+          {section.name || t("form.ingredient_group_unnamed")}
+        </option>
+      ))}
+    </NativeSelect>
+  );
 }
 
 export default function RecipeIngredientRow({
@@ -135,6 +174,7 @@ export default function RecipeIngredientRow({
   onNameBlur,
   stockUnit,
   conversions = [],
+  sections = [],
 }: RecipeIngredientRowProps) {
   const { t } = useTranslation(["recipes", "common"]);
   const { data: uoms = [], isError: uomsFailed } = useFlatUoms();
@@ -332,6 +372,13 @@ export default function RecipeIngredientRow({
           >
             {convertedText}
           </span>
+        )}
+        {sections.length > 0 && (
+          <SectionSelect
+            value={ing._section ?? null}
+            sections={sections}
+            onChange={(section) => onUpdate(ing._key, "_section", section)}
+          />
         )}
       </div>
 

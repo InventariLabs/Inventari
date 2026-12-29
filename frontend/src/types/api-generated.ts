@@ -20317,6 +20317,8 @@ export interface components {
             name: string;
             /** Display Text */
             display_text?: string | null;
+            /** Section Name */
+            section_name?: string | null;
             /** Required Quantity */
             required_quantity: number;
             /** Required Uom */
@@ -28127,6 +28129,8 @@ export interface components {
             original_text?: string | null;
             /** Group Name */
             group_name?: string | null;
+            /** Section Name */
+            section_name?: string | null;
             /** Template Id */
             template_id?: string | null;
             /** Template Name */
@@ -31525,6 +31529,8 @@ export interface components {
             template_id?: string | null;
             /** Ingredient Group Name */
             ingredient_group_name?: string | null;
+            /** Section Name */
+            section_name?: string | null;
             /** Quantity */
             quantity: string;
             /** Uom Id */
@@ -31585,6 +31591,8 @@ export interface components {
             template_id?: string | null;
             /** Ingredient Group Name */
             ingredient_group_name?: string | null;
+            /** Section Name */
+            section_name?: string | null;
             /** Quantity */
             quantity: number | string;
             /** Uom Id */

@@ -299,3 +299,26 @@ describe("CookingMode kitchen ergonomics", () => {
     expect(next).toHaveClass("h-control-lg");
   });
 });
+
+describe("CookingMode — ingredient groups", () => {
+  it("lists each group's lines under its heading", () => {
+    render(
+      withClient(
+        <CookingMode
+          {...baseProps()}
+          ingredients={[
+            ingredient({ id: "i1", name: "Salt" }),
+            ingredient({ id: "i2", name: "Flour", section_name: "Dough" }),
+          ]}
+        />,
+      ),
+    );
+    fireEvent.click(screen.getByRole("button", { name: /Ingredients/ }));
+
+    const heading = screen.getByRole("heading", { name: "Dough" });
+    const list = heading.closest("ul")!;
+    expect(
+      Array.from(list.children, (item) => item.firstElementChild?.textContent),
+    ).toEqual(["Salt", "Dough", "Flour"]);
+  });
+});

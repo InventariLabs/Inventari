@@ -1,9 +1,11 @@
 """Recipe import and export.
 
 Exports the version-stamped internal JSON or a Schema.org Recipe
-(https://schema.org/Recipe); imports that JSON or a live URL.
+(https://schema.org/Recipe); imports that JSON, such a Schema.org export of
+Inventari's own, or a live URL.
 """
 
+import re
 from typing import Any
 from uuid import UUID
 
@@ -13,12 +15,32 @@ from app.core.contracts import ProductTemplateCandidateDTO
 from app.core.exceptions import ServiceRejectionError
 
 from ._allergens import infer_allergens
-from ._types import ExportedRecipe, PreviewData
+from ._types import ExportedIngredient, ExportedRecipe, PreviewData
 from .models import Recipe
 from .schemas import RecipeCreate, RecipeIngredientCreate
 from .services import create_recipe
 
 _EXPORT_VERSION = 1
+#: Schema.org lists ingredients as free text with no groups; an export carries the
+#: internal lines beside it, so Inventari can read its own document back.
+_SCHEMA_ORG_LINES = 'inventari:ingredients'
+
+
+def _exported_ingredients(recipe: Recipe) -> list[ExportedIngredient]:
+    return [
+        {
+            'name': ing.name,
+            'section_name': ing.section_name,
+            'quantity': float(ing.quantity),
+            'uom': ing.uom.symbol if ing.uom else None,
+            'is_optional': ing.is_optional,
+            'is_spice': ing.is_spice,
+            'sort_order': ing.sort_order,
+            # EU 1169/2011 allergen keys
+            'allergens': ing.allergens or [],
+        }
+        for ing in recipe.ingredients
+    ]
 
 
 def export_recipe_json(recipe: Recipe) -> ExportedRecipe:
@@ -31,19 +53,7 @@ def export_recipe_json(recipe: Recipe) -> ExportedRecipe:
         'prep_time_minutes': recipe.prep_time_minutes,
         'tags': recipe.tags or [],
         'is_favorite': recipe.is_favorite,
-        'ingredients': [
-            {
-                'name': ing.name,
-                'quantity': float(ing.quantity),
-                'uom': ing.uom.symbol if ing.uom else None,
-                'is_optional': ing.is_optional,
-                'is_spice': ing.is_spice,
-                'sort_order': ing.sort_order,
-                # EU 1169/2011 allergen keys
-                'allergens': ing.allergens or [],
-            }
-            for ing in recipe.ingredients
-        ],
+        'ingredients': _exported_ingredients(recipe),
     }
 
 
@@ -58,6 +68,7 @@ def export_recipe_schema_org(recipe: Recipe) -> dict[str, object]:
         'name': recipe.name,
         'recipeYield': str(recipe.servings),
         'recipeIngredient': ingredients_text,
+        _SCHEMA_ORG_LINES: _exported_ingredients(recipe),
     }
     if recipe.description:
         result['description'] = recipe.description
@@ -77,6 +88,27 @@ def export_recipe_schema_org(recipe: Recipe) -> dict[str, object]:
     if all_allergens:
         result['inventari:allergens'] = all_allergens
     return result
+
+
+def _from_own_schema_org(data: dict[str, Any]) -> dict[str, Any]:
+    """An Inventari Schema.org export in the internal JSON shape; any other
+    document is returned as it is.
+    """
+    lines = data.get(_SCHEMA_ORG_LINES)
+    if data.get('@type') != 'Recipe' or not isinstance(lines, list):
+        return data
+    servings = str(data.get('recipeYield'))
+    minutes = re.fullmatch(r'PT(\d+)M', str(data.get('prepTime')))
+    keywords = data.get('keywords')
+    return {
+        'name': data.get('name'),
+        'description': data.get('description'),
+        'instructions': data.get('recipeInstructions'),
+        'servings': int(servings) if servings.isdecimal() else 1,
+        'prep_time_minutes': int(minutes[1]) if minutes else None,
+        'tags': keywords.split(', ') if isinstance(keywords, str) else [],
+        'ingredients': lines,
+    }
 
 
 async def _parse_import_json(
@@ -106,6 +138,7 @@ async def _parse_import_json(
         ingredients.append(
             RecipeIngredientCreate(
                 name=ing.get('name', ''),
+                section_name=ing.get('section_name'),
                 quantity=ing.get('quantity', 1),
                 uom_id=uom_id,
                 is_optional=ing.get('is_optional', False),
@@ -195,6 +228,7 @@ async def import_recipe(
             raise ServiceRejectionError('recipe_import_data_required')
         from app.core.uom_resolver import UomResolverAsync
 
+        data = _from_own_schema_org(data)
         uom_resolver = UomResolverAsync(db, org_id)
         recipe_create = await _parse_import_json(data, uom_resolver)
         _refuse_lines_without_a_unit(recipe_create, _raw_unit_symbols(data))
@@ -255,6 +289,7 @@ async def preview_import(
             raise ServiceRejectionError('recipe_import_data_required')
         from app.core.uom_resolver import UomResolverAsync
 
+        data = _from_own_schema_org(data)
         uom_resolver = UomResolverAsync(db, org_id)
         recipe_create = await _parse_import_json(data, uom_resolver)
         raw_symbols = _raw_unit_symbols(data)
@@ -270,6 +305,7 @@ async def preview_import(
             'ingredients': [
                 PreviewIngredient(
                     name=ing.name,
+                    section_name=ing.section_name,
                     quantity=float(ing.quantity),
                     uom_id=str(ing.uom_id) if ing.uom_id else None,
                     is_optional=ing.is_optional,

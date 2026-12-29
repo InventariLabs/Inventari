@@ -191,7 +191,16 @@
     "household_conversion_hint": "Ilość w jednostce składnika, według tabeli przeliczników",
     "unit_piece_no_measure": "Możesz wybrać każdą jednostkę przeliczalną na {{unit}} — żeby wybrać g lub ml, wpisz na karcie produktu wagę lub objętość jednej sztuki.",
     "unit_piece_with_measure": "Możesz wybrać {{unit}} albo jednostkę wagi lub objętości — karta produktu mówi, ile mieści jedna sztuka.",
-    "guardName": "Formularz przepisu"
+    "guardName": "Formularz przepisu",
+    "add_ingredient_group": "Dodaj grupę",
+    "add_ingredient_to": "Dodaj składnik do grupy {{group}}",
+    "ingredient_group": "Grupa",
+    "ingredient_group_name": "Nazwa grupy",
+    "ingredient_group_placeholder": "np. Ciasto",
+    "ingredient_group_none": "Bez grupy",
+    "ingredient_group_unnamed": "Grupa bez nazwy",
+    "remove_ingredient_group": "Usuń grupę {{group}}, składniki zostają",
+    "instructions_group_hint": "Nagłówek o nazwie grupy (## Ciasto) ustawia kroki pod nim obok tej grupy."
   },
   "picking": {
     "only_skipped": "Pozycje z listy poniżej domyślnie nie są zdejmowane ze stanu; rozwiń ją, aby którąś pobrać.",

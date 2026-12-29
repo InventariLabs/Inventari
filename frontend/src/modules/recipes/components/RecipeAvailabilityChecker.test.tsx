@@ -936,3 +936,69 @@ describe("RecipeAvailabilityChecker — shopping list toast", () => {
 });
 
 afterEach(signOut);
+
+describe("RecipeAvailabilityChecker — ingredient groups", () => {
+  const line = (
+    id: string,
+    name: string,
+    section: string | null,
+    isSpice = false,
+  ): IngredientAvailability => ({
+    ingredient_id: id,
+    name,
+    section_name: section,
+    required_quantity: 100,
+    required_uom: "g",
+    status: "available",
+    match_type: null,
+    is_linked: false,
+    is_spice: isSpice,
+    quantities_comparable: true,
+    available_quantity: null,
+    available_uom: null,
+    best_item: null,
+    alternative_items: [],
+    display_text: null,
+    original_quantity: null,
+    original_unit_text: null,
+    excluded: false,
+  });
+
+  beforeEach(() => {
+    modulesMock.shoppingListsEnabled = true;
+    mockUseOpenShoppingLists.mockReturnValue({ data: [] });
+    availabilityData.ingredients = [
+      line("i1", "Water", null),
+      line("i2", "Flour", "Dough"),
+      line("i3", "Nutmeg", "Filling", true),
+      line("i4", "Bay leaf", null, true),
+    ];
+  });
+
+  it.each([
+    ["a computer", false],
+    ["a phone", true],
+  ])("shows the groups under their headings on %s", (_where, phone) => {
+    if (phone) mockPhoneViewport();
+    render(
+      <RecipeAvailabilityChecker
+        recipeId="r1"
+        activeServings={4}
+        onServingsChange={vi.fn()}
+      />,
+    );
+
+    expect(
+      screen
+        .getAllByRole("heading", { level: 3 })
+        .map((heading) => heading.textContent),
+    ).toEqual(["Dough", "Filling"]);
+    // The phone draws the list in a frame, whose seasonings fold has its own
+    // id.
+    expect(screen.queryByTestId("recipe-spices") !== null).toBe(phone);
+    // A grouped seasoning stays under its heading; an ungrouped one folds.
+    expect(screen.getByText("Nutmeg")).toBeVisible();
+    // The fold holds one line, the ungrouped seasoning.
+    expect(screen.getByText(/\(1\)$/)).toBeInTheDocument();
+  });
+});

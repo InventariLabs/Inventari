@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ListPlus, Plus } from "lucide-react";
 import { Button } from "@/components/ui/Button";
@@ -7,6 +7,7 @@ import { InlineQueryError } from "@/components/ui/QueryResult";
 import { useFlatUoms } from "@/modules/shared/hooks/useUoms";
 import ImportIngredientRow from "./ImportIngredientRow";
 import type { DraftValue, IngredientDraft } from "./importReviewUtils";
+import { groupBySection, SECTION_HEADING_CLASS } from "../utils";
 
 interface ImportIngredientsTabProps {
   ingredients: IngredientDraft[];
@@ -41,6 +42,8 @@ export default function ImportIngredientsTab({
     refetch: refetchUnits,
   } = useFlatUoms();
   const [showOriginal, setShowOriginal] = useState(true);
+  const sections = groupBySection(ingredients);
+  const inOrder = sections.flatMap((section) => section.items);
 
   return (
     <>
@@ -78,17 +81,26 @@ export default function ImportIngredientsTab({
         />
       ) : (
         <div className="space-y-2">
-          {ingredients.map((ing, idx) => (
-            <ImportIngredientRow
-              key={ing._key}
-              ing={ing}
-              idx={idx}
-              showOriginal={showOriginal}
-              flatUoms={flatUoms}
-              onUpdate={onUpdate}
-              onRemove={onRemove}
-              t={t}
-            />
+          {sections.map((section) => (
+            <Fragment key={section.name ?? ""}>
+              {section.name && (
+                <h4 className={`${SECTION_HEADING_CLASS} pt-2`}>
+                  {section.name}
+                </h4>
+              )}
+              {section.items.map((ing) => (
+                <ImportIngredientRow
+                  key={ing._key}
+                  ing={ing}
+                  idx={inOrder.indexOf(ing)}
+                  showOriginal={showOriginal}
+                  flatUoms={flatUoms}
+                  onUpdate={onUpdate}
+                  onRemove={onRemove}
+                  t={t}
+                />
+              ))}
+            </Fragment>
           ))}
         </div>
       )}

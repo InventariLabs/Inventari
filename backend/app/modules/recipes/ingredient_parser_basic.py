@@ -51,6 +51,8 @@ class ParsedIngredient:
     unit_display: str | None = None
     # Only for inferring allergens, whose keywords are Polish and English.
     name_en: str | None = None
+    #: The group heading the URL import read above the line.
+    section_name: str | None = None
 
 
 _FRACTION_MAP: dict[str, str] = {

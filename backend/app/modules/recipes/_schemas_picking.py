@@ -30,6 +30,7 @@ class IngredientAvailability(BaseModel):
     ingredient_id: UUID
     name: str
     display_text: str | None = None
+    section_name: str | None = None
     required_quantity: float
     required_uom: str | None
     #: The scaled requirement before the unit's step rounded it up; null when the step
