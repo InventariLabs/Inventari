@@ -14,6 +14,7 @@ import type { Booking } from "../api/rentals";
 import { lateBreakdown } from "../lib/lateFee";
 import { useMoney } from "../lib/money";
 import { CancelLateFeeSheet } from "./ChargeSheets";
+import { ACTION_COLUMN } from "./actionColumn";
 
 /**
  * The late fee, shown before a return is confirmed and on the charges after it.
@@ -96,7 +97,7 @@ export function LateFeeRow({
           <span className="whitespace-nowrap text-sm font-semibold tabular-nums">
             {shownAmount}
           </span>
-          {cancel}
+          <div className={ACTION_COLUMN}>{cancel}</div>
         </div>
       )}
       {cancelling ? (

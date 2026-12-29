@@ -29,6 +29,7 @@ import {
 import { useBookingWrite } from "../hooks/useRentals";
 import { TermsEditor } from "./TermsEditor";
 import { TermsText } from "./TermsText";
+import { ACTION_COLUMN } from "./actionColumn";
 
 /** The quote, the agreement and the client's confirmation of it. */
 export function PapersCard({
@@ -237,7 +238,7 @@ function PaperRow({
           {detail}
         </div>
       </div>
-      {action}
+      <div className={ACTION_COLUMN}>{action}</div>
     </div>
   );
 }

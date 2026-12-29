@@ -20,6 +20,7 @@ import { useBookingWrite } from "../hooks/useRentals";
 import { countedText, useMoney } from "../lib/money";
 import { PriceChangeSheet, ReturnDepositSheet } from "./ChargeSheets";
 import { LateFeeRow } from "./LateFeeRow";
+import { ACTION_COLUMN } from "./actionColumn";
 
 /**
  * What the booking costs and what was recorded about it by hand. Nothing here
@@ -376,7 +377,7 @@ function ChargeRow({
       >
         {amount}
       </span>
-      {action}
+      <div className={ACTION_COLUMN}>{action}</div>
     </div>
   );
 }
