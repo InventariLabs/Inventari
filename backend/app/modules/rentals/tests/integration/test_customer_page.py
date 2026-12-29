@@ -21,7 +21,7 @@ from app.modules.rentals._requests import close_and_delete_async
 from app.modules.rentals.models import RentalRequest
 from app.modules.rentals.tests.conftest import booking_payload
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 RENTALS = '/api/v1/rentals'
 PAGE = '/public/rentals/catalogue'
