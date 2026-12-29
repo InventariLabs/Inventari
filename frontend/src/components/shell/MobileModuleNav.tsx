@@ -137,17 +137,17 @@ export function MobileModuleNav({
               aria-label={tDyn(labelKey)}
               aria-current={active ? "page" : undefined}
             >
-              <Icon size={20} />
-              <span className="text-xs mt-0.5 leading-tight flex items-center gap-1 max-w-full">
-                {/* The label truncates, the badge never clips. */}
-                <span className="truncate max-w-full min-w-0">
-                  {tDyn(labelKey)}
-                </span>
+              {/* At the icon's corner, a count takes no width from the label. */}
+              <span className="relative">
+                <Icon size={20} />
                 {Badge && (
-                  <span className="shrink-0">
+                  <span className="absolute -top-1.5 left-3 flex">
                     <Badge />
                   </span>
                 )}
+              </span>
+              <span className="text-xs mt-0.5 leading-tight truncate max-w-full">
+                {tDyn(labelKey)}
               </span>
             </Link>
           );

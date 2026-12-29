@@ -375,6 +375,7 @@ function ThingRow({
           type="button"
           variant="ghost"
           size="sm"
+          className="whitespace-nowrap"
           aria-label={t("customerPage.describeNamed", { name: row.name })}
           onClick={onDescribe}
         >

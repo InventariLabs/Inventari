@@ -561,6 +561,8 @@ export const SCREENS = [
   "/order-link/settings",
   "/order-link/guide",
   "/rentals",
+  "/rentals/requests",
+  "/rentals/customer-page",
   "/rentals/calendar",
   "/rentals/bookings",
   "/rentals/bookings/new",
