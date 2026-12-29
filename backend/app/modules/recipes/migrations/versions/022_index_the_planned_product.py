@@ -1,7 +1,7 @@
 """index the product a meal plan entry names
 
-Revision ID: 021_index_the_planned_product
-Revises: 020_meal_plan_products_and_notes
+Revision ID: 022_index_the_planned_product
+Revises: 021_meal_plan_products_and_notes
 Create Date: 2026-12-29
 
 Built ``CONCURRENTLY``, in a revision of its own so that an interrupted build
@@ -12,8 +12,8 @@ from collections.abc import Sequence
 
 from alembic import op
 
-revision: str = '021_index_the_planned_product'
-down_revision: str | None = '020_meal_plan_products_and_notes'
+revision: str = '022_index_the_planned_product'
+down_revision: str | None = '021_meal_plan_products_and_notes'
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
