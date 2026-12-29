@@ -50,6 +50,9 @@ export async function seed(call) {
     }),
     "/api/v1/warehouse/documents?type=IN&status=DRAFT",
   );
+  await one("/api/v1/warehouse/requests", () => ({
+    lines: [{ ...line, quantity: "1" }],
+  }));
   // The QA fixture's incoming order is AWAITING, and its screen only asks to
   // confirm it; a confirmed one offers the seller's order sheets.
   await one(
@@ -179,6 +182,8 @@ const LONG = {
     "Wiederkehrende Sicherheitsprüfung der Elektrowerkzeuge einschließlich Ersatzakkus und Ladegeräten",
   campaign:
     "Jährliche Bestätigung der ausgegebenen Elektrowerkzeuge für alle Außendienstmitarbeiter",
+  purpose:
+    "Verpflegung beim Sommerfest der Nachbarschaftshilfe und Vorrat für die Betriebskantine in der Woche danach",
   reference: "BESTELLUNG-2026-12-NACHLIEFERUNG-BETRIEBSKANTINE-0000184467",
   quantity: "123456.125",
   price: "12345.67",
@@ -284,6 +289,13 @@ async function seedLong({ call, list, shortItem }) {
   }
   // Two equal lines, so the draft's sheet shows its consolidate action.
   const document = await receipt(LONG.reference, [received, received]);
+  await named("/api/v1/warehouse/requests", ["purpose", LONG.purpose], {
+    needed_by: day(AHEAD),
+    lines: [
+      { ...line, quantity: LONG.quantity },
+      { product_template_id: shortItem.template_id, quantity: "2" },
+    ],
+  });
   const order = await named(
     "/api/v1/sales/orders",
     ["customer_reference", LONG.reference],
@@ -516,6 +528,7 @@ export const SCREENS = [
   "/warehouse/approvals",
   "/warehouse/history",
   "/warehouse/register",
+  "/warehouse/requests",
   "/warehouse/scan",
   "/warehouse/receive",
   "/warehouse/issue",
@@ -624,6 +637,7 @@ export const DIALOGS = [
   ["/partners", "Import"],
   ["/partners/:partner", "Edit"],
   ["/warehouse/all", "Opening stock"],
+  ["/warehouse/requests", "Ask for goods"],
   ["/warehouse/templates", "Add template"],
   ["/warehouse/putaway-rules", "Add rule"],
   ["/warehouse/documents/:document", "Edit"],

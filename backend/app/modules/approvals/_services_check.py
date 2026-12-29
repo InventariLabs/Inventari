@@ -95,6 +95,38 @@ async def check_and_block(
     raise ApprovalRequiredError.translated('approval_required_first')
 
 
+async def approved_targets_async(
+    db: AsyncSession, org_id: UUID, target_type: str, target_ids: set[UUID]
+) -> set[UUID]:
+    """Which of these targets hold an approval in force, read in one query.
+
+    The rule of :func:`check_and_block`: the newest request that was not
+    withdrawn decides, and a spent approval does not count.
+    """
+    if not target_ids:
+        return set()
+    latest = await db.scalars(
+        select(ApprovalRequest)
+        .where(
+            ApprovalRequest.organization_id == org_id,
+            ApprovalRequest.target_type == target_type,
+            ApprovalRequest.target_id.in_(target_ids),
+            ApprovalRequest.status.in_(['APPROVED', 'REJECTED', *OPEN_STATUSES]),
+        )
+        .distinct(ApprovalRequest.target_id)
+        .order_by(
+            ApprovalRequest.target_id,
+            ApprovalRequest.created_at.desc(),
+            ApprovalRequest.id.desc(),
+        )
+    )
+    return {
+        request.target_id
+        for request in latest
+        if request.status == 'APPROVED' and request.consumed_at is None
+    }
+
+
 async def consume_approval(
     db: AsyncSession,
     org_id: UUID,

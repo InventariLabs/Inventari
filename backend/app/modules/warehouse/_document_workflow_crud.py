@@ -893,6 +893,7 @@ async def create_document(
     post_key: str | None = None,
     created_by_module: str | None = None,
     quantities_are_stored: bool = False,
+    requested_by: UUID | None = None,
 ) -> Document:
     """Create a DRAFT document.
 
@@ -911,6 +912,9 @@ async def create_document(
 
     ``quantities_are_stored`` is for copies: quantities are not held to the unit's step
     again.
+
+    ``requested_by`` names who asked for the goods on the request screen. Its lines
+    carry no price and none is asked for: the asker sees no prices.
     """
     from . import document_types as dt
     from .document_type_config_service import get_type_config
@@ -969,7 +973,8 @@ async def create_document(
     if dt.is_scrap(data.type):
         _require_scrap_reason(data.reason_code, data.notes)
     await validate_lines_async(db, org_id, data)
-    await validate_unit_prices_async(db, org_id, data.lines, data.type)
+    if requested_by is None:
+        await validate_unit_prices_async(db, org_id, data.lines, data.type)
 
     # Before the document: the header's currency and tax rule come from the profile,
     # which must exist for the first document too.
@@ -996,6 +1001,7 @@ async def create_document(
         stock_already_applied=stock_already_applied,
         post_key=post_key,
         created_by_module=created_by_module,
+        requested_by=requested_by,
     )
     for i, line_data in enumerate(data.lines, 1):
         doc.lines.append(
@@ -1654,6 +1660,9 @@ async def delete_document(
     )
     if not may_manage and not is_own_typed_draft:
         raise ForbiddenRejectionError('insufficient_permissions')
+    # Somebody is waiting for it: cancelled, it stays on their list and says so.
+    if doc.requested_by not in (None, user_id):
+        raise ServiceRejectionError('document_delete_requested')
 
     # Modules drop what they keep about it (an open approval request). Defence in depth:
     # a draft is never held.

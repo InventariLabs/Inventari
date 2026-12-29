@@ -635,6 +635,8 @@ export const API_ROUTES = [
   "/api/v1/warehouse/register",
   "/api/v1/warehouse/register/rows",
   "/api/v1/warehouse/register/summary",
+  "/api/v1/warehouse/requests",
+  "/api/v1/warehouse/requests/products",
   "/api/v1/warehouse/settings/type-configs",
   "/api/v1/warehouse/settings/type-configs/{document_type}",
   "/api/v1/warehouse/shipments/carriers",

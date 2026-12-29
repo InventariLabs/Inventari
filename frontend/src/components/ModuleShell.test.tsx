@@ -8,6 +8,7 @@ import { Package } from "lucide-react";
 import { describe, expect, it, vi } from "vitest";
 
 import { moduleRegistry } from "@/lib/moduleRegistry";
+import { signInWith } from "@/test/auth";
 
 import ModuleShell from "./ModuleShell";
 import "@/modules/warehouse/module";
@@ -41,6 +42,7 @@ vi.mock("@/hooks/useHasRole", () => ({
  */
 describe("ModuleShell — the module tabs", () => {
   it("stack under the notice strip and take their layer from the z-index system", () => {
+    signInWith(["warehouse:read"]);
     render(
       <QueryClientProvider client={new QueryClient()}>
         <MemoryRouter initialEntries={["/warehouse"]}>

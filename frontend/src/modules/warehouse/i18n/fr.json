@@ -79,7 +79,8 @@
     "linesCount_one": "{{count}} ligne",
     "linesCount_other": "{{count}} lignes",
     "reversedBy": "Annulé par",
-    "location": "Emplacement"
+    "location": "Emplacement",
+    "requestedBy": "Demandé par"
   },
   "lines": {
     "item": "Article",
@@ -469,7 +470,8 @@
     "start": "Démarrer",
     "board": "Tableau",
     "configuration": "Configuration",
-    "codesAndLabels": "Codes et étiquettes"
+    "codesAndLabels": "Codes et étiquettes",
+    "requests": "Mes demandes"
   },
   "picker": {
     "receiveTitle": "Réception de marchandises",
@@ -1646,7 +1648,9 @@
     "manage": "Opérations administratives sur les documents",
     "manageDesc": "Peut annuler et supprimer des documents, clôturer les périodes d'inventaire et modifier les réglages sous Entrepôt → Configuration",
     "receiveOverTolerance": "Réception au-delà de la tolérance",
-    "receiveOverToleranceDesc": "Peut enregistrer plus de marchandises que prévu — ou plus qu'il n'en reste sur une ligne de commande — au-delà de la tolérance de sur-réception."
+    "receiveOverToleranceDesc": "Peut enregistrer plus de marchandises que prévu — ou plus qu'il n'en reste sur une ligne de commande — au-delà de la tolérance de sur-réception.",
+    "request": "Demander des marchandises",
+    "requestDesc": "Peut demander des marchandises à l'entrepôt et suivre ses propres demandes, sans voir ni modifier ses documents"
   },
   "reasons": {
     "correction": {
@@ -1906,7 +1910,8 @@
       "countLocationNever": "Compter {{subject}} — jamais compté",
       "putaway": "Ranger {{quantity}} {{subject}}",
       "putawayTo": "Ranger {{quantity}} {{subject}} sur {{location}}",
-      "replenish": "Portez {{quantity}} {{subject}} de la réserve à {{location}}"
+      "replenish": "Portez {{quantity}} {{subject}} de la réserve à {{location}}",
+      "request": "Demande de {{subject}}"
     },
     "membersFailed": "Les personnes à qui confier des tâches n'ont pas pu être chargées.",
     "putAway": "Ranger",
@@ -2664,5 +2669,42 @@
     "rejectTitle": "Rejeter cette réception ?",
     "rejectMessage": "Elle est annulée et le stock reste inchangé. L'assistant peut lire le motif indiqué.",
     "keep": "Retour"
+  },
+  "requests": {
+    "title": "Mes demandes",
+    "subtitle": "Ce que vous avez demandé à l'entrepôt",
+    "ask": "Demander des marchandises",
+    "send": "Envoyer la demande",
+    "sent": "Demande envoyée",
+    "sendFailed": "La demande n'a pas pu être envoyée",
+    "empty": "Aucune demande pour le moment",
+    "emptyHint": "Demandez à l'entrepôt ce qu'il vous faut et suivez-le ici jusqu'à sa sortie.",
+    "product": "Produit",
+    "productSearch": "Rechercher par nom ou code",
+    "productRequired": "Ajoutez au moins un produit",
+    "quantity": "Quantité",
+    "quantityRequired": "Indiquez la quantité voulue",
+    "onHand": "En stock : {{quantity}}",
+    "moreThanOnHand": "Plus que ce qui est en stock. Vous pouvez quand même le demander ; l'entrepôt le verra.",
+    "removeLine": "Retirer {{name}}",
+    "purpose": "À quoi cela servira",
+    "neededBy": "Nécessaire le",
+    "what": "Produits",
+    "askedOn": "Demandé le",
+    "status": "Statut",
+    "reason": "Motif : {{reason}}",
+    "issuedOnly": "(sorti : {{quantity}})",
+    "askedOnDay": "Demandé le {{date}}",
+    "neededByDay": "Nécessaire le {{date}}",
+    "state": {
+      "waiting": "En attente de l'entrepôt",
+      "waitingApproval": "En attente d’approbation",
+      "approved": "Approuvée",
+      "accepted": "Prise en charge",
+      "picking": "En préparation",
+      "issued": "Sortie",
+      "rejected": "Refusée",
+      "cancelled": "Annulée"
+    }
   }
 }

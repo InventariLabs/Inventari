@@ -574,6 +574,9 @@ class DocumentSchema(BaseModel):
     cancelled_by: UUID | None = None
     cancelled_by_name: str | None = None
     created_by_name: str | None = None
+    #: Who asked for the goods, on a request made from the request screen.
+    requested_by: UUID | None = None
+    requested_by_name: str | None = None
     #: Prepared by an assistant account: a person checks it before receiving.
     created_by_assistant: bool = False
     created_at: datetime

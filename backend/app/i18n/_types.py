@@ -825,6 +825,8 @@ class ErrorMessages(TypedDict):
     module_needs_newer_platform: str
     document_delete_status: str
     document_delete_numbered: str
+    document_delete_requested: str
+    document_request_needed_in_the_past: str
     document_wms_picking_active: str
     document_wms_picking_active_one: NotRequired[str]
     document_wms_picking_active_few: NotRequired[str]

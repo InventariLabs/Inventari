@@ -815,6 +815,7 @@
         "production_date": "Data de produção",
         "rate": "Alíquota (%)",
         "reference_direction": "Com o que o resultado é medido",
+        "requested_by": "Pedido por",
         "requester_scope": "De quem retém as solicitações",
         "single_product": "Apenas um produto",
         "stages": "Etapas",

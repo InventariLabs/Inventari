@@ -847,6 +847,8 @@ ERRORS_PT: ErrorMessages = {
     'ingredient_defaults_unreadable_file': 'Não foi possível ler o arquivo. A importação espera um arquivo .json ou .csv com uma linha por ingrediente.',
     'document_delete_status': 'Somente documentos DRAFT podem ser excluídos',
     'document_delete_numbered': 'Um documento que já tem um número não pode ser excluído — cancele-o em vez disso',
+    'document_delete_requested': 'Alguém pediu estes itens, por isso a solicitação não pode ser excluída. Cancele-a e a pessoa verá que foi cancelada.',
+    'document_request_needed_in_the_past': 'A data em que os itens são necessários não pode estar no passado.',
     'document_wms_picking_active': 'Este documento não pode ser concluído nem cancelado enquanto houver {sessions} sessão(ões) ativa(s) de separação WMS em andamento. Conclua ou cancele-as primeiro.',
     'document_wms_receiving_active': 'Este documento não pode ser concluído nem cancelado enquanto houver {sessions} sessão(ões) ativa(s) de recebimento WMS em andamento. Conclua ou cancele-as primeiro.',
     'document_confirm_invalid_status': 'Não é possível confirmar um documento com o status “{status}”',

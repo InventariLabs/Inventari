@@ -996,6 +996,8 @@ ERRORS_FR: ErrorMessages = {
     'module_needs_newer_platform': 'Le module « {module} » nécessite Inventari {required} ou plus récent ; la version actuelle est {current}.',
     'document_delete_status': 'Seuls les documents brouillon peuvent être supprimés',
     'document_delete_numbered': 'Un document qui a déjà un numéro ne peut pas être supprimé — annulez-le plutôt',
+    'document_delete_requested': "Quelqu'un a demandé ces articles : la demande ne peut pas être supprimée. Annulez-la, et cette personne verra qu'elle a été annulée.",
+    'document_request_needed_in_the_past': 'La date à laquelle les articles sont nécessaires ne peut pas être passée.',
     'document_wms_picking_active': "Impossible de terminer ou d'annuler ce document tant que {sessions} session(s) de préparation WMS sont en cours. Terminez-les ou annulez-les d'abord.",
     'document_wms_receiving_active': "Impossible de terminer ou d'annuler ce document tant que {sessions} session(s) de réception WMS sont en cours. Terminez-les ou annulez-les d'abord.",
     'document_confirm_invalid_status': 'Impossible de confirmer un document au statut « {status} »',

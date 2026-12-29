@@ -110,9 +110,9 @@ if _approvals_installed():
 
 
 def _get_router() -> Any:
-    from app.modules.warehouse.router import router
+    from app.modules.warehouse._requests_router import module_router
 
-    return router
+    return module_router
 
 
 def register_event_payloads(context: ModuleContext | None = None) -> None:

@@ -109,7 +109,8 @@ def _document_item(
         due_date=due,
         overdue=not done and due is not None and due < date_to,
         next_action=None if done else stage['next_action'] if stage else next_action,
-        subject=_partner_name(doc),
+        # An issue somebody asked for goes to them, having no partner.
+        subject=_partner_name(doc) or doc.requested_by_name,
         number=doc.number,
         count=tally[0],
         place=place.name if place else None,
@@ -271,7 +272,7 @@ def _in_view(
 
 
 #: Kinds that lead without a day: decisions waiting on a person and their drafts.
-_LEADING_KINDS = frozenset({'approve', 'backorder', 'draft'})
+_LEADING_KINDS = frozenset({'approve', 'backorder', 'draft', 'request'})
 
 
 def _order(item: WorkItemSchema) -> tuple[Any, ...]:
@@ -313,6 +314,7 @@ async def assemble_work_items_async(
     backorders: list[Document],
     approvals: list[Document],
     drafts: list[Document],
+    requests: list[Document],
     documents_total: int,
     location_ids: list[UUID] | None = None,
     location_epochs: LocationEpochs | None = None,
@@ -355,6 +357,18 @@ async def assemble_work_items_async(
         item.assignee_id = user.id
     items = [
         *draft_items,
+        *(
+            _document_item(
+                doc,
+                kind='request',
+                date_to=date_to,
+                zone=tz,
+                next_action='open_draft',
+                # The day it is needed by, when the asker named one.
+                scheduled=doc.scheduled_date is not None,
+            )
+            for doc in requests
+        ),
         *(
             _document_item(
                 doc,

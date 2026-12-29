@@ -1000,6 +1000,8 @@ ERRORS_DE: ErrorMessages = {
     'module_needs_newer_platform': 'Das Modul „{module}“ erfordert Inventari {required} oder neuer; installiert ist Version {current}.',
     'document_delete_status': 'Nur Entwurfsdokumente können gelöscht werden',
     'document_delete_numbered': 'Ein Dokument, das bereits eine Nummer hat, kann nicht gelöscht werden — stornieren Sie es stattdessen',
+    'document_delete_requested': 'Jemand hat diese Ware angefordert, daher kann die Anforderung nicht gelöscht werden. Stornieren Sie sie, dann sieht die Person, dass sie storniert wurde.',
+    'document_request_needed_in_the_past': 'Der Tag, bis zu dem die Ware gebraucht wird, darf nicht in der Vergangenheit liegen.',
     'document_wms_picking_active': 'Dieses Dokument kann nicht abgeschlossen oder storniert werden, solange {sessions} aktive Kommissioniersitzung(en) laufen. Schließen oder stornieren Sie sie zuerst ab.',
     'document_wms_receiving_active': 'Dieses Dokument kann nicht abgeschlossen oder storniert werden, solange {sessions} aktive Wareneingangssitzung(en) laufen. Schließen oder stornieren Sie sie zuerst ab.',
     'document_confirm_invalid_status': 'Ein Dokument im Status „{status}“ kann nicht bestätigt werden',

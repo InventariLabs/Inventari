@@ -31,6 +31,7 @@ export const MODULE_PATHS: Readonly<Record<string, ModulePaths>> = {
       "/warehouse",
       "/warehouse/all",
       "/warehouse/todo",
+      "/warehouse/requests",
       "/warehouse/board",
       "/warehouse/approvals",
       "/warehouse/history",

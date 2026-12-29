@@ -188,6 +188,8 @@ function leadSentence(t: TranslateFn, item: WorkItem, subject: string): string {
         : t("warehouse:todo.task.backorderAnon", { number });
     case "draft":
       return t("warehouse:todo.task.draft", { number });
+    case "request":
+      return t("warehouse:todo.task.request", { subject });
     case "count":
       return item.source_kind === "location"
         ? countLocationSentence(t, item, subject)

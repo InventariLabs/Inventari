@@ -157,6 +157,7 @@ export function DocumentHeaderActions({
         backorderId={doc.backorder_id}
         createdByModule={doc.created_by_module}
         stockAlreadyApplied={doc.stock_already_applied}
+        requestedBy={doc.requested_by}
         isReversed={!!doc.reversed_by_id}
         canStartPicking={canStartPicking}
         pickingDone={picked}

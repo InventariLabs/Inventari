@@ -823,6 +823,7 @@
         "production_date": "Produktionsdatum",
         "rate": "Satz (%)",
         "reference_direction": "Womit das Ergebnis verglichen wird",
+        "requested_by": "Angefordert von",
         "requester_scope": "Wessen Anträge er anhält",
         "single_product": "Nur ein Produkt",
         "stages": "Stufen",

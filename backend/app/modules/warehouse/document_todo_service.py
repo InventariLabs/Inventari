@@ -38,18 +38,22 @@ from app.core.contracts import LotStatus, UserContextDTO
 from app.core.public_api import core_api
 
 from . import document_types as dt
+from ._document_day import zone_name
+from ._document_status_history import REJECTED
 from ._types import WorkStage
 from .document_query_service import (
     LocationEpochs,
     list_documents,
     not_undone_conditions,
 )
+from .document_register_service import document_date_column
 from .models import (
     Document,
     DocumentLine,
     DocumentPackage,
     DocumentPackageLine,
     DocumentStatus,
+    DocumentStatusChange,
     WmsPickSession,
     WmsPickSessionDocument,
 )
@@ -312,8 +316,13 @@ async def todo_documents_async(
 
     ``location_ids`` keeps the documents that go to or come from one of those places, as
     the document list does.
+
+    Each list holds what is planned up to ``date_to``. A confirmed request is
+    outbound work whatever its day: that is the day it is needed by.
     """
     end_of_day = datetime.combine(date_to, time(23, 59, 59))
+    tz = await core_api.organizations.timezone_async(db, org_id)
+    planned = document_date_column(zone_name(tz)) <= end_of_day
     inbound, inbound_total = await list_documents(
         db,
         org_id,
@@ -331,7 +340,7 @@ async def todo_documents_async(
         org_id,
         doc_type=','.join(OUTBOUND_TYPES),
         status=DocumentStatus.CONFIRMED.value,
-        date_to=end_of_day,
+        extra_conditions=[or_(planned, Document.requested_by.is_not(None))],
         limit=limit,
         offset=outbound_offset,
         location_ids=location_ids,
@@ -430,11 +439,47 @@ async def own_drafts_async(
             Document.backorder_id.is_(None),
             Document.created_by_module.is_(None),
             Document.stock_already_applied.is_(False),
+            # A request is everybody's in the warehouse (``requested_drafts_async``).
+            Document.requested_by.is_(None),
         ],
         location_ids=location_ids,
         limit=limit,
         sort_by='created_at',
         sort_order='desc',
+    )
+
+
+async def requested_drafts_async(
+    db: AsyncSession,
+    org_id: UUID,
+    *,
+    limit: int,
+    location_ids: list[UUID] | None = None,
+) -> tuple[list[Document], int]:
+    """The requests waiting for the warehouse to take them up, oldest first.
+
+    A refused one is not waiting: it stays a draft its asker reads.
+    """
+    last_step = (
+        select(DocumentStatusChange.status)
+        .where(DocumentStatusChange.document_id == Document.id)
+        .order_by(DocumentStatusChange.position.desc())
+        .limit(1)
+        .correlate(Document)
+        .scalar_subquery()
+    )
+    return await list_documents(
+        db,
+        org_id,
+        status=DocumentStatus.DRAFT.value,
+        extra_conditions=[
+            Document.requested_by.is_not(None),
+            last_step != REJECTED,
+        ],
+        location_ids=location_ids,
+        limit=limit,
+        sort_by='created_at',
+        sort_order='asc',
     )
 
 

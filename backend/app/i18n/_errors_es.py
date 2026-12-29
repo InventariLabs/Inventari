@@ -997,6 +997,8 @@ ERRORS_ES: ErrorMessages = {
     'module_needs_newer_platform': 'El módulo «{module}» requiere Inventari {required} o superior; la versión actual es {current}.',
     'document_delete_status': 'Solo se pueden eliminar los documentos en borrador',
     'document_delete_numbered': 'Un documento que ya tiene un número no se puede eliminar; cancélalo en su lugar',
+    'document_delete_requested': 'Alguien pidió estos artículos, así que la solicitud no se puede eliminar. Cancélela y esa persona verá que fue cancelada.',
+    'document_request_needed_in_the_past': 'La fecha para la que se necesitan los artículos no puede estar en el pasado.',
     'document_wms_picking_active': 'No se puede completar ni cancelar este documento mientras haya {sessions} sesión(es) de preparación WMS en curso. Complételas o cancelelas primero.',
     'document_wms_receiving_active': 'No se puede completar ni cancelar este documento mientras haya {sessions} sesión(es) de recepción WMS en curso. Complételas o cancelelas primero.',
     'document_confirm_invalid_status': 'No se puede confirmar un documento en estado «{status}»',
