@@ -252,7 +252,7 @@ const { data, isLoading } = useQuery<MyItem[]>({
 | `launcher` | `LauncherConfig` | No | Tile shown in the App Store / Launcher grid. |
 | `settingsSections` | `SettingsSection[]` | No | Extra pages injected into Settings sidebar. |
 | `navOverrides` | `NavOverride[]` | No | Replace/hide navigation items per organization. |
-| `standalone` | `StandaloneDeclaration` | No | Declares how the module can run as the single focus module. |
+| `standalone` | `StandaloneDeclaration` | No | Declares how the module can run as the single focus module, for the organization or for one member. |
 | `backgroundFeatures` | `Record<string, ComponentType>` | No | Route-free surfaces offered to focused modules. |
 | `i18nOverrides` | `Record<lang, Record<key, string>>` | No | Override translations at runtime (keys as `ns:path`; see the gate test). Only the module's own namespace takes effect unless the key is in `adoptedI18nKeys`. |
 | `adoptedI18nKeys` | `string[]` | No | The keys of `i18nOverrides` that belong to another namespace, written as in `i18nOverrides`; an unlisted foreign key is ignored. |

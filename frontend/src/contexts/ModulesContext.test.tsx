@@ -1,5 +1,5 @@
-import { render, screen, waitFor } from "@testing-library/react";
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { act, render, screen, waitFor } from "@testing-library/react";
+import { describe, it, expect, beforeAll, beforeEach, vi } from "vitest";
 import userEvent from "@testing-library/user-event";
 import {
   QueryClient,
@@ -11,6 +11,7 @@ import { server } from "@/test/mocks/server";
 import { useAuthStore } from "@/store/authStore";
 import { ModulesProvider, useModules } from "./ModulesContext";
 import { queryKeys } from "@/hooks/queries/keys";
+import { moduleRegistry } from "@/lib/moduleRegistry";
 
 /**
  * Regression: after a profile switch (or onboarding
@@ -27,6 +28,7 @@ function Probe() {
     hiddenModules,
     modulesError,
     focusStatus,
+    focusIsPersonal,
   } = useModules();
   const queryClient = useQueryClient();
   return (
@@ -35,6 +37,7 @@ function Probe() {
       <span data-testid="loading">{String(isLoading)}</span>
       <span data-testid="focus">{focusModule ?? "null"}</span>
       <span data-testid="focus-status">{focusStatus}</span>
+      <span data-testid="personal">{String(focusIsPersonal)}</span>
       <span data-testid="hidden">{hiddenModules.join(",")}</span>
       <span data-testid="error">{String(modulesError)}</span>
       <button
@@ -254,6 +257,134 @@ describe("ModulesContext (focus mode)", () => {
     await waitFor(() => {
       expect(screen.getByTestId("focus-status")).toHaveTextContent("ready");
     });
+  });
+});
+
+describe("ModulesContext (the member's own focus module)", () => {
+  beforeAll(() => {
+    for (const name of ["equipment", "warehouse"]) {
+      moduleRegistry.register({
+        name,
+        routes: [],
+        standalone: {
+          coreSections: {
+            labels: "renounce",
+            scan: "renounce",
+            stats: "renounce",
+            stock_takes: "renounce",
+            archive: "renounce",
+          },
+        },
+      });
+    }
+    moduleRegistry.register({ name: "categories", routes: [] });
+  });
+
+  beforeEach(() => {
+    setUpAuth();
+  });
+
+  function serve(organization: string | null, own: string | null) {
+    server.use(
+      http.get("*/api/v1/modules/my", () =>
+        HttpResponse.json(["core", "categories", "equipment", "warehouse"]),
+      ),
+      http.get("*/api/v1/modules/focus", () =>
+        HttpResponse.json({
+          applied: organization !== null,
+          focus_module: organization,
+          enabled_modules: [],
+          diff: null,
+        }),
+      ),
+      http.get("*/api/v1/modules/focus/mine", () =>
+        HttpResponse.json({ focus_module: own }),
+      ),
+    );
+  }
+
+  async function settled() {
+    renderProbe();
+    await waitFor(() => {
+      expect(screen.getByTestId("loading")).toHaveTextContent("false");
+      expect(screen.getByTestId("focus-status")).toHaveTextContent("ready");
+    });
+  }
+
+  it("narrows to the member's module when the organization has none", async () => {
+    serve(null, "equipment");
+    await settled();
+
+    expect(screen.getByTestId("focus")).toHaveTextContent("equipment");
+    expect(screen.getByTestId("personal")).toHaveTextContent("true");
+    expect(screen.getByTestId("hidden")).toHaveTextContent(
+      "core,categories,warehouse",
+    );
+  });
+
+  it("narrows once the chosen module registers, which is after the choice is read", async () => {
+    server.use(
+      http.get("*/api/v1/modules/my", () =>
+        HttpResponse.json(["core", "beekeeping"]),
+      ),
+      http.get("*/api/v1/modules/focus/mine", () =>
+        HttpResponse.json({ focus_module: "beekeeping" }),
+      ),
+    );
+    await settled();
+    expect(screen.getByTestId("focus")).toHaveTextContent("null");
+
+    act(() => {
+      moduleRegistry.register({
+        name: "beekeeping",
+        routes: [],
+        standalone: {
+          coreSections: {
+            labels: "renounce",
+            scan: "renounce",
+            stats: "renounce",
+            stock_takes: "renounce",
+            archive: "renounce",
+          },
+        },
+      });
+    });
+
+    expect(screen.getByTestId("focus")).toHaveTextContent("beekeeping");
+  });
+
+  it("takes the organization's module over the member's", async () => {
+    serve("warehouse", "equipment");
+    await settled();
+
+    expect(screen.getByTestId("focus")).toHaveTextContent("warehouse");
+    expect(screen.getByTestId("personal")).toHaveTextContent("false");
+  });
+
+  it.each([
+    ["is not enabled", "recipes"],
+    ["cannot stand alone", "categories"],
+  ])("shows the whole app when the chosen module %s", async (_, own) => {
+    serve(null, own);
+    await settled();
+
+    expect(screen.getByTestId("focus")).toHaveTextContent("null");
+    expect(screen.getByTestId("hidden").textContent).toBe("");
+  });
+
+  it("shows the whole app when the choice cannot be read", async () => {
+    // The provider logs the failed read on purpose; this test expects it.
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    serve(null, null);
+    server.use(
+      http.get("*/api/v1/modules/focus/mine", () =>
+        HttpResponse.json({ detail: "boom" }, { status: 500 }),
+      ),
+    );
+    await settled();
+
+    expect(screen.getByTestId("focus")).toHaveTextContent("null");
+    errors.mockRestore();
   });
 });
 

@@ -4,14 +4,31 @@ import React, {
   useEffect,
   useCallback,
   useMemo,
+  useSyncExternalStore,
 } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 import { logger } from "@/utils/logger";
-import { modulesApi, type FocusModeResponse } from "@/lib/api/modules";
+import {
+  modulesApi,
+  type FocusModeResponse,
+  type PersonalFocus,
+} from "@/lib/api/modules";
 import { useAuthStore } from "../store/authStore";
 import i18n from "i18next";
 import { moduleRegistry } from "../lib/moduleRegistry";
 import { queryKeys } from "@/hooks/queries/keys";
+import { useAppMutation } from "@/lib/api/mutationFactory";
+
+/** The member's own focus module, as stored for them. */
+export interface PersonalFocusChoice {
+  /** Null is the whole app; undefined when it could not be read. */
+  chosen: string | null | undefined;
+  error: unknown;
+  saving: boolean;
+  /** Store a module, or null for the whole app; a refusal is reported. */
+  choose: (focusModule: string | null) => void;
+}
 
 interface ModulesContextType {
   enabledModules: string[];
@@ -24,8 +41,18 @@ interface ModulesContextType {
   modulesError?: boolean;
   isModuleEnabled: (moduleName: string) => boolean;
   refreshModules: () => Promise<void>;
-  /** The module the organization is focused on; null when not in focus mode or while loading. */
+  /**
+   * The one module the shell is narrowed to: the organization's, else the
+   * member's own choice. Null when neither applies, or while loading.
+   */
   focusModule: string | null;
+  /**
+   * `focusModule` is the member's own choice, which they may leave. Optional for
+   * partial context mocks (absent = the organization's).
+   */
+  focusIsPersonal?: boolean;
+  /** Optional for partial context mocks; the provider always supplies it. */
+  personal?: PersonalFocusChoice;
   /**
    * `focusModule: null` means "not focused" only when this is "ready"; until
    * then the shell must neither claim a profile nor offer the screens that
@@ -124,20 +151,71 @@ export const ModulesProvider: React.FC<{ children: React.ReactNode }> = ({
     retry: false,
     refetchOnWindowFocus: false,
   });
-  const focusModule = focusData?.applied
+  const organizationFocus = focusData?.applied
     ? (focusData.focus_module ?? null)
     : null;
 
+  // A failed read leaves the whole app: the choice only hides, so there is
+  // nothing to hold back while it is unknown.
+  const {
+    data: personalData,
+    error: personalError,
+    isPending: personalPending,
+    refetch: refetchPersonal,
+  } = useQuery<PersonalFocus>({
+    queryKey: queryKeys.modules.personalFocus,
+    queryFn: async () => {
+      try {
+        return await modulesApi.getPersonalFocus();
+      } catch (error) {
+        logger.error("Failed to fetch the member's focus module:", error);
+        throw error;
+      }
+    },
+    enabled: isAuthenticated,
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+  const chosen = isAuthenticated ? (personalData?.focus_module ?? null) : null;
+  const { t } = useTranslation();
+  const { mutate: choosePersonalFocus, ...savingPersonal } = useAppMutation<
+    PersonalFocus,
+    string | null
+  >(
+    modulesApi.setPersonalFocus,
+    // Nothing else on the server follows from it: the answer is the new state.
+    (qc, saved) => {
+      qc.setQueryData(queryKeys.modules.personalFocus, saved);
+    },
+    { errorFallback: t("modules:errors.updateFailed") },
+  );
+  // The server does not know which modules can stand alone.
+  const standsAlone = useSyncExternalStore(moduleRegistry.subscribe, () =>
+    Boolean(chosen && moduleRegistry.getModule(chosen)?.standalone),
+  );
+  // The module list may be newer than the choice.
+  const personalFocus =
+    focusData &&
+    !organizationFocus &&
+    chosen &&
+    standsAlone &&
+    enabledModules.includes(chosen)
+      ? chosen
+      : null;
+  const focusModule = organizationFocus ?? personalFocus;
+
+  const awaitingPersonal =
+    !organizationFocus && (personalPending || Boolean(chosen && isLoading));
   const focusStatus: "loading" | "failed" | "ready" = !isAuthenticated
     ? "ready"
     : focusError
       ? "failed"
-      : focusPending
+      : focusPending || awaitingPersonal
         ? "loading"
         : "ready";
   const refreshFocus = useCallback(async () => {
-    await refetchFocus();
-  }, [refetchFocus]);
+    await Promise.all([refetchFocus(), refetchPersonal()]);
+  }, [refetchFocus, refetchPersonal]);
 
   // Hidden from navigation listings only; the routes stay reachable by direct
   // link.
@@ -186,6 +264,15 @@ export const ModulesProvider: React.FC<{ children: React.ReactNode }> = ({
         isModuleEnabled,
         refreshModules,
         focusModule,
+        focusIsPersonal: personalFocus !== null,
+        personal: {
+          chosen: savingPersonal.isPending
+            ? savingPersonal.variables
+            : personalData?.focus_module,
+          error: personalError,
+          saving: savingPersonal.isPending,
+          choose: choosePersonalFocus,
+        },
         focusStatus,
         refreshFocus,
         hiddenModules,
@@ -215,8 +302,8 @@ export const useEnabledModulesOptional = (): string[] => {
 };
 
 /**
- * The module the organization is focused on, or null without a provider. It
- * reads the shell's own focus query, so asking does not load the settings
+ * The module the shell is narrowed to, or null without a provider. It reads the
+ * shell's own focus queries, so asking does not load the settings
  * screen's module calls.
  */
 export const useFocusModuleOptional = (): string | null => {

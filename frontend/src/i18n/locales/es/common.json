@@ -1305,6 +1305,13 @@
         "demoLocked": "Esta es la demo pública, así que la contraseña no se puede cambiar aquí. La demo se borra cada noche.",
         "none": "Esta cuenta no tiene contraseña: entras a través del proveedor. Para añadir una, cierra la sesión y elige «¿Olvidó su contraseña?».",
         "turnedOff": "Aquí las contraseñas están desactivadas: entras a través de {{provider}}."
+      },
+      "focus": {
+        "title": "Tu vista",
+        "hint": "Muestra toda la aplicación o un solo módulo. Esto solo cambia lo que ves tú: no se desactiva nada y los demás siguen viendo lo mismo.",
+        "label": "Qué mostrar",
+        "wholeApp": "Toda la aplicación",
+        "loadFailed": "No se pudo leer tu elección."
       }
     }
   },
@@ -1467,13 +1474,17 @@
     "exit": "Abrir «Modo de espacio de trabajo»",
     "unknownTitle": "No se pudo comprobar qué módulos se muestran",
     "unknownBody": "No se pudo leer qué módulos muestra este espacio de trabajo, así que no se muestra el lanzador de aplicaciones. Inténtalo de nuevo o abre «Modo de espacio de trabajo».",
-    "retry": "Reintentar"
+    "retry": "Reintentar",
+    "showAll": "Mostrar toda la aplicación",
+    "personalBody": "Elegiste ver un solo módulo, así que el lanzador de aplicaciones y la página Módulos quedan apartados."
   },
   "focusMarker": {
     "label": "Solo ves {{module}}",
     "memberLabel": "Solo ves {{module}}, establecido por un administrador",
     "mode": "Solo este módulo",
-    "memberMode": "Definido por el admin"
+    "memberMode": "Definido por el admin",
+    "personalLabel": "Solo {{module}}. Ver todo",
+    "showAll": "Ver todo"
   },
   "appStore": {
     "activate": "Activar",

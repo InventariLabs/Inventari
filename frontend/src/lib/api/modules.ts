@@ -3,6 +3,7 @@ import type { ModuleInfo } from "@/types";
 import type { components } from "@/types/api-generated";
 
 export type FocusModeResponse = components["schemas"]["FocusModeResponse"];
+export type PersonalFocus = components["schemas"]["PersonalFocus"];
 export type FocusModeDiff = components["schemas"]["FocusModeDiff"];
 export type ModuleEnablePreview = components["schemas"]["ModuleEnablePreview"];
 
@@ -60,6 +61,20 @@ export const modulesApi = {
 
   getFocus: async (): Promise<FocusModeResponse> => {
     const response = await api.get<FocusModeResponse>("/modules/focus");
+    return response.data;
+  },
+
+  getPersonalFocus: async (): Promise<PersonalFocus> => {
+    const response = await api.get<PersonalFocus>("/modules/focus/mine");
+    return response.data;
+  },
+
+  setPersonalFocus: async (
+    focusModule: string | null,
+  ): Promise<PersonalFocus> => {
+    const response = await api.put<PersonalFocus>("/modules/focus/mine", {
+      focus_module: focusModule,
+    });
     return response.data;
   },
 

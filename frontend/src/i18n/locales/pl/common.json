@@ -1311,6 +1311,13 @@
         "demoLocked": "To publiczne demo, więc hasła nie można tu zmienić. Demo jest czyszczone co noc.",
         "none": "To konto nie ma hasła: logujesz się przez dostawcę. Żeby je ustawić, wyloguj się i wybierz „Nie pamiętasz hasła?”.",
         "turnedOff": "Hasła są tu wyłączone: logujesz się przez {{provider}}."
+      },
+      "focus": {
+        "title": "Twój widok",
+        "hint": "Pokaż całą aplikację albo tylko jeden moduł. To zmienia wyłącznie Twój widok: nic nie zostaje wyłączone, a inni widzą to, co dotąd.",
+        "label": "Co pokazywać",
+        "wholeApp": "Cała aplikacja",
+        "loadFailed": "Nie udało się odczytać Twojego wyboru."
       }
     }
   },
@@ -1545,13 +1552,17 @@
     "exit": "Otwórz „Tryb pracy”",
     "unknownTitle": "Nie udało się sprawdzić, które moduły są widoczne",
     "unknownBody": "Nie udało się odczytać, które moduły pokazuje ta przestrzeń, więc lista aplikacji i strona Moduły nie są wyświetlane. Spróbuj ponownie albo otwórz „Tryb pracy”.",
-    "retry": "Spróbuj ponownie"
+    "retry": "Spróbuj ponownie",
+    "showAll": "Pokaż całą aplikację",
+    "personalBody": "Masz wybrany jeden moduł, więc lista aplikacji i strona Moduły są schowane."
   },
   "focusMarker": {
     "label": "Widzisz tylko {{module}}",
     "memberLabel": "Widzisz tylko {{module}} — ustawione przez administratora",
     "mode": "Tylko ten moduł",
-    "memberMode": "Ustawił administrator"
+    "memberMode": "Ustawił administrator",
+    "personalLabel": "Tylko {{module}}. Pokaż wszystko",
+    "showAll": "Pokaż wszystko"
   },
   "appStore": {
     "activate": "Aktywuj",

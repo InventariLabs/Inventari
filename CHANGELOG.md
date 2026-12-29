@@ -20,6 +20,9 @@ under each release's tag:
 
 ### Added
 
+- **Your own view**: under **My profile** any member can show just one module,
+  such as Equipment, without changing what colleagues see. Nothing is switched
+  off, and **Show all** in the header leads back.
 - **Community modules on the one-command install**:
   `sh scripts/module.sh install <address> --rev <version>` adds one to an
   installation that runs the published images, which used to have to move to
