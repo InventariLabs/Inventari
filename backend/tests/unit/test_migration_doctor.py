@@ -31,17 +31,20 @@ from app.core.module_migrations import (
     get_version_table_name,
 )
 
-# Single-revision chain creating exactly one table — the simplest module the
-# repo ships, and the one the CLI was smoke-tested against.
+# A chain creating exactly one table — the simplest module the repo ships, and the
+# one the CLI was smoke-tested against.
 SIMPLE_MODULE = 'example_widgets'
 SIMPLE_TABLE = 'example_widgets'
-SIMPLE_HEAD = '001_initial'
+SIMPLE_HEAD = '002_widget_picture'
 
 EMPTY = SchemaState()
 
 
 def _schema(*tables: str, columns: tuple[str, str] | None = None) -> SchemaState:
     return SchemaState(frozenset(tables), frozenset([columns] if columns else []))
+
+
+SIMPLE_AT_HEAD = _schema(SIMPLE_TABLE, columns=(SIMPLE_TABLE, 'picture'))
 
 
 def _one_table_of(module: str) -> str:
@@ -174,7 +177,7 @@ class TestDrift:
 class TestHealthyStates:
     def test_at_head_is_ok(self):
         diagnosis = diagnose_module(
-            SIMPLE_MODULE, _schema(SIMPLE_TABLE), frozenset({SIMPLE_HEAD})
+            SIMPLE_MODULE, SIMPLE_AT_HEAD, frozenset({SIMPLE_HEAD})
         )
 
         assert diagnosis.status == 'ok'
@@ -351,9 +354,7 @@ class TestRevisionChanges:
 @pytest.mark.unit
 class TestStampSuggestion:
     def test_suggests_the_revision_whose_ddl_is_present(self):
-        assert suggest_stamp_revision(SIMPLE_MODULE, _schema(SIMPLE_TABLE)) == (
-            SIMPLE_HEAD
-        )
+        assert suggest_stamp_revision(SIMPLE_MODULE, SIMPLE_AT_HEAD) == SIMPLE_HEAD
 
     def test_suggests_nothing_when_no_ddl_exists(self):
         assert suggest_stamp_revision(SIMPLE_MODULE, EMPTY) is None

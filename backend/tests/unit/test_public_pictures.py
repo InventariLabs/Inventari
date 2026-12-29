@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pytest
 
 from app.core.public_links import PublicLinkVisit
 
-ORGANIZATION = uuid4()
+# Fixed, because they appear in test IDs and every test worker must collect the same ones.
+ORGANIZATION = UUID('11111111-1111-4111-8111-111111111111')
+ANOTHER_ORGANIZATION = UUID('22222222-2222-4222-8222-222222222222')
 
 
 def _visit() -> PublicLinkVisit:
@@ -37,8 +39,8 @@ def test_the_organizations_own_picture_gets_an_address(reference: str) -> None:
     [
         None,
         '',
-        f'{uuid4()}/items/1/cover.jpg',
-        f'{ORGANIZATION}/../{uuid4()}/items/1/cover.jpg',
+        f'{ANOTHER_ORGANIZATION}/items/1/cover.jpg',
+        f'{ORGANIZATION}/../{ANOTHER_ORGANIZATION}/items/1/cover.jpg',
         f'{ORGANIZATION}/items/1/invoice.pdf',
         f'{ORGANIZATION}/items/1/drawing.svg',
         'https://covers.example.org/1.jpg',
