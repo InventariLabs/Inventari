@@ -17,6 +17,7 @@ import { PriceListSection } from "../components/PriceListSection";
 import { TermsEditor } from "../components/TermsEditor";
 import BookingDetailPage from "../pages/BookingDetailPage";
 import NewBookingPage from "../pages/NewBookingPage";
+import { catalogueOf, modelEntry, unit } from "@/test/factories/catalogue";
 import PickupPage from "../pages/PickupPage";
 import { keepHeadingsInsidePoints, termsNodes } from "../lib/terms";
 
@@ -147,6 +148,13 @@ beforeEach(() => {
     http.get("/api/v1/rentals/models", () =>
       HttpResponse.json([{ model: "Rusztowanie", total_units: 4 }]),
     ),
+    http.get("/api/v1/rentals/catalogue", () =>
+      HttpResponse.json(
+        catalogueOf([
+          modelEntry("Rusztowanie", [unit(LINE_ID, "Rusztowanie #1")]),
+        ]),
+      ),
+    ),
     http.get("/api/v1/rentals/assets", () => HttpResponse.json([])),
     http.get("/api/v1/rentals/calendar", () =>
       HttpResponse.json({
@@ -193,8 +201,9 @@ async function fillBooking(user: ReturnType<typeof userEvent.setup>) {
   await user.click(
     await screen.findByRole("button", { name: "Firma Remontowa" }),
   );
-  await screen.findByRole("option", { name: /Rusztowanie/ });
-  await user.selectOptions(screen.getByLabelText("Model"), "Rusztowanie");
+  await user.click(
+    await screen.findByRole("button", { name: "Add Rusztowanie" }),
+  );
 }
 
 describe("the price of a booking being made", () => {
@@ -232,11 +241,14 @@ describe("the price of a booking being made", () => {
     await user.click(
       await screen.findByRole("button", { name: "Change price" }),
     );
-    const book = screen.getByRole("button", { name: "Book" });
+    const book = screen.getByRole("button", { name: /^Book/ });
+    // The one button carries the amount it books for.
+    expect(book).toHaveTextContent("300.00");
     const price = screen.getByRole("textbox", { name: /^Rental price/ });
     await user.clear(price);
     await user.type(price, "250");
     expect(book).toBeDisabled();
+    expect(book).toHaveTextContent("250.00");
 
     await user.type(
       screen.getByRole("textbox", { name: /^Reason for the change/ }),

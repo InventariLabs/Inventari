@@ -8586,6 +8586,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/rentals/catalogue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Catalogue Endpoint */
+        get: operations["catalogue_endpoint_api_v1_rentals_catalogue_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/rentals/categories": {
         parameters: {
             query?: never;
@@ -17238,6 +17255,79 @@ export interface components {
              * @default []
              */
             carriers: string[];
+        };
+        /**
+         * CatalogueEntry
+         * @description A model, a unit that has no model, or a kit.
+         */
+        CatalogueEntry: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "model" | "unit" | "kit";
+            /** Name */
+            name: string;
+            /** Model */
+            model?: string | null;
+            /** Kit Id */
+            kit_id?: string | null;
+            /** Code */
+            code?: string | null;
+            /** Summary */
+            summary?: string | null;
+            /** Category Ids */
+            category_ids: string[];
+            /** Image Url */
+            image_url?: string | null;
+            /** Total */
+            total: number;
+            /** Free */
+            free: number;
+            /** Free From */
+            free_from?: string | null;
+            /** Price */
+            price?: string | null;
+            /** Units */
+            units: components["schemas"]["CatalogueUnit"][];
+        };
+        /** CatalogueResponse */
+        CatalogueResponse: {
+            /** Currency */
+            currency?: string | null;
+            /** Categories */
+            categories: components["schemas"]["CategoryOption"][];
+            /** Entries */
+            entries: components["schemas"]["CatalogueEntry"][];
+        };
+        /**
+         * CatalogueUnit
+         * @description One unit, as a search or a scanned label finds it.
+         */
+        CatalogueUnit: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Serial Number */
+            serial_number?: string | null;
+            /** Asset Tag */
+            asset_tag?: string | null;
+            /** Barcode */
+            barcode?: string | null;
+            /** Label Code */
+            label_code?: string | null;
+            /** Image Url */
+            image_url?: string | null;
+            /** Free */
+            free: boolean;
+            /** Free From */
+            free_from?: string | null;
+            /** Price */
+            price?: string | null;
         };
         /** Category */
         Category: {
@@ -56233,6 +56323,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CalendarResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    catalogue_endpoint_api_v1_rentals_catalogue_get: {
+        parameters: {
+            query: {
+                starts_at: string;
+                ends_at: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogueResponse"];
                 };
             };
             /** @description Validation Error */

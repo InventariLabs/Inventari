@@ -19,9 +19,16 @@ import {
   PageHeaderContext,
   type PageHeaderData,
 } from "@/hooks/useModulePageHeader";
+import { PageHeader } from "@/components/ui/PageHeader";
 
 import NewBookingPage from "../pages/NewBookingPage";
 import { addDays, isoDate } from "../lib/datetime";
+import {
+  catalogueOf,
+  kitEntry,
+  modelEntry,
+  unit,
+} from "@/test/factories/catalogue";
 
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() },
@@ -36,6 +43,15 @@ const KIT_ID = "11111111-1111-4111-8111-111111111111";
 const BOOKING_ID = "22222222-2222-4222-8222-222222222222";
 const PARTNER_ID = "33333333-3333-4333-8333-333333333333";
 const ITEM_ID = "44444444-4444-4444-8444-444444444444";
+
+const catalogue = catalogueOf([
+  modelEntry("Projektor 4K", [
+    unit("66666666-6666-4666-8666-666666666661", "Projektor 4K #1"),
+    unit("66666666-6666-4666-8666-666666666662", "Projektor 4K #2"),
+    unit("66666666-6666-4666-8666-666666666663", "Projektor 4K #3"),
+  ]),
+  kitEntry(KIT_ID, "Fotografia"),
+]);
 
 /** An instant a number of days from now, so the fixtures never go stale. */
 function daysFromNow(days: number, hour = 9, minute = 0): string {
@@ -113,21 +129,7 @@ function mockBase() {
     http.post("/api/v1/rentals/bookings/check", () =>
       HttpResponse.json({ ok: true, lines: [] }),
     ),
-    http.get("/api/v1/rentals/models", () =>
-      HttpResponse.json([{ model: "Projektor 4K", total_units: 3 }]),
-    ),
-    http.get("/api/v1/rentals/assets", () => HttpResponse.json([])),
-    http.get("/api/v1/rentals/kits", () =>
-      HttpResponse.json([
-        {
-          id: KIT_ID,
-          name: "Fotografia",
-          code: "KIT-AAAA1111",
-          member_count: 2,
-          summary: "Projektor 4K, Aparat A7 #1",
-        },
-      ]),
-    ),
+    http.get("/api/v1/rentals/catalogue", () => HttpResponse.json(catalogue)),
     http.get("/api/v1/partners", () =>
       HttpResponse.json(
         onePage([
@@ -155,6 +157,7 @@ function renderPage(before: string[] = []) {
     const [data, setData] = React.useState<PageHeaderData>({});
     return (
       <PageHeaderContext.Provider value={{ data, setHeader: setData }}>
+        <PageHeader title={data.title ?? ""} parent={data.parent} />
         {children}
       </PageHeaderContext.Provider>
     );
@@ -244,20 +247,14 @@ describe("book again", () => {
       "Szkoła Podstawowa nr 3",
     );
     expect(screen.getByLabelText(t("form.note"))).toHaveValue(booking.note);
-    // The kit line arrives as one line and its picker says which set it is;
-    // the whole chosen name is shown, not a native select's clipped text.
-    const kitPicker = screen.getByLabelText(t("form.chooseKit"));
-    await waitFor(() =>
-      expect(kitPicker).toHaveTextContent(
-        `Fotografia · ${t("kits.memberCount", { count: 2 })}`,
-      ),
-    );
-    expect(kitPicker).toHaveClass("min-h-control", "md:min-h-10");
-    expect(screen.getByLabelText(t("form.model"))).toHaveValue("Projektor 4K");
+    const bill = screen.getByRole("region", { name: t("bill.title") });
+    await waitFor(() => expect(bill).toHaveTextContent("Fotografia × 1"));
+    expect(bill).toHaveTextContent("Projektor 4K × 2");
 
     // The original week is in the past, so the new booking starts tomorrow at
     // the original time and keeps the original duration.
     const tomorrow = addDays(isoDate(new Date().toISOString(), TIMEZONE), 1);
+    await user.click(screen.getByRole("button", { name: t("period.other") }));
     const pickupDate = screen.getByLabelText(
       t("form.dateOf", { label: t("form.pickup") }),
     );
@@ -284,7 +281,7 @@ describe("book again", () => {
     await user.click(book);
     await waitFor(() => expect(posted).not.toBeNull());
     expect(posted!.lines).toEqual([
-      { kit_id: KIT_ID },
+      { kit_id: KIT_ID, quantity: 1 },
       { model: "Projektor 4K", quantity: 2 },
     ]);
   });
@@ -332,17 +329,33 @@ describe("a booking form whose lists did not load", () => {
   });
 });
 
-describe("leaving the booking form", () => {
-  it("returns to the screen it was opened from", async () => {
-    const user = renderPage(["/rentals/bookings"]);
-    await user.click(
-      await screen.findByRole("button", { name: t("form.cancel") }),
+describe("a booking form whose equipment did not load", () => {
+  it("says so and reads it again", async () => {
+    let failing = true;
+    server.use(
+      http.get("/api/v1/rentals/catalogue", () =>
+        failing
+          ? new HttpResponse(null, { status: 500 })
+          : HttpResponse.json(catalogue),
+      ),
     );
-    expect(await screen.findByText("Bookings list")).toBeInTheDocument();
-  });
+    const user = renderPage();
 
-  const cancel = () => screen.getByRole("button", { name: t("form.cancel") });
-  const question = "Discard what you entered?";
+    const retry = await screen.findByRole("button", { name: "Try again" });
+    // A list that did not load is not an empty fleet.
+    expect(screen.queryByText(t("form.noEquipment"))).toBeNull();
+    failing = false;
+    await user.click(retry);
+
+    expect(
+      await screen.findByRole("listitem", { name: "Projektor 4K" }),
+    ).toBeInTheDocument();
+  });
+});
+
+describe("leaving the booking form", () => {
+  const back = () =>
+    screen.getByRole("link", { name: new RegExp(t("tabs.bookings")) });
   const prefilled = async () => {
     const user = renderPage(["/rentals/bookings"]);
     await screen.findByText(
@@ -354,7 +367,7 @@ describe("leaving the booking form", () => {
   it("asks nothing about what the repeated booking filled in", async () => {
     const user = await prefilled();
     expect(useFormGuardStore.getState().dirtyForm).toBeNull();
-    await user.click(cancel());
+    await user.click(back());
     expect(await screen.findByText("Bookings list")).toBeInTheDocument();
   });
 
@@ -363,20 +376,20 @@ describe("leaving the booking form", () => {
     await user.type(screen.getByLabelText(t("form.note")), ", call first");
     expect(useFormGuardStore.getState().dirtyForm).toBe(t("form.newTitle"));
 
-    await user.click(cancel());
-    expect(await screen.findByText(question)).toBeVisible();
-    await user.click(screen.getByRole("button", { name: "Keep editing" }));
+    await user.click(back());
+    await user.click(await screen.findByRole("button", { name: "Cancel" }));
     expect(screen.getByLabelText(t("form.note"))).toHaveValue(
       `${booking.note}, call first`,
     );
 
-    await user.click(cancel());
-    await user.click(await screen.findByRole("button", { name: "Discard" }));
+    await user.click(back());
+    await user.click(
+      await screen.findByRole("button", { name: "Leave anyway" }),
+    );
     expect(await screen.findByText("Bookings list")).toBeInTheDocument();
-    expect(useFormGuardStore.getState().dirtyForm).toBeNull();
   });
 
-  it("asks before a client typed into the box is lost", async () => {
+  it("counts a client typed into the box as work to lose", async () => {
     const user = await prefilled();
     await user.click(screen.getByRole("combobox", { name: t("form.partner") }));
     await user.click(
@@ -386,7 +399,6 @@ describe("leaving the booking form", () => {
       await screen.findByRole("group", { name: t("client.title") }),
     );
     await user.type(box.getByLabelText(t("client.fields.phone")), "601");
-    await user.keyboard("{Escape}");
-    expect(await screen.findByText(question)).toBeVisible();
+    expect(useFormGuardStore.getState().dirtyForm).toBe(t("form.newTitle"));
   });
 });

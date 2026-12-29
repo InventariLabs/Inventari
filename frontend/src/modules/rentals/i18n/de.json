@@ -139,15 +139,10 @@
     "noEquipmentHint": "Fügen Sie zuerst Geräte hinzu; sie erscheinen dann hier mit ihren Einheiten.",
     "addEquipment": "Gerät hinzufügen",
     "needEquipment": "Fügen Sie zuerst Geräte hinzu; es gibt noch nichts zu buchen.",
-    "modelLine": "Modell",
-    "assetLine": "Gerät",
-    "model": "Modell",
     "chooseModel": "Modell wählen",
     "units_one": "{{count}} Gerät",
     "units_other": "{{count}} Geräte",
-    "asset": "Gerät",
     "chooseAsset": "Gerät wählen",
-    "fits": "Verfügbar",
     "freeOf": "{{available}} von {{total}} verfügbar",
     "removeLine": "Position entfernen",
     "doesNotFit": "In diesem Zeitraum sind nur {{available}} von {{requested}} frei",
@@ -159,7 +154,6 @@
     "reduceTo_one": "Auf {{count}} Gerät reduzieren",
     "reduceTo_other": "Auf {{count}} Geräte reduzieren",
     "moveTo": "Auf {{from}} – {{to}} verschieben, wenn genug frei sind",
-    "addLine": "Ausrüstung hinzufügen",
     "note": "Notiz (optional)",
     "notePlaceholder": "z. B. Herr Nowak holt es ab",
     "needBorrower": "Wählen Sie, wer nimmt",
@@ -172,8 +166,6 @@
     "timeOf": "{{label}}: Uhrzeit",
     "heldBy_one": "Von einer Modellbuchung gehalten: {{name}} ({{count}} Gerät)",
     "heldBy_other": "Von einer Modellbuchung gehalten: {{name}} ({{count}} Geräte)",
-    "kitLine": "Set",
-    "chooseKit": "Set auswählen",
     "kitHint": "Ein Set ist eine Position; ein Scan bei der Ausgabe nimmt das ganze Set mit.",
     "duplicateUnit": "Dieser Gegenstand steht bereits auf einer anderen Position. Entfernen Sie eine der beiden.",
     "bookAgainHint": "Aus der Buchung von {{name}} kopiert. Wählen Sie neue Daten und prüfen Sie die Positionen vor dem Speichern.",
@@ -181,7 +173,12 @@
     "openRepairNamed": "Reparatur öffnen: {{name}}",
     "openInspections": "Prüfungen öffnen",
     "openInspectionsNamed": "Prüfungen öffnen: {{name}}",
-    "needLine": "Wählen Sie, was verliehen wird"
+    "needLine": "Wählen Sie, was verliehen wird",
+    "saveAmount": "Buchen · {{amount}}",
+    "toBill": "Weiter: wer nimmt es",
+    "back": "Zurück zur Ausrüstung",
+    "things_one": "{{count}} Teil",
+    "things_other": "{{count}} Teile"
   },
   "detail": {
     "title": "Buchung",
@@ -436,7 +433,6 @@
     "hours_other": "{{count}} Stunden"
   },
   "price": {
-    "title": "Preis",
     "rental": "Miete",
     "rentalPrice": "Mietpreis",
     "reason": "Grund der Änderung",
@@ -448,7 +444,7 @@
     "deposit": "Kaution",
     "atPickup": "Bei der Abholung",
     "percentAtPickup": "{{percent}} % des Preises, bei der Abholung",
-    "lineCounted": "{{counted}} × {{quantity}} Stk."
+    "total": "Gesamt"
   },
   "prices": {
     "title": "Preisliste",
@@ -649,5 +645,29 @@
     "equipmentNote": "In welchem Zustand sie zurückkamen",
     "equipmentBack": "Geräte zurückgegeben",
     "equipmentOut": "Geräte noch nicht zurück"
+  },
+  "period": {
+    "oneDay": "1 Tag",
+    "weekend": "Wochenende",
+    "week": "Woche",
+    "other": "Anderer Zeitraum",
+    "days": "Tage"
+  },
+  "shelf": {
+    "all": "Alle",
+    "kits": "Sets",
+    "search": "Ausrüstung suchen oder Etikett scannen",
+    "add": "Hinzufügen",
+    "addNamed": "{{name}} hinzufügen",
+    "noMatch": "Nichts passt",
+    "taken": "In diesem Zeitraum belegt",
+    "freeFrom": "Frei ab {{date}}",
+    "noLongerFree": "In diesem Zeitraum nicht frei",
+    "unitFree": "Frei"
+  },
+  "bill": {
+    "title": "Rechnung",
+    "empty": "Noch nichts ausgewählt",
+    "gone": "Das kann nicht mehr gebucht werden"
   }
 }
