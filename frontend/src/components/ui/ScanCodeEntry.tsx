@@ -108,6 +108,7 @@ export function TypeCodeFromCamera({
   return (
     <>
       <Button
+        data-keep-clear=""
         variant="secondary"
         onClick={() => setOpen(true)}
         className="pointer-events-auto rounded-full bg-black/40 backdrop-blur-xl border-white/10 text-white hover:bg-black/60"

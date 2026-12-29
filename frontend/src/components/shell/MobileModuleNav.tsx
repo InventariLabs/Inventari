@@ -42,6 +42,7 @@ export function MobileModuleNav({
     // A `<nav>`: below `md` the desktop one is hidden, leaving no navigation
     // landmark.
     <nav
+      data-keep-clear=""
       aria-label={t("navigation.moduleNavigation")}
       // The background extends under the home indicator via safe-area padding;
       // the content row's height is shared with AppShell.
