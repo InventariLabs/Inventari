@@ -358,4 +358,37 @@ describe("ImportReviewModal — ingredient groups", () => {
       onSave.mock.calls[0]?.[0].ingredients?.map((i) => i.section_name),
     ).toEqual([null, "Filling", "Filling"]);
   });
+
+  it("puts an added line at the foot of the list when the last line has no group", () => {
+    const imported = preview();
+    imported.ingredients[0] = {
+      ...imported.ingredients[0],
+      section_name: "Filling",
+    };
+    imported.ingredients[1] = {
+      ...imported.ingredients[1],
+      uom_id: "uom-pcs",
+    };
+    const onSave = vi.fn<(data: RecipeCreateInput) => void>();
+    render(
+      <ImportReviewModal
+        preview={imported}
+        onSave={onSave}
+        onBack={vi.fn()}
+        isSaving={false}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Add ingredient" }));
+
+    expect(
+      screen
+        .getAllByRole("textbox", { name: "Ingredient name" })
+        .map((input) => (input as HTMLInputElement).value),
+    ).toEqual(["Salt", "Bay leaf", ""]);
+    fireEvent.click(screen.getByRole("button", { name: "Save recipe" }));
+    expect(
+      onSave.mock.calls[0]?.[0].ingredients?.map((i) => i.section_name),
+    ).toEqual(["Filling", null, "Filling"]);
+  });
 });
