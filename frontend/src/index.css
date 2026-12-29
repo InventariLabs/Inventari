@@ -1037,3 +1037,11 @@ body:has([role="dialog"][aria-modal="true"])
   [data-sonner-toaster][data-y-position="top"] {
   top: 14px !important;
 }
+
+/* The full-screen camera keeps its way out, the torch and how far the work has
+   come along its top edge: 16px down and 44px tall, two lines of status a
+   little more. A toast stands below them, its close box included. */
+body:has([role="dialog"][aria-modal="true"] [data-scanner-screen])
+  [data-sonner-toaster][data-y-position="top"] {
+  top: 5.75rem !important;
+}

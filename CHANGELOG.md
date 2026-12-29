@@ -156,7 +156,8 @@ under each release's tag:
   actions are behind the three dots.
 - On a phone a notification stands at the bottom, above the buttons of the
   screen, the focused field and the keyboard, instead of over the title. While a
-  dialog is open it stands at the top.
+  dialog is open it stands at the top; over the full-screen camera, below the
+  camera's close button.
 - On a phone, buttons, fields, text, icons and gaps are one step smaller on
   every screen, so a list and a form show more at once; a finger may still press
   a little above and below what is drawn. Form labels are in sentence case, and a

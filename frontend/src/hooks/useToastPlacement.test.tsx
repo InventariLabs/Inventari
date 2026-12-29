@@ -98,6 +98,32 @@ describe("where a notification stands on a phone", () => {
     await waitFor(() => expect(bottomEdge()).toBe("136px"));
   });
 
+  it("leaves room for the stack to open out", async () => {
+    // 120px free under this field: enough for one notification, and for two
+    // as they lie stacked, not for two opened out.
+    place("div", 600, 640).setAttribute("data-keep-clear", "");
+    await notify();
+    await waitFor(() => expect(bottomEdge()).toBe("8px"));
+
+    await act(async () => {
+      toast.success("Saved again");
+    });
+
+    await waitFor(() => expect(bottomEdge()).toBe("176px"));
+  });
+
+  it("stands as stacked where the opened stack has no room", async () => {
+    // 84px over this box: room for two stacked, not for two opened out.
+    place("div", 100, 676).setAttribute("data-keep-clear", "");
+    await notify();
+
+    await act(async () => {
+      toast.success("Saved again");
+    });
+
+    await waitFor(() => expect(bottomEdge()).toBe("676px"));
+  });
+
   it("leaves the focused field uncovered", async () => {
     place("input", 720, 750).focus();
 

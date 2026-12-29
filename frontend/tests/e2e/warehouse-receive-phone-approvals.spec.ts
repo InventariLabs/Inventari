@@ -567,9 +567,24 @@ test.describe("Receiving on a phone", () => {
     await expect(answer).toContainText(d.rice.name, { timeout: 20000 });
     await camera.hide();
 
+    // The count's notification stands below the way out of the camera, its
+    // close box included.
+    const wayOut = page.getByRole("button", { name: "Close camera view" });
+    const dismiss = page
+      .getByRole("button", { name: "Close notification" })
+      .first();
+    await expect(dismiss).toBeVisible();
+    await expect
+      .poll(async () => {
+        const above = (await wayOut.boundingBox())!;
+        const below = (await dismiss.boundingBox())!;
+        return below.y - (above.y + above.height);
+      })
+      .toBeGreaterThanOrEqual(0);
+
     // Closing the camera lets the phone have it back, and the card holds the
     // one piece that was read.
-    await page.getByRole("button", { name: "Close camera view" }).click();
+    await wayOut.click();
     await expect(video).toHaveCount(0);
     await expect(countField(page, d.rice.name)).toHaveValue("1");
     await expect.poll(async () => (await camera.streams()).live).toBe(0);

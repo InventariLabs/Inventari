@@ -55,7 +55,7 @@ export function ManualCodeEntry({
           {tScan("manualInputLabel")}
         </div>
       )}
-      <div className="flex items-start gap-2">
+      <div data-keep-clear="" className="flex items-start gap-2">
         <Input
           type="text"
           // A code is typed as it is printed: nothing capitalised, corrected
