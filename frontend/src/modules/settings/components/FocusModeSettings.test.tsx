@@ -1,6 +1,7 @@
 import "@/modules/shopping_lists/module";
 import "@/modules/equipment/module";
 import "@/modules/recipes/module";
+import "@/modules/rentals/module";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
@@ -591,6 +592,36 @@ describe("FocusModeSettings", () => {
       }),
     ).toHaveAttribute("href", "/apps?module=equipment");
     expect(within(empty).queryByText(/standalone/i)).not.toBeInTheDocument();
+  });
+
+  it("offers Rentals: as a toggle once enabled, else by name among the choices", async () => {
+    const rentals = {
+      ...moduleCatalog[0],
+      name: "rentals",
+      display_name: "Rentals",
+    };
+    mockBaseEndpoints(["core", "items", "equipment", "rentals"]);
+    server.use(
+      http.get("*/api/v1/modules/available", () =>
+        HttpResponse.json(onePage([...moduleCatalog, rentals])),
+      ),
+    );
+    const enabled = renderFocus();
+    expect(
+      await screen.findByRole("checkbox", { name: "Show only Rentals" }),
+    ).toBeInTheDocument();
+    enabled.unmount();
+
+    server.use(
+      http.get("*/api/v1/modules/my", () =>
+        HttpResponse.json(["core", "items"]),
+      ),
+    );
+    renderFocus();
+    const empty = await screen.findByTestId("focus-empty");
+    expect(
+      within(empty).getByRole("link", { name: "Enable Rentals in Modules" }),
+    ).toHaveAttribute("href", "/apps?module=rentals");
   });
 
   it("does not show the empty state once a module can stand alone", async () => {

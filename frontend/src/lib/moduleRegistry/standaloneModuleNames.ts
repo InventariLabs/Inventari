@@ -10,5 +10,6 @@ export const STANDALONE_MODULE_NAMES: readonly string[] = [
   "equipment",
   "maker",
   "recipes",
+  "rentals",
   "warehouse",
 ];

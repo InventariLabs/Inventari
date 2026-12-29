@@ -244,7 +244,8 @@ export class RegistryQueries {
    * focuses on a standalone module: the pages of a core section it adopts (the
    * label pool, the scanner) render under its banner, because the owning
    * module's navigation is hidden. So do those of a core nav section it keeps,
-   * including the archive of kept items when it renounces the archive.
+   * including the archive of kept items when it renounces the archive, and
+   * those of a module it borrows tabs from.
    */
   getShellModule(
     pathname: string,
@@ -265,9 +266,40 @@ export class RegistryQueries {
         if (kept && focus.standalone.keepCoreNav?.includes(kept)) {
           return focus;
         }
+        const owner = this.getOwnerModule(pathname, enabledModules);
+        return owner &&
+          this.getBorrowedModules(focusModule).includes(owner.name)
+          ? focus
+          : owner;
       }
     }
     return this.getOwnerModule(pathname, enabledModules);
+  }
+
+  /** The modules whose screens `moduleName` shows as its own when it is the focus. */
+  getBorrowedModules(moduleName: string): string[] {
+    const keep = this.modules.get(moduleName)?.standalone?.keepModuleNav ?? [];
+    return [...new Set(keep.map((entry) => entry.module))];
+  }
+
+  /**
+   * The tabs a standalone module borrows via `keepModuleNav`. They stay off the
+   * phone's bottom bar, which the focused module's own tabs fill, and appear
+   * only while their provider is enabled.
+   */
+  getKeptModuleNavItems(moduleName: string): ModuleNavItem[] {
+    const keep = this.modules.get(moduleName)?.standalone?.keepModuleNav ?? [];
+    return keep.flatMap(({ module, path, order, matchPaths = [] }) =>
+      (this.modules.get(module)?.moduleNav?.items ?? [])
+        .filter((item) => item.path === path)
+        .map((item) => ({
+          ...item,
+          order,
+          mobileBar: false,
+          matchPaths: [...(item.matchPaths ?? []), ...matchPaths],
+          requiresModules: [module],
+        })),
+    );
   }
 
   /**
@@ -313,8 +345,9 @@ export class RegistryQueries {
 
   /**
    * The nav items the shell shows for `module`: its own `moduleNav.items`, plus
-   * the kept and adopted core sections when it is the focus module. Deduped by
-   * path, in case a module also lists such a section statically.
+   * the borrowed tabs and the kept and adopted core sections when it is the focus
+   * module. Deduped by path, in case a module also lists such a section
+   * statically.
    */
   getShellNavItems(
     module: FrontendModule,
@@ -324,6 +357,7 @@ export class RegistryQueries {
     if (!focusModule || module.name !== focusModule) return items;
     const extra = [
       ...this.getKeptCoreNavItems(module.name),
+      ...this.getKeptModuleNavItems(module.name),
       ...this.getAdoptedCoreNavItems(module.name),
     ];
     if (!extra.length) return items;

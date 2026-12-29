@@ -34,6 +34,9 @@ under each release's tag:
 - **A new booking page in Rentals**: the booking's stages, each thing over its
   days with the price and any late days, and a checklist of what the current
   stage needs with one main button.
+- **Rentals on its own**: **Show only Rentals**, for the whole organization or
+  as your own view, opens on Today and keeps the equipment, clients, labels and
+  scanning under Rentals.
 - **Your own view**: under **My profile** any member can show just one module,
   such as Equipment, without changing what colleagues see. Nothing is switched
   off, and **Show all** in the header leads back.

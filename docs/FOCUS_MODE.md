@@ -29,7 +29,9 @@ as null until it qualifies again. The server does not know which modules declare
 A declaration explicitly adopts or renounces labels, scanning, statistics,
 stock takes and archives. `keepCoreNav` keeps the inventory sections needed to
 finish the focused workflow. These pages retain their URLs and APIs while
-using the focused module's banner and navigation.
+using the focused module's banner and navigation. `keepModuleNav` does the same
+for another module's screens: the listed tabs join the focused module's, and
+every page of that module renders under its banner.
 
 ## Module decisions
 
@@ -55,6 +57,7 @@ are a separate extension of focus mode.
 | `partners` | Not standalone | A contact directory that documents and orders draw on; alone it is one list with no work around it. A module can be the whole app when someone can spend a working day in it, not when it only serves other modules. |
 | `printing` | Not standalone | Always-on label infrastructure; scanning resolves the labelled entity in its owning workflow. |
 | `purchase_orders` | Needs documents; not offered yet | Receiving creates and opens a document; the required warehouse module is enabled in the background but has no visible navigation in order focus. Await navigation to background modules. |
+| `rentals` | Standalone with other modules | Keeps the equipment register (assets, models, categories) and the clients under its own banner; `partners` is enabled with it. Adopts labels and scanning; keeps no inventory section. |
 | `recipes` | Standalone as is | Keeps no inventory section in its navigation: stock and the shopping list are offered as background features instead, and production is not among them. Its declaration is in `frontend/src/modules/recipes/module.ts` and is pinned by `standaloneGate.test.ts`. |
 | `settings` | Not standalone | Shared installation administration and focus exit. |
 | `shared` | Not standalone | Shared components and hooks; no module manifest or independent workflow. |
