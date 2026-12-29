@@ -37,11 +37,35 @@ moduleRegistry.register({
       mobileLabelKey:
         "shortKey" in view ? `rentals:${view.shortKey}` : undefined,
       titleKey: "rentals:title",
-      order: (index + 1) * 10,
+      order: view.order,
       mobileBar: index < 4,
     })),
   },
   readPermission: ["rentals:read"],
+  // Shown alone, Rentals is the whole shop: what it lends and whom it lends to
+  // stay under its banner, with the label pool and the scanner.
+  standalone: {
+    coreSections: {
+      labels: "adopt",
+      scan: "adopt",
+      stats: "renounce",
+      stock_takes: "renounce",
+      archive: "renounce",
+    },
+    keepCoreNav: [],
+    keepModuleNav: [
+      {
+        module: "equipment",
+        path: "/equipment/assets",
+        order: 35,
+        // An asset's card leads back to the register's overview.
+        matchPaths: ["/equipment"],
+      },
+      { module: "equipment", path: "/equipment/templates", order: 36 },
+      { module: "equipment", path: "/equipment/categories", order: 37 },
+      { module: "partners", path: "/partners", order: 38 },
+    ],
+  },
   routes: [
     { path: "/rentals", component: TodayPage },
     { path: "/rentals/calendar", component: CalendarPage },

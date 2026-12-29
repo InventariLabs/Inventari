@@ -3,6 +3,7 @@ import { matchRoutes } from "react-router-dom";
 import { createAppRoutes } from "@/App";
 
 import { moduleRegistry } from "../moduleRegistry";
+import { findActiveNavItem } from "./activeNav";
 import { RegistryQueries } from "./registryQueries";
 import { resolveModuleTarget } from "./resolveModuleTarget";
 import { shellRoutes } from "./shellRoutes";
@@ -83,7 +84,7 @@ describe("standalone declaration gate", () => {
     const all = moduleRegistry.getAllRegisteredModules();
     expect(
       moduleRegistry.getStandaloneModules(all).map((mod) => mod.name),
-    ).toEqual(["equipment", "maker", "recipes", "warehouse"]);
+    ).toEqual(["equipment", "maker", "recipes", "rentals", "warehouse"]);
     expect(
       moduleRegistry
         .getStandaloneModules([
@@ -173,6 +174,14 @@ describe("standalone declaration gate", () => {
         }
         expect(new Set(keep).size).toBe(keep.length);
       });
+
+      it("borrows only tabs their provider really has", () => {
+        for (const { module, path } of decl.keepModuleNav ?? []) {
+          expect(
+            moduleRegistry.getModuleNav(module)?.items.map((item) => item.path),
+          ).toContain(path);
+        }
+      });
     });
   });
 
@@ -208,6 +217,88 @@ describe("standalone declaration gate", () => {
       .find((item) => item.path === "/inventory/stock");
     expect(stock).toBeDefined();
     expect(stock?.requiresModules).toContain(counting.name);
+  });
+
+  describe("rentals", () => {
+    const enabled = ["inventory", "equipment", "partners", "rentals"];
+    const shell = (pathname: string, focus: string | null = "rentals") =>
+      moduleRegistry.getShellModule(pathname, enabled, focus)?.name;
+    const tabs = (focus: string | null) =>
+      moduleRegistry.getShellNavItems(
+        moduleRegistry.getModule("rentals")!,
+        focus,
+      );
+
+    it("opens on Today", () => {
+      expect(resolveModuleTarget(moduleRegistry.getModule("rentals")!)).toBe(
+        "/rentals",
+      );
+    });
+
+    it("adds the register, the clients, labels and the scanner before its settings", () => {
+      const ordered = [...tabs("rentals")].sort((a, b) => a.order! - b.order!);
+      expect(ordered.map((item) => item.path)).toEqual([
+        "/rentals",
+        "/rentals/calendar",
+        "/rentals/bookings",
+        "/rentals/kits",
+        "/rentals/blocks",
+        "/equipment/assets",
+        "/equipment/templates",
+        "/equipment/categories",
+        "/partners",
+        "/inventory/labels",
+        "/inventory/scan",
+        "/rentals/settings",
+      ]);
+      expect(tabs(null).map((item) => item.path)).not.toContain(
+        "/equipment/assets",
+      );
+    });
+
+    it("leaves the phone's bottom bar to its own views and the scanner", () => {
+      expect(
+        tabs("rentals")
+          .filter((item) => item.mobileBar)
+          .map((item) => item.path),
+      ).toEqual([
+        "/rentals",
+        "/rentals/calendar",
+        "/rentals/bookings",
+        "/rentals/kits",
+        "/inventory/scan",
+      ]);
+    });
+
+    it.each([
+      ["/equipment/add", "/equipment/assets"],
+      ["/equipment/assets", "/equipment/assets"],
+      ["/equipment/42", "/equipment/assets"],
+      ["/equipment/42/edit", "/equipment/assets"],
+      ["/equipment", "/equipment/assets"],
+      ["/equipment/templates", "/equipment/templates"],
+      ["/equipment/categories", "/equipment/categories"],
+      ["/partners", "/partners"],
+      ["/partners/42", "/partners"],
+    ])("keeps %s under its banner, on the %s tab", (pathname, tab) => {
+      expect(shell(pathname)).toBe("rentals");
+      expect(
+        findActiveNavItem(pathname, tabs("rentals"), "/rentals")?.path,
+      ).toBe(tab);
+    });
+
+    it("keeps a printed label's scan under its banner", () => {
+      expect(shell("/labels/scan/EQP-1")).toBe("rentals");
+      expect(shell("/inventory/scan")).toBe("rentals");
+      expect(shell("/inventory/labels")).toBe("rentals");
+    });
+
+    it("leaves the screens to their owners outside the mode", () => {
+      expect(shell("/equipment/assets", null)).toBe("equipment");
+      expect(shell("/partners", null)).toBe("partners");
+      // Another module's focus borrows nothing of theirs.
+      expect(shell("/partners", "equipment")).toBe("partners");
+    });
   });
 
   describe("recipes", () => {

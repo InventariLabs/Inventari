@@ -334,3 +334,33 @@ class TestRecipeBackgroundModules:
         assert sorted(food_home_org.enabled_modules) == sorted(
             {*previous, 'shopping_lists'}
         )
+
+
+@pytest.mark.integration
+class TestRentalsBackgroundModules:
+    def test_rentals_focus_keeps_equipment_and_clients_and_gives_the_set_back(
+        self,
+        client: TestClient,
+        admin_headers: dict[str, str],
+        db_session: Session,
+        food_home_org: Organization,
+    ) -> None:
+        previous = [*FOOD_HOME_DEFAULTS, 'equipment', 'rentals']
+        food_home_org.enabled_modules = previous
+        db_session.commit()
+        entered = client.post(
+            '/api/v1/modules/focus',
+            json={'module_name': 'rentals'},
+            headers=admin_headers,
+        )
+        assert entered.status_code == status.HTTP_200_OK
+        db_session.refresh(food_home_org)
+        assert {'rentals', 'equipment', 'partners'} <= set(
+            food_home_org.enabled_modules
+        )
+        assert 'recipes' not in food_home_org.enabled_modules
+        left = client.delete('/api/v1/modules/focus', headers=admin_headers)
+        assert left.status_code == status.HTTP_200_OK
+        db_session.refresh(food_home_org)
+        # The clients, switched on for the mode, stay with Rentals.
+        assert sorted(food_home_org.enabled_modules) == sorted({*previous, 'partners'})

@@ -38,6 +38,9 @@ under each release's tag:
   carries a group's name puts its steps beside that group's ingredients (under
   them on a phone). The photo, facts and main buttons stand in their own column
   on a computer, and cooking a batch for stock moved into the **⋯** menu.
+- **Rentals on its own**: **Show only Rentals**, for the whole organization or
+  as your own view, opens on Today and keeps the equipment, clients, labels and
+  scanning under Rentals.
 - **Your own view**: under **My profile** any member can show just one module,
   such as Equipment, without changing what colleagues see. Nothing is switched
   off, and **Show all** in the header leads back.
