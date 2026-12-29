@@ -31,7 +31,7 @@ from app.modules.warehouse.tests.integration._documents import (
     create_document,
 )
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 
 class _Books:
@@ -164,7 +164,6 @@ def books(
     doc_template: ProductTemplate,
     doc_partner: Partner,
     db_session: Session,
-    frozen_clock: time_machine.Traveller,
 ) -> _Books:
     return _Books(
         client,
