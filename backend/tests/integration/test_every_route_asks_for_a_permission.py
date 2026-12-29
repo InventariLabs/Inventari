@@ -95,8 +95,8 @@ _OPEN = {
     'GET /api/v1/auth/provider/callback': 'signing in',
     'GET /api/v1/auth/provider/refusal': 'asked before sign-in',
     'GET /public/invitation/{code}': 'asked before sign-in',
-    # The reference module's shared link: the sealed token is the authority.
-    'GET /public/example-widgets/{token}': 'the token is the authority',
+    # The reference module's shared link: the token, in a header.
+    'GET /public/example-widgets/widget': 'the token is the authority',
     'POST /api/v1/auth/password-reset/_dev_token': 'only under TESTING, for E2E',
     'POST /api/v1/demo/sandbox': 'a demo visitor opening their own sandbox',
     # The equipment attestation page: the holder confirms from an e-mailed
@@ -139,6 +139,8 @@ _OPEN = {
     'GET /api/v1/modules/available': 'the shell reads it on every screen',
     'GET /api/v1/modules/my': 'the shell reads it on every screen',
     'GET /api/v1/modules/focus': 'the shell reads it on every screen',
+    'GET /api/v1/modules/focus/mine': "the caller's own view preference",
+    'PUT /api/v1/modules/focus/mine': "the caller's own view preference",
     # Reference catalogues no permission names.
     'GET /api/v1/profiles': 'installation-wide catalogue of profiles',
     'GET /api/v1/profiles/{profile_id}': 'installation-wide catalogue of profiles',
@@ -176,6 +178,12 @@ _OPEN = {
 #: Reads that answer to a grant other than a read, each with why that grant
 #: is the one the screen asking for it implies. Keyed like ``_OPEN``.
 _READ_BEHIND_ANOTHER_GRANT = {
+    # Asking for goods is held without reading the warehouse; these answer
+    # with what may be asked for and with the caller's own requests.
+    'GET /api/v1/warehouse/requests': 'warehouse:request, the own ones only',
+    'GET /api/v1/warehouse/requests/products': (
+        'warehouse:request: what is on hand, seen before asking'
+    ),
     # Who holds a link to a customer's prices is the manager's business; the
     # module has no grant that only reads.
     'GET /api/v1/order-link/links': 'order_link:manage is the one grant',

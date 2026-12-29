@@ -44,14 +44,17 @@ from app.schemas.module import (
     FocusModeResponse,
     ModuleInfo,
     ModuleToggle,
+    PersonalFocus,
 )
 from app.schemas.pagination import PaginatedResponse
 from app.services.focus_mode_service import (
     FocusModeApplyError,
     enter_focus_mode,
     exit_focus_mode,
+    get_personal_focus_async,
     load_org_for_focus_async,
     preview_focus_mode,
+    set_personal_focus_async,
 )
 from app.services.module_service import ModuleService
 from app.services.profile_switch_planner import ProfileSwitchPlan
@@ -672,6 +675,34 @@ async def exit_focus_mode_endpoint(
     return FocusModeResponse(
         applied=True, focus_module=None, enabled_modules=restored, diff=None
     )
+
+
+@router.get('/focus/mine', response_model=PersonalFocus)
+async def get_personal_focus_endpoint(
+    current_user: UserContextDTO = Depends(get_current_user_context),
+    db: AsyncSession = Depends(get_async_db, scope='function'),
+) -> PersonalFocus:
+    """The one module the caller chose to see, or null for the whole application."""
+    organization = await _load_org_for_focus(db, current_user)
+    return PersonalFocus(
+        focus_module=await get_personal_focus_async(db, organization, current_user.id)
+    )
+
+
+@router.put('/focus/mine', response_model=PersonalFocus)
+async def set_personal_focus_endpoint(
+    body: PersonalFocus,
+    current_user: UserContextDTO = Depends(get_current_user_context),
+    db: AsyncSession = Depends(get_async_db, scope='function'),
+) -> PersonalFocus:
+    """Choose the one module the caller sees, or clear it with null.
+
+    Any member, for themselves only. It switches no module on or off and grants or
+    withholds no access.
+    """
+    organization = await _load_org_for_focus(db, current_user)
+    await set_personal_focus_async(db, organization, current_user.id, body.focus_module)
+    return body
 
 
 @router.get('/{module_name}/settings', response_model=ModuleSettingsResponse)

@@ -145,9 +145,6 @@
     "other": "Other orders"
   },
   "dead": {
-    "unknownHeader": "Orders",
-    "unknownTitle": "We do not know this link",
-    "unknownBody": "Check that the whole link was copied. If it was, ask the company you got it from for a new one.",
     "offTitle": "This link does not work",
     "offBody": "To order, contact {{seller}}. They can send you a new link.",
     "replacedTitle": "This link no longer works",

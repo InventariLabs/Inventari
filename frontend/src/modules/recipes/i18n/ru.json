@@ -6,11 +6,12 @@
   "navigation": {
     "recipes": "Рецепты",
     "settings": "Настройки",
+    "settingsShort": "Настройки",
     "ingredientData": "Настройки ингредиентов",
+    "ingredientDataShort": "Продукты",
+    "mealPlannerShort": "План",
     "unlinkedIngredients": "Ингредиенты без товара",
-    "unlinkedIngredientsShort": "Без привязки",
-    "ingredientDataShort": "Ингредиенты",
-    "mealPlannerShort": "Планировщик"
+    "unlinkedIngredientsShort": "Связать"
   },
   "filters": {
     "search": "Поиск рецептов…",

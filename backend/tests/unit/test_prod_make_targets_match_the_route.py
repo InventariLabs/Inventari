@@ -99,6 +99,8 @@ def test_deploy_pulls_on_the_images_and_builds_otherwise() -> None:
 
     assert re.search(
         r'ifeq \(\$\(PROD_ON_IMAGES\),yes\)\n\t@\$\(PROD_COMPOSE\) pull\n'
+        # The pulled release has none of the outside modules' screens.
+        r'\t@sh scripts/module\.sh rebuild\n'
         r'else\n\t@\$\(PROD_COMPOSE\) build --parallel\nendif\n',
         recipe,
     )

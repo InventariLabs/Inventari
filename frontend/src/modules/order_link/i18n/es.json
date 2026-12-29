@@ -146,9 +146,6 @@
     "other": "Otros pedidos"
   },
   "dead": {
-    "unknownHeader": "Pedidos",
-    "unknownTitle": "No conocemos este enlace",
-    "unknownBody": "Comprueba que copiaste el enlace entero. Si es así, pide uno nuevo a la empresa que te lo dio.",
     "offTitle": "Este enlace no funciona",
     "offBody": "Para pedir, contacta con {{seller}}. Pueden enviarte un enlace nuevo.",
     "replacedTitle": "Este enlace ya no funciona",

@@ -1,6 +1,7 @@
 {
   "launcher": {
     "title": "Fabrication",
+    "titleShort": "Fabrication",
     "description": "Vous fabriquez et voulez connaître coût et stock : formules, lots, coûts"
   },
   "navigation": {

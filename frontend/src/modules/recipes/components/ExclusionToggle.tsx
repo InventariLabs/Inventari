@@ -8,7 +8,7 @@ import {
   useCreateShoppingExclusion,
   useDeleteShoppingExclusion,
 } from "@/modules/recipes/hooks/useMealPlans";
-import { extractApiError } from "@/lib/errors";
+import { extractApiError, apiErrorStatus } from "@/lib/errors";
 import { ExclusionGate } from "./ExclusionGate";
 
 export function ExclusionToggle({
@@ -64,12 +64,7 @@ export function ExclusionToggle({
             toast.success(t("meal_planner.exclusions_added"));
           },
           onError: (err: unknown) => {
-            const detail =
-              err instanceof Error
-                ? (err as Error & { response?: { status?: number } }).response
-                    ?.status
-                : null;
-            if (detail === 409) {
+            if (apiErrorStatus(err) === 409) {
               toast.info(t("meal_planner.exclusions_already_exists"));
             } else {
               toast.error(

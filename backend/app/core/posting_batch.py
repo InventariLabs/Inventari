@@ -10,8 +10,9 @@ depend on (a record, an anchor) is written directly.
 
 from __future__ import annotations
 
-from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
+from collections.abc import AsyncIterator, Iterator
+from contextlib import asynccontextmanager, contextmanager
+from datetime import date
 from typing import Any
 from uuid import UUID
 
@@ -22,6 +23,7 @@ from sqlalchemy.orm import ORMExecuteState, Session, SessionTransaction
 from app.core.read_scope import tables_of
 
 _KEY = 'posting_batch'
+_DATE_KEY = 'posting_document_date'
 
 
 class PostingBatch:
@@ -145,6 +147,37 @@ async def posting_batch(db: AsyncSession) -> AsyncIterator[PostingBatch]:
         await batch.flush(db)
     finally:
         info.pop(_KEY, None)
+
+
+@contextmanager
+def dated_posting(db: AsyncSession, document_date: date | None) -> Iterator[None]:
+    """Date what the block posts by the document behind it.
+
+    Every movement and cost layer written inside takes *document_date*; None
+    leaves what an outer block said.
+    """
+    session = getattr(db, 'sync_session', None)
+    if document_date is None or session is None:
+        yield
+        return
+    outer = session.info.get(_DATE_KEY)
+    session.info[_DATE_KEY] = document_date
+    try:
+        yield
+    finally:
+        if outer is None:
+            session.info.pop(_DATE_KEY, None)
+        else:
+            session.info[_DATE_KEY] = outer
+
+
+def posting_document_date(db: AsyncSession) -> date | None:
+    """The document day of the posting under way, or None outside a dated one."""
+    session = getattr(db, 'sync_session', None)
+    if session is None:
+        return None
+    day: date | None = session.info.get(_DATE_KEY)
+    return day
 
 
 @event.listens_for(Session, 'do_orm_execute')

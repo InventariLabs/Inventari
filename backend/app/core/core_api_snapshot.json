@@ -6448,6 +6448,11 @@
               "kind": "POSITIONAL_OR_KEYWORD",
               "name": "db",
               "required": true
+            },
+            {
+              "kind": "KEYWORD_ONLY",
+              "name": "document_date",
+              "required": false
             }
           ]
         },

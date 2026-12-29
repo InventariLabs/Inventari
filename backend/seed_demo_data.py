@@ -4585,7 +4585,7 @@ def _create_order_link_demo(db, org_id, created_by) -> int:
     import secrets
 
     from app.core.public_api import core_api
-    from app.modules.order_link._links import token_hash
+    from app.core.public_links import public_token_hash
     from app.modules.order_link.models import OrderLink, OrderLinkOrder
     from app.modules.sales.models import SalesOrder
 
@@ -4608,7 +4608,7 @@ def _create_order_link_demo(db, org_id, created_by) -> int:
             id=uuid.uuid4(),
             organization_id=org_id,
             partner_id=partner.id,
-            token_sha256=token_hash(token),
+            token_sha256=public_token_hash(token),
             token_sealed=core_api.secrets.encrypt_for_module('order_link', token),
             status='ACTIVE',
             created_by=created_by,

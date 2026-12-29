@@ -12,7 +12,7 @@
     "increase": "Aumentar la cantidad",
     "decrease": "Reducir la cantidad",
     "copyIds": "Copiar los ID",
-    "copyLink": "Copiar enlace a {{name}}"
+    "publicLink": "Enlace público a {{name}}"
   },
   "fields": {
     "name": "Nombre",
@@ -31,8 +31,7 @@
     "empty": "Todavía no hay widgets. ¡Crea el primero!",
     "confirmDeleteTitle": "¿Eliminar este widget?",
     "confirmDelete": "«{{name}}» se eliminará. Esta acción no se puede deshacer.",
-    "idsCopied": "Los identificadores de los productos seleccionados se han copiado al portapapeles.",
-    "linkCopied": "Enlace copiado. Quien lo tenga puede ver este widget sin cuenta."
+    "idsCopied": "Los identificadores de los productos seleccionados se han copiado al portapapeles."
   },
   "validation": {
     "nameLooksLikeBarcode": "Esto parece un código de producto. Escribe aquí un nombre: el código de producto tiene su propio campo una vez guardado el producto."
@@ -45,8 +44,7 @@
   },
   "public": {
     "pageTitle": "Widget compartido",
-    "notFound": "Este enlace no funciona",
-    "notFoundHint": "Pide uno nuevo a quien te lo envió.",
-    "loadFailed": "No se pudo cargar la página"
+    "loadFailed": "No se pudo cargar la página",
+    "sharedBy": "Compartido por {{owner}}."
   }
 }

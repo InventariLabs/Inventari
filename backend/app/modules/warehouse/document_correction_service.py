@@ -114,6 +114,7 @@ async def create_correction(
     *,
     may_exceed_over_receipt: bool = False,
     relation_type: str = 'corrects',
+    created_by_module: str | None = None,
 ) -> Document:
     # A correction is dated today with no field to move it, so one born into a closed
     # month would be stuck: refuse here.
@@ -248,6 +249,7 @@ async def create_correction(
         # Module fields (certificate, customs code) apply to the part taken back too.
         meta_data=original.meta_data,
         created_by=user_id,
+        created_by_module=created_by_module,
         # The corrected document's currency, not the organization's; without one the
         # register reads as multi-currency.
         currency=original.currency,
@@ -318,6 +320,7 @@ async def create_correction(
             'type': correction.type,
             'corrects_number': original.number,
             'reason_code': reason_code,
+            **({'module': created_by_module} if created_by_module else {}),
         },
     )
 

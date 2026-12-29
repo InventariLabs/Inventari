@@ -6,12 +6,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.dependencies import get_superuser
 from app.core.contracts import UserContextDTO
 from app.core.deps import get_async_db, get_current_user_context
+from app.schemas.backups import BackupsOut
 from app.schemas.sign_in_provider import (
     SignInConnection,
     SignInProviderIn,
     SignInProviderOut,
 )
-from app.services import sign_in_provider_service
+from app.services import backup_service, sign_in_provider_service
 from app.services.admin_service import admin_service
 
 router = APIRouter()
@@ -102,3 +103,29 @@ async def test_sign_in_provider(
 ) -> None:
     """Try a connection without saving it."""
     await sign_in_provider_service.check_async(db, given)
+
+
+@router.get(
+    '/backups',
+    response_model=BackupsOut,
+    dependencies=[Depends(get_superuser)],
+)
+async def get_backups() -> BackupsOut:
+    """The installation's backups, and whether they are still being made."""
+    return await backup_service.read_async()
+
+
+@router.post(
+    '/backups/order',
+    response_model=BackupsOut,
+    status_code=status.HTTP_202_ACCEPTED,
+)
+async def order_backup(
+    current_user: UserContextDTO = Depends(get_superuser),
+) -> BackupsOut:
+    """Order a backup now. The backup service starts it within seconds.
+
+    Like the nightly one, it replaces the copy kept for today, this week and
+    this month.
+    """
+    return await backup_service.order_async(current_user.id)

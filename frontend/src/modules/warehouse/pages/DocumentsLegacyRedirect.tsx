@@ -1,4 +1,5 @@
 import { Navigate, useLocation } from "react-router-dom";
+import { useAsksOnly } from "@/modules/warehouse/hooks/useAsksOnly";
 import { FILTER_PARAMS } from "@/modules/warehouse/hooks/useDocumentsList";
 
 /**
@@ -20,6 +21,7 @@ function landingFor(pathname: string, search: string): string {
 
 export default function DocumentsLegacyRedirect() {
   const { pathname, search, hash } = useLocation();
+  if (useAsksOnly()) return <Navigate to="/warehouse/requests" replace />;
   return (
     <Navigate to={`${landingFor(pathname, search)}${search}${hash}`} replace />
   );

@@ -1,6 +1,7 @@
 {
   "launcher": {
     "title": "Produktion",
+    "titleShort": "Produktion",
     "description": "Sie stellen etwas her und wollen Kosten und Bestand kennen: Formeln, Chargen, Kosten"
   },
   "navigation": {

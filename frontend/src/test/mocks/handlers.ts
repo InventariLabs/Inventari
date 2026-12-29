@@ -652,6 +652,10 @@ export const handlers = [
     });
   }),
 
+  http.get("/api/v1/modules/focus/mine", () => {
+    return HttpResponse.json({ focus_module: null });
+  }),
+
   // ── Stats ──────────────────────────────────────────────────────
   http.get("/api/v1/stats/config", () => {
     // The module toggles the interface reads at stats:read level — the

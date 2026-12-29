@@ -19,7 +19,7 @@ import {
 } from "@/modules/shopping_lists/hooks/useShoppingLists";
 import { shoppingListsApi } from "@/modules/shopping_lists/api/shopping-lists";
 import { REPLENISH_SUGGESTION_SOURCES } from "../constants/replenishSources";
-import { extractApiError } from "@/lib/errors";
+import { extractApiError, apiErrorStatus } from "@/lib/errors";
 import { unitLabel } from "@/lib/i18nHelpers";
 import { Checkbox } from "@/module-sdk";
 
@@ -211,8 +211,7 @@ export default function ReplenishSuggestionsModal({
             onClose();
           },
           onError: (error: unknown) => {
-            const err = error as { response?: { status?: number } };
-            if (err?.response?.status === 404) {
+            if (apiErrorStatus(error) === 404) {
               toast.error(t("shopping_lists:toasts.shoppingListGone"));
             } else {
               toast.error(

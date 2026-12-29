@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Mail, Phone } from "lucide-react";
 
-import { CardTitle } from "@/module-public-sdk";
+import { PublicPageFrame } from "@/module-public-sdk";
 
 import type { PageContent, PageOrder, PageSeller } from "../../api/publicOrder";
 import { addsTax } from "../../lib/wanted";
@@ -83,120 +83,46 @@ export function LivePage({
   }, [form]);
 
   return (
-    <div className="min-h-dvh bg-surface">
-      <header className="border-b border-border bg-surface-card">
-        <div className="mx-auto flex w-full max-w-6xl flex-col gap-3 p-4 lg:flex-row lg:items-center lg:justify-between">
-          <div className="min-w-0">
-            <p className="m-0 text-base md:text-lg font-semibold text-on">
-              {seller.name}
-            </p>
-            <CardTitle
-              as="h1"
-              className="break-words text-sm font-normal text-on-secondary"
+    <PublicPageFrame
+      owner={seller}
+      title={
+        <>
+          {t("public.orderFor")}{" "}
+          <strong className="text-on">{content.customer_name}</strong>
+          {content.delivery_address ? (
+            <span className="hidden lg:inline">
+              {" · "}
+              {t("public.headerDelivery", {
+                address: content.delivery_address,
+              })}
+            </span>
+          ) : null}
+        </>
+      }
+      aside={
+        <div className="flex flex-wrap gap-x-4 text-sm">
+          {seller.phone ? (
+            <a
+              className="flex min-h-touch items-center gap-2 text-primary-700 md:min-h-0"
+              href={`tel:${seller.phone.replace(/\s+/g, "")}`}
             >
-              {t("public.orderFor")}{" "}
-              <strong className="text-on">{content.customer_name}</strong>
-              {content.delivery_address ? (
-                <span className="hidden lg:inline">
-                  {" · "}
-                  {t("public.headerDelivery", {
-                    address: content.delivery_address,
-                  })}
-                </span>
-              ) : null}
-            </CardTitle>
-          </div>
-          <div className="flex flex-wrap gap-x-4 text-sm">
-            {seller.phone ? (
-              <a
-                className="flex min-h-touch items-center gap-2 text-primary-700 md:min-h-0"
-                href={`tel:${seller.phone.replace(/\s+/g, "")}`}
-              >
-                <Phone size={16} aria-hidden />
-                {seller.phone}
-              </a>
-            ) : null}
-            {seller.email ? (
-              <a
-                className="flex min-h-touch items-center gap-2 break-all text-primary-700 md:min-h-0"
-                href={`mailto:${seller.email}`}
-              >
-                <Mail size={16} aria-hidden />
-                {seller.email}
-              </a>
-            ) : null}
-          </div>
+              <Phone size={16} aria-hidden />
+              {seller.phone}
+            </a>
+          ) : null}
+          {seller.email ? (
+            <a
+              className="flex min-h-touch items-center gap-2 break-all text-primary-700 md:min-h-0"
+              href={`mailto:${seller.email}`}
+            >
+              <Mail size={16} aria-hidden />
+              {seller.email}
+            </a>
+          ) : null}
         </div>
-      </header>
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 p-4">
-        <div ref={topRef} className="flex flex-col gap-4">
-          {sent && sentOrder ? (
-            <>
-              <SentView
-                token={token}
-                seller={seller.name}
-                order={sentOrder}
-                mailed={sent.mailed}
-                replaced={sent.replaced}
-                headingRef={headingRef}
-                onChange={change}
-                onAnother={() => {
-                  setSent(null);
-                  setOnTop(new Set());
-                }}
-              />
-              <div className="mx-auto w-full max-w-2xl">
-                <OrderHistory
-                  token={token}
-                  orders={content.orders}
-                  taxed={taxed}
-                  shownAbove={sentOrder.id}
-                  onChange={change}
-                />
-              </div>
-            </>
-          ) : (
-            <>
-              <OrderHistory
-                token={token}
-                orders={top}
-                taxed={taxed}
-                onChange={change}
-                changing={form.replaces?.id}
-              />
-              <OrderForm
-                key={form.version}
-                token={token}
-                content={content}
-                headingRef={headingRef}
-                changingRef={changingRef}
-                replaces={form.replaces}
-                unsent={unsent}
-                onKeep={() => openForm(null)}
-                onSeparate={() =>
-                  setForm((current) => ({ ...current, replaces: null }))
-                }
-                onSent={(order) => {
-                  setSent({
-                    id: order.order_id,
-                    mailed: order.receipt_mailed,
-                    replaced: form.replaces?.number,
-                  });
-                  setForm((current) => ({ ...current, replaces: null }));
-                }}
-              />
-              <OrderHistory
-                token={token}
-                orders={others}
-                taxed={taxed}
-                title={top.length ? t("orders.other") : undefined}
-                onChange={change}
-              />
-            </>
-          )}
-        </div>
-
-        <footer className="flex flex-col gap-1 border-t border-border pt-3 text-xs text-on-muted">
+      }
+      footer={
+        <>
           <p className="m-0">
             {t("footer.onlyFor", {
               customer: content.customer_name,
@@ -204,8 +130,75 @@ export function LivePage({
             })}
           </p>
           <p className="m-0">{t("footer.poweredBy")}</p>
-        </footer>
+        </>
+      }
+    >
+      <div ref={topRef} className="flex flex-col gap-4">
+        {sent && sentOrder ? (
+          <>
+            <SentView
+              token={token}
+              seller={seller.name}
+              order={sentOrder}
+              mailed={sent.mailed}
+              replaced={sent.replaced}
+              headingRef={headingRef}
+              onChange={change}
+              onAnother={() => {
+                setSent(null);
+                setOnTop(new Set());
+              }}
+            />
+            <div className="mx-auto w-full max-w-2xl">
+              <OrderHistory
+                token={token}
+                orders={content.orders}
+                taxed={taxed}
+                shownAbove={sentOrder.id}
+                onChange={change}
+              />
+            </div>
+          </>
+        ) : (
+          <>
+            <OrderHistory
+              token={token}
+              orders={top}
+              taxed={taxed}
+              onChange={change}
+              changing={form.replaces?.id}
+            />
+            <OrderForm
+              key={form.version}
+              token={token}
+              content={content}
+              headingRef={headingRef}
+              changingRef={changingRef}
+              replaces={form.replaces}
+              unsent={unsent}
+              onKeep={() => openForm(null)}
+              onSeparate={() =>
+                setForm((current) => ({ ...current, replaces: null }))
+              }
+              onSent={(order) => {
+                setSent({
+                  id: order.order_id,
+                  mailed: order.receipt_mailed,
+                  replaced: form.replaces?.number,
+                });
+                setForm((current) => ({ ...current, replaces: null }));
+              }}
+            />
+            <OrderHistory
+              token={token}
+              orders={others}
+              taxed={taxed}
+              title={top.length ? t("orders.other") : undefined}
+              onChange={change}
+            />
+          </>
+        )}
       </div>
-    </div>
+    </PublicPageFrame>
   );
 }

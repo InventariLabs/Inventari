@@ -70,6 +70,7 @@ vi.mock("@/store/authStore", () => ({
         email: "reader@example.com",
         full_name: "Reader",
         role: authState.role,
+        permissions: ["warehouse:read"],
         organization_id: "org-1",
         is_superuser: false,
       },
@@ -718,6 +719,31 @@ describe("AppShell — the phone bar on a tab the reader is not shown", () => {
     const bar = screen.getByRole("navigation", { name: /module/i });
     expect(within(bar).getAllByRole("link").length).toBeGreaterThan(1);
     expect(bar.querySelectorAll('[aria-current="page"]')).toHaveLength(0);
+  });
+});
+
+describe("AppShell — the phone bar in a workspace that shows one module", () => {
+  afterEach(() => {
+    modulesState.enabledModules = [];
+    modulesState.focusModule = null;
+  });
+
+  const barPaths = () =>
+    within(screen.getByRole("navigation", { name: /module/i }))
+      .getAllByRole("link")
+      .map((link) => link.getAttribute("href"));
+
+  it("keeps scanning and moves the module's last tab under More", async () => {
+    modulesState.enabledModules = ["equipment", "inventory"];
+    modulesState.focusModule = "equipment";
+    renderShell("/equipment");
+
+    expect(barPaths()).toHaveLength(4);
+    expect(barPaths()).toContain("/inventory/scan");
+    expect(barPaths()).not.toContain("/equipment/locations");
+
+    await userEvent.setup().click(screen.getByRole("button", { name: "More" }));
+    expect(barPaths()).toContain("/equipment/locations");
   });
 });
 

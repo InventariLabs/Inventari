@@ -10,6 +10,7 @@ from rich.console import Console
 from rich.markup import escape
 from rich.table import Table
 
+from app.cli.module_packaging import stage_module
 from app.core.logging import get_logger
 from app.core.module_safety import REPO_SHIPPED_MODULES
 from app.core.shipped_module_keys import shipped_key, signature_authority
@@ -51,6 +52,7 @@ def install(
         '--allow-unsigned',
         help='Install a package with no signature, accepting the risk explicitly.',
     ),
+    expect_commit: str = typer.Option(None, '--expect-commit', hidden=True),
 ):
     """Install a community module from a local directory or git repository.
 
@@ -84,6 +86,7 @@ def install(
             rev,
             signature_file=Path(signature).expanduser() if signature else None,
             allow_unsigned=allow_unsigned,
+            expect_commit=expect_commit,
         )
     except ValueError as exc:
         # A refusal the installer predicted gets one line; others keep the traceback.
@@ -108,6 +111,7 @@ def uninstall(
         '--drop-data',
         help="DROP the module's tables with every organization's data in them.",
     ),
+    check: bool = typer.Option(False, '--check', hidden=True),
 ):
     """Uninstall an installed community module.
 
@@ -126,7 +130,7 @@ def uninstall(
     """
     from app.cli.module_packaging import uninstall_module
 
-    uninstall_module(module_name, force=force, drop_data=drop_data)
+    uninstall_module(module_name, force=force, drop_data=drop_data, check=check)
 
 
 @module_app.command()
@@ -156,6 +160,7 @@ def upgrade(
         '-f',
         help='Install the package even when it is not newer than what is installed.',
     ),
+    expect_commit: str = typer.Option(None, '--expect-commit', hidden=True),
 ):
     """Upgrade an installed community module to a newer package.
 
@@ -179,6 +184,33 @@ def upgrade(
             rev,
             signature_file=Path(signature).expanduser() if signature else None,
             allow_unsigned=allow_unsigned,
+            force=force,
+            expect_commit=expect_commit,
+        )
+    except ValueError as exc:
+        console.print(f'[red]✗ {exc}[/]')
+        raise typer.Exit(1) from exc
+
+
+@module_app.command(hidden=True)
+def stage(
+    source: str = typer.Argument(..., help='Local path or git URL of the package.'),
+    into: Path = typer.Option(..., '--into', help='Directory the screens go into.'),
+    rev: str = typer.Option(None, '--rev'),
+    signature: str = typer.Option(None, '--signature'),
+    allow_unsigned: bool = typer.Option(False, '--allow-unsigned'),
+    upgrade: bool = typer.Option(False, '--upgrade'),
+    force: bool = typer.Option(False, '--force', '-f'),
+):
+    """Check a package and lay its screens out; part of ``scripts/module.sh``."""
+    try:
+        stage_module(
+            source,
+            rev,
+            into,
+            signature_file=Path(signature).expanduser() if signature else None,
+            allow_unsigned=allow_unsigned,
+            upgrade=upgrade,
             force=force,
         )
     except ValueError as exc:
@@ -515,11 +547,19 @@ def _print_rejected_modules() -> set[str]:
 
 
 @module_app.command('list')
-def list_modules(json_output: bool = typer.Option(False, '--json')):
+def list_modules(
+    json_output: bool = typer.Option(False, '--json'),
+    rejected: bool = typer.Option(
+        False, '--rejected', help='Only the modules that do not load, with why.'
+    ),
+):
     """Display all registered modules and their status."""
     from app.cli import bootstrap_db
 
     bootstrap_db()
+    if rejected:
+        _print_rejected_modules()
+        return
     from app.cli.module_packaging import TrackingEntry, list_community_modules
     from app.core.module_registry import module_registry
 

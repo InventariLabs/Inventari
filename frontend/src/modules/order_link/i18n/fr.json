@@ -146,9 +146,6 @@
     "other": "Autres commandes"
   },
   "dead": {
-    "unknownHeader": "Commandes",
-    "unknownTitle": "Nous ne connaissons pas ce lien",
-    "unknownBody": "Vérifiez que le lien a été copié en entier. Si c'est le cas, demandez-en un nouveau à l'entreprise qui vous l'a donné.",
     "offTitle": "Ce lien ne fonctionne pas",
     "offBody": "Pour commander, contactez {{seller}}, qui peut vous envoyer un nouveau lien.",
     "replacedTitle": "Ce lien ne fonctionne plus",

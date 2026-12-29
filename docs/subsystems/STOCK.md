@@ -111,7 +111,9 @@ and the demo seeder does the same before its bulk insert.
 A document of two hundred lines walks them one by one, and what each line
 needs is mostly the same: the organization, the units, the shelf and its type,
 the product cards. `core_api.stock.posting_scope_async` is the scope such an
-operation runs in — completing a document, undoing one — and it does three
+operation runs in — completing a document, undoing one. Its `document_date`
+dates what is posted inside
+([`VALUATION.md`](VALUATION.md#stock-on-a-date)); beside that it does three
 things, none of which changes what is written:
 
 - **Reference data is read once** (`app/core/read_scope.py`). Inside the scope
@@ -549,7 +551,8 @@ and what of it is free (`app/services/_stock_quant_query.py`); the recipe
 catalog's stock totals (`get_stock_totals` in
 `app/modules/maker/stock_consumption.py`); the stock on a date
 (`app/services/stock_as_of_service.py`), which counts back from today's
-records; the reconciliation's two pairs; a batch's
+records, over the movements dated after the day asked about
+([`VALUATION.md`](VALUATION.md#stock-on-a-date)); the reconciliation's two pairs; a batch's
 numbers, on its own screen and in the batch list's on-hand column
 (`app/services/_stock_lot_ops.py`), which therefore always agree; the shelf
 occupancy that guards a location delete (`app/services/storage/_queries.py`);

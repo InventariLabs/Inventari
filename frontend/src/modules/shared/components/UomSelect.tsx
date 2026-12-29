@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from "react";
 import * as PopoverPrimitive from "@radix-ui/react-popover";
-import { X, Check, ChevronDown } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { X, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { InlineQueryError } from "@/components/ui/QueryResult";
 import { useUoms } from "@/modules/shared/hooks/useUoms";
@@ -14,6 +13,8 @@ import {
   useFocusTrap,
   writeJson,
 } from "@/module-sdk";
+import { UomChoicePanel } from "./UomChoicePanel";
+import { cn } from "@/lib/utils";
 import { unitLabel } from "@/lib/i18nHelpers";
 
 interface UomSelectProps {
@@ -60,14 +61,6 @@ interface UomSelectProps {
   alsoOffer?: string[];
 }
 
-/** What the compact trigger names: the unit picked, else the one a save lands on. */
-function symbolToShow(
-  selected: Uom | null | undefined,
-  unitWhenUnset: string | undefined,
-): string | undefined {
-  return selected?.symbol ?? unitWhenUnset;
-}
-
 // Symbols in display order. Common units are shown by default, rare ones after
 // "More options".
 const COMMON_ORDER = ["g", "kg", "ml", "l", "pcs", "pack"];
@@ -89,40 +82,6 @@ const RARE_ORDER = [
   "m",
   "cm",
 ];
-
-// ── Chip ─────────────────────────────────────────────────────────────────────
-const UomChip: React.FC<{
-  uom: Uom;
-  selected: boolean;
-  onClick: () => void;
-  tName: string;
-  tSymbol: string;
-}> = ({ selected, onClick, tName, tSymbol }) => (
-  <Button
-    size="content"
-    type="button"
-    variant="ghost"
-    onClick={onClick}
-    className={cn(
-      "relative flex-col gap-0.5 select-none rounded-xl border active:scale-95",
-      "py-2 px-0.5 w-full min-h-record-row md:min-h-[3.25rem]",
-      selected
-        ? "border-primary-500 bg-primary-50 text-primary-700 shadow-sm shadow-primary-100"
-        : "border-border bg-surface-card text-on-secondary hover:border-border hover:bg-surface",
-    )}
-  >
-    {selected && (
-      <span className="absolute top-0.5 right-1">
-        <Check size={9} strokeWidth={3} className="text-primary-500" />
-      </span>
-    )}
-    <span className="text-sm font-semibold leading-none">{tSymbol}</span>
-    {/* Wrapped, never truncated: "Kilogr…" and "Opako…" named no unit. */}
-    <span className="text-[10px] leading-tight text-on-secondary w-full text-center break-words">
-      {tName}
-    </span>
-  </Button>
-);
 
 // ── Recently used (localStorage) ─────────────────────────────────────────────
 const RECENT_KEY = "inventari:recentUomIds";
@@ -159,13 +118,6 @@ function isOffered(
   );
 }
 
-/** The number a unit agrees with. An empty field is no amount. */
-function countOf(amount: number | string | undefined): number | undefined {
-  if (amount === undefined || amount === "") return undefined;
-  const count = Number(amount);
-  return Number.isFinite(count) ? count : undefined;
-}
-
 function loadRecentIds(): string[] {
   return readJson<string[]>(RECENT_KEY, []);
 }
@@ -173,29 +125,6 @@ function saveRecentId(id: string): void {
   const prev = loadRecentIds().filter((x) => x !== id);
   writeJson(RECENT_KEY, [id, ...prev].slice(0, MAX_RECENT));
 }
-
-// ── Helper: render a flat 4-column grid of chips ──────────────────────────
-const ChipGrid: React.FC<{
-  uoms: Uom[];
-  value: string | null;
-  onSelect: (uom: Uom) => void;
-}> = ({ uoms, value, onSelect }) => {
-  const { t } = useTranslation(["items"]);
-  return (
-    <div className="grid grid-cols-4 gap-2">
-      {uoms.map((uom) => (
-        <UomChip
-          key={uom.id}
-          uom={uom}
-          selected={uom.id === value}
-          onClick={() => onSelect(uom)}
-          tName={t(`items:uomNames.${uom.name}`, { defaultValue: uom.name })}
-          tSymbol={unitLabel(t, uom.symbol)}
-        />
-      ))}
-    </div>
-  );
-};
 
 // A failed request would otherwise read as a catalogue without units.
 const UomsLoadFailed: React.FC<{
@@ -211,6 +140,149 @@ const UomsLoadFailed: React.FC<{
       />
     </div>
   ) : null;
+
+type TriggerProps = Omit<
+  React.ComponentProps<typeof Button>,
+  "className" | "disabled" | "value"
+> & {
+  value: string | null;
+  selectedUom: Uom | undefined;
+  compact?: boolean;
+  error?: string;
+  className?: string;
+  disabled?: boolean;
+  isLoading: boolean;
+  unitWhenUnset?: string;
+  amount?: number | string;
+};
+
+/** What the compact trigger names: the unit picked, else the one a save lands on. */
+function symbolToShow(
+  selected: Uom | null | undefined,
+  unitWhenUnset: string | undefined,
+): string | undefined {
+  return selected?.symbol ?? unitWhenUnset;
+}
+
+/** The number a unit agrees with. An empty field is no amount. */
+function countOf(amount: number | string | undefined): number | undefined {
+  if (amount === undefined || amount === "") return undefined;
+  const count = Number(amount);
+  return Number.isFinite(count) ? count : undefined;
+}
+
+/**
+ * The closed picker. It passes on what it is given and forwards its ref: the
+ * inline popover opens and anchors through them.
+ */
+const UomTrigger = React.forwardRef<HTMLButtonElement, TriggerProps>(
+  function UomTrigger(
+    {
+      value,
+      selectedUom,
+      compact,
+      error,
+      className,
+      disabled,
+      isLoading,
+      unitWhenUnset,
+      amount,
+      ...button
+    },
+    ref,
+  ) {
+    const { t } = useTranslation(["items", "common"]);
+    const shownSymbol = symbolToShow(selectedUom, unitWhenUnset);
+
+    if (compact) {
+      return (
+        <Button
+          {...button}
+          ref={ref}
+          type="button"
+          variant="outline"
+          disabled={disabled || isLoading}
+          className={cn(
+            // The box of every field and select on the line: one border weight
+            // (UI_GUIDELINES §2.10), no tint for holding a value. An unset unit is
+            // a word ("Jednostka…"), which fits a narrow row only with compact
+            // padding.
+            "w-full justify-between py-0",
+            shownSymbol ? "gap-1.5 px-3" : "gap-0.5 px-2",
+            "border rounded-lg outline-none",
+            error ? "border-red-300" : "border-border",
+            className,
+          )}
+        >
+          {/* The compact trigger shows only the symbol, so the field's name leads,
+              for screen readers, and the symbol stays in the accessible name: with
+              an `aria-label` of "Unit" alone a voice user saying "pcs" would reach
+              nothing (WCAG 2.5.3).
+
+              With nothing chosen the field's name is shown. Its ellipsis keeps it
+              from reading as a value: "1 Unidad" is a unit too. */}
+          {shownSymbol ? (
+            <>
+              <span className="sr-only">{t("items:form.unitLabel")}</span>{" "}
+              <span className="text-xs font-medium text-on">
+                {unitLabel(t, shownSymbol, countOf(amount))}
+              </span>
+            </>
+          ) : (
+            <span className="text-xs font-medium text-on-muted">
+              {t("items:form.unitUnset")}
+            </span>
+          )}
+          <ChevronDown size={14} className="shrink-0 text-on-muted" />
+        </Button>
+      );
+    }
+
+    return (
+      <Button
+        {...button}
+        ref={ref}
+        size="content"
+        type="button"
+        variant="outline"
+        disabled={disabled || isLoading}
+        className={cn(
+          "w-full justify-between gap-3 px-4 py-2.5",
+          "border rounded-lg outline-none text-left",
+          error
+            ? "border-red-300 text-red-900"
+            : value
+              ? "border-primary-500 text-primary-700"
+              : "border-border text-on-muted",
+          className,
+        )}
+      >
+        {selectedUom ? (
+          <span className="flex items-center gap-2 font-semibold text-on">
+            <span className="inline-flex items-center justify-center w-6 h-6 rounded-md bg-primary-100 text-primary-700 text-xs font-medium shrink-0">
+              {unitLabel(t, selectedUom.symbol)}
+            </span>
+            {t(`items:uomNames.${selectedUom.name}`, {
+              defaultValue: selectedUom.name,
+            })}
+          </span>
+        ) : (
+          <span>
+            {isLoading
+              ? t("common:messages.loading")
+              : t("items:form.selectUnit", {
+                  defaultValue: "Select unit...",
+                })}
+          </span>
+        )}
+        <ChevronDown
+          size={16}
+          className={value ? "text-primary-500" : "text-on-muted"}
+        />
+      </Button>
+    );
+  },
+);
 
 // ── Main ──────────────────────────────────────────────────────────────────────
 export const UomSelect: React.FC<UomSelectProps> = ({
@@ -232,14 +304,10 @@ export const UomSelect: React.FC<UomSelectProps> = ({
   const uomsQuery = useUoms();
   const { data: categories, isLoading } = uomsQuery;
   const [isOpen, setIsOpen] = useState(false);
-  const [showMore, setShowMore] = useState(false);
   const [recentIds, setRecentIds] = useState<string[]>(loadRecentIds);
   const panelRef = useFocusTrap(isOpen);
 
-  const close = () => {
-    setIsOpen(false);
-    setShowMore(false);
-  };
+  const close = () => setIsOpen(false);
 
   // Radix closes the inline popover on Escape; the modal sheet is ours to
   // close. It joins the overlay stack, so a form sheet under it ignores that
@@ -248,9 +316,7 @@ export const UomSelect: React.FC<UomSelectProps> = ({
     if (!isOpen || inline) return;
     const layer = registerOverlaySheet(panelRef.current);
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      setIsOpen(false);
-      setShowMore(false);
+      if (e.key === "Escape") setIsOpen(false);
     };
     document.addEventListener("keydown", onKey);
     return () => {
@@ -271,7 +337,6 @@ export const UomSelect: React.FC<UomSelectProps> = ({
       .flatMap(uomsOf)
       .filter((u) => isOffered(u, restricted, alsoOffer)) ?? [];
   const selectedUom = allUoms.find((u) => u.id === value);
-  const shownSymbol = symbolToShow(selectedUom, unitWhenUnset);
 
   // COMMON_ORDER and RARE_ORDER say where a unit stands, never whether it is
   // offered: a unit in neither (the seeded can, bottle, box and bag, or one the
@@ -296,7 +361,6 @@ export const UomSelect: React.FC<UomSelectProps> = ({
     setRecentIds(loadRecentIds());
     onChange(uom.id, uom);
     setIsOpen(false);
-    setShowMore(false);
   };
 
   const loadError = (
@@ -307,140 +371,32 @@ export const UomSelect: React.FC<UomSelectProps> = ({
   );
 
   // ── Trigger button ────────────────────────────────────────────────────────
-  const trigger = compact ? (
-    <Button
-      type="button"
-      variant="outline"
-      disabled={disabled || isLoading}
+  const trigger = (
+    <UomTrigger
+      value={value}
+      selectedUom={selectedUom}
+      compact={compact}
+      error={error}
+      className={className}
+      disabled={disabled}
+      isLoading={isLoading}
+      unitWhenUnset={unitWhenUnset}
+      amount={amount}
       onClick={() => setIsOpen(true)}
-      className={cn(
-        // The box of every field and select on the line: one border weight
-        // (UI_GUIDELINES §2.10), no tint for holding a value. An unset unit is
-        // a word ("Jednostka…"), which fits a narrow row only with compact
-        // padding.
-        "w-full justify-between py-0",
-        shownSymbol ? "gap-1.5 px-3" : "gap-0.5 px-2",
-        "border rounded-lg outline-none",
-        error ? "border-red-300" : "border-border",
-        className,
-      )}
-    >
-      {/* The compact trigger shows only the symbol, so the field's name leads,
-          for screen readers, and the symbol stays in the accessible name: with
-          an `aria-label` of "Unit" alone a voice user saying "pcs" would reach
-          nothing (WCAG 2.5.3).
-
-          With nothing chosen the field's name is shown. Its ellipsis keeps it
-          from reading as a value: "1 Unidad" is a unit too. */}
-      {shownSymbol ? (
-        <>
-          <span className="sr-only">{t("items:form.unitLabel")}</span>{" "}
-          <span className="text-xs font-medium text-on">
-            {unitLabel(t, shownSymbol, countOf(amount))}
-          </span>
-        </>
-      ) : (
-        <span className="text-xs font-medium text-on-muted">
-          {t("items:form.unitUnset")}
-        </span>
-      )}
-      <ChevronDown size={14} className="shrink-0 text-on-muted" />
-    </Button>
-  ) : (
-    <Button
-      size="content"
-      type="button"
-      variant="outline"
-      disabled={disabled || isLoading}
-      onClick={() => setIsOpen(true)}
-      className={cn(
-        "w-full justify-between gap-3 px-4 py-2.5",
-        "border rounded-lg outline-none text-left",
-        error
-          ? "border-red-300 text-red-900"
-          : value
-            ? "border-primary-500 text-primary-700"
-            : "border-border text-on-muted",
-        className,
-      )}
-    >
-      {selectedUom ? (
-        <span className="flex items-center gap-2 font-semibold text-on">
-          <span className="inline-flex items-center justify-center w-6 h-6 rounded-md bg-primary-100 text-primary-700 text-xs font-medium shrink-0">
-            {unitLabel(t, selectedUom.symbol)}
-          </span>
-          {t(`items:uomNames.${selectedUom.name}`, {
-            defaultValue: selectedUom.name,
-          })}
-        </span>
-      ) : (
-        <span>
-          {isLoading
-            ? t("common:messages.loading")
-            : t("items:form.selectUnit", {
-                defaultValue: "Select unit...",
-              })}
-        </span>
-      )}
-      <ChevronDown
-        size={16}
-        className={value ? "text-primary-500" : "text-on-muted"}
-      />
-    </Button>
+    />
   );
 
-  // ── Panel content (shared by modal sheet and inline popover) ───────────────
   const panelContent = (
-    <>
-      {/* In the panel, beside the choices it explains: under a closed picker it
-          would repeat beneath every ingredient row. */}
-      {restricted !== null && convertibleHint && (
-        <p className="text-xs text-on-muted" data-testid="uom-convertible-hint">
-          {convertibleHint}
-        </p>
-      )}
-
-      {/* Recently used */}
-      {recentUoms.length > 0 && (
-        <div>
-          <p className="text-xs font-medium text-on-muted mb-2">
-            {t("items:uom.recentlyUsed", {
-              defaultValue: "Recently used",
-            })}
-          </p>
-          <ChipGrid uoms={recentUoms} value={value} onSelect={handleSelect} />
-        </div>
-      )}
-
-      {/* All common units – single flat 4-col grid, no category headers */}
-      <ChipGrid uoms={commonFiltered} value={value} onSelect={handleSelect} />
-
-      {/* More options toggle */}
-      <Button
-        size="content"
-        type="button"
-        variant="ghost"
-        onClick={() => setShowMore((v) => !v)}
-        className="w-full justify-center gap-1.5 py-1.5 border border-dashed border-border text-xs font-medium text-on-muted hover:text-on-secondary hover:border-border"
-      >
-        <ChevronDown
-          size={13}
-          className={cn("transition-transform", showMore && "rotate-180")}
-        />
-        {showMore
-          ? t("common:actions.lessOptions", {
-              defaultValue: "Fewer options",
-            })
-          : t("common:actions.moreOptions")}
-      </Button>
-
-      {/* Rare / imperial units */}
-      {showMore && rareUoms.length > 0 && (
-        <div className="animate-in fade-in slide-in-from-top-2 duration-200">
-          <ChipGrid uoms={rareUoms} value={value} onSelect={handleSelect} />
-        </div>
-      )}
-    </>
+    <UomChoicePanel
+      // In the panel, beside the choices it explains: under a closed picker it
+      // would repeat beneath every ingredient row.
+      hint={restricted !== null ? convertibleHint : undefined}
+      recent={recentUoms}
+      common={commonFiltered}
+      rare={rareUoms}
+      value={value}
+      onSelect={handleSelect}
+    />
   );
 
   // Inline mode: a Radix Popover with a Portal, because overflowing rows would

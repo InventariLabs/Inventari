@@ -18,6 +18,7 @@
     "labels": "Etiquetas",
     "categories": "Categorias",
     "scan": "Escanear",
+    "scanShort": "Escanear",
     "moves": "Movimentações",
     "stock": "Estoque"
   },
@@ -268,7 +269,8 @@
     "workInProgress": "Produção em curso",
     "caption": "Estoque de {{organization}} em {{date}}",
     "completeFrom": "O registro de movimentações começa em {{date}}. Nada antes disso é conhecido — não é zero.",
-    "noValueSource": "Só aparecem as quantidades: o Inventari não guarda quanto o estoque custava em dias passados. Para ver o valor de hoje, informe os preços de compra no estoque e abra Estatísticas.",
+    "byDocumentDate": "Contado pela data de cada documento, incluindo os lançados depois com uma data anterior.",
+    "noValueSource": "Só aparecem as quantidades: o Inventari não guarda quanto o estoque custava em dias passados. O valor de hoje, calculado com os preços de compra do estoque, aparece na lista de produtos e em Estatísticas.",
     "wholeStockOnly": "Os valores são mostrados apenas para todo o estoque. Escolha «Todos os locais» para vê-los.",
     "excludedCurrency_one": "{{count}} linha ficou fora do total: valorizada em {{currencies}}, não na moeda da organização ({{currency}}).",
     "excludedCurrency_other": "{{count}} linhas ficaram fora do total: valorizadas em {{currencies}}, não na moeda da organização ({{currency}}).",

@@ -23,7 +23,7 @@ import {
   publicApi,
   useAppMutation,
 } from "@/module-public-sdk";
-import type { AuditResponseRecord } from "@/modules/equipment/api/equipment";
+import type { AuditResponseRecord } from "@/modules/equipment/api/equipment_campaigns";
 import { formatDate } from "@/utils/helpers";
 import { setOrganizationCountry } from "@/utils/formatters";
 

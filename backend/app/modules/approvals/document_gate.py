@@ -258,9 +258,13 @@ async def follow_document_decision(db: AsyncSession, decision: TargetDecision) -
     warehouse = warehouse_documents()
     org_id = decision.organization_id
     doc_id = decision.target_id
+    state = await warehouse.get_document_state_async(db, org_id, doc_id)
     # The document is gone: the decision stands alone.
-    if await warehouse.get_document_state_async(db, org_id, doc_id) is None:
+    if state is None:
         return
+    # Whoever asked for goods hears from the warehouse, with a link they may open:
+    # the document itself is closed to them.
+    told_by_the_warehouse = state.requested_by == decision.requester_id
     if decision.outcome == 'APPROVED':
         try:
             await warehouse.release_document_async(
@@ -269,7 +273,7 @@ async def follow_document_decision(db: AsyncSession, decision: TargetDecision) -
         except Exception as exc:
             raise TargetDecisionRefusedError(exc) from exc
         # A requester who approved it themselves needs no telling.
-        if decision.decided_by != decision.requester_id:
+        if decision.decided_by != decision.requester_id and not told_by_the_warehouse:
             await approvals_api.notify_approval_async(
                 db,
                 org_id=org_id,
@@ -295,11 +299,12 @@ async def follow_document_decision(db: AsyncSession, decision: TargetDecision) -
             )
         except Exception as exc:
             raise TargetDecisionRefusedError(exc) from exc
-        await approvals_api.notify_rejection_async(
-            db,
-            org_id=org_id,
-            doc_id=doc_id,
-            request_id=decision.request_id,
-            requester_id=decision.requester_id,
-            reason=decision.notes,
-        )
+        if not told_by_the_warehouse:
+            await approvals_api.notify_rejection_async(
+                db,
+                org_id=org_id,
+                doc_id=doc_id,
+                request_id=decision.request_id,
+                requester_id=decision.requester_id,
+                reason=decision.notes,
+            )

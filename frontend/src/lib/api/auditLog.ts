@@ -1,6 +1,7 @@
 import { api } from "./client";
 import type { components } from "@/types/api-generated";
 import type { AuditLogListResponse } from "@/types/core";
+import { dayRangeInstants } from "@/utils/zonedDay";
 
 /**
  * Whether a row was written by an API key or by a person. 'human' is every
@@ -14,8 +15,9 @@ export interface AuditLogFilters {
   target_id?: string;
   user_id?: string;
   actor?: AuditActorFilter;
-  since?: string; // ISO date ("yyyy-MM-dd") — the backend widens it to midnight
-  until?: string; // ISO date — the other end of the range
+  /** First and last day of the range ("yyyy-MM-dd"), both included. */
+  since?: string;
+  until?: string;
   limit?: number;
   /** Where the previous page ended: its `next_cursor`. */
   cursor?: string;
@@ -33,8 +35,9 @@ export const auditLogApi = {
     if (filters.target_id) params.target_id = filters.target_id;
     if (filters.user_id) params.user_id = filters.user_id;
     if (filters.actor) params.actor = filters.actor;
-    if (filters.since) params.since = filters.since;
-    if (filters.until) params.until = filters.until;
+    const { since, until } = dayRangeInstants(filters);
+    if (since) params.since = since;
+    if (until) params.until = until;
     if (filters.limit !== undefined) params.limit = filters.limit;
     if (filters.cursor) params.cursor = filters.cursor;
     const response = await api.get<AuditLogListResponse>("/audit-log", {

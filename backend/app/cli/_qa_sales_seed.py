@@ -15,11 +15,11 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.public_api import core_api
+from app.core.public_links import public_token_hash
 from app.models.organization import Organization
 from app.models.partner import Partner
 from app.models.product_template import ProductTemplate
 from app.models.user import User
-from app.modules.order_link._links import token_hash
 from app.modules.order_link.models import OrderLink, OrderLinkOrder
 from app.modules.sales._customer import _asked_of
 from app.modules.sales.models import SalesOrder, SalesOrderLine
@@ -113,7 +113,7 @@ async def seed_order_and_link(
             id=uuid.uuid4(),
             organization_id=org.id,
             partner_id=order.partner_id or customer.id,
-            token_sha256=token_hash(token),
+            token_sha256=public_token_hash(token),
             token_sealed=core_api.secrets.encrypt_for_module('order_link', token),
             status='ACTIVE',
             created_by=user.id,

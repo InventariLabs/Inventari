@@ -20,10 +20,32 @@ under each release's tag:
 
 ### Added
 
+- **Your own view**: under **My profile** any member can show just one module,
+  such as Equipment, without changing what colleagues see. Nothing is switched
+  off, and **Show all** in the header leads back.
+- **Requests for goods** in Warehouse: with the new **Ask for goods**
+  permission, which the Manager and Member roles have, a person asks for
+  products on **My requests**, sees how each request stands and is told when it
+  is approved, rejected or issued, without being able to issue anything. A
+  request is a draft internal issue
+  ([the guide](docs/USER_GUIDE.md#1012-asking-for-goods)).
+- **Community modules on the one-command install**:
+  `sh scripts/module.sh install <address> --rev <version>` adds one to an
+  installation that runs the published images, which used to have to move to
+  the build from source. The screens are built on the server, which needs about
+  1 GB of free memory; an update builds them again and names a module it leaves
+  out.
 - **Copy of all data**: an administrator takes everything the organization has,
   records and uploaded files, as one ZIP from **Settings → General**, without
   asking whoever runs the server. Passwords, keys and stored secrets are left
   out.
+- **Backups on a screen**: **Settings → Backups** shows the administrator of the
+  installation every backup the server keeps and what it holds, and **Back up
+  now** makes one. A notification comes when backups stop or fail. Putting one
+  back stays a procedure on the server. If you keep a Compose file of your own,
+  add the `backup_status` volume to `db-backup` and `backend` and set
+  `BACKUP_STATUS_DIR` ([how](DEPLOYMENT.md#the-backups-screen)); the files that
+  come with a release have both.
 - Removing stock offers the other units of the same kind beside the amount, so
   300 g comes off a record kept in kilograms by typing 300. In the API,
   `consume` and `discard` take an optional `uom_id`.
@@ -40,6 +62,10 @@ under each release's tag:
   working beside it until they are turned off, and
   [the guide](docs/SIGN_IN_PROVIDER.md) says how to get back in if the provider
   fails.
+- For a module: **a public link to one of its records**, for people without an
+  account. `PublicLinks` keeps the link, `PublicLinkCard` shows its address and
+  QR code and replaces it or switches it off, and `PublicPageFrame` draws the
+  page it opens ([the guide](docs/FRONTEND_MODULE_GUIDE.md#a-page-without-an-account)).
 - For a module: `@/modules/inventory/moduleApi` exports `useCountsAsFood`
   and, for many products at once, `useFoodRule`, which answer whether a product
   counts as food by the rule the product form asks an expiry date by;
@@ -50,6 +76,10 @@ under each release's tag:
 - `@/module-sdk` exports `typedDecimal`, which reads a number typed into a
   text box the way the reader's language writes it, and `readSessionJson` and
   `writeSessionJson`, which remember a value for the browser tab.
+- For a module: `warehouse_api.correct_receipt_async` corrects a completed
+  receipt the module created. A `PhoneListRow` takes a line as wide as the whole
+  row (`below`), and `@/module-public-sdk` exports the phone list and the sheet
+  for a page without an account.
 - Equipment has **Inspections**: plans that repeat every few months, for one
   asset or a whole category, a list of what is overdue and coming up, and a
   record of each inspection with its result, cost, performer, note and file.
@@ -134,6 +164,10 @@ under each release's tag:
   every screen, so a list and a form show more at once; a finger may still press
   a little above and below what is drawn. Form labels are in sentence case, and a
   product's date is a coloured badge only once it is past.
+- The start screen draws each module's icon on a light tint of its colour, on a
+  phone in smaller tiles that show a count as one number, and the labels of the
+  phone's bottom bar are larger, with shorter words where one was cut. A module
+  may name itself shorter for the phone tile with `launcher.mobileDisplayName`.
 - A product opens as a card with its quantity, place, batch, date and actions,
   from the product list, from a place and after a scan. The rows of the product
   list carry no action buttons any more.
@@ -153,6 +187,10 @@ under each release's tag:
   of the receiving screen moves to a line of its own instead of being
   squeezed under the buttons beside it. For a module: `h-11 md:h-10` gives this without anything else, and
   the `touch:` variant sets what such a control needs around it under a finger.
+- On a phone the audit log opens on its entries, one short row each, instead of
+  on a form. **Filters** opens every filter, the button beside it chooses the
+  dates, and a tap on an entry shows the whole change, the kind of record, the
+  reason and its id.
 - **Mark as paid** on a sales order records everything still missing in one
   press, as a payment dated today, whether or not the goods have left. **Record
   a payment** stays for an advance or a part and no longer asks for the method;
@@ -382,6 +420,12 @@ under each release's tag:
 
 ### Fixed
 
+- **Stock on a date** showed quantity by the day a document was typed in and
+  value by the date on it, so one report contradicted itself. Both now follow
+  the date on the document, on the screen and in print: a delivery entered later
+  with an earlier date changes that past day. Documents already in your books
+  count the same way after the update, and a write-off entered late now counts
+  in the waste statistics of the month on its document.
 - A warehouse document completed before its planned date is now dated the day
   the goods moved, and numbered for that day. Goods handed over or received
   early kept the planned date, so the register filed them in a month, or a year,
@@ -624,6 +668,9 @@ under each release's tag:
   an address.
 - A client that reads stock movements finds `reference_type` `import` on one
   written by an import, with `reason` `correction` where it overwrote a quantity.
+- A script that reads a customer's order page finds the error code
+  `PUBLIC_LINK_UNKNOWN` where it was `ORDER_LINK_UNKNOWN`. Links already sent
+  keep working.
 
 **Module authors, and instances that run a community module**
 

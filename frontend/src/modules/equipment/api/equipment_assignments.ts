@@ -1,7 +1,7 @@
 import type { components } from "@/types/api-generated";
-import axios from "axios";
 
 import { api, getEveryPage } from "@/lib/api/client";
+import { unwrapTextError } from "@/module-sdk";
 
 export type EquipmentAssignment = components["schemas"]["AssignmentSchema"];
 
@@ -76,20 +76,8 @@ export const equipmentAssignmentsApi = {
       );
       return response.data;
     } catch (error) {
-      // With responseType "text" a refusal body arrives as an unparsed JSON string,
-      // which extractApiError cannot read. It is parsed here and not in client.ts
-      // because only this endpoint asks for "text".
-      if (
-        axios.isAxiosError(error) &&
-        typeof error.response?.data === "string"
-      ) {
-        try {
-          error.response.data = JSON.parse(error.response.data);
-        } catch {
-          // not JSON — hand the raw body on, the fallback sentence covers it
-        }
-      }
-      throw error;
+      // Only this endpoint asks for "text", so client.ts does not parse it.
+      return unwrapTextError(error);
     }
   },
 

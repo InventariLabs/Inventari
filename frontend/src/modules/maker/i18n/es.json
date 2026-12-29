@@ -1,6 +1,7 @@
 {
   "launcher": {
     "title": "Fabricación",
+    "titleShort": "Fabricación",
     "description": "Fabrica algo y quiere conocer su coste y su stock: fórmulas, lotes, costes"
   },
   "navigation": {

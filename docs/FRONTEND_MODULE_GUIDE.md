@@ -221,6 +221,8 @@ import { extractApiError } from "@/module-sdk";
 
 The `example_widgets` page shows it on a failed create.
 
+Where a screen acts on the refusal itself, `apiErrorStatus` returns its status and `extractApiErrorDetail` its `detail`, whatever shape that has; nothing outside `lib/` reads `error.response`. A request for a file or plain text also gets its refusal in that form, so end it with `.catch(unwrapBlobError)` or `.catch(unwrapTextError)`.
+
 **With TanStack Query (recommended):**
 ```typescript
 import { useQuery } from "@tanstack/react-query";
@@ -250,7 +252,7 @@ const { data, isLoading } = useQuery<MyItem[]>({
 | `launcher` | `LauncherConfig` | No | Tile shown in the App Store / Launcher grid. |
 | `settingsSections` | `SettingsSection[]` | No | Extra pages injected into Settings sidebar. |
 | `navOverrides` | `NavOverride[]` | No | Replace/hide navigation items per organization. |
-| `standalone` | `StandaloneDeclaration` | No | Declares how the module can run as the single focus module. |
+| `standalone` | `StandaloneDeclaration` | No | Declares how the module can run as the single focus module, for the organization or for one member. |
 | `backgroundFeatures` | `Record<string, ComponentType>` | No | Route-free surfaces offered to focused modules. |
 | `i18nOverrides` | `Record<lang, Record<key, string>>` | No | Override translations at runtime (keys as `ns:path`; see the gate test). Only the module's own namespace takes effect unless the key is in `adoptedI18nKeys`. |
 | `adoptedI18nKeys` | `string[]` | No | The keys of `i18nOverrides` that belong to another namespace, written as in `i18nOverrides`; an unlisted foreign key is ignored. |
@@ -581,10 +583,12 @@ moduleRegistry.register({
   routes: [],
   launcher: {
     displayName: "my_feature:launcher.title",
+    // Optional: a shorter name for the phone tile, when a word of the name is wider than ~80px
+    mobileDisplayName: "my_feature:launcher.titleShort",
     description: "my_feature:launcher.description",
     icon: Shield,
     category: "business",     // "core" | "business" | "analytics" | "integrations" | "system"
-    color: "bg-blue-500",     // Use design tokens: accent-*, primary-*, blue-*, amber-*
+    color: "bg-blue-500",     // One background class; the icon square is tinted with it
     order: 20,
     required: false,          // true = tile always shows, can't deactivate
     hidden: false,            // true = invisible infra module (e.g. "printing")
@@ -628,7 +632,7 @@ Declare the page in `modules/<name>/public.ts`:
 import type { PublicPageDeclaration } from "@/module-public-sdk";
 
 const page: PublicPageDeclaration = {
-  path: "/public/warranty-tracker/:token",
+  path: "/public/warranty-tracker",
   titleKey: "warranty_tracker:public.pageTitle", // the tab's title
   page: () => import("./pages/PublicWarrantyPage"),
 };
@@ -643,24 +647,94 @@ export default page;
   that one carries the application, and `check:public-bundle` fails a
   declaration that reaches the module registry. A visitor gets no `module.ts`,
   no signed-in client and no permission hooks.
-- **The page draws itself whole**: there is no shell around it, so it has its
-  own `<h1>` (`<CardTitle as="h1">`).
+- **The page draws itself whole**, from the parts described below: there is no
+  shell around it.
+- **A list and a form on a phone** are the application's own, from the same
+  SDK: `PhoneList` with a `PhoneListRow` per record, and `Sheet` with
+  `SheetHeader`, `SheetBody`, `SheetFooter` and `SheetActions`
+  ([UI_GUIDELINES.md](../frontend/UI_GUIDELINES.md) §14.7 and §13.3).
+  `PhoneListTop`, with its search and filters, is in `@/module-sdk` only.
 - **It reads with `publicApi`** and keys the query with
   `queryKeys.publicPage.read("warranty_tracker", token)`.
 - **Its words** come from your module's catalogs, in the language of `?lang=`
   or the browser.
 
+### A page behind a public link
+
+The token follows the `#` of the address, which a browser does not send:
+
+```tsx
+export default function PublicWarrantyPage() {
+  const { t } = useTranslation("warranty_tracker");
+  const token = usePublicLinkToken();
+  const warranty = useQuery({
+    queryKey: queryKeys.publicPage.read("warranty_tracker", token),
+    queryFn: async () =>
+      (
+        await publicApi.get<PublicWarranty>(
+          "/public/warranty-tracker/warranty",
+          { headers: { [PUBLIC_LINK_HEADER]: token } },
+        )
+      ).data,
+    enabled: Boolean(token),
+    retry: false,
+  });
+
+  if (!token || apiErrorStatus(warranty.error) === 404)
+    return <UnknownPublicLink />;
+  if (warranty.isPending) return <LoadingSpinner fullScreen />;
+  if (!warranty.data)
+    return (
+      <PublicPageFailed
+        message={t("public.loadFailed")}
+        onRetry={() => void warranty.refetch()}
+      />
+    );
+  return (
+    <PublicPageFrame
+      owner={warranty.data.owner}
+      title={warranty.data.name}
+      footer={<p className="m-0">{t("public.footer")}</p>}
+    >
+      …
+    </PublicPageFrame>
+  );
+}
+```
+
+- **`usePublicLinkToken()`** reads the token and keeps the page out of search
+  engines.
+- **`PublicPageFrame`** shows the owner's name and colours, the page's `<h1>`
+  and your footer. `owner` is what `public_page_owner(db, organization_id)`
+  answers.
+- **`UnknownPublicLink`** is the page of every link that opens nothing;
+  `PublicPageNotice` is the same page with your own words.
+
+The people who hand the link out get it from `PublicLinkCard` of
+`@/module-sdk`: the address, its QR code, copy, replace and switch off.
+
+```tsx
+<PublicLinkCard
+  endpoint={`/warranty-tracker/${warranty.id}/public-link`}
+  canWrite={canWrite}
+/>
+```
+
+It reads that path with `GET`, issues with `POST`, replaces with
+`POST …/replace` and switches off with `DELETE`.
+
 ### The endpoints it calls
 
 ```python
+LINKS = PublicLinks('warranty_tracker', page='/public/warranty-tracker')
 router_public = APIRouter(tags=['Warranties (Public)'])
 
 
-@router_public.get('/{token}', response_model=PublicWarrantySchema)
+@router_public.get('/warranty', response_model=PublicWarrantySchema)
 @limiter.limit('30/minute')
 async def get_public_warranty(
-    token: str,
     request: Request,
+    visit: PublicLinkVisit = Depends(LINKS.visitor),
     db: AsyncSession = Depends(get_async_db, scope='function'),
 ) -> PublicWarrantySchema: ...
 
@@ -672,15 +746,17 @@ A class-based module returns the router from `register_public_routes()`. Core
 mounts it under `/public/<module>/` (hyphenated) and runs it as your module.
 There is no session in front of it, so the endpoint answers for itself:
 
-- **The organization comes from the token**, never from anything else the
-  caller sends. A stored random token can expire and be replaced;
-  `core_api.secrets.encrypt_for_module` seals a pointer to one record without
-  a column, as the example does.
-- **Answer "not found"** for an unknown token and where
-  `core_api.organizations.is_module_enabled_async` says the module is off.
+- **The organization and the record come from the link**, never from anything
+  else the caller sends. Read the record by `visit.organization_id` and
+  `visit.record_id` together, and raise `unknown_public_link()` where it is gone.
 - **Answer with a schema of its own** that holds only what a stranger may read,
   and rate-limit the route with `limiter`.
-- **Start the link** with `core_api.settings.public_address()`.
+- **The signed-in endpoints** issue, replace and switch off the link; check there
+  that the record is the organization's
+  ([MODULES_GUIDE.md](../MODULES_GUIDE.md#endpoints-without-an-account)).
+- **With a token of your own** instead of a public link, answer "not found" for
+  an unknown one and where `core_api.organizations.is_module_enabled_async` says
+  the module is off.
 
 ---
 
@@ -964,7 +1040,7 @@ vi.mock("@/modules/my_feature/hooks/useMyFeature", () => ({
 2. **Use `@/` imports.** Never use `../../` relative paths beyond one directory.
 3. **Never hardcode strings.** Always use `t("namespace:key")` from `react-i18next`.
 4. **Use UI components.** Import `<Button>`, `<Card>`, `<Input>`, `<Badge>` from `@/module-sdk` instead of raw HTML.
-5. **Keep functions simple.** ESLint enforces `complexity` ≤ 25 (the branches in a function); it sets no line limit, per file or per function. A component with more than one responsibility splits into sub-components inside `modules/{name}/components/`.
+5. **Keep functions simple.** ESLint enforces `complexity` ≤ 20 (the branches in a function); it sets no line limit, per file or per function. A component with more than one responsibility splits into sub-components inside `modules/{name}/components/`.
 6. **Never use `any`.** Prefer `unknown` + type guards or proper interfaces.
 7. **Guard module hooks.** Check `enabledModules.includes("module_name")` (from `useModules()`, exported by `@/module-sdk`) before calling module-specific API hooks.
 8. **Write through `useAppMutation`.** The SDK exports it; it reports a failed write to the reader, which a bare `useMutation` does not.

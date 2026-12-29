@@ -1440,7 +1440,7 @@ describe("the customer's order page", () => {
     open("/public/order");
 
     expect(
-      await screen.findByText("We do not know this link"),
+      await screen.findByText("This link does not work"),
     ).toBeInTheDocument();
   });
 

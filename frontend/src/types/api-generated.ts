@@ -58,6 +58,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/backups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Backups
+         * @description The installation's backups, and whether they are still being made.
+         */
+        get: operations["get_backups_api_v1_admin_backups_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/backups/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Order Backup
+         * @description Order a backup now. The backup service starts it within seconds.
+         *
+         *     Like the nightly one, it replaces the copy kept for today, this week and
+         *     this month.
+         */
+        post: operations["order_backup_api_v1_admin_backups_order_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/sign-in-provider": {
         parameters: {
             query?: never;
@@ -2498,10 +2541,29 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** Read Public Link */
+        get: operations["read_public_link_api_v1_example_widgets__widget_id__public_link_get"];
+        put?: never;
+        /** Issue Public Link */
+        post: operations["issue_public_link_api_v1_example_widgets__widget_id__public_link_post"];
+        /** Switch Off Public Link */
+        delete: operations["switch_off_public_link_api_v1_example_widgets__widget_id__public_link_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/example-widgets/{widget_id}/public-link/replace": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
         get?: never;
         put?: never;
-        /** Create Public Link */
-        post: operations["create_public_link_api_v1_example_widgets__widget_id__public_link_post"];
+        /** Replace Public Link */
+        post: operations["replace_public_link_api_v1_example_widgets__widget_id__public_link_replace_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5270,6 +5332,33 @@ export interface paths {
          * @description Leave single-module focus mode, restoring the state before it. Admin only.
          */
         delete: operations["exit_focus_mode_endpoint_api_v1_modules_focus_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/modules/focus/mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Personal Focus Endpoint
+         * @description The one module the caller chose to see, or null for the whole application.
+         */
+        get: operations["get_personal_focus_endpoint_api_v1_modules_focus_mine_get"];
+        /**
+         * Set Personal Focus Endpoint
+         * @description Choose the one module the caller sees, or clear it with null.
+         *
+         *     Any member, for themselves only. It switches no module on or off and grants or
+         *     withholds no access.
+         */
+        put: operations["set_personal_focus_endpoint_api_v1_modules_focus_mine_put"];
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -12660,6 +12749,53 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/warehouse/requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Own Requests
+         * @description The caller's own requests, newest first.
+         */
+        get: operations["list_own_requests_api_v1_warehouse_requests_get"];
+        put?: never;
+        /**
+         * Create Request
+         * @description Ask the warehouse for goods.
+         *
+         *     Saved as a draft internal issue, or sent to approval where one is asked.
+         *     Sending the same ``Idempotency-Key`` again returns the first request.
+         */
+        post: operations["create_request_api_v1_warehouse_requests_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/warehouse/requests/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Requestable Products
+         * @description The products a name, code or SKU finds, with what is on hand.
+         */
+        get: operations["list_requestable_products_api_v1_warehouse_requests_products_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/warehouse/settings/type-configs": {
         parameters: {
             query?: never;
@@ -13435,7 +13571,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/public/example-widgets/{token}": {
+    "/public/example-widgets/widget": {
         parameters: {
             query?: never;
             header?: never;
@@ -13443,7 +13579,7 @@ export interface paths {
             cookie?: never;
         };
         /** Get Public Widget */
-        get: operations["get_public_widget_public_example_widgets__token__get"];
+        get: operations["get_public_widget_public_example_widgets_widget_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -15017,6 +15153,92 @@ export interface components {
              * @default true
              */
             available: boolean;
+        };
+        /** BackupFailure */
+        BackupFailure: {
+            /**
+             * Part
+             * @description What could not be copied.
+             * @enum {string}
+             */
+            part: "database" | "files";
+            /**
+             * Since
+             * Format: date-time
+             * @description The first failure since the last success.
+             */
+            since: string;
+        };
+        /**
+         * BackupOut
+         * @description One backup. A count is None when the backup carries no record of it.
+         */
+        BackupOut: {
+            /**
+             * Taken At
+             * Format: date-time
+             */
+            taken_at: string;
+            /** Kept As */
+            kept_as: ("daily" | "weekly" | "monthly")[];
+            /** Database Bytes */
+            database_bytes: number;
+            /** Files Bytes */
+            files_bytes: number | null;
+            /** Files */
+            files: number | null;
+            /** People */
+            people: number | null;
+            /** Products */
+            products: number | null;
+            /** Stock Records */
+            stock_records: number | null;
+        };
+        /** BackupsOut */
+        BackupsOut: {
+            /**
+             * Is Set Up
+             * @default false
+             */
+            is_set_up: boolean;
+            /**
+             * Is Responding
+             * @default false
+             */
+            is_responding: boolean;
+            /**
+             * Is Ordered
+             * @default false
+             */
+            is_ordered: boolean;
+            /**
+             * Is Running
+             * @default false
+             */
+            is_running: boolean;
+            /**
+             * Is Stopped
+             * @default false
+             */
+            is_stopped: boolean;
+            failure?: components["schemas"]["BackupFailure"] | null;
+            /**
+             * Is Encrypted
+             * @default false
+             */
+            is_encrypted: boolean;
+            /** Restore Checked At */
+            restore_checked_at?: string | null;
+            /**
+             * Files Are Elsewhere
+             * @default false
+             */
+            files_are_elsewhere: boolean;
+            /**
+             * Backups
+             * @default []
+             */
+            backups: components["schemas"]["BackupOut"][];
         };
         /** BasePriceIn */
         "BasePriceIn-Input": {
@@ -18620,6 +18842,10 @@ export interface components {
             cancelled_by_name?: string | null;
             /** Created By Name */
             created_by_name?: string | null;
+            /** Requested By */
+            requested_by?: string | null;
+            /** Requested By Name */
+            requested_by_name?: string | null;
             /**
              * Created By Assistant
              * @default false
@@ -18698,7 +18924,8 @@ export interface components {
          *
          *     ``held_by`` names the module a document in ``PENDING_APPROVAL`` waits
          *     for; empty on every document nothing holds. ``confirmed_by`` is who
-         *     submitted it, once it is confirmed.
+         *     submitted it, once it is confirmed. ``requested_by`` is who asked for its
+         *     goods on the warehouse's request screen, on such a request only.
          */
         DocumentStateDTO: {
             /**
@@ -18716,6 +18943,8 @@ export interface components {
             confirmed_by?: string | null;
             /** Held By */
             held_by?: string | null;
+            /** Requested By */
+            requested_by?: string | null;
         };
         /**
          * DocumentStatus
@@ -26478,6 +26707,42 @@ export interface components {
              */
             total_capped: boolean;
         };
+        /** PaginatedResponse[RequestSchema] */
+        PaginatedResponse_RequestSchema_: {
+            /** Items */
+            items: components["schemas"]["RequestSchema"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /** Has More */
+            has_more: boolean;
+            /**
+             * Total Capped
+             * @default false
+             */
+            total_capped: boolean;
+        };
+        /** PaginatedResponse[RequestableProduct] */
+        PaginatedResponse_RequestableProduct_: {
+            /** Items */
+            items: components["schemas"]["RequestableProduct"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /** Has More */
+            has_more: boolean;
+            /**
+             * Total Capped
+             * @default false
+             */
+            total_capped: boolean;
+        };
         /** PaginatedResponse[RoleDTO] */
         PaginatedResponse_RoleDTO_: {
             /** Items */
@@ -27628,6 +27893,14 @@ export interface components {
         PermissionUpdate: {
             /** Permissions */
             permissions?: string[];
+        };
+        /**
+         * PersonalFocus
+         * @description The one module a member chose to see; null for the whole application.
+         */
+        PersonalFocus: {
+            /** Focus Module */
+            focus_module: string | null;
         };
         /**
          * PickOrderStrategySchema
@@ -29543,10 +29816,37 @@ export interface components {
             /** Version */
             version?: number | null;
         };
-        /** PublicLinkSchema */
-        PublicLinkSchema: {
+        /**
+         * PublicLinkState
+         * @description One record's link, as the person who manages it sees it.
+         */
+        PublicLinkState: {
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "none" | "active" | "off";
             /** Url */
-            url: string;
+            url?: string | null;
+            /** Qr */
+            qr?: string | null;
+            /**
+             * Private Address
+             * @default false
+             */
+            private_address: boolean;
+        };
+        /**
+         * PublicPageOwner
+         * @description Whose public page it is: the name and the colours its frame takes.
+         */
+        PublicPageOwner: {
+            /** Name */
+            name: string;
+            /** Theme */
+            theme?: {
+                [key: string]: string;
+            } | null;
         };
         /**
          * PublicWidgetSchema
@@ -29557,6 +29857,7 @@ export interface components {
             name: string;
             /** Quantity */
             quantity: number;
+            owner: components["schemas"]["PublicPageOwner"];
         };
         /**
          * PurchaseOrderApprovalRequirement
@@ -30055,6 +30356,10 @@ export interface components {
             cancelled_by_name?: string | null;
             /** Created By Name */
             created_by_name?: string | null;
+            /** Requested By */
+            requested_by?: string | null;
+            /** Requested By Name */
+            requested_by_name?: string | null;
             /**
              * Created By Assistant
              * @default false
@@ -32380,6 +32685,88 @@ export interface components {
             meta_data?: {
                 [key: string]: unknown;
             } | null;
+        };
+        /** RequestCreate */
+        RequestCreate: {
+            /** Lines */
+            lines: components["schemas"]["RequestLineCreate"][];
+            /** Purpose */
+            purpose?: string | null;
+            /** Needed By */
+            needed_by?: string | null;
+        };
+        /**
+         * RequestLine
+         * @description One product of a request, whatever shelves it is taken from.
+         */
+        RequestLine: {
+            /** Name */
+            name: string;
+            /** Quantity */
+            quantity: string;
+            /** Issued Quantity */
+            issued_quantity?: string | null;
+            /** Uom Symbol */
+            uom_symbol?: string | null;
+        };
+        /** RequestLineCreate */
+        RequestLineCreate: {
+            /**
+             * Product Template Id
+             * Format: uuid
+             */
+            product_template_id: string;
+            /** Quantity */
+            quantity: number | string;
+        };
+        /** RequestSchema */
+        RequestSchema: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Number */
+            number?: string | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "waiting" | "waiting_approval" | "approved" | "accepted" | "picking" | "issued" | "rejected" | "cancelled";
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Needed By */
+            needed_by?: string | null;
+            /** Purpose */
+            purpose?: string | null;
+            /** Lines */
+            lines: components["schemas"]["RequestLine"][];
+            /** Rejection Reason */
+            rejection_reason?: string | null;
+        };
+        /**
+         * RequestableProduct
+         * @description A product offered to ask for.
+         */
+        RequestableProduct: {
+            /**
+             * Product Template Id
+             * Format: uuid
+             */
+            product_template_id: string;
+            /** Name */
+            name: string;
+            /** Sku */
+            sku?: string | null;
+            /** Brand */
+            brand?: string | null;
+            /** Uom Symbol */
+            uom_symbol?: string | null;
+            /** On Hand */
+            on_hand: string;
         };
         /**
          * RequesterLabel
@@ -38140,6 +38527,46 @@ export interface operations {
             };
         };
     };
+    get_backups_api_v1_admin_backups_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackupsOut"];
+                };
+            };
+        };
+    };
+    order_backup_api_v1_admin_backups_order_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackupsOut"];
+                };
+            };
+        };
+    };
     get_sign_in_provider_api_v1_admin_sign_in_provider_get: {
         parameters: {
             query?: never;
@@ -42870,7 +43297,7 @@ export interface operations {
             };
         };
     };
-    create_public_link_api_v1_example_widgets__widget_id__public_link_post: {
+    read_public_link_api_v1_example_widgets__widget_id__public_link_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -42887,7 +43314,100 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PublicLinkSchema"];
+                    "application/json": components["schemas"]["PublicLinkState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    issue_public_link_api_v1_example_widgets__widget_id__public_link_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                widget_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicLinkState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    switch_off_public_link_api_v1_example_widgets__widget_id__public_link_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                widget_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicLinkState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    replace_public_link_api_v1_example_widgets__widget_id__public_link_replace_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                widget_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicLinkState"];
                 };
             };
             /** @description Validation Error */
@@ -47997,6 +48517,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FocusModeResponse"];
+                };
+            };
+        };
+    };
+    get_personal_focus_endpoint_api_v1_modules_focus_mine_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonalFocus"];
+                };
+            };
+        };
+    };
+    set_personal_focus_endpoint_api_v1_modules_focus_mine_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PersonalFocus"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonalFocus"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -63181,6 +63754,105 @@ export interface operations {
             };
         };
     };
+    list_own_requests_api_v1_warehouse_requests_get: {
+        parameters: {
+            query?: {
+                offset?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedResponse_RequestSchema_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_request_api_v1_warehouse_requests_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "idempotency-key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequestCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestSchema"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_requestable_products_api_v1_warehouse_requests_products_get: {
+        parameters: {
+            query?: {
+                search?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedResponse_RequestableProduct_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_type_configs_api_v1_warehouse_settings_type_configs_get: {
         parameters: {
             query?: {
@@ -64678,13 +65350,13 @@ export interface operations {
             };
         };
     };
-    get_public_widget_public_example_widgets__token__get: {
+    get_public_widget_public_example_widgets_widget_get: {
         parameters: {
             query?: never;
-            header?: never;
-            path: {
-                token: string;
+            header?: {
+                "X-Public-Link"?: string | null;
             };
+            path?: never;
             cookie?: never;
         };
         requestBody?: never;

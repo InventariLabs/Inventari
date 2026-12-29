@@ -255,6 +255,7 @@ function StockAsOfResult({
       />
 
       <div className="space-y-1 text-xs text-on-muted px-1">
+        <p>{t("inventory:asOf.byDocumentDate")}</p>
         <p>
           {t("inventory:asOf.completeFrom", {
             date: formatDate(report.complete_from),

@@ -28,6 +28,7 @@ moduleRegistry.register({
   name: "purchase_orders",
   launcher: {
     displayName: "purchase_orders:launcher.title",
+    mobileDisplayName: "purchase_orders:launcher.titleShort",
     description: "purchase_orders:launcher.description",
     icon: Receipt,
     color: "bg-violet-500",

@@ -2,6 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { moduleRegistry } from "@/lib/moduleRegistry";
 import { documentsApi } from "@/modules/warehouse/api/documents";
+import { signInWith } from "@/test/auth";
 import { documentRow, warehouseDocument } from "@/test/factories/documents";
 import { formatDate } from "@/utils/formatters";
 import "../module";
@@ -17,6 +18,7 @@ function search(query: string) {
 describe("app-wide search for a document number", () => {
   beforeEach(() => {
     list.mockReset();
+    signInWith(["warehouse:read"]);
   });
 
   it("finds the document and says its type, date and partner", async () => {
@@ -49,6 +51,13 @@ describe("app-wide search for a document number", () => {
 
   it("asks nothing for a word, which no number is made of", async () => {
     expect(await search("out")).toEqual([]);
+    expect(list).not.toHaveBeenCalled();
+  });
+
+  it("asks nothing for somebody who may only ask for goods", async () => {
+    signInWith(["warehouse:request"]);
+
+    expect(await search("IN/2026/006")).toEqual([]);
     expect(list).not.toHaveBeenCalled();
   });
 });

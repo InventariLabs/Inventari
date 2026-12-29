@@ -118,6 +118,10 @@ class Settings(BaseSettings):
     FILE_STORAGE_S3_REGION: str = 'us-east-1'
     FILE_STORAGE_S3_ENDPOINT_URL: str | None = None
 
+    # Where the backup service of the production stack reports, and takes orders
+    # for a backup. Unset: this installation has no such service.
+    BACKUP_STATUS_DIR: str | None = None
+
     # CORS
     FRONTEND_URL: str = 'http://localhost:5173'
 

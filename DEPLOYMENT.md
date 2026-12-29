@@ -444,9 +444,9 @@ The release comes from `INVENTARI_VERSION` in `.env`, which
 refuses to start with it empty, so a stack never pulls a tag it was not told
 to.
 
-The images carry the application as released, so the two community-module
-trees of the checkout are not mounted: *Community modules* below needs the
-build from source.
+The images carry the application as released. A community module is added to
+them with `sh scripts/module.sh`, which builds the screens on this machine
+(*Community modules* below).
 
 **Going back to the build.** Remove the `COMPOSE_FILE` line from `.env`, then
 build and recreate on this machine:
@@ -687,7 +687,9 @@ step 4, `pull` replaces `build` (`docker compose pull`); in step 5,
 skip. Every command, step 1 included, is typed without `-f
 docker-compose.prod.yml` (`COMPOSE_FILE` in `.env` names the files). A new tag publishes its images when the release is cut, so a
 `pull` that finds none means the release is still being built: wait for the
-workflow run named for the tag.
+workflow run named for the tag. With community modules installed, run
+`sh scripts/module.sh rebuild` after the pull: it builds their screens for the
+new release and names a module it has to leave out.
 
 Step 4b applies once, and only to a database created from the development
 line before v0.11.0 was tagged — the project's own installations, or one built
@@ -783,6 +785,9 @@ sed -i 's/^INVENTARI_VERSION=.*/INVENTARI_VERSION=<the version you came from>/' 
 docker compose pull
 ```
 
+With community modules installed, follow the pull with
+`sh scripts/module.sh rebuild`.
+
 ## The order link: what it opens to the internet
 
 The **Order link** module gives each customer a private page, so it needs a
@@ -817,13 +822,45 @@ Switched off, every one of these answers as if the link did not exist.
 
 ## Community modules
 
-Community modules need the build from source: on the published images
-(*Going back to the build* above says how to leave them) `module install` and
-`module upgrade` refuse before they fetch anything.
+Install from a git tag or commit, never a branch: `--rev` is required for git
+sources, so what runs on the server is a decision that can be read back later.
+A module [certified by Inventari](docs/MODULE_CERTIFICATION.md) needs no setting.
+For any other publisher, before the first install add their key to
+`MODULE_SIGNING_PUBLIC_KEYS` in `.env` as `key_id=<base64 public key>`, then
+recreate the backend container so it receives the value (`up -d backend`). The
+package signature is verified before a single file is copied.
 
-Community modules are installed, upgraded and uninstalled by the backend
-container's own CLI. That container is the one process with both the database
-in reach (upgrade and uninstall write to it) and the module trees mounted.
+### On the published images
+
+One command on the server, in the installation's directory:
+
+```bash
+cd /opt/inventari
+sh scripts/module.sh install https://github.com/publisher/inventari-module-x.git --rev v1.0.0
+```
+
+It checks the package, builds the screens from this release's files and the
+module's, adds the module, runs its migrations and restarts the application.
+The application keeps running during the build, which takes a few minutes and
+about 1 GB of free memory: with less, the command refuses and changes nothing,
+so a 2 GB server will usually be too small. Then switch the module on in
+**Settings → Modules**. `upgrade <address> --rev <version>` and
+`uninstall <name>` work the same way.
+
+An update (`install.sh update`) builds the screens again for the new release.
+A module whose screens no longer build is left out and named, and one whose
+backend the new release refuses is named with the reason; the application
+starts either way, and the module's data is kept.
+
+The screens live in an image built on this server. If it is gone — after
+`docker system prune -a` with the stack down, or on a new server —
+`sh scripts/module.sh rebuild` builds it again.
+
+### On the build from source
+
+The backend container's own CLI installs, upgrades and uninstalls modules. That
+container is the one process with both the database in reach (upgrade and
+uninstall write to it) and the module trees mounted.
 
 The container runs as `appuser` (uid 1000), and the two module trees are
 bind-mounted from this checkout — which *Step 2* leaves owned by whoever
@@ -846,21 +883,15 @@ docker compose -f docker-compose.prod.yml exec backend \
   https://github.com/publisher/inventari-module-x.git --rev v1.0.0
 ```
 
-Install from a git tag or commit, never a branch: `--rev` is required for git
-sources, so what runs on the server is a decision that can be read back later.
-Before the first install, add the publisher's key to `MODULE_SIGNING_PUBLIC_KEYS`
-in `.env` as `key_id=<base64 public key>` (the installer's refusal names the
-variable when the list is empty), then recreate the backend container so it
-receives the value. The package signature is verified before a single file is
-copied.
-
 The command finishes by printing the host commands that make the module live —
 `docker compose -f docker-compose.prod.yml restart backend` and, for a module
 that ships screens, `docker compose -f docker-compose.prod.yml build frontend
 && docker compose -f docker-compose.prod.yml up -d frontend`. Run them.
 `module upgrade --rev <newer tag>` and `module uninstall` work the same way and
-print the steps that apply; an upgrade runs the module's migrations inside the container and keeps
-its data.
+print the steps that apply; an upgrade runs the module's migrations inside the
+container and keeps its data.
+
+### Where an installed module lives
 
 The production compose file mounts `backend/app/modules` and
 `frontend/src/modules` from this checkout and keeps the tracking file in the
@@ -890,6 +921,7 @@ and its `.env`:
 | `inventari_module_data` | the tracking file of installed community modules | no — back it up with the checkout (*Community modules*) |
 | `inventari_caddy_data` | the TLS certificates and the ACME account | no — Caddy orders them again, within the certificate authority's rate limits |
 | `inventari_caddy_config` | Caddy's autosaved configuration | no — rebuilt on start |
+| `inventari_backup_status` | the list of backups the application shows, and its order for a new one | no — written again on start |
 | `inventari_redis_data` | the response cache | no — fills itself |
 | `inventari_redis_critical_data` | the token store, including the JWT blacklist, and the rate-limit counters | no — see *Cache and token store* |
 | `inventari_products_data` | the Open Food Facts database (`food` profile) | no — imported again |
@@ -922,6 +954,31 @@ plan the disk for that, from the size of the volume today:
 ```bash
 docker compose -f docker-compose.prod.yml exec backend du -sh /app/uploads
 ```
+
+### The Backups screen
+
+**Settings → Backups** shows the administrator of the installation (the
+superuser) every backup kept here: when it was made, its size, and how many
+products, records, people and files it holds. **Back up now** makes one within
+seconds. It takes the place of the daily, weekly and monthly copy of the same
+day, week and month, so ordering several in a day leaves the last one.
+
+The administrator gets a notification when there has been no new backup for 26
+hours, or when the database or the files cannot be copied, and again every week
+until it is mended. It is shown in the application alone, so it does not replace
+watching the server: while the application is down, nobody is told.
+
+The application never sees `./backups/`. The service writes the list into the
+`backup_status` volume, and the backend can only leave an order there. The counts
+come from a small `contents-<timestamp>.txt` beside each backup. It is plain text
+even beside an encrypted backup and holds numbers only, no name or value from the
+database. Putting a backup back is not on the screen: it is done on the server,
+by the steps below.
+
+A stack with Compose files of its own needs that volume too: mounted at
+`/status` in `db-backup` and at `/app/backup-status` in `backend`, with
+`BACKUP_STATUS_DIR=/app/backup-status` set for the backend. Without the variable
+the screen says that no backup service runs here, and no warning is sent.
 
 ### What the nightly backup does not cover
 
@@ -1001,8 +1058,9 @@ Whether the nightly backups are encrypted is up to you, and
   encrypted organisation secrets included — so do not copy these files off the
   host yourself. The `offsite` copy below will not do it either.
 - **`AGE_RECIPIENT` set.** The dump is piped through `gzip` and
-  [`age`](https://age-encryption.org) before it is written, so the backup volume
-  only ever holds ciphertext (`<db>-<timestamp>.sql.gz.age`). Encryption uses
+  [`age`](https://age-encryption.org) before it is written, so the data reaches
+  the backup folder only as ciphertext (`<db>-<timestamp>.sql.gz.age`); the
+  counts of *The Backups screen* are all that stays readable. Encryption uses
   the age **public** key; the private key never has to exist on the server, and
   a stolen `./backups/` directory or disk is useless without it.
 
@@ -1084,7 +1142,8 @@ so they run the stack the installation runs.
 
 ### Manual backup
 
-The service backs up at every start and then daily; a manual run is one shot:
+The service backs up at every start and then daily. **Back up now** in
+**Settings → Backups** orders one more; on the server, a manual run is one shot:
 
 ```bash
 docker compose -f docker-compose.prod.yml run --rm -e BACKUP_ONCE=true db-backup
@@ -1410,8 +1469,8 @@ profile is imported again ([docs/OFF_DATABASE_SETUP.md](docs/OFF_DATABASE_SETUP.
    images, check its `INVENTARI_VERSION` line too: it names the release the
    stack pulls, and it must be the one checked out in step 1 — the kept file
    still says the release the old server ran, which may be older.
-3. **Community modules only: put their code back,** before the images are built,
-   because the frontend image is built from the checkout. The archive also
+3. **Community modules only: put their code back,** before the images are built
+   or pulled, because the screens are built from the checkout. The archive also
    holds the project's own modules, which the checkout already has at the right
    version, so extract only the directories of the community modules (`tar -tzf`
    lists them):
@@ -1423,16 +1482,14 @@ profile is imported again ([docs/OFF_DATABASE_SETUP.md](docs/OFF_DATABASE_SETUP.
    ```bash
    docker compose -f docker-compose.prod.yml build --parallel
    ```
-   Then put the tracking record back into its volume (community modules only,
-   so the build route only):
+   Then put the tracking record back into its volume (community modules only):
    ```bash
    docker compose -f docker-compose.prod.yml run --rm -T --no-deps \
      --entrypoint tar backend -xzf - -C /app/data < module-data-<stamp>.tgz
    ```
 
    **On the published images,** download them instead, without `-f
-   docker-compose.prod.yml`, as everywhere on that route (step 3 and the
-   tracking record above do not apply: community modules need the build). A
+   docker-compose.prod.yml`, as everywhere on that route. A
    `.env` kept from a server that ran the published images already carries the
    `COMPOSE_FILE` line; one kept from a server that built its images does not —
    a move onto the images, to a Raspberry Pi say — so add the line from
@@ -1444,10 +1501,10 @@ profile is imported again ([docs/OFF_DATABASE_SETUP.md](docs/OFF_DATABASE_SETUP.
    ```bash
    docker compose pull
    ```
-   A build-route server **with community modules cannot move onto the
-   images:** its database keeps the modules' tables, while the images carry no
-   module code, so the backend would start against tables it has no code for.
-   Rebuild such a server from source, as above.
+   With community modules, `docker-compose.modules.yml` goes last in that line
+   (a kept `.env` that already had modules on the images names it), and after
+   the pull `sh scripts/module.sh rebuild` builds their screens; then put the
+   tracking record back, as above.
 5. **Bring the backup to `backups/restore/`.** From the off-host copy, with the
    kept `rclone.conf` next to the compose file and your `BACKUP_RCLONE_REMOTE`
    followed by `/backups/last` — the service puts the backups under `backups/`

@@ -62,8 +62,16 @@ _RELEASE_FILES = (
     'backend/pyproject.toml',
     'docker-compose.prod.yml',
     'docker-compose.images.yml',
+    'docker-compose.modules.yml',
     'docker-compose.tailscale.yml',
 )
+
+#: What the installer asks of the release's scripts/module.sh is pinned here;
+#: what that script does with it is its own tests' matter.
+_FAKE_MODULE_SH = r"""#!/bin/sh
+printf 'module.sh %s\n' "$*" >> "$FAKE_STATE/calls"
+[ ! -e "$FAKE_STATE/module-$1-fails" ]
+"""
 
 _FAKE_DOCKER = r"""#!/bin/sh
 state="$FAKE_STATE"
@@ -71,7 +79,9 @@ printf '%s\n' "$*" >> "$state/calls"
 if [ "$1" != compose ]; then
     case "$1" in
         info) [ ! -e "$state/docker-down" ] ;;
-        image) [ ! -e "$state/pull-fails" ] || [ ! -e "$state/no-local-images" ] ;;
+        image)
+            case "$3" in inventari-frontend-modules:*) exit 1 ;; esac
+            [ ! -e "$state/pull-fails" ] || [ ! -e "$state/no-local-images" ] ;;
         *) true ;;
     esac
     exit $?
@@ -91,7 +101,9 @@ case "$*" in
         ! unreadable || exit 15
         cat "$state/running" 2>/dev/null || true ;;
     "pull --ignore-pull-failures") true ;;
-    "config --images") printf 'ghcr.io/inventarilabs/inventari-backend:1\npostgres:17-alpine\n' ;;
+    "config --images")
+        printf 'ghcr.io/inventarilabs/inventari-backend:1\npostgres:17-alpine\n'
+        ! grep -q 'modules\.yml' .env || echo inventari-frontend-modules:1 ;;
     "up -d --pull never --scale caddy=0") printf 'db\nbackend\nfrontend\n' > "$state/running" ;;
     "config -q") ! unreadable || exit 15 ;;
     "exec -T -e BACKUP_ONCE=true db-backup /usr/local/bin/backup.sh")
@@ -203,6 +215,7 @@ def release(tmp_path_factory: pytest.TempPathFactory) -> Path:
     for name in _RELEASE_FILES:
         (origin / name).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(_REPO_ROOT / name, origin / name)
+    (origin / 'scripts/module.sh').write_text(_FAKE_MODULE_SH, encoding='utf-8')
     env = {
         **os.environ,
         'GIT_AUTHOR_NAME': 'test',
@@ -221,8 +234,12 @@ def release(tmp_path_factory: pytest.TempPathFactory) -> Path:
     for later in (_NEXT, _AFTER_NEXT):
         with (origin / '.env.production.example').open('a') as example:
             example.write(f'SETTING_OF_{later.replace(".", "_")}=\n')
+        # The later releases ship a module of their own, named "drive".
+        (origin / 'backend/app/modules/drive').mkdir(parents=True, exist_ok=True)
+        (origin / 'backend/app/modules/drive/manifest.json').write_text('{}\n')
         for command in (
-            [_GIT, 'commit', '-q', '-a', '-m', 'release'],
+            [_GIT, 'add', '-A'],
+            [_GIT, 'commit', '-q', '--allow-empty', '-m', 'release'],
             [_GIT, 'tag', f'v{later}'],
         ):
             subprocess.run(command, cwd=origin, env=env, check=True)
@@ -829,6 +846,91 @@ class TestAnUpdateThatStops:
         assert later.returncode == 0, later.stderr
         assert _backups_taken(installed) == 2
         assert f'updated from {_NEXT}' in later.stdout
+
+
+class TestAnUpdateWithOutsideModules:
+    """Their screens are built on the machine, for the release it moves to."""
+
+    @pytest.fixture
+    def with_modules(self, installed: Path) -> Path:
+        env_file = installed.parent / 'opt-inventari/.env'
+        env_file.write_text(
+            env_file.read_text(encoding='utf-8').replace(
+                'docker-compose.images.yml',
+                'docker-compose.images.yml:docker-compose.modules.yml',
+            ),
+            encoding='utf-8',
+        )
+        return installed
+
+    def test_the_screens_are_built_before_any_service_changes(
+        self, with_modules: Path, release: Path
+    ) -> None:
+        result = _update(with_modules, release)
+        calls = _calls(with_modules)
+
+        assert result.returncode == 0, result.stderr
+        memory = calls.index('module.sh memory')
+        rebuild = calls.index('module.sh rebuild')
+        backup = next(i for i, c in enumerate(calls) if 'BACKUP_ONCE' in c)
+        assert memory < calls.index('compose pull --ignore-pull-failures')
+        assert rebuild < backup
+
+    def test_a_module_left_out_is_named_again_at_the_end(
+        self, with_modules: Path, release: Path
+    ) -> None:
+        left_out = with_modules.parent / 'opt-inventari/.inventari-left-out'
+        left_out.write_text('jars\n', encoding='utf-8')
+
+        result = _update(with_modules, release)
+
+        assert result.returncode == 0, result.stderr
+        closing = result.stdout.split('is running at', 1)[1]
+        assert '\n    jars\n' in closing
+        assert 'module.sh upgrade' in closing
+
+    def test_screens_that_do_not_build_leave_the_services_as_they_were(
+        self, with_modules: Path, release: Path
+    ) -> None:
+        (with_modules / 'module-rebuild-fails').write_text('', encoding='utf-8')
+
+        result = _update(with_modules, release)
+
+        assert result.returncode == 1
+        assert 'no service was changed' in result.stderr
+        assert not [c for c in _calls(with_modules) if '--force-recreate' in c]
+
+    def test_short_memory_stops_it_before_anything_changes(
+        self, with_modules: Path, release: Path
+    ) -> None:
+        (with_modules / 'module-memory-fails').write_text('', encoding='utf-8')
+
+        result = _update(with_modules, release)
+
+        assert result.returncode == 1
+        assert _env(with_modules)['INVENTARI_VERSION'] == _version()
+
+    def test_a_release_with_a_module_of_the_same_name_is_refused_first(
+        self, with_modules: Path, release: Path
+    ) -> None:
+        own = with_modules.parent / 'opt-inventari/backend/app/modules/drive'
+        own.mkdir(parents=True)
+        (own / 'manifest.json').write_text('{"own": true}\n', encoding='utf-8')
+
+        result = _update(with_modules, release)
+
+        assert result.returncode == 1
+        assert 'module.sh uninstall drive' in result.stderr
+        assert _env(with_modules)['INVENTARI_VERSION'] == _version()
+        assert (own / 'manifest.json').read_text() == '{"own": true}\n'
+
+    def test_without_them_an_update_asks_and_builds_nothing(
+        self, installed: Path, release: Path
+    ) -> None:
+        result = _update(installed, release)
+
+        assert result.returncode == 0, result.stderr
+        assert not [c for c in _calls(installed) if c.startswith('module.sh')]
 
 
 class TestWhatAnUpdateRefuses:

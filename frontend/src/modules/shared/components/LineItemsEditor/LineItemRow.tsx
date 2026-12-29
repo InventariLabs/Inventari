@@ -1,15 +1,12 @@
-import { memo, useEffect, useRef, useState, type ReactNode } from "react";
+import { memo, useEffect, useState, type ReactNode } from "react";
 import { ChevronDown, ChevronUp, Package, Trash2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
-import { Input } from "@/components/ui/Input";
 import { QuantityInput } from "@/components/ui/QuantityInput";
 import { SCANNER_KEEP_ATTRIBUTE, FIELD_LABEL_CLASS } from "@/module-sdk";
-import { formatDate } from "@/utils/formatters";
-import { OnHandNote } from "@/modules/shared/components/OnHandNote";
-import { LineItemSearchDropdown } from "./LineItemSearchDropdown";
 import { LineItemOptionalPanel } from "./LineItemOptionalPanel";
+import { LineItemProductSearch } from "./LineItemProductSearch";
+import { useLineItemPicker } from "./useLineItemPicker";
 import {
   LineItemValueFieldsDesktop,
   LineItemValueFieldsMobile,
@@ -25,6 +22,8 @@ import type {
   LineItemsMode,
   RenderUomSelect,
 } from "./types";
+import { formatDate } from "@/utils/formatters";
+import { OnHandNote } from "@/modules/shared/components/OnHandNote";
 
 interface LineItemRowProps {
   line: LineItem;
@@ -68,158 +67,6 @@ const rowFieldIds = (index: number) => ({
   taxRateFieldId: `line-item-${index}-tax-rate`,
 });
 
-/**
- * The picker's focus, dismissal, keyboard selection and blur grace window.
- *
- * `panelOpen` renders the panel, the empty "No products found" included;
- * `suggestionsOpen` is the listbox announced through aria, which the empty
- * panel does not have.
- */
-function useLineItemPicker({
-  search,
-  line,
-  onUpdate,
-  onSelectProduct,
-}: {
-  search: LineItemSearchState;
-  line: LineItem;
-  onUpdate: (updates: Partial<LineItem>) => void;
-  onSelectProduct: (product: LineItemProduct, chosen: boolean) => void;
-}) {
-  const [isFocused, setIsFocused] = useState(false);
-  // Dismissed with Escape while the input kept the focus; typing brings the
-  // panel back.
-  const [pickerDismissed, setPickerDismissed] = useState(false);
-  const [pickedIndex, setSelectedIndex] = useState(-1);
-  // The first match is highlighted until the arrows move off it, so Enter takes
-  // what the list shows as chosen. While a new query is in flight the old list
-  // is not offered: Enter belongs to what is typed now.
-  const selectedIndex =
-    pickedIndex >= 0
-      ? pickedIndex
-      : search.results.length > 0 && !search.isLoading
-        ? 0
-        : -1;
-
-  const handleSearchChange = (value: string) => {
-    // An input that never lost the focus gets no focus event to reopen a picker
-    // dismissed with Escape.
-    setPickerDismissed(false);
-    onUpdate({ name: value });
-    setSelectedIndex(-1);
-    if (value.trim().length >= 2) {
-      search.onQuery(value);
-    } else {
-      search.onClear();
-    }
-  };
-
-  const handleSelect = (product: LineItemProduct, chosen = true) => {
-    onSelectProduct(product, chosen);
-    search.onClear();
-    setSelectedIndex(-1);
-  };
-
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    // The picker owns the first Escape even with no results: the empty panel is
-    // open too, and the press would otherwise raise the sheet's discard
-    // question. The next Escape is the sheet's.
-    if (e.key === "Escape") {
-      search.onClear();
-      setSelectedIndex(-1);
-      setPickerDismissed(true);
-      return;
-    }
-
-    if (search.results.length === 0) return;
-
-    if (e.key === "ArrowDown") {
-      e.preventDefault();
-      setSelectedIndex(
-        selectedIndex < search.results.length - 1
-          ? selectedIndex + 1
-          : selectedIndex,
-      );
-    } else if (e.key === "ArrowUp") {
-      e.preventDefault();
-      setSelectedIndex(selectedIndex > 0 ? selectedIndex - 1 : selectedIndex);
-    } else if (e.key === "Enter" && selectedIndex >= 0) {
-      e.preventDefault();
-      // Enter names the product; the row listed first counts as picked only if
-      // the arrows went to it.
-      handleSelect(search.results[selectedIndex], pickedIndex >= 0);
-    }
-  };
-
-  // Kept so unmount can cancel the blur timer: a row removed inside the 200 ms
-  // window must not set state on a dead component.
-  const blurTimerRef = useRef<number | null>(null);
-
-  useEffect(() => {
-    return () => {
-      if (blurTimerRef.current !== null) {
-        clearTimeout(blurTimerRef.current);
-        blurTimerRef.current = null;
-      }
-    };
-  }, []);
-
-  const handleBlur = () => {
-    if (blurTimerRef.current !== null) {
-      clearTimeout(blurTimerRef.current);
-    }
-    blurTimerRef.current = window.setTimeout(() => {
-      blurTimerRef.current = null;
-      setIsFocused(false);
-    }, 200);
-  };
-
-  const handleFocus = () => {
-    // A blur still in its grace window would close the panel under an input
-    // that has the focus again.
-    if (blurTimerRef.current !== null) {
-      clearTimeout(blurTimerRef.current);
-      blurTimerRef.current = null;
-    }
-    setIsFocused(true);
-    setPickerDismissed(false);
-    // A line that opens with a name (a saved draft, a pasted list) has not been
-    // searched yet; without this its panel would say "No products found".
-    if (line.name.trim().length >= 2) search.onQuery(line.name);
-  };
-
-  const panelOpen = isFocused && !pickerDismissed;
-  const dismiss = () => setPickerDismissed(true);
-  const typedName = line.name.trim();
-  const createNew = search.createNew;
-
-  return {
-    isFocused,
-    panelOpen,
-    suggestionsOpen: panelOpen && search.results.length > 0,
-    selectedIndex,
-    handleSearchChange,
-    handleSelect,
-    handleKeyDown,
-    handleBlur,
-    handleFocus,
-    // What the suggestion panel is told about this line's search.
-    dropdown: {
-      results: search.results,
-      isLoading: search.isLoading,
-      error: search.error,
-      onRetry: () => search.onQuery(line.name),
-      scope: search.scope,
-      selectedIndex,
-      lineName: line.name,
-      onSelect: handleSelect,
-      onRequestClose: dismiss,
-      createLabel: createNew?.label(typedName),
-      onCreate: createNew && (() => createNew.onCreate(line.key, typedName)),
-    },
-  };
-}
-
 /** The unit a picked product holds the line to; none for a typed one. */
 function productUnit(line: LineItem): string | null {
   return line.item_id || line.product_template_id
@@ -237,28 +84,6 @@ const CLEARED_PRODUCT = {
   image_url: null,
   onHand: null,
 };
-
-/** The batch and best-before date a picked stock row carries, under the name. */
-function LotAndExpiry({
-  line,
-  labels,
-}: {
-  line: LineItem;
-  labels: LineItemsEditorLabels;
-}) {
-  const parts = [
-    line.batch_number &&
-      [labels.batchNumber, line.batch_number].filter(Boolean).join(": "),
-    line.expiry_date &&
-      [labels.expiryDate, formatDate(line.expiry_date)]
-        .filter(Boolean)
-        .join(": "),
-  ].filter(Boolean);
-  if (parts.length === 0) return null;
-  return (
-    <span className="block text-xs text-on-secondary">{parts.join(" · ")}</span>
-  );
-}
 
 /** The chevron that opens or closes a row's optional fields. */
 function OptionalToggle({
@@ -303,6 +128,94 @@ function scannerMark(hearsScanner = false) {
   return hearsScanner ? { [SCANNER_KEEP_ATTRIBUTE]: "" } : {};
 }
 
+/** The batch and best-before date a picked stock row carries, under the name. */
+function LotAndExpiry({
+  line,
+  labels,
+}: {
+  line: LineItem;
+  labels: LineItemsEditorLabels;
+}) {
+  const parts = [
+    line.batch_number &&
+      [labels.batchNumber, line.batch_number].filter(Boolean).join(": "),
+    line.expiry_date &&
+      [labels.expiryDate, formatDate(line.expiry_date)]
+        .filter(Boolean)
+        .join(": "),
+  ].filter(Boolean);
+  if (parts.length === 0) return null;
+  return (
+    <span className="block text-xs text-on-secondary">{parts.join(" · ")}</span>
+  );
+}
+
+/** What stands in place of the name field once a product is picked. */
+function LineItemChosenProduct({
+  index,
+  line,
+  labels,
+  error,
+  oneRecordPerLine,
+  onClear,
+}: {
+  index: number;
+  line: LineItem;
+  labels: LineItemsEditorLabels;
+  error?: string;
+  oneRecordPerLine?: boolean;
+  onClear: () => void;
+}) {
+  return (
+    <div>
+      <div className="flex items-center justify-between group/name">
+        <div className="min-w-0 flex-1">
+          {(line.sku || line.barcode) && ( // ui-pattern: heavy-weight — the SKU and barcode are codes and the monospace bold is the code treatment the typography table keeps
+            <span className="block text-xs font-mono font-bold text-on-secondary tracking-tight mb-0.5">
+              {[line.sku, line.barcode].filter(Boolean).join(" / ")}
+            </span>
+          )}
+          <span className="row-name text-sm font-medium text-on block">
+            {line.name}
+          </span>
+          {line.brand && (
+            <span className="text-xs text-on-muted">{line.brand}</span>
+          )}
+          <LotAndExpiry line={line} labels={labels} />
+          <OnHandNote
+            onHand={line.onHand}
+            quantity={line.quantity}
+            uomId={line.uom_id}
+            oneRecord={oneRecordPerLine}
+          />
+        </div>
+        <Button
+          type="button"
+          variant="ghost"
+          size="iconSm"
+          className="-mr-1 text-on-muted transition-opacity hover:text-red-500 hoverable:md:opacity-0 md:group-hover/name:opacity-100 md:group-focus-within/name:opacity-100"
+          onClick={onClear}
+          title={labels.clearProduct}
+          aria-label={labels.clearProduct}
+        >
+          <X size={14} />
+        </Button>
+      </div>
+      {/* A chosen product replaces the input, and with it the place
+                    where the line's error is shown. */}
+      {error && (
+        <p
+          role="alert"
+          data-testid={`line-item-product-error-${index}`}
+          className="text-xs text-red-600 font-medium mt-0.5"
+        >
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
 export const LineItemRow = memo(function LineItemRow({
   line,
   index,
@@ -334,15 +247,11 @@ export const LineItemRow = memo(function LineItemRow({
   const lineValue =
     features.valueFields && formatLineValue ? formatLineValue(line) : "";
 
-  const handleClearProduct = () => onUpdate(CLEARED_PRODUCT);
-
   useEffect(() => {
     if (line.expiry_date) setExpiryFieldOpen(true);
   }, [line.expiry_date]);
 
   const ids = rowFieldIds(index);
-  const optionId = (optionIndex: number) =>
-    `${ids.listboxId}-option-${optionIndex}`;
 
   return (
     <div
@@ -372,122 +281,24 @@ export const LineItemRow = memo(function LineItemRow({
           )}
           <div className="min-w-0 flex-1">
             {hasProduct ? (
-              <div>
-                <div className="flex items-center justify-between group/name">
-                  <div className="min-w-0 flex-1">
-                    {(line.sku || line.barcode) && ( // ui-pattern: heavy-weight — the SKU and barcode are codes and the monospace bold is the code treatment the typography table keeps
-                      <span className="block text-xs font-mono font-bold text-on-secondary tracking-tight mb-0.5">
-                        {[line.sku, line.barcode].filter(Boolean).join(" / ")}
-                      </span>
-                    )}
-                    <span className="row-name text-sm font-medium text-on block">
-                      {line.name}
-                    </span>
-                    {line.brand && (
-                      <span className="text-xs text-on-muted">
-                        {line.brand}
-                      </span>
-                    )}
-                    <LotAndExpiry line={line} labels={labels} />
-                    <OnHandNote
-                      onHand={line.onHand}
-                      quantity={line.quantity}
-                      uomId={line.uom_id}
-                      oneRecord={oneRecordPerLine}
-                    />
-                  </div>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="iconSm"
-                    className="-mr-1 text-on-muted transition-opacity hover:text-red-500 hoverable:md:opacity-0 md:group-hover/name:opacity-100 md:group-focus-within/name:opacity-100"
-                    onClick={handleClearProduct}
-                    title={labels.clearProduct}
-                    aria-label={labels.clearProduct}
-                  >
-                    <X size={14} />
-                  </Button>
-                </div>
-                {/* A chosen product replaces the input, and with it the place
-                    where the line's error is shown. */}
-                {error?.name && (
-                  <p
-                    role="alert"
-                    data-testid={`line-item-product-error-${index}`}
-                    className="text-xs text-red-600 font-medium mt-0.5"
-                  >
-                    {error.name}
-                  </p>
-                )}
-              </div>
+              <LineItemChosenProduct
+                index={index}
+                line={line}
+                labels={labels}
+                error={error?.name}
+                oneRecordPerLine={oneRecordPerLine}
+                onClear={() => onUpdate(CLEARED_PRODUCT)}
+              />
             ) : (
-              <div className="flex min-w-0 items-center gap-2">
-                <div className="relative min-w-0 flex-1">
-                  {(line.sku || line.barcode) && (
-                    <div className="absolute -top-[22px] right-2 z-10 flex items-center gap-1.5">
-                      <span className="rounded border border-border bg-surface-raised px-1 py-px text-[10px] font-mono font-bold text-on-secondary tracking-tight">
-                        {[line.sku, line.barcode].filter(Boolean).join(" / ")}
-                      </span>
-                    </div>
-                  )}
-                  <Input
-                    id={ids.nameFieldId}
-                    type="text"
-                    role="combobox"
-                    // The placeholder is gone after the first keystroke; the
-                    // name stays.
-                    aria-label={labels.item}
-                    aria-autocomplete="list"
-                    aria-expanded={picker.suggestionsOpen}
-                    aria-controls={
-                      picker.suggestionsOpen ? ids.listboxId : undefined
-                    }
-                    aria-activedescendant={
-                      picker.suggestionsOpen && picker.selectedIndex >= 0
-                        ? optionId(picker.selectedIndex)
-                        : undefined
-                    }
-                    required
-                    value={line.name}
-                    onChange={(event) =>
-                      picker.handleSearchChange(event.target.value)
-                    }
-                    onKeyDown={picker.handleKeyDown}
-                    onFocus={picker.handleFocus}
-                    onBlur={picker.handleBlur}
-                    placeholder={labels.item}
-                    className="px-2 font-medium"
-                    error={error?.name}
-                    {...readerProps(features)}
-                  />
-
-                  {picker.panelOpen && (
-                    <LineItemSearchDropdown
-                      {...picker.dropdown}
-                      noResultsLabel={labels.noResults}
-                      adHocLabel={labels.noResultsAdHoc}
-                      inStockLabel={labels.inStock}
-                      expiryLabel={labels.expiryLabel}
-                      storageLabel={labels.storageLabel}
-                      addedLabel={labels.addedLabel}
-                      anchorId={ids.nameFieldId}
-                      listboxId={ids.listboxId}
-                      optionId={optionId}
-                    />
-                  )}
-                </div>
-                {labels.adHocBadge && line.name.trim() !== "" && (
-                  <Badge
-                    variant="warning"
-                    data-testid={`line-item-adhoc-badge-${index}`}
-                    title={labels.adHocBadgeTooltip}
-                    aria-label={labels.adHocBadgeTooltip}
-                    className="shrink-0 cursor-default whitespace-nowrap"
-                  >
-                    {labels.adHocBadge}
-                  </Badge>
-                )}
-              </div>
+              <LineItemProductSearch
+                index={index}
+                line={line}
+                features={features}
+                labels={labels}
+                ids={ids}
+                picker={picker}
+                error={error?.name}
+              />
             )}
           </div>
           <Button

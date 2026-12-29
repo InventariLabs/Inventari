@@ -79,7 +79,8 @@
     "linesCount_one": "{{count}} Position",
     "linesCount_other": "{{count}} Positionen",
     "reversedBy": "Storniert durch",
-    "location": "Lagerort"
+    "location": "Lagerort",
+    "requestedBy": "Angefordert von"
   },
   "lines": {
     "item": "Artikel",
@@ -469,7 +470,8 @@
     "start": "Start",
     "board": "Board",
     "configuration": "Konfiguration",
-    "codesAndLabels": "Codes und Etiketten"
+    "codesAndLabels": "Codes und Etiketten",
+    "requests": "Meine Anforderungen"
   },
   "picker": {
     "receiveTitle": "Warenannahme",
@@ -1646,7 +1648,9 @@
     "manage": "Administrative Dokumentenvorgänge",
     "manageDesc": "Kann Dokumente stornieren und löschen, Inventurperioden schließen und die Einstellungen unter Lager → Konfiguration ändern",
     "receiveOverTolerance": "Über der Toleranz erfassen",
-    "receiveOverToleranceDesc": "Kann mehr Ware erfassen als erwartet — oder mehr, als auf der Bestellposition offen ist — über die Überlieferungstoleranz hinaus."
+    "receiveOverToleranceDesc": "Kann mehr Ware erfassen als erwartet — oder mehr, als auf der Bestellposition offen ist — über die Überlieferungstoleranz hinaus.",
+    "request": "Ware anfordern",
+    "requestDesc": "Kann beim Lager Ware anfordern und die eigenen Anforderungen verfolgen, ohne dessen Belege zu sehen oder zu ändern"
   },
   "reasons": {
     "correction": {
@@ -1906,7 +1910,8 @@
       "countLocationNever": "{{subject}} zählen — nie gezählt",
       "putaway": "{{quantity}} {{subject}} einlagern",
       "putawayTo": "{{quantity}} {{subject}} nach {{location}} einlagern",
-      "replenish": "Bringe {{quantity}} {{subject}} aus der Reserve nach {{location}}"
+      "replenish": "Bringe {{quantity}} {{subject}} aus der Reserve nach {{location}}",
+      "request": "Anforderung von {{subject}}"
     },
     "membersFailed": "Die Personen, denen Aufgaben zugewiesen werden können, konnten nicht geladen werden.",
     "putAway": "Einlagern",
@@ -2664,5 +2669,42 @@
     "rejectTitle": "Diesen Wareneingang ablehnen?",
     "rejectMessage": "Er wird storniert, der Bestand bleibt unverändert. Der Assistent kann den angegebenen Grund lesen.",
     "keep": "Zurück"
+  },
+  "requests": {
+    "title": "Meine Anforderungen",
+    "subtitle": "Was Sie beim Lager angefordert haben",
+    "ask": "Ware anfordern",
+    "send": "Anforderung senden",
+    "sent": "Anforderung gesendet",
+    "sendFailed": "Die Anforderung konnte nicht gesendet werden",
+    "empty": "Noch keine Anforderungen",
+    "emptyHint": "Fordern Sie beim Lager an, was Sie brauchen, und verfolgen Sie es hier bis zur Ausgabe.",
+    "product": "Produkt",
+    "productSearch": "Nach Name oder Code suchen",
+    "productRequired": "Fügen Sie mindestens ein Produkt hinzu",
+    "quantity": "Menge",
+    "quantityRequired": "Geben Sie an, wie viel Sie brauchen",
+    "onHand": "Verfügbar: {{quantity}}",
+    "moreThanOnHand": "Mehr, als verfügbar ist. Sie können es trotzdem anfordern; das Lager sieht es.",
+    "removeLine": "{{name}} entfernen",
+    "purpose": "Wofür",
+    "neededBy": "Benötigt bis",
+    "what": "Produkte",
+    "askedOn": "Angefordert am",
+    "status": "Status",
+    "reason": "Grund: {{reason}}",
+    "issuedOnly": "(ausgegeben {{quantity}})",
+    "askedOnDay": "Angefordert {{date}}",
+    "neededByDay": "Benötigt bis {{date}}",
+    "state": {
+      "waiting": "Wartet auf das Lager",
+      "waitingApproval": "Wartet auf Genehmigung",
+      "approved": "Genehmigt",
+      "accepted": "Angenommen",
+      "picking": "Wird kommissioniert",
+      "issued": "Ausgegeben",
+      "rejected": "Abgelehnt",
+      "cancelled": "Storniert"
+    }
   }
 }

@@ -68,6 +68,32 @@
     "manualTitle": "Copiar a mano",
     "manualDone": "Hecho"
   },
+  "publicLink": {
+    "title": "Enlace público",
+    "state": {
+      "active": "Activo",
+      "off": "Desactivado",
+      "none": "Ninguno"
+    },
+    "intro": "Con un enlace, o su código QR, cualquiera puede abrir esta página sin cuenta.",
+    "seenBy": "Quien tenga este enlace ve la página sin cuenta. «Enlace nuevo» anula el actual al momento.",
+    "address": "Dirección",
+    "privateAddress": "Es una dirección de tu red. Quien esté fuera de ella no podrá abrir el enlace.",
+    "unreadable": "El enlace funciona, pero su dirección ya no se puede mostrar. Para tener una que copiar, emite un enlace nuevo.",
+    "qr": "Código QR con la dirección",
+    "downloadQr": "Descargar el código QR",
+    "copy": "Copiar enlace",
+    "copied": "Enlace copiado",
+    "create": "Crear un enlace",
+    "newLink": "Enlace nuevo",
+    "switchOff": "Desactivar",
+    "replaceTitle": "¿Emitir un enlace nuevo?",
+    "replaceMessage": "El enlace actual deja de funcionar al momento, también donde su código QR ya está impreso.",
+    "offTitle": "¿Desactivar el enlace?",
+    "offMessage": "Nadie podrá abrir la página con él, tampoco desde un código QR impreso.",
+    "unknownTitle": "Este enlace no funciona",
+    "unknownBody": "Comprueba que copiaste el enlace entero. Si es así, pide uno nuevo a la persona o empresa que te lo dio."
+  },
   "form": {
     "save": "Guardar",
     "cancel": "Cancelar",
@@ -138,12 +164,13 @@
     "storages": "Ubicaciones",
     "stockTakes": "Inventarios",
     "shopping": "Listas de compras",
-    "shoppingShort": "Compras",
+    "shoppingShort": "Listas de compras",
     "stats": "Estadísticas",
     "scan": "Escanear",
     "modules": "Módulos",
     "labels": "Etiquetas",
     "settings": "Configuración",
+    "settingsShort": "Ajustes",
     "settingsDescription": "Organización, personas, módulos y preferencias",
     "admin": "Administración",
     "webhooks": "Webhooks",
@@ -372,6 +399,51 @@
       "saved": "Ajustes de inicio de sesión guardados",
       "saveFailed": "No se pudieron guardar los ajustes de inicio de sesión."
     },
+    "backups": {
+      "subtitle": "Copias de toda la instalación: todas las organizaciones, con sus fotos y adjuntos.",
+      "demo": "Esta es la demo pública, así que sus copias de seguridad no se muestran aquí.",
+      "order": "Hacer una copia ahora",
+      "inProgress": "Se está haciendo una copia de seguridad. Aparecerá sola en la lista.",
+      "stopped": "Hace más de un día que no hay una copia nueva. Si el servidor falla ahora, se pierde todo lo introducido desde la última.",
+      "failed": {
+        "database": "Desde el {{date}} no se puede copiar la base de datos, así que no hay una copia nueva. Las anteriores siguen ahí.",
+        "files": "Desde el {{date}} no se pueden copiar las fotos y los adjuntos subidos. La base de datos se sigue copiando."
+      },
+      "silent": "El servicio de copias de seguridad no responde, así que no se hacen copias nuevas.",
+      "whereToLook": "El motivo está en el registro del servicio db-backup en el servidor.",
+      "listTitle": "Copias de seguridad, las más recientes primero",
+      "made": "Hecha",
+      "keptAs": "Guardada como",
+      "size": "Tamaño",
+      "period": {
+        "daily": "diaria",
+        "weekly": "semanal",
+        "monthly": "mensual"
+      },
+      "count": {
+        "products": "Productos",
+        "stock_records": "Registros",
+        "people": "Personas",
+        "files": "Archivos"
+      },
+      "filesMissing": "faltan",
+      "filesElsewhere": "Las fotos y los adjuntos subidos están en su almacenamiento S3, que estas copias no incluyen.",
+      "none": "Aún no hay copias de seguridad",
+      "noneHint": "La primera se hace en cuanto arranca el servicio de copias de seguridad.",
+      "rotation": "Se hace una copia una vez al día y cada vez que usted la pide. La más reciente ocupa el lugar de la guardada para hoy, esta semana y este mes.",
+      "notSetUp": "Aquí no funciona ningún servicio de copias",
+      "notSetUpHint": "La instalación descrita en la guía de despliegue hace su copia todos los días. De una instalada de otra forma debe ocuparse quien administra el servidor.",
+      "guide": "Cómo funcionan las copias (en inglés)",
+      "restoreTitle": "Restaurar una copia",
+      "restoreHint": "Sustituye todo lo que hay aquí por el contenido de la copia, por eso se hace en el servidor y no desde esta pantalla. Los pasos están en la guía.",
+      "restoreChecked": "La última prueba de una copia, restaurándola en una base de datos de prueba, fue el {{date}}.",
+      "restoreNeverChecked": "Todavía no se ha probado ninguna copia. El comando make backup-verify en el servidor restaura la más reciente en una base de datos de prueba.",
+      "restoreGuide": "Pasos para restaurar una copia (en inglés)",
+      "encrypted": "El cifrado está activado",
+      "encryptedHint": "Una copia cifrada solo la abre la clave privada, que no está en este servidor. Compruebe que sabe dónde se guarda.",
+      "notEncrypted": "El cifrado está desactivado",
+      "notEncryptedHint": "Quien acceda al disco de este servidor puede leer las copias. La guía explica cómo activar el cifrado."
+    },
     "tabs": {
       "general": "General",
       "people": "Personas",
@@ -381,6 +453,7 @@
       "roles": "Roles y accesos",
       "email": "Correo",
       "signIn": "Inicio de sesión",
+      "backups": "Copias de seguridad",
       "ai": "Conexiones de IA",
       "about": "Acerca de",
       "profile": "Mi perfil"
@@ -750,6 +823,7 @@
         "production_date": "Fecha de producción",
         "rate": "Tipo (%)",
         "reference_direction": "Con qué se compara el resultado",
+        "requested_by": "Pedido por",
         "requester_scope": "De quién retiene las solicitudes",
         "single_product": "Un solo producto",
         "stages": "Etapas",
@@ -946,6 +1020,13 @@
         "detail": "Detalle"
       },
       "until": "Hasta",
+      "period": {
+        "label": "Período",
+        "all": "Todas las fechas",
+        "lastWeek": "Últimos 7 días",
+        "from": "Desde el {{date}}",
+        "to": "Hasta el {{date}}"
+      },
       "document": "Documento",
       "corrects": "corrige {{number}}",
       "secretChanged": "un valor nuevo (oculto)",
@@ -1271,6 +1352,13 @@
         "demoLocked": "Esta es la demo pública, así que la contraseña no se puede cambiar aquí. La demo se borra cada noche.",
         "none": "Esta cuenta no tiene contraseña: entras a través del proveedor. Para añadir una, cierra la sesión y elige «¿Olvidó su contraseña?».",
         "turnedOff": "Aquí las contraseñas están desactivadas: entras a través de {{provider}}."
+      },
+      "focus": {
+        "title": "Tu vista",
+        "hint": "Muestra toda la aplicación o un solo módulo. Esto solo cambia lo que ves tú: no se desactiva nada y los demás siguen viendo lo mismo.",
+        "label": "Qué mostrar",
+        "wholeApp": "Toda la aplicación",
+        "loadFailed": "No se pudo leer tu elección."
       }
     }
   },
@@ -1433,13 +1521,17 @@
     "exit": "Abrir «Modo de espacio de trabajo»",
     "unknownTitle": "No se pudo comprobar qué módulos se muestran",
     "unknownBody": "No se pudo leer qué módulos muestra este espacio de trabajo, así que no se muestra el lanzador de aplicaciones. Inténtalo de nuevo o abre «Modo de espacio de trabajo».",
-    "retry": "Reintentar"
+    "retry": "Reintentar",
+    "showAll": "Mostrar toda la aplicación",
+    "personalBody": "Elegiste ver un solo módulo, así que el lanzador de aplicaciones y la página Módulos quedan apartados."
   },
   "focusMarker": {
     "label": "Solo ves {{module}}",
     "memberLabel": "Solo ves {{module}}, establecido por un administrador",
     "mode": "Solo este módulo",
-    "memberMode": "Definido por el admin"
+    "memberMode": "Definido por el admin",
+    "personalLabel": "Solo {{module}}. Ver todo",
+    "showAll": "Ver todo"
   },
   "appStore": {
     "activate": "Activar",
@@ -1880,6 +1972,7 @@
   },
   "phoneList": {
     "filters": "Filtros y orden",
+    "filtersOnly": "Filtros",
     "show": "Mostrar",
     "order": "Orden",
     "newest": "Más recientes primero"

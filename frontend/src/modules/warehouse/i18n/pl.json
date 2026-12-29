@@ -81,7 +81,8 @@
     "linesCount_many": "{{count}} pozycji",
     "linesCount_other": "{{count}} pozycji",
     "reversedBy": "Cofnięte przez",
-    "location": "Miejsce"
+    "location": "Miejsce",
+    "requestedBy": "Zgłaszający"
   },
   "lines": {
     "item": "Pozycja",
@@ -531,7 +532,8 @@
     "start": "Start",
     "board": "Tablica",
     "configuration": "Konfiguracja",
-    "codesAndLabels": "Kody i etykiety"
+    "codesAndLabels": "Kody i etykiety",
+    "requests": "Moje zapotrzebowania"
   },
   "picker": {
     "receiveTitle": "Przyjęcie towaru",
@@ -1784,7 +1786,9 @@
     "manage": "Operacje administracyjne na dokumentach",
     "manageDesc": "Może anulować i usuwać dokumenty, zamykać okresy inwentarza i zmieniać ustawienia w Magazyn → Konfiguracja",
     "receiveOverTolerance": "Przyjmowanie ponad tolerancję",
-    "receiveOverToleranceDesc": "Może zapisać więcej towaru niż oczekiwano — lub więcej, niż zostało na pozycji zamówienia — ponad tolerancję nadwyżki."
+    "receiveOverToleranceDesc": "Może zapisać więcej towaru niż oczekiwano — lub więcej, niż zostało na pozycji zamówienia — ponad tolerancję nadwyżki.",
+    "request": "Zgłaszanie zapotrzebowania",
+    "requestDesc": "Może poprosić magazyn o towar i śledzić swoje zapotrzebowania, bez wglądu w dokumenty i bez ich zmieniania"
   },
   "reasons": {
     "correction": {
@@ -2054,7 +2058,8 @@
       "countLocationNever": "Policz {{subject}} — nigdy nie liczone",
       "putaway": "Odłóż {{quantity}} {{subject}}",
       "putawayTo": "Odłóż {{quantity}} {{subject}} na {{location}}",
-      "replenish": "Przenieś {{quantity}} {{subject}} z rezerwy na {{location}}"
+      "replenish": "Przenieś {{quantity}} {{subject}} z rezerwy na {{location}}",
+      "request": "Zapotrzebowanie: {{subject}}"
     },
     "membersFailed": "Nie udało się wczytać osób, którym można przydzielać zadania.",
     "putAway": "Odłóż",
@@ -2876,5 +2881,42 @@
     "rejectTitle": "Odrzucić to przyjęcie?",
     "rejectMessage": "Zostanie anulowane, a stan się nie zmieni. Asystent może odczytać podany powód.",
     "keep": "Wróć"
+  },
+  "requests": {
+    "title": "Moje zapotrzebowania",
+    "subtitle": "Towar, o który prosisz magazyn",
+    "ask": "Poproś o towar",
+    "send": "Wyślij zapotrzebowanie",
+    "sent": "Zapotrzebowanie wysłane",
+    "sendFailed": "Nie udało się wysłać zapotrzebowania",
+    "empty": "Nie masz jeszcze zapotrzebowań",
+    "emptyHint": "Poproś magazyn o to, czego potrzebujesz, i śledź tutaj, aż zostanie wydane.",
+    "product": "Produkt",
+    "productSearch": "Szukaj po nazwie lub kodzie",
+    "productRequired": "Dodaj co najmniej jeden produkt",
+    "quantity": "Ilość",
+    "quantityRequired": "Podaj, ile potrzebujesz",
+    "onHand": "Na stanie: {{quantity}}",
+    "moreThanOnHand": "Więcej, niż jest na stanie. Możesz mimo to poprosić; magazyn to zobaczy.",
+    "removeLine": "Usuń: {{name}}",
+    "purpose": "Na co",
+    "neededBy": "Potrzebne na",
+    "what": "Produkty",
+    "askedOn": "Zgłoszone",
+    "status": "Stan",
+    "reason": "Powód: {{reason}}",
+    "issuedOnly": "(wydano {{quantity}})",
+    "askedOnDay": "Zgłoszone {{date}}",
+    "neededByDay": "Potrzebne na {{date}}",
+    "state": {
+      "waiting": "Czeka na magazyn",
+      "waitingApproval": "Czeka na akceptację",
+      "approved": "Zaakceptowane",
+      "accepted": "Przyjęte do realizacji",
+      "picking": "Kompletowane",
+      "issued": "Wydane",
+      "rejected": "Odrzucone",
+      "cancelled": "Anulowane"
+    }
   }
 }

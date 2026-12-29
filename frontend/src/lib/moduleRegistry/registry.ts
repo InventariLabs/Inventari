@@ -60,6 +60,19 @@ class ModuleRegistry {
     this.columnContributors,
     this.listFilterContributors,
   );
+  private listeners = new Set<() => void>();
+
+  /**
+   * Calls `listener` after each registration and returns the way to stop.
+   * Modules register after the shell mounts, so whoever reads a declaration
+   * above the routes has to hear of it.
+   */
+  subscribe = (listener: () => void): (() => void) => {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  };
 
   register(module: FrontendModule) {
     this.modules.set(module.name, module);
@@ -73,6 +86,7 @@ class ModuleRegistry {
         this.addListFilterContributor("items", c);
       });
     }
+    this.listeners.forEach((listener) => listener());
   }
 
   /**

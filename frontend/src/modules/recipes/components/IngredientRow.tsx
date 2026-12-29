@@ -19,7 +19,7 @@ import {
 } from "../hooks/useMealPlans";
 
 import { formatDate } from "@/utils/helpers";
-import { extractApiError } from "@/lib/errors";
+import { extractApiError, apiErrorStatus } from "@/lib/errors";
 
 interface Props {
   ingredient: IngredientAvailability;
@@ -223,9 +223,7 @@ function useAlwaysAtHome(name: string) {
         {
           onSuccess: () => toast.success(t("meal_planner.exclusions_added")),
           onError: (err: unknown) => {
-            const status = (err as Error & { response?: { status?: number } })
-              ?.response?.status;
-            if (status === 409) {
+            if (apiErrorStatus(err) === 409) {
               toast.info(t("meal_planner.exclusions_already_exists"));
             } else {
               toast.error(

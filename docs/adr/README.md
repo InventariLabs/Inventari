@@ -34,6 +34,7 @@ without having to reverse-engineer them from code.
 | [ADR-023](ADR-023-retry-the-whole-request-when-the-database-aborts-it.md) | Retry the Whole Request When the Database Aborts It | Accepted |
 | [ADR-024](ADR-024-recipe-import-fetches-through-the-reader-not-the-server.md) | Recipe Import Fetches Through the Reader, Not From the Server | Accepted |
 | [ADR-025](ADR-025-completed-documents-do-not-store-their-pdf.md) | Completed Documents Do Not Store Their PDF | Accepted |
+| [ADR-026](ADR-026-outside-module-screens-are-built-on-the-server.md) | Outside Module Screens Are Built on the Server | Accepted |
 
 > **Numbering note:** from the first public release on, ADR IDs are
 > permanent and never renumbered.

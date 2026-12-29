@@ -1,18 +1,19 @@
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { useParams } from "react-router-dom";
 
 // A page without an account imports from the public SDK: `@/module-sdk` carries the
 // whole application with it.
 import {
   apiErrorStatus,
-  Button,
   Card,
   CardContent,
-  CardHeader,
-  CardTitle,
   LoadingSpinner,
+  PUBLIC_LINK_HEADER,
   publicApi,
+  PublicPageFailed,
+  PublicPageFrame,
+  UnknownPublicLink,
+  usePublicLinkToken,
   type components,
   queryKeys,
 } from "@/module-public-sdk";
@@ -25,58 +26,49 @@ type PublicWidget = components["schemas"]["PublicWidgetSchema"];
  */
 export default function PublicWidgetPage() {
   const { t } = useTranslation("example_widgets");
-  const { token } = useParams<{ token: string }>();
+  const token = usePublicLinkToken();
   const widget = useQuery({
     queryKey: queryKeys.publicPage.read("example_widgets", token),
     queryFn: async () => {
       const response = await publicApi.get<PublicWidget>(
-        `/public/example-widgets/${token}`,
+        "/public/example-widgets/widget",
+        { headers: { [PUBLIC_LINK_HEADER]: token } },
       );
       return response.data;
     },
+    enabled: Boolean(token),
     retry: false,
   });
 
-  if (widget.isPending) return <LoadingSpinner fullScreen />;
-
   // Only "not found" is a verdict on the link; anything else may pass.
-  const dead = apiErrorStatus(widget.error) === 404;
-
+  if (!token || apiErrorStatus(widget.error) === 404) {
+    return <UnknownPublicLink />;
+  }
+  if (widget.isPending) return <LoadingSpinner fullScreen />;
+  if (!widget.data) {
+    return (
+      <PublicPageFailed
+        message={t("public.loadFailed")}
+        onRetry={() => void widget.refetch()}
+      />
+    );
+  }
+  const { name, quantity, owner } = widget.data;
   return (
-    <div className="min-h-dvh bg-surface flex items-center justify-center p-4">
-      <Card className="w-full max-w-md text-center">
-        {widget.data ? (
-          <>
-            <CardHeader>
-              <CardTitle as="h1" className="break-words">
-                {widget.data.name}
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="text-on-secondary">
-                {t("fields.quantity")}: {widget.data.quantity}
-              </p>
-            </CardContent>
-          </>
-        ) : (
-          <>
-            <CardHeader>
-              <CardTitle as="h1">
-                {dead ? t("public.notFound") : t("public.loadFailed")}
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              {dead ? (
-                <p className="text-on-secondary">{t("public.notFoundHint")}</p>
-              ) : (
-                <Button onClick={() => void widget.refetch()}>
-                  {t("common:actions.retry")}
-                </Button>
-              )}
-            </CardContent>
-          </>
-        )}
+    <PublicPageFrame
+      owner={owner}
+      title={name}
+      footer={
+        <p className="m-0">{t("public.sharedBy", { owner: owner.name })}</p>
+      }
+    >
+      <Card>
+        <CardContent className="pt-4">
+          <p className="m-0 text-on">
+            {t("fields.quantity")}: {quantity}
+          </p>
+        </CardContent>
       </Card>
-    </div>
+    </PublicPageFrame>
   );
 }

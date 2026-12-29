@@ -791,6 +791,15 @@
                 ]
               }
             },
+            "mobileDisplayName": {
+              "optional": true,
+              "type": {
+                "union": [
+                  "string",
+                  "undefined"
+                ]
+              }
+            },
             "order": {
               "optional": true,
               "type": {
@@ -3824,6 +3833,16 @@
                       "type": "string"
                     },
                     "opened_shelf_life_days": {
+                      "optional": true,
+                      "type": {
+                        "union": [
+                          "null",
+                          "number",
+                          "undefined"
+                        ]
+                      }
+                    },
+                    "shelf_life_days": {
                       "optional": true,
                       "type": {
                         "union": [

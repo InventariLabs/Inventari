@@ -12,6 +12,7 @@ check them through the strict readers after the old key is gone.
 from __future__ import annotations
 
 import json
+import uuid
 
 import pytest
 
@@ -20,6 +21,7 @@ from app.config import settings
 from app.core.module_registry import module_registry
 from app.models.ai_connection import AiConnection
 from app.models.email_job import EmailJob
+from app.models.public_link import PublicLink
 from app.models.sign_in_provider import SignInProvider
 from app.modules.webhooks.models import WebhookEndpoint
 from app.services import crypto_service
@@ -110,6 +112,13 @@ def stored(db_session, test_household, keys, monkeypatch):
             client_id='inventari',
             client_secret_enc=encrypt_app_secret('client-secret'),
         ),
+        'link': PublicLink(
+            organization_id=test_household.id,
+            module='example_widgets',
+            record_id=uuid.uuid4(),
+            token_sha256='0' * 64,
+            token_sealed=encrypt_app_secret('link-token'),
+        ),
     }
     db_session.add_all(rows.values())
     db_session.commit()
@@ -131,6 +140,7 @@ def _read_everything(db_session, org, rows) -> dict[str, str]:
             'password'
         ],
         'provider': decrypt_app_secret(rows['provider'].client_secret_enc),
+        'link': decrypt_app_secret(rows['link'].token_sealed),
     }
 
 
@@ -142,6 +152,7 @@ EXPECTED = {
     'endpoint': 'hmac-key',
     'mail': 'override',
     'provider': 'client-secret',
+    'link': 'link-token',
 }
 
 

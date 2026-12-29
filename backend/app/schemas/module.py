@@ -66,6 +66,12 @@ class FocusModeRequest(BaseModel):
     module_name: str = Field(min_length=1, max_length=50)
 
 
+class PersonalFocus(BaseModel):
+    """The one module a member chose to see; null for the whole application."""
+
+    focus_module: str | None = Field(min_length=1, max_length=50)
+
+
 class FocusModeDiff(BaseModel):
     """The planned change of the enabled set for entering single-module focus mode.
 

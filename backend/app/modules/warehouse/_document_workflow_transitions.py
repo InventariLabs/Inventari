@@ -84,6 +84,7 @@ from .pre_post_checks import (
     refuse_while_held_async,
     run_pre_post_checks_async,
 )
+from .request_notices import tell_requester_async
 from .schemas import (
     DocumentComplete,
     DocumentCreate,
@@ -339,6 +340,7 @@ async def confirm_document(
     may_exceed_over_receipt: bool = False,
     complete_on_approval: bool = False,
     precheck_correction_records: bool = True,
+    only_into_hold: bool = False,
 ) -> Document:
     """Confirm a draft: give it a number, reserve its stock, gate its approval.
 
@@ -352,6 +354,9 @@ async def confirm_document(
     An assistant account confirms only into a hold: with no module to hold the document
     for a person, it is refused. Its approval leaves the document confirmed, not posted,
     for whoever receives the goods.
+
+    ``only_into_hold`` is the same rule for a person who may ask but not confirm
+    (a request): the document is confirmed into an approval's hold or not at all.
 
     Does not commit: the caller owns the transaction.
     """
@@ -427,6 +432,8 @@ async def confirm_document(
     by_assistant = await assistant_acts_async(db, org_id, user_id)
     if by_assistant and holder is None:
         raise ForbiddenRejectionError('document_assistant_cannot_commit')
+    if only_into_hold and holder is None:
+        raise ForbiddenRejectionError('insufficient_permissions')
 
     confirmed_at = datetime.now(UTC)
     doc.status = DocumentStatus.CONFIRMED.value
@@ -443,6 +450,9 @@ async def confirm_document(
         # document.confirmed rides the same transaction as the status flip;
         # a held document announces it when it is released.
         await _emit_document_confirmed(db, org_id, doc)
+        # A one-step press posts it at once, and that is the news.
+        if not doc.complete_on_approval:
+            await tell_requester_async(db, doc, 'accepted', by_user=user_id)
     record_status_change(
         db,
         doc,
@@ -620,6 +630,12 @@ async def _post_the_stock_of(
             'old_status': DocumentStatus.CONFIRMED.value,
             'new_status': doc.status,
             'lines': len(doc.lines),
+            # The journal entry's own user is who issued.
+            **(
+                {'requested_by': doc.requested_by_name}
+                if doc.requested_by is not None
+                else {}
+            ),
         },
         reason='document_completed',
         meta_data=({'generated_backorder': backorder.number} if backorder else None),
@@ -632,6 +648,7 @@ async def _post_the_stock_of(
         DocumentEvent.COMPLETED,
         await build_document_event_payload(db, doc, org_id),
     )
+    await tell_requester_async(db, doc, 'issued', by_user=user_id)
     if shipment is not None:
         await emit_shipped_async(db, org_id, doc, shipment)
         # Before the commit: a session that expires on commit would load the
@@ -756,6 +773,14 @@ async def cancel_document(
         old_status=previous_status,
         changed_by=user_id,
         changed_at=cancelled_at,
+        reason=(reason or '').strip() or None,
+    )
+    await tell_requester_async(
+        db,
+        doc,
+        'cancelled',
+        by_user=user_id,
+        reason=(reason or '').strip() or None,
     )
 
     # Modules drop what they keep (an open approval request). Told after the flush:
@@ -896,12 +921,16 @@ async def release_after_approval_withdrawn(
     Decided under the row's lock, so a cancel in flight stays CANCELLED.
 
     A document an assistant submitted goes back to a draft: with the question withdrawn,
-    no person has decided.
+    no person has decided. So does a request its asker submitted: confirming it was
+    never theirs to do.
     """
     doc = await _get_doc_for_update(db, org_id, doc_id)
     if not _held_by(doc, module):
         return doc
-    if await is_assistant_async(db, org_id, doc.confirmed_by):
+    asked_and_submitted = (
+        doc.requested_by is not None and doc.confirmed_by == doc.requested_by
+    )
+    if asked_and_submitted or await is_assistant_async(db, org_id, doc.confirmed_by):
         return await rework_to_draft_after_reject(
             db,
             org_id,
@@ -924,6 +953,7 @@ async def release_after_approval_withdrawn(
         changed_by=user_id,
         changed_at=released_at,
     )
+    await tell_requester_async(db, doc, 'accepted', by_user=user_id)
     await db.flush()
     await db.refresh(doc, attribute_names=['lines'])
     return doc
@@ -979,6 +1009,8 @@ async def confirm_after_approval(
         },
     )
     await _emit_document_confirmed(db, org_id, doc)
+    if not doc.complete_on_approval:
+        await tell_requester_async(db, doc, 'approved', by_user=user_id)
     if doc.complete_on_approval:
         # In the releasing transaction: a refused posting (month closed, stock gone)
         # raises, and the releasing module refuses its decision with it.

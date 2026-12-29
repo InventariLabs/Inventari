@@ -2,18 +2,19 @@
   "title": "Purchase Orders",
   "launcher": {
     "title": "Purchase Orders",
+    "titleShort": "Purchase Orders",
     "description": "Supplier orders: buy from suppliers and receive goods into stock"
   },
   "subtitle": "Supplier orders: order from suppliers, then receive deliveries into stock",
   "navigation": {
     "purchaseOrders": "Purchase Orders",
+    "purchaseOrdersShort": "Orders",
     "templates": "Templates",
     "settings": "Settings",
     "pricelist": "Supplier prices",
+    "pricelistShort": "Prices",
     "reorderRules": "Reorder rules",
-    "purchaseOrdersShort": "Orders",
-    "pricelistShort": "Supplier prices",
-    "reorderRulesShort": "Reorder rules"
+    "reorderRulesShort": "Reorder"
   },
   "createOrder": "Create order",
   "guardName": "The order form",

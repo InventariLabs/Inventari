@@ -68,6 +68,32 @@
     "manualTitle": "Copy by hand",
     "manualDone": "Done"
   },
+  "publicLink": {
+    "title": "Public link",
+    "state": {
+      "active": "Works",
+      "off": "Switched off",
+      "none": "None"
+    },
+    "intro": "With a link, or its QR code, anyone can open this page without an account.",
+    "seenBy": "Whoever has this link sees the page without an account. “New link” cancels the current one at once.",
+    "address": "Address",
+    "privateAddress": "This is an address in your network. Someone outside it will not open the link.",
+    "unreadable": "The link works, but its address can no longer be shown. To get one you can copy, issue a new link.",
+    "qr": "QR code with the address",
+    "downloadQr": "Download the QR code",
+    "copy": "Copy link",
+    "copied": "Link copied",
+    "create": "Create a link",
+    "newLink": "New link",
+    "switchOff": "Switch off",
+    "replaceTitle": "Issue a new link?",
+    "replaceMessage": "The current link stops working at once, also where its QR code is already printed.",
+    "offTitle": "Switch the link off?",
+    "offMessage": "Nobody will be able to open the page with it, also from a printed QR code.",
+    "unknownTitle": "This link does not work",
+    "unknownBody": "Check that the whole link was copied. If it was, ask whoever you got it from for a new one."
+  },
   "form": {
     "save": "Save",
     "cancel": "Cancel",
@@ -138,12 +164,13 @@
     "storages": "Locations",
     "stockTakes": "Stock Takes",
     "shopping": "Shopping Lists",
-    "shoppingShort": "Shopping",
+    "shoppingShort": "Shopping Lists",
     "stats": "Statistics",
     "scan": "Scan",
     "modules": "Modules",
     "labels": "Labels",
     "settings": "Settings",
+    "settingsShort": "Settings",
     "settingsDescription": "Organization, people, modules and preferences",
     "admin": "Admin Panel",
     "webhooks": "Webhooks",
@@ -372,6 +399,51 @@
       "saved": "Sign-in settings saved",
       "saveFailed": "Could not save the sign-in settings."
     },
+    "backups": {
+      "subtitle": "Copies of the whole installation: every organization, with its photos and attachments.",
+      "demo": "This is the public demo, so its backups are not shown here.",
+      "order": "Back up now",
+      "inProgress": "A backup is being made. It will appear on the list by itself.",
+      "stopped": "There has been no new backup for more than a day. If this server fails now, everything entered since the last one is lost.",
+      "failed": {
+        "database": "Since {{date}} the database could not be copied, so there is no new backup. The older ones are still there.",
+        "files": "Since {{date}} the uploaded photos and attachments could not be copied. The database is still being backed up."
+      },
+      "silent": "The backup service is not answering, so no new backups are being made.",
+      "whereToLook": "The reason is in the log of the db-backup service on the server.",
+      "listTitle": "Backups, newest first",
+      "made": "Made",
+      "keptAs": "Kept as",
+      "size": "Size",
+      "period": {
+        "daily": "daily",
+        "weekly": "weekly",
+        "monthly": "monthly"
+      },
+      "count": {
+        "products": "Products",
+        "stock_records": "Records",
+        "people": "People",
+        "files": "Files"
+      },
+      "filesMissing": "missing",
+      "filesElsewhere": "Uploaded photos and attachments are in your S3 bucket, which these backups do not cover.",
+      "none": "No backup yet",
+      "noneHint": "The first one is made as soon as the backup service starts.",
+      "rotation": "A backup is made once a day and whenever you order one. The newest replaces the one kept for today, this week and this month.",
+      "notSetUp": "No backup service runs here",
+      "notSetUpHint": "The installation described in the deployment guide backs itself up every day. One set up another way has to be backed up by whoever looks after the server.",
+      "guide": "How backups work",
+      "restoreTitle": "Putting a backup back",
+      "restoreHint": "It replaces everything here with what the backup holds, so it is done on the server and not from this screen. The steps are in the guide.",
+      "restoreChecked": "A backup was last tried out, by restoring it to a test database, on {{date}}.",
+      "restoreNeverChecked": "No backup has been tried out yet. The command make backup-verify on the server restores the newest one to a test database.",
+      "restoreGuide": "Steps for putting a backup back",
+      "encrypted": "Encryption is on",
+      "encryptedHint": "Only the private key opens a backup made with it, and that key is not on this server. Check that you know where it is kept.",
+      "notEncrypted": "Encryption is off",
+      "notEncryptedHint": "Whoever gets to this server’s disk can read the backups. The guide shows how to turn encryption on."
+    },
     "tabs": {
       "general": "General",
       "people": "People",
@@ -381,6 +453,7 @@
       "roles": "Access & Roles",
       "email": "Email",
       "signIn": "Sign-in",
+      "backups": "Backups",
       "ai": "AI connections",
       "about": "About",
       "profile": "My profile"
@@ -750,6 +823,7 @@
         "production_date": "Production date",
         "rate": "Rate (%)",
         "reference_direction": "What the result is measured against",
+        "requested_by": "Asked by",
         "requester_scope": "Whose submissions it holds",
         "single_product": "One product only",
         "stages": "Stages",
@@ -946,6 +1020,13 @@
         "detail": "Detail"
       },
       "until": "Until",
+      "period": {
+        "label": "Period",
+        "all": "All dates",
+        "lastWeek": "Last 7 days",
+        "from": "From {{date}}",
+        "to": "To {{date}}"
+      },
       "document": "Document",
       "corrects": "corrects {{number}}",
       "secretChanged": "a new value (hidden)",
@@ -1271,6 +1352,13 @@
         "demoLocked": "This is the public demo, so the password cannot be changed here. The demo is wiped every night.",
         "none": "This account has no password: you sign in through the provider. To add one, sign out and choose “Forgot your password?”.",
         "turnedOff": "Passwords are turned off here: you sign in through {{provider}}."
+      },
+      "focus": {
+        "title": "Your view",
+        "hint": "Show the whole app or just one module. This changes only what you see: nothing is switched off, and your colleagues' view stays as it is.",
+        "label": "What to show",
+        "wholeApp": "Whole app",
+        "loadFailed": "Could not read what you chose to see."
       }
     }
   },
@@ -1433,13 +1521,17 @@
     "exit": "Open Workspace mode",
     "unknownTitle": "Could not check which modules are showing",
     "unknownBody": "Which modules this workspace shows could not be read, so the app launcher and the Modules page are not shown. Try again, or open Workspace mode.",
-    "retry": "Try again"
+    "retry": "Try again",
+    "showAll": "Show whole app",
+    "personalBody": "You chose to see one module, so the app launcher and the Modules page are set aside."
   },
   "focusMarker": {
     "label": "You see only {{module}}",
     "memberLabel": "You see only {{module}}, set by an administrator",
     "mode": "Only this module",
-    "memberMode": "Set by an admin"
+    "memberMode": "Set by an admin",
+    "personalLabel": "{{module}} only. Show all",
+    "showAll": "Show all"
   },
   "appStore": {
     "activate": "Activate",
@@ -1876,6 +1968,7 @@
   },
   "phoneList": {
     "filters": "Filters and sorting",
+    "filtersOnly": "Filters",
     "show": "Show",
     "order": "Order",
     "newest": "Newest first"

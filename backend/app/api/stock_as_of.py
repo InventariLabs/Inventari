@@ -80,7 +80,7 @@ async def _build_report(
     """
     zone = await core_api.organizations.timezone_async(db, org_id)
     as_of = _resolve_instant(as_of, zone)
-    starts_at = await ledger_starts_at_async(db, org_id)
+    starts_at = await ledger_starts_at_async(db, org_id, zone)
     if starts_at is None:
         raise catalogue_refusal('stock_as_of_no_history')
     if as_of < starts_at:
@@ -307,10 +307,10 @@ async def stock_as_of_pdf(
 
 async def _ledger_start_on_calendar(db: AsyncSession, org_id: UUID) -> datetime | None:
     """The ledger's first movement on the organization's calendar, if any."""
-    starts_at = await ledger_starts_at_async(db, org_id)
+    zone = await core_api.organizations.timezone_async(db, org_id)
+    starts_at = await ledger_starts_at_async(db, org_id, zone)
     if starts_at is None:
         return None
-    zone = await core_api.organizations.timezone_async(db, org_id)
     return starts_at.astimezone(zone)
 
 

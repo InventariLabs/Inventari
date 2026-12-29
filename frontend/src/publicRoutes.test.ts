@@ -7,7 +7,7 @@ const page = () => Promise.resolve({ default: () => null });
 describe("the addresses served without an account", () => {
   it.each([
     ["/public/attestation/a-token", "equipment"],
-    ["/public/example-widgets/a-token/", "example_widgets"],
+    ["/public/example-widgets/", "example_widgets"],
   ])("takes %s from the declaration of %s", (address, module) => {
     expect(publicPageAt(address)?.module).toBe(module);
   });

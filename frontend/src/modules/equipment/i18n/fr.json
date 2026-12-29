@@ -1,6 +1,7 @@
 {
   "launcher": {
     "title": "Suivi des équipements",
+    "titleShort": "Suivi des équipements",
     "description": "Suivi des actifs, attestations et maintenance"
   },
   "statusBadge": {
@@ -10,8 +11,11 @@
   "nav": {
     "overview": "Aperçu",
     "assets": "Actifs",
+    "assetsShort": "Actifs",
     "my_assets": "Mon matériel",
+    "myAssetsShort": "Mes actifs",
     "locations": "Emplacements",
+    "locationsShort": "Lieux",
     "categories": "Catégories",
     "campaigns": "Attestations",
     "settings": "Paramètres",

@@ -55,15 +55,16 @@ The password must be at least 8 characters with an uppercase letter, a lowercase
 | Command | Description |
 |---------|-------------|
 | `manage.py module create <name>` | Scaffold a new in-tree module directory |
-| `manage.py module install <source> [--rev REV] [--signature FILE] [--allow-unsigned]` | Install a community module from a local path or git URL; a git source needs `--rev`, and a package with no signature is refused unless `--allow-unsigned`, and one [certified by Inventari](MODULE_CERTIFICATION.md) needs no setting. Refused on an installation that runs the published images, which carry no module trees (see *Community modules* in `DEPLOYMENT.md`) |
-| `manage.py module upgrade <source> [--rev REV] [--signature FILE] [--allow-unsigned] [--force]` | Upgrade an installed community module to a newer package — files replaced, its migrations run, data left alone. Refused on the published images, as `install` is |
+| `manage.py module install <source> [--rev REV] [--signature FILE] [--allow-unsigned] [--expect-commit SHA]` | Install a community module from a local path or git URL; a git source needs `--rev`, and a package with no signature is refused unless `--allow-unsigned`; one [certified by Inventari](MODULE_CERTIFICATION.md) needs no setting. On an installation from the published images it runs through `sh scripts/module.sh install` (*Community modules* in `DEPLOYMENT.md`); `--expect-commit` refuses a source that has moved since it was staged |
+| `manage.py module stage <source> --into <dir> [--rev REV] [--signature FILE] [--allow-unsigned] [--upgrade] [--force]` | What `scripts/module.sh` runs before it builds: every check of `install` (or `upgrade`), the screens laid out in `<dir>`, nothing installed. Not in `--help` |
+| `manage.py module upgrade <source> [--rev REV] [--signature FILE] [--allow-unsigned] [--expect-commit SHA] [--force]` | Upgrade an installed community module to a newer package — files replaced, its migrations run, data left alone. On the published images, `sh scripts/module.sh upgrade`; `--expect-commit` refuses a source that has moved since it was staged |
 | `manage.py module sign <source> --key <file> --key-id <id>` | Sign a community module package (Ed25519) so installers can verify it |
-| `manage.py module uninstall <name> [--force] [--drop-data]` | Remove a previously installed community module. Its data is kept unless `--drop-data` (which asks you to type `data`, unless `--force`) |
+| `manage.py module uninstall <name> [--force] [--drop-data] [--check]` | Remove a previously installed community module. Its data is kept unless `--drop-data` (which asks you to type `data`, unless `--force`); `--check` only says whether it may be removed |
 | `manage.py module new-community <name> [-o DIR] [-l pl -l de]` | Scaffold a standalone community module package for distribution in `DIR` (default: the current directory); English catalogs only unless `-l` asks for more of the core's languages (`pl`, `de`, `fr`, `es`, `pt`) |
 | `manage.py module validate [--module NAME] [--base-path DIR] [--allow-core]` | AST-validate manifests and import safety |
 | `manage.py module smoke <name> [--base-path DIR]` | Run comprehensive smoke test on a single module (manifest, i18n, frontend hookup) |
 | `manage.py module schema` | Print the manifest.json JSON Schema (for IDE config) |
-| `manage.py module list [--json]` | List all registered modules and their status |
+| `manage.py module list [--json] [--rejected]` | List all registered modules and their status; `--rejected` only those that do not load, with why |
 
 ### `arch` — Architecture Linting
 

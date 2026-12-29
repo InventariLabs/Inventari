@@ -8,13 +8,20 @@ import { Button } from "@/components/ui/Button";
 
 /**
  * Blocks the launcher grid and App Store in single-module view, pointing to the
- * way back, so activations do not silently end focus. While focus is pending it
+ * way back, so activations do not silently end focus: a member leaves their own
+ * choice here, the organization's is left in settings. While focus is pending it
  * waits, and on failure offers retry and settings rather than guessing "not
  * focused".
  */
 export function FocusLockGate({ children }: { children: ReactNode }) {
   const { t } = useTranslation("common");
-  const { focusModule, focusStatus = "ready", refreshFocus } = useModules();
+  const {
+    focusModule,
+    focusIsPersonal,
+    focusStatus = "ready",
+    refreshFocus,
+    personal,
+  } = useModules();
 
   if (focusStatus === "loading") return <LoadingSpinner fullScreen />;
 
@@ -47,13 +54,24 @@ export function FocusLockGate({ children }: { children: ReactNode }) {
   return (
     <PageContainer className="py-12 space-y-3 text-center">
       <h1 className="text-xl font-semibold text-on">{t("focusLock.title")}</h1>
-      <p className="text-sm text-on-muted">{t("focusLock.body")}</p>
-      <Link
-        to="/settings/my-modules"
-        className="inline-block text-sm font-medium text-on-primary hover:underline"
-      >
-        {t("focusLock.exit")}
-      </Link>
+      <p className="text-sm text-on-muted">
+        {focusIsPersonal ? t("focusLock.personalBody") : t("focusLock.body")}
+      </p>
+      {focusIsPersonal ? (
+        <Button
+          onClick={() => personal?.choose(null)}
+          isLoading={personal?.saving}
+        >
+          {t("focusLock.showAll")}
+        </Button>
+      ) : (
+        <Link
+          to="/settings/my-modules"
+          className="inline-block text-sm font-medium text-on-primary hover:underline"
+        >
+          {t("focusLock.exit")}
+        </Link>
+      )}
     </PageContainer>
   );
 }

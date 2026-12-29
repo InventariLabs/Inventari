@@ -1,0 +1,22 @@
+# The published images with outside modules installed.
+#
+# scripts/module.sh layers it on docker-compose.prod.yml and
+# docker-compose.images.yml, adds it to COMPOSE_FILE in .env with the first
+# outside module and takes it out with the last one; an installation without
+# one does not read it.
+services:
+  backend:
+    # A one-off container of this service (scripts/module.sh) uses the image on
+    # the machine; the release's tag does not move.
+    pull_policy: missing
+    # The module's backend half lives in the checkout, as on the build from
+    # source, so it is there after a recreate and after an update.
+    volumes:
+      - ./backend/app/modules:/app/app/modules
+      - ./frontend/src/modules:/frontend-modules
+
+  frontend:
+    # Screens are compiled into the image, so with an outside module's screens
+    # it is built on this machine (scripts/module.sh) under its own name.
+    image: inventari-frontend-modules:${INVENTARI_VERSION:?set INVENTARI_VERSION in .env — the release to run, see QUICK_DEPLOY.md}
+    pull_policy: never

@@ -2,18 +2,19 @@
   "title": "Einkaufsbestellungen",
   "launcher": {
     "title": "Einkaufsbestellungen",
+    "titleShort": "Bestellungen",
     "description": "Bestellungen bei Lieferanten: bestellen und Wareneingang erfassen"
   },
   "subtitle": "Bestellungen bei Lieferanten: bestellen und Wareneingang buchen",
   "navigation": {
     "purchaseOrders": "Einkaufsbestellungen",
+    "purchaseOrdersShort": "Bestellungen",
     "templates": "Vorlagen",
     "settings": "Einstellungen",
     "pricelist": "Lieferantenpreise",
+    "pricelistShort": "Preise",
     "reorderRules": "Nachbestellregeln",
-    "purchaseOrdersShort": "Bestellungen",
-    "pricelistShort": "Lieferantenpreise",
-    "reorderRulesShort": "Nachbestellregeln"
+    "reorderRulesShort": "Nachschub"
   },
   "createOrder": "Bestellung erstellen",
   "guardName": "Das Bestellformular",

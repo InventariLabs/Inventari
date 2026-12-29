@@ -1,6 +1,7 @@
 {
   "launcher": {
     "title": "Seguimiento de equipos",
+    "titleShort": "Seguimiento de equipos",
     "description": "Seguimiento de activos, atestaciones y mantenimiento"
   },
   "statusBadge": {
@@ -10,8 +11,11 @@
   "nav": {
     "overview": "Resumen",
     "assets": "Activos",
+    "assetsShort": "Activos",
     "my_assets": "Mi equipo",
+    "myAssetsShort": "Mi equipo",
     "locations": "Ubicaciones",
+    "locationsShort": "Ubicación",
     "categories": "Categorías",
     "campaigns": "Atestaciones",
     "settings": "Ajustes",

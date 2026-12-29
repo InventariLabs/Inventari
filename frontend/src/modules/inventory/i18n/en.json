@@ -18,6 +18,7 @@
     "labels": "Labels",
     "categories": "Categories",
     "scan": "Scan",
+    "scanShort": "Scan",
     "moves": "Movements",
     "stock": "Stock"
   },
@@ -268,7 +269,8 @@
     "workInProgress": "Production in progress",
     "caption": "Stock held by {{organization}} on {{date}}",
     "completeFrom": "The movement ledger starts on {{date}}. Nothing before that is known — not zero.",
-    "noValueSource": "Only quantities are shown: Inventari does not keep what the stock cost on past days. To see today’s value, enter purchase prices on your stock and open Statistics.",
+    "byDocumentDate": "Counted by the date on each document, including documents entered later with an earlier date.",
+    "noValueSource": "Only quantities are shown: Inventari does not keep what the stock cost on past days. Today’s value, worked out from the purchase prices on your stock, is shown in the product list and in Statistics.",
     "wholeStockOnly": "Values are shown for the whole stock only. Choose “Everywhere” to see them.",
     "excludedCurrency_one": "{{count}} row left out of the total: priced in {{currencies}}, not in the organization's currency ({{currency}}).",
     "excludedCurrency_other": "{{count}} rows left out of the total: priced in {{currencies}}, not in the organization's currency ({{currency}}).",

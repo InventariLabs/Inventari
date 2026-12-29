@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -25,6 +25,7 @@ const t = (key: string) =>
     "warehouse:references.recipeProduction": "Recipe production",
     "warehouse:references.mcpServer": "MCP server",
     "warehouse:returns.listed": "Returns",
+    "warehouse:fields.requestedBy": "Asked by",
   })[key] ?? key;
 
 const ID = "3f2b8c1e-5d4a-4b6f-9e7d-1a2b3c4d5e6f";
@@ -255,6 +256,18 @@ describe("DocumentMetadataGrid returns", () => {
     renderGrid(receipt({ returns: [] }));
 
     expect(screen.queryByText("Returns")).not.toBeInTheDocument();
+  });
+});
+
+describe("DocumentMetadataGrid requester", () => {
+  it("names who asked for the goods, and nobody on an ordinary document", () => {
+    renderGrid(receipt({ requested_by_name: "Ola Nowak" }));
+    expect(screen.getByText("Asked by")).toBeVisible();
+    expect(screen.getByText("Ola Nowak")).toBeVisible();
+
+    cleanup();
+    renderGrid(receipt({ requested_by_name: null }));
+    expect(screen.queryByText("Asked by")).toBeNull();
   });
 });
 

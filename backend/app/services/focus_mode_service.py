@@ -7,6 +7,10 @@ like a switch to a profile of the choice and its background providers
 right to refused), but nothing is seeded, no module settings are overwritten and
 ``active_profile_id`` is never touched. Leaving restores the snapshot, not the
 profile's defaults, plus the focus module and what it needs.
+
+A member's own choice, ``user.focus_module``, only hides screens: it switches
+nothing, so neither the planner nor the snapshot applies to it. Which modules
+can stand alone is declared in the frontend, which narrows the offer itself.
 """
 
 from __future__ import annotations
@@ -31,6 +35,7 @@ from app.core.module_safety import (
 )
 from app.core.product_profiles import ProductProfile, get_profile
 from app.models.organization import Organization
+from app.models.user import User
 from app.services.audit_service import log_action_async
 from app.services.module_lifecycle_service import (
     ModuleLifecycleError,
@@ -366,3 +371,69 @@ async def exit_focus_mode(
 
     await _finalize_and_notify(db, organization, disabled=to_disable, enabled=to_enable)
     return snapshot
+
+
+def _validate_personal_focus(organization: Organization, focus_module: str) -> None:
+    """Refuse what a member of *organization* cannot narrow their own view to."""
+    _validate_focus_target(organization, focus_module)
+    if organization.focus_module and focus_module != organization.focus_module:
+        raise FocusModeError(
+            'focus_mode_already_active',
+            code='already_in_focus',
+            module=organization.focus_module,
+        )
+    if not organization.is_module_enabled(focus_module):
+        raise FocusModeError(
+            'focus_mode_module_not_enabled',
+            code='focus_module_not_allowed',
+            module=focus_module,
+        )
+
+
+async def _member_async(
+    db: AsyncSession, organization: Organization, user_id: UUID
+) -> User:
+    return (
+        await db.execute(
+            select(User).where(
+                User.id == user_id, User.organization_id == organization.id
+            )
+        )
+    ).scalar_one()
+
+
+async def get_personal_focus_async(
+    db: AsyncSession, organization: Organization, user_id: UUID
+) -> str | None:
+    """The member's focus module, or None when they have none that still holds.
+
+    A stored module that is since switched off, or outside the organization's
+    focus, reads as no choice. It stays stored, and holds again once it can.
+    """
+    stored = (await _member_async(db, organization, user_id)).focus_module
+    if stored is None:
+        return None
+    try:
+        _validate_personal_focus(organization, stored)
+    except FocusModeError:
+        return None
+    return stored
+
+
+async def set_personal_focus_async(
+    db: AsyncSession,
+    organization: Organization,
+    user_id: UUID,
+    focus_module: str | None,
+) -> None:
+    """Store the member's focus module; None clears it.
+
+    Raises:
+        FocusModeError: If the module is always on, unknown, locked premium, not
+            enabled, or outside the organization's focus.
+    """
+    if focus_module is not None:
+        _validate_personal_focus(organization, focus_module)
+    member = await _member_async(db, organization, user_id)
+    member.focus_module = focus_module
+    await db.flush()

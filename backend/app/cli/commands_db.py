@@ -483,6 +483,7 @@ _ADDED_AFTER_BASELINE_INDEXES = {
     'uq_storage_locations_org_parent_name',
     'uq_storage_locations_org_root_name',
     'ix_storage_locations_partner_id',
+    'ix_stock_moves_org_document_date',
 }
 
 #: The columns they add, as ``(table, column)`` pairs.
@@ -500,6 +501,10 @@ _ADDED_AFTER_BASELINE_COLUMNS = {
     ('product_templates', 'opened_shelf_life_days'),
     ('product_templates', 'frozen_shelf_life_days'),
     ('users', 'is_assistant'),
+    ('users', 'focus_module'),
+    ('stock_moves', 'document_date'),
+    ('stock_valuation_layers', 'drawn_from_line_id'),
+    ('stock_valuation_layers', 'drawn_from_layer_id'),
 }
 
 #: The foreign keys they put on the columns they add, by name.

@@ -1,6 +1,7 @@
 {
   "launcher": {
     "title": "Equipment Tracking",
+    "titleShort": "Equipment Tracking",
     "description": "Track assets, attestations, and maintenance"
   },
   "statusBadge": {
@@ -10,8 +11,11 @@
   "nav": {
     "overview": "Overview",
     "assets": "Assets",
+    "assetsShort": "Assets",
     "my_assets": "My Assets",
+    "myAssetsShort": "My Assets",
     "locations": "Locations",
+    "locationsShort": "Locations",
     "categories": "Categories",
     "campaigns": "Attestations",
     "settings": "Settings",

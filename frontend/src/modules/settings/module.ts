@@ -5,6 +5,7 @@ moduleRegistry.register({
   name: "settings",
   launcher: {
     displayName: "common:navigation.settings",
+    mobileDisplayName: "common:navigation.settingsShort",
     description: "common:navigation.settingsDescription",
     icon: Settings,
     color: "bg-gray-500",

@@ -460,6 +460,7 @@ another module" section with.
 | A pre-post check ([Pattern 6](subsystems/CROSS_MODULE_EXTENSION.md)) | at confirmation, no lot without its number; at posting, no certificate that is not on file | `examples/lot_certificates/backend/seams.py` `require_certificates` |
 | A pick order ([Pattern 7](subsystems/CROSS_MODULE_EXTENSION.md)) | zone by zone, the heaviest line of each zone first | `examples/lot_certificates/backend/seams.py` `by_zone_then_weight` |
 | A documents filter, column and action ([FRONTEND_MODULE_GUIDE.md](FRONTEND_MODULE_GUIDE.md), "Contributions to the warehouse documents") | a "certified lots" chip answered on the server, a certificate column on History and on Documents, a "file the certificates" button on the document | `examples/lot_certificates/backend/seams.py` `certified`, `examples/lot_certificates/frontend/module.ts` |
+| Documents of its own ([Pattern 9](subsystems/CROSS_MODULE_EXTENSION.md)) | books the lots already on the shelf in one receipt, a line to a lot, and corrects a miscounted one | `examples/lot_certificates/backend/opening_stock.py` |
 | A table and migration chain of its own | the register of certificates on file, and the endpoint that files them | `examples/lot_certificates/backend/models.py`, `examples/lot_certificates/backend/migrations/`, `examples/lot_certificates/backend/router.py`, `examples/lot_certificates/backend/certificates.py` |
 
 The manifest lists `"requires": ["warehouse"]` (and `module.yaml` the same):

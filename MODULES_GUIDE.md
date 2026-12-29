@@ -421,7 +421,30 @@ module = define_module(
 `define_module(public_router=...)`, or `register_public_routes()` on a
 `BaseModule`, mounts a router under `/public/<module>/`. No session stands in
 front of it: each endpoint finds its organization from the token it was given,
-filters by it, and answers "not found" where the module is off. The guide's
+filters by it, and answers "not found" where the module is off.
+
+For a link to one record, `PublicLinks` from `app.core.module_sdk` does that
+part. Core keeps the link; the module needs no table, token or guard of its own:
+
+```python
+LINKS = PublicLinks('warranty_tracker', page='/public/warranty-tracker')
+```
+
+- On the signed-in router: `LINKS.read_async`, `issue_async`, `replace_async`
+  and `switch_off_async`, each for `(db, org_id, record_id)` and answering
+  `PublicLinkState`: the address, its QR code and whether it works. A record has
+  one working link at a time; an organization may have any number of records.
+- On the public router: `visit: PublicLinkVisit = Depends(LINKS.visitor)` gives
+  the organization and the record. An unknown, replaced or switched-off link and
+  a module that is off all answer the same `PUBLIC_LINK_UNKNOWN`.
+- **Core does not know your records.** Check that the record is the
+  organization's before you issue its link, look it up by both ids of the visit,
+  and raise `unknown_public_link()` where it is gone.
+
+A signed-in user who may read a record can also read its link; what changes a
+link is a `POST` or a `DELETE`, so it needs your module's write permission.
+
+The guide's
 ["A page without an account"](docs/FRONTEND_MODULE_GUIDE.md#a-page-without-an-account)
 has both halves.
 
@@ -764,7 +787,7 @@ moduleRegistry.register({
     description: "equipment:launcher.description",
     icon: Wrench,
     category: "business",   // "core" | "business" | "analytics" | "integrations" | "system"
-    color: "bg-blue-100 text-blue-700",
+    color: "bg-blue-500",  // one background class; the icon square is tinted with it
     order: 20,
   },
 });
@@ -1492,11 +1515,11 @@ with an AI coding agent* in MODULE_QUICKSTART.md.
 
 ### Install a community module
 
-A production installation that runs the published container images
-(`docker-compose.images.yml`) mounts neither module tree, so `module install`
-and `module upgrade` refuse there before they fetch anything. Community modules
-need the build from source: see *Community modules* in
-[DEPLOYMENT.md](DEPLOYMENT.md#community-modules).
+On an installation from the published images (the one-command install), run
+`sh scripts/module.sh install <address> --rev <version>` in its directory; it
+takes a git address, and `upgrade` and `uninstall <name>` work the same way:
+*Community modules* in [DEPLOYMENT.md](DEPLOYMENT.md#community-modules). The
+commands below are those of the build from source and of a development stack.
 
 ```bash
 # From a local directory
@@ -2093,6 +2116,7 @@ Run `python manage.py module schema` to export the full JSON Schema for `manifes
 | `module new-community <name> [-l pl]` | Scaffold a community module package (English catalogs; `-l` adds languages) |
 | `module install <source>` | Install a community module from path or git URL |
 | `module upgrade <source>` | Upgrade an installed community module to a newer package; keeps its data (`--rev` for git, `--allow-unsigned`, `--force`) |
+| `module stage <source> --into <dir>` | What `scripts/module.sh` runs on the published images: checks a package and lays out its screens, installs nothing |
 | `module sign <source> --key <file> --key-id <id>` | Sign a community module package so installers can verify it (writes `module.sig`) |
 | `module uninstall <name>` | Remove an installed community module |
 | `module list` | Show all registered modules (table) |

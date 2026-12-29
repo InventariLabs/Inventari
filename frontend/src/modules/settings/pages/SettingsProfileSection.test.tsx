@@ -7,6 +7,7 @@ import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { LanguageSelector } from "@/components/LanguageSelector";
 import { UserMenu } from "@/components/shell/UserMenu";
+import { ModulesProvider } from "@/contexts/ModulesContext";
 import { PageHeaderContext } from "@/hooks/useModulePageHeader";
 import { tokenStore } from "@/lib/api/client";
 import { useAuthStore } from "@/store/authStore";
@@ -45,8 +46,10 @@ function renderProfile() {
     <MemoryRouter>
       <PageHeaderContext.Provider value={{ data: {}, setHeader: () => {} }}>
         <QueryClientProvider client={queryClient}>
-          <TopBar />
-          <SettingsProfileSection />
+          <ModulesProvider>
+            <TopBar />
+            <SettingsProfileSection />
+          </ModulesProvider>
         </QueryClientProvider>
       </PageHeaderContext.Provider>
     </MemoryRouter>,

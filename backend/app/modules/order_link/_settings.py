@@ -3,12 +3,12 @@
 from __future__ import annotations
 
 from datetime import date, datetime
-from ipaddress import ip_address
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import UserContextDTO
+from app.core.module_sdk import is_private_address
 from app.core.public_api import core_api
 
 from ._days import EVERY_DAY, earliest_day
@@ -38,23 +38,6 @@ def earliest_for(settings: OrderLinkSettings, now: datetime) -> date:
         cutoff_hour=settings.cutoff_hour,
         delivery_days=settings.delivery_days or EVERY_DAY,
     )
-
-
-def is_private_address(address: str) -> bool:
-    """Whether a link to *address* opens only inside the seller's own network."""
-
-    # Read by hand: an URL parser counts as a network import to the module scan.
-    netloc = address.split('://', 1)[-1].split('/', 1)[0].rsplit('@', 1)[-1].lower()
-    if netloc.startswith('['):
-        host = netloc[1:].split(']', 1)[0]
-    else:
-        host = netloc.split(':', 1)[0]
-    try:
-        return not ip_address(host).is_global
-    except ValueError:
-        return '.' not in host or host.endswith(
-            ('.local', '.lan', '.localhost', '.home.arpa', '.internal')
-        )
 
 
 async def settings_out(db: AsyncSession, org_id: UUID) -> OrderLinkSettingsOut:
