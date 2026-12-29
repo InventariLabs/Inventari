@@ -624,6 +624,22 @@ describe("MealPlanDetailPage products and notes", () => {
     expect(toast.success).toHaveBeenCalledWith("Taken out of stock");
   });
 
+  it("keeps the question open and says why the stock was not taken", async () => {
+    planState.entries = [yoghurt];
+    eatMock.mockRejectedValue(new Error("boom"));
+    vi.mocked(toast.success).mockClear();
+    renderPage();
+
+    fireEvent.click(screen.getByRole("button", { name: "Eaten: Yoghurt" }));
+    const question = screen.getByRole("alertdialog");
+    fireEvent.click(within(question).getByRole("button", { name: "Eaten" }));
+
+    expect(await within(question).findByRole("alert")).toHaveTextContent(
+      "Could not mark this as eaten",
+    );
+    expect(toast.success).not.toHaveBeenCalled();
+  });
+
   it("adds a note to the day and meal the sheet was opened on", async () => {
     planState.entries = [];
     addMock.mockResolvedValue(note);

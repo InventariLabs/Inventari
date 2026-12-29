@@ -177,15 +177,16 @@ function PlanSettings({
 
 /** Asks before a planned product is taken off the shelf. */
 function EatConfirm({
+  planId,
   entry,
-  onConfirm,
-  onCancel,
+  onClose,
 }: {
+  planId: string;
   entry: MealPlanEntry | null;
-  onConfirm: () => Promise<void>;
-  onCancel: () => void;
+  onClose: () => void;
 }) {
   const { t } = useTranslation("recipes");
+  const eat = useEatMealPlanEntry();
   if (!entry) return null;
   return (
     <ConfirmDialog
@@ -197,8 +198,13 @@ function EatConfirm({
       })}
       confirmLabel={t("meal_planner.eaten")}
       errorFallback={t("meal_planner.eat_error")}
-      onConfirm={onConfirm}
-      onCancel={onCancel}
+      // A refusal stays in the dialog, which says why.
+      onConfirm={async () => {
+        await eat.mutateAsync({ planId, entryId: entry.id });
+        toast.success(t("meal_planner.eaten_success"));
+        onClose();
+      }}
+      onCancel={onClose}
     />
   );
 }
@@ -235,7 +241,6 @@ export default function MealPlanDetailPage() {
   const queryClient = useQueryClient();
   const addEntry = useAddMealPlanEntry();
   const removeEntry = useDeleteMealPlanEntry();
-  const eat = useEatMealPlanEntry();
   const updatePlan = useUpdateMealPlan();
   const updateEntry = useUpdateMealPlanEntry();
   const copyPlan = useCopyPlanToWeek();
@@ -396,14 +401,6 @@ export default function MealPlanDetailPage() {
 
   function handleEatEntry(entryId: string) {
     setEatEntry(plan?.entries.find((e) => e.id === entryId) ?? null);
-  }
-
-  async function confirmEat() {
-    if (!id || !eatEntry) return;
-    // A refusal stays in the dialog, which says why.
-    await eat.mutateAsync({ planId: id, entryId: eatEntry.id });
-    toast.success(t("meal_planner.eaten_success"));
-    setEatEntry(null);
   }
 
   function handleCookClose(completed?: boolean, sessionId?: string) {
@@ -613,9 +610,9 @@ export default function MealPlanDetailPage() {
       )}
 
       <EatConfirm
+        planId={plan.id}
         entry={eatEntry}
-        onConfirm={confirmEat}
-        onCancel={() => setEatEntry(null)}
+        onClose={() => setEatEntry(null)}
       />
 
       {ratingPrompt && (
