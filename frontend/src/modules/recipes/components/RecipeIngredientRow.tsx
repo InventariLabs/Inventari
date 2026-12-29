@@ -132,17 +132,18 @@ interface RecipeIngredientRowProps {
   sections?: SectionDraft[];
 }
 
-/** Moves a row between the recipe's groups. */
+/** Moves a row between the recipe's groups; a recipe without any shows nothing. */
 function SectionSelect({
   value,
   sections,
   onChange,
 }: {
-  value: number | null;
-  sections: SectionDraft[];
+  value: IngredientDraft["_section"];
+  sections: SectionDraft[] | undefined;
   onChange: (section: number | null) => void;
 }) {
   const { t } = useTranslation("recipes");
+  if (!sections?.length) return null;
   return (
     <NativeSelect
       aria-label={t("form.ingredient_group")}
@@ -174,7 +175,7 @@ export default function RecipeIngredientRow({
   onNameBlur,
   stockUnit,
   conversions = [],
-  sections = [],
+  sections,
 }: RecipeIngredientRowProps) {
   const { t } = useTranslation(["recipes", "common"]);
   const { data: uoms = [], isError: uomsFailed } = useFlatUoms();
@@ -373,13 +374,11 @@ export default function RecipeIngredientRow({
             {convertedText}
           </span>
         )}
-        {sections.length > 0 && (
-          <SectionSelect
-            value={ing._section ?? null}
-            sections={sections}
-            onChange={(section) => onUpdate(ing._key, "_section", section)}
-          />
-        )}
+        <SectionSelect
+          value={ing._section}
+          sections={sections}
+          onChange={(section) => onUpdate(ing._key, "_section", section)}
+        />
       </div>
 
       {moreOptions.has(ing._key) && (

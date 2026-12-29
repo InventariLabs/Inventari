@@ -137,25 +137,24 @@ export default function RecipeIngredientsSection({
   );
 
   const rowsIn = (section: number | null) =>
-    ingredients.flatMap((ing, idx) =>
-      (ing._section ?? null) !== section
-        ? []
-        : [
-            <RecipeIngredientRow
-              key={ing._key}
-              ing={ing}
-              idx={idx}
-              errors={errors}
-              onUpdate={onUpdate}
-              onRemove={onRemove}
-              onNameBlur={onNameBlur}
-              stockUnit={
-                ing.template_id ? stockUnits[ing.template_id] : undefined
-              }
-              conversions={conversions}
-              sections={sections}
-            />,
-          ],
+    ingredients.map(
+      (ing, idx) =>
+        (ing._section ?? null) === section && (
+          <RecipeIngredientRow
+            key={ing._key}
+            ing={ing}
+            idx={idx}
+            errors={errors}
+            onUpdate={onUpdate}
+            onRemove={onRemove}
+            onNameBlur={onNameBlur}
+            stockUnit={
+              ing.template_id ? stockUnits[ing.template_id] : undefined
+            }
+            conversions={conversions}
+            sections={sections}
+          />
+        ),
     );
 
   return (
