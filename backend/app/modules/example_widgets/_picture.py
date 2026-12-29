@@ -20,6 +20,7 @@ from app.core.module_sdk import (
 from app.core.public_api import core_api
 
 from .models import Widget
+from .service import _JOURNAL_TARGET
 
 PICTURE_POLICY = UploadPolicy(
     max_bytes=5 * 1024 * 1024,
@@ -66,7 +67,7 @@ async def save_picture(
         organization_id=organization_id,
         user_id=user_id,
         action=AuditAction.UPDATE,
-        target_type='example_widgets',
+        target_type=_JOURNAL_TARGET,
         target_id=widget.id,
         snapshot={'name': widget.name, 'act': 'picture'},
     )
