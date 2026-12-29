@@ -336,6 +336,28 @@ describe("FoodAndHealthExtra", () => {
 
     await waitFor(() => expect(Boolean(container.firstChild)).toBe(kept));
   });
+
+  it.each(["saturated-fat", "saturated_fat"])(
+    "names the level of %s in words",
+    (nutrient) => {
+      render(
+        <FoodAndHealthExtra
+          data={{
+            item: {
+              ...foodItem,
+              metadata: {
+                ...foodItem.metadata,
+                nutrient_levels: { [nutrient]: "high" },
+              },
+            } as never,
+            storageType: { type_code: "FRIDGE" },
+          }}
+        />,
+      );
+
+      expect(screen.getByText("High saturated fat")).toBeInTheDocument();
+    },
+  );
 });
 
 /**
