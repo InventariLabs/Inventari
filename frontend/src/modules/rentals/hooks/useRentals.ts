@@ -12,6 +12,7 @@ import {
   type BufferRuleIn,
   type KitCreate,
   type PickupRequest,
+  type PriceRuleIn,
 } from "../api/rentals";
 import { queryKeys } from "../queryKeys";
 
@@ -192,4 +193,51 @@ export function useDeleteBufferRule() {
     (id: string) => rentalsApi.deleteBufferRule(id),
     invalidateRentals,
   );
+}
+
+export function usePriceList() {
+  return useModuleQuery(MODULE, {
+    queryKey: queryKeys.rentals.priceList(),
+    queryFn: rentalsApi.priceList,
+  });
+}
+
+export function useSetPriceRule() {
+  return useAppMutation(
+    (data: PriceRuleIn) => rentalsApi.setPriceRule(data),
+    invalidateRentals,
+  );
+}
+
+export function useDeletePriceRule() {
+  return useAppMutation(
+    (id: string) => rentalsApi.deletePriceRule(id),
+    invalidateRentals,
+  );
+}
+
+export function useTerms() {
+  return useModuleQuery(MODULE, {
+    queryKey: queryKeys.rentals.terms(),
+    queryFn: rentalsApi.terms,
+  });
+}
+
+export function useSetTerms() {
+  return useAppMutation(
+    (body: string) => rentalsApi.setTerms(body),
+    invalidateRentals,
+  );
+}
+
+export function useCreateClient() {
+  return useAppMutation(rentalsApi.createClient, invalidateRentals);
+}
+
+/**
+ * One write about a booking's money or papers. Each answers with the booking; the
+ * module's lists are refetched so the page shows what the server holds.
+ */
+export function useBookingWrite<T>(write: (value: T) => Promise<unknown>) {
+  return useAppMutation(write, invalidateRentals);
 }

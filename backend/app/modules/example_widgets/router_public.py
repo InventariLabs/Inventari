@@ -2,7 +2,8 @@
 
 ``PublicLinks`` keeps the link: the token, one active link per widget, replacing
 it and switching it off. The module says which record a link may be made for and
-what a stranger reads of it.
+what a stranger reads of it. The stranger's page shows the widget's picture at a
+signed address, and names the organization with its logo and address.
 
 ``make new-module`` leaves this file out: a new module starts with no route a
 stranger can call.
@@ -12,12 +13,16 @@ from __future__ import annotations
 
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, File, Request, UploadFile, status
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import UserContextDTO
 from app.core.module_sdk import (
+    AppException,
+    FileSignatureMismatchError,
+    FileTooLargeError,
+    FileTypeNotAllowedError,
     NotFoundException,
     PublicLinks,
     PublicLinkState,
@@ -27,11 +32,11 @@ from app.core.module_sdk import (
     get_current_lang,
     get_current_user_context,
     limiter,
-    public_page_owner,
     require_org,
     unknown_public_link,
 )
 
+from ._picture import PICTURE_POLICY, save_picture
 from .models import Widget
 from .service import get_widget
 
@@ -49,6 +54,7 @@ class PublicWidgetSchema(BaseModel):
 
     name: str
     quantity: int
+    picture_url: str | None
     owner: PublicPageOwner
 
 
@@ -65,7 +71,8 @@ async def get_public_widget(
     return PublicWidgetSchema(
         name=widget.name,
         quantity=widget.quantity,
-        owner=await public_page_owner(db, visit.organization_id),
+        picture_url=visit.picture_url(widget.picture),
+        owner=await visit.page_owner(db),
     )
 
 
@@ -79,6 +86,34 @@ async def _own_widget(
     if widget is None:
         raise NotFoundException('widget', get_current_lang())
     return widget
+
+
+@router_link.put('/{widget_id}/picture', status_code=status.HTTP_204_NO_CONTENT)
+async def set_widget_picture(
+    picture: UploadFile = File(...),
+    widget: Widget = Depends(_own_widget),
+    user: UserContextDTO = Depends(get_current_user_context),
+    db: AsyncSession = Depends(get_async_db, scope='function'),
+    org_id: UUID = Depends(require_org),
+) -> None:
+    # Read one byte past the limit, so the policy can tell and nothing bigger is kept.
+    content = await picture.read(PICTURE_POLICY.max_bytes + 1)
+    try:
+        await save_picture(
+            db, org_id, widget, content, picture.content_type or '', user_id=user.id
+        )
+    except FileTooLargeError as exc:
+        raise AppException(
+            status_code=413, code='FILE_TOO_LARGE', message=str(exc)
+        ) from exc
+    except FileSignatureMismatchError as exc:
+        raise AppException(
+            status_code=400, code='FILE_SIGNATURE_MISMATCH', message=str(exc)
+        ) from exc
+    except FileTypeNotAllowedError as exc:
+        raise AppException(
+            status_code=415, code='FILE_TYPE_NOT_ALLOWED', message=str(exc)
+        ) from exc
 
 
 @router_link.get('/{widget_id}/public-link', response_model=PublicLinkState)

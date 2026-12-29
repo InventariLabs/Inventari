@@ -35,6 +35,7 @@ import {
   wallTimeToIso,
 } from "../lib/datetime";
 import { useUnitNames } from "../hooks/useUnitNames";
+import { DayColumns, NowLine } from "../components/DayGrid";
 
 const DAYS = 14;
 /** The narrowest a labelled bar is drawn, in days: room for its first letters. */
@@ -488,16 +489,7 @@ function Row({
         {name}
       </div>
       <div className="relative flex-1" style={{ minHeight: height }}>
-        <div
-          className="absolute inset-0 grid"
-          style={{
-            gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))`,
-          }}
-        >
-          {days.map((day) => (
-            <div key={day} className="border-l border-border" />
-          ))}
-        </div>
+        <DayColumns days={days} />
         {laidOut.map(({ bar, lane, start, end }, index) => {
           const left = ((start - startMs) / span) * 100;
           const width = ((end - start) / span) * 100;
@@ -528,12 +520,7 @@ function Row({
             </div>
           );
         })}
-        {nowPercent >= 0 && nowPercent <= 100 ? (
-          <div
-            className="absolute inset-y-0 w-0.5 bg-primary-600"
-            style={{ left: `${nowPercent}%` }}
-          />
-        ) : null}
+        <NowLine percent={nowPercent} />
       </div>
     </div>
   );

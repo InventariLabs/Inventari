@@ -412,6 +412,7 @@ export default function SettingsShell() {
             backTo={headerData.backTo}
             parent={headerData.parent}
             statusBadge={headerData.statusBadge}
+            steps={headerData.steps}
             // Below `md:` the bar above is the title.
             className="sm:px-4 lg:px-6 pt-3 md:pt-6 pb-2 max-md:[&_h1]:hidden"
           />

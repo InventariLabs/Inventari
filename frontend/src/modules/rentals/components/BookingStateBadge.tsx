@@ -39,6 +39,11 @@ function lateDuration(minutes: number, t: TFunction): string {
     : dayPart;
 }
 
+/** "2 days 6 hours late". */
+export function lateText(minutes: number, t: TFunction): string {
+  return t("status.lateFor", { duration: lateDuration(minutes, t) });
+}
+
 /** A booking's state, late winning over the stored status (it is derived). */
 export function BookingStateBadge({
   status,
@@ -54,9 +59,7 @@ export function BookingStateBadge({
     return (
       <Badge variant="danger">
         {lateMinutes && lateMinutes > 0
-          ? t("status.lateFor", {
-              duration: lateDuration(lateMinutes, t),
-            })
+          ? lateText(lateMinutes, t)
           : t("status.late")}
       </Badge>
     );

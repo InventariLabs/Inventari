@@ -1,4 +1,11 @@
-import { useState, useMemo, useEffect, useCallback, useRef } from "react";
+import {
+  Fragment,
+  useState,
+  useMemo,
+  useEffect,
+  useCallback,
+  useRef,
+} from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
@@ -21,6 +28,7 @@ import type { CookingHistoryItem } from "@/modules/recipes/types/nutrition";
 import { hasMarkdown } from "@/modules/shared/components/MarkdownView";
 import { parseInstructions, type ParsedBlock } from "./InstructionsView";
 import { unitLabel } from "@/lib/i18nHelpers";
+import { groupBySection, SECTION_HEADING_CLASS } from "../utils";
 
 export interface CookingModeProps {
   recipeId: string;
@@ -565,16 +573,25 @@ export default function CookingMode({
           </Button>
           {showIngredients && (
             <ul className="mt-2 rounded-xl border border-border bg-surface-card p-3 space-y-1.5">
-              {ingredients.map((ing) => (
-                <li
-                  key={ing.id ?? ing.name}
-                  className="flex items-baseline justify-between gap-3 text-sm"
-                >
-                  <span className="text-on min-w-0">{ing.name}</span>
-                  <span className="text-on-secondary whitespace-nowrap">
-                    {formatQty(ing.quantity)} {unitLabel(t, ing.uom_symbol)}
-                  </span>
-                </li>
+              {groupBySection(ingredients).map((section) => (
+                <Fragment key={section.name ?? ""}>
+                  {section.name && (
+                    <li className="pt-1.5">
+                      <h2 className={SECTION_HEADING_CLASS}>{section.name}</h2>
+                    </li>
+                  )}
+                  {section.items.map((ing) => (
+                    <li
+                      key={ing.id ?? ing.name}
+                      className="flex items-baseline justify-between gap-3 text-sm"
+                    >
+                      <span className="text-on min-w-0">{ing.name}</span>
+                      <span className="text-on-secondary whitespace-nowrap">
+                        {formatQty(ing.quantity)} {unitLabel(t, ing.uom_symbol)}
+                      </span>
+                    </li>
+                  ))}
+                </Fragment>
               ))}
             </ul>
           )}

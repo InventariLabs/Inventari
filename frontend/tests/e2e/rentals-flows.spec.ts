@@ -142,9 +142,9 @@ test.describe("Rentals — booking sheet, phone hand-out and a service return", 
       // fields two different positions, so wait for its animations to settle.
       await page.getByRole("dialog").evaluate(async (dialog) => {
         await Promise.all(
-          dialog.getAnimations({ subtree: true }).map((animation) =>
-            animation.finished,
-          ),
+          dialog
+            .getAnimations({ subtree: true })
+            .map((animation) => animation.finished),
         );
       });
 
@@ -295,11 +295,15 @@ test.describe("Rentals — booking sheet, phone hand-out and a service return", 
       page.getByRole("heading", { name: "New booking" }).first(),
     ).toBeVisible();
 
-    await page
-      .getByRole("button", { name: "Someone outside the system" })
-      .click();
-    await page.getByLabel(/^Name/).fill(borrower);
-    await page.getByLabel("E-mail").fill("sheet-borrower@example.com");
+    // A client the list lacks is added inside the form; the name is enough.
+    await page.getByRole("combobox", { name: "Client" }).click();
+    await page.getByRole("button", { name: "New client" }).click();
+    const newClient = page.getByRole("group", { name: "New client" });
+    await newClient.getByLabel(/^Name/).fill(borrower);
+    await newClient.getByRole("button", { name: "Add client" }).click();
+    await expect(page.getByRole("combobox", { name: "Client" })).toContainText(
+      borrower,
+    );
     await page
       .getByRole("combobox", { name: "Model" })
       .selectOption({ value: model });
@@ -483,7 +487,7 @@ test.describe("Rentals — booking sheet, phone hand-out and a service return", 
 
     await page.goto(`/rentals/bookings/${returningId}`);
     await expect(
-      page.getByRole("heading", { name: "Return", exact: true }),
+      page.getByRole("heading", { name: "Take the return" }),
     ).toBeVisible();
     await page
       .getByRole("button", { name: "Needs service — until the date given" })
@@ -508,7 +512,7 @@ test.describe("Rentals — booking sheet, phone hand-out and a service return", 
     await expect(move).toBeChecked();
     await page.getByRole("button", { name: "Confirm the return" }).click();
     await expect(
-      page.getByRole("heading", { name: "Return", exact: true }),
+      page.getByRole("heading", { name: "Take the return" }),
     ).toBeHidden({ timeout: 15000 });
 
     const moved = await api.getRentalBooking(token, laterId);

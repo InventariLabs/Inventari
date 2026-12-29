@@ -1,5 +1,5 @@
 import { extractApiError } from "@/lib/errors";
-import { useState, useMemo, type ReactNode } from "react";
+import { Fragment, useState, useMemo, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Loader2, RefreshCw, ShoppingCart, ChevronDown } from "lucide-react";
 import { toast } from "sonner";
@@ -24,7 +24,12 @@ import { useModules } from "@/contexts/ModulesContext";
 import type { IngredientAvailability } from "@/modules/recipes/types/core";
 import { unitLabel } from "@/lib/i18nHelpers";
 import type { TranslateFn } from "@/types/i18n";
-import { fmtQty, isSpiceQuantity } from "../utils";
+import {
+  fmtQty,
+  groupBySection,
+  isSpiceQuantity,
+  SECTION_HEADING_CLASS,
+} from "../utils";
 import { onOtherListsMessage } from "@/modules/shared/lib/shoppingOverlap";
 import {
   shoppingWriteCounts,
@@ -268,6 +273,22 @@ function AddMissingToList({
   );
 }
 
+/** The lines under their group headings; without groups, just the lines. */
+function SectionedLines({
+  ingredients,
+  line,
+}: {
+  ingredients: IngredientAvailability[];
+  line: (ing: IngredientAvailability) => ReactNode;
+}) {
+  return groupBySection(ingredients).map(({ name, items }) => (
+    <Fragment key={name ?? ""}>
+      {name && <h3 className={`${SECTION_HEADING_CLASS} pt-3 pb-1`}>{name}</h3>}
+      {items.map(line)}
+    </Fragment>
+  ));
+}
+
 /** The ingredients on a phone: a frame with a line each. */
 function IngredientFrame({
   recipeId,
@@ -307,7 +328,7 @@ function IngredientFrame({
           {t("recipe.no_ingredients")}
         </p>
       )}
-      {main.map(lineOf)}
+      <SectionedLines ingredients={main} line={lineOf} />
       {spices.length > 0 && (
         <FoldRow
           title={`${t("recipe.spices_section")} (${spices.length})`}
@@ -356,11 +377,13 @@ export default function RecipeAvailabilityChecker({
     for (const ing of avail.ingredients) {
       // The fold is by portion size, not by need: a seasoning that is short
       // stays in view, or the footer names something found only behind a
-      // section labelled for its size.
+      // section labelled for its size. A line of a named group stays under
+      // its heading.
       const short =
         !ing.excluded &&
         (ing.status === "missing" || ing.status === "insufficient");
       if (
+        !ing.section_name &&
         !short &&
         (ing.is_spice ||
           isSpiceQuantity(ing.required_quantity, ing.required_uom))
@@ -443,13 +466,16 @@ export default function RecipeAvailabilityChecker({
             {t("recipe.no_ingredients")}
           </p>
         )}
-        {mainIngredients.map((ing) => (
-          <IngredientRow
-            key={ing.ingredient_id}
-            ingredient={ing}
-            recipeId={recipeId}
-          />
-        ))}
+        <SectionedLines
+          ingredients={mainIngredients}
+          line={(ing) => (
+            <IngredientRow
+              key={ing.ingredient_id}
+              ingredient={ing}
+              recipeId={recipeId}
+            />
+          )}
+        />
 
         {spiceIngredients.length > 0 && (
           <div className="mt-1">

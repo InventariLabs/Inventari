@@ -7,6 +7,8 @@ the declared surface, and its links are answered by the application itself.
 
 from __future__ import annotations
 
+import asyncio
+import io
 import json
 import sys
 from collections.abc import Iterator
@@ -16,12 +18,14 @@ from uuid import uuid4
 import pytest
 from fastapi import APIRouter
 from fastapi.testclient import TestClient
+from PIL import Image
 from sqlalchemy import Engine
 from typer.testing import CliRunner
 
 from app.cli import _module_meta, module_packaging
 from app.core._registry_class import ModuleRegistry
 from app.core.module_registry import module_registry
+from app.core.public_api import core_api
 from app.core.testing import ModuleTestHelper
 from app.main import _register_module_public_routes, _register_module_routes, app
 from manage import app as cli
@@ -71,7 +75,6 @@ from app.core.module_sdk import (
     get_async_db,
     get_current_user_context,
     limiter,
-    public_page_owner,
     require_module,
     require_org,
 )
@@ -112,9 +115,14 @@ async def read(
     request: Request,
     visit: PublicLinkVisit = Depends(LINKS.visitor),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> dict[str, str]:
-    owner = await public_page_owner(db, visit.organization_id)
-    return {'card': str(visit.record_id), 'owner': owner.name}
+) -> dict[str, str | None]:
+    owner = await visit.page_owner(db)
+    front = f'{visit.organization_id}/shelf_cards/front.png'
+    return {
+        'card': str(visit.record_id),
+        'owner': owner.name,
+        'picture': visit.picture_url(front),
+    }
 
 
 module = define_module(router=router, public_router=router_public)
@@ -184,6 +192,13 @@ class TestACommunityModulesPublicLink:
         org = h.create_org('Card Org', ['core', MODULE])
         headers = h.get_auth_headers(h.create_user(org, email='cards@example.com'))
         card = uuid4()
+        picture = io.BytesIO()
+        Image.new('RGB', (4, 4), 'red').save(picture, format='PNG')
+        asyncio.run(
+            core_api.file_storage.save_for_org_async(
+                org.id, MODULE, 'front.png', picture.getvalue(), 'image/png'
+            )
+        )
 
         made = client.post(f'/api/v1/shelf-cards/{card}/link', headers=headers)
         assert made.status_code == 200, made.text
@@ -193,7 +208,9 @@ class TestACommunityModulesPublicLink:
 
         assert address.endswith('/public/shelf-cards')
         assert read.status_code == 200, read.text
-        assert read.json() == {'card': str(card), 'owner': 'Card Org'}
+        shown = read.json()
+        assert (shown['card'], shown['owner']) == (str(card), 'Card Org')
+        assert client.get(shown['picture']).headers['content-type'] == 'image/png'
         assert unknown.status_code == 404
 
     def test_it_cannot_speak_for_another_modules_links(

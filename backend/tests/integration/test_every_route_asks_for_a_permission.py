@@ -95,6 +95,7 @@ _OPEN = {
     'GET /api/v1/auth/provider/callback': 'signing in',
     'GET /api/v1/auth/provider/refusal': 'asked before sign-in',
     'GET /public/invitation/{code}': 'asked before sign-in',
+    'GET /public/pictures': 'the signature in the address is the authority',
     # The reference module's shared link: the token, in a header.
     'GET /public/example-widgets/widget': 'the token is the authority',
     'POST /api/v1/auth/password-reset/_dev_token': 'only under TESTING, for E2E',
@@ -116,6 +117,11 @@ _OPEN = {
     ),
     'POST /public/order-link/orders/{order_id}/withdraw': 'the token is the authority',
     'POST /public/order-link/resend': 'the token is the authority',
+    # A client's rental agreement: the token of their link, in a header.
+    'GET /public/rentals/agreement': 'the token is the authority',
+    'GET /public/rentals/agreement/pdf': 'the token is the authority',
+    'POST /public/rentals/agreement/confirm': 'the token is the authority',
+    'POST /public/rentals/agreement/problem': 'the token is the authority',
     # About the caller alone: their account, notifications and membership.
     'GET /api/v1/auth/me': "the caller's own account",
     'PATCH /api/v1/auth/me': "the caller's own account",

@@ -149,6 +149,7 @@ function PickSelectionBar({
   if (ids.length === 0) return null;
   return (
     <div
+      data-keep-clear=""
       className={cn(
         "sticky bottom-[calc(var(--mobile-nav-height)+env(safe-area-inset-bottom,0px)+0.5rem)] z-[var(--z-sticky)] flex flex-wrap items-center justify-between gap-2 md:bottom-2 rounded-lg border border-primary-200 bg-primary-50/95 px-3 py-2 backdrop-blur dark:border-primary-800 dark:bg-primary-950/80",
         className,

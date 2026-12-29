@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 
 import {
   Button,
+  DiscardDraftDialog,
   Input,
   PARTNER_TYPES,
   ReadOnlyNotice,
@@ -14,6 +15,7 @@ import {
   SheetHeader,
   isForbiddenError,
   useCanWrite,
+  useDiscardGuard,
   useModulePageHeader,
   useOrganizationTimezone,
   usePartnerPicker,
@@ -24,6 +26,7 @@ import type {
   AssetOption,
   Booking,
   BookingLineIn,
+  CheckPrices,
   KitListRow,
   ModelOption,
 } from "../api/rentals";
@@ -35,6 +38,8 @@ import {
   type Who,
 } from "../components/BookingFormSections";
 import { ChoicesFailed } from "../components/ChoicesFailed";
+import { PriceSection } from "../components/PriceSection";
+import { useBookingPrices } from "../hooks/useBookingPrices";
 import {
   useBooking,
   useBookingCheck,
@@ -67,6 +72,7 @@ function footerMessage(
     checkFailed: boolean;
     forbidden: boolean;
     checking: boolean;
+    priceReady: boolean;
   },
 ): string {
   // First, because nothing can be booked whatever the reader fills in.
@@ -85,6 +91,7 @@ function footerMessage(
   if (state.forbidden) return t("errors.noWrite");
   if (state.checkFailed) return t("errors.checkFailed");
   if (state.checking) return t("form.checking");
+  if (!state.priceReady) return t("price.needReason");
   return "";
 }
 
@@ -116,11 +123,25 @@ function payloadOf(line: LineDraft): BookingLineIn | null {
   return line.kitId ? { kit_id: line.kitId } : null;
 }
 
-/** The borrower kind of a booking, in the form's own vocabulary. */
+/**
+ * The borrower kind of a booking, in the form's own vocabulary. A booking that
+ * holds only a name asks for a client again.
+ */
 function whoOf(booking: Booking): Who {
-  if (booking.borrower_kind === "partner") return "partner";
-  if (booking.borrower_kind === "user") return "member";
-  return "external";
+  return booking.borrower_kind === "user" ? "member" : "partner";
+}
+
+/** Each line's price, by its place among the lines the check was asked about. */
+function linePricesOf(
+  lines: LineDraft[],
+  chosen: { key: number }[],
+  prices: CheckPrices | null,
+) {
+  return lines.map((line) => {
+    const index = chosen.findIndex((entry) => entry.key === line.key);
+    const price = prices?.lines.find((entry) => entry.index === index);
+    return price && { price, currency: prices?.currency };
+  });
 }
 
 /** A booking's lines as drafts: a kit's member lines collapse back into one kit line. */
@@ -211,6 +232,37 @@ function BookAgainHint({ booking }: { booking?: Booking }) {
   );
 }
 
+/**
+ * Asks before a typed booking is dropped. What the form opened with, or was
+ * filled with from another booking, is not typed.
+ */
+function useBookingDiscard({
+  filled,
+  clientDraft,
+  saved,
+  prefilled,
+  close,
+}: {
+  /** The form's values in one text. */
+  filled: string;
+  /** The box for a new client holds something not added yet. */
+  clientDraft: boolean;
+  saved: boolean;
+  /** The booking that filled the form; the values arrive with it. */
+  prefilled: string | null;
+  close: () => void;
+}) {
+  const { t } = useTranslation("rentals");
+  const [start, setStart] = useState({ filled, prefilled });
+  if (start.prefilled !== prefilled) setStart({ filled, prefilled });
+  const dirty = start.prefilled === prefilled && start.filled !== filled;
+  return useDiscardGuard(
+    (dirty || clientDraft) && !saved,
+    close,
+    t("form.newTitle"),
+  );
+}
+
 export default function NewBookingPage() {
   const { t } = useTranslation("rentals");
   const navigate = useNavigate();
@@ -226,8 +278,6 @@ export default function NewBookingPage() {
   const { setHeader } = useModulePageHeader();
   const timezone = useOrganizationTimezone();
   const canWrite = useCanWrite("rentals");
-  // Adding a partner is the partners module's own right.
-  const canCreatePartners = useCanWrite("partners");
   const models = useModels();
   const assets = useRentalAssets("");
   const kits = useKits();
@@ -239,9 +289,8 @@ export default function NewBookingPage() {
   const [who, setWho] = useState<Who>("partner");
   const [partnerId, setPartnerId] = useState("");
   const [memberId, setMemberId] = useState("");
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
   const [note, setNote] = useState("");
+  const [clientDraft, setClientDraft] = useState(false);
   const [startDate, setStartDate] = useState(todayPlus(1));
   const [startTime, setStartTime] = useState("09:00");
   const [endDate, setEndDate] = useState(todayPlus(3));
@@ -258,7 +307,7 @@ export default function NewBookingPage() {
   ]);
   // "Book again" fills the form once, when the source booking arrives: a refetch must
   // not overwrite what was typed.
-  const prefilledFrom = useRef<string | null>(null);
+  const [prefilledFrom, setPrefilledFrom] = useState<string | null>(null);
 
   const partnerPicker = usePartnerPicker(PARTNER_TYPES, partnerId || undefined);
 
@@ -268,13 +317,11 @@ export default function NewBookingPage() {
 
   useEffect(() => {
     const booking = source.data;
-    if (!fromId || !booking || prefilledFrom.current === fromId) return;
-    prefilledFrom.current = fromId;
+    if (!fromId || !booking || prefilledFrom === fromId) return;
+    setPrefilledFrom(fromId);
     setWho(whoOf(booking));
     setPartnerId(booking.borrower_partner_id ?? "");
     setMemberId(booking.borrower_user_id ?? "");
-    setName(booking.borrower_name);
-    setEmail(booking.borrower_email ?? "");
     setNote(booking.note ?? "");
     const window = bookAgainWindow(booking, timezone);
     setStartDate(window.startDate);
@@ -283,7 +330,7 @@ export default function NewBookingPage() {
     setEndTime(window.endTime);
     const prefilled = linesOf(booking);
     if (prefilled.length) setLines(prefilled);
-  }, [fromId, source.data, timezone]);
+  }, [fromId, prefilledFrom, source.data, timezone]);
 
   const startsAt = wallTimeToIso(startDate, startTime, timezone);
   const endsAt = wallTimeToIso(endDate, endTime, timezone);
@@ -302,10 +349,7 @@ export default function NewBookingPage() {
     [chosen],
   );
   const payloadKey = JSON.stringify(payloadLines);
-  const borrowerReady =
-    (who === "partner" && Boolean(partnerId)) ||
-    (who === "member" && Boolean(memberId)) ||
-    (who === "external" && name.trim().length > 0);
+  const borrowerReady = Boolean(who === "partner" ? partnerId : memberId);
   const windowReady = new Date(endsAt) > new Date(startsAt);
 
   // React Query keeps `mutate` stable, so the debounced check can depend on it without
@@ -345,7 +389,6 @@ export default function NewBookingPage() {
   const borrowerListFailed = {
     partner: partnerList.isError,
     member: members.isError,
-    external: false,
   }[who];
   // Empty only once all three lists have answered; before that it may be a slow
   // request.
@@ -354,12 +397,18 @@ export default function NewBookingPage() {
   const checkForbidden = isForbiddenError(check.error);
   const checks = check.data?.lines ?? [];
   const failingLine = checks.find((line) => !line.ok);
+  const price = useBookingPrices(
+    check.data,
+    borrowerReady && windowReady && payloadLines.length > 0,
+  );
   const canSave =
     borrowerReady &&
     windowReady &&
     payloadLines.length > 0 &&
     !check.isPending &&
-    Boolean(check.data?.ok);
+    Boolean(check.data?.ok) &&
+    price.ready;
+  const linePrices = linePricesOf(lines, chosen, price.prices);
   const footerHint = footerMessage(t, {
     noEquipment,
     borrowerReady,
@@ -370,6 +419,26 @@ export default function NewBookingPage() {
     checkFailed,
     forbidden: checkForbidden,
     checking: check.isPending,
+    priceReady: price.ready,
+  });
+
+  const discard = useBookingDiscard({
+    // A line with nothing chosen on it is not work, so it does not count.
+    filled: JSON.stringify([
+      partnerId,
+      memberId,
+      note,
+      startDate,
+      startTime,
+      endDate,
+      endTime,
+      payloadLines,
+      price.manual,
+    ]),
+    clientDraft,
+    saved: create.isSuccess,
+    prefilled: prefilledFrom,
+    close,
   });
 
   function updateLine(key: number, patch: Partial<LineDraft>) {
@@ -396,10 +465,8 @@ export default function NewBookingPage() {
         note: note.trim() || undefined,
         borrower_partner_id: who === "partner" ? partnerId : undefined,
         borrower_user_id: who === "member" ? memberId : undefined,
-        borrower_name: who === "external" ? name.trim() : undefined,
-        borrower_email:
-          who === "external" ? email.trim() || undefined : undefined,
         lines: payloadLines,
+        ...price.fields,
       },
       { onSuccess: () => navigate("/rentals") },
     );
@@ -416,8 +483,13 @@ export default function NewBookingPage() {
   }
 
   return (
-    <Sheet open onClose={close} maxWidth="2xl" aria-label={t("form.newTitle")}>
-      <SheetHeader title={t("form.newTitle")} onClose={close} />
+    <Sheet
+      open
+      onClose={discard.requestClose}
+      maxWidth="2xl"
+      aria-label={t("form.newTitle")}
+    >
+      <SheetHeader title={t("form.newTitle")} onClose={discard.requestClose} />
       <SheetBody className="p-5">
         <div className="flex flex-col gap-4 md:gap-6">
           {optionsFailed ? (
@@ -433,17 +505,11 @@ export default function NewBookingPage() {
             onPartnerId={setPartnerId}
             memberId={memberId}
             onMemberId={setMemberId}
-            name={name}
-            onName={setName}
-            email={email}
-            onEmail={setEmail}
+            onClientDraft={setClientDraft}
             partners={partnerPicker.options}
             partnersLoading={partnerPicker.loading}
             partnersFailure={partnerPicker.failure}
             onPartnerSearch={partnerPicker.setSearch}
-            canCreatePartner={canCreatePartners}
-            createPartnerLabel={t("form.createNewPartner")}
-            partnerNote={t("form.cannotCreatePartner")}
             members={members.data ?? []}
           />
           <WindowSection
@@ -466,6 +532,7 @@ export default function NewBookingPage() {
               (line) =>
                 checks[chosen.findIndex((entry) => entry.key === line.key)],
             )}
+            prices={linePrices}
             noEquipment={noEquipment}
             onUpdate={updateLine}
             onMoveWindow={moveWindow}
@@ -486,6 +553,13 @@ export default function NewBookingPage() {
               setLines((current) => current.filter((line) => line.key !== key))
             }
           />
+          {price.prices ? (
+            <PriceSection
+              prices={price.prices}
+              manual={price.manual}
+              onManual={price.setManual}
+            />
+          ) : null}
           <Input
             label={t("form.note")}
             value={note}
@@ -502,7 +576,11 @@ export default function NewBookingPage() {
           {footerHint}
         </p>
         <SheetActions>
-          <Button type="button" variant="outline" onClick={close}>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={discard.requestClose}
+          >
             {t("form.cancel")}
           </Button>
           <Button
@@ -516,6 +594,7 @@ export default function NewBookingPage() {
           </Button>
         </SheetActions>
       </SheetFooter>
+      <DiscardDraftDialog {...discard.dialogProps} />
     </Sheet>
   );
 }

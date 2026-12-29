@@ -872,6 +872,7 @@
         "registration": "Inscription",
         "response_id": "Identifiant de la réponse",
         "sku_schema": "Schéma de SKU",
+        "body": "Texte",
         "body_html": "Contenu du modèle",
         "reset_to_builtin": "Rétabli au modèle intégré",
         "occurred_on": "Jour concerné",
@@ -925,7 +926,18 @@
         "mode": "Mode d’import",
         "created": "Lignes créées",
         "updated": "Lignes mises à jour",
-        "failed": "Lignes en échec"
+        "failed": "Lignes en échec",
+        "rental_price_hour": "Prix à l’heure",
+        "rental_price_day": "Prix par jour",
+        "rental_price_extra_day": "Prix par jour supplémentaire",
+        "rental_price_week": "Prix à la semaine",
+        "rental_price_month": "Prix au mois",
+        "rental_deposit_amount": "Montant de la caution",
+        "rental_deposit_percent": "Caution, % du prix",
+        "rental_late_fee": "Frais de retard par jour",
+        "rental_terms_body": "Conditions",
+        "rental_previous_price": "Prix précédent",
+        "rental_deposit_kept": "Caution retenue"
       },
       "showWholeChange": "Afficher toute la modification",
       "showLess": "Afficher moins",
@@ -1010,7 +1022,9 @@
         "rental_kit": "Kit",
         "order_link": "Lien de commande",
         "import": "Import",
-        "data_export": "Copie de toutes les données"
+        "data_export": "Copie de toutes les données",
+        "rental_price_rule": "Tarif de location",
+        "rental_terms": "Conditions de location"
       },
       "columns": {
         "timestamp": "Quand",

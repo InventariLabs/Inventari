@@ -6,6 +6,7 @@ change to one of those belongs in both.
 """
 
 import re
+from dataclasses import replace
 from typing import TYPE_CHECKING
 from uuid import UUID
 
@@ -44,6 +45,28 @@ def _allergens_of(parsed: ParsedIngredient) -> list[str]:
     """
     found = {*infer_allergens(parsed.name), *infer_allergens(parsed.name_en or '')}
     return [key for key in ALLERGEN_KEYS if key in found]
+
+
+def _with_sections(
+    parsed: list[ParsedIngredient], scraped: ScrapedRecipe
+) -> list[ParsedIngredient]:
+    """Each parsed row under the heading of the line it was read from.
+
+    The parser may split one line into several rows; then the counts differ and a
+    row is placed by its original text, or with the row before it.
+    """
+    lines, sections = scraped.ingredients, scraped.ingredient_sections
+    if not any(sections):
+        return parsed
+    placed: list[ParsedIngredient] = []
+    at = 0
+    for index, row in enumerate(parsed):
+        if len(parsed) == len(lines):
+            at = index
+        elif text := row.original_text:
+            at = next((i for i in range(at, len(lines)) if text in lines[i]), at)
+        placed.append(replace(row, section_name=sections[at]))
+    return placed
 
 
 async def _check_ai_limit(db: AsyncSession, org_id: UUID) -> None:
@@ -175,6 +198,7 @@ async def _parse_import_url(
         usage_ctx=usage_ctx,
         conversion_table=conversion_table,
     )
+    parsed_list = _with_sections(parsed_list, scraped)
 
     template_matches: dict[int, UUID | None] = {}
     if parsed_list:
@@ -189,6 +213,7 @@ async def _parse_import_url(
         RecipeIngredientCreate(
             name=parsed.name,
             ingredient_group_name=parsed.group_name or parsed.name,
+            section_name=parsed.section_name,
             template_id=template_matches.get(idx),
             quantity=parsed.quantity,
             uom_id=uom.id if (uom := units[idx]) else None,
@@ -286,7 +311,7 @@ async def _preview_import_url(
         usage_ctx=usage_ctx,
         conversion_table=conversion_table,
     )
-    parsed_list = parse_outcome.items
+    parsed_list = _with_sections(parse_outcome.items, scraped)
 
     template_matches: dict[int, UUID | None] = {}
     template_names: dict[int, str | None] = {}
@@ -320,6 +345,7 @@ async def _preview_import_url(
                 uom_id=str(uom.id) if uom else None,
                 original_text=parsed.original_text,
                 group_name=parsed.group_name,
+                section_name=parsed.section_name,
                 template_id=str(template_matches[idx])
                 if template_matches.get(idx)
                 else None,

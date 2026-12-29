@@ -132,5 +132,5 @@ def test_public_paths_name_their_module_in_module_shape():
 def test_no_module_may_take_a_name_the_core_mounts_under_public():
     from app.main import _core_public_names
 
-    assert _core_public_names == {'invitation'}
-    assert 'invitation' in reserved_module_names(_core_public_names)
+    assert _core_public_names == {'invitation', 'pictures'}
+    assert _core_public_names <= reserved_module_names(_core_public_names)

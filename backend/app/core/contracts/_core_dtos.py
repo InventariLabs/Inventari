@@ -735,6 +735,7 @@ class PartnerCreateDTO(BaseModel):
         description='SUPPLIER | CUSTOMER | BOTH | SERVICE_PROVIDER | MANUFACTURER | EMPLOYEE',
     )
     tax_id: str | None = Field(None, max_length=50)
+    is_consumer: bool = False
     email: str | None = Field(None, max_length=255)
     phone: str | None = Field(None, max_length=50)
     website: str | None = Field(None, max_length=500)

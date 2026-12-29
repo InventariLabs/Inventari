@@ -182,6 +182,7 @@ export default function ScanCameraView({
             {tScan("desktopDesc")}
           </p>
           <Button
+            data-keep-clear=""
             size="lg"
             onClick={onStartCamera}
             className="h-16 px-12 text-xl"
@@ -233,6 +234,7 @@ export default function ScanCameraView({
       {/* Last in the tree: same `z-50` as the overlays above, so it paints on top. */}
       {lookupFailure && (
         <div
+          data-keep-clear=""
           role="alert"
           data-testid="scan-lookup-failure"
           className="absolute inset-x-0 top-0 z-50 m-3 flex flex-col gap-2 rounded-xl border border-red-200 bg-surface-card p-4 text-left shadow-lg"

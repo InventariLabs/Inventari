@@ -30,6 +30,19 @@ export type Kit = components["schemas"]["KitSchema"];
 export type KitListRow = components["schemas"]["KitListRow"];
 export type KitCreate = components["schemas"]["KitCreate"];
 export type KitMemberIn = components["schemas"]["KitMemberIn"];
+export type PriceList = components["schemas"]["PriceListSchema"];
+export type PriceRule = components["schemas"]["PriceRuleSchema"];
+export type PriceRuleIn = components["schemas"]["PriceRuleIn"];
+export type Terms = components["schemas"]["RentalTermsSchema"];
+export type ClientIn = components["schemas"]["ClientIn"];
+export type Client = components["schemas"]["ClientSchema"];
+export type Charges = components["schemas"]["ChargesSchema"];
+export type Counted = components["schemas"]["CountedSchema"];
+export type CheckPrices = components["schemas"]["CheckPrices"];
+export type PriceIn = components["schemas"]["PriceIn"];
+export type DepositReturnIn = components["schemas"]["DepositReturnIn"];
+export type MoneyEvent = components["schemas"]["BookingMoneyEvent"];
+export type PaperKind = "quote" | "agreement";
 
 export interface BookingListParams {
   status?: string;
@@ -218,6 +231,98 @@ export const rentalsApi = {
 
   categories: async (): Promise<CategoryOption[]> => {
     const response = await api.get<CategoryOption[]>("/rentals/categories");
+    return response.data;
+  },
+
+  priceList: async (): Promise<PriceList> => {
+    const response = await api.get<PriceList>("/rentals/price-rules");
+    return response.data;
+  },
+
+  setPriceRule: async (data: PriceRuleIn): Promise<PriceRule> => {
+    const response = await api.put<PriceRule>("/rentals/price-rules", data);
+    return response.data;
+  },
+
+  deletePriceRule: async (id: string): Promise<void> => {
+    await api.delete(`/rentals/price-rules/${id}`);
+  },
+
+  terms: async (): Promise<Terms> => {
+    const response = await api.get<Terms>("/rentals/terms");
+    return response.data;
+  },
+
+  setTerms: async (body: string): Promise<Terms> => {
+    const response = await api.put<Terms>("/rentals/terms", { body });
+    return response.data;
+  },
+
+  createClient: async (data: ClientIn): Promise<Client> => {
+    const response = await api.post<Client>("/rentals/clients", data);
+    return response.data;
+  },
+
+  setPrice: async (id: string, data: PriceIn): Promise<Booking> => {
+    const response = await api.put<Booking>(
+      `/rentals/bookings/${id}/price`,
+      data,
+    );
+    return response.data;
+  },
+
+  setPaid: async (id: string, paid: boolean): Promise<Booking> => {
+    const response = paid
+      ? await api.post<Booking>(`/rentals/bookings/${id}/paid`)
+      : await api.delete<Booking>(`/rentals/bookings/${id}/paid`);
+    return response.data;
+  },
+
+  takeDeposit: async (id: string): Promise<Booking> => {
+    const response = await api.post<Booking>(`/rentals/bookings/${id}/deposit`);
+    return response.data;
+  },
+
+  returnDeposit: async (
+    id: string,
+    data: DepositReturnIn,
+  ): Promise<Booking> => {
+    const response = await api.post<Booking>(
+      `/rentals/bookings/${id}/deposit/return`,
+      data,
+    );
+    return response.data;
+  },
+
+  cancelLateFee: async (id: string, reason: string): Promise<Booking> => {
+    const response = await api.post<Booking>(
+      `/rentals/bookings/${id}/late-fee/cancel`,
+      { reason },
+    );
+    return response.data;
+  },
+
+  setAdditionalTerms: async (id: string, body: string): Promise<Booking> => {
+    const response = await api.put<Booking>(
+      `/rentals/bookings/${id}/additional-terms`,
+      { body },
+    );
+    return response.data;
+  },
+
+  sendAgreementLink: async (id: string): Promise<Booking> => {
+    const response = await api.post<Booking>(
+      `/rentals/bookings/${id}/agreement/link`,
+    );
+    return response.data;
+  },
+
+  paper: async (id: string, kind: PaperKind, lang: string): Promise<Blob> => {
+    const options = { params: { lang }, responseType: "blob" as const };
+    const response =
+      kind === "quote"
+        ? await api.get<Blob>(`/rentals/bookings/${id}/quote`, options)
+        : await api.get<Blob>(`/rentals/bookings/${id}/agreement`, options);
     return response.data;
   },
 

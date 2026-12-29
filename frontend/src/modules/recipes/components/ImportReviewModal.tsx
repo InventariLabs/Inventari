@@ -93,7 +93,15 @@ export default function ImportReviewModal({
   const addIngredient = () => {
     setIngredients((prev) => [
       ...prev,
-      previewToDraft({ name: "", quantity: 1 }, nextKey),
+      // A new line joins the group of the last one.
+      previewToDraft(
+        {
+          name: "",
+          quantity: 1,
+          section_name: prev[prev.length - 1]?.section_name,
+        },
+        nextKey,
+      ),
     ]);
     setNextKey((k) => k + 1);
   };
@@ -137,6 +145,7 @@ export default function ImportReviewModal({
         uom_id: ing.uom_id,
         template_id: ing.template_id,
         ingredient_group_name: ing.group_name,
+        section_name: ing.section_name,
         is_optional: ing.is_optional,
         is_spice: ing.is_spice_forced,
         allergens: ing.allergens,

@@ -321,6 +321,7 @@ export function SheetFooter({
   return (
     <div
       data-sheet-footer=""
+      data-keep-clear=""
       className={cn(
         "shrink-0 border-t border-border bg-surface-card",
         "bar-controls px-5 pt-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)]",

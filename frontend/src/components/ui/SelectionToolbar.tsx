@@ -47,6 +47,7 @@ export function SelectionToolbar({
   return (
     <div className="fixed bottom-[calc(var(--mobile-nav-height)+env(safe-area-inset-bottom,0px)+0.5rem)] md:bottom-20 left-0 right-[var(--dock-width,0px)] z-50 pl-[calc(1rem+env(safe-area-inset-left,0px))] pr-[calc(1rem+env(safe-area-inset-right,0px))]">
       <div
+        data-keep-clear=""
         role="toolbar"
         aria-label={scoped}
         className={cn(

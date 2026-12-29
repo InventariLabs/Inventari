@@ -171,7 +171,16 @@
     "household_conversion_hint": "Menge in der Einheit der Zutat, laut Umrechnungstabelle",
     "unit_piece_no_measure": "Sie können {{unit}} oder eine darin umrechenbare Einheit wählen. Für g oder ml geben Sie auf der Produktkarte Gewicht oder Volumen pro Stück ein.",
     "unit_piece_with_measure": "Sie können {{unit}} oder eine Gewichts- oder Volumeneinheit wählen: Die Produktkarte nennt, wie viel ein Stück enthält.",
-    "guardName": "Das Rezeptformular"
+    "guardName": "Das Rezeptformular",
+    "add_ingredient_group": "Gruppe hinzufügen",
+    "add_ingredient_to": "Zutat hinzufügen zu {{group}}",
+    "ingredient_group": "Gruppe",
+    "ingredient_group_name": "Gruppenname",
+    "ingredient_group_placeholder": "z. B. Teig",
+    "ingredient_group_none": "Ohne Gruppe",
+    "ingredient_group_unnamed": "Unbenannte Gruppe",
+    "remove_ingredient_group": "Gruppe {{group}} entfernen, Zutaten behalten",
+    "instructions_group_hint": "Eine Überschrift mit dem Namen einer Gruppe (## Teig) stellt die Schritte darunter neben diese Gruppe."
   },
   "picking": {
     "only_skipped": "Die Liste unten wird standardmäßig nicht aus dem Bestand entnommen; klappen Sie sie auf, um etwas davon zu entnehmen.",

@@ -508,9 +508,6 @@
     "src/modules/rentals/components/BookingFormSections.tsx": {
       "Arrow function": [
         22
-      ],
-      "LineEditor": [
-        22
       ]
     },
     "src/modules/rentals/pages/KitsPage.tsx": {

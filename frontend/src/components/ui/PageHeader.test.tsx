@@ -46,6 +46,27 @@ describe("PageHeader actions", () => {
   });
 });
 
+describe("PageHeader steps", () => {
+  it("stand between the title and the actions", () => {
+    render(
+      <MemoryRouter>
+        <PageHeader
+          title="Order 42"
+          steps={<ol aria-label="Stages" />}
+          actions={<button type="button">Edit</button>}
+        />
+      </MemoryRouter>,
+    );
+    const steps = screen.getByRole("list", { name: "Stages" });
+    const follows = (a: Element, b: Element) =>
+      a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING;
+    expect(follows(screen.getByRole("heading"), steps)).toBeTruthy();
+    expect(
+      follows(steps, screen.getByRole("button", { name: "Edit" })),
+    ).toBeTruthy();
+  });
+});
+
 function Where() {
   return <output data-testid="where">{useLocation().pathname}</output>;
 }

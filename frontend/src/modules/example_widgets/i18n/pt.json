@@ -17,7 +17,8 @@
   "fields": {
     "name": "Nome",
     "color": "Cor",
-    "quantity": "Quantidade"
+    "quantity": "Quantidade",
+    "picture": "Imagem"
   },
   "colors": {
     "blue": "Azul",
@@ -31,7 +32,8 @@
     "empty": "Nenhum widget ainda. Crie o primeiro!",
     "confirmDeleteTitle": "Excluir este widget?",
     "confirmDelete": "“{{name}}” será removido. Isto não pode ser desfeito.",
-    "idsCopied": "Os identificadores dos produtos selecionados foram copiados para a área de transferência."
+    "idsCopied": "Os identificadores dos produtos selecionados foram copiados para a área de transferência.",
+    "pictureSaved": "Imagem guardada."
   },
   "validation": {
     "nameLooksLikeBarcode": "Isto parece um código de produto. Digite um nome aqui — o código do produto tem um campo próprio depois que o produto é salvo."
@@ -45,6 +47,9 @@
   "public": {
     "pageTitle": "Widget partilhado",
     "loadFailed": "Não foi possível carregar a página",
-    "sharedBy": "Partilhado por {{owner}}."
+    "sharedBy": "Partilhado por {{owner}}.",
+    "pictureTitle": "Imagem do widget",
+    "showPicture": "Ver a imagem",
+    "backToWidget": "Voltar ao widget"
   }
 }

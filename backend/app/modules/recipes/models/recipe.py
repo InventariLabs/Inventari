@@ -124,6 +124,9 @@ class RecipeIngredient(Base):
     name: Mapped[str] = mapped_column(String(255))
     display_text: Mapped[str | None] = mapped_column(String(500), nullable=True)
     ingredient_group_name: Mapped[str | None] = mapped_column(String(100), index=True)
+    #: The heading the line stands under ("Dough"), apart from
+    #: ``ingredient_group_name``, which names the goods to match.
+    section_name: Mapped[str | None] = mapped_column(String(100), nullable=True)
     quantity: Mapped[Decimal] = mapped_column(Numeric(10, 3))
     uom_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey('uoms.id', ondelete='SET NULL')

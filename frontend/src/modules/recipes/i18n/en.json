@@ -171,7 +171,16 @@
     "household_conversion_hint": "Amount in the ingredient's own unit, from the conversion table",
     "unit_piece_no_measure": "You can pick {{unit}} or a unit that converts into it. To use g or ml, enter the weight or volume of one piece on the product card.",
     "unit_piece_with_measure": "You can pick {{unit}} or a unit of weight or volume: the product card says how much one piece holds.",
-    "guardName": "The recipe form"
+    "guardName": "The recipe form",
+    "add_ingredient_group": "Add group",
+    "add_ingredient_to": "Add ingredient to {{group}}",
+    "ingredient_group": "Group",
+    "ingredient_group_name": "Group name",
+    "ingredient_group_placeholder": "e.g. Dough",
+    "ingredient_group_none": "No group",
+    "ingredient_group_unnamed": "Unnamed group",
+    "remove_ingredient_group": "Remove group {{group}}, keep its ingredients",
+    "instructions_group_hint": "A heading named like a group (## Dough) puts the steps under it beside that group."
   },
   "picking": {
     "only_skipped": "The list below is not taken from stock by default; open it to take any of it.",

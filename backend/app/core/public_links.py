@@ -13,6 +13,9 @@ page passes it on in the ``X-Public-Link`` header, so no access log holds it. Th
 database finds it by its hash. An unknown token, a replaced or switched-off link,
 another module's link and a module that is off are all answered alike.
 
+A page shows stored pictures through :meth:`PublicLinkVisit.picture_url`, and
+names the organization through :meth:`PublicLinkVisit.page_owner`.
+
 Core does not know the module's records: the module checks that a record is the
 organization's before it issues a link, and answers :func:`unknown_public_link`
 when the record behind a link is gone.
@@ -43,6 +46,8 @@ from app.core.exceptions import AppException, catalogue_status_refusal
 from app.core.module_identity import refuse_foreign_module
 from app.core.product_profiles import get_profile
 from app.core.public_api import core_api
+from app.core.public_pictures import signed_picture_url
+from app.i18n.service import get_current_lang
 from app.models.public_link import PublicLink
 from app.schemas.public_link import PublicLinkState, PublicPageOwner
 from app.services.crypto_service import (
@@ -115,6 +120,21 @@ async def find_public_link[Link: PublicLinkRow](
     return link
 
 
+async def open_link_organization(db: AsyncSession, link_id: UUID) -> UUID | None:
+    """Whose pages the link *link_id* opens; None once it is replaced or switched
+    off, or its module is."""
+    link = await db.get(PublicLink, link_id)
+    if (
+        link is None
+        or link.status != 'ACTIVE'
+        or not await core_api.organizations.is_module_enabled_async(
+            db, link.organization_id, link.module
+        )
+    ):
+        return None
+    return link.organization_id
+
+
 def product_profile_theme(profile_id: str | None) -> dict[str, str] | None:
     """The CSS variable palette a product profile declares, if any."""
     if not profile_id:
@@ -140,6 +160,33 @@ class PublicLinkVisit:
 
     organization_id: UUID
     record_id: UUID
+    link_id: UUID | None = None
+
+    def picture_url(self, reference: str | None) -> str | None:
+        """An address a stranger can load the stored picture *reference* from.
+
+        It works for a short time and while this link does. None for anything
+        but a picture in the organization's own storage.
+        """
+        if self.link_id is None:
+            return None
+        return signed_picture_url(self.link_id, self.organization_id, reference)
+
+    async def page_owner(self, db: AsyncSession) -> PublicPageOwner:
+        """The organization as :func:`public_page_owner` names it, with its logo
+        and its address for the page's frame."""
+        owner = await public_page_owner(db, self.organization_id)
+        organization = await core_api.organizations.get_async(db, self.organization_id)
+        if organization is None:
+            return owner
+        return owner.model_copy(
+            update={
+                'logo_url': self.picture_url(organization.logo_url),
+                'address': core_api.pdf.format_partner_address(
+                    organization.address, get_current_lang()
+                ),
+            }
+        )
 
 
 class PublicLinks:
@@ -230,7 +277,9 @@ class PublicLinks:
         if link.module != self.module or link.status != 'ACTIVE':
             raise unknown_public_link()
         return PublicLinkVisit(
-            organization_id=link.organization_id, record_id=link.record_id
+            organization_id=link.organization_id,
+            record_id=link.record_id,
+            link_id=link.id,
         )
 
     def _speak_for_itself(self, api: str) -> None:

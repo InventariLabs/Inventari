@@ -27,6 +27,21 @@ describe("the addresses served without an account", () => {
     );
   });
 
+  it("takes each page of a module that declares several", () => {
+    const pages = publicPagesFrom({
+      "./modules/shop/public.ts": [
+        { path: "/public/shop", titleKey: "shop:list", page },
+        { path: "/public/shop/:id", titleKey: "shop:one", page },
+        { path: "/shop", titleKey: "shop:mine", page },
+      ],
+    });
+
+    expect(pages.map((p) => [p.module, p.path])).toEqual([
+      ["shop", "/public/shop"],
+      ["shop", "/public/shop/:id"],
+    ]);
+  });
+
   it("passes over a pattern that would take an address from the application", () => {
     const pages = publicPagesFrom({
       "./modules/greedy/public.ts": {

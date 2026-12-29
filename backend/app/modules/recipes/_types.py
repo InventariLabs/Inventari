@@ -108,6 +108,7 @@ class IngredientNutritionRow(TypedDict):
 
 class ExportedIngredient(TypedDict):
     name: str
+    section_name: str | None
     quantity: float
     uom: str | None
     is_optional: bool

@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { act, render, screen, fireEvent } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { createElement } from "react";
 import { PageHeaderContext } from "@/hooks/useModulePageHeader";
@@ -12,11 +13,17 @@ import WidgetsPage from "../pages/WidgetsPage";
  * or every mount logs the wiring warning 15 times a run. */
 const pageHeader = { data: {}, setHeader: () => {} };
 
-vi.mock("../hooks/useWidgets", () => ({
+vi.mock("../hooks/useWidgets", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../hooks/useWidgets")>()),
   useWidgets: vi.fn(),
   useCreateWidget: vi.fn(),
   useUpdateWidget: vi.fn(),
   useDeleteWidget: vi.fn(),
+}));
+// Shrinking draws the picture on a canvas, which jsdom does not have.
+vi.mock("@/lib/imageUtils", () => ({
+  prepareImageUpload: (file: File) => Promise.resolve(file),
+  compressImage: (file: File) => Promise.resolve(file),
 }));
 
 import {
@@ -376,5 +383,47 @@ describe("WidgetsPage, sharing a widget", () => {
     ).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Switch off" })).toBeNull();
     expect(screen.queryByRole("button", { name: "New link" })).toBeNull();
+  });
+
+  it("sends the picture chosen for the widget, and says it is saved", async () => {
+    answerLink();
+    const sent = vi.fn();
+    server.use(
+      http.put("*/example-widgets/w-1/picture", ({ request }) => {
+        sent(request.headers.get("content-type"));
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    setupHooks([mockWidget]);
+    renderPage();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Public link to Gadget" }),
+    );
+
+    await userEvent.upload(
+      screen.getByLabelText("Picture"),
+      new File(["x"], "gadget.jpg", { type: "image/jpeg" }),
+    );
+
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      "Picture saved.",
+    );
+    expect(sent).toHaveBeenCalledWith(
+      expect.stringContaining("multipart/form-data"),
+    );
+  });
+
+  it("offers no picture to an account that may only read", async () => {
+    signInWith(["example_widgets:read"]);
+    answerLink();
+    setupHooks([mockWidget]);
+    renderPage();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Public link to Gadget" }),
+    );
+
+    await screen.findByRole("button", { name: "Copy link" });
+    expect(screen.queryByLabelText("Picture")).toBeNull();
   });
 });

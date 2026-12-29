@@ -2534,6 +2534,23 @@ export interface paths {
         patch: operations["update_widget_endpoint_api_v1_example_widgets__widget_id__patch"];
         trace?: never;
     };
+    "/api/v1/example-widgets/{widget_id}/picture": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set Widget Picture */
+        put: operations["set_widget_picture_api_v1_example_widgets__widget_id__picture_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/example-widgets/{widget_id}/public-link": {
         parameters: {
             query?: never;
@@ -8278,6 +8295,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/rentals/bookings/{booking_id}/additional-terms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set Additional Terms Endpoint */
+        put: operations["set_additional_terms_endpoint_api_v1_rentals_bookings__booking_id__additional_terms_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rentals/bookings/{booking_id}/agreement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Agreement Endpoint */
+        get: operations["agreement_endpoint_api_v1_rentals_bookings__booking_id__agreement_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rentals/bookings/{booking_id}/agreement/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send Agreement Link Endpoint */
+        post: operations["send_agreement_link_endpoint_api_v1_rentals_bookings__booking_id__agreement_link_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/rentals/bookings/{booking_id}/cancel": {
         parameters: {
             query?: never;
@@ -8289,6 +8357,40 @@ export interface paths {
         put?: never;
         /** Cancel Booking Endpoint */
         post: operations["cancel_booking_endpoint_api_v1_rentals_bookings__booking_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rentals/bookings/{booking_id}/deposit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Take Deposit Endpoint */
+        post: operations["take_deposit_endpoint_api_v1_rentals_bookings__booking_id__deposit_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rentals/bookings/{booking_id}/deposit/return": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Return Deposit Endpoint */
+        post: operations["return_deposit_endpoint_api_v1_rentals_bookings__booking_id__deposit_return_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8329,6 +8431,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/rentals/bookings/{booking_id}/late-fee/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel Late Fee Endpoint */
+        post: operations["cancel_late_fee_endpoint_api_v1_rentals_bookings__booking_id__late_fee_cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rentals/bookings/{booking_id}/paid": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark Paid Endpoint */
+        post: operations["mark_paid_endpoint_api_v1_rentals_bookings__booking_id__paid_post"];
+        /** Unmark Paid Endpoint */
+        delete: operations["unmark_paid_endpoint_api_v1_rentals_bookings__booking_id__paid_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/rentals/bookings/{booking_id}/pick-list": {
         parameters: {
             query?: never;
@@ -8357,6 +8494,40 @@ export interface paths {
         put?: never;
         /** Pickup Booking Endpoint */
         post: operations["pickup_booking_endpoint_api_v1_rentals_bookings__booking_id__pickup_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rentals/bookings/{booking_id}/price": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set Price Endpoint */
+        put: operations["set_price_endpoint_api_v1_rentals_bookings__booking_id__price_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rentals/bookings/{booking_id}/quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Quote Endpoint */
+        get: operations["quote_endpoint_api_v1_rentals_bookings__booking_id__quote_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -8449,6 +8620,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/rentals/clients": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Client Endpoint
+         * @description Whoever may make a booking may add the client it is for, and nothing else.
+         */
+        post: operations["create_client_endpoint_api_v1_rentals_clients_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/rentals/kits": {
         parameters: {
             query?: never;
@@ -8496,6 +8687,59 @@ export interface paths {
         /** List Models Endpoint */
         get: operations["list_models_endpoint_api_v1_rentals_models_get"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rentals/price-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Price Rules Endpoint */
+        get: operations["list_price_rules_endpoint_api_v1_rentals_price_rules_get"];
+        /** Set Price Rule Endpoint */
+        put: operations["set_price_rule_endpoint_api_v1_rentals_price_rules_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rentals/price-rules/{rule_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Price Rule Endpoint */
+        delete: operations["delete_price_rule_endpoint_api_v1_rentals_price_rules__rule_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rentals/terms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Terms Endpoint */
+        get: operations["get_terms_endpoint_api_v1_rentals_terms_get"];
+        /** Set Terms Endpoint */
+        put: operations["set_terms_endpoint_api_v1_rentals_terms_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -13747,6 +13991,94 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/public/pictures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Public Picture
+         * @description Every refusal is the answer an unknown link gets.
+         */
+        get: operations["get_public_picture_public_pictures_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/rentals/agreement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Agreement */
+        get: operations["get_agreement_public_rentals_agreement_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/rentals/agreement/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm Agreement */
+        post: operations["confirm_agreement_public_rentals_agreement_confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/rentals/agreement/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Agreement Pdf */
+        get: operations["get_agreement_pdf_public_rentals_agreement_pdf_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/rentals/agreement/problem": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Report Agreement Problem */
+        post: operations["report_agreement_problem_public_rentals_agreement_problem_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/uploads/{filepath}": {
         parameters: {
             query?: never;
@@ -13881,6 +14213,59 @@ export interface components {
              * @default []
              */
             on_other_lists: components["schemas"]["ListedElsewhere"][];
+        };
+        /**
+         * AgreementPage
+         * @description What a stranger holding the link reads: these fields and no others.
+         */
+        AgreementPage: {
+            /** Shop Name */
+            shop_name: string;
+            /** Theme */
+            theme?: {
+                [key: string]: string;
+            } | null;
+            /** Number */
+            number: string;
+            /** Things */
+            things: components["schemas"]["AgreementThing"][];
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at: string;
+            /**
+             * Ends At
+             * Format: date-time
+             */
+            ends_at: string;
+            /** Timezone */
+            timezone: string;
+            /** Country */
+            country?: string | null;
+            /** Currency */
+            currency?: string | null;
+            /** Total */
+            total: string;
+            /** Deposit */
+            deposit: string;
+            /** Late Fee Per Day */
+            late_fee_per_day: string;
+            /** Terms */
+            terms: string;
+            /** Additional Terms */
+            additional_terms?: string | null;
+            /** Confirmed At */
+            confirmed_at?: string | null;
+            /** Problem At */
+            problem_at?: string | null;
+        };
+        /** AgreementThing */
+        AgreementThing: {
+            /** Name */
+            name: string;
+            /** Quantity */
+            quantity: number;
         };
         /**
          * AiConnectionCreateDTO
@@ -15918,6 +16303,11 @@ export interface components {
             /** Note */
             note?: string | null;
         };
+        /** Body_set_widget_picture_api_v1_example_widgets__widget_id__picture_put */
+        Body_set_widget_picture_api_v1_example_widgets__widget_id__picture_put: {
+            /** Picture */
+            picture: string;
+        };
         /** Body_upload_attachment_api_v1_equipment__item_id__attachments_post */
         Body_upload_attachment_api_v1_equipment__item_id__attachments_post: {
             /** File */
@@ -16005,6 +16395,7 @@ export interface components {
             ok: boolean;
             /** Lines */
             lines: components["schemas"]["LineCheck"][];
+            prices?: components["schemas"]["CheckPrices"] | null;
         };
         /** BookingCreate */
         BookingCreate: {
@@ -16030,6 +16421,10 @@ export interface components {
             note?: string | null;
             /** Lines */
             lines: components["schemas"]["BookingLineIn"][];
+            /** Manual Total */
+            manual_total?: number | string | null;
+            /** Manual Reason */
+            manual_reason?: string | null;
         };
         /**
          * BookingExtension
@@ -16106,6 +16501,32 @@ export interface components {
             summary: string;
         };
         /**
+         * BookingMoneyEvent
+         * @description One thing done by hand, or by the client, about a booking's money and papers.
+         */
+        BookingMoneyEvent: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** User Name */
+            user_name?: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "PRICE" | "PAID" | "UNPAID" | "DEPOSIT_TAKEN" | "DEPOSIT_RETURNED" | "LATE_FEE_CANCELLED" | "TERMS" | "LINK_SENT" | "AGREEMENT_CONFIRMED" | "AGREEMENT_PROBLEM";
+            /** Amount */
+            amount?: string | null;
+            /** Previous */
+            previous?: string | null;
+            /** Kept */
+            kept?: string | null;
+            /** Reason */
+            reason?: string | null;
+        };
+        /**
          * BookingReturn
          * @description One return of some units; a partial one leaves the booking out.
          */
@@ -16163,6 +16584,8 @@ export interface components {
             borrower_name: string;
             /** Borrower Email */
             borrower_email?: string | null;
+            /** Borrower Phone */
+            borrower_phone?: string | null;
             /**
              * Starts At
              * Format: date-time
@@ -16210,6 +16633,9 @@ export interface components {
             partial_returns?: components["schemas"]["BookingReturn"][];
             /** Extensions */
             extensions?: components["schemas"]["BookingExtension"][];
+            charges?: components["schemas"]["ChargesSchema"] | null;
+            /** Money Events */
+            money_events?: components["schemas"]["BookingMoneyEvent"][];
         };
         /** BufferRuleIn */
         BufferRuleIn: {
@@ -17181,6 +17607,102 @@ export interface components {
                 [key: string]: unknown;
             }[] | null;
         };
+        /** ChargeLine */
+        ChargeLine: {
+            /**
+             * Line Id
+             * Format: uuid
+             */
+            line_id: string;
+            /** Name */
+            name: string;
+            /** Quantity */
+            quantity: number;
+            counted: components["schemas"]["CountedSchema"];
+            /** Periods */
+            periods?: components["schemas"]["PricePeriod"][];
+            /** Amount */
+            amount?: string | null;
+        };
+        /** ChargesSchema */
+        ChargesSchema: {
+            /** Currency */
+            currency?: string | null;
+            /** Lines */
+            lines: components["schemas"]["ChargeLine"][];
+            /** Days */
+            days: number;
+            /** Computed Total */
+            computed_total: string;
+            /** Manual Total */
+            manual_total?: string | null;
+            /** Manual Reason */
+            manual_reason?: string | null;
+            /** Total */
+            total: string;
+            late_fee?: components["schemas"]["LateFee"] | null;
+            /** Due */
+            due: string;
+            /** Paid */
+            paid: boolean;
+            /** Paid At */
+            paid_at?: string | null;
+            /** Paid By Name */
+            paid_by_name?: string | null;
+            deposit?: components["schemas"]["DepositState"] | null;
+            /** Quote Number */
+            quote_number: string;
+            /** Agreement Number */
+            agreement_number: string;
+            /**
+             * Issued At
+             * Format: date-time
+             */
+            issued_at: string;
+            /** Additional Terms */
+            additional_terms?: string | null;
+            /** Link Sent At */
+            link_sent_at?: string | null;
+            /** Link Sent To */
+            link_sent_to?: string | null;
+            /** Confirmed At */
+            confirmed_at?: string | null;
+            /**
+             * Changed Since Confirmation
+             * @default false
+             */
+            changed_since_confirmation: boolean;
+            /** Problem Message */
+            problem_message?: string | null;
+            /** Problem At */
+            problem_at?: string | null;
+        };
+        /** CheckPriceLine */
+        CheckPriceLine: {
+            /** Index */
+            index: number;
+            counted: components["schemas"]["CountedSchema"];
+            /** Amount */
+            amount?: string | null;
+        };
+        /**
+         * CheckPrices
+         * @description What the booking being made would cost; absent where nothing has a price.
+         */
+        CheckPrices: {
+            /** Currency */
+            currency?: string | null;
+            /** Lines */
+            lines: components["schemas"]["CheckPriceLine"][];
+            /** Days */
+            days: number;
+            /** Total */
+            total: string;
+            /** Deposit */
+            deposit: string;
+            /** Deposit Percent */
+            deposit_percent?: string | null;
+        };
         /**
          * CheckoutApprovalAsk
          * @description The checkout an approval request asks for.
@@ -17212,6 +17734,40 @@ export interface components {
             recipe_percent: string;
             /** Percent */
             percent?: string | null;
+        };
+        /**
+         * ClientIn
+         * @description A client added from the booking form; only the name is asked for.
+         */
+        ClientIn: {
+            /** Name */
+            name: string;
+            /** Tax Id */
+            tax_id?: string | null;
+            /** Is Consumer */
+            is_consumer?: boolean;
+            /** Phone */
+            phone?: string | null;
+            /** Email */
+            email?: string | null;
+            /** Street */
+            street?: string | null;
+            /** Postal Code */
+            postal_code?: string | null;
+            /** City */
+            city?: string | null;
+        };
+        /** ClientSchema */
+        ClientSchema: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Email */
+            email?: string | null;
         };
         /**
          * ClosedLocation
@@ -17682,6 +18238,37 @@ export interface components {
             /** Path */
             path: string;
         };
+        /**
+         * CountedSchema
+         * @description How a window was counted; the screen words it in the reader's language.
+         */
+        CountedSchema: {
+            /**
+             * Months
+             * @default 0
+             */
+            months: number;
+            /**
+             * Weeks
+             * @default 0
+             */
+            weeks: number;
+            /**
+             * Days
+             * @default 0
+             */
+            days: number;
+            /**
+             * Hours
+             * @default 0
+             */
+            hours: number;
+            /**
+             * Further
+             * @default false
+             */
+            further: boolean;
+        };
         /** CountryPresetResponse */
         CountryPresetResponse: {
             /** Preset */
@@ -17927,6 +18514,37 @@ export interface components {
             fresh?: boolean;
             /** Preferred Language */
             preferred_language?: ("en" | "pl" | "de" | "fr" | "es" | "pt" | "ru") | null;
+        };
+        /** DepositReturnIn */
+        DepositReturnIn: {
+            /** Amount */
+            amount: number | string;
+            /** Reason */
+            reason?: string | null;
+        };
+        /**
+         * DepositState
+         * @description The deposit, recorded by hand: nothing here charges or refunds.
+         */
+        DepositState: {
+            /** Expected */
+            expected: string;
+            /** Percent */
+            percent?: string | null;
+            /** Held */
+            held?: string | null;
+            /** Taken At */
+            taken_at?: string | null;
+            /** Taken By Name */
+            taken_by_name?: string | null;
+            /** Returned */
+            returned?: string | null;
+            /** Returned At */
+            returned_at?: string | null;
+            /** Returned By Name */
+            returned_by_name?: string | null;
+            /** Kept Reason */
+            kept_reason?: string | null;
         };
         /** DisambiguationCandidate */
         DisambiguationCandidate: {
@@ -20334,6 +20952,8 @@ export interface components {
             name: string;
             /** Display Text */
             display_text?: string | null;
+            /** Section Name */
+            section_name?: string | null;
             /** Required Quantity */
             required_quantity: number;
             /** Required Uom */
@@ -22701,6 +23321,45 @@ export interface components {
              */
             language: "en" | "pl" | "de" | "fr" | "es" | "pt" | "ru";
         };
+        /**
+         * LateFee
+         * @description The fee for units back (or still out) past the end.
+         */
+        LateFee: {
+            /** Amount */
+            amount: string;
+            /** Days */
+            days: number;
+            /** Units */
+            units: components["schemas"]["LateUnit"][];
+            /** Cancelled At */
+            cancelled_at?: string | null;
+            /** Cancelled By Name */
+            cancelled_by_name?: string | null;
+            /** Cancel Reason */
+            cancel_reason?: string | null;
+        };
+        /** LateFeeCancelIn */
+        LateFeeCancelIn: {
+            /** Reason */
+            reason: string;
+        };
+        /** LateUnit */
+        LateUnit: {
+            /**
+             * Line Id
+             * Format: uuid
+             */
+            line_id: string;
+            /** Name */
+            name: string;
+            /** Days */
+            days: number;
+            /** Per Day */
+            per_day: string;
+            /** Amount */
+            amount: string;
+        };
         /** LeftoversRequest */
         LeftoversRequest: {
             /** Portions */
@@ -22870,6 +23529,8 @@ export interface components {
             kit_id?: string | null;
             /** Kit Name */
             kit_name?: string | null;
+            /** Image Url */
+            image_url?: string | null;
             /** Units */
             units?: components["schemas"]["UnitSchema"][];
         };
@@ -28076,6 +28737,8 @@ export interface components {
         PickupRequest: {
             /** Item Ids */
             item_ids?: string[];
+            /** Document Number */
+            document_number?: string | null;
         };
         /**
          * PlaceholderInfo
@@ -28169,6 +28832,8 @@ export interface components {
             original_text?: string | null;
             /** Group Name */
             group_name?: string | null;
+            /** Section Name */
+            section_name?: string | null;
             /** Template Id */
             template_id?: string | null;
             /** Template Name */
@@ -28229,6 +28894,16 @@ export interface components {
             currency?: string | null;
             /** Source */
             source?: ("pricelist" | "last_purchase") | null;
+        };
+        /**
+         * PriceIn
+         * @description A price set by hand for the whole booking; ``None`` returns to the computed.
+         */
+        PriceIn: {
+            /** Manual Total */
+            manual_total?: number | string | null;
+            /** Reason */
+            reason?: string | null;
         };
         /**
          * PriceLine
@@ -28296,6 +28971,28 @@ export interface components {
             /** Customer Names */
             customer_names: string[];
         };
+        /** PriceListSchema */
+        PriceListSchema: {
+            /** Currency */
+            currency?: string | null;
+            /** Rules */
+            rules: components["schemas"]["PriceRuleSchema"][];
+        };
+        /**
+         * PricePeriod
+         * @description Equal stretches of a line's window; ``price`` is one of them, all units.
+         */
+        PricePeriod: {
+            /**
+             * Unit
+             * @enum {string}
+             */
+            unit: "month" | "week" | "day" | "further_day" | "hour";
+            /** Count */
+            count: number;
+            /** Price */
+            price: string;
+        };
         /** PriceRowIn */
         PriceRowIn: {
             /**
@@ -28328,6 +29025,61 @@ export interface components {
             min_quantity: string;
             /** Price */
             price: string;
+        };
+        /** PriceRuleIn */
+        PriceRuleIn: {
+            /** Model */
+            model?: string | null;
+            /** Category Id */
+            category_id?: string | null;
+            /** Hour */
+            hour?: number | string | null;
+            /** Day */
+            day?: number | string | null;
+            /** Extra Day */
+            extra_day?: number | string | null;
+            /** Week */
+            week?: number | string | null;
+            /** Month */
+            month?: number | string | null;
+            /** Deposit Amount */
+            deposit_amount?: number | string | null;
+            /** Deposit Percent */
+            deposit_percent?: number | string | null;
+            /** Late Fee */
+            late_fee?: number | string | null;
+        };
+        /** PriceRuleSchema */
+        PriceRuleSchema: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Model */
+            model?: string | null;
+            /** Category Id */
+            category_id?: string | null;
+            /** Category Code */
+            category_code?: string | null;
+            /** Category Name */
+            category_name?: string | null;
+            /** Hour */
+            hour?: string | null;
+            /** Day */
+            day?: string | null;
+            /** Extra Day */
+            extra_day?: string | null;
+            /** Week */
+            week?: string | null;
+            /** Month */
+            month?: string | null;
+            /** Deposit Amount */
+            deposit_amount?: string | null;
+            /** Deposit Percent */
+            deposit_percent?: string | null;
+            /** Late Fee */
+            late_fee?: string | null;
         };
         /**
          * PricingRequest
@@ -28569,6 +29321,11 @@ export interface components {
             created_at: string;
             /** Finished At */
             finished_at: string | null;
+        };
+        /** ProblemIn */
+        ProblemIn: {
+            /** Message */
+            message: string;
         };
         /**
          * ProcessStep
@@ -29889,6 +30646,10 @@ export interface components {
             theme?: {
                 [key: string]: string;
             } | null;
+            /** Logo Url */
+            logo_url?: string | null;
+            /** Address */
+            address?: string | null;
         };
         /**
          * PublicWidgetSchema
@@ -29899,6 +30660,8 @@ export interface components {
             name: string;
             /** Quantity */
             quantity: number;
+            /** Picture Url */
+            picture_url: string | null;
             owner: components["schemas"]["PublicPageOwner"];
         };
         /**
@@ -31567,6 +32330,8 @@ export interface components {
             template_id?: string | null;
             /** Ingredient Group Name */
             ingredient_group_name?: string | null;
+            /** Section Name */
+            section_name?: string | null;
             /** Quantity */
             quantity: string;
             /** Uom Id */
@@ -31627,6 +32392,8 @@ export interface components {
             template_id?: string | null;
             /** Ingredient Group Name */
             ingredient_group_name?: string | null;
+            /** Section Name */
+            section_name?: string | null;
             /** Quantity */
             quantity: number | string;
             /** Uom Id */
@@ -32366,6 +33133,21 @@ export interface components {
             free_units: number;
             /** Busy */
             busy?: components["schemas"]["BusyInterval"][];
+        };
+        /** RentalTermsIn */
+        RentalTermsIn: {
+            /** Body */
+            body: string;
+        };
+        /** RentalTermsSchema */
+        RentalTermsSchema: {
+            /** Body */
+            body: string;
+            /**
+             * Is Sample
+             * @default false
+             */
+            is_sample: boolean;
         };
         /**
          * ReorderRuleCreate
@@ -43327,6 +44109,39 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["WidgetSchema"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_widget_picture_api_v1_example_widgets__widget_id__picture_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                widget_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_set_widget_picture_api_v1_example_widgets__widget_id__picture_put"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -54857,6 +55672,105 @@ export interface operations {
             };
         };
     };
+    set_additional_terms_endpoint_api_v1_rentals_bookings__booking_id__additional_terms_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                booking_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RentalTermsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingSchema"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    agreement_endpoint_api_v1_rentals_bookings__booking_id__agreement_get: {
+        parameters: {
+            query?: {
+                lang?: string;
+            };
+            header?: never;
+            path: {
+                booking_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    send_agreement_link_endpoint_api_v1_rentals_bookings__booking_id__agreement_link_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                booking_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingSchema"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     cancel_booking_endpoint_api_v1_rentals_bookings__booking_id__cancel_post: {
         parameters: {
             query?: never;
@@ -54867,6 +55781,72 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingSchema"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    take_deposit_endpoint_api_v1_rentals_bookings__booking_id__deposit_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                booking_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingSchema"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    return_deposit_endpoint_api_v1_rentals_bookings__booking_id__deposit_return_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                booking_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DepositReturnIn"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -54956,6 +55936,103 @@ export interface operations {
             };
         };
     };
+    cancel_late_fee_endpoint_api_v1_rentals_bookings__booking_id__late_fee_cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                booking_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LateFeeCancelIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingSchema"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mark_paid_endpoint_api_v1_rentals_bookings__booking_id__paid_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                booking_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingSchema"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unmark_paid_endpoint_api_v1_rentals_bookings__booking_id__paid_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                booking_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingSchema"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     pick_list_endpoint_api_v1_rentals_bookings__booking_id__pick_list_get: {
         parameters: {
             query?: {
@@ -55011,6 +56088,74 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BookingSchema"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_price_endpoint_api_v1_rentals_bookings__booking_id__price_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                booking_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PriceIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingSchema"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    quote_endpoint_api_v1_rentals_bookings__booking_id__quote_get: {
+        parameters: {
+            query?: {
+                lang?: string;
+            };
+            header?: never;
+            path: {
+                booking_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */
@@ -55195,6 +56340,39 @@ export interface operations {
             };
         };
     };
+    create_client_endpoint_api_v1_rentals_clients_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClientIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientSchema"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_kits_endpoint_api_v1_rentals_kits_get: {
         parameters: {
             query?: never;
@@ -55359,6 +56537,141 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ModelOption"][];
+                };
+            };
+        };
+    };
+    list_price_rules_endpoint_api_v1_rentals_price_rules_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PriceListSchema"];
+                };
+            };
+        };
+    };
+    set_price_rule_endpoint_api_v1_rentals_price_rules_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PriceRuleIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PriceRuleSchema"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_price_rule_endpoint_api_v1_rentals_price_rules__rule_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_terms_endpoint_api_v1_rentals_terms_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RentalTermsSchema"];
+                };
+            };
+        };
+    };
+    set_terms_endpoint_api_v1_rentals_terms_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RentalTermsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RentalTermsSchema"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -65701,6 +67014,166 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PageMessage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_public_picture_public_pictures_get: {
+        parameters: {
+            query?: {
+                link?: string;
+                expires?: string;
+                file?: string;
+                signature?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_agreement_public_rentals_agreement_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Public-Link"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgreementPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    confirm_agreement_public_rentals_agreement_confirm_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Public-Link"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgreementPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_agreement_pdf_public_rentals_agreement_pdf_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Public-Link"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    report_agreement_problem_public_rentals_agreement_problem_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Public-Link"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProblemIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgreementPage"];
                 };
             };
             /** @description Validation Error */

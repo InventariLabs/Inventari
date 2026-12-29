@@ -120,6 +120,27 @@ class ErrorMessages(TypedDict):
     rental_pickup_duplicate_scan: str
     rental_pickup_window_passed: str
     rental_unit_on_two_lines: str
+    rental_price_needs_one_target: str
+    rental_price_one_deposit: str
+    rental_price_empty: str
+    rental_price_further_day_needs_day: str
+    rental_price_needs_reason: str
+    rental_price_rule_not_found: str
+    rental_not_priced: str
+    rental_booking_cancelled: str
+    rental_deposit_already_taken: str
+    rental_deposit_none: str
+    rental_deposit_not_taken: str
+    rental_deposit_already_returned: str
+    rental_deposit_return_too_much: str
+    rental_deposit_kept_needs_reason: str
+    rental_no_late_fee: str
+    rental_late_fee_already_cancelled: str
+    rental_late_cancel_needs_reason: str
+    rental_agreement_already_confirmed: str
+    rental_link_needs_email: str
+    rental_link_email_not_set_up: str
+    rental_problem_needs_message: str
     rental_return_not_picked_up: str
     rental_return_needs_every_unit: str
     rental_extend_not_active: str

@@ -8532,6 +8532,60 @@
         }
       }
     },
+    "/api/v1/example-widgets/{widget_id}/picture": {
+      "put": {
+        "tags": [
+          "Example Widgets"
+        ],
+        "summary": "Set Widget Picture",
+        "operationId": "set_widget_picture_api_v1_example_widgets__widget_id__picture_put",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "widget_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Widget Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_set_widget_picture_api_v1_example_widgets__widget_id__picture_put"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/example-widgets/{widget_id}/public-link": {
       "get": {
         "tags": [
@@ -30959,6 +31013,178 @@
         }
       }
     },
+    "/api/v1/rentals/bookings/{booking_id}/additional-terms": {
+      "put": {
+        "tags": [
+          "Rentals"
+        ],
+        "summary": "Set Additional Terms Endpoint",
+        "operationId": "set_additional_terms_endpoint_api_v1_rentals_bookings__booking_id__additional_terms_put",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "booking_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Booking Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RentalTermsIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingSchema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/rentals/bookings/{booking_id}/agreement": {
+      "get": {
+        "tags": [
+          "Rentals"
+        ],
+        "summary": "Agreement Endpoint",
+        "operationId": "agreement_endpoint_api_v1_rentals_bookings__booking_id__agreement_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "booking_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Booking Id"
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 8,
+              "default": "en",
+              "title": "Lang"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/rentals/bookings/{booking_id}/agreement/link": {
+      "post": {
+        "tags": [
+          "Rentals"
+        ],
+        "summary": "Send Agreement Link Endpoint",
+        "operationId": "send_agreement_link_endpoint_api_v1_rentals_bookings__booking_id__agreement_link_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "booking_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Booking Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingSchema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/rentals/bookings/{booking_id}/cancel": {
       "post": {
         "tags": [
@@ -30986,6 +31212,118 @@
             }
           }
         ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingSchema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/rentals/bookings/{booking_id}/deposit": {
+      "post": {
+        "tags": [
+          "Rentals"
+        ],
+        "summary": "Take Deposit Endpoint",
+        "operationId": "take_deposit_endpoint_api_v1_rentals_bookings__booking_id__deposit_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "booking_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Booking Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingSchema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/rentals/bookings/{booking_id}/deposit/return": {
+      "post": {
+        "tags": [
+          "Rentals"
+        ],
+        "summary": "Return Deposit Endpoint",
+        "operationId": "return_deposit_endpoint_api_v1_rentals_bookings__booking_id__deposit_return_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "booking_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Booking Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DepositReturnIn"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -31131,6 +31469,167 @@
         }
       }
     },
+    "/api/v1/rentals/bookings/{booking_id}/late-fee/cancel": {
+      "post": {
+        "tags": [
+          "Rentals"
+        ],
+        "summary": "Cancel Late Fee Endpoint",
+        "operationId": "cancel_late_fee_endpoint_api_v1_rentals_bookings__booking_id__late_fee_cancel_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "booking_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Booking Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LateFeeCancelIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingSchema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/rentals/bookings/{booking_id}/paid": {
+      "post": {
+        "tags": [
+          "Rentals"
+        ],
+        "summary": "Mark Paid Endpoint",
+        "operationId": "mark_paid_endpoint_api_v1_rentals_bookings__booking_id__paid_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "booking_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Booking Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingSchema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Rentals"
+        ],
+        "summary": "Unmark Paid Endpoint",
+        "operationId": "unmark_paid_endpoint_api_v1_rentals_bookings__booking_id__paid_delete",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "booking_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Booking Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingSchema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/rentals/bookings/{booking_id}/pick-list": {
       "get": {
         "tags": [
@@ -31236,6 +31735,127 @@
                 "schema": {
                   "$ref": "#/components/schemas/BookingSchema"
                 }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/rentals/bookings/{booking_id}/price": {
+      "put": {
+        "tags": [
+          "Rentals"
+        ],
+        "summary": "Set Price Endpoint",
+        "operationId": "set_price_endpoint_api_v1_rentals_bookings__booking_id__price_put",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "booking_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Booking Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PriceIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingSchema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/rentals/bookings/{booking_id}/quote": {
+      "get": {
+        "tags": [
+          "Rentals"
+        ],
+        "summary": "Quote Endpoint",
+        "operationId": "quote_endpoint_api_v1_rentals_bookings__booking_id__quote_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "booking_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Booking Id"
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 8,
+              "default": "en",
+              "title": "Lang"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
               }
             }
           },
@@ -31564,6 +32184,56 @@
         ]
       }
     },
+    "/api/v1/rentals/clients": {
+      "post": {
+        "tags": [
+          "Rentals"
+        ],
+        "summary": "Create Client Endpoint",
+        "description": "Whoever may make a booking may add the client it is for, and nothing else.",
+        "operationId": "create_client_endpoint_api_v1_rentals_clients_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClientIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientSchema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ]
+      }
+    },
     "/api/v1/rentals/kits": {
       "get": {
         "tags": [
@@ -31814,6 +32484,202 @@
                   },
                   "type": "array",
                   "title": "Response List Models Endpoint Api V1 Rentals Models Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ]
+      }
+    },
+    "/api/v1/rentals/price-rules": {
+      "get": {
+        "tags": [
+          "Rentals"
+        ],
+        "summary": "List Price Rules Endpoint",
+        "operationId": "list_price_rules_endpoint_api_v1_rentals_price_rules_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PriceListSchema"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Rentals"
+        ],
+        "summary": "Set Price Rule Endpoint",
+        "operationId": "set_price_rule_endpoint_api_v1_rentals_price_rules_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PriceRuleIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PriceRuleSchema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ]
+      }
+    },
+    "/api/v1/rentals/price-rules/{rule_id}": {
+      "delete": {
+        "tags": [
+          "Rentals"
+        ],
+        "summary": "Delete Price Rule Endpoint",
+        "operationId": "delete_price_rule_endpoint_api_v1_rentals_price_rules__rule_id__delete",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "rule_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Rule Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/rentals/terms": {
+      "get": {
+        "tags": [
+          "Rentals"
+        ],
+        "summary": "Get Terms Endpoint",
+        "operationId": "get_terms_endpoint_api_v1_rentals_terms_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RentalTermsSchema"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Rentals"
+        ],
+        "summary": "Set Terms Endpoint",
+        "operationId": "set_terms_endpoint_api_v1_rentals_terms_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RentalTermsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RentalTermsSchema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -52004,6 +52870,281 @@
         }
       }
     },
+    "/public/pictures": {
+      "get": {
+        "tags": [
+          "Public pictures"
+        ],
+        "summary": "Get Public Picture",
+        "description": "Every refusal is the answer an unknown link gets.",
+        "operationId": "get_public_picture_public_pictures_get",
+        "parameters": [
+          {
+            "name": "link",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Link"
+            }
+          },
+          {
+            "name": "expires",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Expires"
+            }
+          },
+          {
+            "name": "file",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "File"
+            }
+          },
+          {
+            "name": "signature",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Signature"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/public/rentals/agreement": {
+      "get": {
+        "tags": [
+          "Rentals",
+          "Rentals (Public)"
+        ],
+        "summary": "Get Agreement",
+        "operationId": "get_agreement_public_rentals_agreement_get",
+        "parameters": [
+          {
+            "name": "X-Public-Link",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Public-Link"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgreementPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/public/rentals/agreement/confirm": {
+      "post": {
+        "tags": [
+          "Rentals",
+          "Rentals (Public)"
+        ],
+        "summary": "Confirm Agreement",
+        "operationId": "confirm_agreement_public_rentals_agreement_confirm_post",
+        "parameters": [
+          {
+            "name": "X-Public-Link",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Public-Link"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgreementPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/public/rentals/agreement/pdf": {
+      "get": {
+        "tags": [
+          "Rentals",
+          "Rentals (Public)"
+        ],
+        "summary": "Get Agreement Pdf",
+        "operationId": "get_agreement_pdf_public_rentals_agreement_pdf_get",
+        "parameters": [
+          {
+            "name": "X-Public-Link",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Public-Link"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/public/rentals/agreement/problem": {
+      "post": {
+        "tags": [
+          "Rentals",
+          "Rentals (Public)"
+        ],
+        "summary": "Report Agreement Problem",
+        "operationId": "report_agreement_problem_public_rentals_agreement_problem_post",
+        "parameters": [
+          {
+            "name": "X-Public-Link",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Public-Link"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProblemIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgreementPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/uploads/{filepath}": {
       "get": {
         "summary": "Serve Upload",
@@ -52306,6 +53447,159 @@
           "added_count"
         ],
         "title": "AddToShoppingListResponse"
+      },
+      "AgreementPage": {
+        "properties": {
+          "shop_name": {
+            "type": "string",
+            "title": "Shop Name"
+          },
+          "theme": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Theme"
+          },
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "things": {
+            "items": {
+              "$ref": "#/components/schemas/AgreementThing"
+            },
+            "type": "array",
+            "title": "Things"
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Starts At"
+          },
+          "ends_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Ends At"
+          },
+          "timezone": {
+            "type": "string",
+            "title": "Timezone"
+          },
+          "country": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "total": {
+            "type": "string",
+            "title": "Total"
+          },
+          "deposit": {
+            "type": "string",
+            "title": "Deposit"
+          },
+          "late_fee_per_day": {
+            "type": "string",
+            "title": "Late Fee Per Day"
+          },
+          "terms": {
+            "type": "string",
+            "title": "Terms"
+          },
+          "additional_terms": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Additional Terms"
+          },
+          "confirmed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confirmed At"
+          },
+          "problem_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "shop_name",
+          "number",
+          "things",
+          "starts_at",
+          "ends_at",
+          "timezone",
+          "total",
+          "deposit",
+          "late_fee_per_day",
+          "terms"
+        ],
+        "title": "AgreementPage",
+        "description": "What a stranger holding the link reads: these fields and no others."
+      },
+      "AgreementThing": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "quantity": {
+            "type": "integer",
+            "title": "Quantity"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "quantity"
+        ],
+        "title": "AgreementThing"
       },
       "AiConnectionCreateDTO": {
         "properties": {
@@ -58192,6 +59486,20 @@
         ],
         "title": "Body_record_inspection_api_v1_equipment_inspections_records_post"
       },
+      "Body_set_widget_picture_api_v1_example_widgets__widget_id__picture_put": {
+        "properties": {
+          "picture": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "Picture"
+          }
+        },
+        "type": "object",
+        "required": [
+          "picture"
+        ],
+        "title": "Body_set_widget_picture_api_v1_example_widgets__widget_id__picture_put"
+      },
       "Body_upload_attachment_api_v1_equipment__item_id__attachments_post": {
         "properties": {
           "file": {
@@ -58396,6 +59704,16 @@
             },
             "type": "array",
             "title": "Lines"
+          },
+          "prices": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CheckPrices"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -58484,6 +59802,33 @@
             "type": "array",
             "minItems": 1,
             "title": "Lines"
+          },
+          "manual_total": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Manual Total"
+          },
+          "manual_reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Manual Reason"
           }
         },
         "type": "object",
@@ -58672,6 +60017,93 @@
         ],
         "title": "BookingListRow"
       },
+      "BookingMoneyEvent": {
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "user_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Name"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "PRICE",
+              "PAID",
+              "UNPAID",
+              "DEPOSIT_TAKEN",
+              "DEPOSIT_RETURNED",
+              "LATE_FEE_CANCELLED",
+              "TERMS",
+              "LINK_SENT",
+              "AGREEMENT_CONFIRMED",
+              "AGREEMENT_PROBLEM"
+            ],
+            "title": "Kind"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "previous": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous"
+          },
+          "kept": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kept"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "at",
+          "kind"
+        ],
+        "title": "BookingMoneyEvent",
+        "description": "One thing done by hand, or by the client, about a booking's money and papers."
+      },
       "BookingReturn": {
         "properties": {
           "at": {
@@ -58831,6 +60263,17 @@
             ],
             "title": "Borrower Email"
           },
+          "borrower_phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Borrower Phone"
+          },
           "starts_at": {
             "type": "string",
             "format": "date-time",
@@ -58938,6 +60381,23 @@
             },
             "type": "array",
             "title": "Extensions"
+          },
+          "charges": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ChargesSchema"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "money_events": {
+            "items": {
+              "$ref": "#/components/schemas/BookingMoneyEvent"
+            },
+            "type": "array",
+            "title": "Money Events"
           }
         },
         "type": "object",
@@ -61632,6 +63092,341 @@
         "title": "CategoryUpdateDTO",
         "description": "Input DTO for CoreCategoriesAPI.update \u2014 all fields optional (PATCH-style).\n\nUnset fields are left as they are."
       },
+      "ChargeLine": {
+        "properties": {
+          "line_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Line Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "quantity": {
+            "type": "integer",
+            "title": "Quantity"
+          },
+          "counted": {
+            "$ref": "#/components/schemas/CountedSchema"
+          },
+          "periods": {
+            "items": {
+              "$ref": "#/components/schemas/PricePeriod"
+            },
+            "type": "array",
+            "title": "Periods"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          }
+        },
+        "type": "object",
+        "required": [
+          "line_id",
+          "name",
+          "quantity",
+          "counted"
+        ],
+        "title": "ChargeLine"
+      },
+      "ChargesSchema": {
+        "properties": {
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/ChargeLine"
+            },
+            "type": "array",
+            "title": "Lines"
+          },
+          "days": {
+            "type": "integer",
+            "title": "Days"
+          },
+          "computed_total": {
+            "type": "string",
+            "title": "Computed Total"
+          },
+          "manual_total": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Manual Total"
+          },
+          "manual_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Manual Reason"
+          },
+          "total": {
+            "type": "string",
+            "title": "Total"
+          },
+          "late_fee": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LateFee"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "due": {
+            "type": "string",
+            "title": "Due"
+          },
+          "paid": {
+            "type": "boolean",
+            "title": "Paid"
+          },
+          "paid_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid At"
+          },
+          "paid_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid By Name"
+          },
+          "deposit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DepositState"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "quote_number": {
+            "type": "string",
+            "title": "Quote Number"
+          },
+          "agreement_number": {
+            "type": "string",
+            "title": "Agreement Number"
+          },
+          "issued_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Issued At"
+          },
+          "additional_terms": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Additional Terms"
+          },
+          "link_sent_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Link Sent At"
+          },
+          "link_sent_to": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Link Sent To"
+          },
+          "confirmed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confirmed At"
+          },
+          "changed_since_confirmation": {
+            "type": "boolean",
+            "title": "Changed Since Confirmation",
+            "default": false
+          },
+          "problem_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem Message"
+          },
+          "problem_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "lines",
+          "days",
+          "computed_total",
+          "total",
+          "due",
+          "paid",
+          "quote_number",
+          "agreement_number",
+          "issued_at"
+        ],
+        "title": "ChargesSchema"
+      },
+      "CheckPriceLine": {
+        "properties": {
+          "index": {
+            "type": "integer",
+            "title": "Index"
+          },
+          "counted": {
+            "$ref": "#/components/schemas/CountedSchema"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          }
+        },
+        "type": "object",
+        "required": [
+          "index",
+          "counted"
+        ],
+        "title": "CheckPriceLine"
+      },
+      "CheckPrices": {
+        "properties": {
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/CheckPriceLine"
+            },
+            "type": "array",
+            "title": "Lines"
+          },
+          "days": {
+            "type": "integer",
+            "title": "Days"
+          },
+          "total": {
+            "type": "string",
+            "title": "Total"
+          },
+          "deposit": {
+            "type": "string",
+            "title": "Deposit"
+          },
+          "deposit_percent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deposit Percent"
+          }
+        },
+        "type": "object",
+        "required": [
+          "lines",
+          "days",
+          "total",
+          "deposit"
+        ],
+        "title": "CheckPrices",
+        "description": "What the booking being made would cost; absent where nothing has a price."
+      },
       "CheckoutApprovalAsk": {
         "properties": {
           "assigned_to_name": {
@@ -61715,6 +63510,128 @@
         ],
         "title": "ClassShare",
         "description": "One class's share of the classes' weight, in percent, in the recipe and\nin what went in, and the product that filled it."
+      },
+      "ClientIn": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 255,
+            "title": "Name"
+          },
+          "tax_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 50
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tax Id"
+          },
+          "is_consumer": {
+            "type": "boolean",
+            "title": "Is Consumer",
+            "default": false
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 50
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "street": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Street"
+          },
+          "postal_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Postal Code"
+          },
+          "city": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "City"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "ClientIn",
+        "description": "A client added from the booking form; only the name is asked for."
+      },
+      "ClientSchema": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "ClientSchema"
       },
       "ClosedLocation": {
         "properties": {
@@ -62919,6 +64836,38 @@
         "title": "CountedLocation",
         "description": "A location the count covers, named by its whole path (\"Rack A / Shelf 1\")."
       },
+      "CountedSchema": {
+        "properties": {
+          "months": {
+            "type": "integer",
+            "title": "Months",
+            "default": 0
+          },
+          "weeks": {
+            "type": "integer",
+            "title": "Weeks",
+            "default": 0
+          },
+          "days": {
+            "type": "integer",
+            "title": "Days",
+            "default": 0
+          },
+          "hours": {
+            "type": "integer",
+            "title": "Hours",
+            "default": 0
+          },
+          "further": {
+            "type": "boolean",
+            "title": "Further",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "CountedSchema",
+        "description": "How a window was counted; the screen words it in the reader's language."
+      },
       "CountryPresetResponse": {
         "properties": {
           "preset": {
@@ -63633,6 +65582,143 @@
         "type": "object",
         "title": "DemoSandboxRequest",
         "description": "Ask for a demo sandbox: your own again, or with ``fresh`` a new one.\n\n``preferred_language`` is the language the visitor was reading in; a new\nsandbox's account takes it, so signing in does not switch the interface."
+      },
+      "DepositReturnIn": {
+        "properties": {
+          "amount": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Amount"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "amount"
+        ],
+        "title": "DepositReturnIn"
+      },
+      "DepositState": {
+        "properties": {
+          "expected": {
+            "type": "string",
+            "title": "Expected"
+          },
+          "percent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Percent"
+          },
+          "held": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Held"
+          },
+          "taken_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Taken At"
+          },
+          "taken_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Taken By Name"
+          },
+          "returned": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Returned"
+          },
+          "returned_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Returned At"
+          },
+          "returned_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Returned By Name"
+          },
+          "kept_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kept Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "expected"
+        ],
+        "title": "DepositState",
+        "description": "The deposit, recorded by hand: nothing here charges or refunds."
       },
       "DisambiguationCandidate": {
         "properties": {
@@ -71168,6 +73254,17 @@
             ],
             "title": "Display Text"
           },
+          "section_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Section Name"
+          },
           "required_quantity": {
             "type": "number",
             "title": "Required Quantity"
@@ -78404,6 +80501,115 @@
         "title": "LanguageUpdate",
         "description": "Schema for updating user language preference."
       },
+      "LateFee": {
+        "properties": {
+          "amount": {
+            "type": "string",
+            "title": "Amount"
+          },
+          "days": {
+            "type": "integer",
+            "title": "Days"
+          },
+          "units": {
+            "items": {
+              "$ref": "#/components/schemas/LateUnit"
+            },
+            "type": "array",
+            "title": "Units"
+          },
+          "cancelled_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancelled At"
+          },
+          "cancelled_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancelled By Name"
+          },
+          "cancel_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancel Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "amount",
+          "days",
+          "units"
+        ],
+        "title": "LateFee",
+        "description": "The fee for units back (or still out) past the end."
+      },
+      "LateFeeCancelIn": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "title": "LateFeeCancelIn"
+      },
+      "LateUnit": {
+        "properties": {
+          "line_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Line Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "days": {
+            "type": "integer",
+            "title": "Days"
+          },
+          "per_day": {
+            "type": "string",
+            "title": "Per Day"
+          },
+          "amount": {
+            "type": "string",
+            "title": "Amount"
+          }
+        },
+        "type": "object",
+        "required": [
+          "line_id",
+          "name",
+          "days",
+          "per_day",
+          "amount"
+        ],
+        "title": "LateUnit"
+      },
       "LeftoversRequest": {
         "properties": {
           "portions": {
@@ -78989,6 +81195,17 @@
               }
             ],
             "title": "Kit Name"
+          },
+          "image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Url"
           },
           "units": {
             "items": {
@@ -93258,6 +95475,18 @@
             },
             "type": "array",
             "title": "Item Ids"
+          },
+          "document_number": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Number"
           }
         },
         "type": "object",
@@ -93498,6 +95727,17 @@
             ],
             "title": "Group Name"
           },
+          "section_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Section Name"
+          },
           "template_id": {
             "anyOf": [
               {
@@ -93668,6 +95908,40 @@
         "type": "object",
         "title": "PriceHintResponse",
         "description": "Suggested unit price for a product on a document.\n\n``source`` is ``pricelist`` (partner offer), ``last_purchase`` (latest priced\nreceipt) or ``None`` when no price is known."
+      },
+      "PriceIn": {
+        "properties": {
+          "manual_total": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Manual Total"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "title": "PriceIn",
+        "description": "A price set by hand for the whole booking; ``None`` returns to the computed."
       },
       "PriceLine": {
         "properties": {
@@ -93931,6 +96205,64 @@
         ],
         "title": "PriceListOut"
       },
+      "PriceListSchema": {
+        "properties": {
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/PriceRuleSchema"
+            },
+            "type": "array",
+            "title": "Rules"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rules"
+        ],
+        "title": "PriceListSchema"
+      },
+      "PricePeriod": {
+        "properties": {
+          "unit": {
+            "type": "string",
+            "enum": [
+              "month",
+              "week",
+              "day",
+              "further_day",
+              "hour"
+            ],
+            "title": "Unit"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "price": {
+            "type": "string",
+            "title": "Price"
+          }
+        },
+        "type": "object",
+        "required": [
+          "unit",
+          "count",
+          "price"
+        ],
+        "title": "PricePeriod",
+        "description": "Equal stretches of a line's window; ``price`` is one of them, all units."
+      },
       "PriceRowIn": {
         "properties": {
           "product_template_id": {
@@ -94017,6 +96349,304 @@
           "price"
         ],
         "title": "PriceRowOut"
+      },
+      "PriceRuleIn": {
+        "properties": {
+          "model": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "category_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Id"
+          },
+          "hour": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hour"
+          },
+          "day": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Day"
+          },
+          "extra_day": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Extra Day"
+          },
+          "week": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Week"
+          },
+          "month": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Month"
+          },
+          "deposit_amount": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deposit Amount"
+          },
+          "deposit_percent": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deposit Percent"
+          },
+          "late_fee": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Late Fee"
+          }
+        },
+        "type": "object",
+        "title": "PriceRuleIn"
+      },
+      "PriceRuleSchema": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "category_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Id"
+          },
+          "category_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Code"
+          },
+          "category_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Name"
+          },
+          "hour": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hour"
+          },
+          "day": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Day"
+          },
+          "extra_day": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Extra Day"
+          },
+          "week": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Week"
+          },
+          "month": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Month"
+          },
+          "deposit_amount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deposit Amount"
+          },
+          "deposit_percent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deposit Percent"
+          },
+          "late_fee": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Late Fee"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "title": "PriceRuleSchema"
       },
       "PricingRequest": {
         "properties": {
@@ -94616,6 +97246,20 @@
           "finished_at"
         ],
         "title": "PrintJobResponse"
+      },
+      "ProblemIn": {
+        "properties": {
+          "message": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "message"
+        ],
+        "title": "ProblemIn"
       },
       "ProcessStep-Input": {
         "properties": {
@@ -98843,6 +101487,28 @@
               }
             ],
             "title": "Theme"
+          },
+          "logo_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Logo Url"
+          },
+          "address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Address"
           }
         },
         "type": "object",
@@ -98862,6 +101528,17 @@
             "type": "integer",
             "title": "Quantity"
           },
+          "picture_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Picture Url"
+          },
           "owner": {
             "$ref": "#/components/schemas/PublicPageOwner"
           }
@@ -98870,6 +101547,7 @@
         "required": [
           "name",
           "quantity",
+          "picture_url",
           "owner"
         ],
         "title": "PublicWidgetSchema",
@@ -103806,6 +106484,17 @@
             ],
             "title": "Ingredient Group Name"
           },
+          "section_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Section Name"
+          },
           "quantity": {
             "type": "string",
             "title": "Quantity"
@@ -104005,6 +106694,18 @@
               }
             ],
             "title": "Ingredient Group Name"
+          },
+          "section_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Section Name"
           },
           "quantity": {
             "anyOf": [
@@ -106107,6 +108808,38 @@
           "free_units"
         ],
         "title": "RentalAvailabilityResponse"
+      },
+      "RentalTermsIn": {
+        "properties": {
+          "body": {
+            "type": "string",
+            "maxLength": 20000,
+            "title": "Body"
+          }
+        },
+        "type": "object",
+        "required": [
+          "body"
+        ],
+        "title": "RentalTermsIn"
+      },
+      "RentalTermsSchema": {
+        "properties": {
+          "body": {
+            "type": "string",
+            "title": "Body"
+          },
+          "is_sample": {
+            "type": "boolean",
+            "title": "Is Sample",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "body"
+        ],
+        "title": "RentalTermsSchema"
       },
       "ReorderRuleCreate": {
         "properties": {

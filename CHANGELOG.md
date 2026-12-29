@@ -26,6 +26,20 @@ under each release's tag:
   counts in neither. The calories of each day sit under the week, and the other
   nutrients are folded below. In the API, a meal-plan entry has a `kind`, and
   its `recipe_id` is empty for a product or a note.
+- **Ingredient groups** in Recipes: split the ingredients under headings such as
+  Dough and Filling. They show on the recipe page, in cooking mode and in print,
+  survive export, import and copying, and an import from a web address brings
+  them along. A Schema.org export from Inventari can now be imported back.
+- **Rentals can charge**: a price list by hour, day, week and month, a deposit
+  and a late fee per model or category, a price changed by hand with its
+  reason, paid and deposit marks, a numbered quote and rental agreement with
+  your own terms, and a link on which the client confirms the agreement.
+  Nothing is charged by Inventari, and without prices lending works as before.
+  A booking now names a client or a member, and a new client is added inside
+  the form.
+- **A new booking page in Rentals**: the booking's stages, each thing over its
+  days with the price and any late days, and a checklist of what the current
+  stage needs with one main button.
 - **Your own view**: under **My profile** any member can show just one module,
   such as Equipment, without changing what colleagues see. Nothing is switched
   off, and **Show all** in the header leads back.
@@ -71,7 +85,10 @@ under each release's tag:
 - For a module: **a public link to one of its records**, for people without an
   account. `PublicLinks` keeps the link, `PublicLinkCard` shows its address and
   QR code and replaces it or switches it off, and `PublicPageFrame` draws the
-  page it opens ([the guide](docs/FRONTEND_MODULE_GUIDE.md#a-page-without-an-account)).
+  page it opens, with the organization's logo and address. A page lists stored
+  pictures at short-lived signed addresses, and a module may serve several pages
+  ([the guide](docs/FRONTEND_MODULE_GUIDE.md#a-page-without-an-account)). No
+  module may be named `pictures` from now on.
 - For a module: `@/modules/inventory/moduleApi` exports `useCountsAsFood`
   and, for many products at once, `useFoodRule`, which answer whether a product
   counts as food by the rule the product form asks an expiry date by;
@@ -168,6 +185,10 @@ under each release's tag:
 - The screens are laid out anew for a phone: lists show rows instead of tall
   cards, the step that is due stands in a bar at the bottom, and the other
   actions are behind the three dots.
+- On a phone a notification stands at the bottom, above the buttons of the
+  screen, the focused field and the keyboard, instead of over the title. While a
+  dialog is open it stands at the top; over the full-screen camera, below the
+  camera's close button. A long message with no room for all of it scrolls.
 - On a phone, buttons, fields, text, icons and gaps are one step smaller on
   every screen, so a list and a form show more at once; a finger may still press
   a little above and below what is drawn. Form labels are in sentence case, and a

@@ -136,7 +136,7 @@ describe("the return form and the way out of the page", () => {
 
   it("asks before leaving once a unit's condition or note is set", async () => {
     const { user } = renderDetail();
-    await screen.findByText("Return");
+    await screen.findByText("Take the return");
     expect(dirty()).toBeNull();
 
     await user.click(
@@ -155,7 +155,7 @@ describe("the return form and the way out of the page", () => {
 
   it("leaves the way back to the shell's arrow, which asks, and draws no link of its own that would not", async () => {
     const { user } = renderDetail();
-    await screen.findByText("Return");
+    await screen.findByText("Take the return");
     await user.click(
       screen.getByRole("button", { name: "Damaged — into repair, no date" }),
     );
@@ -215,7 +215,7 @@ describe("the return form and the way out of the page", () => {
       }),
     );
     const { user } = renderDetail();
-    await screen.findByText("Return");
+    await screen.findByText("Take the return");
     expect(dirty()).toBeNull();
 
     await user.click(
@@ -224,7 +224,7 @@ describe("the return form and the way out of the page", () => {
     expect(dirty()).toBe("The return form");
 
     await user.click(screen.getByRole("button", { name: "Return 1 unit" }));
-    await screen.findByText("Already returned");
+    await screen.findByText(/^Already returned/);
     expect(dirty()).toBeNull();
   });
 
@@ -255,7 +255,7 @@ describe("the return form and the way out of the page", () => {
     );
 
     const { queryClient } = renderDetail();
-    await screen.findByText("Return");
+    await screen.findByText("Take the return");
     expect(screen.queryByText(/Projektor 4K #3/)).not.toBeInTheDocument();
 
     joined = true;
@@ -274,7 +274,7 @@ describe("the return form and the way out of the page", () => {
 });
 
 describe("a booking on a phone", () => {
-  it("draws the return, the facts and the history as rows", async () => {
+  it("draws the return and the history as rows, a short return open", async () => {
     mockPhoneViewport();
     server.use(
       http.get("/api/v1/rentals/bookings/:id", () =>
@@ -289,26 +289,17 @@ describe("a booking on a phone", () => {
     const unit = within(await screen.findByTestId("booking-return-unit"));
     const name = "Projektor 4K #1 · PRJ-1";
     expect(unit.getByRole("checkbox", { name })).toBeChecked();
-    expect(unit.queryByLabelText("Note")).toBeNull();
-    await user.click(unit.getByRole("button", { name: new RegExp(name) }));
     await user.click(unit.getByRole("button", { name: /^Damaged/ }));
     await user.type(unit.getByLabelText("Note"), "cracked lens");
     // The closed row says what was chosen and typed.
     await user.click(unit.getByRole("button", { name: new RegExp(name) }));
+    expect(unit.queryByLabelText("Note")).toBeNull();
     expect(unit.getByText(/^Damaged.* · cracked lens$/)).toBeInTheDocument();
     // A unit left out has no condition to set.
     await user.click(unit.getByRole("checkbox", { name }));
     expect(unit.getByText("Stays out — not returned now")).toBeInTheDocument();
     expect(unit.queryByRole("button")).toBeNull();
 
-    const fields = within(screen.getByTestId("booking-fields"));
-    expect(fields.getByText("Jan Wiśniewski")).toBeInTheDocument();
-    expect(
-      fields.getByRole("button", { name: "Show 1 empty field" }),
-    ).toBeInTheDocument();
-    expect(
-      within(screen.getByTestId("booking-equipment")).getByText(name),
-    ).toBeInTheDocument();
     const history = within(screen.getByTestId("booking-history"));
     expect(history.getByText("Handed out")).toBeInTheDocument();
     expect(history.getByText(/Marta Kowalska/)).toBeInTheDocument();

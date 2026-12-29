@@ -284,3 +284,24 @@ describe("RecipePrintView — recipe card", () => {
     expect(screen.getByText(/8 servings/)).toBeInTheDocument();
   });
 });
+
+describe("RecipePrintView — ingredient groups", () => {
+  it("prints each group's heading over its lines", () => {
+    const [flour, milk] = baseRecipe.ingredients;
+    render(
+      <RecipePrintView
+        recipe={{
+          ...baseRecipe,
+          ingredients: [flour, { ...milk, section_name: "Batter" }],
+        }}
+        servings={4}
+      />,
+    );
+
+    const [table] = screen.getAllByRole("table", { hidden: true });
+    const rows = Array.from(table.querySelectorAll("tr"), (row) =>
+      row.firstElementChild?.textContent?.trim(),
+    );
+    expect(rows).toEqual(["Flour", "Batter", "Milk"]);
+  });
+});

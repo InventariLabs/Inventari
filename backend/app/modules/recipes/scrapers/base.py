@@ -15,6 +15,9 @@ class ScrapedRecipe:
 
     title: str
     ingredients: list[str] = field(default_factory=list)
+    #: The group heading of each ingredient line, in the same order; empty or None
+    #: where the page has no groups.
+    ingredient_sections: list[str | None] = field(default_factory=list)
     instructions: str | None = None
     servings: int = 1
     image_url: str | None = None

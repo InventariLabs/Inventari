@@ -22,6 +22,7 @@ import {
   useUploadRecipeImage,
   useDeleteRecipeImage,
 } from "@/modules/recipes/hooks/useRecipes";
+import { useIngredientRows } from "@/modules/recipes/hooks/useIngredientRows";
 import { recipesApi } from "@/modules/recipes/api/recipes";
 import type {
   Recipe,
@@ -54,23 +55,30 @@ interface Props {
 function RecipeInstructionsEditor(props: {
   value: string;
   onChange: (value: string) => void;
+  /** The recipe has ingredient groups, which a heading can be named after. */
+  grouped: boolean;
 }) {
   const { t } = useTranslation("recipes");
+  const { grouped, ...field } = props;
   return (
     <MarkdownEditor
-      {...props}
+      {...field}
       label={t("form.instructions")}
       placeholder={t("form.instructions_placeholder")}
-      helper={t("form.instructions_helper")}
+      helper={[
+        t("form.instructions_helper"),
+        ...(grouped ? [t("form.instructions_group_hint")] : []),
+      ].join(" ")}
     />
   );
 }
 
-/** A draft row as the wire carries it: without the editor key and the product
+/** A draft row as the wire carries it: without the editor keys and the product
  * name the row only reads. The picking override keeps its null (auto): settled
  * to false, it would pin every loaded row. */
 function wireRow({
   _key: _ignored,
+  _section: _ignoredSection,
   template_name: _ignoredTemplateName,
   ...rest
 }: IngredientDraft) {
@@ -406,13 +414,23 @@ function RecipeFormContent({
     }
   };
 
-  const [ingredients, setIngredients] = useState<IngredientDraft[]>(() => {
-    if (initial?.ingredients?.length) {
-      return initial.ingredients.map(draftRow);
-    }
-    return [emptyIngredient(0)];
-  });
-  const [nextKey, setNextKey] = useState(ingredients.length);
+  const {
+    rows: ingredients,
+    sections,
+    setIngredients,
+    addIngredient,
+    removeIngredient,
+    updateIngredient,
+    addSection,
+    renameSection,
+    removeSection,
+  } = useIngredientRows(
+    () =>
+      initial?.ingredients?.length
+        ? initial.ingredients.map(draftRow)
+        : [emptyIngredient(0)],
+    emptyIngredient,
+  );
 
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [discardConfirmOpen, setDiscardConfirmOpen] = useState(false);
@@ -493,25 +511,6 @@ function RecipeFormContent({
 
   const formRef = useSheetHandover(leaveRef, requestLeave);
 
-  const addIngredient = () => {
-    setIngredients((prev) => [...prev, emptyIngredient(nextKey)]);
-    setNextKey((k) => k + 1);
-  };
-
-  const removeIngredient = (key: number) => {
-    setIngredients((prev) => prev.filter((i) => i._key !== key));
-  };
-
-  const updateIngredient = (
-    key: number,
-    field: keyof IngredientDraft,
-    value: IngredientDraft[keyof IngredientDraft],
-  ) => {
-    setIngredients((prev) =>
-      prev.map((i) => (i._key === key ? { ...i, [field]: value } : i)),
-    );
-  };
-
   const handleIngredientNameBlur = (ing: IngredientDraft) => {
     lookupDefault(ing.name, (result) => {
       if (result.found && result.calories_kcal != null) {
@@ -568,6 +567,7 @@ function RecipeFormContent({
             (
               {
                 _key,
+                _section,
                 template_name: _templateName,
                 quantity,
                 calories_kcal_per_100g,
@@ -578,7 +578,9 @@ function RecipeFormContent({
             ) => ({
               ...rest,
               quantity: Number(quantity) || 0,
-              sort_order: rest.sort_order ?? idx,
+              // Groups reorder the lines, and the recipe page reads the
+              // group order from the lines' positions.
+              sort_order: sections.length ? idx : (rest.sort_order ?? idx),
               calories_kcal_per_100g:
                 calories_kcal_per_100g !== ""
                   ? Number(calories_kcal_per_100g)
@@ -629,14 +631,19 @@ function RecipeFormContent({
               the photo, the tags and the favorite flag. */}
           <RecipeIngredientsSection
             ingredients={ingredients}
+            sections={sections}
             errors={errors}
             onUpdate={updateIngredient}
             onRemove={removeIngredient}
             onAdd={addIngredient}
+            onAddSection={addSection}
+            onRenameSection={renameSection}
+            onRemoveSection={removeSection}
             onNameBlur={handleIngredientNameBlur}
           />
 
           <RecipeInstructionsEditor
+            grouped={sections.length > 0}
             value={instructions}
             onChange={setInstructions}
           />

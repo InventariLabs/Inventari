@@ -260,6 +260,12 @@ function mockBase() {
     http.get("/api/v1/rentals/kits", () => HttpResponse.json([])),
     http.get("/api/v1/rentals/categories", () => HttpResponse.json([])),
     http.get("/api/v1/rentals/buffer-rules", () => HttpResponse.json([])),
+    http.get("/api/v1/rentals/price-rules", () =>
+      HttpResponse.json({ currency: "PLN", rules: [] }),
+    ),
+    http.get("/api/v1/rentals/terms", () =>
+      HttpResponse.json({ body: "<p>Sample</p>", is_sample: true }),
+    ),
     http.get("/api/v1/rentals/blocks", () => HttpResponse.json(onePage([]))),
     http.get("/api/v1/partners", () =>
       HttpResponse.json(
@@ -314,9 +320,9 @@ function renderPage(
   return userEvent.setup();
 }
 
-/** Opens the partner field and picks the fixture partner from its list. */
+/** Opens the client field and picks the fixture client from its list. */
 async function choosePartner(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(await screen.findByLabelText("Partner"));
+  await user.click(await screen.findByLabelText("Client"));
   await user.click(
     await screen.findByRole("button", { name: "Szkoła Podstawowa nr 3" }),
   );
@@ -583,7 +589,7 @@ describe("rentals screens", () => {
       await screen.findByText("You can view this, not change it"),
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole("link", { name: "Hand out" }),
+      screen.queryByRole("link", { name: "Hand out the equipment" }),
     ).not.toBeInTheDocument();
   });
 
@@ -595,7 +601,7 @@ describe("rentals screens", () => {
     );
 
     expect(
-      await screen.findByRole("link", { name: "Hand out" }),
+      await screen.findByRole("link", { name: "Hand out the equipment" }),
     ).toHaveAttribute("href", `/rentals/bookings/${BOOKING_ID}/pickup`);
   });
 
@@ -670,7 +676,7 @@ describe("rentals screens", () => {
     );
     renderPage(<NewBookingPage />);
 
-    await screen.findByLabelText("Partner");
+    await screen.findByLabelText("Client");
     // The sentence is also missing while the rules are on their way.
     await waitFor(() => expect(answered).toBeGreaterThan(0));
     await settle();
@@ -1163,48 +1169,29 @@ describe("rentals screens", () => {
     expect(lines[0].model).toBe("Projektor 4K");
   });
 
-  it("the partner list ends with a way to create the one it lacks", async () => {
-    signInWith([
-      "rentals:read",
-      "rentals:write",
-      "partners:read",
-      "partners:write",
-    ]);
-    const user = renderPage(<NewBookingPage />);
-    await user.click(await screen.findByLabelText("Partner"));
-
-    const firstPartner = await screen.findByRole("button", {
-      name: "Szkoła Podstawowa nr 3",
-    });
-    const create = screen.getByRole("button", {
-      name: "Create a new partner",
-    });
-    // The door closes the list: it sits after every partner row.
-    expect(
-      firstPartner.compareDocumentPosition(create) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
-  });
-
-  it("an account that may not add partners reads why, and gets no create line", async () => {
+  it("anyone who may book is offered a new client after the listed ones", async () => {
     signInWith(["rentals:read", "rentals:write", "partners:read"]);
     const user = renderPage(<NewBookingPage />);
-    await user.click(await screen.findByLabelText("Partner"));
-    await screen.findByRole("button", { name: "Szkoła Podstawowa nr 3" });
+    await user.click(await screen.findByLabelText("Client"));
 
+    const firstClient = await screen.findByRole("button", {
+      name: "Szkoła Podstawowa nr 3",
+    });
+    const create = screen.getByRole("button", { name: "New client" });
+    // The door closes the list: it sits after every client row.
     expect(
-      screen.queryByRole("button", { name: "Create a new partner" }),
+      firstClient.compareDocumentPosition(create) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Member" })).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: "Someone outside the system" }),
     ).not.toBeInTheDocument();
-    expect(
-      screen.getByText(
-        "Your account cannot add partners. Ask an administrator to add this partner.",
-      ),
-    ).toBeInTheDocument();
   });
 
-  it("creates a partner from the sheet and keeps the dates, the line and the note", async () => {
+  it("adds a client in the form and keeps the dates, the line and the note", async () => {
     const createdId = "99999999-9999-4999-8999-999999999999";
-    let partnerPosted: { name?: string } | null = null;
+    let clientPosted: { name?: string; phone?: string | null } | null = null;
     let bookingPosted: {
       borrower_partner_id?: string;
       note?: string;
@@ -1212,10 +1199,10 @@ describe("rentals screens", () => {
     } | null = null;
     server.use(
       http.get("/api/v1/partners", () => HttpResponse.json(onePage([]))),
-      http.post("/api/v1/partners", async ({ request }) => {
-        partnerPosted = (await request.json()) as { name?: string };
+      http.post("/api/v1/rentals/clients", async ({ request }) => {
+        clientPosted = (await request.json()) as typeof clientPosted;
         return HttpResponse.json(
-          { id: createdId, name: "Nowa Szkoła", type: "SUPPLIER" },
+          { id: createdId, name: "Nowa Szkoła" },
           { status: 201 },
         );
       }),
@@ -1248,12 +1235,7 @@ describe("rentals screens", () => {
         return HttpResponse.json(booking, { status: 201 });
       }),
     );
-    signInWith([
-      "rentals:read",
-      "rentals:write",
-      "partners:read",
-      "partners:write",
-    ]);
+    signInWith(["rentals:read", "rentals:write", "partners:read"]);
     const user = renderPage(<NewBookingPage />);
 
     const note = await screen.findByLabelText("Note (optional)");
@@ -1263,26 +1245,26 @@ describe("rentals screens", () => {
     await chooseModel(user);
     const model = screen.getByLabelText("Model");
 
-    await user.click(screen.getByLabelText("Partner"));
+    await user.click(screen.getByLabelText("Client"));
     // The register is empty and the create door is the first thing offered.
-    expect(await screen.findByText("No partners found")).toBeInTheDocument();
+    expect(await screen.findByText("No clients found")).toBeInTheDocument();
     await user.type(
-      screen.getByRole("textbox", { name: "Search partners" }),
+      screen.getByRole("textbox", { name: "Search clients" }),
       "Nowa Szkoła",
     );
-    await user.click(
-      await screen.findByRole("button", { name: "Create a new partner" }),
-    );
+    await user.click(await screen.findByRole("button", { name: "New client" }));
 
-    const name = await screen.findByPlaceholderText("e.g. ABC Wholesaler");
-    expect(name).toHaveValue("Nowa Szkoła");
-    await user.click(screen.getByRole("button", { name: "Add Partner" }));
-    await waitFor(() => expect(partnerPosted).not.toBeNull());
-    expect(partnerPosted!.name).toBe("Nowa Szkoła");
+    const box = await screen.findByRole("group", { name: "New client" });
+    expect(within(box).getByLabelText(/^Name/)).toHaveValue("Nowa Szkoła");
+    // Only the name is required.
+    await user.click(within(box).getByRole("button", { name: "Add client" }));
+    await waitFor(() => expect(clientPosted).not.toBeNull());
+    expect(clientPosted!.name).toBe("Nowa Szkoła");
+    expect(clientPosted!.phone).toBeNull();
 
-    // The created partner is chosen for the booking…
+    // The new client is chosen for the booking…
     await waitFor(() =>
-      expect(screen.getByLabelText("Partner")).toHaveTextContent("Nowa Szkoła"),
+      expect(screen.getByLabelText("Client")).toHaveTextContent("Nowa Szkoła"),
     );
     // …and what was already entered is still there.
     expect(note).toHaveValue("Bring the stands");
@@ -1296,6 +1278,53 @@ describe("rentals screens", () => {
     expect(bookingPosted!.borrower_partner_id).toBe(createdId);
     expect(bookingPosted!.note).toBe("Bring the stands");
     expect(bookingPosted!.lines[0].model).toBe("Projektor 4K");
+  });
+
+  it("names a client added while the partners register is off, and offers it again", async () => {
+    const createdId = "99999999-9999-4999-8999-999999999999";
+    withModules("rentals", "equipment");
+    server.use(
+      http.post("/api/v1/rentals/clients", () =>
+        HttpResponse.json(
+          { id: createdId, name: "Nowa Szkoła" },
+          { status: 201 },
+        ),
+      ),
+    );
+    const user = renderPage(<NewBookingPage />);
+
+    await user.click(await screen.findByLabelText("Client"));
+    expect(await screen.findByText("No clients found")).toBeInTheDocument();
+    await user.type(
+      screen.getByRole("textbox", { name: "Search clients" }),
+      "Nowa Szkoła",
+    );
+    await user.click(await screen.findByRole("button", { name: "New client" }));
+    const box = await screen.findByRole("group", { name: "New client" });
+    await user.click(within(box).getByRole("button", { name: "Add client" }));
+    await waitFor(() =>
+      expect(screen.getByLabelText("Client")).toHaveTextContent("Nowa Szkoła"),
+    );
+
+    // Choosing a member and coming back keeps the client.
+    await user.click(screen.getByRole("button", { name: "Member" }));
+    await user.click(screen.getByRole("button", { name: "Client" }));
+    expect(screen.getByRole("combobox", { name: "Client" })).toHaveTextContent(
+      "Nowa Szkoła",
+    );
+
+    // The list offers it, and text that does not match it finds nobody.
+    await user.click(screen.getByRole("combobox", { name: "Client" }));
+    expect(
+      await screen.findByRole("button", { name: "Nowa Szkoła" }),
+    ).toBeInTheDocument();
+    await user.type(
+      screen.getByRole("textbox", { name: "Search clients" }),
+      "Inna",
+    );
+    expect(await screen.findByText("No clients found")).toBeInTheDocument();
+    // Signing out with the form still open would read the client from the register.
+    cleanup();
   });
 
   it("the quantity stepper keeps the picker's height and the block's shape on every kind of line", async () => {
@@ -1777,7 +1806,7 @@ describe("rentals screens", () => {
       `/rentals/bookings/${BOOKING_ID}`,
       "/rentals/bookings/:id",
     );
-    await screen.findByText("Return");
+    await screen.findByText("Take the return");
     await user.click(
       screen.getByRole("button", { name: "Confirm the return" }),
     );
@@ -1864,7 +1893,7 @@ describe("rentals screens", () => {
       `/rentals/bookings/${BOOKING_ID}`,
       "/rentals/bookings/:id",
     );
-    await screen.findByText("Return");
+    await screen.findByText("Take the return");
     // Each choice carries its effect: the middle one leaves circulation
     // although the unit still works, and only the last names a date.
     expect(
@@ -1905,6 +1934,7 @@ describe("rentals screens", () => {
       <BookingDetailPage />,
       `/rentals/bookings/${BOOKING_ID}`,
       "/rentals/bookings/:id",
+      { headerActions: true },
     );
     await user.click(
       await screen.findByRole("button", { name: "Cancel booking" }),
@@ -2441,15 +2471,12 @@ describe("a booking's page and the calendar", () => {
     );
   }
 
-  it("is headed by the borrower, with Hand out among the other actions", async () => {
+  it("offers the hand-out of a reservation whose time has not passed", async () => {
     renderDetail(booking);
 
     expect(
-      await screen.findByRole("heading", { name: "Szkoła Podstawowa nr 3" }),
+      await screen.findByRole("link", { name: "Hand out the equipment" }),
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole("link", { name: "Hand out" }).parentElement,
-    ).toContainElement(screen.getByRole("button", { name: "Cancel booking" }));
     expect(
       screen.queryByText(/time of this reservation has passed/),
     ).not.toBeInTheDocument();
@@ -2716,6 +2743,7 @@ describe("rentals screens for an account that cannot write", () => {
       <BookingDetailPage />,
       `/rentals/bookings/${BOOKING_ID}`,
       "/rentals/bookings/:id",
+      { headerActions: true },
     );
 
     await notice();

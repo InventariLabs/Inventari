@@ -147,6 +147,7 @@ export function ScanCameraError({
         </p>
       )}
       <Button
+        data-keep-clear=""
         variant="outline"
         size="lg"
         onClick={onRetry}

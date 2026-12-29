@@ -47,7 +47,9 @@ from ._blocks import (
     set_buffer_rule,
     update_block,
 )
+from ._responses import pdf_response
 from .exceptions import RentalConflictError
+from .router_charges import router_charges
 from .schemas import (
     AssetOption,
     BlockCreate,
@@ -83,6 +85,7 @@ router = APIRouter(
         require_read_write('rentals:read', 'rentals:write'),
     ]
 )
+router.include_router(router_charges)
 
 
 def _conflict(exc: RentalConflictError) -> ConflictException:
@@ -178,7 +181,7 @@ async def get_booking_endpoint(
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
 ) -> BookingSchema:
-    booking = await service._require_booking(db, org_id, booking_id)
+    booking = await service.require_booking(db, org_id, booking_id)
     return await service.booking_schema(db, booking)
 
 
@@ -294,14 +297,6 @@ async def delete_kit_endpoint(
     await _kits.delete_kit(db, org_id, kit_id, current_user.id)
 
 
-def _pdf_response(pdf: bytes, filename: str) -> Response:
-    return Response(
-        content=pdf,
-        media_type='application/pdf',
-        headers={'Content-Disposition': f'attachment; filename="{filename}.pdf"'},
-    )
-
-
 @router.get('/bookings/{booking_id}/pick-list')
 async def pick_list_endpoint(
     booking_id: UUID,
@@ -310,11 +305,11 @@ async def pick_list_endpoint(
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
 ) -> Response:
-    booking = await service._require_booking(db, org_id, booking_id)
+    booking = await service.require_booking(db, org_id, booking_id)
     pdf = await _documents.render_document_pdf(
         db, org_id, booking, _documents.DOCUMENT_PICK_LIST, lang
     )
-    return _pdf_response(pdf, f'pick-list-{str(booking.id)[:8]}')
+    return pdf_response(pdf, f'pick-list-{str(booking.id)[:8]}')
 
 
 @router.get('/bookings/{booking_id}/handover-sheet')
@@ -325,11 +320,11 @@ async def handover_sheet_endpoint(
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
 ) -> Response:
-    booking = await service._require_booking(db, org_id, booking_id)
+    booking = await service.require_booking(db, org_id, booking_id)
     pdf = await _documents.render_document_pdf(
         db, org_id, booking, _documents.DOCUMENT_HANDOVER, lang
     )
-    return _pdf_response(pdf, f'handover-{str(booking.id)[:8]}')
+    return pdf_response(pdf, f'handover-{str(booking.id)[:8]}')
 
 
 @router.get('/blocks', response_model=PaginatedResponse[BlockSchema])

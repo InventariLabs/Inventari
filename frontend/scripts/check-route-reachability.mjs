@@ -318,8 +318,8 @@ export function publicPagePaths() {
     const file = join(dir, entry.name, "public.ts");
     if (!entry.isDirectory() || !existsSync(file)) return [];
     const text = blankComments(readFileSync(file, "utf8"));
-    const path = text.match(/\bpath:\s*"(\/public\/[^"]*)"/)?.[1];
-    return path ? [path] : [];
+    const declared = text.matchAll(/\bpath:\s*"(\/public\/[^"]*)"/g);
+    return [...declared].map((match) => match[1]);
   });
 }
 

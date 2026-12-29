@@ -75,6 +75,7 @@ export function PhoneActionBar({ next, second, children, label }: BarContent) {
   usePublishedHeight(row, "--mobile-nav-height", 0);
   return createPortal(
     <div
+      data-keep-clear=""
       role="region"
       aria-label={label ?? t("actions.title")}
       data-testid="action-bar"
@@ -166,6 +167,7 @@ export function ActionBar({
   if (inline) {
     return (
       <div
+        data-keep-clear=""
         data-testid="action-bar"
         className={cn(
           "flex gap-2 max-md:[&>button]:flex-1 md:justify-end",
@@ -179,6 +181,7 @@ export function ActionBar({
   return (
     <Card
       ref={card}
+      data-keep-clear=""
       data-testid="action-bar"
       role={label ? "region" : undefined}
       aria-label={label}
