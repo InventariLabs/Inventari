@@ -314,6 +314,30 @@ class TestClientLink:
         assert 'XYZ 987654' not in printed[-1]
         assert 'XYZ 987654' not in client.get(PAGE, headers=_link_headers(token)).text
 
+    @pytest.mark.parametrize(
+        ('method', 'path', 'payload'),
+        [
+            ('GET', PAGE, None),
+            ('GET', f'{PAGE}/pdf', None),
+            ('POST', f'{PAGE}/confirm', None),
+            ('POST', f'{PAGE}/problem', {'message': 'Wrong date'}),
+        ],
+    )
+    @pytest.mark.parametrize('headers', [{}, _link_headers('made.up')])
+    def test_without_the_link_nothing_is_reached(
+        self,
+        client: TestClient,
+        booking: dict,
+        method: str,
+        path: str,
+        payload: dict[str, str] | None,
+        headers: dict[str, str],
+    ) -> None:
+        refused = client.request(method, path, headers=headers, json=payload)
+
+        assert refused.status_code == 404, refused.text
+        assert refused.json()['detail']['code'] == 'PUBLIC_LINK_UNKNOWN'
+
     def test_a_cancelled_booking_reads_as_an_unknown_link(
         self,
         client: TestClient,
