@@ -59,10 +59,15 @@ import {
   type UnitSchema,
 } from "../api/rentals";
 import { BookingStateBadge } from "../components/BookingStateBadge";
+import { ChargesCard } from "../components/ChargesCard";
 import { DateTimeField } from "../components/DateTimeField";
+import { LateFeeRow } from "../components/LateFeeRow";
+import { PapersCard } from "../components/PapersCard";
 import { useBooking, useCancelBooking } from "../hooks/useRentals";
 import { useUnitNames } from "../hooks/useUnitNames";
 import { isoToWall, wallTimeToIso } from "../lib/datetime";
+import { useMoney } from "../lib/money";
+import { moneyEventText } from "../lib/moneyHistory";
 import { queryKeys } from "../queryKeys";
 
 export default function BookingDetailPage() {
@@ -72,6 +77,7 @@ export default function BookingDetailPage() {
   const { setHeader } = useModulePageHeader();
   const canWrite = useCanWrite("rentals");
   const booking = useBooking(id);
+  const onPhone = useRecordOnPhone();
 
   const found = Boolean(booking.data);
   useEffect(() => {
@@ -94,6 +100,13 @@ export default function BookingDetailPage() {
     );
   }
   const data = booking.data;
+  // Only a priced booking has money and papers to show.
+  const money = data.charges ? (
+    <>
+      <ChargesCard booking={data} charges={data.charges} canWrite={canWrite} />
+      <PapersCard booking={data} charges={data.charges} canWrite={canWrite} />
+    </>
+  ) : null;
 
   return (
     <div className="flex flex-col gap-3.5 md:gap-5">
@@ -113,9 +126,10 @@ export default function BookingDetailPage() {
               }}
             />
           ) : null}
+          {onPhone ? null : money}
         </div>
         <aside className="min-w-0 flex-1 basis-72">
-          <BookingFacts booking={data} />
+          <BookingFacts booking={data} money={onPhone ? money : null} />
         </aside>
       </div>
     </div>
@@ -426,6 +440,11 @@ function ExtendSheet({
             onDateChange={setDate}
             onTimeChange={setTime}
           />
+          {booking.charges?.manual_total != null ? (
+            <p className="m-0 text-sm text-on-warning">
+              {t("detail.extendReprices")}
+            </p>
+          ) : null}
           {error ? (
             <p role="alert" className="m-0 text-sm text-on-danger">
               {error}
@@ -787,6 +806,7 @@ function ReturnForm({
         ))}
         {blocks}
         <div className="-mx-4 empty:hidden">{outcome}</div>
+        <LateFeeRow booking={booking} canWrite />
         {buttons}
       </RecordFrame>
     );
@@ -812,6 +832,11 @@ function ReturnForm({
       ) : null}
       <div className="flex flex-col">{blocks}</div>
       {outcome}
+      <LateFeeRow
+        booking={booking}
+        canWrite
+        className="border-t border-border"
+      />
       {buttons}
     </section>
   );
@@ -1042,8 +1067,15 @@ function assignedUnits(line: BookingLine, names: UnitNames): string {
 }
 
 /** The booking's facts, equipment and history on a phone, a frame for each. */
-function BookingFactsPhone({ booking }: { booking: Booking }) {
+function BookingFactsPhone({
+  booking,
+  money,
+}: {
+  booking: Booking;
+  money: React.ReactNode;
+}) {
   const { t } = useTranslation("rentals");
+  const amountOf = useBookingAmount(booking);
   const names = useUnitNames();
   const timezone = useOrganizationTimezone();
   const partly = booking.returned_count > 0 && booking.outstanding_count > 0;
@@ -1108,8 +1140,9 @@ function BookingFactsPhone({ booking }: { booking: Booking }) {
           />
         ))}
       </RecordFrame>
+      {money}
       <RecordFrame title={t("detail.history")} data-testid="booking-history">
-        {historyRows(booking, t, timezone, names).map((entry) => (
+        {historyRows(booking, t, timezone, names, amountOf).map((entry) => (
           <LineRow
             key={entry.key}
             name={entry.label}
@@ -1134,12 +1167,26 @@ function BookingFactsPhone({ booking }: { booking: Booking }) {
   );
 }
 
-function BookingFacts({ booking }: { booking: Booking }) {
+/** Amounts written in the booking's own currency. */
+function useBookingAmount(booking: Booking) {
+  const money = useMoney();
+  return (amount: string) => money(amount, booking.charges?.currency);
+}
+
+function BookingFacts({
+  booking,
+  money,
+}: {
+  booking: Booking;
+  /** A phone shows these between the equipment and the history. */
+  money: React.ReactNode;
+}) {
   const { t } = useTranslation("rentals");
   const names = useUnitNames();
   const timezone = useOrganizationTimezone();
   const onPhone = useRecordOnPhone();
-  if (onPhone) return <BookingFactsPhone booking={booking} />;
+  const amountOf = useBookingAmount(booking);
+  if (onPhone) return <BookingFactsPhone booking={booking} money={money} />;
   return (
     <div className="flex flex-col gap-3.5 md:gap-5">
       <Card className="flex flex-col gap-3 px-4 py-3.5">
@@ -1192,7 +1239,7 @@ function BookingFacts({ booking }: { booking: Booking }) {
         <h2 className="m-0 text-sm md:text-base font-semibold">
           {t("detail.history")}
         </h2>
-        {historyRows(booking, t, timezone, names).map((entry) => (
+        {historyRows(booking, t, timezone, names, amountOf).map((entry) => (
           <HistoryRow
             key={entry.key}
             label={entry.label}
@@ -1248,6 +1295,7 @@ function historyRows(
   t: TFunction<"rentals">,
   timezone: string | undefined,
   names: UnitNames,
+  amountOf: (amount: string) => string,
 ): HistoryEntry[] {
   const entries: HistoryEntry[] = [
     {
@@ -1302,6 +1350,16 @@ function historyRows(
             }),
           })
         : null,
+    });
+  }
+  for (const [index, event] of (booking.money_events ?? []).entries()) {
+    const { label, detail } = moneyEventText(t, event, amountOf);
+    entries.push({
+      key: `money-${index}`,
+      at: event.at,
+      label,
+      who: event.user_name,
+      detail,
     });
   }
   if (booking.returned_at) {

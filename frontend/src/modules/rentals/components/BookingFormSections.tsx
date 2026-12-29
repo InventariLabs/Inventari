@@ -1,14 +1,14 @@
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { PackageOpen, Plus, Trash2 } from "lucide-react";
 
 import {
+  formatQuantityLocale,
   Button,
   EmptyState,
   InlineQueryError,
-  Input,
   NativeSelect,
-  PARTNER_TYPES,
   SearchableCombobox,
   buttonVariants,
   categoryLabel,
@@ -16,31 +16,29 @@ import {
   useOrganizationTimezone,
   type usePartnerPicker,
 } from "@/module-sdk";
-import {
-  PartnerInlineCreate,
-  usePartnerCreateLayer,
-} from "@/modules/partners/moduleApi";
 
 import type {
   AssetOption,
   ConflictDetail,
   KitListRow,
+  CheckPrices,
   LineCheck,
   ModelOption,
 } from "../api/rentals";
 import { useBufferRules } from "../hooks/useRentals";
 import { holdText } from "../lib/hold";
+import { countedText, useMoney } from "../lib/money";
 import { useUnitNames } from "../hooks/useUnitNames";
 import { DateTimeField } from "./DateTimeField";
+import { NewClientBox } from "./NewClientBox";
 
 type PartnerListFailure = ReturnType<typeof usePartnerPicker>["failure"];
 
-export type Who = "partner" | "member" | "external";
+export type Who = "partner" | "member";
 
 const WHO_KEYS: Record<Who, string> = {
   partner: "form.whoKinds.partner",
   member: "form.whoKinds.member",
-  external: "form.whoKinds.external",
 };
 
 export type LineDraft = {
@@ -54,7 +52,13 @@ export type LineDraft = {
 
 export type BorrowerOption = { id: string; name: string };
 
-/** The partner field's id — the inline create layer returns focus to it. */
+/** What one line of the sheet costs for the chosen window. */
+export type LinePrice = {
+  price: CheckPrices["lines"][number];
+  currency?: string | null;
+};
+
+/** The client field's id: closing the new-client box gives the focus back to it. */
 const BOOKING_PARTNER_FIELD_ID = "rentals-booking-partner";
 
 export function BorrowerSection({
@@ -64,17 +68,10 @@ export function BorrowerSection({
   onPartnerId,
   memberId,
   onMemberId,
-  name,
-  onName,
-  email,
-  onEmail,
   partners,
   partnersLoading,
   partnersFailure,
   onPartnerSearch,
-  canCreatePartner,
-  createPartnerLabel,
-  partnerNote,
   members,
 }: {
   who: Who;
@@ -83,18 +80,10 @@ export function BorrowerSection({
   onPartnerId: (value: string) => void;
   memberId: string;
   onMemberId: (value: string) => void;
-  name: string;
-  onName: (value: string) => void;
-  email: string;
-  onEmail: (value: string) => void;
   partners: BorrowerOption[];
   partnersLoading?: boolean;
   partnersFailure?: PartnerListFailure;
   onPartnerSearch?: (query: string) => void;
-  canCreatePartner: boolean;
-  createPartnerLabel: string;
-  /** Why the field offers no create door, in the reader's words. */
-  partnerNote: string;
   members: BorrowerOption[];
 }) {
   const { t } = useTranslation("rentals");
@@ -102,7 +91,7 @@ export function BorrowerSection({
     <fieldset className="flex flex-col gap-2.5">
       <legend className="mb-2 text-sm font-semibold">{t("form.who")}</legend>
       <div className="flex flex-wrap gap-2 md:gap-1.5">
-        {(["partner", "member", "external"] as Who[]).map((kind) => (
+        {(["partner", "member"] as Who[]).map((kind) => (
           <Button
             key={kind}
             type="button"
@@ -116,18 +105,15 @@ export function BorrowerSection({
         ))}
       </div>
       {who === "partner" ? (
-        <BookingPartnerField
+        <BookingClientField
           partnerId={partnerId}
           onPartnerId={onPartnerId}
           partners={partners}
           partnersLoading={partnersLoading}
           partnersFailure={partnersFailure}
           onPartnerSearch={onPartnerSearch}
-          canCreatePartner={canCreatePartner}
-          createPartnerLabel={createPartnerLabel}
-          partnerNote={partnerNote}
         />
-      ) : who === "member" ? (
+      ) : (
         <NativeSelect
           label={t("form.member")}
           value={memberId}
@@ -140,37 +126,19 @@ export function BorrowerSection({
             </option>
           ))}
         </NativeSelect>
-      ) : (
-        <div className="field-row grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <Input
-            label={t("form.name")}
-            value={name}
-            onChange={(event) => onName(event.target.value)}
-            required
-          />
-          <Input
-            label={t("form.email")}
-            type="email"
-            value={email}
-            onChange={(event) => onEmail(event.target.value)}
-          />
-        </div>
       )}
     </fieldset>
   );
 }
 
-/** The partner field, with the form that adds a partner this list lacks. */
-function BookingPartnerField({
+/** The client field, with the box that adds a client the list lacks. */
+function BookingClientField({
   partnerId,
   onPartnerId,
   partners,
   partnersLoading,
   partnersFailure,
   onPartnerSearch,
-  canCreatePartner,
-  createPartnerLabel,
-  partnerNote,
 }: {
   partnerId: string;
   onPartnerId: (value: string) => void;
@@ -178,20 +146,16 @@ function BookingPartnerField({
   partnersLoading?: boolean;
   partnersFailure?: PartnerListFailure;
   onPartnerSearch?: (query: string) => void;
-  canCreatePartner: boolean;
-  createPartnerLabel: string;
-  partnerNote: string;
 }) {
   const { t } = useTranslation("rentals");
-  const create = usePartnerCreateLayer({
-    roleTypes: PARTNER_TYPES,
-    onAccepted: (id) => {
-      // The typed query filters out the partner just created; clearing it lets the
-      // field show their name.
-      onPartnerSearch?.("");
-      onPartnerId(id);
-    },
-  });
+  // The name typed into the list, while the box for a new client is open.
+  const [adding, setAdding] = useState<string | null>(null);
+
+  function close() {
+    document.getElementById(BOOKING_PARTNER_FIELD_ID)?.focus();
+    setAdding(null);
+  }
+
   return (
     <div>
       <SearchableCombobox
@@ -207,21 +171,22 @@ function BookingPartnerField({
         searchPlaceholder={t("form.searchPartner")}
         emptyMessage={t("form.noPartnersFound")}
         title={t("form.partner")}
-        createLabel={canCreatePartner ? createPartnerLabel : undefined}
-        onCreateNew={canCreatePartner ? create.handleCreate : undefined}
+        createLabel={t("client.new")}
+        onCreateNew={setAdding}
         alwaysOfferCreate
       />
-      {canCreatePartner ? null : (
-        <p className="mt-1 text-xs text-on-muted">{partnerNote}</p>
-      )}
-      {canCreatePartner && create.open ? (
+      {adding !== null ? (
         <div className="mt-3">
-          <PartnerInlineCreate
-            initialName={create.query}
-            roleTypes={PARTNER_TYPES}
-            onCreated={create.handleCreated}
-            onCancel={create.handleCancel}
-            returnFocusId={BOOKING_PARTNER_FIELD_ID}
+          <NewClientBox
+            initialName={adding}
+            onCreated={(id) => {
+              // The typed query filters out the client just added; clearing it lets
+              // the field show their name.
+              onPartnerSearch?.("");
+              onPartnerId(id);
+              close();
+            }}
+            onCancel={close}
           />
         </div>
       ) : null}
@@ -314,6 +279,7 @@ export function LinesSection({
   assets,
   kits,
   checks,
+  prices,
   noEquipment,
   onUpdate,
   onAdd,
@@ -326,6 +292,8 @@ export function LinesSection({
   kits: KitListRow[];
   /** One entry per line, in order; none for a line with nothing chosen. */
   checks: (LineCheck | undefined)[];
+  /** One entry per line, in order; none where the line has no price. */
+  prices: (LinePrice | undefined)[];
   /** The fleet is empty: a picker would offer nothing and cannot save. */
   noEquipment: boolean;
   onUpdate: (key: number, patch: Partial<LineDraft>) => void;
@@ -368,6 +336,7 @@ export function LinesSection({
           key={line.key}
           line={line}
           check={checks[index]}
+          price={prices[index]}
           models={models}
           assets={assets}
           kits={kits}
@@ -393,6 +362,7 @@ export function LinesSection({
 function LineEditor({
   line,
   check,
+  price,
   models,
   assets,
   kits,
@@ -403,6 +373,7 @@ function LineEditor({
 }: {
   line: LineDraft;
   check?: LineCheck;
+  price?: LinePrice;
   models: ModelOption[];
   assets: AssetOption[];
   kits: KitListRow[];
@@ -534,6 +505,9 @@ function LineEditor({
             {lineHint}
           </div>
         </div>
+        {price && !conflicts.length ? (
+          <LinePriceRow line={line} quoted={price} />
+        ) : null}
       </div>
       {conflicts.length ? (
         <LineConflict
@@ -546,6 +520,35 @@ function LineEditor({
           onMoveWindow={onMoveWindow}
         />
       ) : null}
+    </div>
+  );
+}
+
+/** How the line was counted, and what it comes to. */
+function LinePriceRow({
+  line,
+  quoted: { price, currency },
+}: {
+  line: LineDraft;
+  quoted: LinePrice;
+}) {
+  const { t } = useTranslation("rentals");
+  const money = useMoney();
+  if (price.amount == null) return null;
+  const counted = countedText(t, price.counted);
+  return (
+    <div className="flex items-baseline justify-between gap-3 border-t border-border pt-2 text-sm">
+      <span className="min-w-0 text-on-muted">
+        {line.kind === "model" && line.quantity > 1
+          ? t("price.lineCounted", {
+              counted,
+              quantity: formatQuantityLocale(line.quantity),
+            })
+          : counted}
+      </span>
+      <span className="whitespace-nowrap font-medium tabular-nums">
+        {money(price.amount, currency)}
+      </span>
     </div>
   );
 }

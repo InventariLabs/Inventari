@@ -20,6 +20,13 @@ under each release's tag:
 
 ### Added
 
+- **Rentals can charge**: a price list by hour, day, week and month, a deposit
+  and a late fee per model or category, a price changed by hand with its
+  reason, paid and deposit marks, a numbered quote and rental agreement with
+  your own terms, and a link on which the client confirms the agreement.
+  Nothing is charged by Inventari, and without prices lending works as before.
+  A booking now names a client or a member, and a new client is added inside
+  the form.
 - **Community modules on the one-command install**:
   `sh scripts/module.sh install <address> --rev <version>` adds one to an
   installation that runs the published images, which used to have to move to

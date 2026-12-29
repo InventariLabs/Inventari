@@ -65,6 +65,8 @@ export { SUPPORTED_LANGUAGES, type Language } from "@/i18n/languages";
 // From `utils/formatters`, not `utils/helpers`: that would pull the location
 // and expiry helpers into every public page that only needs a date.
 export { formatDate } from "@/utils/formatters";
+// A stored instant on the clock of whoever's page it is, not the visitor's.
+export { formatDateInZone } from "@/utils/formatters";
 export { decimalForInput, formatQuantityLocale } from "@/utils/formatters";
 export { downloadBlob } from "@/utils/downloadBlob";
 

@@ -120,20 +120,15 @@
     "newTitle": "Neue Buchung",
     "who": "Wer nimmt es",
     "whoKinds": {
-      "partner": "Partner",
-      "member": "Mitglied",
-      "external": "Jemand außerhalb des Systems"
+      "partner": "Kunde",
+      "member": "Mitglied"
     },
-    "partner": "Partner",
-    "choosePartner": "Partner wählen",
-    "createNewPartner": "Neuen Partner erstellen",
-    "searchPartner": "Partner suchen",
-    "noPartnersFound": "Keine Partner gefunden",
-    "cannotCreatePartner": "Ihr Konto kann keine Partner anlegen. Bitten Sie eine Administratorin oder einen Administrator, diesen Partner anzulegen.",
+    "partner": "Kunde",
+    "choosePartner": "Kunden wählen",
+    "searchPartner": "Kunden suchen",
+    "noPartnersFound": "Keine Kunden gefunden",
     "member": "Mitglied",
     "chooseMember": "Mitglied wählen",
-    "name": "Name",
-    "email": "E-Mail",
     "when": "Wann",
     "pickup": "Abholung",
     "return": "Rückgabe",
@@ -242,7 +237,8 @@
     "returnedOf": "{{returned}} von {{total}} Stück",
     "windowPassed": "Der Zeitraum dieser Reservierung ist abgelaufen, sie kann nicht mehr ausgegeben werden. Verlängern oder stornieren Sie sie.",
     "windowPassedReadOnly": "Der Zeitraum dieser Reservierung ist abgelaufen, sie kann nicht mehr ausgegeben werden.",
-    "keepBooking": "Buchung behalten"
+    "keepBooking": "Buchung behalten",
+    "extendReprices": "Nach der Verlängerung wird der Preis neu berechnet; einen von Hand gesetzten Preis bitte erneut eingeben."
   },
   "pickup": {
     "title": "Ausgabe",
@@ -272,7 +268,9 @@
     "kitScanHint": "Der Scan des Set-Codes nimmt alle Bestandteile auf einmal mit.",
     "kitScanned": "Set {{name}} ist zur Ausgabe bereit.",
     "kitUnitsMissing": "Zu wenige freie Stücke, um das Set {{name}} auszugeben.",
-    "kitPart": "Set {{name}}"
+    "kitPart": "Set {{name}}",
+    "documentNumber": "Ausweisnummer (optional)",
+    "documentHint": "Wird nach Rückgabe und Abrechnung gelöscht; auf dem unterschriebenen Vertrag bleibt sie."
   },
   "blocks": {
     "title": "Servicesperren",
@@ -337,8 +335,8 @@
         "body": "Ein Set ist alles, was Sie zusammen verleihen, etwa ein Zelt mit Kocher. Wählen Sie es beim Buchen und scannen Sie bei der Ausgabe seinen Code."
       },
       "borrower": {
-        "title": "Ausleihende ohne Konto",
-        "body": "Eine Buchung kann auf einen Partner, ein Mitglied oder eine andere Person lauten. Mit deren E-Mail-Adresse wird die Person, wenn Sie Partner anlegen dürfen, als Partner gespeichert, mit allen Buchungen in einer Historie."
+        "title": "Kunden",
+        "body": "Eine Buchung nennt einen Kunden oder ein Mitglied. Neue Kunden legen Sie direkt im Buchungsformular an, nötig ist nur der Name, und alle ihre Buchungen stehen in einem Verlauf."
       }
     },
     "rulesTitle": "Regeln des Moduls",
@@ -411,5 +409,203 @@
     "deleteNamed": "Set {{name}} löschen",
     "count_one": "{{count}} Set",
     "count_other": "{{count}} Sets"
+  },
+  "client": {
+    "new": "Neuer Kunde",
+    "title": "Neuer Kunde",
+    "add": "Kunden hinzufügen",
+    "fields": {
+      "name": "Name",
+      "tax_id": "Steuer- oder USt-IdNr.",
+      "is_consumer": "Privatperson (Verbraucher)",
+      "phone": "Telefon",
+      "email": "E-Mail (optional)",
+      "street": "Straße",
+      "postal_code": "Postleitzahl",
+      "city": "Ort"
+    }
+  },
+  "counted": {
+    "months_one": "{{count}} Monat",
+    "months_other": "{{count}} Monate",
+    "weeks_one": "{{count}} Woche",
+    "weeks_other": "{{count}} Wochen",
+    "days_one": "{{count}} Tag",
+    "days_other": "{{count}} Tage",
+    "further_one": "{{count}} weiterer",
+    "further_other": "{{count}} weitere",
+    "hours_one": "{{count}} Stunde",
+    "hours_other": "{{count}} Stunden"
+  },
+  "price": {
+    "title": "Preis",
+    "rental": "Miete",
+    "rentalPrice": "Mietpreis",
+    "reason": "Grund der Änderung",
+    "change": "Preis ändern",
+    "computed": "Berechnet: {{amount}} für {{days}}",
+    "backToComputed": "Zurück zum berechneten Preis",
+    "save": "Speichern",
+    "needReason": "Preis und Grund der Änderung angeben",
+    "deposit": "Kaution",
+    "atPickup": "Bei der Abholung",
+    "percentAtPickup": "{{percent}} % des Preises, bei der Abholung",
+    "lineCounted": "{{counted}} × {{quantity}} Stk."
+  },
+  "prices": {
+    "title": "Preisliste",
+    "add": "Preis hinzufügen",
+    "empty": "Noch keine Preise. Sobald es einen gibt, zeigen Buchungen ihre Kosten.",
+    "categoryMark": "Kategorie",
+    "percentOfPrice": "{{percent}} % des Preises",
+    "currencyNote": "Preise in {{currency}}. Der Preis eines Modells geht dem der Kategorie vor.",
+    "columns": {
+      "name": "Modell oder Kategorie",
+      "hour": "Stunde",
+      "day": "Tag",
+      "extra_day": "Weiterer Tag",
+      "week": "Woche",
+      "month": "Monat",
+      "deposit": "Kaution",
+      "late_fee": "Verspätung, pro Tag"
+    },
+    "short": {
+      "hour": "Std.",
+      "day": "Tag",
+      "week": "Woche",
+      "month": "Monat",
+      "deposit": "Kaution"
+    },
+    "sheetTitle": "Preis",
+    "rental": "Miete",
+    "fields": {
+      "hour": "Stunde",
+      "day": "Tag",
+      "extra_day": "Weiterer Tag",
+      "week": "Woche",
+      "month": "Monat",
+      "late_fee": "Verspätungsgebühr je angefangenem Tag"
+    },
+    "deposit": "Kaution",
+    "depositAmount": "Betrag",
+    "depositPercent": "Prozent des Preises",
+    "depositAmountOf": "Kaution je Stück",
+    "depositPercentOf": "Kaution, % des Preises",
+    "lateness": "Verspätung",
+    "notAnAmount": "Betrag eingeben, z. B. 120 oder 12,50",
+    "save": "Preis speichern",
+    "delete": "Preis löschen",
+    "deleteConfirm": "Diesen Preis löschen? Bestehende Buchungen behalten ihn."
+  },
+  "terms": {
+    "title": "Vertragsbedingungen",
+    "help": "Ihre eigenen Bedingungen, auf jedem Mietvertrag gedruckt.",
+    "sample": "Dies ist ein Beispieltext. Ersetzen Sie ihn durch Ihre Bedingungen und speichern Sie.",
+    "saved": "Einstellungen gespeichert",
+    "toolbar": "Formatierung",
+    "tools": {
+      "heading": "Überschrift",
+      "bold": "Fett",
+      "bulleted": "Aufzählung",
+      "numbered": "Nummerierte Punkte"
+    }
+  },
+  "charges": {
+    "title": "Kosten",
+    "columns": {
+      "equipment": "Ausrüstung",
+      "counted": "Berechnet",
+      "amount": "Betrag"
+    },
+    "changedFrom": "Geändert von {{amount}}: {{reason}}",
+    "due": "Zu zahlen",
+    "paid": "Bezahlt",
+    "unpaid": "Offen",
+    "withLateFee": "mit Verspätungsgebühr",
+    "markPaid": "Als bezahlt markieren",
+    "markPaidShort": "Bezahlt",
+    "unmarkPaid": "Markierung zurücknehmen",
+    "notTaken": "Noch nicht angenommen",
+    "percentNotTaken": "{{percent}} % des Preises · noch nicht angenommen",
+    "takeDeposit": "Kaution annehmen",
+    "takenOn": "Angenommen am {{date}}",
+    "returnDeposit": "Kaution zurückgeben",
+    "returnedOn": "{{amount}} zurückgegeben am {{date}}",
+    "kept": "Einbehalten {{amount}}: {{reason}}"
+  },
+  "late": {
+    "title": "Verspätungsgebühr",
+    "breakdown_one": "{{count}} angefangener Tag nach dem Termin: {{units}} pro Tag",
+    "breakdown_other": "{{count}} angefangene Tage nach dem Termin: {{units}} pro Tag",
+    "startedDays_one": "{{count}} angefangener Tag nach dem Termin",
+    "startedDays_other": "{{count}} angefangene Tage nach dem Termin",
+    "cancel": "Gebühr erlassen",
+    "keep": "Gebühr beibehalten",
+    "cancelling": "Erlass der Gebühr",
+    "cancelTitle": "Gebühr von {{amount}} erlassen",
+    "reason": "Grund für den Erlass",
+    "reasonPlaceholder": "z. B. Autopanne beim Kunden",
+    "cancelled": "Gebühr {{amount}} erlassen: {{reason}}, {{who}}, {{date}}"
+  },
+  "deposit": {
+    "returning": "Sie geben zurück",
+    "why": "Warum nicht alles",
+    "summary": "Angenommen {{held}} · einbehalten {{kept}}",
+    "tooMuch": "Nicht mehr als die angenommene Kaution",
+    "save": "Rückgabe speichern"
+  },
+  "papers": {
+    "title": "Angebot und Vertrag",
+    "quote": "Angebot {{number}}",
+    "agreement": "Mietvertrag {{number}}",
+    "dated": "Vom {{date}}",
+    "confirmed": "Über den Link bestätigt · {{date}}",
+    "notConfirmed": "Der Kunde hat noch nicht bestätigt",
+    "changedSince": "Die Buchung wurde nach der Bestätigung geändert",
+    "problem": "Der Kunde meldet: {{message}}",
+    "printQuote": "Angebot drucken",
+    "printAgreement": "Vertrag drucken",
+    "confirmation": "Bestätigung des Kunden",
+    "noEmail": "Keine E-Mail-Adresse: Der Kunde unterschreibt den Ausdruck",
+    "linkSent": "Link gesendet am {{date}}",
+    "sendLink": "Link senden",
+    "sendLinkFull": "Bestätigungslink senden",
+    "additional": "Zusätzliche Vereinbarungen",
+    "noAdditional": "Keine für diesen Vertrag",
+    "addAdditional": "Vereinbarungen hinzufügen",
+    "editAdditional": "Bearbeiten"
+  },
+  "events": {
+    "priceChanged": "Preis von {{previous}} auf {{amount}} geändert",
+    "priceComputed": "Zurück zum berechneten Preis: {{amount}}",
+    "paid": "Als bezahlt markiert: {{amount}}",
+    "unpaid": "Bezahlt-Markierung entfernt",
+    "depositTaken": "Kaution angenommen: {{amount}}",
+    "depositReturned": "Kaution zurückgegeben: {{amount}}",
+    "lateCancelled": "Verspätungsgebühr {{amount}} erlassen",
+    "terms": "Zusätzliche Vereinbarungen geändert",
+    "linkSent": "Bestätigungslink gesendet",
+    "confirmed": "Der Kunde hat den Vertrag bestätigt",
+    "problem": "Der Kunde hat ein Problem mit dem Vertrag gemeldet"
+  },
+  "public": {
+    "pageTitle": "Mietvertrag",
+    "title": "Mietvertrag {{number}}",
+    "loadFailed": "Der Vertrag konnte nicht geladen werden.",
+    "things": "Sie mieten",
+    "period": "Von – bis",
+    "charges": "Kosten",
+    "rental": "Miete",
+    "deposit": "Kaution, wird erstattet",
+    "lateFeePerDay": "Verspätungsgebühr pro Tag",
+    "readPdf": "Ganzen Vertrag lesen (PDF)",
+    "confirmHint": "Bestätigen Sie, dass Sie die Vertragsbedingungen kennen und ihnen zustimmen.",
+    "confirm": "Ich bestätige den Vertrag",
+    "confirmed": "Vertrag bestätigt",
+    "problem": "Problem melden",
+    "problemLabel": "Was stimmt nicht?",
+    "problemSend": "Senden",
+    "problemSent": "Ihre Meldung wurde gesendet.",
+    "poweredBy": "Bereitgestellt mit Inventari"
   }
 }

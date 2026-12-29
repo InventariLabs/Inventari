@@ -120,20 +120,15 @@
     "newTitle": "Nova reserva",
     "who": "Quem leva",
     "whoKinds": {
-      "partner": "Parceiro",
-      "member": "Membro",
-      "external": "Alguém fora do sistema"
+      "partner": "Cliente",
+      "member": "Membro"
     },
-    "partner": "Parceiro",
-    "choosePartner": "Escolher um parceiro",
-    "createNewPartner": "Criar um novo parceiro",
-    "searchPartner": "Pesquisar parceiros",
-    "noPartnersFound": "Nenhum parceiro encontrado",
-    "cannotCreatePartner": "A sua conta não pode criar parceiros. Peça a um administrador que adicione este parceiro.",
+    "partner": "Cliente",
+    "choosePartner": "Escolher um cliente",
+    "searchPartner": "Procurar clientes",
+    "noPartnersFound": "Nenhum cliente encontrado",
     "member": "Membro",
     "chooseMember": "Escolher um membro",
-    "name": "Nome",
-    "email": "E-mail",
     "when": "Quando",
     "pickup": "Recolha",
     "return": "Devolução",
@@ -242,7 +237,8 @@
     "returnedOf": "{{returned}} de {{total}} unidades",
     "windowPassed": "O período desta reserva já passou, por isso não pode ser entregue. Prolongue-a ou cancele-a.",
     "windowPassedReadOnly": "O período desta reserva já passou, por isso não pode ser entregue.",
-    "keepBooking": "Manter a reserva"
+    "keepBooking": "Manter a reserva",
+    "extendReprices": "Ao prolongar, o preço é recalculado; introduza de novo um preço definido à mão."
   },
   "pickup": {
     "title": "Entrega",
@@ -272,7 +268,9 @@
     "kitScanHint": "Ler o código de um conjunto leva todas as suas unidades de uma vez.",
     "kitScanned": "O conjunto {{name}} está pronto para entrega.",
     "kitUnitsMissing": "Não há unidades livres suficientes para entregar o conjunto {{name}}.",
-    "kitPart": "conjunto {{name}}"
+    "kitPart": "conjunto {{name}}",
+    "documentNumber": "Número do documento (opcional)",
+    "documentHint": "É apagado após a devolução e o acerto; fica no contrato assinado."
   },
   "blocks": {
     "title": "Bloqueios de serviço",
@@ -337,8 +335,8 @@
         "body": "Um conjunto é o que empresta junto, por exemplo uma tenda com o fogareiro. Escolha-o ao reservar e leia o código dele na entrega."
       },
       "borrower": {
-        "title": "Requerentes sem conta",
-        "body": "Uma reserva pode ficar em nome de um parceiro, de um membro ou de outra pessoa. Com o e-mail dela, e se puder adicionar parceiros, a pessoa é guardada como parceiro e as reservas dela ficam num só histórico."
+        "title": "Clientes",
+        "body": "Uma reserva é feita em nome de um cliente ou de um membro. Um cliente novo é adicionado no próprio formulário, só o nome é obrigatório, e todas as suas reservas ficam num único histórico."
       }
     },
     "rulesTitle": "Regras que o módulo mantém",
@@ -411,5 +409,203 @@
     "deleteNamed": "Eliminar o conjunto {{name}}",
     "count_one": "{{count}} conjunto",
     "count_other": "{{count}} conjuntos"
+  },
+  "client": {
+    "new": "Novo cliente",
+    "title": "Novo cliente",
+    "add": "Adicionar cliente",
+    "fields": {
+      "name": "Nome",
+      "tax_id": "NIF / IVA",
+      "is_consumer": "Particular (consumidor)",
+      "phone": "Telefone",
+      "email": "E-mail (opcional)",
+      "street": "Rua",
+      "postal_code": "Código postal",
+      "city": "Localidade"
+    }
+  },
+  "counted": {
+    "months_one": "{{count}} mês",
+    "months_other": "{{count}} meses",
+    "weeks_one": "{{count}} semana",
+    "weeks_other": "{{count}} semanas",
+    "days_one": "{{count}} dia",
+    "days_other": "{{count}} dias",
+    "further_one": "{{count}} adicional",
+    "further_other": "{{count}} adicionais",
+    "hours_one": "{{count}} hora",
+    "hours_other": "{{count}} horas"
+  },
+  "price": {
+    "title": "Preço",
+    "rental": "Aluguer",
+    "rentalPrice": "Preço do aluguer",
+    "reason": "Motivo da alteração",
+    "change": "Alterar preço",
+    "computed": "Calculado: {{amount}} por {{days}}",
+    "backToComputed": "Voltar ao preço calculado",
+    "save": "Guardar",
+    "needReason": "Indique o preço e o motivo da alteração",
+    "deposit": "Caução",
+    "atPickup": "No levantamento",
+    "percentAtPickup": "{{percent}}% do preço, no levantamento",
+    "lineCounted": "{{counted}} × {{quantity}} un."
+  },
+  "prices": {
+    "title": "Preçário",
+    "add": "Adicionar preço",
+    "empty": "Ainda não há preços. Com o primeiro, as reservas mostram quanto custam.",
+    "categoryMark": "categoria",
+    "percentOfPrice": "{{percent}}% do preço",
+    "currencyNote": "Preços em {{currency}}. O preço de um modelo prevalece sobre o da categoria.",
+    "columns": {
+      "name": "Modelo ou categoria",
+      "hour": "Hora",
+      "day": "Dia",
+      "extra_day": "Dia adicional",
+      "week": "Semana",
+      "month": "Mês",
+      "deposit": "Caução",
+      "late_fee": "Atraso, por dia"
+    },
+    "short": {
+      "hour": "hora",
+      "day": "dia",
+      "week": "sem.",
+      "month": "mês",
+      "deposit": "caução"
+    },
+    "sheetTitle": "Preço",
+    "rental": "Aluguer",
+    "fields": {
+      "hour": "Hora",
+      "day": "Dia",
+      "extra_day": "Dia adicional",
+      "week": "Semana",
+      "month": "Mês",
+      "late_fee": "Multa por dia de atraso iniciado"
+    },
+    "deposit": "Caução",
+    "depositAmount": "Montante",
+    "depositPercent": "Percentagem do preço",
+    "depositAmountOf": "Caução por unidade",
+    "depositPercentOf": "Caução, % do preço",
+    "lateness": "Atraso",
+    "notAnAmount": "Escreva um montante, por exemplo 120 ou 12,50",
+    "save": "Guardar preço",
+    "delete": "Eliminar preço",
+    "deleteConfirm": "Eliminar este preço? As reservas já feitas mantêm-no."
+  },
+  "terms": {
+    "title": "Condições do contrato",
+    "help": "As suas condições, impressas em cada contrato de aluguer.",
+    "sample": "Este é um texto de exemplo. Substitua-o pelas suas condições e guarde.",
+    "saved": "Definições guardadas",
+    "toolbar": "Formatação",
+    "tools": {
+      "heading": "Título",
+      "bold": "Negrito",
+      "bulleted": "Lista com marcas",
+      "numbered": "Pontos numerados"
+    }
+  },
+  "charges": {
+    "title": "Valores",
+    "columns": {
+      "equipment": "Equipamento",
+      "counted": "Contado",
+      "amount": "Montante"
+    },
+    "changedFrom": "Alterado de {{amount}}: {{reason}}",
+    "due": "A pagar",
+    "paid": "Pago",
+    "unpaid": "Por pagar",
+    "withLateFee": "com a multa por atraso",
+    "markPaid": "Marcar como pago",
+    "markPaidShort": "Marcar pago",
+    "unmarkPaid": "Retirar a marca",
+    "notTaken": "Ainda não recebida",
+    "percentNotTaken": "{{percent}}% do preço · ainda não recebida",
+    "takeDeposit": "Receber caução",
+    "takenOn": "Recebida em {{date}}",
+    "returnDeposit": "Devolver caução",
+    "returnedOn": "Devolvidos {{amount}} em {{date}}",
+    "kept": "Retido {{amount}}: {{reason}}"
+  },
+  "late": {
+    "title": "Multa por atraso",
+    "breakdown_one": "{{count}} dia iniciado após o prazo: {{units}} por dia",
+    "breakdown_other": "{{count}} dias iniciados após o prazo: {{units}} por dia",
+    "startedDays_one": "{{count}} dia iniciado após o prazo",
+    "startedDays_other": "{{count}} dias iniciados após o prazo",
+    "cancel": "Anular multa",
+    "keep": "Manter multa",
+    "cancelling": "Anulação da multa",
+    "cancelTitle": "Anular a multa de {{amount}}",
+    "reason": "Motivo da anulação",
+    "reasonPlaceholder": "p. ex. avaria no carro do cliente",
+    "cancelled": "Multa de {{amount}} anulada: {{reason}}, {{who}}, {{date}}"
+  },
+  "deposit": {
+    "returning": "Devolve",
+    "why": "Porquê não tudo",
+    "summary": "Recebida {{held}} · retido {{kept}}",
+    "tooMuch": "Não mais do que a caução recebida",
+    "save": "Guardar a devolução"
+  },
+  "papers": {
+    "title": "Orçamento e contrato",
+    "quote": "Orçamento {{number}}",
+    "agreement": "Contrato de aluguer {{number}}",
+    "dated": "De {{date}}",
+    "confirmed": "Confirmado pela ligação · {{date}}",
+    "notConfirmed": "O cliente ainda não confirmou",
+    "changedSince": "A reserva mudou depois da confirmação",
+    "problem": "O cliente comunicou: {{message}}",
+    "printQuote": "Imprimir orçamento",
+    "printAgreement": "Imprimir contrato",
+    "confirmation": "Confirmação do cliente",
+    "noEmail": "Sem e-mail: o cliente assina a versão impressa",
+    "linkSent": "Ligação enviada em {{date}}",
+    "sendLink": "Enviar ligação",
+    "sendLinkFull": "Enviar ligação de confirmação",
+    "additional": "Condições adicionais",
+    "noAdditional": "Nenhuma neste contrato",
+    "addAdditional": "Adicionar condições",
+    "editAdditional": "Editar"
+  },
+  "events": {
+    "priceChanged": "Preço alterado de {{previous}} para {{amount}}",
+    "priceComputed": "Regresso ao preço calculado: {{amount}}",
+    "paid": "Marcado como pago: {{amount}}",
+    "unpaid": "Marca de pagamento retirada",
+    "depositTaken": "Caução recebida: {{amount}}",
+    "depositReturned": "Caução devolvida: {{amount}}",
+    "lateCancelled": "Multa de {{amount}} anulada",
+    "terms": "Condições adicionais alteradas",
+    "linkSent": "Ligação de confirmação enviada",
+    "confirmed": "O cliente confirmou o contrato",
+    "problem": "O cliente comunicou um problema com o contrato"
+  },
+  "public": {
+    "pageTitle": "Contrato de aluguer",
+    "title": "Contrato de aluguer {{number}}",
+    "loadFailed": "Não foi possível carregar o contrato.",
+    "things": "Está a alugar",
+    "period": "De – até",
+    "charges": "Valores",
+    "rental": "Aluguer",
+    "deposit": "Caução, reembolsável",
+    "lateFeePerDay": "Multa por dia de atraso",
+    "readPdf": "Ler o contrato completo (PDF)",
+    "confirmHint": "Confirme que conhece as condições do contrato e as aceita.",
+    "confirm": "Confirmo o contrato",
+    "confirmed": "Contrato confirmado",
+    "problem": "Comunicar um problema",
+    "problemLabel": "O que não está certo?",
+    "problemSend": "Enviar",
+    "problemSent": "A sua mensagem foi enviada.",
+    "poweredBy": "Com tecnologia Inventari"
   }
 }

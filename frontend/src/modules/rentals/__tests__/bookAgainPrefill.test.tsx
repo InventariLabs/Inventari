@@ -235,7 +235,7 @@ describe("book again", () => {
         t("form.bookAgainHint", { name: booking.borrower_name }),
       ),
     ).toBeInTheDocument();
-    expect(await screen.findByLabelText("Partner")).toHaveTextContent(
+    expect(await screen.findByLabelText(t("form.partner"))).toHaveTextContent(
       "Szkoła Podstawowa nr 3",
     );
     expect(screen.getByLabelText(t("form.note"))).toHaveValue(booking.note);
@@ -312,9 +312,7 @@ describe("a booking form whose lists did not load", () => {
     await user.click(screen.getByRole("combobox", { name: t("form.partner") }));
     expect(screen.queryByText(t("form.noPartnersFound"))).toBeNull();
     // A list that did not load says nothing about who is missing from it.
-    expect(
-      screen.queryByRole("button", { name: t("form.createNewPartner") }),
-    ).toBeNull();
+    expect(screen.queryByRole("button", { name: t("client.new") })).toBeNull();
     await user.keyboard("{Escape}");
 
     failing = false;

@@ -30,6 +30,12 @@ beforeEach(() => {
     http.get("/api/v1/rentals/categories", () => HttpResponse.json([])),
     http.get("/api/v1/rentals/blocks", () => HttpResponse.json(onePage([]))),
     http.get("/api/v1/rentals/buffer-rules", () => HttpResponse.json([])),
+    http.get("/api/v1/rentals/price-rules", () =>
+      HttpResponse.json({ currency: "PLN", rules: [] }),
+    ),
+    http.get("/api/v1/rentals/terms", () =>
+      HttpResponse.json({ body: "<p>Sample</p>", is_sample: true }),
+    ),
   );
 });
 

@@ -120,20 +120,15 @@
     "newTitle": "New booking",
     "who": "Who is taking it",
     "whoKinds": {
-      "partner": "Partner",
-      "member": "Member",
-      "external": "Someone outside the system"
+      "partner": "Client",
+      "member": "Member"
     },
-    "partner": "Partner",
-    "choosePartner": "Choose a partner",
-    "createNewPartner": "Create a new partner",
-    "searchPartner": "Search partners",
-    "noPartnersFound": "No partners found",
-    "cannotCreatePartner": "Your account cannot add partners. Ask an administrator to add this partner.",
+    "partner": "Client",
+    "choosePartner": "Choose a client",
+    "searchPartner": "Search clients",
+    "noPartnersFound": "No clients found",
     "member": "Member",
     "chooseMember": "Choose a member",
-    "name": "Name",
-    "email": "E-mail",
     "when": "When",
     "pickup": "Pickup",
     "return": "Return",
@@ -242,7 +237,8 @@
     "returnedOf": "{{returned}} of {{total}} units",
     "windowPassed": "The time of this reservation has passed, so it cannot be handed out. Extend or cancel it.",
     "windowPassedReadOnly": "The time of this reservation has passed, so it cannot be handed out.",
-    "keepBooking": "Keep the booking"
+    "keepBooking": "Keep the booking",
+    "extendReprices": "After extending, the price is computed again; enter a price set by hand once more."
   },
   "pickup": {
     "title": "Hand out",
@@ -272,7 +268,9 @@
     "kitScanHint": "Scanning a kit's code takes every unit of the set at once.",
     "kitScanned": "Kit {{name}} is ready to hand out.",
     "kitUnitsMissing": "Not enough free units to hand out the kit {{name}}.",
-    "kitPart": "kit {{name}}"
+    "kitPart": "kit {{name}}",
+    "documentNumber": "Document number (optional)",
+    "documentHint": "Erased after the return and settlement; it stays on the signed agreement."
   },
   "blocks": {
     "title": "Service blocks",
@@ -337,8 +335,8 @@
         "body": "A kit is a set you lend together, such as a tent with its stove. Choose it when you book, and scan its code at the hand-out to give out everything."
       },
       "borrower": {
-        "title": "Borrowers without an account",
-        "body": "A booking can name a partner, a member or anyone else. Give that person’s e-mail and, if you may add partners, they are saved as one, with all their bookings in one history."
+        "title": "Clients",
+        "body": "A booking names a client or a member. A new client is added inside the booking form, only the name is required, and all their bookings stay in one history."
       }
     },
     "rulesTitle": "Rules the module keeps",
@@ -411,5 +409,203 @@
     "deleteNamed": "Delete the kit {{name}}",
     "count_one": "{{count}} kit",
     "count_other": "{{count}} kits"
+  },
+  "client": {
+    "new": "New client",
+    "title": "New client",
+    "add": "Add client",
+    "fields": {
+      "name": "Name",
+      "tax_id": "Tax number",
+      "is_consumer": "Private person (consumer)",
+      "phone": "Phone",
+      "email": "E-mail (optional)",
+      "street": "Street",
+      "postal_code": "Post code",
+      "city": "City"
+    }
+  },
+  "counted": {
+    "months_one": "{{count}} month",
+    "months_other": "{{count}} months",
+    "weeks_one": "{{count}} week",
+    "weeks_other": "{{count}} weeks",
+    "days_one": "{{count}} day",
+    "days_other": "{{count}} days",
+    "further_one": "{{count}} further",
+    "further_other": "{{count}} further",
+    "hours_one": "{{count}} hour",
+    "hours_other": "{{count}} hours"
+  },
+  "price": {
+    "title": "Price",
+    "rental": "Rental",
+    "rentalPrice": "Rental price",
+    "reason": "Reason for the change",
+    "change": "Change price",
+    "computed": "Computed: {{amount}} for {{days}}",
+    "backToComputed": "Back to the computed price",
+    "save": "Save",
+    "needReason": "Give the price and the reason for changing it",
+    "deposit": "Deposit",
+    "atPickup": "Taken at pickup",
+    "percentAtPickup": "{{percent}}% of the price, at pickup",
+    "lineCounted": "{{counted}} × {{quantity}} pcs"
+  },
+  "prices": {
+    "title": "Price list",
+    "add": "Add price",
+    "empty": "No prices yet. Once you add one, bookings show what they cost.",
+    "categoryMark": "category",
+    "percentOfPrice": "{{percent}}% of the price",
+    "currencyNote": "Prices in {{currency}}. A model's price wins over its category's.",
+    "columns": {
+      "name": "Model or category",
+      "hour": "Hour",
+      "day": "Day",
+      "extra_day": "Further day",
+      "week": "Week",
+      "month": "Month",
+      "deposit": "Deposit",
+      "late_fee": "Late, per day"
+    },
+    "short": {
+      "hour": "hour",
+      "day": "day",
+      "week": "week",
+      "month": "month",
+      "deposit": "deposit"
+    },
+    "sheetTitle": "Price",
+    "rental": "Rental",
+    "fields": {
+      "hour": "Hour",
+      "day": "Day",
+      "extra_day": "Further day",
+      "week": "Week",
+      "month": "Month",
+      "late_fee": "Late fee per started day"
+    },
+    "deposit": "Deposit",
+    "depositAmount": "Amount",
+    "depositPercent": "Percent of the price",
+    "depositAmountOf": "Deposit per unit",
+    "depositPercentOf": "Deposit, % of the price",
+    "lateness": "Lateness",
+    "notAnAmount": "Type an amount, for example 120 or 12.50",
+    "save": "Save price",
+    "delete": "Delete price",
+    "deleteConfirm": "Delete this price? Bookings already made keep it."
+  },
+  "terms": {
+    "title": "Agreement terms",
+    "help": "Your own terms, printed on every rental agreement.",
+    "sample": "This is sample text. Change it to your own terms and save.",
+    "saved": "Settings saved",
+    "toolbar": "Formatting",
+    "tools": {
+      "heading": "Heading",
+      "bold": "Bold",
+      "bulleted": "Bulleted list",
+      "numbered": "Numbered points"
+    }
+  },
+  "charges": {
+    "title": "Charges",
+    "columns": {
+      "equipment": "Equipment",
+      "counted": "Counted",
+      "amount": "Amount"
+    },
+    "changedFrom": "Changed from {{amount}}: {{reason}}",
+    "due": "To pay",
+    "paid": "Paid",
+    "unpaid": "Unpaid",
+    "withLateFee": "with the late fee",
+    "markPaid": "Mark as paid",
+    "markPaidShort": "Mark paid",
+    "unmarkPaid": "Undo the mark",
+    "notTaken": "Not taken yet",
+    "percentNotTaken": "{{percent}}% of the price · not taken yet",
+    "takeDeposit": "Take deposit",
+    "takenOn": "Taken {{date}}",
+    "returnDeposit": "Return deposit",
+    "returnedOn": "Returned {{amount}} on {{date}}",
+    "kept": "Kept {{amount}}: {{reason}}"
+  },
+  "late": {
+    "title": "Late fee",
+    "breakdown_one": "{{count}} started day past the end: {{units}} a day",
+    "breakdown_other": "{{count}} started days past the end: {{units}} a day",
+    "startedDays_one": "{{count}} started day past the end",
+    "startedDays_other": "{{count}} started days past the end",
+    "cancel": "Cancel fee",
+    "keep": "Keep the fee",
+    "cancelling": "Cancelling the fee",
+    "cancelTitle": "Cancel the {{amount}} fee",
+    "reason": "Reason for cancelling",
+    "reasonPlaceholder": "e.g. the client's car broke down",
+    "cancelled": "{{amount}} fee cancelled: {{reason}}, {{who}}, {{date}}"
+  },
+  "deposit": {
+    "returning": "Returning",
+    "why": "Why not all of it",
+    "summary": "Taken {{held}} · kept {{kept}}",
+    "tooMuch": "Not more than the deposit taken",
+    "save": "Save the return"
+  },
+  "papers": {
+    "title": "Quote and agreement",
+    "quote": "Quote {{number}}",
+    "agreement": "Rental agreement {{number}}",
+    "dated": "Dated {{date}}",
+    "confirmed": "Confirmed through the link · {{date}}",
+    "notConfirmed": "The client has not confirmed yet",
+    "changedSince": "The booking changed after the client confirmed",
+    "problem": "The client reported: {{message}}",
+    "printQuote": "Print quote",
+    "printAgreement": "Print agreement",
+    "confirmation": "Client's confirmation",
+    "noEmail": "No e-mail address: the client signs the printed agreement",
+    "linkSent": "Link sent {{date}}",
+    "sendLink": "Send link",
+    "sendLinkFull": "Send the confirmation link",
+    "additional": "Additional arrangements",
+    "noAdditional": "None for this agreement",
+    "addAdditional": "Add arrangements",
+    "editAdditional": "Edit"
+  },
+  "events": {
+    "priceChanged": "Price changed from {{previous}} to {{amount}}",
+    "priceComputed": "Back to the computed price: {{amount}}",
+    "paid": "Marked as paid: {{amount}}",
+    "unpaid": "Paid mark removed",
+    "depositTaken": "Deposit taken: {{amount}}",
+    "depositReturned": "Deposit returned: {{amount}}",
+    "lateCancelled": "{{amount}} late fee cancelled",
+    "terms": "Additional arrangements changed",
+    "linkSent": "Confirmation link sent",
+    "confirmed": "The client confirmed the agreement",
+    "problem": "The client reported a problem with the agreement"
+  },
+  "public": {
+    "pageTitle": "Rental agreement",
+    "title": "Rental agreement {{number}}",
+    "loadFailed": "The agreement could not be loaded.",
+    "things": "You are renting",
+    "period": "From – to",
+    "charges": "Charges",
+    "rental": "Rental",
+    "deposit": "Deposit, returnable",
+    "lateFeePerDay": "Late fee per day",
+    "readPdf": "Read the whole agreement (PDF)",
+    "confirmHint": "Confirm that you know the terms of the agreement and accept them.",
+    "confirm": "I confirm the agreement",
+    "confirmed": "Agreement confirmed",
+    "problem": "Report a problem",
+    "problemLabel": "What is wrong?",
+    "problemSend": "Send",
+    "problemSent": "Your message was sent.",
+    "poweredBy": "Powered by Inventari"
   }
 }

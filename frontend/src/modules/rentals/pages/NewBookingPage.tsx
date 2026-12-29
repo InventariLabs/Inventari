@@ -24,6 +24,7 @@ import type {
   AssetOption,
   Booking,
   BookingLineIn,
+  CheckPrices,
   KitListRow,
   ModelOption,
 } from "../api/rentals";
@@ -35,6 +36,8 @@ import {
   type Who,
 } from "../components/BookingFormSections";
 import { ChoicesFailed } from "../components/ChoicesFailed";
+import { PriceSection } from "../components/PriceSection";
+import { useBookingPrices } from "../hooks/useBookingPrices";
 import {
   useBooking,
   useBookingCheck,
@@ -67,6 +70,7 @@ function footerMessage(
     checkFailed: boolean;
     forbidden: boolean;
     checking: boolean;
+    priceReady: boolean;
   },
 ): string {
   // First, because nothing can be booked whatever the reader fills in.
@@ -85,6 +89,7 @@ function footerMessage(
   if (state.forbidden) return t("errors.noWrite");
   if (state.checkFailed) return t("errors.checkFailed");
   if (state.checking) return t("form.checking");
+  if (!state.priceReady) return t("price.needReason");
   return "";
 }
 
@@ -116,11 +121,25 @@ function payloadOf(line: LineDraft): BookingLineIn | null {
   return line.kitId ? { kit_id: line.kitId } : null;
 }
 
-/** The borrower kind of a booking, in the form's own vocabulary. */
+/**
+ * The borrower kind of a booking, in the form's own vocabulary. A booking that
+ * holds only a name asks for a client again.
+ */
 function whoOf(booking: Booking): Who {
-  if (booking.borrower_kind === "partner") return "partner";
-  if (booking.borrower_kind === "user") return "member";
-  return "external";
+  return booking.borrower_kind === "user" ? "member" : "partner";
+}
+
+/** Each line's price, by its place among the lines the check was asked about. */
+function linePricesOf(
+  lines: LineDraft[],
+  chosen: { key: number }[],
+  prices: CheckPrices | null,
+) {
+  return lines.map((line) => {
+    const index = chosen.findIndex((entry) => entry.key === line.key);
+    const price = prices?.lines.find((entry) => entry.index === index);
+    return price && { price, currency: prices?.currency };
+  });
 }
 
 /** A booking's lines as drafts: a kit's member lines collapse back into one kit line. */
@@ -226,8 +245,6 @@ export default function NewBookingPage() {
   const { setHeader } = useModulePageHeader();
   const timezone = useOrganizationTimezone();
   const canWrite = useCanWrite("rentals");
-  // Adding a partner is the partners module's own right.
-  const canCreatePartners = useCanWrite("partners");
   const models = useModels();
   const assets = useRentalAssets("");
   const kits = useKits();
@@ -239,8 +256,6 @@ export default function NewBookingPage() {
   const [who, setWho] = useState<Who>("partner");
   const [partnerId, setPartnerId] = useState("");
   const [memberId, setMemberId] = useState("");
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
   const [note, setNote] = useState("");
   const [startDate, setStartDate] = useState(todayPlus(1));
   const [startTime, setStartTime] = useState("09:00");
@@ -273,8 +288,6 @@ export default function NewBookingPage() {
     setWho(whoOf(booking));
     setPartnerId(booking.borrower_partner_id ?? "");
     setMemberId(booking.borrower_user_id ?? "");
-    setName(booking.borrower_name);
-    setEmail(booking.borrower_email ?? "");
     setNote(booking.note ?? "");
     const window = bookAgainWindow(booking, timezone);
     setStartDate(window.startDate);
@@ -302,10 +315,7 @@ export default function NewBookingPage() {
     [chosen],
   );
   const payloadKey = JSON.stringify(payloadLines);
-  const borrowerReady =
-    (who === "partner" && Boolean(partnerId)) ||
-    (who === "member" && Boolean(memberId)) ||
-    (who === "external" && name.trim().length > 0);
+  const borrowerReady = Boolean(who === "partner" ? partnerId : memberId);
   const windowReady = new Date(endsAt) > new Date(startsAt);
 
   // React Query keeps `mutate` stable, so the debounced check can depend on it without
@@ -345,7 +355,6 @@ export default function NewBookingPage() {
   const borrowerListFailed = {
     partner: partnerList.isError,
     member: members.isError,
-    external: false,
   }[who];
   // Empty only once all three lists have answered; before that it may be a slow
   // request.
@@ -354,12 +363,18 @@ export default function NewBookingPage() {
   const checkForbidden = isForbiddenError(check.error);
   const checks = check.data?.lines ?? [];
   const failingLine = checks.find((line) => !line.ok);
+  const price = useBookingPrices(
+    check.data,
+    borrowerReady && windowReady && payloadLines.length > 0,
+  );
   const canSave =
     borrowerReady &&
     windowReady &&
     payloadLines.length > 0 &&
     !check.isPending &&
-    Boolean(check.data?.ok);
+    Boolean(check.data?.ok) &&
+    price.ready;
+  const linePrices = linePricesOf(lines, chosen, price.prices);
   const footerHint = footerMessage(t, {
     noEquipment,
     borrowerReady,
@@ -370,6 +385,7 @@ export default function NewBookingPage() {
     checkFailed,
     forbidden: checkForbidden,
     checking: check.isPending,
+    priceReady: price.ready,
   });
 
   function updateLine(key: number, patch: Partial<LineDraft>) {
@@ -396,10 +412,8 @@ export default function NewBookingPage() {
         note: note.trim() || undefined,
         borrower_partner_id: who === "partner" ? partnerId : undefined,
         borrower_user_id: who === "member" ? memberId : undefined,
-        borrower_name: who === "external" ? name.trim() : undefined,
-        borrower_email:
-          who === "external" ? email.trim() || undefined : undefined,
         lines: payloadLines,
+        ...price.fields,
       },
       { onSuccess: () => navigate("/rentals") },
     );
@@ -433,17 +447,10 @@ export default function NewBookingPage() {
             onPartnerId={setPartnerId}
             memberId={memberId}
             onMemberId={setMemberId}
-            name={name}
-            onName={setName}
-            email={email}
-            onEmail={setEmail}
             partners={partnerPicker.options}
             partnersLoading={partnerPicker.loading}
             partnersFailure={partnerPicker.failure}
             onPartnerSearch={partnerPicker.setSearch}
-            canCreatePartner={canCreatePartners}
-            createPartnerLabel={t("form.createNewPartner")}
-            partnerNote={t("form.cannotCreatePartner")}
             members={members.data ?? []}
           />
           <WindowSection
@@ -466,6 +473,7 @@ export default function NewBookingPage() {
               (line) =>
                 checks[chosen.findIndex((entry) => entry.key === line.key)],
             )}
+            prices={linePrices}
             noEquipment={noEquipment}
             onUpdate={updateLine}
             onMoveWindow={moveWindow}
@@ -486,6 +494,13 @@ export default function NewBookingPage() {
               setLines((current) => current.filter((line) => line.key !== key))
             }
           />
+          {price.prices ? (
+            <PriceSection
+              prices={price.prices}
+              manual={price.manual}
+              onManual={price.setManual}
+            />
+          ) : null}
           <Input
             label={t("form.note")}
             value={note}
