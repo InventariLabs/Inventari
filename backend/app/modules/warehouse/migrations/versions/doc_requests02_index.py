@@ -41,7 +41,8 @@ def upgrade() -> None:
         conn = op.get_bind()
         _drop_if_invalid(conn)
         conn.exec_driver_sql(
-            f'CREATE INDEX CONCURRENTLY IF NOT EXISTS {_INDEX} '
+            # Spelled out: the schema tools read a migration's names from literals.
+            'CREATE INDEX CONCURRENTLY IF NOT EXISTS ix_document_org_requester '
             'ON documents (organization_id, requested_by, created_at) '
             'WHERE requested_by IS NOT NULL'
         )
