@@ -277,8 +277,9 @@ export class RegistryQueries {
   }
 
   /** The modules whose screens `moduleName` shows as its own when it is the focus. */
-  getBorrowedModules(moduleName: string): string[] {
-    const keep = this.modules.get(moduleName)?.standalone?.keepModuleNav ?? [];
+  getBorrowedModules(moduleName: string | null): string[] {
+    const focus = moduleName ? this.modules.get(moduleName) : undefined;
+    const keep = focus?.standalone?.keepModuleNav ?? [];
     return [...new Set(keep.map((entry) => entry.module))];
   }
 

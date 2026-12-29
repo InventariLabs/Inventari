@@ -319,7 +319,7 @@ class ModuleRegistry {
     return this.queries.getKeptCoreNavItems(moduleName);
   }
 
-  getBorrowedModules(moduleName: string) {
+  getBorrowedModules(moduleName: string | null) {
     return this.queries.getBorrowedModules(moduleName);
   }
 

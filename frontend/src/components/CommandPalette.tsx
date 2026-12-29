@@ -198,9 +198,7 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
     (name) => !hiddenModules.includes(name),
   );
   // Records of a module whose screens the focused one borrows are still found.
-  const borrowed = focusModule
-    ? moduleRegistry.getBorrowedModules(focusModule)
-    : [];
+  const borrowed = moduleRegistry.getBorrowedModules(focusModule);
   const searchedModules = allEnabledModules.filter(
     (name) => !hiddenModules.includes(name) || borrowed.includes(name),
   );
@@ -312,7 +310,7 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
   );
   const visibleRecent = recentItems.filter(
     (item) =>
-      enabledModules.includes(item.module) &&
+      searchedModules.includes(item.module) &&
       !hitIds.has(item.id) &&
       matchesQuery(`${item.title} ${item.module}`, query),
   );

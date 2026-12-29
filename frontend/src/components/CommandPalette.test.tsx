@@ -446,13 +446,25 @@ describe("CommandPalette — focus mode keeps hidden modules out", () => {
     expect(modules).not.toContain("inventory");
   });
 
-  it("still searches the register Rentals keeps under its banner", async () => {
+  it("still finds the assets of the register Rentals keeps under its banner", async () => {
     await import("@/modules/rentals/module");
     moduleVisibility.focus = "rentals";
     moduleVisibility.extraEnabled = ["rentals", "equipment"];
     moduleVisibility.hidden = ["equipment", "shopping_lists"];
+    recent.items = [
+      {
+        id: "a1",
+        title: "Drill press",
+        module: "equipment",
+        path: "/equipment/a1",
+        timestamp: 1,
+      },
+    ];
     renderPalette();
     await userEvent.type(await screen.findByRole("combobox"), "drill");
+    expect(
+      await screen.findByRole("option", { name: /Drill press/ }),
+    ).toBeInTheDocument();
     const modules = mockSearch.mock.calls.at(-1)?.[1] as string[];
     expect(modules).toContain("equipment");
     expect(modules).not.toContain("shopping_lists");
