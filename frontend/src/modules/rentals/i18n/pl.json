@@ -514,9 +514,11 @@
     "short": {
       "hour": "godz.",
       "day": "doba",
+      "extra_day": "kolejna doba",
       "week": "tydz.",
       "month": "mies.",
-      "deposit": "kaucja"
+      "deposit": "kaucja",
+      "late_fee": "spóźnienie za dobę"
     },
     "sheetTitle": "Cena",
     "rental": "Wynajem",
@@ -623,7 +625,7 @@
   },
   "events": {
     "priceChanged": "Cena zmieniona z {{previous}} na {{amount}}",
-    "priceComputed": "Cena wróciła do wyliczonej: {{amount}}",
+    "priceComputed": "Cena wróciła do wyliczonej: {{amount}} (ustalona ręcznie przedtem: {{previous}})",
     "paid": "Oznaczone jako opłacone: {{amount}}",
     "unpaid": "Cofnięto oznaczenie opłacenia",
     "depositTaken": "Kaucja przyjęta: {{amount}}",

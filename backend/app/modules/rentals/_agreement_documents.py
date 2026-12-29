@@ -270,6 +270,7 @@ _STYLE = (
   .num { text-align: right; white-space: nowrap; }
   .terms { font-size: 10pt; }
   .terms h3 { font-size: 11pt; margin: 0.3cm 0 0.1cm; }
+  .terms li p { margin: 0; }
 """
 )
 
@@ -450,11 +451,16 @@ async def render_paper_html(
             when=format_datetime_for(lang, charge.confirmed_at.astimezone(tz)),
             email=charge.link_sent_to or booking.borrower_email or '',
         )
+    issuer = await core_api.pdf.issuer_async(db, org_id, lang)
+    shop = await core_api.organizations.get_async(db, org_id)
+    # The identity block ends its address with the country, and that alone is none.
+    if shop is None or not any((shop.address or {}).values()):
+        issuer.address = None
     context = {
         'lang': lang,
         'style': _STYLE,
         'L': labels,
-        'issuer': await core_api.pdf.issuer_async(db, org_id, lang),
+        'issuer': issuer,
         'number': charge.agreement_number if agreement else charge.quote_number,
         'issued_on': format_date_for(lang, charge.created_at.astimezone(tz).date()),
         'printed_on': format_date_for(lang, datetime.now(tz).date()),

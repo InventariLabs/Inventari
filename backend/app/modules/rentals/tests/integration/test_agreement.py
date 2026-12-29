@@ -10,6 +10,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
 from app.core.public_api import core_api
+from app.models.organization import Organization
 from app.models.partner import Partner
 from app.modules.rentals.tests.conftest import booking_payload
 
@@ -172,6 +173,40 @@ class TestPapers:
             '300.00',
         ):
             assert text in page
+
+    @pytest.mark.parametrize(
+        ('address', 'row'),
+        [
+            (None, None),
+            ({'street': None, 'postal_code': '', 'city': None}, None),
+            ({'city': 'Gdynia'}, 'Gdynia, Poland'),
+        ],
+    )
+    def test_the_shop_has_an_address_row_only_with_an_address(
+        self,
+        client: TestClient,
+        rental_auth: dict[str, str],
+        booking: dict,
+        printed: list[str],
+        rental_org: Organization,
+        db_session: Session,
+        address: dict | None,
+        row: str | None,
+    ) -> None:
+        rental_org.country = 'PL'
+        rental_org.address = address
+        db_session.commit()
+
+        path = f'{RENTALS}/bookings/{booking["id"]}/agreement'
+        response = client.get(path, headers=rental_auth, params={'lang': 'en'})
+
+        assert response.status_code == 200, response.text
+        lessor = printed[-1].split('Lessor', 1)[1].split('Hirer', 1)[0]
+        if row is None:
+            assert 'Address' not in lessor
+            assert 'Poland' not in lessor
+        else:
+            assert row in lessor
 
     def test_the_quote_carries_its_own_number(
         self,

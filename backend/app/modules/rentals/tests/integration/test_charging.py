@@ -191,6 +191,11 @@ class TestPrices:
 
         assert extended['charges']['manual_total'] is None
         assert extended['charges']['total'] == '400.00'
+        # The history says which hand price the longer window put aside.
+        assert [
+            (event['kind'], event['previous'], event['amount'])
+            for event in extended['money_events']
+        ] == [('PRICE', '50.00', '400.00')]
 
     def test_a_paid_booking_that_grows_is_unpaid_again(
         self, client: TestClient, rental_auth: dict[str, str], projectors

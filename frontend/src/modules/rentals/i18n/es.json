@@ -472,9 +472,11 @@
     "short": {
       "hour": "hora",
       "day": "día",
+      "extra_day": "día adicional",
       "week": "sem.",
       "month": "mes",
-      "deposit": "fianza"
+      "deposit": "fianza",
+      "late_fee": "retraso por día"
     },
     "sheetTitle": "Precio",
     "rental": "Alquiler",
@@ -577,7 +579,7 @@
   },
   "events": {
     "priceChanged": "Precio cambiado de {{previous}} a {{amount}}",
-    "priceComputed": "Vuelta al precio calculado: {{amount}}",
+    "priceComputed": "Vuelta al precio calculado: {{amount}} (antes fijado a mano: {{previous}})",
     "paid": "Marcado como pagado: {{amount}}",
     "unpaid": "Marca de pago retirada",
     "depositTaken": "Fianza recibida: {{amount}}",

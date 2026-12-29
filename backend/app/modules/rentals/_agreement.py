@@ -79,7 +79,7 @@ def _plain(body: str | None) -> str | None:
     """The words without the marks, one paragraph or point a line, for the history."""
     if body is None:
         return None
-    lines = re.sub(r'</(h3|p|li|div)>|<br ?/?>', '\\g<0>\n', body)
+    lines = re.sub(r'(?:</(?:h3|p|li|div)>)+|<br ?/?>', '\\g<0>\n', body)
     return unescape(nh3.clean(lines, tags=set())).strip()
 
 

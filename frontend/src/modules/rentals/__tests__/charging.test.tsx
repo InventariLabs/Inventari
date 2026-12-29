@@ -13,10 +13,12 @@ import { renderRouted, renderWithProviders } from "@/test/utils";
 import { mockPhoneViewport } from "@/test/viewport";
 
 import AgreementPublicPage from "../pages/AgreementPublicPage";
+import { PriceListSection } from "../components/PriceListSection";
+import { TermsEditor } from "../components/TermsEditor";
 import BookingDetailPage from "../pages/BookingDetailPage";
 import NewBookingPage from "../pages/NewBookingPage";
 import PickupPage from "../pages/PickupPage";
-import { termsNodes } from "../lib/terms";
+import { keepHeadingsInsidePoints, termsNodes } from "../lib/terms";
 
 vi.mock("@/hooks/useModulePageHeader", () => ({
   useModulePageHeader: () => ({ setHeader: vi.fn() }),
@@ -349,6 +351,118 @@ describe("the money on a booking's page", () => {
     );
 
     await waitFor(() => expect(marked).toBe(true));
+  });
+});
+
+describe("a price set by hand and put aside", () => {
+  it("is named in the history beside the computed one", async () => {
+    serveBooking(
+      bookingWith(charges, {
+        money_events: [
+          {
+            at: "2026-03-02T10:00:00Z",
+            kind: "PRICE",
+            previous: "180.00",
+            amount: "250.00",
+          },
+        ],
+      }),
+    );
+    renderDetail();
+
+    const line = await screen.findByText(/^Back to the computed price/);
+    expect(line).toHaveTextContent("250.00");
+    expect(line).toHaveTextContent(/set by hand before: .*180\.00/);
+  });
+});
+
+describe("the price list on a phone", () => {
+  it("names every price a rule holds, the late fee too", async () => {
+    mockPhoneViewport();
+    server.use(
+      http.get("/api/v1/rentals/price-rules", () =>
+        HttpResponse.json({
+          currency: "PLN",
+          rules: [
+            {
+              id: LINE_ID,
+              model: "Rusztowanie",
+              hour: "12.00",
+              day: "60.00",
+              extra_day: "45.00",
+              week: "270.00",
+              month: "810.00",
+              deposit_amount: "300.00",
+              late_fee: "15.00",
+            },
+          ],
+        }),
+      ),
+    );
+    renderWithProviders(
+      <PriceListSection models={[]} categories={[]} canWrite />,
+    );
+
+    const list = await screen.findByRole("list", { name: "Price list" });
+    for (const price of [
+      "hour 12.00",
+      "day 60.00",
+      "further day 45.00",
+      "week 270.00",
+      "month 810.00",
+      "deposit 300.00",
+      "late, per day 15.00",
+    ]) {
+      expect(list).toHaveTextContent(price);
+    }
+  });
+});
+
+describe("a numbered point made a heading", () => {
+  afterEach(() => {
+    Reflect.deleteProperty(document, "execCommand");
+    Reflect.deleteProperty(document, "queryCommandValue");
+  });
+
+  it("stays in its list, so the numbering runs on", async () => {
+    let written: string | undefined;
+    // What a browser leaves behind: the point in a heading around a list of its own.
+    document.execCommand = vi.fn((command: string) => {
+      if (command === "formatBlock") {
+        screen.getByRole("textbox", { name: "Terms" }).innerHTML =
+          "<ol><li>A</li></ol><h3><ol><li>B</li></ol></h3><ol><li>C</li></ol>";
+      }
+      return true;
+    });
+    document.queryCommandValue = vi.fn(() => "");
+    renderWithProviders(
+      <TermsEditor
+        label="Terms"
+        initial="<ol><li>A</li><li>B</li><li>C</li></ol>"
+        onChange={(html) => (written = html)}
+      />,
+    );
+
+    await userEvent
+      .setup()
+      .click(screen.getByRole("button", { name: "Heading" }));
+
+    expect(written).toBe("<ol><li>A</li><li><h3>B</h3></li><li>C</li></ol>");
+  });
+
+  it("leaves the cursor where it stood", () => {
+    const box = document.createElement("div");
+    box.innerHTML = "<h3><ul><li>Title</li></ul></h3>";
+    document.body.append(box);
+    // Past the point's words, as a browser may say it: by the point itself.
+    window.getSelection()?.collapse(box.querySelector("li"), 1);
+
+    keepHeadingsInsidePoints(box);
+
+    expect(box.innerHTML).toBe("<ul><li><h3>Title</h3></li></ul>");
+    expect(window.getSelection()?.anchorNode?.textContent).toBe("Title");
+    expect(window.getSelection()?.anchorOffset).toBe("Title".length);
+    box.remove();
   });
 });
 

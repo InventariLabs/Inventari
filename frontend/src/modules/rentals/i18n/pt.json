@@ -472,9 +472,11 @@
     "short": {
       "hour": "hora",
       "day": "dia",
+      "extra_day": "dia adicional",
       "week": "sem.",
       "month": "mês",
-      "deposit": "caução"
+      "deposit": "caução",
+      "late_fee": "atraso por dia"
     },
     "sheetTitle": "Preço",
     "rental": "Aluguer",
@@ -577,7 +579,7 @@
   },
   "events": {
     "priceChanged": "Preço alterado de {{previous}} para {{amount}}",
-    "priceComputed": "Regresso ao preço calculado: {{amount}}",
+    "priceComputed": "Regresso ao preço calculado: {{amount}} (antes definido à mão: {{previous}})",
     "paid": "Marcado como pago: {{amount}}",
     "unpaid": "Marca de pagamento retirada",
     "depositTaken": "Caução recebida: {{amount}}",

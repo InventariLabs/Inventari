@@ -4,7 +4,11 @@ import { Bold, Heading, List, ListOrdered } from "lucide-react";
 
 import { Button, FIELD_LABEL_CLASS } from "@/module-sdk";
 
-import { TERMS_PROSE, termsNodes } from "../lib/terms";
+import {
+  TERMS_PROSE,
+  keepHeadingsInsidePoints,
+  termsNodes,
+} from "../lib/terms";
 
 /**
  * Terms edited as they print: a heading, bold, a bulleted list and numbered
@@ -32,6 +36,7 @@ export function TermsEditor({
   function run(command: string, value?: string) {
     box.current?.focus();
     document.execCommand(command, false, value);
+    if (box.current) keepHeadingsInsidePoints(box.current);
     onChange(box.current?.innerHTML ?? "");
   }
 

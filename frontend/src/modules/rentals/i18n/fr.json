@@ -472,9 +472,11 @@
     "short": {
       "hour": "heure",
       "day": "jour",
+      "extra_day": "jour suivant",
       "week": "sem.",
       "month": "mois",
-      "deposit": "caution"
+      "deposit": "caution",
+      "late_fee": "retard par jour"
     },
     "sheetTitle": "Prix",
     "rental": "Location",
@@ -577,7 +579,7 @@
   },
   "events": {
     "priceChanged": "Prix modifié de {{previous}} à {{amount}}",
-    "priceComputed": "Retour au prix calculé : {{amount}}",
+    "priceComputed": "Retour au prix calculé : {{amount}} (fixé à la main auparavant : {{previous}})",
     "paid": "Marqué comme payé : {{amount}}",
     "unpaid": "Marque de paiement retirée",
     "depositTaken": "Caution reçue : {{amount}}",

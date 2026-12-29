@@ -20,7 +20,12 @@ export function moneyEventText(
             }),
             detail: event.reason,
           }
-        : { label: t("rentals:events.priceComputed", { amount }) };
+        : {
+            label: t("rentals:events.priceComputed", {
+              previous: money(event.previous ?? "0"),
+              amount,
+            }),
+          };
     case "PAID":
       return { label: t("rentals:events.paid", { amount }) };
     case "UNPAID":

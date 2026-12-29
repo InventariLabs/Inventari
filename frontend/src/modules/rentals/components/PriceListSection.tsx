@@ -24,8 +24,6 @@ import { plainAmount } from "../lib/money";
 import { PriceSheet } from "./PriceSheet";
 
 const COLUMNS = ["hour", "day", "extra_day", "week", "month"] as const;
-/** The prices a phone row has room to name. */
-const PHONE_COLUMNS = ["hour", "day", "week", "month"] as const;
 const COLUMN_HEADS = {
   hour: "prices.columns.hour",
   day: "prices.columns.day",
@@ -36,6 +34,7 @@ const COLUMN_HEADS = {
 const SHORT_NAMES = {
   hour: "prices.short.hour",
   day: "prices.short.day",
+  extra_day: "prices.short.extra_day",
   week: "prices.short.week",
   month: "prices.short.month",
 } as const;
@@ -125,7 +124,7 @@ function PriceRows({
       </span>
     );
   const phoneLine = (rule: PriceRule) => {
-    const parts: string[] = PHONE_COLUMNS.flatMap((column) =>
+    const parts: string[] = COLUMNS.flatMap((column) =>
       rule[column] ? [`${t(SHORT_NAMES[column])} ${amount(rule[column])}`] : [],
     );
     if (rule.deposit_amount || rule.deposit_percent) {
@@ -133,6 +132,9 @@ function PriceRows({
         ? `${Number(rule.deposit_percent)}%`
         : amount(rule.deposit_amount);
       parts.push(`${t("prices.short.deposit")} ${value}`);
+    }
+    if (rule.late_fee) {
+      parts.push(`${t("prices.short.late_fee")} ${amount(rule.late_fee)}`);
     }
     return parts.join(" · ");
   };

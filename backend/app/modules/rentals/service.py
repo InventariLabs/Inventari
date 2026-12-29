@@ -63,6 +63,7 @@ from ._availability import (
 from ._blocks import block_schema
 from ._charges import (
     charges_schema,
+    figures,
     keep_prices,
     load_charge,
     preview_prices,
@@ -1847,8 +1848,10 @@ async def extend_booking(
     previous_ends_at = booking.ends_at
     booking.ends_at = data.ends_at
     charge = await load_charge(db, org_id, booking.id)
+    hand_price = None
     if charge is not None:
         # A price agreed for the old window says nothing about the longer one.
+        hand_price = charge.manual_total
         charge.manual_total = None
         charge.manual_reason = None
     # The borrower is owed a reminder before the new end too.
@@ -1877,6 +1880,19 @@ async def extend_booking(
         },
         assets=fleet.named,
     )
+    if charge is not None and hand_price is not None:
+        await journal_booking(
+            db,
+            booking,
+            AuditAction.UPDATE,
+            user_id,
+            extra={
+                'action': 'PRICE',
+                'previous': str(hand_price),
+                'amount': str(figures(charge, booking, fleet.named).total),
+            },
+            assets=fleet.named,
+        )
     fresh = await require_booking(db, org_id, booking.id)
     await announce(
         db,

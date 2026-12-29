@@ -472,9 +472,11 @@
     "short": {
       "hour": "Std.",
       "day": "Tag",
+      "extra_day": "weiterer Tag",
       "week": "Woche",
       "month": "Monat",
-      "deposit": "Kaution"
+      "deposit": "Kaution",
+      "late_fee": "Verspätung pro Tag"
     },
     "sheetTitle": "Preis",
     "rental": "Miete",
@@ -577,7 +579,7 @@
   },
   "events": {
     "priceChanged": "Preis von {{previous}} auf {{amount}} geändert",
-    "priceComputed": "Zurück zum berechneten Preis: {{amount}}",
+    "priceComputed": "Zurück zum berechneten Preis: {{amount}} (vorher von Hand festgelegt: {{previous}})",
     "paid": "Als bezahlt markiert: {{amount}}",
     "unpaid": "Bezahlt-Markierung entfernt",
     "depositTaken": "Kaution angenommen: {{amount}}",

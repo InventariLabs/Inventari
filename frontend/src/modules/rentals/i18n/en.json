@@ -472,9 +472,11 @@
     "short": {
       "hour": "hour",
       "day": "day",
+      "extra_day": "further day",
       "week": "week",
       "month": "month",
-      "deposit": "deposit"
+      "deposit": "deposit",
+      "late_fee": "late, per day"
     },
     "sheetTitle": "Price",
     "rental": "Rental",
@@ -577,7 +579,7 @@
   },
   "events": {
     "priceChanged": "Price changed from {{previous}} to {{amount}}",
-    "priceComputed": "Back to the computed price: {{amount}}",
+    "priceComputed": "Back to the computed price: {{amount}} (set by hand before: {{previous}})",
     "paid": "Marked as paid: {{amount}}",
     "unpaid": "Paid mark removed",
     "depositTaken": "Deposit taken: {{amount}}",
