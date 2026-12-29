@@ -4,28 +4,27 @@ import {
   X,
   ScanLine,
   CheckCircle2,
-  AlertTriangle,
   ChevronDown,
   Link2,
+  AlertTriangle,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Sheet, SheetActions, SheetFooter } from "@/components/ui/Sheet";
 import { Input } from "@/components/ui/Input";
 import { Badge } from "@/components/ui/Badge";
-import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import type {
   PickingStartResponse,
   PickingScanResponse,
   PickingItem,
 } from "@/modules/recipes/types/core";
-import { formatDate } from "@/utils/helpers";
-import { unitLabel } from "@/lib/i18nHelpers";
-import { fmtQty, isPickingItemPartial, needsProductLink } from "../utils";
+import { isPickingItemPartial, needsProductLink } from "../utils";
 import PickingItemRow from "./PickingItemRow";
 import { DisambiguationOverlay } from "./PickingDisambiguation";
 import { PickingAmountSheet } from "./PickingAmount";
+import { PickingCompleteConfirm } from "./PickingCompleteConfirm";
 import type { PickingRefusal } from "../hooks/usePickingSession";
 import type { TFunction } from "i18next";
+import { formatDate } from "@/utils/helpers";
 
 interface Props {
   phase: "active" | "disambiguation" | "opened_suggestion" | "fefo_mismatch";
@@ -126,44 +125,146 @@ function EmptyList({ items, t }: { items: PickingItem[]; t: TFunction }) {
   );
 }
 
-/** What a partly picked list leaves short, by ingredient, named before the
- * cooking is saved. */
-function ShortfallList({ items, t }: { items: PickingItem[]; t: TFunction }) {
-  if (items.length === 0) return null;
+/** A scan of a sealed pack while one of the same is already open. */
+function OpenedPackSuggestion({
+  scanResult,
+  suggestion,
+  onUse,
+  onIgnore,
+}: {
+  scanResult: PickingScanResponse;
+  suggestion: NonNullable<PickingScanResponse["opened_suggestion"]>;
+  onUse: (itemId: string) => void;
+  onIgnore: () => void;
+}) {
+  const { t } = useTranslation(["recipes", "common"]);
   return (
-    <ul className="list-disc list-inside text-sm text-on-secondary space-y-1">
-      {items.map((item) => (
-        <li key={item.ingredient_id}>
-          {item.name} —{" "}
-          {t("picking.partial_remaining", {
-            quantity: fmtQty(
-              Math.max(0, item.quantity_to_pick - (item.quantity_picked ?? 0)),
-            ),
-            uom: unitLabel(t, item.uom_symbol),
+    <div className="flex flex-col h-full p-5">
+      <div className="flex-1">
+        <p className="text-base font-semibold text-on mb-1">
+          {t("picking.opened_suggestion.title")}
+        </p>
+        <p className="text-sm text-on-secondary">
+          {t("picking.opened_suggestion.description", {
+            item: scanResult.ingredient_name ?? "",
+            quantity: suggestion.opened_quantity,
+            uom: suggestion.opened_uom ?? "",
+            location: suggestion.opened_location ?? "",
           })}
-        </li>
-      ))}
-    </ul>
+        </p>
+      </div>
+      <SheetActions className="shrink-0 mt-3.5 md:mt-5">
+        <Button variant="outline" onClick={() => onIgnore()}>
+          {t("picking.opened_suggestion.ignore")}
+        </Button>
+        <Button onClick={() => onUse(suggestion.opened_item_id)}>
+          {t("picking.opened_suggestion.use")}
+        </Button>
+      </SheetActions>
+    </div>
   );
 }
 
-/** The finish button's question: whether every line is in and, when not, that
- * the rest stays behind. */
-function completeMessage(
-  t: TFunction,
-  pickedAny: boolean,
-  allPicked: boolean,
-  partialCount: number,
-  pickedCount: number,
-  trackableCount: number,
-): string {
-  if (!pickedAny) return t("picking.completeZeroConfirmMessage");
-  if (allPicked) return t("picking.completeAllConfirmMessage");
-  if (partialCount > 0) return t("picking.completePartialConfirmMessage");
-  return t("picking.completeConfirmMessage", {
-    picked: pickedCount,
-    total: trackableCount,
-  });
+/** The scanned pack is not the one that expires first. */
+function FefoMismatch({
+  scanResult,
+  onChoose,
+}: {
+  scanResult: PickingScanResponse;
+  onChoose: (itemId: string) => void;
+}) {
+  const { t } = useTranslation(["recipes", "common"]);
+  return (
+    <div className="flex flex-col h-full p-5">
+      <div className="flex-1">
+        <div className="flex items-center gap-2 mb-1">
+          <AlertTriangle size={18} className="text-amber-500 shrink-0" />
+          <p className="text-base font-semibold text-on">
+            {t("picking.fefo_mismatch.title")}
+          </p>
+        </div>
+        <p className="text-sm text-on-secondary">
+          {t("picking.fefo_mismatch.description", {
+            ingredient: scanResult.ingredient_name ?? "",
+            date: scanResult.fefo_recommended_expiry_date
+              ? formatDate(scanResult.fefo_recommended_expiry_date)
+              : "",
+          })}
+        </p>
+      </div>
+      {/* The recommended button carries a date and is wider than a
+          phone even alone on its row, so these labels may wrap. */}
+      <SheetActions className="shrink-0 mt-3.5 md:mt-5 [&>button]:whitespace-normal">
+        <Button
+          variant="outline"
+          onClick={() => onChoose(scanResult.fefo_scanned_item_id!)}
+        >
+          {t("picking.fefo_mismatch.use_scanned")}
+        </Button>
+        <Button
+          variant="primary"
+          onClick={() => onChoose(scanResult.fefo_recommended_item_id!)}
+        >
+          {t("picking.fefo_mismatch.use_recommended", {
+            date: scanResult.fefo_recommended_expiry_date
+              ? formatDate(scanResult.fefo_recommended_expiry_date)
+              : "",
+          })}
+        </Button>
+      </SheetActions>
+    </div>
+  );
+}
+
+/** Spices and auto-skipped rows, collapsed. */
+function SkippedRows({
+  items,
+  refusals,
+  onTap,
+  onUndo,
+  recipeId,
+  onLinked,
+}: {
+  items: PickingItem[];
+  refusals: Record<string, PickingRefusal>;
+  onTap: (item: PickingItem) => void;
+  onUndo: (item: PickingItem) => void;
+  recipeId: string;
+  onLinked: () => void;
+}) {
+  const { t } = useTranslation(["recipes", "common"]);
+  const [expanded, setExpanded] = useState(false);
+  return (
+    <div>
+      <Button
+        size="content"
+        variant="ghost"
+        onClick={() => setExpanded((v) => !v)}
+        // `active:scale-100` on purpose: shrinking a full-width row by
+        // 2% reads as a glitch, not a press. The `active:` background
+        // is the feedback, as for the item rows above.
+        className="w-full justify-between px-5 py-2.5 text-xs text-on-secondary hover:bg-surface active:bg-surface rounded-none active:scale-100"
+      >
+        <span>{t("picking.spices_section", { count: items.length })}</span>
+        <ChevronDown
+          size={16}
+          className={`transition-transform ${expanded ? "rotate-180" : ""}`}
+        />
+      </Button>
+      {expanded &&
+        items.map((item) => (
+          <PickingItemRow
+            key={item.ingredient_id}
+            item={item}
+            refusal={refusals[item.ingredient_id]}
+            onTap={onTap}
+            onUndo={onUndo}
+            recipeId={recipeId}
+            onLinked={onLinked}
+          />
+        ))}
+    </div>
+  );
 }
 
 export default function PickingActivePhase({
@@ -192,7 +293,6 @@ export default function PickingActivePhase({
   const barcodeRef = useRef<HTMLInputElement>(null);
   const [showCompleteConfirm, setShowCompleteConfirm] = useState(false);
   const [barcodeValue, setBarcodeValue] = useState("");
-  const [skippedExpanded, setSkippedExpanded] = useState(false);
   const [amountFor, setAmountFor] = useState<PickingItem | null>(null);
 
   const trackableItems = items.filter((i) => i.status !== "skipped");
@@ -202,9 +302,6 @@ export default function PickingActivePhase({
   const pickedCount = items.filter(
     (i) => i.status === "picked" && !isPickingItemPartial(i),
   ).length;
-  const pickedAny = items.some((i) => i.status === "picked");
-  const partialItems = trackableItems.filter(isPickingItemPartial);
-  const partialCount = partialItems.length;
   // One notice for the whole list: the fact is collective, and the way out of
   // it costs the session.
   const unlinkedCount = trackableItems.filter(needsProductLink).length;
@@ -221,22 +318,6 @@ export default function PickingActivePhase({
           total: trackableItems.length,
         })
       : null;
-
-  // A session that picked everything has nothing left to skip, so it gets no
-  // warning about the remainder.
-  const allPicked =
-    trackableItems.length > 0 &&
-    trackableItems.every(
-      (i) => i.status === "picked" && !isPickingItemPartial(i),
-    );
-  const completeConfirmMessage = completeMessage(
-    t,
-    pickedAny,
-    allPicked,
-    partialCount,
-    pickedCount,
-    trackableItems.length,
-  );
 
   const handleBarcodeSubmit = () => {
     const val = barcodeValue.trim();
@@ -321,39 +402,15 @@ export default function PickingActivePhase({
 
           <EmptyList items={items} t={t} />
 
-          {/* Spices and auto-skipped rows, collapsed. */}
           {skippedItems.length > 0 && (
-            <div>
-              <Button
-                size="content"
-                variant="ghost"
-                onClick={() => setSkippedExpanded((v) => !v)}
-                // `active:scale-100` on purpose: shrinking a full-width row by
-                // 2% reads as a glitch, not a press. The `active:` background
-                // is the feedback, as for the item rows above.
-                className="w-full justify-between px-5 py-2.5 text-xs text-on-secondary hover:bg-surface active:bg-surface rounded-none active:scale-100"
-              >
-                <span>
-                  {t("picking.spices_section", { count: skippedItems.length })}
-                </span>
-                <ChevronDown
-                  size={16}
-                  className={`transition-transform ${skippedExpanded ? "rotate-180" : ""}`}
-                />
-              </Button>
-              {skippedExpanded &&
-                skippedItems.map((item) => (
-                  <PickingItemRow
-                    key={item.ingredient_id}
-                    item={item}
-                    refusal={refusals[item.ingredient_id]}
-                    onTap={onTapIngredient}
-                    onUndo={onUndoIngredient}
-                    recipeId={recipeId}
-                    onLinked={onLinked}
-                  />
-                ))}
-            </div>
+            <SkippedRows
+              items={skippedItems}
+              refusals={refusals}
+              onTap={onTapIngredient}
+              onUndo={onUndoIngredient}
+              recipeId={recipeId}
+              onLinked={onLinked}
+            />
           )}
         </div>
 
@@ -368,90 +425,19 @@ export default function PickingActivePhase({
             )}
 
             {phase === "opened_suggestion" && scanResult?.opened_suggestion && (
-              <div className="flex flex-col h-full p-5">
-                <div className="flex-1">
-                  <p className="text-base font-semibold text-on mb-1">
-                    {t("picking.opened_suggestion.title")}
-                  </p>
-                  <p className="text-sm text-on-secondary">
-                    {t("picking.opened_suggestion.description", {
-                      item: scanResult.ingredient_name ?? "",
-                      quantity: scanResult.opened_suggestion.opened_quantity,
-                      uom: scanResult.opened_suggestion.opened_uom ?? "",
-                      location:
-                        scanResult.opened_suggestion.opened_location ?? "",
-                    })}
-                  </p>
-                </div>
-                <SheetActions className="shrink-0 mt-3.5 md:mt-5">
-                  <Button
-                    variant="outline"
-                    onClick={() => dismissOpenedSuggestion()}
-                  >
-                    {t("picking.opened_suggestion.ignore")}
-                  </Button>
-                  <Button
-                    onClick={() =>
-                      resolveDisambiguation(
-                        scanResult.opened_suggestion!.opened_item_id,
-                      )
-                    }
-                  >
-                    {t("picking.opened_suggestion.use")}
-                  </Button>
-                </SheetActions>
-              </div>
+              <OpenedPackSuggestion
+                scanResult={scanResult}
+                suggestion={scanResult.opened_suggestion}
+                onUse={resolveDisambiguation}
+                onIgnore={dismissOpenedSuggestion}
+              />
             )}
 
-            {/* The scanned pack is not the one that expires first. */}
             {phase === "fefo_mismatch" && scanResult && (
-              <div className="flex flex-col h-full p-5">
-                <div className="flex-1">
-                  <div className="flex items-center gap-2 mb-1">
-                    <AlertTriangle
-                      size={18}
-                      className="text-amber-500 shrink-0"
-                    />
-                    <p className="text-base font-semibold text-on">
-                      {t("picking.fefo_mismatch.title")}
-                    </p>
-                  </div>
-                  <p className="text-sm text-on-secondary">
-                    {t("picking.fefo_mismatch.description", {
-                      ingredient: scanResult.ingredient_name ?? "",
-                      date: scanResult.fefo_recommended_expiry_date
-                        ? formatDate(scanResult.fefo_recommended_expiry_date)
-                        : "",
-                    })}
-                  </p>
-                </div>
-                {/* The recommended button carries a date and is wider than a
-                    phone even alone on its row, so these labels may wrap. */}
-                <SheetActions className="shrink-0 mt-3.5 md:mt-5 [&>button]:whitespace-normal">
-                  <Button
-                    variant="outline"
-                    onClick={() =>
-                      resolveDisambiguation(scanResult.fefo_scanned_item_id!)
-                    }
-                  >
-                    {t("picking.fefo_mismatch.use_scanned")}
-                  </Button>
-                  <Button
-                    variant="primary"
-                    onClick={() =>
-                      resolveDisambiguation(
-                        scanResult.fefo_recommended_item_id!,
-                      )
-                    }
-                  >
-                    {t("picking.fefo_mismatch.use_recommended", {
-                      date: scanResult.fefo_recommended_expiry_date
-                        ? formatDate(scanResult.fefo_recommended_expiry_date)
-                        : "",
-                    })}
-                  </Button>
-                </SheetActions>
-              </div>
+              <FefoMismatch
+                scanResult={scanResult}
+                onChoose={resolveDisambiguation}
+              />
             )}
           </div>
         )}
@@ -484,25 +470,16 @@ export default function PickingActivePhase({
         onTake={onTakeAmount}
         onClose={() => setAmountFor(null)}
       />
-      <ConfirmDialog
+      <PickingCompleteConfirm
         open={showCompleteConfirm}
+        items={trackableItems}
+        pickedCount={pickedCount}
         onCancel={() => setShowCompleteConfirm(false)}
         onConfirm={() => {
           setShowCompleteConfirm(false);
           onComplete();
         }}
-        title={
-          !pickedAny
-            ? t("picking.completeZeroConfirmTitle")
-            : t("picking.completeConfirmTitle")
-        }
-        message={completeConfirmMessage}
-        confirmLabel={t("picking.complete")}
-        cancelLabel={t("common:form.cancel")}
-        variant={!pickedAny || partialCount > 0 ? "warning" : "default"}
-      >
-        <ShortfallList items={partialItems} t={t} />
-      </ConfirmDialog>
+      />
     </>
   );
 }

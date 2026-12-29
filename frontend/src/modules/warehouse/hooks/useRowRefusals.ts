@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import axios from "axios";
 import { parseApiValidationErrors } from "@/lib/validationErrors";
 import type { ReceiveDraftLine } from "@/modules/warehouse/components/receive/receiveDraft";
+import { extractApiErrorDetail } from "@/lib/errors";
 
 /** A typed value of a row, by the name a refusal of it carries. */
 const ROW_VALUES = {
@@ -56,9 +56,7 @@ export function useRowRefusals(
 
   const onRefused = useCallback(
     (error: unknown) => {
-      const detail = axios.isAxiosError(error)
-        ? error.response?.data?.detail
-        : undefined;
+      const detail = extractApiErrorDetail(error);
       if (!Array.isArray(detail)) return false;
       const errors = Object.entries(
         parseApiValidationErrors(detail, (index) => lines[index]?.key),

@@ -3,8 +3,7 @@
  * stock on a date, a period opening before the first movement is a 400 naming the
  * boundary, and that sentence is the answer.
  */
-import axios from "axios";
-import { api, type components } from "@/module-sdk";
+import { api, unwrapBlobError, type components } from "@/module-sdk";
 
 export type StockValueMovement = components["schemas"]["StockValueMovementDTO"];
 
@@ -27,7 +26,6 @@ export const stockValueMovementApi = {
     return response.data;
   },
 
-  /** Asking for a blob means the refusal arrives as one too. */
   exportXlsx: async (query: StockValueMovementQuery): Promise<Blob> => {
     try {
       const response = await api.get("/stock-value-movement/export/xlsx", {
@@ -36,15 +34,7 @@ export const stockValueMovementApi = {
       });
       return response.data as Blob;
     } catch (error) {
-      if (axios.isAxiosError(error) && error.response?.data instanceof Blob) {
-        const text = await error.response.data.text();
-        try {
-          error.response.data = JSON.parse(text);
-        } catch {
-          error.response.data = { detail: text };
-        }
-      }
-      throw error;
+      return unwrapBlobError(error);
     }
   },
 };

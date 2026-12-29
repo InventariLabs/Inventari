@@ -318,7 +318,7 @@ FRONTEND_CHECKS := \
 	"Checking no hand-written copy keeps a backend schema's name (baseline)...|docker compose exec frontend npm run check:api-types-mirror" \
 	"Checking the backend's unit-label mirror against the screen...|docker compose exec frontend npm run check:units-labels" \
 	"Checking every suppression has an owner and a reason...|docker compose exec frontend npm run check:suppressions" \
-	"Checking no baselined function grew past its frozen complexity or length...|docker compose exec frontend npm run check:function-baseline" \
+	"Checking no baselined function grew past its frozen complexity...|docker compose exec frontend npm run check:function-baseline" \
 	"Checking that frontend comments describe the code as it is (baseline)...|python3 backend/scripts/check_history_comments.py --tree frontend" \
 	"Checking no accessibility finding was added to a relaxed file (jsx-a11y baseline)...|docker compose exec frontend npm run check:a11y-baseline" \
 	"Checking module settings snapshot...|docker compose exec frontend npm run check:modules" \

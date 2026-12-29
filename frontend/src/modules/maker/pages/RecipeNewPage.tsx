@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { useLocation, useNavigate } from "react-router-dom";
-import axios from "axios";
 import { Save } from "lucide-react";
 import { toast } from "sonner";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
@@ -18,7 +17,11 @@ import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import { QueryFailure } from "@/components/ui/QueryResult";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
-import { extractApiError, extractApiErrorCode } from "@/lib/errors";
+import {
+  extractApiError,
+  extractApiErrorCode,
+  apiErrorStatus,
+} from "@/lib/errors";
 import { unitLabel } from "@/lib/i18nHelpers";
 import { formatQuantityLocale, typedDecimal } from "@/utils/formatters";
 import {
@@ -496,7 +499,7 @@ export default function RecipeNewPage() {
           leaveFor(`/maker/recipes/${recipe.id}`);
         },
         onError: (err) => {
-          if (axios.isAxiosError(err) && err.response?.status === 409) {
+          if (apiErrorStatus(err) === 409) {
             setNameTaken(true);
             setRefusedName(name.trim());
             setErrors((prev) => ({

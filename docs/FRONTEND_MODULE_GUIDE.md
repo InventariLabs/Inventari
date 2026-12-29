@@ -221,6 +221,8 @@ import { extractApiError } from "@/module-sdk";
 
 The `example_widgets` page shows it on a failed create.
 
+Where a screen acts on the refusal itself, `apiErrorStatus` returns its status and `extractApiErrorDetail` its `detail`, whatever shape that has; nothing outside `lib/` reads `error.response`. A request for a file or plain text also gets its refusal in that form, so end it with `.catch(unwrapBlobError)` or `.catch(unwrapTextError)`.
+
 **With TanStack Query (recommended):**
 ```typescript
 import { useQuery } from "@tanstack/react-query";
@@ -1038,7 +1040,7 @@ vi.mock("@/modules/my_feature/hooks/useMyFeature", () => ({
 2. **Use `@/` imports.** Never use `../../` relative paths beyond one directory.
 3. **Never hardcode strings.** Always use `t("namespace:key")` from `react-i18next`.
 4. **Use UI components.** Import `<Button>`, `<Card>`, `<Input>`, `<Badge>` from `@/module-sdk` instead of raw HTML.
-5. **Keep functions simple.** ESLint enforces `complexity` ≤ 25 (the branches in a function); it sets no line limit, per file or per function. A component with more than one responsibility splits into sub-components inside `modules/{name}/components/`.
+5. **Keep functions simple.** ESLint enforces `complexity` ≤ 20 (the branches in a function); it sets no line limit, per file or per function. A component with more than one responsibility splits into sub-components inside `modules/{name}/components/`.
 6. **Never use `any`.** Prefer `unknown` + type guards or proper interfaces.
 7. **Guard module hooks.** Check `enabledModules.includes("module_name")` (from `useModules()`, exported by `@/module-sdk`) before calling module-specific API hooks.
 8. **Write through `useAppMutation`.** The SDK exports it; it reports a failed write to the reader, which a bare `useMutation` does not.

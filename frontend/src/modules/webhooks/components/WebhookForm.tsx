@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useRef, useState } from "react";
+import React, { useEffect, useId, useState } from "react";
 import { AlertTriangle, Copy, KeyRound } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
@@ -13,17 +13,13 @@ import {
   SheetHeader,
 } from "@/components/ui/Sheet";
 import {
-  extractApiError,
-  extractApiErrorField,
-  extractFieldValidationError,
-} from "@/lib/errors";
-import {
   copyTextOrExplain,
   DiscardDraftDialog,
   useDiscardGuard,
   MissingFieldsNote,
 } from "@/module-sdk";
 import { EventPicker } from "./EventPicker";
+import { useSaveRefusal } from "../hooks/useSaveRefusal";
 import type {
   WebhookEndpoint,
   WebhookEndpointCreate,
@@ -114,33 +110,39 @@ function SecretField({
   );
 }
 
+/** What the form opens with: the endpoint being edited, or a new one's defaults. */
+function openingDraft(webhook: WebhookEndpoint | null | undefined) {
+  return {
+    name: webhook?.name ?? "",
+    url: webhook?.url ?? "",
+    secret: "",
+    // The contract types the method as a plain string; the server only stores the
+    // two it accepts.
+    httpMethod: (webhook?.http_method as "POST" | "PUT" | undefined) ?? "POST",
+    selectedEvents: webhook?.event_types ?? [],
+    maxRetries: webhook?.max_retries ?? 3,
+    timeoutSeconds: webhook?.timeout_seconds ?? 10,
+    isActive: webhook?.is_active ?? true,
+  };
+}
+
 /**
  * Whether the fields differ from what the form opened with; an edit starts filled in,
  * so "not empty" would not do.
  */
 function differsFromOpening(
-  webhook: WebhookEndpoint | null | undefined,
-  draft: {
-    name: string;
-    url: string;
-    secret: string;
-    httpMethod: string;
-    selectedEvents: string[];
-    maxRetries: number;
-    timeoutSeconds: number;
-    isActive: boolean;
-  },
+  opening: ReturnType<typeof openingDraft>,
+  draft: ReturnType<typeof openingDraft>,
 ): boolean {
   return (
-    draft.name !== (webhook?.name ?? "") ||
-    draft.url !== (webhook?.url ?? "") ||
-    draft.secret !== "" ||
-    draft.httpMethod !== (webhook?.http_method ?? "POST") ||
-    draft.selectedEvents.join("\n") !==
-      (webhook?.event_types ?? []).join("\n") ||
-    draft.maxRetries !== (webhook?.max_retries ?? 3) ||
-    draft.timeoutSeconds !== (webhook?.timeout_seconds ?? 10) ||
-    draft.isActive !== (webhook?.is_active ?? true)
+    draft.name !== opening.name ||
+    draft.url !== opening.url ||
+    draft.secret !== opening.secret ||
+    draft.httpMethod !== opening.httpMethod ||
+    draft.selectedEvents.join("\n") !== opening.selectedEvents.join("\n") ||
+    draft.maxRetries !== opening.maxRetries ||
+    draft.timeoutSeconds !== opening.timeoutSeconds ||
+    draft.isActive !== opening.isActive
   );
 }
 
@@ -185,23 +187,17 @@ export default function WebhookForm({
   const isEdit = !!webhook;
   const activeLabelId = useId();
 
-  const [name, setName] = useState(webhook?.name ?? "");
-  const [url, setUrl] = useState(webhook?.url ?? "");
-  const [secret, setSecret] = useState("");
-  const [httpMethod, setHttpMethod] = useState<"POST" | "PUT">(
-    // The contract types the method as a plain string; the server only stores the two it accepts.
-    (webhook?.http_method as "POST" | "PUT" | undefined) ?? "POST",
-  );
-  const [selectedEvents, setSelectedEvents] = useState<string[]>(
-    webhook?.event_types ?? [],
-  );
+  const opening = openingDraft(webhook);
+  const [name, setName] = useState(opening.name);
+  const [url, setUrl] = useState(opening.url);
+  const [secret, setSecret] = useState(opening.secret);
+  const [httpMethod, setHttpMethod] = useState(opening.httpMethod);
+  const [selectedEvents, setSelectedEvents] = useState(opening.selectedEvents);
   const missing = useMissingEvents(selectedEvents);
-  const [maxRetries, setMaxRetries] = useState(webhook?.max_retries ?? 3);
-  const [timeoutSeconds, setTimeoutSeconds] = useState(
-    webhook?.timeout_seconds ?? 10,
-  );
-  const [isActive, setIsActive] = useState(webhook?.is_active ?? true);
-  const dirty = differsFromOpening(webhook, {
+  const [maxRetries, setMaxRetries] = useState(opening.maxRetries);
+  const [timeoutSeconds, setTimeoutSeconds] = useState(opening.timeoutSeconds);
+  const [isActive, setIsActive] = useState(opening.isActive);
+  const dirty = differsFromOpening(opening, {
     name,
     url,
     secret,
@@ -214,27 +210,7 @@ export default function WebhookForm({
   useEffect(() => {
     onDirtyChange?.(dirty);
   }, [dirty, onDirtyChange]);
-  /**
-   * What the server said when it refused the save, e.g. the address it rejected and the
-   * switch that would allow it.
-   */
-  const [saveError, setSaveError] = useState<{
-    message: string;
-    field: string | null;
-  } | null>(null);
-  const urlRejection = saveError?.field === "url" ? saveError.message : null;
-  const formRejection = saveError && !urlRejection ? saveError.message : null;
-  const urlInputRef = useRef<HTMLInputElement>(null);
-
-  // On a phone the URL field is scrolled out of view when Save is tapped, so a refusal
-  // shown under it would go unseen: scroll to the field and focus it.
-  useEffect(() => {
-    if (saveError?.field !== "url") return;
-    const input = urlInputRef.current;
-    if (!input) return;
-    input.scrollIntoView({ block: "center" });
-    input.focus({ preventScroll: true });
-  }, [saveError]);
+  const refusal = useSaveRefusal();
 
   const toggleEvent = (value: string) => {
     setSelectedEvents((prev) =>
@@ -256,24 +232,11 @@ export default function WebhookForm({
     if (secret && secret !== MASKED) {
       data.secret = secret;
     }
-    setSaveError(null);
+    refusal.clear();
     try {
       await onSave(data);
     } catch (error) {
-      // The address is refused either by the request's shape (a 422 entry at `url`) or
-      // by a rule that names its field; both belong under it.
-      const badAddress = extractFieldValidationError(error, "url");
-      setSaveError(
-        badAddress
-          ? { message: badAddress, field: "url" }
-          : {
-              message: extractApiError(error, t("common:messages.error"), {
-                name: t("common:form.name"),
-                secret: t("form.secret"),
-              }),
-              field: extractApiErrorField(error, "field"),
-            },
-      );
+      refusal.record(error);
     }
   };
 
@@ -295,14 +258,14 @@ export default function WebhookForm({
         {/* URL */}
         <div className="space-y-1.5">
           <Input
-            ref={urlInputRef}
+            ref={refusal.urlInputRef}
             label={t("form.url")}
             value={url}
             onChange={(e) => setUrl(e.target.value)}
             placeholder={t("form.urlPlaceholder")}
             required
             type="url"
-            error={urlRejection ?? undefined}
+            error={refusal.underUrl ?? undefined}
           />
           <p className="text-xs text-on-muted">{t("form.urlHint")}</p>
           {url.startsWith("http://") && (
@@ -391,12 +354,12 @@ export default function WebhookForm({
 
       {/* A refusal not about one field stays outside the scrolling body, or it would
           be off screen. */}
-      {formRejection && (
+      {refusal.underForm && (
         <p
           role="alert"
           className="mx-5 mb-2 text-sm text-on-danger bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-900/40 rounded-lg px-3 py-2"
         >
-          {formRejection}
+          {refusal.underForm}
         </p>
       )}
 
