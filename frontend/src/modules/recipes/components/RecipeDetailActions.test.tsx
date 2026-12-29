@@ -3,6 +3,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import {
   render,
   screen,
+  act,
+  cleanup,
   fireEvent,
   waitFor,
   within,
@@ -10,6 +12,7 @@ import {
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import { signInWith, signOut } from "@/test/auth";
+import i18n from "@/test/mocks/i18n";
 import { mockPhoneViewport, mockResizableViewport } from "@/test/viewport";
 import {
   RecipeCookButtons,
@@ -333,7 +336,7 @@ describe("RecipeDetailActions", () => {
 
 describe("RecipeDetailActions on a phone", () => {
   const barLabels = () =>
-    within(screen.getByRole("region", { name: "Actions" }))
+    within(screen.getByRole("region"))
       .getAllByRole("button")
       .map((button) => button.textContent);
 
@@ -346,7 +349,7 @@ describe("RecipeDetailActions on a phone", () => {
     mockPhoneViewport();
     renderActions({ instructions: "Mix everything." });
 
-    expect(barLabels()).toEqual(["Take from stock", "Cook step by step"]);
+    expect(barLabels()).toEqual(["Take from stock", "Cook"]);
   });
 
   it("makes a picking that is still open the due step", () => {
@@ -356,7 +359,7 @@ describe("RecipeDetailActions on a phone", () => {
       picking_open: true,
     });
 
-    expect(barLabels()).toEqual(["Cook step by step", "Resume picking"]);
+    expect(barLabels()).toEqual(["Cook", "Resume picking"]);
   });
 
   it("takes from stock when there is nothing to cook by", () => {
@@ -371,12 +374,27 @@ describe("RecipeDetailActions on a phone", () => {
     shopping.statuses = ["missing"];
     renderActions({ instructions: "Mix everything." });
 
-    expect(barLabels()).toEqual(["To shopping list", "Cook step by step"]);
+    expect(barLabels()).toEqual(["To shopping list", "Cook"]);
     fireEvent.click(screen.getByRole("button", { name: "To shopping list" }));
     await waitFor(() => expect(shopping.add).toHaveBeenCalled());
     expect(
       within(menu()).getByRole("button", { name: "Take from stock" }),
     ).toBeInTheDocument();
+  });
+
+  it("names the bar's steps in words short enough for one line", async () => {
+    mockPhoneViewport();
+    await act(() => i18n.changeLanguage("de"));
+    try {
+      renderActions({ instructions: "Mix everything." });
+
+      expect(barLabels()).toEqual(["Entnehmen", "Kochen"]);
+      cleanup();
+      renderActions({ instructions: "Mix everything.", picking_open: true });
+      expect(barLabels()).toEqual(["Kochen", "Rest entnehmen"]);
+    } finally {
+      await act(() => i18n.changeLanguage("en"));
+    }
   });
 
   it("keeps every other action behind the three dots", () => {

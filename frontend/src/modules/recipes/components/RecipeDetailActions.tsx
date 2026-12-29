@@ -36,15 +36,24 @@ import type { TranslateFn } from "@/types/i18n";
 import type { Recipe } from "../types/core";
 
 /** What the button that takes the ingredients from stock says right now. */
-function takeFace(t: TranslateFn, justCompleted: boolean, resumes: boolean) {
+function takeFace(
+  t: TranslateFn,
+  justCompleted: boolean,
+  resumes: boolean,
+  inBar = false,
+) {
   if (justCompleted) {
     return {
       label: t("picking.just_completed"),
       icon: <CheckCircle2 size={16} aria-hidden="true" />,
     };
   }
+  const start = inBar
+    ? t("actions.start_picking_short")
+    : t("actions.start_picking");
+  const resume = inBar ? t("picking.resume_short") : t("picking.resume");
   return {
-    label: resumes ? t("picking.resume") : t("actions.start_picking"),
+    label: resumes ? resume : start,
     icon: <PackageOpen size={16} aria-hidden="true" />,
   };
 }
@@ -402,14 +411,15 @@ function usePhoneCookingActions({
   return [
     cooks && {
       id: "cook",
-      label: t("cooking_mode.start_cooking"),
+      // Always one of the bar's two, where the words have half a phone.
+      label: t("cooking_mode.start_cooking_short"),
       icon: <ChefHat size={16} aria-hidden="true" />,
       role: roleOf("cook"),
       onSelect: onStartCooking,
     },
     consumes && {
       id: "take",
-      ...takeFace(t, justCompleted, resumes),
+      ...takeFace(t, justCompleted, resumes, Boolean(roleOf("take"))),
       role: roleOf("take"),
       disabled: justCompleted,
       onSelect: onStartPicking,

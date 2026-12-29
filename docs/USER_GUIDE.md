@@ -1048,7 +1048,8 @@ the ingredients stand together, beside the whole instructions.
   removed. (Goods found by name count towards an ingredient as linked ones do:
   only what is short is bought.)
 - **Take from stock** walks you through the ingredients; scan a barcode or tap
-  one. **Each pick takes the stock off the shelf at once**, suggesting an
+  one. At the bottom of a phone screen the buttons have shorter names, such as
+  **Cook** for **Cook step by step**. **Each pick takes the stock off the shelf at once**, suggesting an
   opened pack first, then the batch that expires first; when a sealed pack
   expires before the open one, both are listed and you choose. **Undo** puts one pick back, **Cancel picking**
   puts them all back, and **Finish picking** finishes.

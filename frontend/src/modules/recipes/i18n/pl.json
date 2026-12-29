@@ -281,6 +281,7 @@
     "summary_not_taken": "Nie zdjęto:",
     "unfinished": "Pobieranie niedokończone",
     "resume": "Dokończ pobieranie",
+    "resume_short": "Pobierz resztę",
     "resume_named": "Dokończ pobieranie: {{recipe}}",
     "resumed_one": "Wracamy do niedokończonego pobierania na 1 porcję.",
     "resumed_few": "Wracamy do niedokończonego pobierania na {{count}} porcje.",
@@ -323,6 +324,7 @@
     "delete_confirm_planned": "Usunąć przepis „{{name}}”? Jest zaplanowany w: {{meals}} — te posiłki zostaną opróżnione. Tej operacji nie można cofnąć.",
     "delete_planned_more": "jeszcze {{rest}}",
     "start_picking": "Pobierz ze stanu",
+    "start_picking_short": "Pobierz ze stanu",
     "cook_for_stock_hint": "Planuje partię do ugotowania; to, co ugotujesz, trafi na stan",
     "add_to_meal_plan_hint": "Planuje przepis w kalendarzu posiłków",
     "duplicate": "Duplikuj"
@@ -700,6 +702,7 @@
     "reset": "Reset",
     "timer_done": "Czas minął!",
     "start_cooking": "Gotuj krok po kroku",
+    "start_cooking_short": "Gotuj",
     "finished_title": "Smacznego!",
     "finished_subtitle": "Jak poszło? Dodaj notatki na przyszłość.",
     "notes_placeholder": "Np. następnym razem mniej soli, dłużej smażyć…",

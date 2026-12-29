@@ -257,6 +257,7 @@
     "summary_not_taken": "Non retirés :",
     "unfinished": "Prélèvement inachevé",
     "resume": "Reprendre le prélèvement",
+    "resume_short": "Finir de prélever",
     "resume_named": "Reprendre le prélèvement : {{recipe}}",
     "resumed_one": "Reprise là où vous en étiez — un prélèvement inachevé pour 1 portion.",
     "resumed_other": "Reprise là où vous en étiez — un prélèvement inachevé pour {{count}} portions.",
@@ -293,6 +294,7 @@
     "delete_confirm_planned": "Supprimer la recette « {{name}} » ? Elle est prévue dans {{meals}} ; ces repas seront vidés. Cette action est irréversible.",
     "delete_planned_more": "+{{rest}} autres",
     "start_picking": "Prendre dans le stock",
+    "start_picking_short": "Prélever",
     "cook_for_stock_hint": "Planifie un lot à cuisiner ; ce qui est cuisiné entre en stock",
     "add_to_meal_plan_hint": "Planifie cette recette dans le calendrier des repas",
     "duplicate": "Dupliquer"
@@ -633,6 +635,7 @@
     "reset": "Réinitialiser",
     "timer_done": "Temps écoulé !",
     "start_cooking": "Cuisiner étape par étape",
+    "start_cooking_short": "Cuisiner",
     "finished_title": "Bon appétit !",
     "finished_subtitle": "Comment ça s'est passé ? Ajoutez des notes pour la prochaine fois.",
     "notes_placeholder": "Ex. moins de sel la prochaine fois, cuire plus longtemps…",

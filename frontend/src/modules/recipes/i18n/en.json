@@ -257,6 +257,7 @@
     "summary_not_taken": "Not taken:",
     "unfinished": "Picking unfinished",
     "resume": "Resume picking",
+    "resume_short": "Resume picking",
     "resume_named": "Resume picking: {{recipe}}",
     "resumed_one": "Picked up where you left off — unfinished picking for 1 serving.",
     "resumed_other": "Picked up where you left off — unfinished picking for {{count}} servings.",
@@ -293,6 +294,7 @@
     "delete_confirm_planned": "Delete recipe “{{name}}”? It is planned in {{meals}}, and those meals will be emptied. This cannot be undone.",
     "delete_planned_more": "+{{rest}} more",
     "start_picking": "Take from stock",
+    "start_picking_short": "Take from stock",
     "cook_for_stock_hint": "Plans a batch to cook; the cooked amount goes into stock",
     "add_to_meal_plan_hint": "Schedules this recipe in the meal calendar",
     "duplicate": "Duplicate"
@@ -632,6 +634,7 @@
     "reset": "Reset",
     "timer_done": "Time's up!",
     "start_cooking": "Cook step by step",
+    "start_cooking_short": "Cook",
     "finished_title": "Bon appétit!",
     "finished_subtitle": "How did it go? Add notes for next time.",
     "notes_placeholder": "E.g. less salt next time, cook longer…",
