@@ -137,11 +137,12 @@ services:
       - app-network
 
   # With AGE_RECIPIENT set, dumps are piped through age before they
-  # touch this volume, so ./backups holds ciphertext only. It is a PUBLIC key
-  # — the host can create backups but cannot read them; the private key stays
-  # off the server and is needed only to restore. Left empty, the stack still
-  # starts and the dumps are plain gzip, with a warning at every run: the key
-  # is a choice, made knowingly (`make backup-key`), not a startup gate.
+  # touch ./backups; only the counts of what each holds are plain. It is a
+  # PUBLIC key — the host can create backups but cannot read them; the private
+  # key stays off the server and is needed only to restore. Left empty, the
+  # stack still starts and the dumps are plain gzip, with a warning at every
+  # run: the key is a choice, made knowingly (`make backup-key`), not a startup
+  # gate.
   # Key generation, restore and `make backup-verify`: DEPLOYMENT.md,
   # "Database Backups".
   #
@@ -149,6 +150,10 @@ services:
   # /app/uploads) under the same key: a database restored without them points
   # at photographs and attachments that are gone. The volume is mounted
   # read-only — the backup only ever reads it.
+  #
+  # backup_status is how the Backups screen sees and orders backups: this
+  # service writes the list there and the backend leaves its orders. The
+  # backend gets that volume and never ./backups, which may hold plain dumps.
   db-backup:
     build:
       context: ./docker/backup
@@ -168,6 +173,7 @@ services:
     volumes:
       - ./backups:/backups
       - uploads_data:/uploads:ro
+      - backup_status:/status
     depends_on:
       db:
         condition: service_healthy
@@ -508,7 +514,7 @@ services:
       LLM_ALLOW_PRIVATE_NETWORKS: ${LLM_ALLOW_PRIVATE_NETWORKS:-false}
       # The publisher keys `manage.py module install` trusts, listed for the
       # same reason: an unlisted variable never reaches the container, and a
-      # signed install is refused as "no trusted signing keys".
+      # module signed with a key listed in .env is refused as not trusted.
       MODULE_SIGNING_PUBLIC_KEYS: ${MODULE_SIGNING_PUBLIC_KEYS:-}
       # The command the installer prints after it changes a module is a host
       # command, and on this stack it must name this compose file — a bare
@@ -516,6 +522,9 @@ services:
       # frontend action that works here: an image rebuild, not the dev
       # server's `npm run build` (the production image ships nginx, no npm).
       INVENTARI_DEPLOYMENT: production
+      # Where db-backup reports to the Backups screen; the mount is in
+      # `volumes:` below. Not from .env: it names a path inside the container.
+      BACKUP_STATUS_DIR: /app/backup-status
       # `manage.py module install` writes both halves of a community module.
       # The backend half lands under /app; the frontend half has nowhere to go
       # unless this tree is mounted, and a module enabled with no screens is
@@ -557,6 +566,8 @@ services:
       # appuser, so the container can write it without depending on the
       # checkout's ownership on the host.
       - module_data:/app/data
+      # The list of backups and the orders for one (see db-backup).
+      - backup_status:/app/backup-status
     depends_on:
       db:
         condition: service_healthy
@@ -618,6 +629,7 @@ volumes:
   redis_critical_data:
   uploads_data:
   module_data:
+  backup_status:
   caddy_data:
   caddy_config:
 

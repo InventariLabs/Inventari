@@ -532,6 +532,8 @@ interface DocumentActionButtonsProps {
    * moves no stock, and the button says so.
    */
   stockAlreadyApplied?: boolean;
+  /** Who asked for the goods, when the document is somebody's request. */
+  requestedBy?: string | null;
   /**
    * The page itself asks for the decision on this draft (approve, correct or
    * reject), so the row leads with none of them.
@@ -615,6 +617,7 @@ export function DocumentActionButtons({
   backorderId,
   createdByModule,
   stockAlreadyApplied,
+  requestedBy,
   decidedOnThePage,
   isApplyCorrectionPending,
   isCompletePending,
@@ -680,6 +683,7 @@ export function DocumentActionButtons({
     backorderId,
     createdByModule,
     stockAlreadyApplied,
+    requestedBy,
   });
   const isNumbered = isNumberedDocument({ number });
   // Offered past the draft too: a document stuck at execution holds the stock

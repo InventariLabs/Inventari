@@ -20,6 +20,7 @@ from ._document_workflow_helpers import build_document_event_payload
 from ._status_words import status_word
 from .events import DocumentEvent
 from .models import Document, DocumentStatus
+from .request_notices import tell_requester_async
 
 
 async def rework_to_draft_after_reject(
@@ -77,7 +78,10 @@ async def rework_to_draft_after_reject(
         old_status=old_status,
         changed_by=user_id,
         changed_at=returned_at,
+        reason=reason if journal_status == REJECTED else None,
     )
+    if journal_status == REJECTED:
+        await tell_requester_async(db, doc, 'rejected', by_user=user_id, reason=reason)
     await db.flush()
     await core_api.audit_log.log_action_async(
         db,

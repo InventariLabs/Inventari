@@ -18,7 +18,6 @@ export type {
 } from "./equipment_maintenance";
 
 export type {
-  AuditResponseRecord,
   CampaignResponseRecord,
   CampaignCreate,
   ScopeType,

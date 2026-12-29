@@ -119,14 +119,24 @@ export function readableErrorMessage(error: unknown): string | null {
 }
 
 /**
+ * What a failed request was answered with. Read off the shape, so an error that
+ * was rewrapped without axios's mark still tells its status and detail.
+ */
+function answerOf(
+  error: unknown,
+): { status?: number; data?: unknown } | undefined {
+  return (error as { response?: { status?: number; data?: unknown } } | null)
+    ?.response;
+}
+
+/**
  * HTTP status of a failed request, or null when it got no answer (network,
  * cancellation) or is not an API error. For screens that must tell "you may
  * not" from "it broke".
  */
 export function apiErrorStatus(error: unknown): number | null {
   if (error instanceof SessionEndedError) return error.status;
-  if (!axios.isAxiosError(error)) return null;
-  return error.response?.status ?? null;
+  return answerOf(error)?.status ?? null;
 }
 
 /**
@@ -173,6 +183,17 @@ export function refusesTheLink(error: unknown): boolean {
 }
 
 /**
+ * The `detail` of a refused request as the server sent it, or undefined. For a
+ * caller that reads a shape of its own; a sentence or a code has its own reader
+ * here.
+ */
+export function extractApiErrorDetail(error: unknown): unknown {
+  const body = answerOf(error)?.data;
+  if (!body || typeof body !== "object") return undefined;
+  return (body as { detail?: unknown }).detail;
+}
+
+/**
  * A named string field of a structured error `detail` (e.g. the `product` of
  * CORRECTION_ITEM_MISSING), or null when the error or the field is absent.
  */
@@ -180,10 +201,7 @@ export function extractApiErrorField(
   error: unknown,
   field: string,
 ): string | null {
-  if (!axios.isAxiosError(error)) return null;
-  const body = error.response?.data as unknown;
-  if (!body || typeof body !== "object") return null;
-  const detail = (body as { detail?: unknown }).detail;
+  const detail = extractApiErrorDetail(error);
   if (!detail || typeof detail !== "object") return null;
   const value = (detail as Record<string, unknown>)[field];
   return typeof value === "string" ? value : null;
@@ -199,10 +217,7 @@ export function extractApiErrorRows(
   error: unknown,
   field: string,
 ): Record<string, unknown>[] | null {
-  if (!axios.isAxiosError(error)) return null;
-  const body = error.response?.data as unknown;
-  if (!body || typeof body !== "object") return null;
-  const detail = (body as { detail?: unknown }).detail;
+  const detail = extractApiErrorDetail(error);
   if (!detail || typeof detail !== "object") return null;
   const value = (detail as Record<string, unknown>)[field];
   if (!Array.isArray(value)) return null;
@@ -225,8 +240,7 @@ export function extractFieldValidationError(
   error: unknown,
   field: string,
 ): string | null {
-  if (!axios.isAxiosError(error)) return null;
-  const detail = error.response?.data?.detail;
+  const detail = extractApiErrorDetail(error);
   if (!Array.isArray(detail)) return null;
   for (const entry of detail) {
     if (!entry || typeof entry !== "object") continue;

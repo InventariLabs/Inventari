@@ -399,6 +399,51 @@
       "saved": "Configurações de login salvas",
       "saveFailed": "Não foi possível salvar as configurações de login."
     },
+    "backups": {
+      "subtitle": "Cópias de toda a instalação: todas as organizações, com suas fotos e anexos.",
+      "demo": "Esta é a demonstração pública, então os backups dela não aparecem aqui.",
+      "order": "Fazer backup agora",
+      "inProgress": "Um backup está sendo feito. Ele aparecerá na lista sozinho.",
+      "stopped": "Há mais de um dia não há um novo backup. Se o servidor falhar agora, tudo o que foi registrado desde o último se perde.",
+      "failed": {
+        "database": "Desde {{date}} não é possível copiar o banco de dados, então não há um novo backup. Os anteriores continuam lá.",
+        "files": "Desde {{date}} não é possível copiar as fotos e os anexos enviados. O banco de dados continua sendo copiado."
+      },
+      "silent": "O serviço de backup não está respondendo, então nenhum backup novo é feito.",
+      "whereToLook": "O motivo está no log do serviço db-backup no servidor.",
+      "listTitle": "Backups, do mais recente ao mais antigo",
+      "made": "Feito em",
+      "keptAs": "Guardado como",
+      "size": "Tamanho",
+      "period": {
+        "daily": "diário",
+        "weekly": "semanal",
+        "monthly": "mensal"
+      },
+      "count": {
+        "products": "Produtos",
+        "stock_records": "Registros",
+        "people": "Pessoas",
+        "files": "Arquivos"
+      },
+      "filesMissing": "faltando",
+      "filesElsewhere": "As fotos e os anexos enviados estão no seu armazenamento S3, que estes backups não incluem.",
+      "none": "Ainda não há backup",
+      "noneHint": "O primeiro é feito assim que o serviço de backup inicia.",
+      "rotation": "Um backup é feito uma vez por dia e sempre que você pede um. O mais recente ocupa o lugar do guardado para hoje, esta semana e este mês.",
+      "notSetUp": "Nenhum serviço de backup funciona aqui",
+      "notSetUpHint": "A instalação descrita no guia de implantação faz seu backup todos os dias. De uma montada de outra forma precisa cuidar quem administra o servidor.",
+      "guide": "Como funcionam os backups (em inglês)",
+      "restoreTitle": "Restaurar um backup",
+      "restoreHint": "Isso substitui tudo o que está aqui pelo conteúdo do backup, por isso é feito no servidor e não nesta tela. Os passos estão no guia.",
+      "restoreChecked": "Um backup foi testado pela última vez, restaurado em um banco de teste, em {{date}}.",
+      "restoreNeverChecked": "Nenhum backup foi testado ainda. O comando make backup-verify no servidor restaura o mais recente em um banco de teste.",
+      "restoreGuide": "Passos para restaurar um backup (em inglês)",
+      "encrypted": "A criptografia está ativada",
+      "encryptedHint": "Só a chave privada abre um backup criptografado, e ela não está neste servidor. Confira se você sabe onde ela está guardada.",
+      "notEncrypted": "A criptografia está desativada",
+      "notEncryptedHint": "Quem tiver acesso ao disco deste servidor pode ler os backups. O guia mostra como ativar a criptografia."
+    },
     "tabs": {
       "general": "Geral",
       "people": "Pessoas",
@@ -408,6 +453,7 @@
       "roles": "Acesso e funções",
       "email": "E-mail",
       "signIn": "Login",
+      "backups": "Backups",
       "ai": "Conexões de IA",
       "about": "Sobre",
       "profile": "Meu perfil"
@@ -769,6 +815,7 @@
         "production_date": "Data de produção",
         "rate": "Alíquota (%)",
         "reference_direction": "Com o que o resultado é medido",
+        "requested_by": "Pedido por",
         "requester_scope": "De quem retém as solicitações",
         "single_product": "Apenas um produto",
         "stages": "Etapas",
@@ -1319,6 +1366,13 @@
         "demoLocked": "Esta é a demonstração pública, então a senha não pode ser alterada aqui. A demonstração é apagada toda noite.",
         "none": "Esta conta não tem senha: você entra pelo provedor. Para criar uma, saia e escolha “Esqueceu sua senha?”.",
         "turnedOff": "As senhas estão desativadas aqui: você entra por {{provider}}."
+      },
+      "focus": {
+        "title": "Sua visualização",
+        "hint": "Mostre o aplicativo inteiro ou só um módulo. Isso muda apenas o que você vê: nada é desativado e os colegas continuam vendo o mesmo.",
+        "label": "O que mostrar",
+        "wholeApp": "Aplicativo inteiro",
+        "loadFailed": "Não foi possível ler sua escolha."
       }
     }
   },
@@ -1485,13 +1539,17 @@
     "exit": "Abrir Modo de trabalho",
     "unknownTitle": "Não foi possível verificar quais módulos estão sendo exibidos",
     "unknownBody": "Não foi possível ler quais módulos este espaço de trabalho mostra, então o menu de aplicativos e a página Módulos não são exibidos. Tente novamente ou abra Modo de trabalho.",
-    "retry": "Tentar novamente"
+    "retry": "Tentar novamente",
+    "showAll": "Mostrar o aplicativo inteiro",
+    "personalBody": "Você escolheu ver um único módulo, por isso o lançador de aplicativos e a página Módulos ficam de lado."
   },
   "focusMarker": {
     "label": "Você vê só {{module}}",
     "memberLabel": "Você vê só {{module}}, definido por um administrador",
     "mode": "Só este módulo",
-    "memberMode": "Definido por um admin"
+    "memberMode": "Definido por um admin",
+    "personalLabel": "Só {{module}}. Ver tudo",
+    "showAll": "Ver tudo"
   },
   "appStore": {
     "activate": "Ativar",
@@ -1553,6 +1611,10 @@
     "searchPlaceholder": "Buscar módulos…",
     "signedBy": "Assinado por {{key}}",
     "signedByHint": "A assinatura cobre o autor e a licença exibidos aqui.",
+    "certified": "Certificado pelo Inventari",
+    "certifiedHint": "Verificado segundo a lista publicada pelo Inventari e assinado com a chave {{key}}. O código continua a ser executado com acesso total aos seus dados.",
+    "certificationWithdrawn": "Assinado com {{key}}, uma chave do Inventari entretanto retirada",
+    "certificationWithdrawnHint": "O módulo continua a funcionar, mas já não conta como certificado. Instale uma versão assinada com uma chave atual.",
     "subtitle": "{{active}} dos {{total}} módulos oferecidos aqui estão ativados",
     "title": "Módulos",
     "trust_cloud": "Nuvem",

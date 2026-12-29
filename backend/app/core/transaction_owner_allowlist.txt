@@ -13,6 +13,8 @@
 # helper) belongs here — never in transaction_ownership_baseline.txt.
 # Keep entries at function granularity; a commit in a nested helper is
 # not covered by its outer function's entry.
+# The hourly backup check writes its warning on a session of its own.
+backup_service.py::run_backup_check_once
 bootstrap_service.py::run_startup_bootstrap_async
 warehouse/extra_costs_router.py::add_extra_cost
 warehouse/extra_costs_router.py::delete_extra_cost

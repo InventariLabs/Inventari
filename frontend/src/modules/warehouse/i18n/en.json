@@ -79,7 +79,8 @@
     "linesCount_one": "{{count}} line",
     "linesCount_other": "{{count}} lines",
     "reversedBy": "Reversed by",
-    "location": "Location"
+    "location": "Location",
+    "requestedBy": "Asked by"
   },
   "lines": {
     "item": "Item",
@@ -469,7 +470,8 @@
     "start": "Start",
     "board": "Board",
     "configuration": "Configuration",
-    "codesAndLabels": "Codes and labels"
+    "codesAndLabels": "Codes and labels",
+    "requests": "My requests"
   },
   "picker": {
     "receiveTitle": "Goods receipt",
@@ -1646,7 +1648,9 @@
     "manage": "Administrative document operations",
     "manageDesc": "Can cancel and delete documents, close inventory periods and change the settings under Warehouse → Configuration",
     "receiveOverTolerance": "Receive over tolerance",
-    "receiveOverToleranceDesc": "Can record more goods than expected — or more than is left on an order line — past the over-receipt tolerance."
+    "receiveOverToleranceDesc": "Can record more goods than expected — or more than is left on an order line — past the over-receipt tolerance.",
+    "request": "Ask for goods",
+    "requestDesc": "Can ask for goods and follow their own requests, without seeing or changing warehouse documents"
   },
   "reasons": {
     "correction": {
@@ -1906,7 +1910,8 @@
       "countLocationNever": "Count {{subject}} — never counted",
       "putaway": "Put away {{quantity}} {{subject}}",
       "putawayTo": "Put away {{quantity}} {{subject}} to {{location}}",
-      "replenish": "Carry {{quantity}} {{subject}} from reserve to {{location}}"
+      "replenish": "Carry {{quantity}} {{subject}} from reserve to {{location}}",
+      "request": "Request from {{subject}}"
     },
     "membersFailed": "The people to give tasks to could not be loaded.",
     "putAway": "Put away",
@@ -2664,5 +2669,42 @@
     "rejectTitle": "Reject this receipt?",
     "rejectMessage": "It is cancelled and stock stays as it is. The assistant can read the reason you give.",
     "keep": "Go back"
+  },
+  "requests": {
+    "title": "My requests",
+    "subtitle": "Goods you asked for",
+    "ask": "Ask for goods",
+    "send": "Send request",
+    "sent": "Request sent",
+    "sendFailed": "The request could not be sent",
+    "empty": "No requests yet",
+    "emptyHint": "Ask for what you need and follow it here until it is issued.",
+    "product": "Product",
+    "productSearch": "Search by name or code",
+    "productRequired": "Add at least one product",
+    "quantity": "Quantity",
+    "quantityRequired": "Enter how many you need",
+    "onHand": "On hand: {{quantity}}",
+    "moreThanOnHand": "More than is on hand. You can still ask for it.",
+    "removeLine": "Remove {{name}}",
+    "purpose": "What it is for",
+    "neededBy": "Needed by",
+    "what": "Products",
+    "askedOn": "Asked on",
+    "status": "Status",
+    "reason": "Reason: {{reason}}",
+    "issuedOnly": "(issued {{quantity}})",
+    "askedOnDay": "Asked {{date}}",
+    "neededByDay": "Needed by {{date}}",
+    "state": {
+      "waiting": "Waiting to be accepted",
+      "waitingApproval": "Waiting for approval",
+      "approved": "Approved",
+      "accepted": "Accepted",
+      "picking": "Being picked",
+      "issued": "Issued",
+      "rejected": "Rejected",
+      "cancelled": "Cancelled"
+    }
   }
 }

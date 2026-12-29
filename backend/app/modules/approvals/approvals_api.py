@@ -138,17 +138,20 @@ class ApprovalsAPI:
         org_id: UUID,
         documents: Sequence[tuple[UUID, UUID | None]],
     ) -> set[UUID]:
-        """Which documents need an approval, so a list offers no start for them.
+        """Which documents lack an approval they need, so a list offers no start.
 
         ``documents`` pairs each document id with whoever submitted it (for a
         confirmed document, its confirmer). The rule is the one the confirmation
-        and the posting apply.
+        and the posting apply, and an approval in force satisfies it.
         """
         from .document_gate import (
             documents_needing_approval_async as _documents_needing_approval,
         )
 
-        return await _documents_needing_approval(db, org_id, documents)
+        required = await _documents_needing_approval(db, org_id, documents)
+        return required - await services.approved_targets_async(
+            db, org_id, 'document', required
+        )
 
     @staticmethod
     async def create_workflow(

@@ -315,7 +315,8 @@ class DocumentStateDTO(BaseModel):
 
     ``held_by`` names the module a document in ``PENDING_APPROVAL`` waits
     for; empty on every document nothing holds. ``confirmed_by`` is who
-    submitted it, once it is confirmed.
+    submitted it, once it is confirmed. ``requested_by`` is who asked for its
+    goods on the warehouse's request screen, on such a request only.
     """
 
     id: UUID
@@ -324,6 +325,7 @@ class DocumentStateDTO(BaseModel):
     status: str
     confirmed_by: UUID | None = None
     held_by: str | None = None
+    requested_by: UUID | None = None
 
 
 class ReceiptLineToPrepareDTO(BaseModel):

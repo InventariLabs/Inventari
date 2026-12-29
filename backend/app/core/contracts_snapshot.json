@@ -1499,6 +1499,10 @@
           "required": true,
           "type": "<class 'str'>"
         },
+        "requested_by": {
+          "required": false,
+          "type": "uuid.UUID | None"
+        },
         "status": {
           "required": true,
           "type": "<class 'str'>"

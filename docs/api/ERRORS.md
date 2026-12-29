@@ -320,6 +320,8 @@ apart.
 | `ATTESTATION_REFUSED` | This attestation link cannot accept this action. Ask the organisation that sent it for a new link. |
 | `ATTESTATION_REMINDERS_NOT_ACTIVE` | Reminders can only be sent for a campaign that is running |
 | `ATTESTATION_SCOPE_EXCEEDS_LIMIT` | The scope covers more than {limit} items. Narrow it, or split the attestation into smaller ones. |
+| `BACKUP_ALREADY_ORDERED` | A backup is already on its way. It shows on the list when it is done. |
+| `BACKUP_SERVICE_SILENT` | The backup service is not answering, so it cannot take an order. Whoever runs the server has to look at it. |
 | `BARCODE_ALREADY_EXISTS` | Barcode {barcode} already exists |
 | `BARCODE_IN_USE` | Barcode already in use: {barcode} |
 | `BARCODE_IS_A_CARTON_CODE` | {barcode} is a carton code: it names a pack, not one piece of this product, and would count as one. |
@@ -394,6 +396,7 @@ apart.
 | `DOCUMENT_CORRECTION_TYPE_NOT_CORRECTABLE` | Documents of this type cannot be corrected |
 | `DOCUMENT_CORRECTION_WOULD_GO_NEGATIVE` | The correction would take {item} below zero: current {current}, change {delta}, result {result}. |
 | `DOCUMENT_DELETE_NUMBERED` | A document that already has a number cannot be deleted — cancel it instead |
+| `DOCUMENT_DELETE_REQUESTED` | Somebody asked for these goods, so the request cannot be deleted. Cancel it instead, and they will see that it was cancelled. |
 | `DOCUMENT_DELETE_STATUS` | Only DRAFT documents can be deleted |
 | `DOCUMENT_DELIVERY_LINES_REFERENCE_ITEMS` | Delivery document lines must reference existing items |
 | `DOCUMENT_DONE_QUANTITY_ABOVE_EXPECTED` | The done quantity {quantity} exceeds the expected quantity (max {expected}). |
@@ -431,6 +434,7 @@ apart.
 | `DOCUMENT_RECEIPT_LINES_NEED_PRODUCT` | Lines {lines} name no product from your list, and a receipt puts only products into stock — pick each one from the list or add it as a new product |
 | `DOCUMENT_RECORD_ON_A_MODULE_PLACE` | The record "{item_name}" stands on "{record_shelf}", but the document takes from "{document_shelf}". A warehouse document cannot take from "{record_shelf}" — choose a warehouse shelf for the document and move the record onto it first |
 | `DOCUMENT_RECORD_STANDS_ELSEWHERE` | The record "{item_name}" stands on "{record_shelf}", but the document takes from "{document_shelf}" — point the document at the shelf the record stands on, or move the record first |
+| `DOCUMENT_REQUEST_NEEDED_IN_THE_PAST` | The day the goods are needed by cannot be in the past. |
 | `DOCUMENT_RETURN_NO_LINES` | A return needs at least one line |
 | `DOCUMENT_RETURN_POSTS_NOTHING` | This document only records goods another step already took — it moved no stock, so it cannot be returned. |
 | `DOCUMENT_RETURN_QUANTITY_EXCEEDS_LEFT` | A return of {quantity} is more than what is left of line {line} ({left} of {done}) |

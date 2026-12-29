@@ -55,6 +55,8 @@ def _make_doc(
     doc.scheduled_date = None
     doc.complete_on_approval = False
     doc.held_by = None
+    doc.requested_by = None
+    doc.requested_by_name = None
     return doc
 
 

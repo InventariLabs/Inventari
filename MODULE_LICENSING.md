@@ -96,10 +96,11 @@ Two things are separate from this permission and worth not confusing with it:
 
 - **Modules accepted into the main Inventari repository** are AGPL-3.0 and require a
   signed [CLA](CLA.md), like any other contribution to the core.
-- **The official catalogue may set its own terms** for listing, review and certification
-  (see [ADR-019](docs/adr/ADR-019-modules-are-certified-not-sandboxed.md)). Those are
+- **Certification has a list of its own**
+  ([docs/MODULE_CERTIFICATION.md](docs/MODULE_CERTIFICATION.md)), and an official catalogue
+  may set its own terms for listing. Those are
   conditions of being distributed by us, not conditions of this permission: a module that
-  is never listed still has every freedom granted here.
+  is never certified or listed still has every freedom granted here.
 
 ## 5. Why this is the position
 

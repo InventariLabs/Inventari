@@ -2,7 +2,8 @@
 
 ## Status
 
-Accepted — 2026-09-08
+Accepted — 2026-09-08. The certified level has its keys and its checklist since
+2026-12-27.
 
 ## Context
 
@@ -52,10 +53,15 @@ trust is discussed:
 
 1. **Core** — the modules shipped in the repository (`backend/app/modules/`),
    reviewed like the rest of the codebase and released with it.
-2. **Certified** — external modules reviewed and signed for the catalog; the
-   machinery for this exists (`module sign` / signature verification in the
-   installer, `MODULE_SIGNING_PUBLIC_KEYS`, identity fields in the tracking
-   record), with catalog review itself still a process to run.
+2. **Certified** — external modules whose exact version was checked against
+   the published [certification checklist](../MODULE_CERTIFICATION.md) and signed
+   with an Inventari key. Every release ships the public keys
+   (`backend/app/core/shipped_module_keys.py`), so such a module installs without
+   any setting. Certified means "checked against this list". It does not mean
+   "ours": the list is the same for the maintainers' modules and anybody's. It
+   does not mean "contained" either: the module runs with the same full access.
+   A signature by a key the operator lists in `MODULE_SIGNING_PUBLIC_KEYS` says
+   who signed and certifies nothing.
 3. **Foreign** — anything installed from another source. It runs with the
    full power of the server process, on the operator's own responsibility;
    pinning a revision and reading the diff is the recommended hygiene, not a
@@ -83,9 +89,11 @@ docs no longer say it does.
   system: certification up front, the operator's judgement at install, a lint
   in review and at load.
 - The three trust levels give the certification work a vocabulary to attach
-  to — signatures, the identity fields of the tracking record and the
-  manifest's `module_type` field are
-  the remaining machinery, now named as such.
+  to: a signature by a shipped key and the checklist behind it. The manifest's
+  `module_type` field plays no part in it.
+- A lost signing key is replaced in a release: the old one is marked withdrawn
+  and is no longer trusted, and modules it signed keep running without the
+  "certified" words.
 - No false reassurance: an operator who reads the docs learns that review and
   pinning are the safety mechanism, not containment.
 

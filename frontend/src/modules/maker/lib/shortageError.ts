@@ -1,3 +1,4 @@
+import { extractApiErrorDetail } from "@/lib/errors";
 import type { ShortageEntry } from "@/modules/maker/types/maker";
 
 interface ShortageErrorInfo {
@@ -16,18 +17,9 @@ interface ShortageErrorInfo {
  * shortage_warning (create) and insufficient_stock (complete).
  */
 export function parseShortageError(err: unknown): ShortageErrorInfo | null {
-  const axiosErr = err as {
-    response?: {
-      data?: {
-        detail?: {
-          error?: string;
-          shortages?: unknown;
-          short_at_create?: unknown;
-        };
-      };
-    };
-  };
-  const detail = axiosErr.response?.data?.detail;
+  const detail = extractApiErrorDetail(err) as
+    | { error?: string; shortages?: unknown; short_at_create?: unknown }
+    | undefined;
   if (
     detail &&
     typeof detail === "object" &&
@@ -59,18 +51,9 @@ export interface EmptyBomErrorInfo {
  * formula lists no ingredients is refused, and the response names the formula.
  */
 export function parseEmptyBomError(err: unknown): EmptyBomErrorInfo | null {
-  const axiosErr = err as {
-    response?: {
-      data?: {
-        detail?: {
-          error?: string;
-          recipe_id?: string | null;
-          recipe_name?: string | null;
-        };
-      };
-    };
-  };
-  const detail = axiosErr.response?.data?.detail;
+  const detail = extractApiErrorDetail(err) as
+    | { error?: string; recipe_id?: string | null; recipe_name?: string | null }
+    | undefined;
   if (detail && typeof detail === "object" && detail.error === "empty_bom") {
     return {
       recipeId: detail.recipe_id ?? null,

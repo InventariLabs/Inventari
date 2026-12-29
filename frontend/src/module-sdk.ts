@@ -75,6 +75,12 @@ export { extractApiErrorCode, extractApiErrorRows } from "@/lib/errors";
 // Whether a failure means "you may not" rather than "it broke": a screen can
 // say so instead of offering a retry the server will refuse again.
 export { isForbiddenError } from "@/lib/errors";
+// A refusal's status, or its whole `detail` for a body with fields of its own:
+// the response is read here and nowhere in a module.
+export { apiErrorStatus, extractApiErrorDetail } from "@/lib/errors";
+// For a download, whose refusal arrives in the form asked for: put it in the
+// request's `catch`, so the readers above see the server's JSON.
+export { unwrapBlobError, unwrapTextError } from "@/lib/api/fileRefusal";
 // The error a callback throws to put its own sentence on the screen that asked.
 export { ReadableError } from "@/lib/errors";
 // What a file picker for an attachment offers: the types the server's

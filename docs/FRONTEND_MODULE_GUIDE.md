@@ -221,6 +221,8 @@ import { extractApiError } from "@/module-sdk";
 
 The `example_widgets` page shows it on a failed create.
 
+Where a screen acts on the refusal itself, `apiErrorStatus` returns its status and `extractApiErrorDetail` its `detail`, whatever shape that has; nothing outside `lib/` reads `error.response`. A request for a file or plain text also gets its refusal in that form, so end it with `.catch(unwrapBlobError)` or `.catch(unwrapTextError)`.
+
 **With TanStack Query (recommended):**
 ```typescript
 import { useQuery } from "@tanstack/react-query";
@@ -250,7 +252,7 @@ const { data, isLoading } = useQuery<MyItem[]>({
 | `launcher` | `LauncherConfig` | No | Tile shown in the App Store / Launcher grid. |
 | `settingsSections` | `SettingsSection[]` | No | Extra pages injected into Settings sidebar. |
 | `navOverrides` | `NavOverride[]` | No | Replace/hide navigation items per organization. |
-| `standalone` | `StandaloneDeclaration` | No | Declares how the module can run as the single focus module. |
+| `standalone` | `StandaloneDeclaration` | No | Declares how the module can run as the single focus module, for the organization or for one member. |
 | `backgroundFeatures` | `Record<string, ComponentType>` | No | Route-free surfaces offered to focused modules. |
 | `i18nOverrides` | `Record<lang, Record<key, string>>` | No | Override translations at runtime (keys as `ns:path`; see the gate test). Only the module's own namespace takes effect unless the key is in `adoptedI18nKeys`. |
 | `adoptedI18nKeys` | `string[]` | No | The keys of `i18nOverrides` that belong to another namespace, written as in `i18nOverrides`; an unlisted foreign key is ignored. |
@@ -1038,7 +1040,7 @@ vi.mock("@/modules/my_feature/hooks/useMyFeature", () => ({
 2. **Use `@/` imports.** Never use `../../` relative paths beyond one directory.
 3. **Never hardcode strings.** Always use `t("namespace:key")` from `react-i18next`.
 4. **Use UI components.** Import `<Button>`, `<Card>`, `<Input>`, `<Badge>` from `@/module-sdk` instead of raw HTML.
-5. **Keep functions simple.** ESLint enforces `complexity` ≤ 25 (the branches in a function); it sets no line limit, per file or per function. A component with more than one responsibility splits into sub-components inside `modules/{name}/components/`.
+5. **Keep functions simple.** ESLint enforces `complexity` ≤ 20 (the branches in a function); it sets no line limit, per file or per function. A component with more than one responsibility splits into sub-components inside `modules/{name}/components/`.
 6. **Never use `any`.** Prefer `unknown` + type guards or proper interfaces.
 7. **Guard module hooks.** Check `enabledModules.includes("module_name")` (from `useModules()`, exported by `@/module-sdk`) before calling module-specific API hooks.
 8. **Write through `useAppMutation`.** The SDK exports it; it reports a failed write to the reader, which a bare `useMutation` does not.

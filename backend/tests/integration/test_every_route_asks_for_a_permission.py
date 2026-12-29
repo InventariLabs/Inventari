@@ -183,6 +183,12 @@ _OPEN = {
 #: Reads that answer to a grant other than a read, each with why that grant
 #: is the one the screen asking for it implies. Keyed like ``_OPEN``.
 _READ_BEHIND_ANOTHER_GRANT = {
+    # Asking for goods is held without reading the warehouse; these answer
+    # with what may be asked for and with the caller's own requests.
+    'GET /api/v1/warehouse/requests': 'warehouse:request, the own ones only',
+    'GET /api/v1/warehouse/requests/products': (
+        'warehouse:request: what is on hand, seen before asking'
+    ),
     # Who holds a link to a customer's prices is the manager's business; the
     # module has no grant that only reads.
     'GET /api/v1/order-link/links': 'order_link:manage is the one grant',

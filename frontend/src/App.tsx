@@ -88,6 +88,9 @@ const SettingsAiSection = lazy(
 const SettingsEmailSection = lazy(
   () => import("./modules/settings/pages/SettingsEmailSection"),
 );
+const SettingsBackupsSection = lazy(
+  () => import("./modules/settings/pages/SettingsBackupsSection"),
+);
 const SettingsSignInSection = lazy(
   () => import("./modules/settings/pages/SettingsSignInSection"),
 );
@@ -475,6 +478,7 @@ export function appRouteTree(
               </>
             }
           />
+          <Route path="backups" element={<SettingsBackupsSection />} />
           <Route path="audit-log" element={<AuditLogPage />} />
           {/* The RBAC matrix; admin-only by default (settingsAccess.ts denies
               what is not explicitly member-listed). */}

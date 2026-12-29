@@ -177,6 +177,7 @@ def test_the_trusted_key_setting_reads_every_form_the_guide_says_it_reads(
     tried with. The guide's wording is checked against a real, padded key: the
     ``key_id=<key>`` entries it teaches, separated by commas or by newlines, and
     a bare key, which the guide says is not trusted."""
+    monkeypatch.setattr('app.core.shipped_module_keys.SHIPPED_KEYS', ())
     first, second = _real_public_key(), _real_public_key()
     for separator in (',', '\n'):
         monkeypatch.setattr(

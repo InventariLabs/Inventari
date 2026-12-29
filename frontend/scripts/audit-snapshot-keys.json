@@ -242,6 +242,7 @@
     "reminder_days",
     "reminders_sent",
     "removal_strategy",
+    "requested_by",
     "requester_scope",
     "require_partner",
     "require_partner_tax_id",

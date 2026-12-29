@@ -70,6 +70,7 @@ vi.mock("@/store/authStore", () => ({
         email: "reader@example.com",
         full_name: "Reader",
         role: authState.role,
+        permissions: ["warehouse:read"],
         organization_id: "org-1",
         is_superuser: false,
       },

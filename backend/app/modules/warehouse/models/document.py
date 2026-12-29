@@ -151,6 +151,13 @@ class Document(CoreModelBase):
             'status',
             'created_at',
         ),
+        Index(
+            'ix_document_org_requester',
+            'organization_id',
+            'requested_by',
+            'created_at',
+            postgresql_where=text('requested_by IS NOT NULL'),
+        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
@@ -293,6 +300,15 @@ class Document(CoreModelBase):
     cancelled_by: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey('users.id', ondelete='SET NULL'), nullable=True
     )
+    #: Who asked the warehouse for these goods, on a request made from the
+    #: request screen. Apart from ``confirmed_by``: a request the warehouse
+    #: takes up is confirmed by a storekeeper, and it stays this person's.
+    requested_by: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey('users.id', ondelete='SET NULL'), nullable=True
+    )
+    #: The day the asker needs the goods by. Apart from ``scheduled_date``, which
+    #: moves to the day of issue when the warehouse issues ahead of it.
+    needed_by: Mapped[date | None] = mapped_column(Date, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(UTC)
     )
@@ -325,6 +341,7 @@ class Document(CoreModelBase):
     confirmer = relationship('User', foreign_keys=[confirmed_by], lazy='selectin')
     completer = relationship('User', foreign_keys=[completed_by], lazy='selectin')
     canceller = relationship('User', foreign_keys=[cancelled_by], lazy='selectin')
+    requester = relationship('User', foreign_keys=[requested_by], lazy='selectin')
 
     lines: Mapped[list[DocumentLine]] = relationship(
         'DocumentLine',
@@ -368,6 +385,12 @@ class Document(CoreModelBase):
     def cancelled_by_name(self) -> str | None:
         if self.canceller:
             return cast(str | None, self.canceller.full_name or self.canceller.email)
+        return None
+
+    @property
+    def requested_by_name(self) -> str | None:
+        if self.requester:
+            return cast(str | None, self.requester.full_name or self.requester.email)
         return None
 
 
@@ -415,6 +438,8 @@ class DocumentStatusChange(CoreModelBase):
     changed_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False
     )
+    #: What the person refusing the step wrote, on a ``REJECTED`` one.
+    reason: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     actor = relationship('User', foreign_keys=[changed_by], lazy='selectin')
 

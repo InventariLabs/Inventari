@@ -173,6 +173,7 @@ export const queryKeys = {
     cloudOrganizations: ["cloud-organizations"] as const,
     initStatus: ["init-status"] as const,
     signInProvider: ["sign-in-provider"] as const,
+    backups: ["backups"] as const,
     signInRefusal: (code: string | null, language: string) =>
       ["sign-in-refusal", code, language] as const,
     registerApprovedRequest: (token: string | null) =>
@@ -279,6 +280,8 @@ export const queryKeys = {
     my: ["my-modules"] as const,
     available: ["modules", "available"] as const,
     focus: ["modules", "focus"] as const,
+    /** Under `focus`, so refreshing that refreshes the member's own choice. */
+    personalFocus: ["modules", "focus", "mine"] as const,
     settings: (name: string) => ["modules", "settings", name] as const,
     /** Placeholder for a settings query that is disabled until a module is chosen. */
     settingsNone: ["modules", "settings", "none"] as const,
@@ -308,6 +311,8 @@ export const queryKeys = {
       ["documents", documentId, "extra-costs"] as const,
     /** Every cost that reached no product, across the organization. */
     costVariances: ["documents", "cost-variances"] as const,
+    /** The reader's own requests for goods. */
+    requests: (offset: number) => ["documents", "requests", offset] as const,
     /** The scanning session still open over the document, if any. */
     scanSession: (documentId: string) =>
       ["documents", documentId, "scan-session"] as const,

@@ -30,6 +30,15 @@ under each release's tag:
 - **A new booking page in Rentals**: the booking's stages, each thing over its
   days with the price and any late days, and a checklist of what the current
   stage needs with one main button.
+- **Your own view**: under **My profile** any member can show just one module,
+  such as Equipment, without changing what colleagues see. Nothing is switched
+  off, and **Show all** in the header leads back.
+- **Requests for goods** in Warehouse: with the new **Ask for goods**
+  permission, which the Manager and Member roles have, a person asks for
+  products on **My requests**, sees how each request stands and is told when it
+  is approved, rejected or issued, without being able to issue anything. A
+  request is a draft internal issue
+  ([the guide](docs/USER_GUIDE.md#1012-asking-for-goods)).
 - **Community modules on the one-command install**:
   `sh scripts/module.sh install <address> --rev <version>` adds one to an
   installation that runs the published images, which used to have to move to
@@ -40,6 +49,13 @@ under each release's tag:
   records and uploaded files, as one ZIP from **Settings → General**, without
   asking whoever runs the server. Passwords, keys and stored secrets are left
   out.
+- **Backups on a screen**: **Settings → Backups** shows the administrator of the
+  installation every backup the server keeps and what it holds, and **Back up
+  now** makes one. A notification comes when backups stop or fail. Putting one
+  back stays a procedure on the server. If you keep a Compose file of your own,
+  add the `backup_status` volume to `db-backup` and `backend` and set
+  `BACKUP_STATUS_DIR` ([how](DEPLOYMENT.md#the-backups-screen)); the files that
+  come with a release have both.
 - Removing stock offers the other units of the same kind beside the amount, so
   300 g comes off a record kept in kilograms by typing 300. In the API,
   `consume` and `discard` take an optional `uom_id`.
@@ -93,6 +109,12 @@ under each release's tag:
 - The same product entered twice can be merged into one: **Merge with another
   product** on the product's page moves the stock, its value, the batches and the
   history to the product you keep, and both barcodes scan as it.
+- **Certified modules**: a module from outside this repository that was checked
+  against [a published list](docs/MODULE_CERTIFICATION.md) and signed by
+  Inventari installs without any setting, and the installer, `module list` and
+  its card say "Certified by Inventari". An entry in
+  `MODULE_SIGNING_PUBLIC_KEYS` that repeats an Inventari key is refused with a
+  warning; other entries work as before.
 - A shipment with Hermes links to the parcel's tracking page without any setup.
 - Assistants: an account for an AI agent or an automation, with its own name,
   what it may do and its own keys, and no e-mail or password. With the API Keys
@@ -408,6 +430,12 @@ under each release's tag:
 
 ### Fixed
 
+- **Stock on a date** showed quantity by the day a document was typed in and
+  value by the date on it, so one report contradicted itself. Both now follow
+  the date on the document, on the screen and in print: a delivery entered later
+  with an earlier date changes that past day. Documents already in your books
+  count the same way after the update, and a write-off entered late now counts
+  in the waste statistics of the month on its document.
 - A warehouse document completed before its planned date is now dated the day
   the goods moved, and numbered for that day. Goods handed over or received
   early kept the planned date, so the register filed them in a month, or a year,

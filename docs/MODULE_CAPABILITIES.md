@@ -7,7 +7,7 @@ Capabilities are declared in `manifest.json` and read by the AST safety scan: a 
 Module trust is certification and the operator's own responsibility, not confinement ([ADR-019](adr/ADR-019-modules-are-certified-not-sandboxed.md)). Three levels:
 
 1. **Core** — shipped in the repository (`backend/app/modules/`), reviewed and released with the codebase.
-2. **Certified** — external modules reviewed and signed for the catalog. Signing and verification are built (`module sign`, the installer's signature check, `MODULE_SIGNING_PUBLIC_KEYS`); certification review, an Inventari signing key and a catalogue do not exist yet, so an external module is foreign — trusted only through its author's key listed in `MODULE_SIGNING_PUBLIC_KEYS`.
+2. **Certified** — external modules whose exact version was checked against the [certification checklist](MODULE_CERTIFICATION.md) and signed with an Inventari key, which the application trusts without any setting.
 3. **Foreign** — installed from any other source. Module code runs in-process with the same database and filesystem access as the Core, so a foreign module can do anything the server process can. Pin the revision, read the diff, install only sources you would trust with your database.
 
 ## Available Capabilities

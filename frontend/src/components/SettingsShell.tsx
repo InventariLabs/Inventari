@@ -8,6 +8,7 @@ import {
   Brain,
   Mail,
   History,
+  DatabaseBackup,
   KeyRound,
   LayoutGrid,
   ChevronLeft,
@@ -194,6 +195,11 @@ export default function SettingsShell() {
                 label: t("settings.tabs.signIn"),
                 to: "/settings/sign-in",
                 icon: KeyRound,
+              },
+              {
+                label: t("settings.tabs.backups"),
+                to: "/settings/backups",
+                icon: DatabaseBackup,
               },
             ]
           : []),

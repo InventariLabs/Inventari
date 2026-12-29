@@ -51,6 +51,9 @@ class ModuleTrackingEntry(TypedDict, total=False):
     #: list --json`` prints it, the HTTP API leaves the field out.
     signature_status: str
     signature_key_id: str
+    #: Whether the key that verified was one the release ships. Read it through
+    #: ``shipped_module_keys.signature_authority``: the key may be withdrawn since.
+    signature_certified: bool
     signature_verified_at: str | None
     #: Set by ``module upgrade``: the version replaced, and when. Tells an
     #: upgraded installation, which holds older data, from a fresh one.

@@ -17,7 +17,7 @@
       "reason": "The restart cooldown writes restartTimerRef and an unmount effect clears it whether or not the camera ever started; the in-effect camera-init timer is effect-owned already."
     },
     {
-      "path": "src/modules/shared/components/LineItemsEditor/LineItemRow.tsx",
+      "path": "src/modules/shared/components/LineItemsEditor/useLineItemPicker.ts",
       "sites": 1,
       "reason": "The blur timer writes blurTimerRef, clears the previous timer before re-arming, and an unmount effect clears whatever is pending — the row's 200 ms focus window is owned by the row."
     },

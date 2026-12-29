@@ -34,6 +34,9 @@ class StockReportPdfService(PdfServiceBase):
         'total': 'Total',
         'as_of': 'As of',
         'generated': 'Printed',
+        'by_document_date': (
+            'Counted by the date on each document, including documents entered later with an earlier date.'
+        ),
         'complete_from': 'The movement ledger starts on',
         'no_value_source': 'no cost history, so no value is stated',
         'whole_stock_only': 'values are shown for the whole stock only',
@@ -54,6 +57,9 @@ class StockReportPdfService(PdfServiceBase):
         'total': 'Razem',
         'as_of': 'Stan na',
         'generated': 'Wydruk',
+        'by_document_date': (
+            'Liczone według daty na dokumencie, razem z dokumentami wpisanymi później z wcześniejszą datą.'
+        ),
         'complete_from': 'Rejestr ruchów zaczyna się',
         'no_value_source': 'brak historii kosztów, więc bez wartości',
         'whole_stock_only': 'wartości są podawane tylko dla całego magazynu',
@@ -74,6 +80,9 @@ class StockReportPdfService(PdfServiceBase):
         'total': 'Summe',
         'as_of': 'Stand',
         'generated': 'Gedruckt',
+        'by_document_date': (
+            'Gezählt nach dem Belegdatum, auch mit Belegen, die später mit früherem Datum erfasst wurden.'
+        ),
         'complete_from': 'Das Bewegungsjournal beginnt am',
         'no_value_source': 'keine Kostenhistorie, daher ohne Wert',
         'whole_stock_only': 'Werte werden nur für den gesamten Bestand angezeigt',
@@ -94,6 +103,9 @@ class StockReportPdfService(PdfServiceBase):
         'total': 'Total',
         'as_of': 'Au',
         'generated': 'Imprimé le',
+        'by_document_date': (
+            'Calculé selon la date de chaque document, y compris ceux saisis plus tard avec une date antérieure.'
+        ),
         'complete_from': 'Le journal des mouvements commence le',
         'no_value_source': "pas d'historique des coûts, donc sans valeur",
         'whole_stock_only': "les valeurs ne sont indiquées que pour l'ensemble du stock",
@@ -114,6 +126,9 @@ class StockReportPdfService(PdfServiceBase):
         'total': 'Total',
         'as_of': 'A fecha de',
         'generated': 'Impreso',
+        'by_document_date': (
+            'Contado según la fecha de cada documento, incluidos los anotados más tarde con una fecha anterior.'
+        ),
         'complete_from': 'El libro de movimientos empieza el',
         'no_value_source': 'sin historial de costes, por eso sin valor',
         'whole_stock_only': 'los valores se muestran solo para todo el almacén',

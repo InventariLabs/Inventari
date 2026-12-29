@@ -10,9 +10,11 @@ key and the installer checks it against keys the deployment trusts.
 - The file walk, digest framing and payload text together are format 1, named in
   ``module.sig`` and the payload's first line. Changing any is a new format, and
   the verifier keeps reading format 1 for signatures already in the field.
-- Trusted keys come from ``MODULE_SIGNING_PUBLIC_KEYS``: comma or newline
-  separated ``key_id=<base64 public key>``; an entry without an id is skipped with
-  a warning. Nothing configured means nothing is trusted.
+- Trusted keys are the Inventari keys the release ships
+  (``app.core.shipped_module_keys``) and the operator's own, listed in
+  ``MODULE_SIGNING_PUBLIC_KEYS``: comma or newline separated
+  ``key_id=<base64 public key>``. An entry without an id, or one that names a
+  shipped key's id or its bytes, is skipped with a warning.
 
 Verification never mutates anything; the installer decides what follows.
 """
@@ -26,7 +28,7 @@ import json
 import re
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
 
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives.asymmetric.ed25519 import (
@@ -35,8 +37,10 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import (
 )
 
 from app.config import settings
+from app.core import shipped_module_keys
 from app.core.logging import get_logger
 from app.core.operator_error import OperatorError
+from app.core.shipped_module_keys import shipped_key
 
 if TYPE_CHECKING:
     from ._module_meta import ModuleYaml
@@ -59,12 +63,7 @@ UNREADABLE_EXECUTABLE_SUFFIXES = frozenset(
 
 @dataclass(frozen=True)
 class SignatureVerification:
-    ok: bool
-    key_id: str | None = None
-    reason: str | None = None
-    outcome: str = 'invalid'
-    missing_trusted_keys: bool = False
-    """'verified', 'unsigned' (no signature file at all) or 'invalid'.
+    """``outcome`` is 'verified', 'unsigned' (no signature file at all) or 'invalid'.
 
     The installer may accept an *unsigned* package behind an explicit
     switch — nobody vouched for it, and the operator takes that risk
@@ -72,11 +71,20 @@ class SignatureVerification:
     unreadable signature) is evidence of a problem, not the absence of
     one, and no switch accepts it.
 
-    ``missing_trusted_keys`` marks the one invalid outcome that is the
-    deployment's fault rather than the package's: the package is signed,
-    the signature may well be perfect, and this installation has no key
-    to check it against. The remedy belongs to the operator — add the
-    publisher's key — not to the publisher, who has nothing to re-sign."""
+    ``signer_problem`` marks the invalid outcomes where nothing is wrong
+    with the content: this installation does not list the signer's key
+    ('unknown', which the operator fixes by adding it), or Inventari
+    withdrew the key ('withdrawn', which only a new signature fixes).
+
+    ``signature_certified`` says the key that verified is one the release ships.
+    """
+
+    ok: bool
+    key_id: str | None = None
+    reason: str | None = None
+    outcome: str = 'invalid'
+    signer_problem: Literal['unknown', 'withdrawn'] | None = None
+    signature_certified: bool = False
 
 
 def packaged_files(source_dir: Path, meta: ModuleYaml) -> list[Path]:
@@ -167,9 +175,24 @@ def load_private_key(path: Path) -> Ed25519PrivateKey:
 def sign_module(
     source_dir: Path, meta: ModuleYaml, private_key_path: Path, key_id: str
 ) -> Path:
-    """Sign the package in place and return the signature file path."""
+    """Sign the package in place and return the signature file path.
+
+    Under a shipped key's id, any other private key is refused: every installer
+    would refuse what it signs.
+    """
+    private_key = load_private_key(private_key_path)
+    shipped = shipped_key(key_id)
+    if shipped is not None and shipped.withdrawn:
+        raise OperatorError(f'the Inventari key {key_id!r} is withdrawn')
+    if (
+        shipped is not None
+        and shipped.raw != private_key.public_key().public_bytes_raw()
+    ):
+        raise OperatorError(
+            f'{private_key_path} is not the private half of the Inventari key {key_id!r}'
+        )
     digest = module_tree_digest(source_dir, meta)
-    signature = load_private_key(private_key_path).sign(signed_payload(meta, digest))
+    signature = private_key.sign(signed_payload(meta, digest))
     sig_path = source_dir / SIGNATURE_FILE
     sig_path.write_text(
         json.dumps(
@@ -187,12 +210,29 @@ def sign_module(
     return sig_path
 
 
+def _shipped_key_clash(key_id: str, public_key: bytes) -> str | None:
+    """Why an operator's entry may not stand beside the shipped keys, or ``None``.
+
+    The bytes are compared too: the key id in ``module.sig`` is not signed, so a
+    withdrawn key listed under another name would be trusted again.
+    """
+    if shipped_key(key_id) is not None:
+        return 'this id belongs to an Inventari key, which the setting cannot replace'
+    for key in shipped_module_keys.SHIPPED_KEYS:
+        if key.raw == public_key:
+            state = 'withdrawn' if key.withdrawn else 'already trusted'
+            return f'this is the Inventari key {key.key_id!r}, {state}'
+    return None
+
+
 def _trusted_keys() -> dict[str, Ed25519PublicKey]:
-    """The keys this deployment trusts, by id."""
+    """The keys this deployment trusts, by id: the shipped ones and the operator's."""
+    keys = {
+        key.key_id: Ed25519PublicKey.from_public_bytes(key.raw)
+        for key in shipped_module_keys.SHIPPED_KEYS
+        if not key.withdrawn
+    }
     raw = (settings.MODULE_SIGNING_PUBLIC_KEYS or '').strip()
-    keys: dict[str, Ed25519PublicKey] = {}
-    if not raw:
-        return keys
     for entry in re.split(r'[,\n]+', raw):
         entry = entry.strip()
         if not entry:
@@ -208,16 +248,60 @@ def _trusted_keys() -> dict[str, Ed25519PublicKey]:
             )
             continue
         try:
-            keys[key_id] = Ed25519PublicKey.from_public_bytes(
-                base64.b64decode(b64.strip())
-            )
+            public_key = Ed25519PublicKey.from_public_bytes(base64.b64decode(b64))
         except (binascii.Error, ValueError) as exc:
             logger.warning(
                 '[module-signing] trusted key %r is not valid base64 (%s) — skipped',
                 key_id,
                 exc,
             )
+            continue
+        clash = _shipped_key_clash(key_id, public_key.public_bytes_raw())
+        if clash is not None:
+            logger.warning(
+                '[module-signing] the MODULE_SIGNING_PUBLIC_KEYS entry %r is '
+                'refused: %s; remove the entry',
+                key_id,
+                clash,
+            )
+            continue
+        keys[key_id] = public_key
     return keys
+
+
+def _signer_refusal(
+    key_id: object, keys: dict[str, Ed25519PublicKey]
+) -> SignatureVerification | None:
+    """The refusal of a signature whose key cannot be checked here, or ``None``."""
+    if key_id is None:
+        if keys:
+            return None
+        return SignatureVerification(
+            ok=False,
+            reason='no trusted signing keys are configured '
+            '(MODULE_SIGNING_PUBLIC_KEYS)',
+            signer_problem='unknown',
+        )
+    if not isinstance(key_id, str):
+        return SignatureVerification(
+            ok=False, reason='signature file is unreadable: its key_id is not text'
+        )
+    shipped = shipped_key(key_id)
+    if shipped is not None and shipped.withdrawn:
+        return SignatureVerification(
+            ok=False,
+            key_id=key_id,
+            reason=f'Inventari withdrew the signing key {key_id!r}',
+            signer_problem='withdrawn',
+        )
+    if key_id not in keys:
+        return SignatureVerification(
+            ok=False,
+            key_id=key_id,
+            reason=f'signing key {key_id!r} is not trusted',
+            signer_problem='unknown',
+        )
+    return None
 
 
 def verify_module_signature(
@@ -272,22 +356,10 @@ def verify_module_signature(
         )
 
     keys = _trusted_keys()
-    if not keys:
-        return SignatureVerification(
-            ok=False,
-            reason='no trusted signing keys are configured '
-            '(MODULE_SIGNING_PUBLIC_KEYS)',
-            outcome='invalid',
-            missing_trusted_keys=True,
-        )
-
     key_id = data.get('key_id')
-    if key_id is not None and key_id not in keys:
-        return SignatureVerification(
-            ok=False,
-            reason=f'signing key {key_id!r} is not trusted',
-            outcome='invalid',
-        )
+    refusal = _signer_refusal(key_id, keys)
+    if refusal is not None:
+        return refusal
     candidates = {key_id: keys[key_id]} if key_id is not None else keys
 
     try:
@@ -306,7 +378,10 @@ def verify_module_signature(
         try:
             public_key.verify(signature, payload)
             return SignatureVerification(
-                ok=True, key_id=candidate_id, outcome='verified'
+                ok=True,
+                key_id=candidate_id,
+                outcome='verified',
+                signature_certified=shipped_key(candidate_id) is not None,
             )
         except InvalidSignature:
             continue

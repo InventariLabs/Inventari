@@ -13,7 +13,7 @@ import {
   useCreateShoppingExclusion,
   useDeleteShoppingExclusion,
 } from "@/modules/recipes/hooks/useMealPlans";
-import { extractApiError } from "@/lib/errors";
+import { extractApiError, apiErrorStatus } from "@/lib/errors";
 import {
   ActionMenu,
   PHONE_QUERY,
@@ -50,9 +50,7 @@ export default function AlwaysAtHomePage() {
           setAddName("");
         },
         onError: (err: unknown) => {
-          const status = (err as Error & { response?: { status?: number } })
-            ?.response?.status;
-          if (status === 409) {
+          if (apiErrorStatus(err) === 409) {
             toast.info(t("meal_planner.exclusions_already_exists"));
           } else {
             toast.error(

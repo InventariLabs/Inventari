@@ -27,9 +27,11 @@ import io
 import os
 import re
 import shutil
+import signal
 import subprocess
 import tarfile
 import time
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -75,11 +77,15 @@ case "$1" in
 esac
 """
 
-# psql: counting tables answers 3, a command (DROP/CREATE DATABASE) does nothing,
+# psql: counting tables answers 3, counting what a backup holds answers three lines
+# (or fails when FAIL_COUNTS is set), a command (DROP/CREATE DATABASE) does nothing,
 # anything else is the dump being loaded and is kept for the test to read.
 _PSQL = """#!/bin/sh
 case "$*" in
   *information_schema*) echo "${STUB_TABLES:-3}" ;;
+  *stock_records=*)
+    [ -z "${FAIL_COUNTS:-}" ] || exit 1
+    printf 'people=2\\nproducts=30\\nstock_records=400\\n' ;;
   *" -c "*) : ;;
   *) cat > "$STUB_DIR/loaded" ;;
 esac
@@ -108,6 +114,31 @@ def stubs(tmp_path: Path) -> Path:
     return tmp_path
 
 
+def _environment(stubs: Path, *, key: str = '', **env: str) -> dict[str, str]:
+    return {
+        'PATH': f'{stubs / "bin"}:{os.environ.get("PATH", "")}',
+        'STUB_DIR': str(stubs),
+        'BACKUP_DIR': str(stubs / 'backups'),
+        'BACKUP_ONCE': 'true',
+        'POSTGRES_HOST': 'db',
+        'POSTGRES_DB': 'shop',
+        'POSTGRES_USER': 'admin',
+        'POSTGRES_PASSWORD': 'x',
+        'AGE_RECIPIENT': key,
+        'UPLOADS_DIR': str(stubs / 'uploads'),
+        'STATUS_DIR': str(stubs / 'status'),
+        'APP_UID': str(os.getuid()),
+        **env,
+    }
+
+
+def _wait_until(happened: Callable[[], bool]) -> None:
+    deadline = time.monotonic() + 20
+    while not happened():
+        assert time.monotonic() < deadline, 'it never happened'
+        time.sleep(0.05)
+
+
 def _run(
     script: str,
     stubs: Path,
@@ -118,19 +149,7 @@ def _run(
 ) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         [_BASH, str(_BACKUP / script)],
-        env={
-            'PATH': f'{stubs / "bin"}:{os.environ.get("PATH", "")}',
-            'STUB_DIR': str(stubs),
-            'BACKUP_DIR': str(stubs / 'backups'),
-            'BACKUP_ONCE': 'true',
-            'POSTGRES_HOST': 'db',
-            'POSTGRES_DB': 'shop',
-            'POSTGRES_USER': 'admin',
-            'POSTGRES_PASSWORD': 'x',
-            'AGE_RECIPIENT': key,
-            'UPLOADS_DIR': str(stubs / 'uploads'),
-            **env,
-        },
+        env=_environment(stubs, key=key, **env),
         input=stdin,
         capture_output=True,
         text=True,
@@ -304,6 +323,133 @@ class TestTheUploadedFiles:
         for folder in ('daily', 'weekly', 'monthly'):
             (kept,) = (stubs / 'backups' / folder).glob('uploads-*.tar.gz')
             assert _members(kept.read_bytes()) == _UPLOADS
+
+
+def _catalogue(stubs: Path) -> list[list[str]]:
+    """The list the application reads, one row a line."""
+    text = (stubs / 'status' / 'catalogue').read_text()
+    return [line.split('\t') for line in text.splitlines()]
+
+
+class TestWhatTheApplicationSees:
+    def test_every_kept_copy_is_listed_with_what_it_holds(self, stubs: Path) -> None:
+        assert _backup(stubs).returncode == 0
+
+        rows = _catalogue(stubs)
+        files = [row for row in rows if row[0] == 'file']
+        contents = [row for row in rows if row[0] == 'contents']
+        folders = ['daily', 'monthly', 'weekly']
+        assert sorted(row[1] for row in files) == sorted(folders * 2)
+        assert sorted(row[1] for row in contents) == folders
+        listed_at = (stubs / 'status' / 'catalogue').stat().st_mtime
+        for row in contents:
+            held = dict(pair.split('=') for pair in row[3].split())
+            assert abs(int(held.pop('taken_at')) - listed_at) < 60
+            assert held == {
+                'people': '2',
+                'products': '30',
+                'stock_records': '400',
+                'files': str(len(_UPLOADS)),
+            }
+
+    def test_the_list_says_whether_backups_are_encrypted_and_were_restored(
+        self, stubs: Path
+    ) -> None:
+        _backup(stubs)
+        assert {row[0] for row in _catalogue(stubs)} == {'file', 'contents'}
+
+        _run('verify.sh', stubs)
+        _backup(stubs, key=_KEY)
+
+        rows = _catalogue(stubs)
+        assert ['encrypted'] in rows
+        ((_, verified_at),) = [row for row in rows if row[0] == 'verified']
+        assert re.fullmatch(r'\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ', verified_at)
+
+    def test_counts_that_cannot_be_taken_do_not_cost_the_backup(
+        self, stubs: Path
+    ) -> None:
+        result = _backup(stubs, FAIL_COUNTS='1')
+
+        assert result.returncode == 0, result.stderr
+        assert len(_last(stubs)) == 1
+        records = [row[3] for row in _catalogue(stubs) if row[0] == 'contents']
+        assert records
+        assert not [record for record in records if 'people' in record]
+
+    def test_old_records_go_with_their_backups(self, stubs: Path) -> None:
+        daily = stubs / 'backups' / 'daily'
+        daily.mkdir(parents=True)
+        stale = daily / 'contents-20200101.txt'
+        stale.write_text('taken_at=1577836800\n')
+        os.utime(stale, (1577836800, 1577836800))
+
+        _backup(stubs)
+
+        assert not stale.exists()
+        assert len(list(daily.glob('contents-*.txt'))) == 1
+
+    @pytest.mark.parametrize(
+        ('broken', 'part'),
+        [
+            ({'FAIL_DUMP': '1'}, 'database'),
+            ({'UPLOADS_DIR': '/not-mounted'}, 'files'),
+        ],
+    )
+    def test_a_failure_keeps_its_first_time_until_a_backup_succeeds(
+        self, stubs: Path, broken: dict[str, str], part: str
+    ) -> None:
+        failed = stubs / 'status' / 'failed'
+
+        assert _backup(stubs, **broken).returncode != 0
+        named, since = failed.read_text().split()
+        assert named == part
+        assert abs(int(since) - failed.stat().st_mtime) < 60
+        assert not (stubs / 'status' / 'running').exists()
+
+        failed.write_text(f'{part}\t1000\n')
+        assert _backup(stubs, **broken).returncode != 0
+        assert failed.read_text().split() == [part, '1000']
+
+        assert _backup(stubs).returncode == 0
+        assert not failed.exists()
+
+    def test_the_application_can_order_and_nothing_else(self, stubs: Path) -> None:
+        _backup(stubs)
+
+        status = stubs / 'status'
+        assert (status / 'requests').stat().st_mode & 0o777 == 0o700
+        assert (status / 'lock').stat().st_mode & 0o077 == 0
+        assert (status / 'catalogue').stat().st_mode & 0o022 == 0
+
+    def test_an_order_is_carried_out_once_without_waiting_for_the_night(
+        self, stubs: Path
+    ) -> None:
+        # The real script waits five seconds between looks.
+        nap = stubs / 'bin' / 'sleep'
+        nap.write_text('#!/bin/sh\nexec /bin/sleep 0.1\n')
+        nap.chmod(0o755)
+        log = stubs / 'service.log'
+        with log.open('w') as output:
+            service = subprocess.Popen(
+                [_BASH, str(_BACKUP / 'backup.sh')],
+                env=_environment(stubs, BACKUP_ONCE='false'),
+                stdout=output,
+                start_new_session=True,
+            )
+        try:
+            _wait_until(lambda: log.read_text().count('next backup in') == 1)
+            assert (stubs / 'status' / 'alive').exists()
+            order = stubs / 'status' / 'requests' / 'now'
+            order.touch()
+            _wait_until(lambda: log.read_text().count('next backup in') == 2)
+            assert 'ordered from the application' in log.read_text()
+            assert not order.exists()
+            time.sleep(1)
+            assert log.read_text().count('backup written') == 2
+        finally:
+            os.killpg(service.pid, signal.SIGTERM)
+            service.wait(timeout=10)
 
 
 class TestVerify:
@@ -646,6 +792,20 @@ done
 
         assert 'uploads_data:/app/uploads' in services['backend']['volumes']
         assert 'uploads_data:/uploads:ro' in services['db-backup']['volumes']
+
+    def test_the_application_reads_the_list_and_never_the_backups(self) -> None:
+        services = _compose()
+        backend = services['backend']
+
+        assert 'backup_status:/status' in services['db-backup']['volumes']
+        assert backend['environment']['BACKUP_STATUS_DIR'] == '/app/backup-status'
+        assert not [mount for mount in backend['volumes'] if 'backups' in mount]
+        # An install on published images replaces the backend's list of volumes.
+        images = (_REPO_ROOT / 'docker-compose.images.yml').read_text(encoding='utf-8')
+        own_list = re.search(r'volumes: !override\n((?:\s+- .*\n)+)', images)
+        assert own_list
+        for volumes in (own_list[1], '\n'.join(backend['volumes'])):
+            assert 'backup_status:/app/backup-status' in volumes
 
     def test_the_healthcheck_wants_a_fresh_files_archive_too(self) -> None:
         test = _compose()['db-backup']['healthcheck']['test'][1]

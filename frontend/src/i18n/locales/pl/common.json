@@ -403,6 +403,51 @@
       "saved": "Ustawienia logowania zapisane",
       "saveFailed": "Nie udało się zapisać ustawień logowania."
     },
+    "backups": {
+      "subtitle": "Kopie całej instalacji: wszystkich organizacji, razem ze zdjęciami i załącznikami.",
+      "demo": "To publiczne demo, więc jego kopii zapasowych tu nie widać.",
+      "order": "Zrób kopię teraz",
+      "inProgress": "Kopia zapasowa właśnie powstaje. Sama pojawi się na liście.",
+      "stopped": "Od ponad doby nie ma nowej kopii zapasowej. Jeśli serwer teraz zawiedzie, przepadnie wszystko, co wpisano od ostatniej.",
+      "failed": {
+        "database": "Od {{date}} nie udaje się skopiować bazy danych, więc nie ma nowej kopii zapasowej. Starsze są nadal na miejscu.",
+        "files": "Od {{date}} nie udaje się skopiować wgranych zdjęć i załączników. Baza danych nadal jest kopiowana."
+      },
+      "silent": "Usługa kopii zapasowych nie odpowiada, więc nowe kopie nie powstają.",
+      "whereToLook": "Przyczynę podaje dziennik usługi db-backup na serwerze.",
+      "listTitle": "Kopie zapasowe, od najnowszej",
+      "made": "Zrobiona",
+      "keptAs": "Przechowywana jako",
+      "size": "Rozmiar",
+      "period": {
+        "daily": "dzienna",
+        "weekly": "tygodniowa",
+        "monthly": "miesięczna"
+      },
+      "count": {
+        "products": "Produkty",
+        "stock_records": "Rekordy",
+        "people": "Osoby",
+        "files": "Pliki"
+      },
+      "filesMissing": "brak",
+      "filesElsewhere": "Wgrane zdjęcia i załączniki są w Twoim zasobniku S3, którego te kopie nie obejmują.",
+      "none": "Nie ma jeszcze żadnej kopii",
+      "noneHint": "Pierwsza powstaje, gdy tylko ruszy usługa kopii zapasowych.",
+      "rotation": "Kopia powstaje raz na dobę i zawsze, gdy ją zlecisz. Najnowsza zajmuje miejsce tej przechowywanej za dziś, za ten tydzień i za ten miesiąc.",
+      "notSetUp": "Nie działa tu usługa kopii zapasowych",
+      "notSetUpHint": "Instalacja opisana w przewodniku wdrożenia codziennie robi swoją kopię. O kopie instalacji postawionej inaczej musi zadbać osoba, która opiekuje się serwerem.",
+      "guide": "Jak działają kopie zapasowe (po angielsku)",
+      "restoreTitle": "Przywracanie kopii",
+      "restoreHint": "Przywrócenie zastępuje wszystko, co tu jest, zawartością kopii, dlatego robi się to na serwerze, a nie z tego ekranu. Kroki są w przewodniku.",
+      "restoreChecked": "Ostatnia próba przywrócenia kopii do testowej bazy udała się {{date}}.",
+      "restoreNeverChecked": "Żadnej kopii jeszcze nie wypróbowano. Polecenie make backup-verify na serwerze przywraca najnowszą do testowej bazy.",
+      "restoreGuide": "Jak przywrócić kopię, krok po kroku (po angielsku)",
+      "encrypted": "Szyfrowanie jest włączone",
+      "encryptedHint": "Zaszyfrowaną kopię otwiera tylko klucz prywatny, którego nie ma na tym serwerze. Sprawdź, czy wiesz, gdzie jest przechowywany.",
+      "notEncrypted": "Szyfrowanie jest wyłączone",
+      "notEncryptedHint": "Każdy, kto dostanie się do dysku serwera, może odczytać kopie. Przewodnik pokazuje, jak włączyć szyfrowanie."
+    },
     "tabs": {
       "general": "Ogólne",
       "people": "Osoby",
@@ -412,6 +457,7 @@
       "roles": "Role i uprawnienia",
       "email": "Poczta",
       "signIn": "Logowanie",
+      "backups": "Kopie zapasowe",
       "ai": "Połączenia AI",
       "about": "O programie",
       "profile": "Mój profil"
@@ -781,6 +827,7 @@
         "production_date": "Data produkcji",
         "rate": "Stawka (%)",
         "reference_direction": "Z czym porównujemy wynik",
+        "requested_by": "Zgłaszający",
         "requester_scope": "Czyje zgłoszenia wstrzymuje",
         "single_product": "Tylko jeden produkt",
         "stages": "Etapy",
@@ -1325,6 +1372,13 @@
         "demoLocked": "To publiczne demo, więc hasła nie można tu zmienić. Demo jest czyszczone co noc.",
         "none": "To konto nie ma hasła: logujesz się przez dostawcę. Żeby je ustawić, wyloguj się i wybierz „Nie pamiętasz hasła?”.",
         "turnedOff": "Hasła są tu wyłączone: logujesz się przez {{provider}}."
+      },
+      "focus": {
+        "title": "Twój widok",
+        "hint": "Pokaż całą aplikację albo tylko jeden moduł. To zmienia wyłącznie Twój widok: nic nie zostaje wyłączone, a inni widzą to, co dotąd.",
+        "label": "Co pokazywać",
+        "wholeApp": "Cała aplikacja",
+        "loadFailed": "Nie udało się odczytać Twojego wyboru."
       }
     }
   },
@@ -1559,13 +1613,17 @@
     "exit": "Otwórz „Tryb pracy”",
     "unknownTitle": "Nie udało się sprawdzić, które moduły są widoczne",
     "unknownBody": "Nie udało się odczytać, które moduły pokazuje ta przestrzeń, więc lista aplikacji i strona Moduły nie są wyświetlane. Spróbuj ponownie albo otwórz „Tryb pracy”.",
-    "retry": "Spróbuj ponownie"
+    "retry": "Spróbuj ponownie",
+    "showAll": "Pokaż całą aplikację",
+    "personalBody": "Masz wybrany jeden moduł, więc lista aplikacji i strona Moduły są schowane."
   },
   "focusMarker": {
     "label": "Widzisz tylko {{module}}",
     "memberLabel": "Widzisz tylko {{module}} — ustawione przez administratora",
     "mode": "Tylko ten moduł",
-    "memberMode": "Ustawił administrator"
+    "memberMode": "Ustawił administrator",
+    "personalLabel": "Tylko {{module}}. Pokaż wszystko",
+    "showAll": "Pokaż wszystko"
   },
   "appStore": {
     "activate": "Aktywuj",
@@ -1631,6 +1689,10 @@
     "searchPlaceholder": "Szukaj modułów…",
     "signedBy": "Podpisano kluczem {{key}}",
     "signedByHint": "Podpis obejmuje pokazanego tu autora i licencję.",
+    "certified": "Certyfikowany przez Inventari",
+    "certifiedHint": "Sprawdzony według publicznej listy Inventari i podpisany jego kluczem {{key}}. Kod nadal działa z pełnym dostępem do Twoich danych.",
+    "certificationWithdrawn": "Podpisano kluczem {{key}}, który Inventari wycofało",
+    "certificationWithdrawnHint": "Moduł działa dalej, ale nie jest już certyfikowany. Zainstaluj wydanie podpisane aktualnym kluczem.",
     "subtitle": "Włączone: {{active}} z {{total}} modułów oferowanych tutaj",
     "title": "Moduły",
     "trust_cloud": "Chmura",

@@ -47,6 +47,15 @@
       ]
     },
     {
+      "key": "warehouse:request",
+      "label_key": "warehouse:permissions.request",
+      "description_key": "warehouse:permissions.requestDesc",
+      "default_roles": [
+        "manager",
+        "user"
+      ]
+    },
+    {
       "key": "warehouse:receive_over_tolerance",
       "label_key": "warehouse:permissions.receiveOverTolerance",
       "description_key": "warehouse:permissions.receiveOverToleranceDesc",
@@ -57,6 +66,7 @@
   ],
   "has_settings_schema": true,
   "permission_action_exceptions": {
-    "warehouse:receive_over_tolerance": "An override of one rule, not an action on the warehouse's records: it lets a receipt post more than an order allows past its tolerance. It is granted apart from write, so a storekeeper can hold it without manage, and kept out of approve, so a later approval in this module does not carry it along."
+    "warehouse:receive_over_tolerance": "An override of one rule, not an action on the warehouse's records: it lets a receipt post more than an order allows past its tolerance. It is granted apart from write, so a storekeeper can hold it without manage, and kept out of approve, so a later approval in this module does not carry it along.",
+    "warehouse:request": "Less than write, and not a part of it: it saves a draft internal issue through the request screen and reads the asker's own, with no way to confirm, complete or cancel a warehouse document. It is meant to be held alone, by people who do not work in the warehouse."
   }
 }

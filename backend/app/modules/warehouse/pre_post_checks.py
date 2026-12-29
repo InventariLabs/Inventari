@@ -31,6 +31,7 @@ from app.i18n.service import get_current_lang, get_error_message
 from ._assistant_documents import refuse_an_assistant_async
 from ._document_status_history import record_status_change
 from .models import DocumentStatus
+from .request_notices import tell_requester_async
 
 if TYPE_CHECKING:
     from .models import Document, DocumentLine
@@ -210,6 +211,7 @@ async def lift_a_stood_down_hold_async(
         old_status=DocumentStatus.PENDING_APPROVAL.value,
         changed_by=user_id,
     )
+    await tell_requester_async(db, doc, 'accepted', by_user=user_id)
     await core_api.audit_log.log_action_async(
         db,
         organization_id=org_id,

@@ -113,6 +113,8 @@
   "warehouse:permissions.readDesc",
   "warehouse:permissions.receiveOverTolerance",
   "warehouse:permissions.receiveOverToleranceDesc",
+  "warehouse:permissions.request",
+  "warehouse:permissions.requestDesc",
   "warehouse:permissions.write",
   "warehouse:permissions.writeDesc",
   "warehouse:settings.overReceiptCeiling",

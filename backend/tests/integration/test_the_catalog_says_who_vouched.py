@@ -47,6 +47,40 @@ def test_a_verified_install_names_the_key_that_signed_it(monkeypatch):
     assert printing is not None
     assert printing.signature_status == 'verified'
     assert printing.signed_by == 'publisher-1'
+    assert printing.signature_authority == 'operator'
+
+
+@pytest.mark.parametrize(
+    ('withdrawn', 'authority'),
+    [(False, 'inventari'), (True, 'inventari_withdrawn')],
+)
+def test_the_catalogue_says_when_inventari_certified_a_module(
+    monkeypatch, withdrawn, authority
+):
+    from app.core import shipped_module_keys
+
+    monkeypatch.setattr(
+        shipped_module_keys,
+        'SHIPPED_KEYS',
+        (shipped_module_keys.ShippedKey('inventari-test', '', withdrawn=withdrawn),),
+    )
+    monkeypatch.setattr(
+        'app.core.module_tracking.load_module_tracking',
+        lambda: {
+            'printing': {
+                'version': '1.0.0',
+                'has_frontend': True,
+                'signature_status': 'verified',
+                'signature_key_id': 'inventari-test',
+                'signature_certified': True,
+            }
+        },
+    )
+
+    printing = _module(get_available_modules_list(), 'printing')
+
+    assert printing is not None
+    assert printing.signature_authority == authority
 
 
 def test_an_unsigned_install_says_so_and_names_nobody(monkeypatch):
@@ -67,6 +101,7 @@ def test_an_unsigned_install_says_so_and_names_nobody(monkeypatch):
     assert printing is not None
     assert printing.signature_status == 'unsigned'
     assert printing.signed_by is None
+    assert printing.signature_authority is None
 
 
 def test_a_module_from_the_tree_claims_no_signature_either_way():

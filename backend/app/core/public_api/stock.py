@@ -208,7 +208,9 @@ class CoreStockAPI:
 
     @asynccontextmanager
     @writes
-    async def posting_scope_async(self, db: AsyncSession) -> AsyncIterator[None]:
+    async def posting_scope_async(
+        self, db: AsyncSession, *, document_date: date | None = None
+    ) -> AsyncIterator[None]:
         """The scope an operation that posts many lines runs in.
 
         What every line asks again (the organization, a unit, a shelf and its type) is
@@ -216,11 +218,16 @@ class CoreStockAPI:
         history, the journal) are written as sets when the block ends, or earlier if
         something reads them. The block must end before the caller commits. Nesting
         joins the outer block.
+
+        *document_date* is the day of the document the block posts, on the
+        organization's calendar: its movements and cost layers count from that day
+        in the reports about a date. Without it they count from the moment they
+        are recorded, unless an outer block named a day.
         """
-        from app.core.posting_batch import posting_batch
+        from app.core.posting_batch import dated_posting, posting_batch
         from app.core.read_scope import reference_reads
 
-        with reference_reads(db):
+        with reference_reads(db), dated_posting(db, document_date):
             async with posting_batch(db):
                 yield
 
