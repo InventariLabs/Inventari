@@ -57,19 +57,19 @@ export function DailyNutritionCard({ days }: Props) {
             <table className="w-full text-sm">
               <thead>
                 <tr className="text-xs text-on-muted border-b border-border">
-                  <th className="text-left font-medium px-2 sm:px-5 py-2">
+                  <th className="text-left font-medium pl-2 pr-1 sm:px-5 py-2">
                     {t("meal_planner.date")}
                   </th>
-                  <th className="text-right font-medium px-2 sm:px-3 py-2 whitespace-nowrap">
+                  <th className="text-right font-medium px-1 sm:px-3 py-2 whitespace-nowrap">
                     {t("nutrition.calories")}
                   </th>
-                  <th className="text-right font-medium px-2 sm:px-3 py-2 whitespace-nowrap">
+                  <th className="text-right font-medium px-1 sm:px-3 py-2 whitespace-nowrap">
                     {t("nutrition.carbs")}
                   </th>
-                  <th className="text-right font-medium px-2 sm:px-3 py-2 whitespace-nowrap">
+                  <th className="text-right font-medium px-1 sm:px-3 py-2 whitespace-nowrap">
                     {t("nutrition.protein")}
                   </th>
-                  <th className="text-right font-medium px-2 sm:px-5 py-2 whitespace-nowrap">
+                  <th className="text-right font-medium pl-1 pr-2 sm:px-5 py-2 whitespace-nowrap">
                     {t("nutrition.fat")}
                   </th>
                 </tr>
@@ -80,7 +80,7 @@ export function DailyNutritionCard({ days }: Props) {
                   className="border-b border-border/50 last:border-0"
                 >
                   <tr>
-                    <td className="px-2 sm:px-5 py-2 text-on-secondary whitespace-nowrap">
+                    <td className="pl-2 pr-1 sm:px-5 py-2 text-on-secondary whitespace-nowrap">
                       {format(
                         parseISO(day.date),
                         narrow ? "d MMM" : "EEE d MMM",
@@ -89,22 +89,22 @@ export function DailyNutritionCard({ days }: Props) {
                         },
                       )}
                     </td>
-                    <td className="px-2 sm:px-3 py-2 text-right tabular-nums whitespace-nowrap font-medium text-on">
+                    <td className="px-1 sm:px-3 py-2 text-right tabular-nums whitespace-nowrap font-medium text-on">
                       {day.calories_kcal != null
                         ? `${formatNumberLocale(day.calories_kcal, 0)} kcal`
                         : "–"}
                     </td>
-                    <td className="px-2 sm:px-3 py-2 text-right tabular-nums whitespace-nowrap text-on-secondary">
+                    <td className="px-1 sm:px-3 py-2 text-right tabular-nums whitespace-nowrap text-on-secondary">
                       {day.carbs_g != null
                         ? `${formatNumberLocale(day.carbs_g, 1)} g`
                         : "–"}
                     </td>
-                    <td className="px-2 sm:px-3 py-2 text-right tabular-nums whitespace-nowrap text-on-secondary">
+                    <td className="px-1 sm:px-3 py-2 text-right tabular-nums whitespace-nowrap text-on-secondary">
                       {day.protein_g != null
                         ? `${formatNumberLocale(day.protein_g, 1)} g`
                         : "–"}
                     </td>
-                    <td className="px-2 sm:px-5 py-2 text-right tabular-nums whitespace-nowrap text-on-secondary">
+                    <td className="pl-1 pr-2 sm:px-5 py-2 text-right tabular-nums whitespace-nowrap text-on-secondary">
                       {day.fat_g != null
                         ? `${formatNumberLocale(day.fat_g, 1)} g`
                         : "–"}
