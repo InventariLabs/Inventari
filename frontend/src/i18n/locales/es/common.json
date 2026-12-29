@@ -825,6 +825,7 @@
         "registration": "Registro",
         "response_id": "ID de la respuesta",
         "sku_schema": "Esquema de SKU",
+        "body": "Texto",
         "body_html": "Contenido de la plantilla",
         "reset_to_builtin": "Restablecida a la plantilla integrada",
         "occurred_on": "Día al que pertenece",

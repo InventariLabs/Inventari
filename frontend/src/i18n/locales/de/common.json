@@ -825,6 +825,7 @@
         "registration": "Registrierung",
         "response_id": "Antwort-ID",
         "sku_schema": "SKU-Schema",
+        "body": "Text",
         "body_html": "Vorlageninhalt",
         "reset_to_builtin": "Auf eingebaute Vorlage zurückgesetzt",
         "occurred_on": "Zugehöriger Tag",

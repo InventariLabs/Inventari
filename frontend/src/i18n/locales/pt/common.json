@@ -779,6 +779,7 @@
         "imported_from": "Importado de",
         "skipped": "Linhas ignoradas",
         "approval": "Aprovação",
+        "body": "Texto",
         "body_html": "Conteúdo do modelo",
         "reset_to_builtin": "Reposto no modelo integrado",
         "occurred_on": "Dia a que pertence",

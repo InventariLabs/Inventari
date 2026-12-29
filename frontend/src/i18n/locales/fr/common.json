@@ -825,6 +825,7 @@
         "registration": "Inscription",
         "response_id": "Identifiant de la réponse",
         "sku_schema": "Schéma de SKU",
+        "body": "Texte",
         "body_html": "Contenu du modèle",
         "reset_to_builtin": "Rétabli au modèle intégré",
         "occurred_on": "Jour concerné",
