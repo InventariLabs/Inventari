@@ -318,6 +318,29 @@ describe("the axis of a booking", () => {
     expect(document.body).not.toHaveTextContent("PLN");
   });
 
+  it.each(["desktop", "phone"])(
+    "marks a thing whose name is not known with a dash on a %s",
+    async (device) => {
+      if (device === "phone") mockPhoneViewport();
+      open({
+        ...back,
+        lines: [
+          {
+            ...back.lines[0],
+            item_id: unit.item_id,
+            item_name: null,
+            model: null,
+            units: [{ ...back.lines[0].units![0], item_name: "" }],
+          },
+        ],
+      });
+
+      const thing = await row();
+      expect(within(thing).getByText("—")).toBeVisible();
+      expect(thing).not.toHaveTextContent("null");
+    },
+  );
+
   it("counts a long booking in weeks", async () => {
     const ends = Date.parse(reserved.starts_at) + 75 * DAY;
     open({ ...reserved, ends_at: new Date(ends).toISOString() });
