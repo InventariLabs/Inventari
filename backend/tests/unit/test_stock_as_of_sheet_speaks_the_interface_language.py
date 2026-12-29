@@ -193,3 +193,20 @@ async def test_a_sheet_narrowed_to_one_place_says_values_need_the_whole_stock(
 
     assert 'values are shown for the whole stock only' in html
     assert 'no cost history, so no value is stated' not in html
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    ('lang', 'ending'),
+    [
+        ('en', 'entered later with an earlier date.'),
+        ('pl', 'wpisanymi później z wcześniejszą datą.'),
+    ],
+)
+async def test_the_sheet_says_it_counts_by_the_date_on_each_document(
+    monkeypatch: pytest.MonkeyPatch, lang: str, ending: str
+) -> None:
+    """A filed figure for a past day can grow by a document entered later."""
+    html = await _sheet_html(monkeypatch, lang)
+
+    assert ending in html

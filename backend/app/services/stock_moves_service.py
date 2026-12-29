@@ -43,7 +43,7 @@ from app.core.contracts import (
 from app.core.db_utils import in_ids
 from app.core.exceptions import ContractViolationError
 from app.core.keyset import read_page_after
-from app.core.posting_batch import current_batch
+from app.core.posting_batch import current_batch, posting_document_date
 from app.models.item import Item
 from app.models.location_relocation import LocationRelocation
 from app.models.product_template import ProductTemplate
@@ -105,6 +105,7 @@ async def create_async(
         api_key_name=current_api_key_name(),
         note=note,
         completed_at=completed_at or datetime.now(UTC),
+        document_date=posting_document_date(db),
     )
     db.add(move)
     await db.flush()
@@ -155,6 +156,7 @@ async def record_async(
         created_by=created_by,
         api_key_name=current_api_key_name(),
         completed_at=datetime.now(UTC),
+        document_date=posting_document_date(db),
     )
     batch = current_batch(db)
     if batch is not None:

@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.public_api import core_api
 
 from . import document_types as dt
+from ._document_day import document_day_async
 from ._receipt_planning import ReceiptLocationPlanner
 from ._stock_executor_deltas import (
     execute_adjustment as _execute_adjustment,
@@ -52,7 +53,10 @@ async def execute_stock_operations(
     # ingredients as they were picked); the document is the register's copy.
     if doc.stock_already_applied:
         return
-    async with core_api.stock.posting_scope_async(db):
+    # What the lines post counts from the day the document is filed under, the day
+    # the closed-period check reads, not from the moment it is typed in.
+    day = await document_day_async(db, doc.organization_id, doc)
+    async with core_api.stock.posting_scope_async(db, document_date=day):
         await _execute_the_lines(
             db,
             doc,

@@ -36,7 +36,7 @@ from app.core.db_utils import in_ids
 from app.core.exceptions import ServiceRejectionError
 from app.core.logging import get_logger
 from app.core.money import quantise
-from app.core.posting_batch import current_batch
+from app.core.posting_batch import current_batch, posting_document_date
 from app.i18n.service import stated_quantity
 from app.models.item import Item
 from app.models.organization import Organization
@@ -663,7 +663,7 @@ class ValuationService:
             ),
             currency=currency,
             cost_basis=cost_basis,
-            document_date=document_date,
+            document_date=document_date or posting_document_date(db),
             internal=internal or reversed_outflow is not None,
         )
         batch = current_batch(db)
@@ -1297,6 +1297,9 @@ class ValuationService:
             # otherwise the amount is zero and the basis unknown.
             currency=house,
             cost_basis=CostBasis.FIFO if covered else CostBasis.UNKNOWN,
+            document_date=posting_document_date(db),
+            drawn_from_line_id=reverses_line_id,
+            drawn_from_layer_id=reverses_layer_id,
         )
         batch = current_batch(db)
         if batch is not None:

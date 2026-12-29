@@ -19,10 +19,10 @@ waste reports tell a use from a disposal.
 
 FIFO consumes in **business-date order**:
 `coalesce(document_date, the date of created_at)`, then `created_at`, then `id`.
-`document_date` is the receipt's business date (a document's scheduled
-date), recorded on the layer at write time — a booking typed late cannot
-push the goods it describes to the back of the queue. Layers with no
-document behind them fall back to their write time.
+`document_date` is the day of the document behind the layer, on the
+organization's calendar, recorded at write time — a booking typed late cannot
+push the goods it describes to the back of the queue. Outgoing layers carry it
+too. Layers with no document behind them fall back to their write time.
 
 **One exception, and it is the standard one.** When goods go back — a
 negative correction of a receipt, a return to the supplier — the layer
@@ -115,6 +115,39 @@ it to the stock value (`stock_value_async`) and to the as-of valuation
 (`StockAsOfReportDTO.work_in_progress_value`, included in `total_value`). The
 amount belongs to no product row and no shelf, so a report narrowed to a
 location or a search leaves it out.
+
+## Stock on a date
+
+`GET /stock-as-of` (`app/services/stock_as_of_service.py`) takes quantity and
+value from one basis: **what a document posted counts from the day the document
+is filed under** (its own date, else the day it was written — the day the
+closed-period check reads), and anything else counts from the moment it was
+recorded. A movement and its cost layer carry that day in `document_date`; a
+module posting a document passes it to `core_api.stock.posting_scope_async`.
+
+- A document entered later with an earlier date changes the figures of that
+  day, in quantity and value together. A closed period is what keeps a past
+  figure still.
+- A correction or a reversal is a document of its own and counts from its own
+  day; the days before it keep what the original said.
+- A transfer moves goods between places on its day; the total does not change.
+- The differences of a stock count count from the moment the count is closed:
+  the count moves the stock itself, and its adjustment in the register posts
+  nothing.
+- Production, picking for a recipe and a number edited by hand have no document
+  behind them and count from the moment they were recorded.
+- A document dated before the first entry moves the day the ledger can answer
+  from back with it.
+- An issue dated before the goods arrived shows that day below zero. It is not
+  clamped; the row states no value and is counted among those without one.
+
+The value replays the FIFO draw over the layers dated up to the day. An outgoing
+layer that took goods back from a named receipt says which
+(`drawn_from_line_id`, `drawn_from_layer_id`), and the replay takes them from
+that receipt first, as the live drain did. The replay orders receipts by their
+day, while an outflow already posted keeps what it cost: after a receipt is
+entered late with an earlier date and another price, the report can value the
+remaining goods differently from the stock list.
 
 ## The statement of a period
 

@@ -223,6 +223,16 @@ describe("StockAsOfPage", () => {
     ).toBeInTheDocument();
   });
 
+  it("says that it counts by the date on each document", () => {
+    renderPage();
+
+    expect(
+      screen.getByText(
+        /including documents entered later with an earlier date/,
+      ),
+    ).toBeInTheDocument();
+  });
+
   it("prints the refusal where the table would be", () => {
     state = {
       data: undefined,

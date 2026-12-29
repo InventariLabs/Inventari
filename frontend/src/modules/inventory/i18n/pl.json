@@ -281,6 +281,7 @@
     "workInProgress": "Produkcja w toku",
     "caption": "Stan magazynu {{organization}} na {{date}}",
     "completeFrom": "Rejestr ruchów zaczyna się {{date}}. Nic wcześniejszego nie jest znane — i nie jest zerem.",
+    "byDocumentDate": "Liczone według daty na dokumencie, razem z dokumentami wpisanymi później z wcześniejszą datą.",
     "noValueSource": "Widać tylko ilości: Inventari nie przechowuje, ile zapas kosztował w minionych dniach. Aby zobaczyć dzisiejszą wartość, wpisz ceny zakupu przy zapasie i otwórz Statystyki.",
     "wholeStockOnly": "Wartości są podawane tylko dla całego magazynu. Wybierz „Wszędzie”, aby je zobaczyć.",
     "excludedCurrency_one": "{{count}} wiersz pominięty w sumie: wyceniony w {{currencies}}, a nie w walucie organizacji ({{currency}}).",
