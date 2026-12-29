@@ -215,7 +215,8 @@ class PublicRequest(BaseModel):
     partly_priced: bool = False
     #: Where the answer goes by e-mail; empty when the organization will not send one.
     answer_to: str | None = None
-    #: Where the agreement of the accepted booking was sent to be confirmed.
+    #: Where the agreement of the accepted booking was sent to be confirmed, when
+    #: that is the address the request gave.
     agreement_sent_to: str | None = None
 
 

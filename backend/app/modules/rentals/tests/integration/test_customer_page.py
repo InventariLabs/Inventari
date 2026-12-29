@@ -422,6 +422,56 @@ class TestAnswering:
         twice = _book(client, rental_auth, 20, 21, request_id=request['id'])
         assert twice.status_code == 400, twice.text
 
+    @pytest.mark.parametrize(
+        ('given', 'shown'),
+        [('SZKOLA@example.com', 'szkola@example.com'), (None, None)],
+    )
+    def test_the_page_names_only_the_address_the_customer_gave(
+        self,
+        client: TestClient,
+        rental_auth: dict[str, str],
+        shop: str,
+        outbox: list[dict[str, Any]],
+        given: str | None,
+        shown: str | None,
+    ) -> None:
+        token = _send(client, shop, _request_body(_thing(client, shop), email=given))
+        (request,) = _waiting(client, rental_auth)
+        assert client.get(OWN, headers=_as(token)).json()['answer_to'] == given
+        booked = _book(
+            client,
+            rental_auth,
+            10,
+            13,
+            request_id=request['id'],
+            borrower_email='szkola@example.com',
+        )
+        assert booked.status_code == 201, booked.text
+        before = client.get(OWN, headers=_as(token)).json()
+
+        sent = client.post(
+            f'{RENTALS}/bookings/{booked.json()["id"]}/agreement/link',
+            headers=rental_auth,
+        )
+
+        assert sent.status_code == 200, sent.text
+        assert outbox[-1]['to'] == 'szkola@example.com'
+        after = client.get(OWN, headers=_as(token)).json()
+        assert before['agreement_sent_to'] is None
+        assert after['agreement_sent_to'] == shown
+
+    def test_the_page_promises_no_e_mail_that_cannot_be_sent(
+        self, client: TestClient, shop: str, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        async def _cannot(db: object, organization_id: object) -> bool:
+            return False
+
+        monkeypatch.setattr(core_api.email, 'can_send_async', _cannot)
+
+        token = _send(client, shop, _request_body(_thing(client, shop)))
+
+        assert client.get(OWN, headers=_as(token)).json()['answer_to'] is None
+
     def test_a_declined_request_gives_a_message_to_pass_on(
         self, client: TestClient, rental_auth: dict[str, str], shop: str
     ) -> None:

@@ -244,6 +244,7 @@ async def public_request(db: AsyncSession, visit: PublicLinkVisit) -> PublicRequ
     request = await _visited(db, visit)
     org_id = visit.organization_id
     settings = await _catalogue.settings_of(db, org_id)
+    by_email = request.email and await core_api.email.can_send_async(db, org_id)
     page = PublicRequest(
         owner=await visit.page_owner(db),
         phone=settings.phone,
@@ -258,6 +259,7 @@ async def public_request(db: AsyncSession, visit: PublicLinkVisit) -> PublicRequ
             for line in request.lines
         ],
         currency=request.currency,
+        answer_to=request.email if by_email else None,
     )
     if settings.show_prices:
         page.total, page.deposit = request.total, request.deposit
@@ -266,16 +268,19 @@ async def public_request(db: AsyncSession, visit: PublicLinkVisit) -> PublicRequ
         if request.start_date < await _catalogue.today_of(db, org_id):
             page.status = 'EXPIRED'
     if request.status == 'ACCEPTED':
-        await _describe_booking(db, request, page)
-    if request.email and await core_api.email.can_send_async(db, org_id):
-        page.answer_to = request.email
+        return await _describe_booking(db, request, page)
     return page
 
 
 async def _describe_booking(
     db: AsyncSession, request: RentalRequest, page: PublicRequest
-) -> None:
-    """The accepted request as its booking now stands."""
+) -> PublicRequest:
+    """The accepted request as its booking now stands.
+
+    An address the agreement went to is shown only when the request gave it: the
+    client the organization booked it for may be matched by a phone number, which
+    anyone can type.
+    """
     org_id = request.organization_id
     page.partly_priced = False
     booking = (
@@ -285,7 +290,7 @@ async def _describe_booking(
     )
     if booking is None or booking.status == 'CANCELLED':
         page.status, page.total, page.deposit = 'CANCELLED', None, None
-        return
+        return page
     fleet = await load_fleet(db, org_id)
     tz = await core_api.organizations.timezone_async(db, org_id)
     page.start_date = booking.starts_at.astimezone(tz).date()
@@ -297,11 +302,12 @@ async def _describe_booking(
     charge = await load_charge(db, org_id, booking.id)
     if charge is None:
         page.total = page.deposit = None
-        return
+        return page
     now = figures(charge, booking, fleet.named)
     page.currency, page.total, page.deposit = charge.currency, now.total, now.deposit
-    if charge.link_sent_at is not None:
-        page.agreement_sent_to = charge.link_sent_to
+    if not _same_email(charge.link_sent_to, request.email):
+        return page
+    return page.model_copy(update={'agreement_sent_to': charge.link_sent_to})
 
 
 async def withdraw(db: AsyncSession, visit: PublicLinkVisit) -> PublicRequest:
