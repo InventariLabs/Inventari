@@ -208,6 +208,8 @@ class PreviewIngredient(BaseModel):
     uom_id: str | None = None
     original_text: str | None = None
     group_name: str | None = None
+    #: The group heading the line stands under.
+    section_name: str | None = None
     template_id: str | None = None
     template_name: str | None = None
     is_optional: bool = False

@@ -51,12 +51,18 @@ Return a JSON object with exactly these fields:
 - "title": recipe name (string) — translate to {target_language} if needed
 - "servings": number of servings as a plain integer (e.g. 4), NOT a weight or volume (integer, default 1)
 - "prep_time_minutes": total time (prep + cook) in minutes (integer or null)
-- "ingredients": array of raw ingredient strings exactly as written on the page (array of strings, keep original language)
+- "ingredients": array of objects in page order, one per ingredient line, each with
+  * "text": the line exactly as written on the page (keep original language)
+  * "group": when the page splits its ingredients under headings (e.g. "Dough",
+    "Filling"), the heading of this line, translated to {target_language}; otherwise
+    null. A heading is never an ingredient line of its own.
 - "instructions": cooking instructions formatted in Markdown (string or null) — translate to {target_language} if needed.
   Structure the instructions with:
   * `##` headers for logical sections (e.g. `## Preparation`, `## Cooking`, `## Tips`) where appropriate
   * Numbered lists (`1.`, `2.`, ...) for sequential steps
   * Short paragraphs — never one wall of text
+  * When the ingredients have groups, head the steps that belong to a group with a
+    `##` header whose text is exactly that group's name
   If the original is already a numbered list, preserve the numbers and add section headers.
 - "image_url": absolute URL of the main recipe image if present in the text (string or null)
 
@@ -72,7 +78,17 @@ _RECIPE_EXTRACTION_SCHEMA: dict[str, Any] = {
         'title': {'type': 'string'},
         'servings': {'type': 'integer'},
         'prep_time_minutes': {'type': ['integer', 'null']},
-        'ingredients': {'type': 'array', 'items': {'type': 'string'}},
+        'ingredients': {
+            'type': 'array',
+            'items': {
+                'type': 'object',
+                'properties': {
+                    'text': {'type': 'string'},
+                    'group': {'type': ['string', 'null']},
+                },
+                'required': ['text', 'group'],
+            },
+        },
         'instructions': {'type': ['string', 'null']},
         'image_url': {'type': ['string', 'null']},
     },
@@ -190,11 +206,33 @@ async def scrape_with_jina_llm_async(
     return _build_scraped_recipe(data)
 
 
+def _ingredient_lines(raw: list[object]) -> tuple[list[str], list[str | None]]:
+    """The ingredient lines and each one's group heading. A provider that ignores
+    the schema answers with bare strings, which have no heading.
+    """
+    lines: list[str] = []
+    sections: list[str | None] = []
+    for entry in raw:
+        text, group = (
+            (entry.get('text'), entry.get('group'))
+            if isinstance(entry, dict)
+            else (entry, None)
+        )
+        line = str(text or '').strip()
+        if not line:
+            continue
+        lines.append(line)
+        # Cut to what ``recipe_ingredients.section_name`` holds.
+        sections.append(str(group or '').strip()[:100].strip() or None)
+    return lines, sections
+
+
 def _build_scraped_recipe(data: dict[str, Any]) -> ScrapedRecipe:
     """Convert the LLM's JSON dict into a :class:`ScrapedRecipe`."""
-    ingredients = data.get('ingredients') or []
-    if not isinstance(ingredients, list):
-        ingredients = []
+    raw_ingredients = data.get('ingredients')
+    ingredients, sections = _ingredient_lines(
+        raw_ingredients if isinstance(raw_ingredients, list) else []
+    )
 
     if not ingredients:
         raise ServiceRejectionError('recipe_scrape_no_ingredients')
@@ -219,7 +257,8 @@ def _build_scraped_recipe(data: dict[str, Any]) -> ScrapedRecipe:
 
     return ScrapedRecipe(
         title=str(data.get('title') or 'Imported recipe').strip(),
-        ingredients=[str(i) for i in ingredients],
+        ingredients=ingredients,
+        ingredient_sections=sections,
         instructions=data.get('instructions') or None,
         servings=servings,
         image_url=data.get('image_url') or None,

@@ -171,7 +171,16 @@
     "household_conversion_hint": "Cantidad en la unidad del ingrediente, según la tabla de conversión",
     "unit_piece_no_measure": "Puede elegir {{unit}} o una unidad convertible. Para usar g o ml, introduzca el peso o el volumen por pieza en la ficha del producto.",
     "unit_piece_with_measure": "Puede elegir {{unit}} o una unidad de peso o de volumen: la ficha del producto indica cuánto contiene una pieza.",
-    "guardName": "El formulario de receta"
+    "guardName": "El formulario de receta",
+    "add_ingredient_group": "Añadir grupo",
+    "add_ingredient_to": "Añadir ingrediente a {{group}}",
+    "ingredient_group": "Grupo",
+    "ingredient_group_name": "Nombre del grupo",
+    "ingredient_group_placeholder": "p. ej. Masa",
+    "ingredient_group_none": "Sin grupo",
+    "ingredient_group_unnamed": "Grupo sin nombre",
+    "remove_ingredient_group": "Quitar el grupo {{group}} y conservar sus ingredientes",
+    "instructions_group_hint": "Un título con el nombre de un grupo (## Masa) coloca los pasos que le siguen junto a ese grupo."
   },
   "picking": {
     "only_skipped": "La lista de abajo no se saca de las existencias por defecto; ábrala para tomar algo.",

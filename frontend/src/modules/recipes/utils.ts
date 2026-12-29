@@ -146,3 +146,24 @@ export const isPickingItemPartial = (item: {
     picked + 1e-6 < item.quantity_to_pick
   );
 };
+
+/** The class of a group heading among ingredient lines: content, so it keeps
+ * the case it was written in. */
+export const SECTION_HEADING_CLASS = "text-sm font-semibold text-on";
+
+/** Ingredient lines under their group headings: the ungrouped ones first, then
+ * the groups in the order their first line comes. */
+export function groupBySection<T extends { section_name?: string | null }>(
+  items: T[],
+): { name: string | null; items: T[] }[] {
+  const sections = new Map<string | null, T[]>([[null, []]]);
+  for (const item of items) {
+    const name = item.section_name || null;
+    const rows = sections.get(name);
+    if (rows) rows.push(item);
+    else sections.set(name, [item]);
+  }
+  return [...sections]
+    .filter(([, rows]) => rows.length > 0)
+    .map(([name, rows]) => ({ name, items: rows }));
+}

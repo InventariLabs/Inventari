@@ -171,7 +171,16 @@
     "household_conversion_hint": "Quantité dans l'unité de l'ingrédient, d'après la table de conversion",
     "unit_piece_no_measure": "Vous pouvez choisir {{unit}} ou une unité convertible. Pour utiliser g ou ml, saisissez le poids ou le volume d'une pièce sur la fiche produit.",
     "unit_piece_with_measure": "Vous pouvez choisir {{unit}} ou une unité de poids ou de volume : la fiche produit indique ce que contient une pièce.",
-    "guardName": "Le formulaire de recette"
+    "guardName": "Le formulaire de recette",
+    "add_ingredient_group": "Ajouter un groupe",
+    "add_ingredient_to": "Ajouter un ingrédient au groupe {{group}}",
+    "ingredient_group": "Groupe",
+    "ingredient_group_name": "Nom du groupe",
+    "ingredient_group_placeholder": "p. ex. Pâte",
+    "ingredient_group_none": "Sans groupe",
+    "ingredient_group_unnamed": "Groupe sans nom",
+    "remove_ingredient_group": "Supprimer le groupe {{group}}, garder ses ingrédients",
+    "instructions_group_hint": "Un titre portant le nom d’un groupe (## Pâte) place les étapes qui le suivent à côté de ce groupe."
   },
   "picking": {
     "only_skipped": "La liste ci-dessous n’est pas sortie du stock par défaut ; ouvrez-la pour en prélever.",

@@ -4,6 +4,7 @@ import {
   isFractionalCountable,
   isSpiceQuantity,
   findCleanServings,
+  groupBySection,
 } from "./utils";
 import type { RecipeIngredient } from "@/modules/recipes/types/core";
 
@@ -207,5 +208,24 @@ describe("findCleanServings", () => {
     // currentServings=15 → upper = max(12, 15+4) = 19
     const result = findCleanServings(2, ingredients, 15, 12);
     expect(result.every((s) => s <= 19)).toBe(true);
+  });
+});
+
+describe("groupBySection", () => {
+  it("puts ungrouped lines first, then groups as they first appear", () => {
+    const lines = [
+      { id: 1, section_name: "Dough" },
+      { id: 2, section_name: "Filling" },
+      { id: 3, section_name: null },
+      { id: 4, section_name: "Dough" },
+    ];
+
+    expect(
+      groupBySection(lines).map((s) => [s.name, s.items.map((i) => i.id)]),
+    ).toEqual([
+      [null, [3]],
+      ["Dough", [1, 4]],
+      ["Filling", [2]],
+    ]);
   });
 });

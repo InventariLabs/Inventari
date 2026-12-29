@@ -446,6 +446,7 @@ def _check_ingredient_availability(
         'ingredient_id': ingredient.id,
         'name': ingredient.name,
         'display_text': ingredient.display_text,
+        'section_name': ingredient.section_name,
         'required_quantity': float(required_qty),
         'required_quantity_unrounded': unrounded_quantity,
         'required_uom': uom_symbol,

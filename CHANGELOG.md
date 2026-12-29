@@ -20,6 +20,10 @@ under each release's tag:
 
 ### Added
 
+- **Ingredient groups** in Recipes: split the ingredients under headings such as
+  Dough and Filling. They show on the recipe page, in cooking mode and in print,
+  survive export, import and copying, and an import from a web address brings
+  them along. A Schema.org export from Inventari can now be imported back.
 - **Your own view**: under **My profile** any member can show just one module,
   such as Equipment, without changing what colleagues see. Nothing is switched
   off, and **Show all** in the header leads back.

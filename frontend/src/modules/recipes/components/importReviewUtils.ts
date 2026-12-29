@@ -21,6 +21,7 @@ export interface IngredientDraft {
   uom_id: string | null;
   original_text: string | null;
   group_name: string | null;
+  section_name?: string | null;
   template_id: string | null;
   template_name: string | null;
   is_optional: boolean;
@@ -54,6 +55,7 @@ export function previewToDraft(
     uom_id: ing.uom_id ?? null,
     original_text: ing.original_text ?? null,
     group_name: ing.group_name ?? null,
+    section_name: ing.section_name ?? null,
     template_id: ing.template_id ?? null,
     template_name: ing.template_name ?? null,
     is_optional: ing.is_optional ?? false,

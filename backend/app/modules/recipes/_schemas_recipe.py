@@ -33,6 +33,8 @@ class RecipeIngredientBase(BaseModel):
     name: str = Field(min_length=1, max_length=255)
     template_id: UUID | None = None
     ingredient_group_name: str | None = None
+    section_name: str | None = None
+    """The group heading the line stands under, such as "Dough"."""
     quantity: Decimal = Field(ge=0)
     uom_id: UUID | None = None
     is_optional: bool = False
@@ -80,6 +82,12 @@ class RecipeIngredientCreate(RecipeIngredientBase):
     # as it is, and the nutrition and cost services leave it out of their totals.
     calories_kcal_per_100g: Decimal | None = Field(default=None, ge=0)
     price: Decimal | None = Field(default=None, ge=0)
+    section_name: str | None = Field(default=None, max_length=100)
+
+    @field_validator('section_name')
+    @classmethod
+    def _trim_section_name(cls, value: str | None) -> str | None:
+        return (value or '').strip() or None
 
     # On the write schema only: a stored row is returned as it is.
     @field_validator(*_COLUMN_CEILINGS)
