@@ -471,6 +471,7 @@ class PurchaseOrdersAPI:
                 # where it cannot be known.
                 total_value=po_net_total(po),
                 currency=po.currency,
+                scheduled_date=po.scheduled_date,
                 lines_count=len(po.lines),
                 # A line made from a product alone stores no name of its own.
                 line_names=[
@@ -483,6 +484,34 @@ class PurchaseOrdersAPI:
                 ],
             )
         return summaries
+
+    async def get_target_lines_async(
+        self,
+        db: AsyncSession,
+        org_id: UUID,
+        target_id: UUID,
+    ) -> list[dict[str, str | Decimal | None]]:
+        """An order's lines for the approvals screen, empty for an unknown id."""
+
+        po = await db.scalar(
+            select(PurchaseOrder).where(
+                PurchaseOrder.id == target_id,
+                PurchaseOrder.organization_id == org_id,
+            )
+        )
+        if po is None:
+            return []
+        return [
+            {
+                'name': line.name
+                or (line.product_template and line.product_template.name)
+                or '',
+                'quantity': line.quantity_ordered,
+                'uom_symbol': line.uom.symbol if line.uom else None,
+                'unit_price': line.unit_price,
+            }
+            for line in sorted(po.lines, key=lambda line: line.line_number)
+        ]
 
     async def get_currencies_for_lines_async(
         self,

@@ -16,7 +16,7 @@ export function WorkflowScopeLine({
   if (!workflow.scope) return null;
   const scope = describeWorkflowScope(t, workflow.target_type, workflow.scope);
   return (
-    <p className="mt-2 text-xs text-on-secondary">
+    <p className="text-xs text-on-secondary">
       {workflow.is_active
         ? t("workflows.scopeOn", { scope })
         : t("workflows.scopeOff", { scope })}

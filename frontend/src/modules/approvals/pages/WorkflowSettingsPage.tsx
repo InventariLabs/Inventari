@@ -9,7 +9,7 @@ import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
-import { Info, Pencil, Plus, Power, Trash2 } from "lucide-react";
+import { CircleHelp, Info, Plus } from "lucide-react";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
@@ -25,12 +25,10 @@ import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import { useFormGuard } from "@/hooks/useFormGuard";
 import { InlineQueryError, QueryFailure } from "@/components/ui/QueryResult";
 import { extractApiError, extractApiErrorCode } from "@/lib/errors";
-import { cn } from "@/lib/utils";
 import { ApprovalWorkflowEditor } from "@/modules/approvals/components/ApprovalWorkflowEditor";
-import { ApprovalDeadEndNotice } from "@/modules/approvals/components/ApprovalDeadEndNotice";
+import { WorkflowCard } from "@/modules/approvals/components/WorkflowCard";
+import type { FlowPeople } from "@/modules/approvals/components/WorkflowFlow";
 import { WorkflowActivationDialog } from "@/modules/approvals/components/WorkflowActivationDialog";
-import { WorkflowScopeLine } from "@/modules/approvals/components/WorkflowScopeLine";
-import { WorkflowRequestersLine } from "@/modules/approvals/components/WorkflowRequestersLine";
 import { RequesterScopeField } from "@/modules/approvals/components/RequesterScopeField";
 import {
   requesterScopeNamesSomebody,
@@ -41,7 +39,13 @@ import {
   useCanConfigureWorkflows,
   useCanReadWorkflows,
 } from "@/modules/approvals/hooks/useApprovalPermissions";
-import { useOrgMembers } from "@/modules/approvals/hooks/useOrgMembers";
+import {
+  useOpenStageDeciderCount,
+  useOrgMembers,
+} from "@/modules/approvals/hooks/useOrgMembers";
+import { useEveryApprovalRequest } from "@/modules/approvals/hooks/useApprovalRequests";
+import { OPEN_APPROVAL_STATES } from "@/modules/approvals/approvalStates";
+import { useHasPermission } from "@/hooks/useHasPermission";
 import {
   useApprovalWorkflows,
   useCreateWorkflow,
@@ -50,7 +54,6 @@ import {
 } from "@/modules/approvals/hooks/useApprovalWorkflows";
 import type {
   ApprovalWorkflow,
-  StageDefinition,
   WorkflowCreateInput,
 } from "@/modules/approvals/api/approvals";
 import {
@@ -60,10 +63,7 @@ import {
   type StageDraft,
 } from "@/modules/approvals/workflowStages";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
-import {
-  targetTypeLabel,
-  useOfferedTargetTypes,
-} from "@/modules/approvals/targetTypes";
+import { useOfferedTargetTypes } from "@/modules/approvals/targetTypes";
 import { useQueuedSearchParams, PageActions } from "@/module-sdk";
 
 /** The suggested stage label is translated; the user can edit it. */
@@ -76,139 +76,6 @@ function emptyStages(t: TFunction): StageDraft[] {
       open: false,
     },
   ];
-}
-
-/** Anyone with the grant, the named people, or their count while members are unloaded. */
-function approverSummary(
-  t: TFunction,
-  memberNameById: Map<string, string>,
-  stage: StageDefinition,
-): string {
-  const ids = stage.approver_user_ids ?? [];
-  if (ids.length === 0) return t("workflows.decidersOpen");
-  const names = ids
-    .map((id) => memberNameById.get(id))
-    .filter((name): name is string => Boolean(name));
-  return names.length > 0
-    ? names.join(", ")
-    : t("dashboard.stepper.approversAssigned", { count: ids.length });
-}
-
-interface WorkflowCardProps {
-  workflow: ApprovalWorkflow;
-  canConfigure: boolean;
-  approverSummary: (stage: StageDefinition) => string;
-  onToggleActive: (wf: ApprovalWorkflow) => void;
-  onEdit: (wf: ApprovalWorkflow) => void;
-  onDelete: (wf: ApprovalWorkflow) => void;
-}
-
-function WorkflowCard({
-  workflow: wf,
-  canConfigure,
-  approverSummary,
-  onToggleActive,
-  onEdit,
-  onDelete,
-}: WorkflowCardProps) {
-  const { t } = useTranslation(["approvals", "common"]);
-  return (
-    /* No hover lift: the card is not clickable. */
-    <Card>
-      <CardContent className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <div className="flex items-center gap-2">
-            <p className="font-medium text-on">{wf.name}</p>
-            <span
-              className={cn(
-                "inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium",
-                wf.is_active
-                  ? "bg-success-50 text-success-700"
-                  : "bg-surface-inset text-on-muted",
-              )}
-            >
-              {wf.is_active ? t("workflows.active") : t("workflows.inactive")}
-            </span>
-          </div>
-          <p className="text-xs text-on-muted">
-            {t("workflows.summary", {
-              target: targetTypeLabel(t, wf.target_type),
-              count: wf.stages.length,
-            })}
-          </p>
-          <div className="mt-2 flex flex-col gap-1">
-            {wf.stages.map((s) => (
-              <div
-                key={s.order}
-                className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 text-xs"
-              >
-                <span className="font-medium text-on-secondary">
-                  {s.order}. {s.label}
-                </span>
-                <span className="text-on-muted">· {approverSummary(s)}</span>
-              </div>
-            ))}
-          </div>
-          <WorkflowScopeLine workflow={wf} />
-          <WorkflowRequestersLine workflow={wf} />
-          {/* Under the stages it judges, next to Edit that fixes them. */}
-          <ApprovalDeadEndNotice
-            subject={wf}
-            waiting={wf.waiting_requests}
-            title={t("workflows.deadEndTitle")}
-            className="mt-2"
-          />
-        </div>
-        {canConfigure && (
-          /* Same weight for every action; colour marks switching off and
-          removing (§2.13a, Deactivate only while on), and the divider fences
-          off the irreversible one. */
-          <div
-            data-testid={`workflow-actions-${wf.id}`}
-            className="flex shrink-0 items-center gap-1 self-end sm:self-auto"
-          >
-            <Button
-              variant="ghost"
-              size="sm"
-              leftIcon={<Pencil size={14} />}
-              onClick={() => onEdit(wf)}
-              aria-label={t("workflows.editNamed", { name: wf.name })}
-            >
-              {t("common:actions.edit")}
-            </Button>
-            <Button
-              variant={wf.is_active ? "ghostDanger" : "ghost"}
-              size="sm"
-              leftIcon={<Power size={14} />}
-              onClick={() => onToggleActive(wf)}
-              aria-label={
-                wf.is_active
-                  ? t("workflows.deactivateNamed", { name: wf.name })
-                  : t("workflows.activateNamed", { name: wf.name })
-              }
-            >
-              {wf.is_active
-                ? t("workflows.deactivate")
-                : t("workflows.activate")}
-            </Button>
-            <span
-              aria-hidden="true"
-              className="w-px h-5 shrink-0 bg-border mx-1"
-            />
-            <Button
-              variant="ghostDanger"
-              size="sm"
-              leftIcon={<Trash2 size={14} />}
-              onClick={() => onDelete(wf)}
-              aria-label={t("workflows.deleteNamed", { name: wf.name })}
-            >
-              {t("common:actions.delete")}
-            </Button>
-          </div>
-        )}
-      </CardContent>
-    </Card>
-  );
 }
 
 interface WorkflowFormCardProps {
@@ -329,19 +196,52 @@ function WorkflowFormCard({
   );
 }
 
-/** Who the stages name, by id; `membersError` is set when that list failed. */
-function useMemberNames() {
+/** Who the flows name and count, and what waits in them. */
+function useFlowPeople() {
   const membersQuery = useOrgMembers();
   const members = membersQuery.data;
-  const memberNameById = useMemo(() => {
+  const byId = useMemo(() => {
     const map = new Map<string, string>();
-    for (const m of members ?? []) map.set(m.id, m.full_name ?? m.email);
+    for (const m of members ?? []) map.set(m.id, m.full_name || m.email);
     return map;
   }, [members]);
+  const openCount = useOpenStageDeciderCount(useCanReadWorkflows());
+  // Without the read grant the list holds only the reader's own and their turns,
+  // which would read as the whole queue.
+  const readsAll = useHasPermission("approvals:read");
+  const openQuery = useEveryApprovalRequest(
+    { status: OPEN_APPROVAL_STATES },
+    readsAll,
+  );
+  const open = openQuery.data;
+  const waiting = useMemo(() => {
+    const byWorkflow = new Map<string, Map<number, number>>();
+    for (const r of readsAll ? (open ?? []) : []) {
+      const stages = byWorkflow.get(r.workflow_id) ?? new Map<number, number>();
+      stages.set(r.current_stage, (stages.get(r.current_stage) ?? 0) + 1);
+      byWorkflow.set(r.workflow_id, stages);
+    }
+    return byWorkflow;
+  }, [open, readsAll]);
+  const namesOf = useCallback(
+    (ids: readonly string[]) =>
+      ids
+        .map((id) => byId.get(id))
+        .filter(Boolean)
+        .join(", "),
+    [byId],
+  );
+  const failed = [membersQuery, openQuery].find((query) => query.isError);
   return {
-    memberNameById,
-    membersError: membersQuery.isError ? membersQuery.error : null,
-    retryMembers: () => void membersQuery.refetch(),
+    peopleOf: (workflowId: string): FlowPeople => ({
+      namesOf,
+      openCount,
+      waiting: waiting.get(workflowId) ?? new Map(),
+    }),
+    // A missing name is a count and a missing badge reads as "nothing waits",
+    // so either failed read is said.
+    readError: failed?.error ?? null,
+    retryRead: () => void failed?.refetch(),
   };
 }
 
@@ -400,10 +300,8 @@ export default function WorkflowSettingsPage() {
   const updateWorkflow = useUpdateWorkflow();
   const deleteWorkflow = useDeleteWorkflow();
   const navigate = useNavigate();
-  const { memberNameById, membersError, retryMembers } = useMemberNames();
-
-  const stageApproverSummary = (stage: StageDefinition) =>
-    approverSummary(t, memberNameById, stage);
+  const { peopleOf, readError, retryRead } = useFlowPeople();
+  const [showTip, setShowTip] = useState(false);
 
   const [showCreate, setShowCreate] = useState(false);
   // The workflow to switch off and how; both ask first, naming what waits.
@@ -470,10 +368,27 @@ export default function WorkflowSettingsPage() {
     setShowCreate,
   );
 
+  const hasWorkflows = Boolean(workflows?.length);
   useEffect(() => {
     setHeader({
       title: t("approvals:workflows.title"),
       subtitle: t("approvals:workflows.subtitle"),
+      // The one rule of this screen that surprises, behind a "?".
+      statusBadge: hasWorkflows ? (
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          className="rounded-full text-on-secondary"
+          aria-label={t("common:a11y.whatIs", {
+            field: t("approvals:workflows.selfApproveTopic"),
+          })}
+          aria-expanded={showTip}
+          onClick={() => setShowTip((was) => !was)}
+        >
+          <CircleHelp size={16} aria-hidden="true" />
+        </Button>
+      ) : undefined,
       actions: canConfigure ? (
         <PageActions
           size="default"
@@ -492,7 +407,7 @@ export default function WorkflowSettingsPage() {
         />
       ) : undefined,
     });
-  }, [t, setHeader, canConfigure, resetForm]);
+  }, [t, setHeader, canConfigure, resetForm, hasWorkflows, showTip]);
 
   const handleSave = async (e?: FormEvent, allowUndecidable = false) => {
     e?.preventDefault();
@@ -601,7 +516,7 @@ export default function WorkflowSettingsPage() {
       {canRead && (
         <ReadOnlyNotice module="approvals" permission="approvals:configure" />
       )}
-      {workflows && workflows.length > 0 && (
+      {showTip && (
         <div className="flex items-start gap-2 rounded-lg border border-primary-200 bg-primary-50/50 p-3 text-xs text-on-secondary">
           <Info size={14} className="mt-0.5 shrink-0 text-primary-700" />
           <span>{t("workflows.selfApproveBanner")}</span>
@@ -609,8 +524,8 @@ export default function WorkflowSettingsPage() {
       )}
       {/* Without members every stage falls back to its role, which would read
       as the answer. */}
-      {membersError != null && (
-        <InlineQueryError error={membersError} onRetry={retryMembers} />
+      {readError != null && (
+        <InlineQueryError error={readError} onRetry={retryRead} />
       )}
       {isError ? (
         <QueryFailure error={error} onRetry={() => refetch()} />
@@ -670,8 +585,8 @@ export default function WorkflowSettingsPage() {
             <WorkflowCard
               key={wf.id}
               workflow={wf}
+              people={peopleOf(wf.id)}
               canConfigure={canConfigure}
-              approverSummary={stageApproverSummary}
               onToggleActive={handleToggleActive}
               onEdit={startEdit}
               onDelete={(wf) => setSwitchOff({ workflow: wf, mode: "delete" })}

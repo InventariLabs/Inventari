@@ -79,17 +79,12 @@
     },
     "src/modules/approvals/components/ApprovalDecisionButtons.tsx": {
       "ApprovalDecisionButtons": [
-        23
+        22
       ]
     },
     "src/modules/approvals/components/ApproveConfirmDialog.tsx": {
       "ApproveConfirmDialog": [
         24
-      ]
-    },
-    "src/modules/approvals/pages/ApprovalsDashboard.tsx": {
-      "RequestCard": [
-        29
       ]
     },
     "src/modules/approvals/pages/WorkflowSettingsPage.tsx": {

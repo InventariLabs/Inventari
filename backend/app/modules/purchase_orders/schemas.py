@@ -271,6 +271,8 @@ class PurchaseOrderTargetSummaryDTO(BaseModel):
     lines_count: int = 0
     #: What the first lines order, in the order's own sequence.
     line_names: list[str] = Field(default_factory=list)
+    #: When the goods are expected.
+    scheduled_date: date | None = None
 
     model_config = ConfigDict(from_attributes=True)
 

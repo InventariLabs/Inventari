@@ -13,7 +13,8 @@
   "navigation": {
     "dashboard": "Tableau de bord",
     "workflows": "Flux de travail",
-    "settings": "Approbations"
+    "settings": "Approbations",
+    "moduleSettings": "Réglages"
   },
   "dashboard": {
     "title": "Demandes d'approbation",
@@ -38,8 +39,6 @@
       "cancelled": "Annulées"
     },
     "targetDeleted": "Document supprimé",
-    "cancelledOn": "Annulée le {{date}}",
-    "requestedBy": "par {{name}}",
     "targetSummary": {
       "netAmount": "{{amount}} HT",
       "linesCount": "{{count}} ligne",
@@ -89,11 +88,12 @@
     "noWorkflow": "Aucun flux d'approbation n'est activé",
     "noWorkflowHint": "Rien ne peut être envoyé pour approbation tant qu'aucun flux n'est actif. Créez-en un ou activez-en un dans Flux de travail.",
     "noWorkflowHintReadOnly": "Rien ne peut être envoyé pour approbation tant qu'aucun flux n'est actif. Demandez à une personne autorisée à configurer les approbations d'en mettre un en place.",
-    "openWorkflows": "Ouvrir les flux"
+    "openWorkflows": "Ouvrir les flux",
+    "requestedBy": "par {{name}}"
   },
   "workflows": {
     "title": "Flux d'approbation",
-    "subtitle": "Configurer des flux d'approbation à plusieurs étapes par type de cible",
+    "subtitle": "Qui approuve, et dans quel ordre",
     "selfApproveBanner": "Astuce : si un utilisateur est le seul approbateur assigné à une étape, celle-ci est approuvée automatiquement en son nom lors de la demande. Une étape ouverte ne l'est pas — quand le demandeur est le seul à détenir la permission « Approuver les demandes », la demande attend que quelqu'un d'autre la détienne.",
     "empty": "Aucun flux de travail configuré",
     "emptyHint": "Créez un flux de travail pour définir qui doit approuver les opérations de chaque type.",
@@ -131,8 +131,6 @@
     "selectApprovers": "Sélectionner les approbateurs",
     "searchUsers": "Rechercher des utilisateurs…",
     "noUsersFound": "Aucun utilisateur trouvé",
-    "summary_one": "Cible : {{target}} · 1 étape",
-    "summary_other": "Cible : {{target}} · {{count}} étapes",
     "inactive": "Inactif",
     "deadEndTitle": "Une étape que personne ne peut trancher",
     "active": "Actif",
@@ -230,7 +228,31 @@
     "editNamed": "Modifier {{name}}",
     "deactivateNamed": "Désactiver {{name}}",
     "activateNamed": "Activer {{name}}",
-    "deleteNamed": "Supprimer {{name}}"
+    "deleteNamed": "Supprimer {{name}}",
+    "selfApproveTopic": "un seul approbateur",
+    "flow": {
+      "submits": "Qui soumet",
+      "everyone": "Tout le monde",
+      "on_document": "en confirmant un document",
+      "on_purchase_order": "en confirmant une commande",
+      "on_equipment_checkout": "à la sortie d’un équipement",
+      "on_other": "à l’envoi pour approbation",
+      "stage": "Étape {{order}}",
+      "named_one": "une personne désignée",
+      "named_many": "l’une des {{count}} personnes désignées",
+      "named_other": "l’une des {{count}} personnes désignées",
+      "mayApprove_one": "{{count}} personne peut approuver",
+      "mayApprove_many": "{{count}} personnes peuvent approuver",
+      "mayApprove_other": "{{count}} personnes peuvent approuver",
+      "waiting_one": "{{count}} en attente",
+      "waiting_many": "{{count}} en attente",
+      "waiting_other": "{{count}} en attente",
+      "end": "À la fin",
+      "rejected_document": "un refus revient au brouillon",
+      "rejected_purchase_order": "un refus revient au brouillon",
+      "rejected_equipment_checkout": "un refus bloque la sortie",
+      "rejected_other": "un refus arrête la demande"
+    }
   },
   "request": {
     "pending": "En attente",
@@ -315,7 +337,9 @@
   },
   "settings": {
     "allowAdminSelfApprove": "Les administrateurs peuvent approuver leurs propres demandes",
-    "allowAdminSelfApproveDescription": "Désactivé par défaut : une étape d'approbation existe pour associer une seconde personne à la décision. Activez-la lorsque l'administrateur est le seul approbateur et que le flux resterait bloqué sans cela."
+    "allowAdminSelfApproveDescription": "Désactivé par défaut : une étape d'approbation existe pour associer une seconde personne à la décision. Activez-la lorsque l'administrateur est le seul approbateur et que le flux resterait bloqué sans cela.",
+    "title": "Réglages des approbations",
+    "subtitle": "Comment se comportent les approbations"
   },
   "documentQueue": {
     "parkedTitle": "En attente — personne ne peut décider",
@@ -332,6 +356,56 @@
       "title": "L'approbation est exigée, mais rien ne l'applique",
       "description": "Aucun flux d'approbation n'existe pour les documents : la confirmation sera refusée. Créez le flux ou désactivez cette exigence.",
       "action": "Créer un flux"
+    }
+  },
+  "queue": {
+    "summaryMine_one": "{{count}} en attente de votre décision",
+    "summaryMine_many": "{{count}} en attente de votre décision",
+    "summaryMine_other": "{{count}} en attente de votre décision",
+    "summaryOthers_one": "{{count}} chez d’autres",
+    "summaryOthers_many": "{{count}} chez d’autres",
+    "summaryOthers_other": "{{count}} chez d’autres",
+    "waitingForYou": "En attente de vous",
+    "waitingForOthers": "En attente d’autres personnes",
+    "sinceToday": "depuis aujourd’hui",
+    "sinceYesterday": "depuis hier",
+    "sinceDays_one": "depuis {{count}} jour",
+    "sinceDays_many": "depuis {{count}} jours",
+    "sinceDays_other": "depuis {{count}} jours",
+    "with": "chez {{names}}, {{since}}",
+    "deliveryBy": "livraison avant le {{date}}",
+    "scheduledFor": "prévu le {{date}}",
+    "net": "HT",
+    "route": {
+      "submitted": "Soumise",
+      "yourDecision": "{{stage}} — votre décision",
+      "waitsFor": "en attente de {{names}}",
+      "anyone": "toute personne habilitée",
+      "withdrawn": "Retirée",
+      "afterYours": "après votre approbation",
+      "afterAll": "après approbation",
+      "outcome": {
+        "purchase_order": "Commande confirmée",
+        "document": "Document confirmé",
+        "documentPosted": "Stock comptabilisé",
+        "equipment_checkout": "Sortie autorisée",
+        "other": "Approuvée"
+      }
+    },
+    "lines": {
+      "item": "Article",
+      "quantity": "Qté",
+      "price": "Prix HT",
+      "value": "Valeur",
+      "total": "Total HT",
+      "more_one": "et {{count}} autre ligne",
+      "more_many": "et {{count}} autres lignes",
+      "more_other": "et {{count}} autres lignes",
+      "caption": "Ce qui est à approuver"
+    },
+    "note": {
+      "label": "Note sur la décision",
+      "placeholder": "Note sur la décision (obligatoire pour refuser)"
     }
   }
 }

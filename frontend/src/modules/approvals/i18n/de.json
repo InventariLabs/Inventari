@@ -13,7 +13,8 @@
   "navigation": {
     "dashboard": "Übersicht",
     "workflows": "Workflows",
-    "settings": "Genehmigungen"
+    "settings": "Genehmigungen",
+    "moduleSettings": "Einstellungen"
   },
   "dashboard": {
     "title": "Genehmigungsanfragen",
@@ -38,8 +39,6 @@
       "cancelled": "Storniert"
     },
     "targetDeleted": "Dokument gelöscht",
-    "cancelledOn": "Storniert am {{date}}",
-    "requestedBy": "von {{name}}",
     "targetSummary": {
       "netAmount": "{{amount}} netto",
       "linesCount": "{{count}} Position",
@@ -89,11 +88,12 @@
     "noWorkflow": "Kein Freigabe-Workflow ist aktiv",
     "noWorkflowHint": "Solange kein Workflow aktiv ist, kann nichts zur Freigabe gesendet werden. Legen Sie unter Workflows einen an oder aktivieren Sie einen.",
     "noWorkflowHintReadOnly": "Solange kein Workflow aktiv ist, kann nichts zur Freigabe gesendet werden. Bitten Sie eine Person mit dem Recht zur Konfiguration, einen einzurichten.",
-    "openWorkflows": "Workflows öffnen"
+    "openWorkflows": "Workflows öffnen",
+    "requestedBy": "von {{name}}"
   },
   "workflows": {
     "title": "Genehmigungsworkflows",
-    "subtitle": "Mehrstufige Genehmigungsworkflows pro Zieltyp konfigurieren",
+    "subtitle": "Wer genehmigt, und in welcher Reihenfolge",
     "selfApproveBanner": "Hinweis: Wenn ein Nutzer der einzige zugewiesene Prüfer einer Stufe ist, wird diese Stufe bei Antragstellung automatisch in seinem Namen genehmigt. Eine offene Stufe wird es nicht — wenn der Antragsteller der Einzige mit der Berechtigung \"Anträge genehmigen\" ist, wartet der Antrag, bis jemand anderes sie erhält.",
     "empty": "Keine Workflows konfiguriert",
     "emptyHint": "Erstellen Sie einen Workflow, um festzulegen, wer Vorgänge jedes Typs genehmigen muss.",
@@ -131,8 +131,6 @@
     "selectApprovers": "Genehmiger auswählen",
     "searchUsers": "Benutzer suchen…",
     "noUsersFound": "Keine Benutzer gefunden",
-    "summary_one": "Ziel: {{target}} · 1 Stufe",
-    "summary_other": "Ziel: {{target}} · {{count}} Stufen",
     "inactive": "Inaktiv",
     "deadEndTitle": "Eine Stufe, die niemand entscheiden kann",
     "active": "Aktiv",
@@ -230,7 +228,28 @@
     "editNamed": "{{name}} bearbeiten",
     "deactivateNamed": "{{name}} deaktivieren",
     "activateNamed": "{{name}} aktivieren",
-    "deleteNamed": "{{name}} löschen"
+    "deleteNamed": "{{name}} löschen",
+    "selfApproveTopic": "eine einzige genehmigende Person",
+    "flow": {
+      "submits": "Wer einreicht",
+      "everyone": "Alle",
+      "on_document": "beim Bestätigen eines Belegs",
+      "on_purchase_order": "beim Bestätigen einer Bestellung",
+      "on_equipment_checkout": "bei der Geräteausgabe",
+      "on_other": "beim Einreichen zur Genehmigung",
+      "stage": "Stufe {{order}}",
+      "named_one": "eine benannte Person",
+      "named_other": "eine von {{count}} benannten Personen",
+      "mayApprove_one": "{{count}} Person darf genehmigen",
+      "mayApprove_other": "{{count}} Personen dürfen genehmigen",
+      "waiting_one": "{{count}} wartet",
+      "waiting_other": "{{count}} warten",
+      "end": "Am Ende",
+      "rejected_document": "Ablehnung setzt auf Entwurf zurück",
+      "rejected_purchase_order": "Ablehnung setzt auf Entwurf zurück",
+      "rejected_equipment_checkout": "Ablehnung stoppt die Ausgabe",
+      "rejected_other": "Ablehnung stoppt den Vorgang"
+    }
   },
   "request": {
     "pending": "Ausstehend",
@@ -315,7 +334,9 @@
   },
   "settings": {
     "allowAdminSelfApprove": "Administratoren dürfen eigene Anträge genehmigen",
-    "allowAdminSelfApproveDescription": "Standardmäßig aus: Ein Genehmigungsschritt existiert, damit eine zweite Person über die Entscheidung mitbestimmt. Aktivieren Sie ihn, wenn der Administrator der einzige Genehmiger ist und der Workflow sonst stecken bliebe."
+    "allowAdminSelfApproveDescription": "Standardmäßig aus: Ein Genehmigungsschritt existiert, damit eine zweite Person über die Entscheidung mitbestimmt. Aktivieren Sie ihn, wenn der Administrator der einzige Genehmiger ist und der Workflow sonst stecken bliebe.",
+    "title": "Genehmigungseinstellungen",
+    "subtitle": "Wie sich Genehmigungen verhalten"
   },
   "documentQueue": {
     "parkedTitle": "Abgestellt — niemand kann entscheiden",
@@ -332,6 +353,52 @@
       "title": "Genehmigung ist erforderlich, wird aber von nichts durchgesetzt",
       "description": "Für Dokumente existiert kein Genehmigungsworkflow, daher wird die Bestätigung abgelehnt. Legen Sie einen Workflow an oder deaktivieren Sie die Anforderung.",
       "action": "Workflow anlegen"
+    }
+  },
+  "queue": {
+    "summaryMine_one": "{{count}} wartet auf Sie",
+    "summaryMine_other": "{{count}} warten auf Sie",
+    "summaryOthers_one": "{{count}} bei anderen",
+    "summaryOthers_other": "{{count}} bei anderen",
+    "waitingForYou": "Wartet auf Sie",
+    "waitingForOthers": "Wartet auf andere",
+    "sinceToday": "seit heute",
+    "sinceYesterday": "seit gestern",
+    "sinceDays_one": "seit {{count}} Tag",
+    "sinceDays_other": "seit {{count}} Tagen",
+    "with": "bei {{names}}, {{since}}",
+    "deliveryBy": "Lieferung bis {{date}}",
+    "scheduledFor": "geplant für {{date}}",
+    "net": "netto",
+    "route": {
+      "submitted": "Eingereicht",
+      "yourDecision": "{{stage}} — Ihre Entscheidung",
+      "waitsFor": "wartet auf {{names}}",
+      "anyone": "jede berechtigte Person",
+      "withdrawn": "Zurückgezogen",
+      "afterYours": "nach Ihrer Genehmigung",
+      "afterAll": "nach Genehmigung",
+      "outcome": {
+        "purchase_order": "Bestellung bestätigt",
+        "document": "Beleg bestätigt",
+        "documentPosted": "Bestand gebucht",
+        "equipment_checkout": "Ausgabe freigegeben",
+        "other": "Genehmigt"
+      }
+    },
+    "lines": {
+      "item": "Position",
+      "quantity": "Menge",
+      "price": "Nettopreis",
+      "value": "Wert",
+      "total": "Summe netto",
+      "more_one": "und {{count}} weitere Position",
+      "more_other": "und {{count}} weitere Positionen",
+      "caption": "Was genehmigt wird"
+    },
+    "note": {
+      "label": "Notiz zur Entscheidung",
+      "placeholder": "Notiz zur Entscheidung (beim Ablehnen erforderlich)"
     }
   }
 }

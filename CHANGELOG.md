@@ -174,6 +174,13 @@ under each release's tag:
 
 ### Changed
 
+- **Approvals** has a new look. The requests waiting for you stand in a list
+  with the chosen one beside it: its lines, the path it takes and the note,
+  **Reject** and **Approve**. A workflow is drawn as that path, with who decides
+  each step and how many requests wait there. The module's settings are the last
+  entry of its navigation. For a module:
+  `approvals_api.register_target_lines_provider` puts a target's lines beside
+  the decision.
 - The screens are laid out anew for a phone: lists show rows instead of tall
   cards, the step that is due stands in a bar at the bottom, and the other
   actions are behind the three dots.

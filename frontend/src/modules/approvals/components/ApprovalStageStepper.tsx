@@ -10,7 +10,7 @@ import type {
   StageDefinition,
 } from "@/modules/approvals/api/approvals";
 
-type StageStatus = "completed" | "rejected" | "current" | "upcoming";
+export type StageStatus = "completed" | "rejected" | "current" | "upcoming";
 
 interface ApprovalStageStepperProps {
   stages?: StageDefinition[] | null;
@@ -20,7 +20,7 @@ interface ApprovalStageStepperProps {
   decisions: ApprovalDecision[];
 }
 
-function classifyStage(
+export function classifyStage(
   stage: StageDefinition,
   currentStage: number,
   status: ApprovalRequest["status"],

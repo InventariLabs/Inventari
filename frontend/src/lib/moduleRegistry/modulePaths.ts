@@ -22,6 +22,7 @@ export const MODULE_PATHS: Readonly<Record<string, ModulePaths>> = {
     paths: [
       "/approvals",
       "/approvals/workflows",
+      "/approvals/settings",
       "/settings/modules/approvals",
     ],
   },

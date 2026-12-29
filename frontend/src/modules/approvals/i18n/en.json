@@ -13,7 +13,8 @@
   "navigation": {
     "dashboard": "Dashboard",
     "workflows": "Workflows",
-    "settings": "Approvals"
+    "settings": "Approvals",
+    "moduleSettings": "Settings"
   },
   "dashboard": {
     "title": "Approval Requests",
@@ -38,8 +39,6 @@
       "cancelled": "Cancelled"
     },
     "targetDeleted": "Document deleted",
-    "cancelledOn": "Cancelled on {{date}}",
-    "requestedBy": "by {{name}}",
     "targetSummary": {
       "netAmount": "{{amount}} net",
       "linesCount": "{{count}} line",
@@ -89,11 +88,12 @@
     "noWorkflow": "No approval workflow is switched on",
     "noWorkflowHint": "Nothing can be sent for approval until a workflow is active. Set one up or switch one on under Workflows.",
     "noWorkflowHintReadOnly": "Nothing can be sent for approval until a workflow is active. Ask someone who may configure approvals to set one up.",
-    "openWorkflows": "Open workflows"
+    "openWorkflows": "Open workflows",
+    "requestedBy": "by {{name}}"
   },
   "workflows": {
     "title": "Approval Workflows",
-    "subtitle": "Configure multi-stage approval workflows per target type",
+    "subtitle": "Who approves, and in what order",
     "selfApproveBanner": "Tip: if a user is the only assigned approver on a stage, that stage is approved automatically on their behalf when they request approval. An open stage is not — when the requester is the only one holding the \"Approve requests\" permission, the request waits until somebody else holds it.",
     "empty": "No workflows configured",
     "emptyHint": "Create a workflow to define who needs to approve operations of each type.",
@@ -131,8 +131,6 @@
     "selectApprovers": "Select Approvers",
     "searchUsers": "Search users…",
     "noUsersFound": "No users found",
-    "summary_one": "Target: {{target}} · 1 stage",
-    "summary_other": "Target: {{target}} · {{count}} stages",
     "inactive": "Inactive",
     "deadEndTitle": "A stage nobody can decide",
     "active": "Active",
@@ -230,7 +228,28 @@
     "editNamed": "Edit {{name}}",
     "deactivateNamed": "Deactivate {{name}}",
     "activateNamed": "Activate {{name}}",
-    "deleteNamed": "Delete {{name}}"
+    "deleteNamed": "Delete {{name}}",
+    "selfApproveTopic": "a single approver",
+    "flow": {
+      "submits": "Who submits",
+      "everyone": "Everyone",
+      "on_document": "on confirming a document",
+      "on_purchase_order": "on confirming an order",
+      "on_equipment_checkout": "on checking equipment out",
+      "on_other": "when sending it for approval",
+      "stage": "Stage {{order}}",
+      "named_one": "one named person",
+      "named_other": "any one of {{count}} named people",
+      "mayApprove_one": "{{count}} person may approve",
+      "mayApprove_other": "{{count}} people may approve",
+      "waiting_one": "{{count}} waiting",
+      "waiting_other": "{{count}} waiting",
+      "end": "At the end",
+      "rejected_document": "rejection returns it to draft",
+      "rejected_purchase_order": "rejection returns it to draft",
+      "rejected_equipment_checkout": "rejection stops the checkout",
+      "rejected_other": "rejection stops it"
+    }
   },
   "request": {
     "pending": "Pending",
@@ -315,7 +334,9 @@
   },
   "settings": {
     "allowAdminSelfApprove": "Admins may approve their own requests",
-    "allowAdminSelfApproveDescription": "Off by default: an approval step exists to put a second person on the decision. Turn it on when the admin is the only approver and the workflow would otherwise deadlock."
+    "allowAdminSelfApproveDescription": "Off by default: an approval step exists to put a second person on the decision. Turn it on when the admin is the only approver and the workflow would otherwise deadlock.",
+    "title": "Approval settings",
+    "subtitle": "How approvals behave"
   },
   "documentQueue": {
     "parkedTitle": "Parked — nobody can decide",
@@ -332,6 +353,52 @@
       "title": "Approval is required, but nothing enforces it",
       "description": "No approval workflow exists for documents, so confirming one is refused. Create the workflow, or turn the requirement off.",
       "action": "Create workflow"
+    }
+  },
+  "queue": {
+    "summaryMine_one": "{{count}} waiting for you",
+    "summaryMine_other": "{{count}} waiting for you",
+    "summaryOthers_one": "{{count}} for others",
+    "summaryOthers_other": "{{count}} for others",
+    "waitingForYou": "Waiting for you",
+    "waitingForOthers": "Waiting for others",
+    "sinceToday": "since today",
+    "sinceYesterday": "since yesterday",
+    "sinceDays_one": "for {{count}} day",
+    "sinceDays_other": "for {{count}} days",
+    "with": "with {{names}}, {{since}}",
+    "deliveryBy": "delivery by {{date}}",
+    "scheduledFor": "planned for {{date}}",
+    "net": "net",
+    "route": {
+      "submitted": "Submitted",
+      "yourDecision": "{{stage}} — your decision",
+      "waitsFor": "waits for {{names}}",
+      "anyone": "anyone who may approve",
+      "withdrawn": "Withdrawn",
+      "afterYours": "after your approval",
+      "afterAll": "once approved",
+      "outcome": {
+        "purchase_order": "Order confirmed",
+        "document": "Document confirmed",
+        "documentPosted": "Stock posted",
+        "equipment_checkout": "Checkout cleared",
+        "other": "Approved"
+      }
+    },
+    "lines": {
+      "item": "Product",
+      "quantity": "Qty",
+      "price": "Net price",
+      "value": "Value",
+      "total": "Total net",
+      "more_one": "and {{count}} more line",
+      "more_other": "and {{count}} more lines",
+      "caption": "What is being approved"
+    },
+    "note": {
+      "label": "Note to the decision",
+      "placeholder": "Note to the decision (required to reject)"
     }
   }
 }

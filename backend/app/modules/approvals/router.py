@@ -198,17 +198,22 @@ async def list_people_who_can_decide(
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
 ) -> WorkflowApprovers:
-    """Which members of the organization could decide a stage they are named on.
+    """Which members of the organization could decide a stage: one naming them,
+    and one left open.
 
     Saving a workflow refuses a stage that names only people outside this list,
     unless ``allow_undecidable_stages`` is set.
     """
     # Declared above ``/workflows/{workflow_id}``, like ``configured``.
-    from ._services_solvability import deciders_async
+    from ._services_solvability import deciders_async, open_stage_deciders_async
 
     members = await core_api.users.list_org_members_async(db, org_id)
-    deciders = await deciders_async(db, org_id, [member.id for member in members])
-    return WorkflowApprovers(user_ids=sorted(deciders, key=str))
+    ids = [member.id for member in members]
+    named = await deciders_async(db, org_id, ids)
+    open_to = await open_stage_deciders_async(db, org_id, ids)
+    return WorkflowApprovers(
+        user_ids=sorted(named, key=str), open_user_ids=sorted(open_to, key=str)
+    )
 
 
 @router.post(
@@ -466,6 +471,7 @@ async def get_request_endpoint(
         viewer_id=current_user.id,
         viewer_has_approve_grant=current_user.has_permission('approvals:approve'),
         viewer_has_read_grant=current_user.has_permission('approvals:read'),
+        with_lines=True,
     )
     if result is None:
         raise NotFoundException(resource='approval_request')

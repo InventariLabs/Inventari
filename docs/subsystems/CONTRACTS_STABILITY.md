@@ -272,6 +272,7 @@ when one is missing.
 | `order_surplus_async` | experimental | the over-receipt rule for a quantity past what is left on an order line: the organization's tolerance and hard ceiling and the `warehouse:receive_over_tolerance` permission; answers `None`, or the refusal and the holder's question to raise as `OverReceiptRefusedError` |
 | `post_reserve_replenishment_async` | experimental | carries out the reserve move a reorder rule's alert proposes (`ReplenishmentProposalDTO` in, `DocumentStateDTO` out) |
 | `get_target_summaries_by_ids_async` | experimental | approval target summaries; the summary shape is not a contract yet |
+| `get_target_lines_async` | experimental | a document's lines beside an approval decision; the line shape is not a contract yet |
 
 **`source_po_line_id` is a permanent column.** A document line names the order
 line it receives against in `source_po_line_id`, and it stays that way: the

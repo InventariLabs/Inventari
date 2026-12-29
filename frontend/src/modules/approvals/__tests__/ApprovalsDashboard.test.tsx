@@ -1,5 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import {
+  render,
+  screen,
+  fireEvent,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Link, MemoryRouter, useLocation } from "react-router-dom";
@@ -30,6 +36,22 @@ beforeEach(() => {
   });
   vi.clearAllMocks();
   server.resetHandlers();
+  server.use(
+    http.get("/api/v1/approvals/requests/:id", ({ params }) =>
+      HttpResponse.json(
+        (listed as { id: string }[]).find((r) => r.id === params.id),
+      ),
+    ),
+    http.get("/api/v1/users/org-members", () =>
+      HttpResponse.json({
+        items: [],
+        total: 0,
+        limit: 100,
+        offset: 0,
+        has_more: false,
+      }),
+    ),
+  );
   // The queue shows decision buttons, gated on the key the API enforces.
   signInWith(["approvals:approve"]);
 });
@@ -70,13 +92,23 @@ const baseRequest = {
   created_at: new Date().toISOString(),
 };
 
-const envelope = (items: unknown[]) => ({
-  items,
-  total: items.length,
-  limit: 100,
-  offset: 0,
-  has_more: false,
-});
+// What the list last answered with; the panel's single read answers from it.
+let listed: unknown[] = [];
+
+const envelope = (items: unknown[]) => {
+  listed = items;
+  return {
+    items,
+    total: items.length,
+    limit: 100,
+    offset: 0,
+    has_more: false,
+  };
+};
+
+/** The panel beside the list, holding the open request. */
+const panel = async () => within(await screen.findByTestId("approval-detail"));
+const rows = () => screen.queryAllByTestId("approval-card");
 
 describe("ApprovalsDashboard", () => {
   it("renders empty state when there are no requests", async () => {
@@ -91,18 +123,17 @@ describe("ApprovalsDashboard", () => {
     ).toBeInTheDocument();
   });
 
-  it("renders request cards with target type and stepper anchor", async () => {
+  it("names the type, the stages and the requester of the open request", async () => {
     server.use(
       http.get("/api/v1/approvals/requests", () =>
         HttpResponse.json(envelope([baseRequest])),
       ),
     );
     render(<ApprovalsDashboard />, { wrapper: createWrapper() });
-    // The card shows the localised target type label, "Document".
-    expect(await screen.findByText("Document")).toBeInTheDocument();
-    // The stepper now renders the stage label as the dashboard anchor.
-    expect(screen.getByText("Manager")).toBeInTheDocument();
-    expect(screen.getByText("by Alice")).toBeInTheDocument();
+    const open = await panel();
+    expect(open.getByText("Document")).toBeInTheDocument();
+    expect(open.getByText("Manager — your decision")).toBeInTheDocument();
+    expect(open.getByText(/^by Alice ·/)).toBeInTheDocument();
   });
 
   it("renders Unknown when target_type is not in the label map", async () => {
@@ -114,7 +145,7 @@ describe("ApprovalsDashboard", () => {
       ),
     );
     render(<ApprovalsDashboard />, { wrapper: createWrapper() });
-    expect(await screen.findByText("custom_thing")).toBeInTheDocument();
+    expect((await panel()).getByText("custom_thing")).toBeInTheDocument();
   });
 
   it("renders every status tab with i18n keys", async () => {
@@ -172,7 +203,7 @@ describe("ApprovalsDashboard", () => {
       }),
     );
     render(<ApprovalsDashboard />, { wrapper: createWrapper() });
-    await screen.findByText("Document");
+    await screen.findByTestId("approval-card");
     fireEvent.change(
       screen.getByPlaceholderText("Search by name, number or type…"),
       { target: { value: "printer" } },
@@ -294,7 +325,7 @@ describe("ApprovalsDashboard", () => {
     expect(address).toBeEmptyDOMElement();
   });
 
-  it("does not show approval progress for a cancelled request", async () => {
+  it("shows no stage ahead of a cancelled request", async () => {
     // "Approval Progress — Initial Review" under a cancelled request
     // reads as though it were still queued for the first stage.
     server.use(
@@ -311,12 +342,11 @@ describe("ApprovalsDashboard", () => {
       ),
     );
     render(<ApprovalsDashboard />, { wrapper: createWrapper() });
-    await screen.findByText("Document");
+    const open = await panel();
 
-    expect(screen.queryByText("Approval Progress")).not.toBeInTheDocument();
-    expect(screen.queryByText("Manager")).not.toBeInTheDocument();
-    // ...and no empty "Decision" heading over a request that recorded none.
-    expect(screen.queryByText("Decision")).not.toBeInTheDocument();
+    expect(open.getByText("Withdrawn")).toBeInTheDocument();
+    expect(open.queryByText(/Manager/)).not.toBeInTheDocument();
+    expect(open.queryByText("Document confirmed")).not.toBeInTheDocument();
   });
 
   it("filters by search query against target_id", async () => {
@@ -341,8 +371,7 @@ describe("ApprovalsDashboard", () => {
     fireEvent.change(search, { target: { value: "doc-42" } });
     // Only the first card remains visible.
     await waitFor(() => {
-      const cards = screen.getAllByText("Document");
-      expect(cards.length).toBe(1);
+      expect(rows()).toHaveLength(1);
     });
   });
 
@@ -358,11 +387,7 @@ describe("ApprovalsDashboard", () => {
       ),
     );
     render(<ApprovalsDashboard />, { wrapper: createWrapper() });
-    // Two cards render because both target_types are "document".
-    await waitFor(() => {
-      const cards = screen.getAllByText("Document");
-      expect(cards.length).toBe(2);
-    });
+    await waitFor(() => expect(rows()).toHaveLength(2));
   });
 
   it("shows the approvers count for the current stage when not terminal", async () => {
@@ -424,10 +449,8 @@ describe("ApprovalsDashboard", () => {
       ),
     );
     render(<ApprovalsDashboard />, { wrapper: createWrapper() });
-    await screen.findByText("Document");
-    expect(
-      screen.queryByText("dashboard.stepper.approversAssigned"),
-    ).not.toBeInTheDocument();
+    await screen.findByTestId("approval-detail");
+    expect(screen.queryByText(/approvers? assigned/)).not.toBeInTheDocument();
   });
 
   it("does not render the approver count when the stage has no approvers", async () => {
@@ -457,11 +480,9 @@ describe("ApprovalsDashboard", () => {
       ),
     );
     render(<ApprovalsDashboard />, { wrapper: createWrapper() });
-    await screen.findByText("Document");
-    // The stepper shows the "any approver" hint instead of the count.
-    expect(
-      screen.getByText("Any approver may approve this stage"),
-    ).toBeInTheDocument();
+    await screen.findByTestId("approval-detail");
+    // Both stages are open to anyone, and say so instead of a count.
+    expect(screen.getAllByText("anyone who may approve")).toHaveLength(2);
     expect(
       screen.queryByText("dashboard.stepper.approversAssigned"),
     ).not.toBeInTheDocument();
@@ -490,16 +511,18 @@ describe("ApprovalsDashboard", () => {
     );
     render(<ApprovalsDashboard />, { wrapper: createWrapper() });
 
-    await screen.findByText("IN/2026/9001");
-    expect(screen.getByText("ACME Supplier")).toBeInTheDocument();
-    // The threshold is net, so the card says which side its figure is on.
-    expect(screen.getByText("$250.00 net")).toBeInTheDocument();
-    expect(screen.getByText("3 lines")).toBeInTheDocument();
-    // link to the document detail page
-    const link = screen.getByRole("link", { name: "Open document" });
+    const open = await panel();
+    expect(
+      open.getByRole("heading", { name: "IN/2026/9001" }),
+    ).toBeInTheDocument();
+    expect(open.getByText("ACME Supplier")).toBeInTheDocument();
+    // The threshold is net, so the panel says which side its figure is on.
+    expect(open.getByText("$250.00")).toBeInTheDocument();
+    expect(open.getByText("net")).toBeInTheDocument();
+    expect(open.getByText("3 lines")).toBeInTheDocument();
+    const link = open.getByRole("link", { name: "Open document" });
     expect(link).toHaveAttribute("href", "/warehouse/documents/doc-42");
-    // View document is now an outline button (not primary) — it has a
-    // border class but no filled background.
+    // An outline button: opening is not the decision.
     expect(link.className).toContain("border");
   });
 
@@ -530,10 +553,13 @@ describe("ApprovalsDashboard", () => {
     );
     render(<ApprovalsDashboard />, { wrapper: createWrapper() });
 
-    await screen.findByText("PO/2026/004");
-    expect(screen.getByText("ACME Supplies")).toBeInTheDocument();
-    expect(screen.getByText("$300.00 net")).toBeInTheDocument();
-    const link = screen.getByRole("link", { name: "Open purchase order" });
+    const open = await panel();
+    expect(
+      open.getByRole("heading", { name: "PO/2026/004" }),
+    ).toBeInTheDocument();
+    expect(open.getByText("ACME Supplies")).toBeInTheDocument();
+    expect(open.getByText("$300.00")).toBeInTheDocument();
+    const link = open.getByRole("link", { name: "Open purchase order" });
     expect(link).toHaveAttribute("href", "/purchase-orders/po-42");
   });
 
@@ -564,15 +590,18 @@ describe("ApprovalsDashboard", () => {
     );
     render(<ApprovalsDashboard />, { wrapper: createWrapper() });
 
-    await screen.findByText("ThinkPad X1 Carbon");
-    expect(screen.getByText("Serial SN-001")).toBeInTheDocument();
-    const link = screen.getByRole("link", { name: "Open equipment" });
+    const open = await panel();
+    expect(
+      open.getByRole("heading", { name: "ThinkPad X1 Carbon" }),
+    ).toBeInTheDocument();
+    expect(open.getByText("Serial SN-001")).toBeInTheDocument();
+    const link = open.getByRole("link", { name: "Open equipment" });
     expect(link).toHaveAttribute("href", "/equipment/item-7");
     // No "0 lines" for a target that has no lines.
     expect(screen.queryByText("0 lines")).not.toBeInTheDocument();
-    // Raised with no holder: the card says what the approval would cover.
+    // Raised with no holder: the panel says what the approval would cover.
     expect(
-      screen.getByText(/the approval covers the next checkout/),
+      open.getByText(/the approval covers the next checkout/),
     ).toBeInTheDocument();
   });
 
@@ -625,7 +654,10 @@ describe("ApprovalsDashboard", () => {
       ),
     );
     render(<ApprovalsDashboard />, { wrapper: createWrapper() });
-    expect(await screen.findByText("Document deleted")).toBeInTheDocument();
+    const open = await panel();
+    expect(
+      open.getByRole("heading", { name: "Document deleted" }),
+    ).toBeInTheDocument();
     expect(screen.queryByText("doc-42…")).not.toBeInTheDocument();
     // ...and no offer to open it: the link would land on a 404.
     expect(
@@ -669,34 +701,22 @@ describe("ApprovalsDashboard", () => {
       ),
     );
     render(<ApprovalsDashboard />, { wrapper: createWrapper() });
-    await screen.findByText("IN/2026/9001");
+    const open = await panel();
 
-    // Document number is the visible title
-    expect(screen.getByText("IN/2026/9001")).toBeInTheDocument();
-    // Partner visible
-    expect(screen.getByText("ACME")).toBeInTheDocument();
-    // The card says what the lines are, and that there are more.
-    expect(screen.getByText(/^Cane sugar/)).toHaveTextContent("Cane sugar, …");
-    // Decision info: approved by (label + name may be in adjacent nodes)
-    const decisionMatches = screen.getAllByText((_, el) =>
-      Boolean(
-        el?.textContent?.includes("Approved by") &&
-        el.textContent.includes("Bob Manager"),
-      ),
+    expect(
+      open.getByRole("heading", { name: "IN/2026/9001" }),
+    ).toBeInTheDocument();
+    expect(open.getByText("ACME")).toBeInTheDocument();
+    // The panel says what the lines are, and that there are more.
+    expect(open.getByText(/^Cane sugar/)).toHaveTextContent("Cane sugar, …");
+    // Who decided, what they wrote, and where it led.
+    expect(open.getByText(/^Bob Manager ·/)).toBeInTheDocument();
+    expect(open.getByText(/All items in stock/)).toBeInTheDocument();
+    expect(open.getByText("Document confirmed")).toBeInTheDocument();
+    expect(open.getByRole("link", { name: "Open document" })).toHaveAttribute(
+      "href",
+      "/warehouse/documents/doc-42",
     );
-    expect(decisionMatches.length).toBeGreaterThan(0);
-    // Note is wrapped in literal quotes in JSX — match the substring
-    const noteMatches = screen.getAllByText((_, el) =>
-      Boolean(el?.textContent?.includes("All items in stock")),
-    );
-    expect(noteMatches.length).toBeGreaterThan(0);
-    // Document link still visible
-    const link = screen.getByRole("link", {
-      name: "Open document",
-    });
-    expect(link).toHaveAttribute("href", "/warehouse/documents/doc-42");
-    // No approve/reject buttons (they live inside ApprovalDecisionButtons
-    // and are only shown for non-terminal statuses)
     expect(
       screen.queryByRole("button", { name: /^Approve\b/i }),
     ).not.toBeInTheDocument();
@@ -705,24 +725,22 @@ describe("ApprovalsDashboard", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("renders the approval stepper and decision buttons for non-terminal status", async () => {
+  it("shows the route and the decision buttons while a request is open", async () => {
     server.use(
       http.get("/api/v1/approvals/requests", () =>
         HttpResponse.json(envelope([baseRequest])),
       ),
     );
     render(<ApprovalsDashboard />, { wrapper: createWrapper() });
-    await screen.findByText("Document");
-    // The stepper section header is rendered.
-    expect(screen.getByText("Approval Progress")).toBeInTheDocument();
-    // The action section header for non-terminal is rendered.
-    expect(screen.getByText("Your Action")).toBeInTheDocument();
-    // Decision buttons are rendered (i18n mock returns the key as text).
-    expect(screen.getByText("Approve")).toBeInTheDocument();
-    expect(screen.getByText("Reject")).toBeInTheDocument();
+    const open = await panel();
+    expect(
+      open.getByRole("list", { name: "Approval Progress" }),
+    ).toBeInTheDocument();
+    expect(open.getByRole("button", { name: "Approve" })).toBeInTheDocument();
+    expect(open.getByRole("button", { name: "Reject" })).toBeInTheDocument();
   });
 
-  it("renders the decision section header for terminal status", async () => {
+  it("ends a rejected route at the stage that rejected it", async () => {
     server.use(
       http.get("/api/v1/approvals/requests", () =>
         HttpResponse.json(
@@ -748,26 +766,29 @@ describe("ApprovalsDashboard", () => {
       ),
     );
     render(<ApprovalsDashboard />, { wrapper: createWrapper() });
-    await screen.findByText("Document");
-    expect(screen.getByText("Decision")).toBeInTheDocument();
-    expect(screen.queryByText("Your Action")).not.toBeInTheDocument();
+    const open = await panel();
+    expect(open.getByText("Rejected")).toBeInTheDocument();
+    expect(open.getByText(/^Bob ·/)).toBeInTheDocument();
+    expect(open.queryByText("Document confirmed")).not.toBeInTheDocument();
+    expect(open.queryByText("Admin")).not.toBeInTheDocument();
+    expect(
+      open.queryByRole("button", { name: "Approve" }),
+    ).not.toBeInTheDocument();
   });
 
-  it("renders exactly one status badge per card", async () => {
+  it("puts no status badge on an open request, whose route says where it is", async () => {
     server.use(
       http.get("/api/v1/approvals/requests", () =>
         HttpResponse.json(envelope([baseRequest])),
       ),
     );
     render(<ApprovalsDashboard />, { wrapper: createWrapper() });
-    await screen.findByText("Document");
-    // The open-request badge appears exactly once (header only, no
-    // duplicate in the action column). The status filter has controls of
-    // its own, so only non-interactive matches are counted.
+    await screen.findByTestId("approval-detail");
+    // The tab of the same words is a control; no badge repeats it.
     const badges = screen
-      .getAllByText(/^Waiting for approval/)
+      .queryAllByText(/^Waiting for approval/)
       .filter((el) => el.closest("button") === null);
-    expect(badges).toHaveLength(1);
+    expect(badges).toHaveLength(0);
   });
 
   // ------------------------------------------------------------------
@@ -791,8 +812,8 @@ describe("ApprovalsDashboard", () => {
       }),
     );
     render(<ApprovalsDashboard />, { wrapper: createWrapper() });
-    await screen.findByText("Document");
-    fireEvent.click(screen.getByText("Approve"));
+    await screen.findByTestId("approval-detail");
+    fireEvent.click(screen.getByRole("button", { name: "Approve" }));
     // approving is irreversible, so it asks first.
     fireEvent.click(await screen.findByText("Approve request"));
     await waitFor(() => expect(proxyCalled).toBe(true));
@@ -813,18 +834,18 @@ describe("ApprovalsDashboard", () => {
       }),
     );
     render(<ApprovalsDashboard />, { wrapper: createWrapper() });
-    await screen.findByText("Document");
+    await screen.findByTestId("approval-detail");
     // Reject requires a reason on the UI side.
-    fireEvent.click(screen.getByText("Reject"));
-    const reasonInput = screen.getByLabelText("Rejection reason");
-    fireEvent.change(reasonInput, { target: { value: "price too high" } });
-    fireEvent.click(screen.getByText("Confirm Reject"));
+    fireEvent.change(screen.getByLabelText("Note to the decision"), {
+      target: { value: "price too high" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Reject" }));
     await waitFor(() => expect(proxyCalled).toBe(true));
   });
 
   it.each([
     ["approve", "Approve", "Approve request"],
-    ["reject", "Reject", "Confirm Reject"],
+    ["reject", "Reject", null],
   ])(
     "refreshes the notification bell after a document %s",
     async (action, trigger, confirm) => {
@@ -847,14 +868,14 @@ describe("ApprovalsDashboard", () => {
           </MemoryRouter>
         </QueryClientProvider>,
       );
-      await screen.findByText("Document");
-      fireEvent.click(screen.getByText(trigger));
+      await screen.findByTestId("approval-detail");
       if (action === "reject") {
-        fireEvent.change(screen.getByLabelText("Rejection reason"), {
+        fireEvent.change(screen.getByLabelText("Note to the decision"), {
           target: { value: "price too high" },
         });
       }
-      fireEvent.click(await screen.findByText(confirm));
+      fireEvent.click(screen.getByRole("button", { name: trigger }));
+      if (confirm) fireEvent.click(await screen.findByText(confirm));
       await waitFor(() =>
         expect(spy).toHaveBeenCalledWith({
           queryKey: queryKeys.notifications.all,
@@ -889,13 +910,7 @@ describe("ApprovalsDashboard", () => {
       ),
     );
     render(<ApprovalsDashboard />, { wrapper: createWrapper() });
-    await screen.findByText("OUT/2026/0001");
-    // The dashboard surfaces a human-readable type label.
-    expect(
-      screen.getAllByText((_, el) =>
-        Boolean(el?.textContent?.includes("Delivery")),
-      ).length,
-    ).toBeGreaterThan(0);
+    expect((await panel()).getByText("Delivery")).toBeInTheDocument();
   });
 
   it("prominently displays the requester name and value", async () => {
@@ -921,8 +936,9 @@ describe("ApprovalsDashboard", () => {
       ),
     );
     render(<ApprovalsDashboard />, { wrapper: createWrapper() });
-    await screen.findByText("OUT/2026/0001");
-    expect(screen.getByText("by Alice Manager")).toBeInTheDocument();
+    const open = await panel();
+    expect(open.getByText(/^by Alice Manager ·/)).toBeInTheDocument();
+    expect(open.getByText("$1,234.50")).toBeInTheDocument();
   });
 
   it("falls back to the location route for documents without a partner", async () => {
@@ -949,9 +965,8 @@ describe("ApprovalsDashboard", () => {
       ),
     );
     render(<ApprovalsDashboard />, { wrapper: createWrapper() });
-    await screen.findByText("INT/2026/0001");
     expect(
-      screen.getByText("Receiving \u2192 Cold Storage"),
+      (await panel()).getByText("Receiving \u2192 Cold Storage"),
     ).toBeInTheDocument();
   });
 

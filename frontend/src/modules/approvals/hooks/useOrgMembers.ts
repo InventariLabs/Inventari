@@ -16,12 +16,26 @@ export function useOrgMembers() {
   });
 }
 
-/** Only for the approver picker, to mark people a stage could not rely on. */
+const peopleWhoCanDecide = {
+  queryKey: [...queryKeys.approvals.workflows, "approvers"],
+  queryFn: () => approvalsApi.listPeopleWhoCanDecide(),
+  staleTime: 30_000,
+};
+
+/** For the approver picker, to mark people a stage could not rely on. */
 export function usePeopleWhoCanDecide(enabled: boolean) {
   return useQuery({
-    queryKey: [...queryKeys.approvals.workflows, "approvers"],
-    queryFn: () => approvalsApi.listPeopleWhoCanDecide(),
+    ...peopleWhoCanDecide,
+    select: (people) => people.user_ids,
     enabled,
-    staleTime: 30_000,
   });
+}
+
+/** How many could decide a stage that names nobody. */
+export function useOpenStageDeciderCount(enabled: boolean): number | undefined {
+  return useQuery({
+    ...peopleWhoCanDecide,
+    select: (people) => people.open_user_ids.length,
+    enabled,
+  }).data;
 }
