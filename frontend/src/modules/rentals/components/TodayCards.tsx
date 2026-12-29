@@ -45,6 +45,7 @@ export function TodayCard({
 }) {
   const { t } = useTranslation("rentals");
   const chips = item.money ? <MoneyChips item={item} kind={kind} due /> : null;
+  const step = stepOf(item, kind);
   return (
     <article
       className={cn(
@@ -83,18 +84,14 @@ export function TodayCard({
             )}
           >
             <Link
-              to={
-                kind === "pickup"
-                  ? `${bookingPath(item)}/pickup`
-                  : bookingPath(item)
-              }
-              aria-label={t(ACTIONS[kind].named, { name: item.what })}
+              to={step.to}
+              aria-label={t(step.named, { name: item.what })}
               className={cn(
                 buttonVariants({ variant: next ? "primary" : "outline" }),
                 "w-full no-underline md:w-auto md:min-w-28",
               )}
             >
-              {t(ACTIONS[kind].label)}
+              {t(step.label)}
             </Link>
           </div>
         ) : null}
@@ -103,11 +100,29 @@ export function TodayCard({
   );
 }
 
-const ACTIONS = {
-  pickup: { label: "today.handOut", named: "today.handOutNamed" },
-  return: { label: "today.takeBackShort", named: "today.takeBackNamed" },
-  expired: { label: "today.extend", named: "today.extendNamed" },
-} as const;
+/** The card's one step: where it leads and what it is called. */
+function stepOf(item: TodayItem, kind: CardKind) {
+  switch (kind) {
+    case "pickup":
+      return {
+        to: `/rentals/bookings/${item.booking_id}/pickup`,
+        label: "today.handOut",
+        named: "today.handOutNamed",
+      } as const;
+    case "return":
+      return {
+        to: bookingPath(item),
+        label: "today.takeBackShort",
+        named: "today.takeBackNamed",
+      } as const;
+    case "expired":
+      return {
+        to: bookingPath(item),
+        label: "today.extend",
+        named: "today.extendNamed",
+      } as const;
+  }
+}
 
 /**
  * The time of the step and, under it, the other end of the loan; the next pickup says
@@ -150,7 +165,7 @@ function Stub({
       <span
         className={cn(
           "text-balance text-xs",
-          next ? "font-semibold text-on-primary" : "text-on-muted",
+          next ? "font-medium text-on-primary" : "text-on-muted",
         )}
       >
         {under}
@@ -274,7 +289,7 @@ export function LateReturn({
   const owed = item.money;
   const due = item.until ?? item.at;
   return (
-    <article className="flex flex-col gap-3 rounded-xl border border-l-4 border-red-200 border-l-red-700 bg-red-50 p-3 xl:flex-row xl:items-center xl:gap-4 xl:px-4">
+    <article className="flex flex-col gap-3 rounded-xl border border-l-4 border-red-200 border-l-current bg-red-50 p-3 text-on-danger xl:flex-row xl:items-center xl:gap-4 xl:px-4">
       <div className="flex min-w-0 flex-1 flex-wrap items-center gap-3">
         <Pictures item={item} />
         <div className="min-w-0 flex-[1_1_12rem] space-y-1">

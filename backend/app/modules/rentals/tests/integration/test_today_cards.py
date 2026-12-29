@@ -7,6 +7,7 @@ from typing import Any
 from uuid import UUID
 
 import pytest
+import time_machine
 from fastapi.testclient import TestClient
 from sqlalchemy.ext.asyncio import AsyncEngine
 from sqlalchemy.orm import Session
@@ -19,10 +20,16 @@ from app.modules.rentals.models import RentalBooking
 from app.modules.rentals.tests.conftest import booking_payload, make_overdue
 from tests.integration._query_count import statements_of
 
-pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
+pytestmark = pytest.mark.integration
 
 RENTALS = '/api/v1/rentals'
 MODEL = 'Projektor 4K'
+
+
+@pytest.fixture(autouse=True)
+def midday(frozen_clock: time_machine.Traveller) -> None:
+    """Noon, so a booking that ends within the hour still ends today."""
+    frozen_clock.move_to(datetime.now(UTC).replace(hour=12, minute=0, second=0))
 
 
 def _price(client: TestClient, auth: dict[str, str], **rule: Any) -> None:
@@ -87,6 +94,42 @@ def _with_phone(
     partner.phone = phone
     h.db.commit()
     return partner
+
+
+class TestTheOrder:
+    def test_what_goes_out_first_stands_first(
+        self, client: TestClient, rental_auth: dict[str, str], projectors
+    ) -> None:
+        now = datetime.now(UTC)
+        later, sooner = (
+            _book(
+                client,
+                rental_auth,
+                model=MODEL,
+                starts_at=now + timedelta(hours=hours),
+                ends_at=now + timedelta(days=1),
+            )['id']
+            for hours in (3, 1)
+        )
+
+        cards = _today(client, rental_auth)['pickups']
+
+        assert [card['booking_id'] for card in cards] == [sooner, later]
+
+    def test_the_longest_late_stands_first(
+        self,
+        client: TestClient,
+        rental_auth: dict[str, str],
+        db_session: Session,
+        projectors,
+    ) -> None:
+        shorter = _late(client, rental_auth, db_session, projectors[0].id)
+        longer = _late(client, rental_auth, db_session, projectors[1].id)
+        make_overdue(db_session, longer, datetime.now(UTC) - timedelta(days=1, hours=9))
+
+        cards = _today(client, rental_auth)['late']
+
+        assert [card['booking_id'] for card in cards] == [longer, shorter]
 
 
 class TestAPricedCard:
