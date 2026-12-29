@@ -1,4 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+} from "react";
 import {
   Link,
   useLocation,
@@ -33,6 +40,7 @@ import { amountsOf } from "../components/PriceSection";
 import { Shelf } from "../components/Shelf";
 import { useBookingCheckOf } from "../hooks/useBookingCheckOf";
 import { useBookingDraft, useDraftGuard } from "../hooks/useBookingDraft";
+import type { useBookingPrices } from "../hooks/useBookingPrices";
 import {
   useBooking,
   useCatalogue,
@@ -104,6 +112,70 @@ function billRows(
       failure: failureOf(line.key),
     };
   });
+}
+
+type Due = { total?: string; deposit?: string };
+
+/** What the booking comes to, as it is read; empty where nothing is priced. */
+function dueOf(
+  { prices, manual }: ReturnType<typeof useBookingPrices>,
+  money: ReturnType<typeof useMoney>,
+): Due {
+  if (!prices) return {};
+  const { total, deposit } = amountsOf(prices, manual);
+  return {
+    total: money(total, prices.currency),
+    deposit: deposit > 0 ? money(deposit, prices.currency) : undefined,
+  };
+}
+
+/** The docked bar of a phone: on to the bill, and there the booking itself. */
+function PhoneBar({
+  billStep,
+  onStep,
+  count,
+  due,
+  statusLine,
+  book,
+}: {
+  billStep: boolean;
+  onStep: (bill: boolean) => void;
+  /** How many things are chosen. */
+  count: number;
+  due: Due;
+  statusLine: ReactNode;
+  book: ComponentProps<typeof ActionBar>["next"];
+}) {
+  const { t } = useTranslation("rentals");
+  if (billStep) {
+    return (
+      <ActionBar
+        next={book}
+        second={{ label: t("form.back"), onClick: () => onStep(false) }}
+      >
+        {statusLine}
+      </ActionBar>
+    );
+  }
+  return (
+    <ActionBar
+      next={{
+        label: t("form.toBill"),
+        onClick: () => onStep(true),
+        disabled: count === 0,
+      }}
+    >
+      <p role="status" className="m-0 text-sm tabular-nums">
+        {t("form.things", { count })}
+        {due.total ? ` · ${due.total}` : ""}
+        {due.deposit ? (
+          <span className="block text-xs text-on-muted">
+            {t("price.deposit")} {due.deposit}
+          </span>
+        ) : null}
+      </p>
+    </ActionBar>
+  );
 }
 
 /** Why the form is already filled: the booking it repeats. */
@@ -236,10 +308,9 @@ export default function NewBookingPage() {
     checking: check.checking,
     priceReady: price.ready,
   });
-  const amounts = price.prices && amountsOf(price.prices, price.manual);
-  const total = amounts && money(amounts.total, price.prices?.currency);
-  const bookLabel = total
-    ? t("form.saveAmount", { amount: total })
+  const due = dueOf(price, money);
+  const bookLabel = due.total
+    ? t("form.saveAmount", { amount: due.total })
     : t("form.save");
 
   function save() {
@@ -276,7 +347,6 @@ export default function NewBookingPage() {
       {status}
     </p>
   );
-  const count = lines.reduce((sum, line) => sum + line.quantity, 0);
 
   return (
     <div ref={top} className="flex flex-col gap-4 md:gap-6">
@@ -357,38 +427,20 @@ export default function NewBookingPage() {
           />
         </div>
       </div>
-      {phone && !billStep ? (
-        <ActionBar
-          next={{
-            label: t("form.toBill"),
-            onClick: () => goTo(true),
-            disabled: !lines.length,
-          }}
-        >
-          <p role="status" className="m-0 text-sm tabular-nums">
-            {t("form.things", { count })}
-            {total ? ` · ${total}` : ""}
-            {amounts && amounts.deposit > 0 ? (
-              <span className="block text-xs text-on-muted">
-                {t("price.deposit")}{" "}
-                {money(amounts.deposit, price.prices?.currency)}
-              </span>
-            ) : null}
-          </p>
-        </ActionBar>
-      ) : null}
-      {phone && billStep ? (
-        <ActionBar
-          next={{
+      {phone ? (
+        <PhoneBar
+          billStep={billStep}
+          onStep={goTo}
+          count={lines.reduce((sum, line) => sum + line.quantity, 0)}
+          due={due}
+          statusLine={statusLine}
+          book={{
             label: bookLabel,
             onClick: save,
             disabled: !canSave,
             isLoading: create.isPending,
           }}
-          second={{ label: t("form.back"), onClick: () => goTo(false) }}
-        >
-          {statusLine}
-        </ActionBar>
+        />
       ) : null}
     </div>
   );
