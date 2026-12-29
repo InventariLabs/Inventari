@@ -32,7 +32,7 @@ export function NewClientBox({
   onCancel,
 }: {
   initialName: string;
-  onCreated: (id: string) => void;
+  onCreated: (client: { id: string; name: string }) => void;
   onCancel: () => void;
 }) {
   const { t } = useTranslation("rentals");
@@ -61,7 +61,7 @@ export function NewClientBox({
     ) as Record<Detail, string | null>;
     create.mutate(
       { name: name.trim(), is_consumer: isConsumer, ...filled },
-      { onSuccess: (client) => onCreated(client.id) },
+      { onSuccess: (client) => onCreated(client) },
     );
   }
 

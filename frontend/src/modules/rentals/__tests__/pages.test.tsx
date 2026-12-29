@@ -1280,6 +1280,53 @@ describe("rentals screens", () => {
     expect(bookingPosted!.lines[0].model).toBe("Projektor 4K");
   });
 
+  it("names a client added while the partners register is off, and offers it again", async () => {
+    const createdId = "99999999-9999-4999-8999-999999999999";
+    withModules("rentals", "equipment");
+    server.use(
+      http.post("/api/v1/rentals/clients", () =>
+        HttpResponse.json(
+          { id: createdId, name: "Nowa Szkoła" },
+          { status: 201 },
+        ),
+      ),
+    );
+    const user = renderPage(<NewBookingPage />);
+
+    await user.click(await screen.findByLabelText("Client"));
+    expect(await screen.findByText("No clients found")).toBeInTheDocument();
+    await user.type(
+      screen.getByRole("textbox", { name: "Search clients" }),
+      "Nowa Szkoła",
+    );
+    await user.click(await screen.findByRole("button", { name: "New client" }));
+    const box = await screen.findByRole("group", { name: "New client" });
+    await user.click(within(box).getByRole("button", { name: "Add client" }));
+    await waitFor(() =>
+      expect(screen.getByLabelText("Client")).toHaveTextContent("Nowa Szkoła"),
+    );
+
+    // Choosing a member and coming back keeps the client.
+    await user.click(screen.getByRole("button", { name: "Member" }));
+    await user.click(screen.getByRole("button", { name: "Client" }));
+    expect(screen.getByRole("combobox", { name: "Client" })).toHaveTextContent(
+      "Nowa Szkoła",
+    );
+
+    // The list offers it, and text that does not match it finds nobody.
+    await user.click(screen.getByRole("combobox", { name: "Client" }));
+    expect(
+      await screen.findByRole("button", { name: "Nowa Szkoła" }),
+    ).toBeInTheDocument();
+    await user.type(
+      screen.getByRole("textbox", { name: "Search clients" }),
+      "Inna",
+    );
+    expect(await screen.findByText("No clients found")).toBeInTheDocument();
+    // Signing out with the form still open would read the client from the register.
+    cleanup();
+  });
+
   it("the quantity stepper keeps the picker's height and the block's shape on every kind of line", async () => {
     const kit = {
       id: LINE_ID,

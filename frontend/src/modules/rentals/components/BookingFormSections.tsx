@@ -61,6 +61,34 @@ export type LinePrice = {
 /** The client field's id: closing the new-client box gives the focus back to it. */
 const BOOKING_PARTNER_FIELD_ID = "rentals-booking-partner";
 
+/**
+ * The clients added from this form, beside the ones the register lists. The register
+ * answers nothing while its module is off, and the field must still name the client
+ * just added. Under typed text a client is offered only when the name matches.
+ */
+function useAddedClients(
+  listed: BorrowerOption[],
+  onSearch?: (query: string) => void,
+) {
+  const [added, setAdded] = useState<BorrowerOption[]>([]);
+  const [typed, setTyped] = useState("");
+  const query = typed.trim().toLocaleLowerCase();
+  const unlisted = added.filter(
+    (client) =>
+      client.name.toLocaleLowerCase().includes(query) &&
+      !listed.some((option) => option.id === client.id),
+  );
+  return {
+    options: [...unlisted, ...listed],
+    add: (client: BorrowerOption) =>
+      setAdded((current) => [client, ...current]),
+    search: (value: string) => {
+      setTyped(value);
+      onSearch?.(value);
+    },
+  };
+}
+
 export function BorrowerSection({
   who,
   onWho,
@@ -87,6 +115,8 @@ export function BorrowerSection({
   members: BorrowerOption[];
 }) {
   const { t } = useTranslation("rentals");
+  // Held here, not in the client field, which unmounts when "Member" is chosen.
+  const clients = useAddedClients(partners, onPartnerSearch);
   return (
     <fieldset className="flex flex-col gap-2.5">
       <legend className="mb-2 text-sm font-semibold">{t("form.who")}</legend>
@@ -108,10 +138,11 @@ export function BorrowerSection({
         <BookingClientField
           partnerId={partnerId}
           onPartnerId={onPartnerId}
-          partners={partners}
+          partners={clients.options}
           partnersLoading={partnersLoading}
           partnersFailure={partnersFailure}
-          onPartnerSearch={onPartnerSearch}
+          onPartnerSearch={clients.search}
+          onAdded={clients.add}
         />
       ) : (
         <NativeSelect
@@ -139,13 +170,15 @@ function BookingClientField({
   partnersLoading,
   partnersFailure,
   onPartnerSearch,
+  onAdded,
 }: {
   partnerId: string;
   onPartnerId: (value: string) => void;
   partners: BorrowerOption[];
   partnersLoading?: boolean;
   partnersFailure?: PartnerListFailure;
-  onPartnerSearch?: (query: string) => void;
+  onPartnerSearch: (query: string) => void;
+  onAdded: (client: BorrowerOption) => void;
 }) {
   const { t } = useTranslation("rentals");
   // The name typed into the list, while the box for a new client is open.
@@ -179,11 +212,12 @@ function BookingClientField({
         <div className="mt-3">
           <NewClientBox
             initialName={adding}
-            onCreated={(id) => {
+            onCreated={(client) => {
               // The typed query filters out the client just added; clearing it lets
               // the field show their name.
-              onPartnerSearch?.("");
-              onPartnerId(id);
+              onPartnerSearch("");
+              onAdded(client);
+              onPartnerId(client.id);
               close();
             }}
             onCancel={close}
