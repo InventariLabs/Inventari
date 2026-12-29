@@ -7,6 +7,7 @@ import {
   categoryLabel,
   cn,
   useOrganizationTimezone,
+  useRecordOnPhone,
 } from "@/module-sdk";
 
 import { useBookingDates } from "../hooks/useBookingDates";
@@ -50,11 +51,13 @@ function BufferHint() {
 
 function Moment({ label, at }: { label: string; at: string }) {
   const dates = useBookingDates();
+  // A phone has the room for both ends on one line only without the weekdays.
+  const phone = useRecordOnPhone();
   return (
     <div className="min-w-0">
       <div className="text-xs font-medium text-on-muted">{label}</div>
       <div className="text-base font-medium tabular-nums md:text-lg">
-        {dates.weekdayAndDay(at)} · {dates.time(at)}
+        {phone ? dates.day(at) : dates.weekdayAndDay(at)} · {dates.time(at)}
       </div>
     </div>
   );
@@ -88,7 +91,7 @@ function DayStrip({
     <div
       role="group"
       aria-label={t("period.days")}
-      className="hidden grid-cols-7 gap-1 md:grid xl:grid-cols-[repeat(14,minmax(0,1fr))]"
+      className="hidden grid-cols-7 gap-1 md:grid xl:grid-cols-[repeat(14,minmax(0,1fr))] 2xl:min-w-[30rem] 2xl:flex-1"
     >
       {daysBetween(first, STRIP_DAYS).map((day) => {
         const date = new Date(`${day}T00:00:00Z`);
@@ -150,13 +153,16 @@ export function PeriodCard({
   return (
     <section
       aria-label={t("form.when")}
-      className="flex flex-col gap-3 rounded-xl border border-border bg-surface-card p-4"
+      // One row where a wide screen has the room; what is opened goes under it.
+      className="flex flex-col gap-3 rounded-xl border border-border bg-surface-card p-4 2xl:flex-row 2xl:flex-wrap 2xl:items-center 2xl:gap-x-6"
     >
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2 md:justify-start">
         <Moment label={t("form.pickup")} at={startsAt} />
         {inOrder ? (
           <span className="pb-1 text-sm text-on-muted">
-            → {t("counted.days", { count: Math.ceil(length / DAY_MS) })} →
+            <span className="max-md:hidden">→ </span>
+            {t("counted.days", { count: Math.ceil(length / DAY_MS) })}
+            <span className="max-md:hidden"> →</span>
           </span>
         ) : null}
         <Moment label={t("form.return")} at={endsAt} />
@@ -197,7 +203,7 @@ export function PeriodCard({
         </Button>
       </div>
       {fields ? (
-        <div className="field-row grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="field-row grid grid-cols-1 gap-3 sm:grid-cols-2 2xl:basis-full">
           <DateTimeField
             id="rental-start"
             label={t("form.pickup")}
@@ -217,7 +223,9 @@ export function PeriodCard({
           />
         </div>
       ) : null}
-      <BufferHint />
+      <div className="empty:hidden 2xl:basis-full">
+        <BufferHint />
+      </div>
     </section>
   );
 }
