@@ -264,6 +264,28 @@ describe("the price of a booking being made", () => {
     });
   });
 
+  it("stands in a phone's bar with the deposit before the client is asked for", async () => {
+    mockPhoneViewport();
+    server.use(
+      checked({
+        currency: "PLN",
+        lines: [],
+        days: 3,
+        total: "300.00",
+        deposit: "90.00",
+      }),
+    );
+    renderWithProviders(<NewBookingPage />);
+    const user = userEvent.setup();
+    await user.click(
+      await screen.findByRole("button", { name: "Add Rusztowanie" }),
+    );
+
+    const bar = screen.getByTestId("action-bar");
+    await waitFor(() => expect(bar).toHaveTextContent(/1 thing.*300\.00/));
+    expect(bar).toHaveTextContent(/Deposit.*90\.00/);
+  });
+
   it("is not there at all while nothing has a price", async () => {
     server.use(checked(null));
     renderWithProviders(<NewBookingPage />);
