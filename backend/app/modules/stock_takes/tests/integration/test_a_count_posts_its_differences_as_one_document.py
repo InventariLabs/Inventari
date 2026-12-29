@@ -14,13 +14,14 @@ with the warehouse module off the count closes exactly as it always did.
 
 from __future__ import annotations
 
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from io import BytesIO
 from typing import Any, cast
 from uuid import UUID
 
 import pytest
+import time_machine
 from fastapi import status
 from pypdf import PdfReader
 from sqlalchemy import select, update
@@ -182,6 +183,38 @@ class TestACountPostsItsDifferencesAsOneDocument:
         assert 'PL9999999999' not in text
         assert 'New Street 99' not in text
         assert 'Renamed Shelf' not in text
+
+    def test_the_differences_count_from_the_moment_the_count_was_closed(
+        self,
+        client: TestClient,
+        db_session: Session,
+        frozen_clock: time_machine.Traveller,
+    ) -> None:
+        # The adjustment in the register is dated that day, but the count moved the
+        # goods itself: a report about an hour before it still has what was held then.
+        org, user = _org(db_session, _WITH_DOCUMENTS)
+        headers = ModuleTestHelper(db_session).get_auth_headers(user)
+        shelf = _shelf(db_session, org, user)
+        template = ModuleTestHelper(db_session).create_template(org, name='Rice')
+        rice = _record(client, headers, db_session, template, shelf, 10)
+        take_id = _count(db_session, org, user, shelf, [(rice, 10, 8)])
+        frozen_clock.shift(timedelta(minutes=1))
+        before = datetime.now(UTC)
+        frozen_clock.shift(timedelta(minutes=1))
+
+        _close(client, headers, take_id)
+
+        def held(instant: datetime) -> Decimal:
+            response = client.get(
+                '/api/v1/stock-as-of',
+                headers=headers,
+                params={'as_of': instant.isoformat()},
+            )
+            assert response.status_code == status.HTTP_200_OK, response.text
+            return Decimal(response.json()['items'][0]['quantity'])
+
+        assert held(before) == Decimal('10')
+        assert held(datetime.now(UTC)) == Decimal('8')
 
     def test_the_differences_become_one_completed_adjustment(
         self, client: TestClient, db_session: Session

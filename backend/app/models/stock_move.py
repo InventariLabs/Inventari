@@ -117,6 +117,10 @@ class StockMove(Base):
     completed_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+    #: The day of the document the movement was posted from, on the organization's
+    #: calendar. NULL where no document stands behind it: the movement then counts
+    #: from the moment it was recorded. A report about a day reads this one first.
+    document_date: Mapped[date | None] = mapped_column(Date, nullable=True)
 
     __table_args__ = (
         Index('ix_stock_moves_org_template', 'organization_id', 'product_template_id'),
@@ -130,6 +134,12 @@ class StockMove(Base):
             'organization_id',
             text('coalesce(completed_at, created_at) DESC'),
             'id',
+        ),
+        Index(
+            'ix_stock_moves_org_document_date',
+            'organization_id',
+            'document_date',
+            postgresql_where=text('document_date IS NOT NULL'),
         ),
         Index('ix_stock_moves_from_loc', 'from_location_id'),
         Index('ix_stock_moves_to_loc', 'to_location_id'),

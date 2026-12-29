@@ -408,6 +408,12 @@ under each release's tag:
 
 ### Fixed
 
+- **Stock on a date** showed quantity by the day a document was typed in and
+  value by the date on it, so one report contradicted itself. Both now follow
+  the date on the document, on the screen and in print: a delivery entered later
+  with an earlier date changes that past day. Documents already in your books
+  count the same way after the update, and a write-off entered late now counts
+  in the waste statistics of the month on its document.
 - A warehouse document completed before its planned date is now dated the day
   the goods moved, and numbered for that day. Goods handed over or received
   early kept the planned date, so the register filed them in a month, or a year,

@@ -8,6 +8,9 @@ The value replays the live FIFO draw over the layers. "Inflows minus outflows"
 would disagree with the dashboard, as outflow layers are priced at the day's
 average and the receipts they drain are not.
 
+Quantity and value are cut on one basis: what a document posted counts from the
+document's day, anything else from the moment it was recorded.
+
 The page and the whole report's figures come from one statement: at 100 000
 products, reading the rows into Python would take most of the wait.
 """
@@ -15,7 +18,7 @@ products, reading the rows into Python would take most of the wait.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import UTC, datetime, timedelta, tzinfo
+from datetime import UTC, datetime, time, timedelta, tzinfo
 from decimal import Decimal
 from typing import Any
 from uuid import UUID
@@ -37,7 +40,7 @@ from sqlalchemy import (
     union_all,
 )
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.sql import ColumnElement, Select
+from sqlalchemy.sql import ColumnElement, Select, Subquery
 
 from app.core.contracts import StockAsOfRowDTO
 from app.core.db_utils import escape_ilike, in_ids
@@ -80,6 +83,20 @@ def _layer_dated_at() -> ColumnElement[datetime]:
     ``TimeZone``; that index lets the read stop at the date asked about.
     """
     return layer_dated_at()
+
+
+def _moves_after(as_of: datetime, zone: tzinfo) -> ColumnElement[bool]:
+    """Movements past *as_of*: what the count backwards undoes.
+
+    The twin of :func:`_layers_on_or_before`, turned round: a movement and its
+    cost layer must fall on the same side of the date, or the quantity and the
+    value of one report would be about different moments.
+    """
+    day = as_of.astimezone(zone).date()
+    return or_(
+        StockMove.document_date > day,
+        and_(StockMove.document_date.is_(None), _moved_at() > as_of),
+    )
 
 
 def _layers_on_or_before(as_of: datetime, zone: tzinfo) -> ColumnElement[bool]:
@@ -148,19 +165,28 @@ _READ_IN_INDEX_ORDER_AGAIN = 'SET LOCAL enable_indexscan TO DEFAULT'
 
 
 async def ledger_starts_at_async(
-    db: AsyncSession, organization_id: UUID
+    db: AsyncSession, organization_id: UUID, zone: tzinfo
 ) -> datetime | None:
-    """The oldest settled movement of the organization, or None.
+    """When the organization's oldest settled movement counts from, or None.
 
-    Everything before it is unknown, not zero.
+    A document's movement counts from the start of its day in *zone*, so a
+    receipt dated before the first entry moves the boundary back with it.
+    Everything before the boundary is unknown, not zero.
     """
-    oldest: datetime | None = await db.scalar(
-        select(func.min(_moved_at())).where(
-            StockMove.organization_id == organization_id,
-            _settled(),
-        )
+    ours = (StockMove.organization_id == organization_id, _settled())
+    recorded = select(func.min(_moved_at())).where(
+        *ours, StockMove.document_date.is_(None)
     )
-    return oldest
+    dated = select(func.min(StockMove.document_date)).where(
+        *ours, StockMove.document_date.is_not(None)
+    )
+    first_recorded, first_day = (
+        await db.execute(select(recorded.scalar_subquery(), dated.scalar_subquery()))
+    ).one()
+    starts = [first_recorded] if first_recorded is not None else []
+    if first_day is not None:
+        starts.append(datetime.combine(first_day, time.min, tzinfo=zone))
+    return min(starts, default=None)
 
 
 def _quantities_as_of(
@@ -169,6 +195,7 @@ def _quantities_as_of(
     location_ids: list[UUID] | None,
     hidden_tags: set[str] | None = None,
     product_pattern: str | None = None,
+    zone: tzinfo = UTC,
 ) -> Select[Any]:
     """Quantity per product on the date, summed over the places asked about.
 
@@ -212,7 +239,7 @@ def _quantities_as_of(
         .where(
             StockMove.organization_id == organization_id,
             _settled(),
-            _moved_at() > as_of,
+            _moves_after(as_of, zone),
             arrived | left,
         )
         .group_by(StockMove.product_template_id)
@@ -256,7 +283,12 @@ def _values_as_of(
     cost. ``value`` is NULL where nothing of known cost is held, as 0.00 would
     be a valuation nobody performed.
 
-    A receipt still holds what its running total exceeds what left, up to its
+    A corrected delivery or a return to the supplier comes off the receipt it
+    arrived on, and a production run's undone output off that output, not off the
+    oldest stock: replayed as plain FIFO, the report would price stock at what had
+    already gone back. So a draw that names its receipt comes off that one first,
+    the layers of one named line giving it up in FIFO order. Of what is left, a
+    receipt still holds what its running total exceeds what else left, up to its
     own quantity. An unpriced receipt (``unknown``,
     :attr:`StockValuationLayer.carries_a_cost`) takes its turn in the draw, as
     in the live drain, but adds no value. A layer revalued later
@@ -267,28 +299,67 @@ def _values_as_of(
     issues in another currency are left out of the draw.
     """
     layer = StockValuationLayer
-    delivered = (
+    # An issue in another currency drained receipts in that currency; subtracting
+    # it would take goods off a shelf it never touched.
+    in_draw = (layer.currency.is_(None)) | (layer.currency == org_currency)
+    # Read once and summed three ways: all that left, what named a line, what
+    # named one layer.
+    issued = (
         select(
             layer.product_template_id,
-            func.sum(layer.quantity).label('delivered'),
+            layer.quantity,
+            layer.drawn_from_line_id,
+            layer.drawn_from_layer_id,
         )
         .where(
             layer.organization_id == organization_id,
             layer.direction == 'OUT',
             _layers_dated_by(as_of, zone),
-            # An issue in another currency drained receipts in that currency;
-            # subtracting it would take goods off a shelf it never touched.
-            (layer.currency.is_(None)) | (layer.currency == org_currency),
+            in_draw,
         )
-        .group_by(layer.product_template_id)
-        .subquery('delivered')
+        .cte('issued')
+    )
+
+    def summed_by(column: ColumnElement[UUID], name: str) -> Subquery:
+        return (
+            select(column.label('named'), func.sum(issued.c.quantity).label('quantity'))
+            .where(column.is_not(None))
+            .group_by(column)
+            .subquery(name)
+        )
+
+    delivered = summed_by(issued.c.product_template_id, 'delivered')
+    by_line = summed_by(issued.c.drawn_from_line_id, 'named_lines')
+    by_layer = summed_by(issued.c.drawn_from_layer_id, 'named_layers')
+    in_fifo_order = (
+        _layer_dated_at().asc(),
+        layer.created_at.asc(),
+        layer.id.asc(),
+    )
+    given_before = func.coalesce(
+        func.sum(layer.quantity).over(
+            partition_by=(layer.product_template_id, by_line.c.named),
+            order_by=in_fifo_order,
+            rows=(None, -1),
+        ),
+        0,
+    )
+    # ``greatest`` skips a NULL, so a line nothing named gives up nothing.
+    taken = func.least(
+        layer.quantity,
+        func.least(layer.quantity, func.greatest(by_line.c.quantity - given_before, 0))
+        + func.coalesce(by_layer.c.quantity, 0),
     )
     # A cost added after posting is not in the past (``revalued_at``).
     not_yet_revalued = layer.revalued_at > as_of
-    receipts = (
+    arrived = (
         select(
+            layer.id,
             layer.product_template_id,
+            layer.created_at,
+            _layer_dated_at().label('dated_at'),
             layer.quantity,
+            taken.label('taken'),
             case(
                 (not_yet_revalued, layer.unit_cost_before), else_=layer.unit_cost
             ).label('unit_cost'),
@@ -296,28 +367,41 @@ def _values_as_of(
                 (not_yet_revalued, layer.cost_basis_before != CostBasis.UNKNOWN),
                 else_=layer.carries_a_cost,
             ).label('priced'),
-            func.sum(layer.quantity)
-            .over(
-                partition_by=layer.product_template_id,
-                order_by=(
-                    _layer_dated_at().asc(),
-                    layer.created_at.asc(),
-                    layer.id.asc(),
-                ),
-            )
-            .label('received'),
         )
+        .outerjoin(by_line, by_line.c.named == layer.document_line_id)
+        .outerjoin(by_layer, by_layer.c.named == layer.id)
         .where(
             layer.organization_id == organization_id,
             layer.direction == 'IN',
             _layers_dated_by(as_of, zone),
-            (layer.currency.is_(None)) | (layer.currency == org_currency),
+            in_draw,
         )
-        .subquery('receipts')
+        .subquery('arrived')
     )
+    free = arrived.c.quantity - arrived.c.taken
+    receipts = select(
+        arrived.c.product_template_id,
+        free.label('quantity'),
+        func.sum(arrived.c.taken)
+        .over(partition_by=arrived.c.product_template_id)
+        .label('named'),
+        arrived.c.unit_cost,
+        arrived.c.priced,
+        func.sum(free)
+        .over(
+            partition_by=arrived.c.product_template_id,
+            order_by=(
+                arrived.c.dated_at.asc(),
+                arrived.c.created_at.asc(),
+                arrived.c.id.asc(),
+            ),
+        )
+        .label('received'),
+    ).subquery('receipts')
     still_held = func.least(
         receipts.c.quantity,
-        receipts.c.received - func.coalesce(delivered.c.delivered, 0),
+        receipts.c.received
+        - (func.coalesce(delivered.c.quantity, 0) - receipts.c.named),
     )
     return (
         select(
@@ -330,7 +414,7 @@ def _values_as_of(
         .select_from(
             receipts.outerjoin(
                 delivered,
-                delivered.c.product_template_id == receipts.c.product_template_id,
+                delivered.c.named == receipts.c.product_template_id,
             )
         )
         .group_by(receipts.c.product_template_id)
@@ -452,6 +536,7 @@ async def report_async(
         location_ids,
         hidden_tags,
         f'%{escape_ilike(search)}%' if search else None,
+        zone,
     ).cte('quantities')
     if priced:
         values = _values_as_of(organization_id, as_of, org_currency, zone).cte(

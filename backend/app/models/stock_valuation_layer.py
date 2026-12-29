@@ -144,11 +144,19 @@ class StockValuationLayer(Base):
     )
     total_value: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False)
 
-    #: The receipt's business date, the document's scheduled date. FIFO consumes in this
-    #: order, so a booking typed late does not push its goods to the back of the queue.
-    #: NULL on layers with no document behind them (manual edits, stock-take surpluses),
-    #: which fall back to their write time.
+    #: The day of the document behind the layer, on the organization's calendar. FIFO
+    #: consumes receipts in this order, so a booking typed late does not push its goods
+    #: to the back of the queue. NULL on layers with no document behind them (manual
+    #: edits, stock-take surpluses), which fall back to their write time.
     document_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+
+    #: On an ``OUT`` layer, the receipt whose goods it took back: a document line (a
+    #: corrected delivery, a return to the supplier) or one layer (a production run's
+    #: undone output). The draw starts there and not at the oldest layer, and a report
+    #: replaying the draws has to do the same. No foreign key: a line that is gone
+    #: matches nothing.
+    drawn_from_line_id: Mapped[uuid.UUID | None] = mapped_column(nullable=True)
+    drawn_from_layer_id: Mapped[uuid.UUID | None] = mapped_column(nullable=True)
 
     #: What currency ``unit_cost`` is in. NULL means the organization's own; a reader
     #: must not take a foreign amount for that.
