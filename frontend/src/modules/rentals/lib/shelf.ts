@@ -18,7 +18,7 @@ export type LineDraft = {
   itemId: string;
   kitId: string;
   quantity: number;
-  /** What to call it where the catalogue no longer lists it. */
+  /** What to call it where the catalogue does not list it. */
   name?: string;
 };
 

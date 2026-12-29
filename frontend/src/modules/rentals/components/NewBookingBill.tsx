@@ -16,7 +16,7 @@ export type BillRow = {
   name: string;
   /** What tells a unit from its neighbours. */
   mark?: string | null;
-  /** The catalogue no longer lists it: it cannot be booked. */
+  /** Absent from the catalogue, so it cannot be booked. */
   gone: boolean;
   failure?: LineCheck;
 };

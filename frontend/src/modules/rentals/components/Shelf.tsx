@@ -45,7 +45,7 @@ function Availability({
   startsAt,
 }: {
   thing: Thing;
-  /** Chosen, and no longer free in this number. */
+  /** Chosen in a number the window does not leave free. */
   short: boolean;
   startsAt: string;
 }) {
