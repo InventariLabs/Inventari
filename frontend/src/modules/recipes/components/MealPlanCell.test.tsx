@@ -184,3 +184,22 @@ describe("MealPlanCell — row actions name their meal", () => {
     }
   });
 });
+
+describe("MealPlanCell — how a meal stands", () => {
+  it.each(["product", "note"])("does not call a past %s uncooked", (kind) => {
+    render(<MealPlanCell {...baseProps} isPast entries={[entry({ kind })]} />);
+    expect(screen.queryByText("Not cooked")).not.toBeInTheDocument();
+  });
+
+  it("calls a past recipe with an open picking unfinished, not uncooked", () => {
+    render(
+      <MealPlanCell
+        {...baseProps}
+        isPast
+        entries={[entry({ picking_open: true })]}
+      />,
+    );
+    expect(screen.getByText(en.picking.unfinished)).toBeInTheDocument();
+    expect(screen.queryByText("Not cooked")).not.toBeInTheDocument();
+  });
+});

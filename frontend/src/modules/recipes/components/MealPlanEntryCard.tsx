@@ -21,7 +21,30 @@ interface MealPlanEntryCardProps {
   t: (key: string, opts?: Record<string, unknown>) => string;
 }
 
-/** What can still be done with an entry: cook it or eat it, and move it. */
+/** How a meal stands, where its recipe was started or its day passed. */
+function EntryState({
+  entry,
+  isPast,
+  t,
+}: Pick<MealPlanEntryCardProps, "entry" | "isPast" | "t">) {
+  if (entry.picking_open) {
+    return (
+      <p className="text-xs font-medium text-on-warning">
+        {t("recipes:picking.unfinished")}
+      </p>
+    );
+  }
+  // Only a recipe is cooked: a product is eaten, and a note is neither.
+  const isRecipe = (entry.kind ?? "recipe") === "recipe";
+  if (!isRecipe || !isPast || entry.is_completed) return null;
+  return (
+    <p className="text-xs text-on-muted/70 italic">
+      {t("recipes:meal_planner.not_cooked")}
+    </p>
+  );
+}
+
+/** What can still be done with an entry: cook it or eat it. */
 function EntryActions({
   entry,
   isPast,
@@ -161,21 +184,7 @@ export function MealPlanEntryCard({
 
       {amount && <p className="text-xs text-on-muted">{amount}</p>}
 
-      {entry.picking_open && (
-        <p className="text-xs font-medium text-on-warning">
-          {t("recipes:picking.unfinished")}
-        </p>
-      )}
-
-      {isPast &&
-        !entry.is_completed &&
-        !entry.picking_open &&
-        !isProduct &&
-        !isNote && (
-          <p className="text-xs text-on-muted/70 italic">
-            {t("recipes:meal_planner.not_cooked")}
-          </p>
-        )}
+      <EntryState entry={entry} isPast={isPast} t={t} />
 
       {/* Remove sits in the corner, away from the grip: side by side, a thumb
           aiming at the grip presses "remove this meal". */}
