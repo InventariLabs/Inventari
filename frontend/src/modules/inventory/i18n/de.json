@@ -270,7 +270,7 @@
     "caption": "Bestand von {{organization}} am {{date}}",
     "completeFrom": "Das Bewegungsjournal beginnt am {{date}}. Davor ist nichts bekannt — und nicht null.",
     "byDocumentDate": "Gezählt nach dem Belegdatum, auch mit Belegen, die später mit früherem Datum erfasst wurden.",
-    "noValueSource": "Nur Mengen werden angezeigt: Inventari speichert nicht, was der Bestand an früheren Tagen gekostet hat. Für den heutigen Wert Einkaufspreise beim Bestand eintragen und die Statistik öffnen.",
+    "noValueSource": "Nur Mengen werden angezeigt: Inventari speichert nicht, was der Bestand an früheren Tagen gekostet hat. Den heutigen Wert, berechnet aus den Einkaufspreisen beim Bestand, zeigen die Produktliste und die Statistik.",
     "wholeStockOnly": "Werte werden nur für den gesamten Bestand angezeigt. Wählen Sie „Überall“, um sie zu sehen.",
     "excludedCurrency_one": "{{count}} Zeile nicht in der Summe: in {{currencies}} bepreist, nicht in der Währung der Organisation ({{currency}}).",
     "excludedCurrency_other": "{{count}} Zeilen nicht in der Summe: in {{currencies}} bepreist, nicht in der Währung der Organisation ({{currency}}).",

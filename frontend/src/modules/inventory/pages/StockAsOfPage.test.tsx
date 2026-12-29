@@ -223,6 +223,27 @@ describe("StockAsOfPage", () => {
     ).toBeInTheDocument();
   });
 
+  it("says where today's value is when it states none for the day", () => {
+    // Without cost history the stock list still totals purchase prices, so the
+    // note accounts for that figure instead of asking for the prices again.
+    state = {
+      data: {
+        ...REPORT,
+        value_source: null,
+        total_value: null,
+        items: REPORT.items.map((row) => ({ ...row, value: null })),
+      },
+      isError: false,
+    };
+    renderPage();
+
+    expect(
+      screen.getByText(
+        /worked out from the purchase prices on your stock, is shown in the product list and in Statistics/,
+      ),
+    ).toBeInTheDocument();
+  });
+
   it("says that it counts by the date on each document", () => {
     renderPage();
 

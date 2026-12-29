@@ -270,7 +270,7 @@
     "caption": "Stock de {{organization}} au {{date}}",
     "completeFrom": "Le journal des mouvements commence le {{date}}. Rien avant n'est connu — et ce n'est pas zéro.",
     "byDocumentDate": "Calculé selon la date de chaque document, y compris ceux saisis plus tard avec une date antérieure.",
-    "noValueSource": "Seules les quantités sont affichées : Inventari ne conserve pas ce que le stock coûtait les jours passés. Pour la valeur d’aujourd’hui, saisissez les prix d’achat du stock et ouvrez les Statistiques.",
+    "noValueSource": "Seules les quantités sont affichées : Inventari ne conserve pas ce que le stock coûtait les jours passés. La valeur d’aujourd’hui, calculée à partir des prix d’achat du stock, figure dans la liste des produits et dans les Statistiques.",
     "wholeStockOnly": "Les valeurs sont indiquées uniquement pour l'ensemble du stock. Choisissez « Partout » pour les voir.",
     "excludedCurrency_one": "{{count}} ligne exclue du total : valorisée en {{currencies}}, pas dans la devise de l’organisation ({{currency}}).",
     "excludedCurrency_other": "{{count}} lignes exclues du total : valorisées en {{currencies}}, pas dans la devise de l’organisation ({{currency}}).",
