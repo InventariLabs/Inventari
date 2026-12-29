@@ -303,7 +303,10 @@ export default function CountLocationPage() {
       {/* Pinned so the count button stays in reach. One row from `sm`: two
       stacked covered the lower rows of short windows. */}
       {canWrite && (
-        <Card className="sticky bottom-[calc(var(--mobile-nav-height)+env(safe-area-inset-bottom,0px)+0.5rem)] z-[var(--z-sticky)] flex flex-wrap items-center justify-between gap-x-4 gap-y-3 p-4 shadow-lg md:bottom-2">
+        <Card
+          data-keep-clear=""
+          className="sticky bottom-[calc(var(--mobile-nav-height)+env(safe-area-inset-bottom,0px)+0.5rem)] z-[var(--z-sticky)] flex flex-wrap items-center justify-between gap-x-4 gap-y-3 p-4 shadow-lg md:bottom-2"
+        >
           {chosen && <ChosenPlace path={chosen.path} />}
           <label className="flex min-h-touch cursor-pointer items-center gap-2 md:min-h-0">
             <Checkbox

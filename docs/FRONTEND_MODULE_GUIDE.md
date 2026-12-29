@@ -522,6 +522,22 @@ moduleRegistry.register({
 });
 ```
 
+### A bar of your own on a phone
+
+On a phone notifications stand at the bottom of the screen. The shared
+`ActionBar`, `SelectionToolbar` and sheet footer keep them above themselves. A
+bar you draw yourself, whose controls a notification must not cover, carries
+`data-keep-clear` on its outermost element:
+
+```tsx
+<div
+  data-keep-clear
+  className="sticky bottom-[calc(var(--mobile-nav-height)+env(safe-area-inset-bottom,0px))] md:bottom-0"
+>
+  …
+</div>
+```
+
 ### Contributions to the warehouse documents
 
 The items list takes a module's columns and filter chips

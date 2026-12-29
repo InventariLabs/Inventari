@@ -115,6 +115,7 @@ export function RecipeBulkBar({
           below `md` the actions are icon-only. */}
       <div className="fixed left-0 right-0 z-[var(--z-modal)] pl-[calc(1rem+env(safe-area-inset-left,0px))] pr-[calc(1rem+env(safe-area-inset-right,0px))] bottom-[calc(var(--mobile-nav-height)+env(safe-area-inset-bottom,0px)+0.5rem)] md:bottom-0 md:pb-4">
         <div
+          data-keep-clear=""
           role="toolbar"
           aria-label={t("recipes:bulk.toolbar_label", { count: selectedCount })}
           className="flex flex-nowrap items-center justify-center gap-2 rounded-2xl border border-border bg-surface-card px-3 py-2.5 shadow-lg max-w-[calc(100vw-2rem)] md:max-w-3xl mx-auto overflow-x-auto"
