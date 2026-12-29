@@ -27,6 +27,9 @@ under each release's tag:
   Nothing is charged by Inventari, and without prices lending works as before.
   A booking now names a client or a member, and a new client is added inside
   the form.
+- **A new booking page in Rentals**: the booking's stages, each thing over its
+  days with the price and any late days, and a checklist of what the current
+  stage needs with one main button.
 - **Community modules on the one-command install**:
   `sh scripts/module.sh install <address> --rev <version>` adds one to an
   installation that runs the published images, which used to have to move to

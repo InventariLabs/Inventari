@@ -16349,6 +16349,8 @@ export interface components {
             borrower_name: string;
             /** Borrower Email */
             borrower_email?: string | null;
+            /** Borrower Phone */
+            borrower_phone?: string | null;
             /**
              * Starts At
              * Format: date-time
@@ -17382,6 +17384,8 @@ export interface components {
             /** Quantity */
             quantity: number;
             counted: components["schemas"]["CountedSchema"];
+            /** Periods */
+            periods?: components["schemas"]["PricePeriod"][];
             /** Amount */
             amount?: string | null;
         };
@@ -23098,6 +23102,11 @@ export interface components {
         };
         /** LateUnit */
         LateUnit: {
+            /**
+             * Line Id
+             * Format: uuid
+             */
+            line_id: string;
             /** Name */
             name: string;
             /** Days */
@@ -23276,6 +23285,8 @@ export interface components {
             kit_id?: string | null;
             /** Kit Name */
             kit_name?: string | null;
+            /** Image Url */
+            image_url?: string | null;
             /** Units */
             units?: components["schemas"]["UnitSchema"][];
         };
@@ -28657,6 +28668,21 @@ export interface components {
             currency?: string | null;
             /** Rules */
             rules: components["schemas"]["PriceRuleSchema"][];
+        };
+        /**
+         * PricePeriod
+         * @description Equal stretches of a line's window; ``price`` is one of them, all units.
+         */
+        PricePeriod: {
+            /**
+             * Unit
+             * @enum {string}
+             */
+            unit: "month" | "week" | "day" | "further_day" | "hour";
+            /** Count */
+            count: number;
+            /** Price */
+            price: string;
         };
         /** PriceRowIn */
         PriceRowIn: {

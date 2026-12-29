@@ -589,7 +589,7 @@ describe("rentals screens", () => {
       await screen.findByText("You can view this, not change it"),
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole("link", { name: "Hand out" }),
+      screen.queryByRole("link", { name: "Hand out the equipment" }),
     ).not.toBeInTheDocument();
   });
 
@@ -601,7 +601,7 @@ describe("rentals screens", () => {
     );
 
     expect(
-      await screen.findByRole("link", { name: "Hand out" }),
+      await screen.findByRole("link", { name: "Hand out the equipment" }),
     ).toHaveAttribute("href", `/rentals/bookings/${BOOKING_ID}/pickup`);
   });
 
@@ -1806,7 +1806,7 @@ describe("rentals screens", () => {
       `/rentals/bookings/${BOOKING_ID}`,
       "/rentals/bookings/:id",
     );
-    await screen.findByText("Return");
+    await screen.findByText("Take the return");
     await user.click(
       screen.getByRole("button", { name: "Confirm the return" }),
     );
@@ -1893,7 +1893,7 @@ describe("rentals screens", () => {
       `/rentals/bookings/${BOOKING_ID}`,
       "/rentals/bookings/:id",
     );
-    await screen.findByText("Return");
+    await screen.findByText("Take the return");
     // Each choice carries its effect: the middle one leaves circulation
     // although the unit still works, and only the last names a date.
     expect(
@@ -1934,6 +1934,7 @@ describe("rentals screens", () => {
       <BookingDetailPage />,
       `/rentals/bookings/${BOOKING_ID}`,
       "/rentals/bookings/:id",
+      { headerActions: true },
     );
     await user.click(
       await screen.findByRole("button", { name: "Cancel booking" }),
@@ -2470,15 +2471,12 @@ describe("a booking's page and the calendar", () => {
     );
   }
 
-  it("is headed by the borrower, with Hand out among the other actions", async () => {
+  it("offers the hand-out of a reservation whose time has not passed", async () => {
     renderDetail(booking);
 
     expect(
-      await screen.findByRole("heading", { name: "Szkoła Podstawowa nr 3" }),
+      await screen.findByRole("link", { name: "Hand out the equipment" }),
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole("link", { name: "Hand out" }).parentElement,
-    ).toContainElement(screen.getByRole("button", { name: "Cancel booking" }));
     expect(
       screen.queryByText(/time of this reservation has passed/),
     ).not.toBeInTheDocument();
@@ -2745,6 +2743,7 @@ describe("rentals screens for an account that cannot write", () => {
       <BookingDetailPage />,
       `/rentals/bookings/${BOOKING_ID}`,
       "/rentals/bookings/:id",
+      { headerActions: true },
     );
 
     await notice();

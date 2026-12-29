@@ -7,28 +7,38 @@ import type { Counted } from "../api/rentals";
 
 /**
  * An amount from the API in its own currency, or the organization's when it carries
- * none, written for the reader's language.
+ * none, written for the reader's language. ``short`` leaves out empty hundredths.
  */
 export function useMoney() {
   const { i18n } = useTranslation("rentals");
   const organizationCurrency = useOrganizationCurrency();
-  return (amount: string | number, currency?: string | null) => {
+  return (
+    amount: string | number,
+    currency?: string | null,
+    { short = false } = {},
+  ) => {
     const code = currency ?? organizationCurrency;
     const value = Number(amount);
-    if (!code) return plainAmount(value, i18n.language);
+    if (!code) return plainAmount(value, i18n.language, { short });
     return new Intl.NumberFormat(i18n.language, {
       style: "currency",
       currency: code,
+      ...(short && Number.isInteger(value) && { minimumFractionDigits: 0 }),
     }).format(value);
   };
 }
 
 /** An amount without its currency, for a table that names the currency once. */
-export function plainAmount(amount: string | number, locale: string): string {
+export function plainAmount(
+  amount: string | number,
+  locale: string,
+  { short = false } = {},
+): string {
+  const value = Number(amount);
   return new Intl.NumberFormat(locale, {
-    minimumFractionDigits: 2,
+    minimumFractionDigits: short && Number.isInteger(value) ? 0 : 2,
     maximumFractionDigits: 2,
-  }).format(Number(amount));
+  }).format(value);
 }
 
 /**

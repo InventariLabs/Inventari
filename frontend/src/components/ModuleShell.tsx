@@ -219,6 +219,7 @@ export default function ModuleShell({ moduleName }: ModuleShellProps) {
         backTo={headerData.backTo}
         parent={headerData.parent}
         statusBadge={headerData.statusBadge}
+        steps={headerData.steps}
         // No side padding below `md`: AppShell already pads the page.
         className="md:px-4 lg:px-6 pt-1 md:pt-6 pb-2 max-w-[1920px] mx-auto w-full"
       />

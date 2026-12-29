@@ -30,6 +30,7 @@ from ._pricing import (
     deposit,
     late_days,
     money,
+    periods,
     quote,
     started,
 )
@@ -49,6 +50,7 @@ from .schemas_charges import (
     DepositState,
     LateFee,
     LateUnit,
+    PricePeriod,
 )
 
 ZERO = Decimal('0.00')
@@ -296,6 +298,7 @@ def _late_fee(
         asset = assets.get(unit.item_id)
         units.append(
             LateUnit(
+                line_id=unit.line_id,
                 name=asset.name if asset is not None else '—',
                 days=days,
                 per_day=line_prices.late_fee,
@@ -457,6 +460,14 @@ async def charges_schema(
                 name=line_name(line.line, assets),
                 quantity=line.line.quantity,
                 counted=CountedSchema(**asdict(line.quote.counted)),
+                periods=[
+                    PricePeriod(
+                        unit=period.unit,
+                        count=period.count,
+                        price=money(period.price * line.line.quantity),
+                    )
+                    for period in periods(line.prices, line.quote)
+                ],
                 amount=line.amount,
             )
             for line in now.lines

@@ -11,12 +11,15 @@ import math
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal
+from typing import Literal
 
 DAY = timedelta(days=1)
 HOUR = timedelta(hours=1)
 WEEK_DAYS = 7
 MONTH_DAYS = 30
 CENT = Decimal('0.01')
+
+PeriodUnit = Literal['month', 'week', 'day', 'further_day', 'hour']
 
 PRICE_FIELDS = ('hour', 'day', 'extra_day', 'week', 'month')
 RULE_FIELDS = (*PRICE_FIELDS, 'deposit_amount', 'deposit_percent', 'late_fee')
@@ -125,6 +128,40 @@ def quote(prices: Prices, starts_at: datetime, ends_at: datetime) -> Quote:
     if best.amount is None:
         return best
     return Quote(money(best.amount), best.counted)
+
+
+@dataclass(frozen=True)
+class Period:
+    """``count`` equal stretches of a window, and what one of them costs."""
+
+    unit: PeriodUnit
+    count: int
+    price: Decimal
+
+
+def periods(prices: Prices, quoted: Quote) -> list[Period]:
+    """One unit's price as the stretches of time it is made of, in their order."""
+    if quoted.amount is None:
+        return []
+    counted = quoted.counted
+    further = prices.extra_day if prices.extra_day is not None else prices.day
+    # Every day after a full week or month is a further one; without them the first
+    # day has its own price.
+    first = 1 if counted.further else counted.days
+    if counted.months or counted.weeks:
+        first = 0
+    parts: list[tuple[PeriodUnit, int, Decimal | None]] = [
+        ('month', counted.months, prices.month),
+        ('week', counted.weeks, prices.week),
+        ('day', first, prices.day),
+        ('further_day', counted.days - first, further),
+        ('hour', counted.hours, prices.hour),
+    ]
+    return [
+        Period(unit, count, price)
+        for unit, count, price in parts
+        if count and price is not None
+    ]
 
 
 @dataclass(frozen=True)

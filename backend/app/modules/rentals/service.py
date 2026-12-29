@@ -211,6 +211,21 @@ def _unit_schema(
     )
 
 
+def _line_image(
+    line: RentalBookingLine, assets: dict[UUID, EquipmentAssetDTO]
+) -> str | None:
+    """The photo of what the line names: its unit's, or one of the model's."""
+    if line.item_id is not None or line.units:
+        ids = [line.item_id] if line.item_id else [u.item_id for u in line.units]
+        units = [assets[item_id] for item_id in ids if item_id in assets]
+    else:
+        units = sorted(
+            (asset for asset in assets.values() if asset.model == line.model),
+            key=lambda asset: asset.name,
+        )
+    return next((unit.image_url for unit in units if unit.image_url), None)
+
+
 def _line_schema(
     line: RentalBookingLine, assets: dict[UUID, EquipmentAssetDTO]
 ) -> LineSchema:
@@ -227,6 +242,7 @@ def _line_schema(
         resolved_count=len(line.units),
         kit_id=line.kit_id,
         kit_name=line.kit_name,
+        image_url=_line_image(line, assets),
         units=[_unit_schema(unit, assets) for unit in line.units],
     )
 
@@ -249,6 +265,11 @@ async def booking_schema(
         )
         if user is not None:
             created_by_name = user.full_name or user.email
+    partner = None
+    if booking.borrower_partner_id is not None:
+        partner = await core_api.partners.get_async(
+            db, booking.organization_id, booking.borrower_partner_id
+        )
     is_late = booking.status == 'PICKED_UP' and booking.ends_at < now
     outstanding = [unit for unit in booking.units if unit.returned_at is None]
     returned_count = len(booking.units) - len(outstanding)
@@ -269,6 +290,7 @@ async def booking_schema(
         borrower_user_id=booking.borrower_user_id,
         borrower_name=booking.borrower_name,
         borrower_email=booking.borrower_email,
+        borrower_phone=partner.phone or None if partner is not None else None,
         starts_at=booking.starts_at,
         ends_at=booking.ends_at,
         note=booking.note,

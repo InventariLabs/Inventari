@@ -1,5 +1,5 @@
 import React from "react";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
@@ -13,6 +13,7 @@ import { withModules } from "@/test/moduleList";
 import { onePage } from "@/test/mocks/page";
 import { tFor } from "@/test/mocks/i18n";
 import { ModulesProvider } from "@/contexts/ModulesContext";
+import { useFormGuardStore } from "@/store/formGuardStore";
 import { formatDateNumeric } from "@/utils/formatters";
 import {
   PageHeaderContext,
@@ -108,6 +109,10 @@ const booking = {
 function mockBase() {
   server.use(
     http.get("/api/v1/rentals/bookings/:id", () => HttpResponse.json(booking)),
+    // The form asks by itself once it has stood filled for a moment.
+    http.post("/api/v1/rentals/bookings/check", () =>
+      HttpResponse.json({ ok: true, lines: [] }),
+    ),
     http.get("/api/v1/rentals/models", () =>
       HttpResponse.json([{ model: "Projektor 4K", total_units: 3 }]),
     ),
@@ -334,5 +339,54 @@ describe("leaving the booking form", () => {
       await screen.findByRole("button", { name: t("form.cancel") }),
     );
     expect(await screen.findByText("Bookings list")).toBeInTheDocument();
+  });
+
+  const cancel = () => screen.getByRole("button", { name: t("form.cancel") });
+  const question = "Discard what you entered?";
+  const prefilled = async () => {
+    const user = renderPage(["/rentals/bookings"]);
+    await screen.findByText(
+      t("form.bookAgainHint", { name: booking.borrower_name }),
+    );
+    return user;
+  };
+
+  it("asks nothing about what the repeated booking filled in", async () => {
+    const user = await prefilled();
+    expect(useFormGuardStore.getState().dirtyForm).toBeNull();
+    await user.click(cancel());
+    expect(await screen.findByText("Bookings list")).toBeInTheDocument();
+  });
+
+  it("asks once before a typed note is lost", async () => {
+    const user = await prefilled();
+    await user.type(screen.getByLabelText(t("form.note")), ", call first");
+    expect(useFormGuardStore.getState().dirtyForm).toBe(t("form.newTitle"));
+
+    await user.click(cancel());
+    expect(await screen.findByText(question)).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Keep editing" }));
+    expect(screen.getByLabelText(t("form.note"))).toHaveValue(
+      `${booking.note}, call first`,
+    );
+
+    await user.click(cancel());
+    await user.click(await screen.findByRole("button", { name: "Discard" }));
+    expect(await screen.findByText("Bookings list")).toBeInTheDocument();
+    expect(useFormGuardStore.getState().dirtyForm).toBeNull();
+  });
+
+  it("asks before a client typed into the box is lost", async () => {
+    const user = await prefilled();
+    await user.click(screen.getByRole("combobox", { name: t("form.partner") }));
+    await user.click(
+      await screen.findByRole("button", { name: t("client.new") }),
+    );
+    const box = within(
+      await screen.findByRole("group", { name: t("client.title") }),
+    );
+    await user.type(box.getByLabelText(t("client.fields.phone")), "601");
+    await user.keyboard("{Escape}");
+    expect(await screen.findByText(question)).toBeVisible();
   });
 });

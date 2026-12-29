@@ -11,6 +11,8 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 
 from app.core.module_sdk import ServiceRejectionError
 
+from ._pricing import PeriodUnit
+
 Money = Annotated[Decimal, Field(ge=0, max_digits=12, decimal_places=2)]
 
 
@@ -106,15 +108,26 @@ class CheckPrices(BaseModel):
     deposit_percent: Decimal | None = None
 
 
+class PricePeriod(BaseModel):
+    """Equal stretches of a line's window; ``price`` is one of them, all units."""
+
+    unit: PeriodUnit
+    count: int
+    price: Decimal
+
+
 class ChargeLine(BaseModel):
     line_id: UUID
     name: str
     quantity: int
     counted: CountedSchema
+    #: What the amount is made of, in order of time; empty without a price.
+    periods: list[PricePeriod] = Field(default_factory=list)
     amount: Decimal | None = None
 
 
 class LateUnit(BaseModel):
+    line_id: UUID
     name: str
     days: int
     per_day: Decimal

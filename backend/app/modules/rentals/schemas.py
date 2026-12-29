@@ -219,6 +219,8 @@ class LineSchema(BaseModel):
     resolved_count: int
     kit_id: UUID | None = None
     kit_name: str | None = None
+    #: The photo of the thing, or of a unit of the model.
+    image_url: str | None = None
     units: list[UnitSchema] = Field(default_factory=list)
 
 
@@ -284,6 +286,8 @@ class BookingSchema(BaseModel):
     borrower_user_id: UUID | None = None
     borrower_name: str
     borrower_email: str | None = None
+    #: From the client's own card; a booking keeps no phone.
+    borrower_phone: str | None = None
     starts_at: datetime
     ends_at: datetime
     note: str | None = None

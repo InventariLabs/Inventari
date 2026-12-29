@@ -96,6 +96,7 @@ export function BorrowerSection({
   onPartnerId,
   memberId,
   onMemberId,
+  onClientDraft,
   partners,
   partnersLoading,
   partnersFailure,
@@ -108,6 +109,8 @@ export function BorrowerSection({
   onPartnerId: (value: string) => void;
   memberId: string;
   onMemberId: (value: string) => void;
+  /** Whether the new-client box holds something typed. */
+  onClientDraft: (typed: boolean) => void;
   partners: BorrowerOption[];
   partnersLoading?: boolean;
   partnersFailure?: PartnerListFailure;
@@ -143,6 +146,7 @@ export function BorrowerSection({
           partnersFailure={partnersFailure}
           onPartnerSearch={clients.search}
           onAdded={clients.add}
+          onDraft={onClientDraft}
         />
       ) : (
         <NativeSelect
@@ -171,6 +175,7 @@ function BookingClientField({
   partnersFailure,
   onPartnerSearch,
   onAdded,
+  onDraft,
 }: {
   partnerId: string;
   onPartnerId: (value: string) => void;
@@ -179,6 +184,7 @@ function BookingClientField({
   partnersFailure?: PartnerListFailure;
   onPartnerSearch: (query: string) => void;
   onAdded: (client: BorrowerOption) => void;
+  onDraft: (typed: boolean) => void;
 }) {
   const { t } = useTranslation("rentals");
   // The name typed into the list, while the box for a new client is open.
@@ -212,6 +218,7 @@ function BookingClientField({
         <div className="mt-3">
           <NewClientBox
             initialName={adding}
+            onDraft={onDraft}
             onCreated={(client) => {
               // The typed query filters out the client just added; clearing it lets
               // the field show their name.

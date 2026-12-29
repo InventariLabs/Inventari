@@ -185,14 +185,14 @@
   },
   "detail": {
     "title": "Réservation",
-    "handOut": "Remettre",
+    "handOut": "Remettre le matériel",
     "extend": "Prolonger",
     "cancel": "Annuler la réservation",
     "cancelConfirmTitle": "Annuler la réservation",
     "cancelConfirmMessage": "La période est libérée et la réservation reste dans l’historique comme annulée.",
     "extendBlocked": "Une autre réservation ou un blocage retient un bien pendant le temps supplémentaire. Choisissez un retour plus tôt.",
     "extendSave": "Enregistrer le nouveau retour",
-    "returnTitle": "Retour",
+    "returnTitle": "Prendre le retour",
     "guardName": "Le formulaire de retour",
     "blockConflict": "Ce blocage prend un bien réservé par {{name}} ({{from}} – {{to}})",
     "moveBooking": "Déplacer {{name}} sur un autre bien du même modèle",
@@ -210,11 +210,7 @@
     "whatHappened": "Ce qui est arrivé",
     "unavailableUntil": "Indisponible jusqu’au",
     "note": "Note",
-    "summary": "Réservation",
-    "who": "Qui",
-    "period": "Période",
     "equipment": "Matériel",
-    "anyUnit": "n’importe quel bien",
     "history": "Historique",
     "reserved": "Réservé",
     "handedOut": "Remis",
@@ -222,7 +218,6 @@
     "returnedPartly": "Rendu en partie",
     "extended": "Prolongé jusqu’au {{date}}",
     "previousEnd": "Précédemment jusqu’au {{date}}",
-    "notHandedOut": "Rien n’a encore été remis.",
     "notFound": "Réservation introuvable",
     "printPickList": "Imprimer la liste de préparation",
     "printHandover": "Imprimer la fiche de remise",
@@ -238,7 +233,10 @@
     "windowPassed": "La période de cette réservation est passée, le matériel ne peut plus être remis. Prolongez-la ou annulez-la.",
     "windowPassedReadOnly": "La période de cette réservation est passée, le matériel ne peut plus être remis.",
     "keepBooking": "Garder la réservation",
-    "extendReprices": "Après la prolongation, le prix est recalculé ; saisissez de nouveau un prix fixé à la main."
+    "extendReprices": "Après la prolongation, le prix est recalculé ; saisissez de nouveau un prix fixé à la main.",
+    "printPickListShort": "Imprimer la liste",
+    "anyUnits_one": "n’importe quel bien",
+    "anyUnits_other": "{{count}} biens au choix"
   },
   "pickup": {
     "title": "Remise",
@@ -513,19 +511,11 @@
     }
   },
   "charges": {
-    "title": "Frais",
-    "columns": {
-      "equipment": "Matériel",
-      "counted": "Compté",
-      "amount": "Montant"
-    },
-    "changedFrom": "Modifié depuis {{amount}} : {{reason}}",
+    "title": "Décompte",
     "due": "À payer",
     "paid": "Payé",
     "unpaid": "Impayé",
-    "withLateFee": "avec la pénalité de retard",
     "markPaid": "Marquer comme payé",
-    "markPaidShort": "Payé",
     "unmarkPaid": "Retirer la marque",
     "notTaken": "Pas encore reçue",
     "percentNotTaken": "{{percent}} % du prix · pas encore reçue",
@@ -533,21 +523,26 @@
     "takenOn": "Reçue le {{date}}",
     "returnDeposit": "Rendre la caution",
     "returnedOn": "{{amount}} rendus le {{date}}",
-    "kept": "Retenu {{amount}} : {{reason}}"
+    "kept": "Retenu {{amount}} : {{reason}}",
+    "byPriceList": "selon le tarif, {{days}}",
+    "discount": "Remise",
+    "surcharge": "Supplément",
+    "percentOfPrice": "{{percent}} % du prix",
+    "depositHeld": "Caution chez nous"
   },
   "late": {
     "title": "Pénalité de retard",
     "breakdown_one": "{{count}} jour entamé après l'échéance : {{units}} par jour",
     "breakdown_other": "{{count}} jours entamés après l'échéance : {{units}} par jour",
-    "startedDays_one": "{{count}} jour entamé après l'échéance",
-    "startedDays_other": "{{count}} jours entamés après l'échéance",
     "cancel": "Annuler la pénalité",
     "keep": "Maintenir la pénalité",
     "cancelling": "Annulation de la pénalité",
     "cancelTitle": "Annuler la pénalité de {{amount}}",
     "reason": "Motif de l'annulation",
     "reasonPlaceholder": "p. ex. panne de voiture du client",
-    "cancelled": "Pénalité de {{amount}} annulée : {{reason}}, {{who}}, {{date}}"
+    "cancelled": "Pénalité de {{amount}} annulée : {{reason}}, {{who}}, {{date}}",
+    "daysTimes_one": "{{count}} jour entamé × {{perDay}}",
+    "daysTimes_other": "{{count}} jours entamés × {{perDay}}"
   },
   "deposit": {
     "returning": "Vous rendez",
@@ -557,23 +552,16 @@
     "save": "Enregistrer la restitution"
   },
   "papers": {
-    "title": "Devis et contrat",
     "quote": "Devis {{number}}",
     "agreement": "Contrat de location {{number}}",
-    "dated": "Du {{date}}",
     "confirmed": "Confirmé par le lien · {{date}}",
-    "notConfirmed": "Le client n'a pas encore confirmé",
     "changedSince": "La réservation a changé après la confirmation",
     "problem": "Le client signale : {{message}}",
-    "printQuote": "Imprimer le devis",
     "printAgreement": "Imprimer le contrat",
-    "confirmation": "Confirmation du client",
     "noEmail": "Pas d'adresse e-mail : le client signe la version imprimée",
     "linkSent": "Lien envoyé le {{date}}",
     "sendLink": "Envoyer le lien",
-    "sendLinkFull": "Envoyer le lien de confirmation",
     "additional": "Dispositions complémentaires",
-    "noAdditional": "Aucune pour ce contrat",
     "addAdditional": "Ajouter des dispositions",
     "editAdditional": "Modifier"
   },
@@ -609,5 +597,57 @@
     "problemSend": "Envoyer",
     "problemSent": "Votre message a été envoyé.",
     "poweredBy": "Propulsé par Inventari"
+  },
+  "stages": {
+    "label": "Étapes de la réservation",
+    "reservation": "Réservation",
+    "pickup": "Remise",
+    "settlement": "Règlement",
+    "wasDue": "prévu le {{date}}",
+    "afterReturn": "après le retour",
+    "toSettle": "à régler",
+    "settled": "réglé"
+  },
+  "axis": {
+    "month": "mois",
+    "week": "semaine",
+    "day": "jour",
+    "now": "maintenant",
+    "late": "en retard",
+    "lateTimes": "en retard : {{days}} × {{perDay}}",
+    "lateWaived": "en retard, pénalité annulée"
+  },
+  "checklist": {
+    "done": "Fait",
+    "open": "À faire",
+    "settled": "Réglé",
+    "cancelledNote": "La réservation est annulée et sa période est de nouveau libre.",
+    "handOutNear": "Remise {{day}}, {{weekday}} à {{time}}",
+    "handOutOn": "Remise {{weekday}} {{date}} à {{time}}",
+    "handOutShort": "Remise {{day}}, {{time}}",
+    "onWeekday": {
+      "monday": "lundi",
+      "tuesday": "mardi",
+      "wednesday": "mercredi",
+      "thursday": "jeudi",
+      "friday": "vendredi",
+      "saturday": "samedi",
+      "sunday": "dimanche"
+    },
+    "agreementToConfirm": "Contrat à confirmer",
+    "agreementConfirmed": "Contrat confirmé",
+    "linkNotSent": "lien non envoyé",
+    "notBlocking": "ne bloque pas la remise",
+    "payment": "Paiement {{amount}}",
+    "payLater": "Possible aussi plus tard, au retour",
+    "rentalAndFee_one": "Location {{rental}} et pénalité pour {{count}} jour entamé, {{fee}}",
+    "rentalAndFee_other": "Location {{rental}} et pénalité pour {{count}} jours entamés, {{fee}}",
+    "deposit": "Caution {{amount}}",
+    "returnDeposit": "Rendre la caution de {{amount}}",
+    "wholeOrPart": "En totalité, ou en partie avec un motif",
+    "equipment": "Vérifier le matériel",
+    "equipmentNote": "Dans quel état il est revenu",
+    "equipmentBack": "Matériel rendu",
+    "equipmentOut": "Matériel à rendre"
   }
 }

@@ -28,10 +28,13 @@ const FIELD_LABELS = {
 /** A new client added inside the booking form; only the name is required. */
 export function NewClientBox({
   initialName,
+  onDraft,
   onCreated,
   onCancel,
 }: {
   initialName: string;
+  /** Whether the box holds something typed that is not saved yet. */
+  onDraft: (typed: boolean) => void;
   onCreated: (client: { id: string; name: string }) => void;
   onCancel: () => void;
 }) {
@@ -48,6 +51,13 @@ export function NewClientBox({
     box.current?.scrollIntoView?.({ block: "nearest" });
     nameField.current?.focus({ preventScroll: true });
   }, []);
+
+  const typed =
+    name !== initialName || isConsumer || Object.values(details).some(Boolean);
+  useEffect(() => {
+    onDraft(typed);
+    return () => onDraft(false);
+  }, [typed, onDraft]);
 
   const ready = Boolean(name.trim()) && !create.isPending;
 

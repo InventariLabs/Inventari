@@ -185,14 +185,14 @@
   },
   "detail": {
     "title": "Buchung",
-    "handOut": "Ausgeben",
+    "handOut": "Geräte ausgeben",
     "extend": "Verlängern",
     "cancel": "Buchung stornieren",
     "cancelConfirmTitle": "Buchung stornieren",
     "cancelConfirmMessage": "Der Zeitraum wird frei, die Buchung bleibt als storniert in der Historie.",
     "extendBlocked": "Eine andere Buchung oder Sperre hält ein Gerät in der zusätzlichen Zeit. Wählen Sie eine frühere Rückgabe.",
     "extendSave": "Neue Rückgabe speichern",
-    "returnTitle": "Rückgabe",
+    "returnTitle": "Rückgabe annehmen",
     "guardName": "Das Rückgabeformular",
     "blockConflict": "Diese Sperre nimmt ein Gerät der Buchung {{name}} ({{from}} – {{to}})",
     "moveBooking": "{{name}} auf ein anderes Gerät desselben Modells umbuchen",
@@ -210,11 +210,7 @@
     "whatHappened": "Was ist passiert",
     "unavailableUntil": "Nicht verfügbar bis",
     "note": "Notiz",
-    "summary": "Buchung",
-    "who": "Wer",
-    "period": "Zeitraum",
     "equipment": "Geräte",
-    "anyUnit": "beliebiges Gerät",
     "history": "Verlauf",
     "reserved": "Gebucht",
     "handedOut": "Ausgegeben",
@@ -222,7 +218,6 @@
     "returnedPartly": "Teilweise zurückgenommen",
     "extended": "Verlängert bis {{date}}",
     "previousEnd": "Vorher bis {{date}}",
-    "notHandedOut": "Noch nichts ausgegeben.",
     "notFound": "Buchung nicht gefunden",
     "printPickList": "Packliste drucken",
     "printHandover": "Übergabeprotokoll drucken",
@@ -238,7 +233,10 @@
     "windowPassed": "Der Zeitraum dieser Reservierung ist abgelaufen, sie kann nicht mehr ausgegeben werden. Verlängern oder stornieren Sie sie.",
     "windowPassedReadOnly": "Der Zeitraum dieser Reservierung ist abgelaufen, sie kann nicht mehr ausgegeben werden.",
     "keepBooking": "Buchung behalten",
-    "extendReprices": "Nach der Verlängerung wird der Preis neu berechnet; einen von Hand gesetzten Preis bitte erneut eingeben."
+    "extendReprices": "Nach der Verlängerung wird der Preis neu berechnet; einen von Hand gesetzten Preis bitte erneut eingeben.",
+    "printPickListShort": "Liste drucken",
+    "anyUnits_one": "beliebiges Gerät",
+    "anyUnits_other": "beliebige {{count}} Geräte"
   },
   "pickup": {
     "title": "Ausgabe",
@@ -513,19 +511,11 @@
     }
   },
   "charges": {
-    "title": "Kosten",
-    "columns": {
-      "equipment": "Ausrüstung",
-      "counted": "Berechnet",
-      "amount": "Betrag"
-    },
-    "changedFrom": "Geändert von {{amount}}: {{reason}}",
+    "title": "Kostenübersicht",
     "due": "Zu zahlen",
     "paid": "Bezahlt",
     "unpaid": "Offen",
-    "withLateFee": "mit Verspätungsgebühr",
     "markPaid": "Als bezahlt markieren",
-    "markPaidShort": "Bezahlt",
     "unmarkPaid": "Markierung zurücknehmen",
     "notTaken": "Noch nicht angenommen",
     "percentNotTaken": "{{percent}} % des Preises · noch nicht angenommen",
@@ -533,21 +523,26 @@
     "takenOn": "Angenommen am {{date}}",
     "returnDeposit": "Kaution zurückgeben",
     "returnedOn": "{{amount}} zurückgegeben am {{date}}",
-    "kept": "Einbehalten {{amount}}: {{reason}}"
+    "kept": "Einbehalten {{amount}}: {{reason}}",
+    "byPriceList": "laut Preisliste, {{days}}",
+    "discount": "Rabatt",
+    "surcharge": "Aufschlag",
+    "percentOfPrice": "{{percent}} % des Preises",
+    "depositHeld": "Kaution bei uns"
   },
   "late": {
     "title": "Verspätungsgebühr",
     "breakdown_one": "{{count}} angefangener Tag nach dem Termin: {{units}} pro Tag",
     "breakdown_other": "{{count}} angefangene Tage nach dem Termin: {{units}} pro Tag",
-    "startedDays_one": "{{count}} angefangener Tag nach dem Termin",
-    "startedDays_other": "{{count}} angefangene Tage nach dem Termin",
     "cancel": "Gebühr erlassen",
     "keep": "Gebühr beibehalten",
     "cancelling": "Erlass der Gebühr",
     "cancelTitle": "Gebühr von {{amount}} erlassen",
     "reason": "Grund für den Erlass",
     "reasonPlaceholder": "z. B. Autopanne beim Kunden",
-    "cancelled": "Gebühr {{amount}} erlassen: {{reason}}, {{who}}, {{date}}"
+    "cancelled": "Gebühr {{amount}} erlassen: {{reason}}, {{who}}, {{date}}",
+    "daysTimes_one": "{{count}} angefangener Tag × {{perDay}}",
+    "daysTimes_other": "{{count}} angefangene Tage × {{perDay}}"
   },
   "deposit": {
     "returning": "Sie geben zurück",
@@ -557,23 +552,16 @@
     "save": "Rückgabe speichern"
   },
   "papers": {
-    "title": "Angebot und Vertrag",
     "quote": "Angebot {{number}}",
     "agreement": "Mietvertrag {{number}}",
-    "dated": "Vom {{date}}",
     "confirmed": "Über den Link bestätigt · {{date}}",
-    "notConfirmed": "Der Kunde hat noch nicht bestätigt",
     "changedSince": "Die Buchung wurde nach der Bestätigung geändert",
     "problem": "Der Kunde meldet: {{message}}",
-    "printQuote": "Angebot drucken",
     "printAgreement": "Vertrag drucken",
-    "confirmation": "Bestätigung des Kunden",
     "noEmail": "Keine E-Mail-Adresse: Der Kunde unterschreibt den Ausdruck",
     "linkSent": "Link gesendet am {{date}}",
     "sendLink": "Link senden",
-    "sendLinkFull": "Bestätigungslink senden",
     "additional": "Zusätzliche Vereinbarungen",
-    "noAdditional": "Keine für diesen Vertrag",
     "addAdditional": "Vereinbarungen hinzufügen",
     "editAdditional": "Bearbeiten"
   },
@@ -609,5 +597,57 @@
     "problemSend": "Senden",
     "problemSent": "Ihre Meldung wurde gesendet.",
     "poweredBy": "Bereitgestellt mit Inventari"
+  },
+  "stages": {
+    "label": "Etappen der Buchung",
+    "reservation": "Buchung",
+    "pickup": "Ausgabe",
+    "settlement": "Abrechnung",
+    "wasDue": "fällig war {{date}}",
+    "afterReturn": "nach der Rückgabe",
+    "toSettle": "offen",
+    "settled": "abgerechnet"
+  },
+  "axis": {
+    "month": "Monat",
+    "week": "Woche",
+    "day": "Tag",
+    "now": "jetzt",
+    "late": "überfällig",
+    "lateTimes": "überfällig: {{days}} × {{perDay}}",
+    "lateWaived": "überfällig, Gebühr erlassen"
+  },
+  "checklist": {
+    "done": "Erledigt",
+    "open": "Offen",
+    "settled": "Abgerechnet",
+    "cancelledNote": "Die Buchung ist storniert und der Zeitraum wieder frei.",
+    "handOutNear": "Ausgabe {{day}}, {{weekday}} um {{time}}",
+    "handOutOn": "Ausgabe {{weekday}}, {{date}} um {{time}}",
+    "handOutShort": "Ausgabe {{day}}, {{time}}",
+    "onWeekday": {
+      "monday": "am Montag",
+      "tuesday": "am Dienstag",
+      "wednesday": "am Mittwoch",
+      "thursday": "am Donnerstag",
+      "friday": "am Freitag",
+      "saturday": "am Samstag",
+      "sunday": "am Sonntag"
+    },
+    "agreementToConfirm": "Vertrag noch zu bestätigen",
+    "agreementConfirmed": "Vertrag bestätigt",
+    "linkNotSent": "Link nicht gesendet",
+    "notBlocking": "hält die Ausgabe nicht auf",
+    "payment": "Zahlung {{amount}}",
+    "payLater": "Geht auch später, bei der Rückgabe",
+    "rentalAndFee_one": "Miete {{rental}} und Gebühr für {{count}} angefangenen Tag {{fee}}",
+    "rentalAndFee_other": "Miete {{rental}} und Gebühr für {{count}} angefangene Tage {{fee}}",
+    "deposit": "Kaution {{amount}}",
+    "returnDeposit": "Kaution {{amount}} zurückgeben",
+    "wholeOrPart": "Ganz oder teilweise mit Begründung",
+    "equipment": "Geräte prüfen",
+    "equipmentNote": "In welchem Zustand sie zurückkamen",
+    "equipmentBack": "Geräte zurückgegeben",
+    "equipmentOut": "Geräte noch nicht zurück"
   }
 }

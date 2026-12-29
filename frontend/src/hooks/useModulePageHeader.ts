@@ -23,6 +23,11 @@ interface PageHeaderData {
   parent?: { label: string; to: string; onSelect: () => void };
   /** Optional badge rendered next to the title (e.g. status). */
   statusBadge?: ReactNode;
+  /**
+   * Where the record stands in its process, between the title and the actions from
+   * `md` up. A phone's page draws it itself, under the header.
+   */
+  steps?: ReactNode;
 }
 
 export type { PageHeaderData };

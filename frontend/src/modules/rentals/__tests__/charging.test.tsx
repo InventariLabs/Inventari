@@ -62,8 +62,20 @@ const lateCharges: Schemas["ChargesSchema"] = {
     amount: "570.00",
     days: 3,
     units: [
-      { name: "Rusztowanie #1", days: 3, per_day: "95.00", amount: "285.00" },
-      { name: "Rusztowanie #2", days: 3, per_day: "95.00", amount: "285.00" },
+      {
+        line_id: LINE_ID,
+        name: "Rusztowanie #1",
+        days: 3,
+        per_day: "95.00",
+        amount: "285.00",
+      },
+      {
+        line_id: LINE_ID,
+        name: "Rusztowanie #2",
+        days: 3,
+        per_day: "95.00",
+        amount: "285.00",
+      },
     ],
   },
 };
@@ -259,9 +271,10 @@ describe("the money on a booking's page", () => {
     serveBooking(bookingWith(null));
     renderDetail();
 
-    await screen.findAllByText("Firma Remontowa");
-    expect(screen.queryByTestId("booking-charges")).toBeNull();
-    expect(screen.queryByText("Quote and agreement")).toBeNull();
+    await screen.findByTestId("booking-return");
+    for (const money of ["charges", "papers", "payment", "deposit"]) {
+      expect(screen.queryByTestId(`booking-${money}`)).toBeNull();
+    }
   });
 
   it("shows the late fee before the return and cancels it with a reason", async () => {
@@ -278,10 +291,13 @@ describe("the money on a booking's page", () => {
     );
     const user = renderDetail();
 
-    // Once on the page: by the return's button, not again among the charges.
     const row = await screen.findByTestId("booking-late-fee");
     expect(row).toHaveTextContent("570.00");
-    await user.click(within(row).getByRole("button", { name: "Cancel fee" }));
+    const payment = screen.getByTestId("booking-payment");
+    expect(payment).toHaveTextContent("Payment PLN 1,170.00");
+    await user.click(
+      within(payment).getByRole("button", { name: "Cancel fee" }),
+    );
     const sheet = await screen.findByRole("dialog", {
       name: "Cancelling the fee",
     });
@@ -305,14 +321,10 @@ describe("the money on a booking's page", () => {
     signInWith(["rentals:read", "rentals:write"], { role: "user" });
     mockPhoneViewport();
     serveBooking(bookingWith(lateCharges, { is_late: true }));
-    const user = renderDetail();
+    renderDetail();
 
     const row = await screen.findByTestId("booking-late-fee");
-    expect(row).toHaveTextContent("3 started days past the end");
-    expect(row).not.toHaveTextContent("Rusztowanie #1");
-    // The phone's row keeps its arithmetic, and the button, behind itself.
-    await user.click(within(row).getByRole("button", { name: /Late fee/ }));
-    expect(row).toHaveTextContent("Rusztowanie #1");
+    expect(row).toHaveTextContent("3 started days × PLN 190.00");
     expect(screen.queryByRole("button", { name: "Cancel fee" })).toBeNull();
   });
 
@@ -347,7 +359,9 @@ describe("the money on a booking's page", () => {
     const card = await screen.findByTestId("booking-charges");
     expect(card).toHaveTextContent("Unpaid");
     await user.click(
-      within(card).getByRole("button", { name: "Mark as paid" }),
+      within(screen.getByTestId("booking-payment")).getByRole("button", {
+        name: "Mark as paid",
+      }),
     );
 
     await waitFor(() => expect(marked).toBe(true));

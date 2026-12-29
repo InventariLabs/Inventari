@@ -102,6 +102,10 @@ class TestPrices:
         assert charges['total'] == '520.00'
         assert charges['days'] == 3
         assert charges['lines'][0]['counted']['further'] is True
+        assert charges['lines'][0]['periods'] == [
+            {'unit': 'day', 'count': 1, 'price': '200.00'},
+            {'unit': 'further_day', 'count': 2, 'price': '160.00'},
+        ]
         assert charges['quote_number'].endswith('/0001')
         assert charges['agreement_number'].endswith('/0001')
 
@@ -280,6 +284,9 @@ class TestLateFee:
         before = _read(client, rental_auth, booking_id)
         assert before['charges']['late_fee']['days'] == 3
         assert before['charges']['late_fee']['amount'] == '120.00'
+        assert [unit['line_id'] for unit in before['charges']['late_fee']['units']] == [
+            before['lines'][0]['id']
+        ]
 
         returned = _return_all(client, rental_auth, before)
 

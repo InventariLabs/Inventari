@@ -8,6 +8,7 @@ import { http, HttpResponse } from "msw";
 import { server } from "@/test/mocks/server";
 import { signInWith, signOut } from "@/test/auth";
 import { withModules } from "@/test/moduleList";
+import { mockPhoneViewport } from "@/test/viewport";
 import { ModulesProvider } from "@/contexts/ModulesContext";
 import {
   PageHeaderContext,
@@ -109,12 +110,13 @@ afterEach(() => {
 });
 
 describe("booking detail borrower e-mail", () => {
-  it("wraps the address inside the card after its separators", async () => {
+  it("wraps the address on a phone after its separators", async () => {
+    mockPhoneViewport();
     renderDetail();
 
     const shown = await screen.findByText(EMAIL);
     expect(shown.textContent).toBe(EMAIL);
-    expect(shown).toHaveClass("break-words");
+    expect(shown.closest("p")).toHaveClass("break-words");
     expect(shown.querySelectorAll("wbr")).toHaveLength(4);
   });
 });

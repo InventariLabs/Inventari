@@ -1312,6 +1312,13 @@ stick a label on them, to know which is which on the shelf.
   **Settings** holds **Buffer time**, which keeps hours free before and after
   every booking of a model or a category.
 
+**A booking's page** shows where the booking stands — **Booking**, **Hand-out**,
+**Return**, and with prices **Settlement** — then each thing over the days it is
+booked for, with days past the return in red. Below is the list of what the
+current stage needs, ending in its one main button, beside the bill and the
+history. The marks on the list follow what is recorded: an agreement confirmed,
+a payment marked, a deposit taken or given back.
+
 **Charging** is optional: until **Settings → Price list** has a price, bookings
 show no money. **Add price** sets, for a model or a category, prices by the
 hour, day, further day, week and month, a deposit (an amount per unit or a
@@ -1319,18 +1326,18 @@ percentage of the price) and a late fee per started day. A model's price wins
 over its category's.
 
 - A new booking shows its price and keeps the prices it was made with.
-  **Change price** sets another total and asks why.
+  **Change price** on its bill sets another total and asks why.
 - The booking's page records by hand that the deposit was taken and given
   back, in whole or in part with a reason, and that the booking is paid. Nothing
   is charged by Inventari. A paid booking whose amount grows is unpaid again.
 - A late fee is shown before the return is confirmed. An administrator can
   cancel it with a reason that stays on the booking.
-- **Print quote** and **Print agreement** give numbered documents. **Send link**
+- **Quote** and **Print agreement** give numbered documents. **Send link**
   e-mails the client a page to confirm the agreement or report a problem; it
   needs e-mail to be set up and does not block the hand-out. A confirmed
   agreement keeps the text it was confirmed with.
 - **Settings → Agreement terms** holds your own terms, starting from a sample;
-  **Additional arrangements** on a booking adds points to that agreement alone.
+  **Add arrangements** on a booking adds points to that agreement alone.
 - The hand-out of a priced booking has an optional **Document number**. It
   prints on the agreement and is erased once the booking is returned, paid and
   the deposit given back.

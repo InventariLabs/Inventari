@@ -59620,6 +59620,17 @@
             ],
             "title": "Borrower Email"
           },
+          "borrower_phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Borrower Phone"
+          },
           "starts_at": {
             "type": "string",
             "format": "date-time",
@@ -62455,6 +62466,13 @@
           },
           "counted": {
             "$ref": "#/components/schemas/CountedSchema"
+          },
+          "periods": {
+            "items": {
+              "$ref": "#/components/schemas/PricePeriod"
+            },
+            "type": "array",
+            "title": "Periods"
           },
           "amount": {
             "anyOf": [
@@ -79871,6 +79889,11 @@
       },
       "LateUnit": {
         "properties": {
+          "line_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Line Id"
+          },
           "name": {
             "type": "string",
             "title": "Name"
@@ -79890,6 +79913,7 @@
         },
         "type": "object",
         "required": [
+          "line_id",
           "name",
           "days",
           "per_day",
@@ -80482,6 +80506,17 @@
               }
             ],
             "title": "Kit Name"
+          },
+          "image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Url"
           },
           "units": {
             "items": {
@@ -95275,6 +95310,37 @@
           "rules"
         ],
         "title": "PriceListSchema"
+      },
+      "PricePeriod": {
+        "properties": {
+          "unit": {
+            "type": "string",
+            "enum": [
+              "month",
+              "week",
+              "day",
+              "further_day",
+              "hour"
+            ],
+            "title": "Unit"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "price": {
+            "type": "string",
+            "title": "Price"
+          }
+        },
+        "type": "object",
+        "required": [
+          "unit",
+          "count",
+          "price"
+        ],
+        "title": "PricePeriod",
+        "description": "Equal stretches of a line's window; ``price`` is one of them, all units."
       },
       "PriceRowIn": {
         "properties": {

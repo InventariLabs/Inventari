@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 
 import {
   Button,
+  DiscardDraftDialog,
   Input,
   PARTNER_TYPES,
   ReadOnlyNotice,
@@ -14,6 +15,7 @@ import {
   SheetHeader,
   isForbiddenError,
   useCanWrite,
+  useDiscardGuard,
   useModulePageHeader,
   useOrganizationTimezone,
   usePartnerPicker,
@@ -230,6 +232,37 @@ function BookAgainHint({ booking }: { booking?: Booking }) {
   );
 }
 
+/**
+ * Asks before a typed booking is dropped. What the form opened with, or was
+ * filled with from another booking, is not typed.
+ */
+function useBookingDiscard({
+  filled,
+  clientDraft,
+  saved,
+  prefilled,
+  close,
+}: {
+  /** The form's values in one text. */
+  filled: string;
+  /** The box for a new client holds something not added yet. */
+  clientDraft: boolean;
+  saved: boolean;
+  /** The booking that filled the form; the values arrive with it. */
+  prefilled: string | null;
+  close: () => void;
+}) {
+  const { t } = useTranslation("rentals");
+  const [start, setStart] = useState({ filled, prefilled });
+  if (start.prefilled !== prefilled) setStart({ filled, prefilled });
+  const dirty = start.prefilled === prefilled && start.filled !== filled;
+  return useDiscardGuard(
+    (dirty || clientDraft) && !saved,
+    close,
+    t("form.newTitle"),
+  );
+}
+
 export default function NewBookingPage() {
   const { t } = useTranslation("rentals");
   const navigate = useNavigate();
@@ -257,6 +290,7 @@ export default function NewBookingPage() {
   const [partnerId, setPartnerId] = useState("");
   const [memberId, setMemberId] = useState("");
   const [note, setNote] = useState("");
+  const [clientDraft, setClientDraft] = useState(false);
   const [startDate, setStartDate] = useState(todayPlus(1));
   const [startTime, setStartTime] = useState("09:00");
   const [endDate, setEndDate] = useState(todayPlus(3));
@@ -273,7 +307,7 @@ export default function NewBookingPage() {
   ]);
   // "Book again" fills the form once, when the source booking arrives: a refetch must
   // not overwrite what was typed.
-  const prefilledFrom = useRef<string | null>(null);
+  const [prefilledFrom, setPrefilledFrom] = useState<string | null>(null);
 
   const partnerPicker = usePartnerPicker(PARTNER_TYPES, partnerId || undefined);
 
@@ -283,8 +317,8 @@ export default function NewBookingPage() {
 
   useEffect(() => {
     const booking = source.data;
-    if (!fromId || !booking || prefilledFrom.current === fromId) return;
-    prefilledFrom.current = fromId;
+    if (!fromId || !booking || prefilledFrom === fromId) return;
+    setPrefilledFrom(fromId);
     setWho(whoOf(booking));
     setPartnerId(booking.borrower_partner_id ?? "");
     setMemberId(booking.borrower_user_id ?? "");
@@ -296,7 +330,7 @@ export default function NewBookingPage() {
     setEndTime(window.endTime);
     const prefilled = linesOf(booking);
     if (prefilled.length) setLines(prefilled);
-  }, [fromId, source.data, timezone]);
+  }, [fromId, prefilledFrom, source.data, timezone]);
 
   const startsAt = wallTimeToIso(startDate, startTime, timezone);
   const endsAt = wallTimeToIso(endDate, endTime, timezone);
@@ -388,6 +422,25 @@ export default function NewBookingPage() {
     priceReady: price.ready,
   });
 
+  const discard = useBookingDiscard({
+    // A line with nothing chosen on it is not work, so it does not count.
+    filled: JSON.stringify([
+      partnerId,
+      memberId,
+      note,
+      startDate,
+      startTime,
+      endDate,
+      endTime,
+      payloadLines,
+      price.manual,
+    ]),
+    clientDraft,
+    saved: create.isSuccess,
+    prefilled: prefilledFrom,
+    close,
+  });
+
   function updateLine(key: number, patch: Partial<LineDraft>) {
     setLines((current) =>
       current.map((line) => (line.key === key ? { ...line, ...patch } : line)),
@@ -430,8 +483,13 @@ export default function NewBookingPage() {
   }
 
   return (
-    <Sheet open onClose={close} maxWidth="2xl" aria-label={t("form.newTitle")}>
-      <SheetHeader title={t("form.newTitle")} onClose={close} />
+    <Sheet
+      open
+      onClose={discard.requestClose}
+      maxWidth="2xl"
+      aria-label={t("form.newTitle")}
+    >
+      <SheetHeader title={t("form.newTitle")} onClose={discard.requestClose} />
       <SheetBody className="p-5">
         <div className="flex flex-col gap-4 md:gap-6">
           {optionsFailed ? (
@@ -447,6 +505,7 @@ export default function NewBookingPage() {
             onPartnerId={setPartnerId}
             memberId={memberId}
             onMemberId={setMemberId}
+            onClientDraft={setClientDraft}
             partners={partnerPicker.options}
             partnersLoading={partnerPicker.loading}
             partnersFailure={partnerPicker.failure}
@@ -517,7 +576,11 @@ export default function NewBookingPage() {
           {footerHint}
         </p>
         <SheetActions>
-          <Button type="button" variant="outline" onClick={close}>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={discard.requestClose}
+          >
             {t("form.cancel")}
           </Button>
           <Button
@@ -531,6 +594,7 @@ export default function NewBookingPage() {
           </Button>
         </SheetActions>
       </SheetFooter>
+      <DiscardDraftDialog {...discard.dialogProps} />
     </Sheet>
   );
 }

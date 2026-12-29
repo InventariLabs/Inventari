@@ -185,14 +185,14 @@
   },
   "detail": {
     "title": "Reserva",
-    "handOut": "Entregar",
+    "handOut": "Entregar o equipamento",
     "extend": "Prolongar",
     "cancel": "Cancelar a reserva",
     "cancelConfirmTitle": "Cancelar a reserva",
     "cancelConfirmMessage": "O período fica livre e a reserva permanece no histórico como cancelada.",
     "extendBlocked": "Outra reserva ou bloqueio ocupa uma unidade no tempo adicional. Escolha uma devolução anterior.",
     "extendSave": "Guardar a nova devolução",
-    "returnTitle": "Devolução",
+    "returnTitle": "Receber a devolução",
     "guardName": "O formulário de devolução",
     "blockConflict": "Este bloqueio ocupa uma unidade reservada por {{name}} ({{from}} – {{to}})",
     "moveBooking": "Mover {{name}} para outra unidade do mesmo modelo",
@@ -210,11 +210,7 @@
     "whatHappened": "O que aconteceu",
     "unavailableUntil": "Indisponível até",
     "note": "Nota",
-    "summary": "Reserva",
-    "who": "Quem",
-    "period": "Período",
     "equipment": "Equipamento",
-    "anyUnit": "qualquer unidade",
     "history": "Histórico",
     "reserved": "Reservado",
     "handedOut": "Entregue",
@@ -222,7 +218,6 @@
     "returnedPartly": "Devolvido em parte",
     "extended": "Prorrogado até {{date}}",
     "previousEnd": "Anteriormente até {{date}}",
-    "notHandedOut": "Ainda não foi entregue nada.",
     "notFound": "Reserva não encontrada",
     "printPickList": "Imprimir lista de preparação",
     "printHandover": "Imprimir folha de entrega",
@@ -238,7 +233,10 @@
     "windowPassed": "O período desta reserva já passou, por isso não pode ser entregue. Prolongue-a ou cancele-a.",
     "windowPassedReadOnly": "O período desta reserva já passou, por isso não pode ser entregue.",
     "keepBooking": "Manter a reserva",
-    "extendReprices": "Ao prolongar, o preço é recalculado; introduza de novo um preço definido à mão."
+    "extendReprices": "Ao prolongar, o preço é recalculado; introduza de novo um preço definido à mão.",
+    "printPickListShort": "Imprimir lista",
+    "anyUnits_one": "qualquer unidade",
+    "anyUnits_other": "{{count}} unidades quaisquer"
   },
   "pickup": {
     "title": "Entrega",
@@ -513,19 +511,11 @@
     }
   },
   "charges": {
-    "title": "Valores",
-    "columns": {
-      "equipment": "Equipamento",
-      "counted": "Contado",
-      "amount": "Montante"
-    },
-    "changedFrom": "Alterado de {{amount}}: {{reason}}",
+    "title": "Conta",
     "due": "A pagar",
     "paid": "Pago",
     "unpaid": "Por pagar",
-    "withLateFee": "com a multa por atraso",
     "markPaid": "Marcar como pago",
-    "markPaidShort": "Marcar pago",
     "unmarkPaid": "Retirar a marca",
     "notTaken": "Ainda não recebida",
     "percentNotTaken": "{{percent}}% do preço · ainda não recebida",
@@ -533,21 +523,26 @@
     "takenOn": "Recebida em {{date}}",
     "returnDeposit": "Devolver caução",
     "returnedOn": "Devolvidos {{amount}} em {{date}}",
-    "kept": "Retido {{amount}}: {{reason}}"
+    "kept": "Retido {{amount}}: {{reason}}",
+    "byPriceList": "segundo a tabela, {{days}}",
+    "discount": "Desconto",
+    "surcharge": "Acréscimo",
+    "percentOfPrice": "{{percent}}% do preço",
+    "depositHeld": "Caução connosco"
   },
   "late": {
     "title": "Multa por atraso",
     "breakdown_one": "{{count}} dia iniciado após o prazo: {{units}} por dia",
     "breakdown_other": "{{count}} dias iniciados após o prazo: {{units}} por dia",
-    "startedDays_one": "{{count}} dia iniciado após o prazo",
-    "startedDays_other": "{{count}} dias iniciados após o prazo",
     "cancel": "Anular multa",
     "keep": "Manter multa",
     "cancelling": "Anulação da multa",
     "cancelTitle": "Anular a multa de {{amount}}",
     "reason": "Motivo da anulação",
     "reasonPlaceholder": "p. ex. avaria no carro do cliente",
-    "cancelled": "Multa de {{amount}} anulada: {{reason}}, {{who}}, {{date}}"
+    "cancelled": "Multa de {{amount}} anulada: {{reason}}, {{who}}, {{date}}",
+    "daysTimes_one": "{{count}} dia iniciado × {{perDay}}",
+    "daysTimes_other": "{{count}} dias iniciados × {{perDay}}"
   },
   "deposit": {
     "returning": "Devolve",
@@ -557,23 +552,16 @@
     "save": "Guardar a devolução"
   },
   "papers": {
-    "title": "Orçamento e contrato",
     "quote": "Orçamento {{number}}",
     "agreement": "Contrato de aluguer {{number}}",
-    "dated": "De {{date}}",
     "confirmed": "Confirmado pela ligação · {{date}}",
-    "notConfirmed": "O cliente ainda não confirmou",
     "changedSince": "A reserva mudou depois da confirmação",
     "problem": "O cliente comunicou: {{message}}",
-    "printQuote": "Imprimir orçamento",
     "printAgreement": "Imprimir contrato",
-    "confirmation": "Confirmação do cliente",
     "noEmail": "Sem e-mail: o cliente assina a versão impressa",
     "linkSent": "Ligação enviada em {{date}}",
     "sendLink": "Enviar ligação",
-    "sendLinkFull": "Enviar ligação de confirmação",
     "additional": "Condições adicionais",
-    "noAdditional": "Nenhuma neste contrato",
     "addAdditional": "Adicionar condições",
     "editAdditional": "Editar"
   },
@@ -609,5 +597,57 @@
     "problemSend": "Enviar",
     "problemSent": "A sua mensagem foi enviada.",
     "poweredBy": "Com tecnologia Inventari"
+  },
+  "stages": {
+    "label": "Etapas da reserva",
+    "reservation": "Reserva",
+    "pickup": "Entrega",
+    "settlement": "Acerto",
+    "wasDue": "devia ser {{date}}",
+    "afterReturn": "após a devolução",
+    "toSettle": "por acertar",
+    "settled": "acertado"
+  },
+  "axis": {
+    "month": "mês",
+    "week": "semana",
+    "day": "dia",
+    "now": "agora",
+    "late": "fora do prazo",
+    "lateTimes": "fora do prazo: {{days}} × {{perDay}}",
+    "lateWaived": "fora do prazo, multa anulada"
+  },
+  "checklist": {
+    "done": "Feito",
+    "open": "Por fazer",
+    "settled": "Acertado",
+    "cancelledNote": "A reserva está cancelada e o seu período voltou a ficar livre.",
+    "handOutNear": "Entrega {{day}}, {{weekday}} às {{time}}",
+    "handOutOn": "Entrega {{weekday}}, {{date}} às {{time}}",
+    "handOutShort": "Entrega {{day}}, {{time}}",
+    "onWeekday": {
+      "monday": "na segunda-feira",
+      "tuesday": "na terça-feira",
+      "wednesday": "na quarta-feira",
+      "thursday": "na quinta-feira",
+      "friday": "na sexta-feira",
+      "saturday": "no sábado",
+      "sunday": "no domingo"
+    },
+    "agreementToConfirm": "Contrato por confirmar",
+    "agreementConfirmed": "Contrato confirmado",
+    "linkNotSent": "ligação não enviada",
+    "notBlocking": "não impede a entrega",
+    "payment": "Pagamento {{amount}}",
+    "payLater": "Também se pode pagar depois, na devolução",
+    "rentalAndFee_one": "Aluguer {{rental}} e multa por {{count}} dia iniciado, {{fee}}",
+    "rentalAndFee_other": "Aluguer {{rental}} e multa por {{count}} dias iniciados, {{fee}}",
+    "deposit": "Caução {{amount}}",
+    "returnDeposit": "Devolver a caução de {{amount}}",
+    "wholeOrPart": "Toda, ou parte com um motivo",
+    "equipment": "Verificar o equipamento",
+    "equipmentNote": "Em que estado voltou",
+    "equipmentBack": "Equipamento devolvido",
+    "equipmentOut": "Equipamento por devolver"
   }
 }

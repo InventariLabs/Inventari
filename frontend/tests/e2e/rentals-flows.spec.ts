@@ -487,7 +487,7 @@ test.describe("Rentals — booking sheet, phone hand-out and a service return", 
 
     await page.goto(`/rentals/bookings/${returningId}`);
     await expect(
-      page.getByRole("heading", { name: "Return", exact: true }),
+      page.getByRole("heading", { name: "Take the return" }),
     ).toBeVisible();
     await page
       .getByRole("button", { name: "Needs service — until the date given" })
@@ -512,7 +512,7 @@ test.describe("Rentals — booking sheet, phone hand-out and a service return", 
     await expect(move).toBeChecked();
     await page.getByRole("button", { name: "Confirm the return" }).click();
     await expect(
-      page.getByRole("heading", { name: "Return", exact: true }),
+      page.getByRole("heading", { name: "Take the return" }),
     ).toBeHidden({ timeout: 15000 });
 
     const moved = await api.getRentalBooking(token, laterId);

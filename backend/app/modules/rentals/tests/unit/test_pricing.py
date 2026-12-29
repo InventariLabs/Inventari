@@ -3,12 +3,15 @@
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
+import pytest
+
 from app.modules.rentals._pricing import (
     Counted,
     DepositLine,
     Prices,
     deposit,
     late_days,
+    periods,
     quote,
 )
 
@@ -63,6 +66,45 @@ def test_hours_are_counted_within_a_day_and_never_cost_more_than_it():
     assert _quote(prices, hours=2, minutes=5).amount == Decimal(30)
     assert _quote(prices, hours=8).amount == Decimal(50)
     assert _quote(prices, hours=25).amount == Decimal(100)
+
+
+def _periods(prices: Prices, **window: float):
+    quoted = _quote(prices, **window)
+    return [(p.unit, p.count, p.price) for p in periods(prices, quoted)]
+
+
+def test_a_price_is_drawn_as_the_periods_it_is_made_of():
+    assert _periods(HEATER, days=10) == [
+        ('week', 1, Decimal(190)),
+        ('further_day', 3, Decimal(30)),
+    ]
+    assert _periods(HEATER, days=3) == [
+        ('day', 1, Decimal(45)),
+        ('further_day', 2, Decimal(30)),
+    ]
+    assert _periods(Prices(day=Decimal(20)), days=3) == [('day', 3, Decimal(20))]
+    assert _periods(Prices(hour=Decimal(7)), hours=2) == [('hour', 2, Decimal(7))]
+    assert _periods(Prices(late_fee=Decimal(5)), days=2) == []
+
+
+@pytest.mark.parametrize(
+    'prices',
+    [
+        HEATER,
+        Prices(day=Decimal(20)),
+        Prices(week=Decimal('99.99')),
+        Prices(day=Decimal(20), week=Decimal(90), month=Decimal(250)),
+        Prices(hour=Decimal('6.50'), day=Decimal(45), extra_day=Decimal(30)),
+        Prices(day=Decimal(45), extra_day=Decimal(60), month=Decimal(700)),
+    ],
+)
+def test_the_periods_add_up_to_the_price(prices: Prices):
+    for hours in range(1, 24 * 70, 7):
+        quoted = _quote(prices, hours=hours)
+
+        assert (
+            sum(p.count * p.price for p in periods(prices, quoted)) == quoted.amount
+        ), hours
 
 
 def test_no_rental_price_gives_no_amount():

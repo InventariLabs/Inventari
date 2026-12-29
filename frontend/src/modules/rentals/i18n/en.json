@@ -185,14 +185,14 @@
   },
   "detail": {
     "title": "Booking",
-    "handOut": "Hand out",
+    "handOut": "Hand out the equipment",
     "extend": "Extend",
     "cancel": "Cancel booking",
     "cancelConfirmTitle": "Cancel the booking",
     "cancelConfirmMessage": "The window is freed and the booking stays in history as cancelled.",
     "extendBlocked": "Another booking or block holds a unit in the extra time. Choose an earlier return.",
     "extendSave": "Save the new return",
-    "returnTitle": "Return",
+    "returnTitle": "Take the return",
     "guardName": "The return form",
     "blockConflict": "This block takes an asset booked by {{name}} ({{from}} – {{to}})",
     "moveBooking": "Move {{name}} to another unit of the same model",
@@ -210,11 +210,7 @@
     "whatHappened": "What happened",
     "unavailableUntil": "Unavailable until",
     "note": "Note",
-    "summary": "Booking",
-    "who": "Who",
-    "period": "Period",
     "equipment": "Equipment",
-    "anyUnit": "any unit",
     "history": "History",
     "reserved": "Booked",
     "handedOut": "Handed out",
@@ -222,7 +218,6 @@
     "returnedPartly": "Partly returned",
     "extended": "Extended to {{date}}",
     "previousEnd": "Previously due {{date}}",
-    "notHandedOut": "Nothing has been handed out yet.",
     "notFound": "Booking not found",
     "printPickList": "Print pick list",
     "printHandover": "Print hand-over sheet",
@@ -238,7 +233,10 @@
     "windowPassed": "The time of this reservation has passed, so it cannot be handed out. Extend or cancel it.",
     "windowPassedReadOnly": "The time of this reservation has passed, so it cannot be handed out.",
     "keepBooking": "Keep the booking",
-    "extendReprices": "After extending, the price is computed again; enter a price set by hand once more."
+    "extendReprices": "After extending, the price is computed again; enter a price set by hand once more.",
+    "printPickListShort": "Print list",
+    "anyUnits_one": "any unit",
+    "anyUnits_other": "any {{count}} units"
   },
   "pickup": {
     "title": "Hand out",
@@ -513,19 +511,11 @@
     }
   },
   "charges": {
-    "title": "Charges",
-    "columns": {
-      "equipment": "Equipment",
-      "counted": "Counted",
-      "amount": "Amount"
-    },
-    "changedFrom": "Changed from {{amount}}: {{reason}}",
+    "title": "Bill",
     "due": "To pay",
     "paid": "Paid",
     "unpaid": "Unpaid",
-    "withLateFee": "with the late fee",
     "markPaid": "Mark as paid",
-    "markPaidShort": "Mark paid",
     "unmarkPaid": "Undo the mark",
     "notTaken": "Not taken yet",
     "percentNotTaken": "{{percent}}% of the price · not taken yet",
@@ -533,21 +523,26 @@
     "takenOn": "Taken {{date}}",
     "returnDeposit": "Return deposit",
     "returnedOn": "Returned {{amount}} on {{date}}",
-    "kept": "Kept {{amount}}: {{reason}}"
+    "kept": "Kept {{amount}}: {{reason}}",
+    "byPriceList": "by the price list, {{days}}",
+    "discount": "Discount",
+    "surcharge": "Surcharge",
+    "percentOfPrice": "{{percent}}% of the price",
+    "depositHeld": "Deposit held"
   },
   "late": {
     "title": "Late fee",
     "breakdown_one": "{{count}} started day past the end: {{units}} a day",
     "breakdown_other": "{{count}} started days past the end: {{units}} a day",
-    "startedDays_one": "{{count}} started day past the end",
-    "startedDays_other": "{{count}} started days past the end",
     "cancel": "Cancel fee",
     "keep": "Keep the fee",
     "cancelling": "Cancelling the fee",
     "cancelTitle": "Cancel the {{amount}} fee",
     "reason": "Reason for cancelling",
     "reasonPlaceholder": "e.g. the client's car broke down",
-    "cancelled": "{{amount}} fee cancelled: {{reason}}, {{who}}, {{date}}"
+    "cancelled": "{{amount}} fee cancelled: {{reason}}, {{who}}, {{date}}",
+    "daysTimes_one": "{{count}} started day × {{perDay}}",
+    "daysTimes_other": "{{count}} started days × {{perDay}}"
   },
   "deposit": {
     "returning": "Returning",
@@ -557,23 +552,16 @@
     "save": "Save the return"
   },
   "papers": {
-    "title": "Quote and agreement",
     "quote": "Quote {{number}}",
     "agreement": "Rental agreement {{number}}",
-    "dated": "Dated {{date}}",
     "confirmed": "Confirmed through the link · {{date}}",
-    "notConfirmed": "The client has not confirmed yet",
     "changedSince": "The booking changed after the client confirmed",
     "problem": "The client reported: {{message}}",
-    "printQuote": "Print quote",
     "printAgreement": "Print agreement",
-    "confirmation": "Client's confirmation",
     "noEmail": "No e-mail address: the client signs the printed agreement",
     "linkSent": "Link sent {{date}}",
     "sendLink": "Send link",
-    "sendLinkFull": "Send the confirmation link",
     "additional": "Additional arrangements",
-    "noAdditional": "None for this agreement",
     "addAdditional": "Add arrangements",
     "editAdditional": "Edit"
   },
@@ -609,5 +597,57 @@
     "problemSend": "Send",
     "problemSent": "Your message was sent.",
     "poweredBy": "Powered by Inventari"
+  },
+  "stages": {
+    "label": "Stages of the booking",
+    "reservation": "Booking",
+    "pickup": "Hand-out",
+    "settlement": "Settlement",
+    "wasDue": "was due {{date}}",
+    "afterReturn": "after the return",
+    "toSettle": "to settle",
+    "settled": "settled"
+  },
+  "axis": {
+    "month": "month",
+    "week": "week",
+    "day": "day",
+    "now": "now",
+    "late": "past the end",
+    "lateTimes": "past the end: {{days}} × {{perDay}}",
+    "lateWaived": "past the end, fee cancelled"
+  },
+  "checklist": {
+    "done": "Done",
+    "open": "To do",
+    "settled": "Settled",
+    "cancelledNote": "The booking is cancelled and its time is free again.",
+    "handOutNear": "Hand-out {{day}}, {{weekday}} at {{time}}",
+    "handOutOn": "Hand-out {{weekday}}, {{date}} at {{time}}",
+    "handOutShort": "Hand-out {{day}}, {{time}}",
+    "onWeekday": {
+      "monday": "on Monday",
+      "tuesday": "on Tuesday",
+      "wednesday": "on Wednesday",
+      "thursday": "on Thursday",
+      "friday": "on Friday",
+      "saturday": "on Saturday",
+      "sunday": "on Sunday"
+    },
+    "agreementToConfirm": "Agreement to be confirmed",
+    "agreementConfirmed": "Agreement confirmed",
+    "linkNotSent": "link not sent",
+    "notBlocking": "does not block the hand-out",
+    "payment": "Payment {{amount}}",
+    "payLater": "Can also be paid later, at the return",
+    "rentalAndFee_one": "Rental {{rental}} and the fee for {{count}} started day, {{fee}}",
+    "rentalAndFee_other": "Rental {{rental}} and the fee for {{count}} started days, {{fee}}",
+    "deposit": "Deposit {{amount}}",
+    "returnDeposit": "Return the {{amount}} deposit",
+    "wholeOrPart": "All of it, or part with a reason",
+    "equipment": "Check the equipment",
+    "equipmentNote": "What condition it came back in",
+    "equipmentBack": "Equipment returned",
+    "equipmentOut": "Equipment to come back"
   }
 }

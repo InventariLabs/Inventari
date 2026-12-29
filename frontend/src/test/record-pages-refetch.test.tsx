@@ -151,7 +151,7 @@ const CASES: Case[] = [
     element: <BookingDetailPage />,
     path: "/rentals/bookings/:id",
     serves: { [`rentals/bookings/${ID}`]: booking },
-    shows: "North School",
+    shows: "Hand out the equipment",
   },
   {
     page: "PickupPage",
