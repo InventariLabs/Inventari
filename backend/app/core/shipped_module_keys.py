@@ -33,7 +33,9 @@ class ShippedKey:
         return base64.b64decode(self.public_key, validate=True)
 
 
-SHIPPED_KEYS: tuple[ShippedKey, ...] = ()
+SHIPPED_KEYS: tuple[ShippedKey, ...] = (
+    ShippedKey('inventari-1', 'kRLJyj7zha2xD9L0qPKh5iiZY4MtFunTlFZ9xk8kar4='),
+)
 
 
 def shipped_key(key_id: str) -> ShippedKey | None:

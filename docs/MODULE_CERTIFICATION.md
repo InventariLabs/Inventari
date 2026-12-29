@@ -31,15 +31,18 @@ the package in `modules-workspace/<name>`; `manage` stands for
 ## Signing
 
 When every point holds, a maintainer signs that commit. The private key is kept
-outside every repository and every installation, so the signing runs in a
-container of its own, without a network, that sees only the package and the key:
+outside every repository and every installation. The command asks for it, keeps
+it in memory (`/dev/shm`) while it signs and removes it at the end, also when the
+signing fails. It signs in a container of its own, without a network, that sees
+only the package and the key:
 
 ```bash
-docker run --rm --network none --user "$(id -u):$(id -g)" -e DEBUG=true \
-  -v /path/to/inventari.key:/key:ro -v "$PWD":/module --entrypoint python \
-  ghcr.io/inventarilabs/inventari-backend:<release> \
-  manage.py module sign /module --key /key --key-id <key id>
+( umask 077; trap 'rm -f /dev/shm/inventari.key' EXIT; trap 'exit 1' INT TERM; printf 'Private key: '; read -rs k && printf %s "$k" > /dev/shm/inventari.key && docker run --rm --pull always --network none --user "$(id -u):$(id -g)" -e DEBUG=true -v /dev/shm/inventari.key:/key:ro -v "$PWD":/module --entrypoint python ghcr.io/inventarilabs/inventari-backend:latest manage.py module sign /module --key /key --key-id inventari-1 )
 ```
+
+It is one line for bash or zsh on Linux; paste the key when it asks, nothing is
+shown, and press Enter. A key that is not the private half of `inventari-1` is
+refused and nothing is signed.
 
 Run it in the package's directory, then commit the `module.sig` it wrote and tag
 that commit. The signature covers `module.yaml` and the files that install; the
