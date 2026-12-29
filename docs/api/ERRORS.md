@@ -843,6 +843,7 @@ apart.
 | `RENTAL_BUFFER_NEEDS_MODEL` | A buffer rule names a model |
 | `RENTAL_BUFFER_NEEDS_ONE_TARGET` | A buffer rule names a model or a category, not both |
 | `RENTAL_CANCEL_NOT_RESERVED` | Only a booking that has not been handed out can be cancelled |
+| `RENTAL_CATALOGUE_THING_GONE` | That thing is no longer on the list |
 | `RENTAL_DEPOSIT_ALREADY_RETURNED` | The deposit is already recorded as returned |
 | `RENTAL_DEPOSIT_ALREADY_TAKEN` | The deposit is already recorded as taken |
 | `RENTAL_DEPOSIT_KEPT_NEEDS_REASON` | Say why not all of the deposit is given back |
@@ -879,6 +880,18 @@ apart.
 | `RENTAL_PRICE_ONE_DEPOSIT` | A deposit is an amount or a percentage, not both |
 | `RENTAL_PRICE_RULE_NOT_FOUND` | Price not found |
 | `RENTAL_PROBLEM_NEEDS_MESSAGE` | Say what is wrong |
+| `RENTAL_REQUEST_ALREADY_SENT` | We already have this request |
+| `RENTAL_REQUEST_BAD_EMAIL` | Check the e-mail address |
+| `RENTAL_REQUEST_CLOSED` | This request is already closed |
+| `RENTAL_REQUEST_DAYS_OUT_OF_RANGE` | Choose days from today, at most two years ahead |
+| `RENTAL_REQUEST_LINK_UNREADABLE` | The address of this request can no longer be read |
+| `RENTAL_REQUEST_NEEDS_ADDRESS` | Say where to deliver |
+| `RENTAL_REQUEST_NEEDS_NAME` | Give your name, and for a company also its tax number |
+| `RENTAL_REQUEST_NEEDS_PHONE` | Give a phone number |
+| `RENTAL_REQUEST_NOT_ANSWERED` | This request has no answer yet |
+| `RENTAL_REQUEST_NOT_FREE` | {name}: not that many are free on those days |
+| `RENTAL_REQUEST_NO_DELIVERY` | Delivery is not offered |
+| `RENTAL_REQUEST_TOO_MANY` | Too many requests are waiting for an answer. Please call instead |
 | `RENTAL_RETURN_NOT_PICKED_UP` | Only a handed-out booking can be returned |
 | `RENTAL_RETURN_UNKNOWN_UNIT` | Choose the units that are coming back. |
 | `RENTAL_SERVICE_NEEDS_REASON_AND_DATE` | A unit going to service says what happened and until when |

@@ -31,7 +31,7 @@ import { holdText } from "../lib/hold";
 import { countedText, useMoney } from "../lib/money";
 import { useUnitNames } from "../hooks/useUnitNames";
 import { DateTimeField } from "./DateTimeField";
-import { NewClientBox } from "./NewClientBox";
+import { NewClientBox, type ClientSuggestion } from "./NewClientBox";
 
 type PartnerListFailure = ReturnType<typeof usePartnerPicker>["failure"];
 
@@ -103,6 +103,7 @@ export function BorrowerSection({
   partnersFailure,
   onPartnerSearch,
   members,
+  suggested,
 }: {
   who: Who;
   onWho: (value: Who) => void;
@@ -117,6 +118,8 @@ export function BorrowerSection({
   partnersFailure?: PartnerListFailure;
   onPartnerSearch?: (query: string) => void;
   members: BorrowerOption[];
+  /** A client the register lacks: the box to add them opens filled in. */
+  suggested?: ClientSuggestion;
 }) {
   const { t } = useTranslation("rentals");
   // Held here, not in the client field, which unmounts when "Member" is chosen.
@@ -148,6 +151,7 @@ export function BorrowerSection({
           onPartnerSearch={clients.search}
           onAdded={clients.add}
           onDraft={onClientDraft}
+          suggested={suggested}
         />
       ) : (
         <NativeSelect
@@ -177,6 +181,7 @@ function BookingClientField({
   onPartnerSearch,
   onAdded,
   onDraft,
+  suggested,
 }: {
   partnerId: string;
   onPartnerId: (value: string) => void;
@@ -186,12 +191,17 @@ function BookingClientField({
   onPartnerSearch: (query: string) => void;
   onAdded: (client: BorrowerOption) => void;
   onDraft: (typed: boolean) => void;
+  suggested?: ClientSuggestion;
 }) {
   const { t } = useTranslation("rentals");
   // The name typed into the list, while the box for a new client is open.
-  const [adding, setAdding] = useState<string | null>(null);
+  const [typedName, setAdding] = useState<string | null>(null);
+  const [dismissed, setDismissed] = useState(false);
+  const offered = suggested && !partnerId && !dismissed ? suggested : undefined;
+  const adding = typedName ?? offered?.name ?? null;
 
   function close() {
+    setDismissed(true);
     document.getElementById(BOOKING_PARTNER_FIELD_ID)?.focus();
     setAdding(null);
   }
@@ -219,6 +229,7 @@ function BookingClientField({
         <div className="mt-3">
           <NewClientBox
             initialName={adding}
+            suggested={offered}
             onDraft={onDraft}
             onCreated={(client) => {
               // The typed query filters out the client just added; clearing it lets

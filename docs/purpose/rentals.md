@@ -7,7 +7,8 @@ ends — and show at a glance what is late, what goes out today and what cannot 
 ## Whose job
 The person at the desk hands equipment out and takes it back; whoever plans the week reserves
 it; a manager sets the buffers between bookings and blocks a unit for service. A borrower never
-opens the module: they hold a thing, not a screen.
+opens the module: a customer may see the page the organization publishes and ask for things
+there, without an account.
 
 ## Inside the boundary
 Bookings with a window, a borrower and lines (one asset, a model and a count, or a kit);
@@ -16,7 +17,9 @@ and after a booking; kits, named sets of assets and models that are booked as on
 out with one scan of the kit's code; clients, added with a name alone by whoever makes bookings
 and kept as partners so the next booking joins the same history; charging for whoever sets
 prices — price by period, deposit, late fee, a numbered quote and agreement the client confirms
-by link; manual and service blocks; pickup and return, which reach the
+by link; a page the organization may publish with the things it chooses, their prices and free
+days, and the requests customers send through it, which a person accepts into a booking or
+declines; manual and service blocks; pickup and return, which reach the
 equipment register's check-out and check-in through its public API, never its services; return in
 parts, each unit with its own condition; extending a booking when the time is free; the derived
 overdue state, e-mail reminders and a today view of pickups, returns and late loans; a calendar
@@ -31,7 +34,7 @@ or paid is marked by hand.
 
 ## Own concepts / Borrowed
 **Own:** booking, booking line, the unit a line resolves to, kit, block, buffer rule,
-availability.
+availability, the customer page's settings and the request.
 **Borrowed:** the asset and its model, serial and category (from `equipment_api`); the partner or
 member who borrows (from CoreAPI); the hand-out itself (equipment's assignment).
 
@@ -44,6 +47,8 @@ member who borrows (from CoreAPI); the hand-out itself (equipment's assignment).
   return may come in parts: the units still out keep the booking handed out.
 - **No stored availability for a kit.** It is read from its members, so a kit is free exactly
   when all of them are.
+- **A request reserves nothing.** It holds no unit and does not lower what shows as free;
+  only a saved booking does.
 - **No overbooking.** Two requests for one asset and an overlapping window cannot both succeed:
   the check and the write share one transaction under an advisory lock.
 

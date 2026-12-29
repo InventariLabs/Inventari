@@ -29,7 +29,7 @@ from app.core.module_sdk import (
 from app.core.public_api import core_api
 from app.modules.equipment.equipment_api import EquipmentAssetDTO, equipment_api
 
-from . import _documents, _kits, service
+from . import _documents, _kits, _requests, service
 from ._availability import (
     check_line,
     load_fleet,
@@ -49,6 +49,7 @@ from ._blocks import (
 )
 from ._responses import pdf_response
 from .exceptions import RentalConflictError
+from .router_catalogue import router_catalogue
 from .router_charges import router_charges
 from .schemas import (
     AssetOption,
@@ -86,6 +87,7 @@ router = APIRouter(
     ]
 )
 router.include_router(router_charges)
+router.include_router(router_catalogue)
 
 
 def _conflict(exc: RentalConflictError) -> ConflictException:
@@ -157,10 +159,16 @@ async def create_booking_endpoint(
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
 ) -> BookingSchema:
+    request = (
+        await _requests.claim(db, org_id, data.request_id) if data.request_id else None
+    )
     try:
-        return await service.create_booking(db, org_id, data, current_user)
+        booking = await service.create_booking(db, org_id, data, current_user)
     except RentalConflictError as exc:
         raise _conflict(exc) from exc
+    if request is not None:
+        await _requests.accept(db, request, booking.id, current_user)
+    return booking
 
 
 @router.post('/bookings/check', response_model=BookingCheckResponse)

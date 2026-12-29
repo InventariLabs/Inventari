@@ -19,12 +19,14 @@ export function PriceSection({
   manual,
   onManual,
 }: {
-  prices: CheckPrices;
+  /** Nothing is drawn until the lines have a price. */
+  prices: CheckPrices | null;
   manual: ManualPrice | null;
   onManual: (value: ManualPrice | null) => void;
 }) {
   const { t } = useTranslation("rentals");
   const money = useMoney();
+  if (!prices) return null;
   const typed = manual ? typedAmount(manual.total) : null;
   const total = Number(typed ?? prices.total);
   const deposit = depositFor(prices, total);

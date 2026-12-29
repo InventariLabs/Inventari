@@ -31,6 +31,7 @@ export { queryKeys } from "@/hooks/queries/keys";
 export { Badge } from "@/components/ui/Badge";
 export { Button } from "@/components/ui/Button";
 export { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
+export { DateInput } from "@/components/ui/DateInput";
 export { Input } from "@/components/ui/Input";
 export { NativeSelect } from "@/components/ui/NativeSelect";
 export {
@@ -69,6 +70,8 @@ export { formatDate } from "@/utils/formatters";
 export { formatDateInZone } from "@/utils/formatters";
 export { decimalForInput, formatQuantityLocale } from "@/utils/formatters";
 export { downloadBlob } from "@/utils/downloadBlob";
+// Copy, or show the text to select by hand where the browser refuses.
+export { copyTextOrExplain } from "@/lib/clipboard";
 
 export { useDebounce } from "@/hooks/useDebounce";
 export { cn } from "@/lib/utils";

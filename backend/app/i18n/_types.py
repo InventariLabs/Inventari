@@ -138,6 +138,20 @@ class ErrorMessages(TypedDict):
     rental_late_fee_already_cancelled: str
     rental_late_cancel_needs_reason: str
     rental_agreement_already_confirmed: str
+    rental_request_not_found: str
+    rental_request_closed: str
+    rental_request_already_sent: str
+    rental_request_too_many: str
+    rental_request_not_free: str
+    rental_request_days_out_of_range: str
+    rental_request_needs_name: str
+    rental_request_needs_phone: str
+    rental_request_bad_email: str
+    rental_request_needs_address: str
+    rental_request_no_delivery: str
+    rental_request_not_answered: str
+    rental_request_link_unreadable: str
+    rental_catalogue_thing_gone: str
     rental_link_needs_email: str
     rental_link_email_not_set_up: str
     rental_problem_needs_message: str

@@ -10,6 +10,7 @@ describe("rentals navigation", () => {
     // One item would leave the bar's height reserved and empty above the title.
     expect(items.map((item) => item.path)).toEqual([
       "/rentals",
+      "/rentals/requests",
       "/rentals/calendar",
       "/rentals/bookings",
       "/rentals/kits",
@@ -22,7 +23,12 @@ describe("rentals navigation", () => {
     const onPhone = items.filter((item) => item.showOnMobile !== false);
     expect(onPhone).toHaveLength(items.length);
     expect(onPhone.filter((item) => item.mobileBar).map((i) => i.path)).toEqual(
-      ["/rentals", "/rentals/calendar", "/rentals/bookings", "/rentals/kits"],
+      [
+        "/rentals",
+        "/rentals/requests",
+        "/rentals/calendar",
+        "/rentals/bookings",
+      ],
     );
   });
 });

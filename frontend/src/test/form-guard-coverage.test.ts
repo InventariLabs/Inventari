@@ -139,6 +139,8 @@ function findBare(
  */
 const ALLOWED_BARE: Record<string, string> = {
   // ── Fields hosted by a parent's dialog ─────────────────────────────────
+  "src/modules/rentals/components/customer/DetailsForm.tsx":
+    "A page without an account: no navigation tabs to walk off by, and the public tree cannot import the guard. CataloguePublicPage holds what is typed, so a step back to the list keeps it.",
   "src/modules/warehouse/components/DocumentFormatSettings.tsx":
     "FIELDS: the numbering format and the document type names, mounted inside Configuration's Advanced disclosure; DocumentProfileSettingsPage arms the guard for every section through SettingsSaveBar.",
   "src/modules/warehouse/components/DocumentFormFields.tsx":

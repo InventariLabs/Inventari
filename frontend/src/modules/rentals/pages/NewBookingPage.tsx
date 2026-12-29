@@ -38,8 +38,15 @@ import {
   type Who,
 } from "../components/BookingFormSections";
 import { ChoicesFailed } from "../components/ChoicesFailed";
+import { PassAnswerSheet } from "../components/PassAnswerSheet";
+import {
+  linesAsked,
+  RequestHint,
+  suggestedBy,
+} from "../components/RequestHint";
 import { PriceSection } from "../components/PriceSection";
 import { useBookingPrices } from "../hooks/useBookingPrices";
+import { useBookingRequest } from "../hooks/useBookingRequest";
 import {
   useBooking,
   useBookingCheck,
@@ -275,6 +282,7 @@ export default function NewBookingPage() {
   };
   const [searchParams] = useSearchParams();
   const fromId = searchParams.get("from") ?? undefined;
+  const requestId = searchParams.get("request");
   const { setHeader } = useModulePageHeader();
   const timezone = useOrganizationTimezone();
   const canWrite = useCanWrite("rentals");
@@ -283,6 +291,8 @@ export default function NewBookingPage() {
   const kits = useKits();
   const members = useMembers();
   const source = useBooking(fromId);
+  const fromRequest = useBookingRequest(requestId);
+  const waiting = fromRequest.waiting;
   const check = useBookingCheck();
   const create = useCreateBooking();
 
@@ -331,6 +341,25 @@ export default function NewBookingPage() {
     const prefilled = linesOf(booking);
     if (prefilled.length) setLines(prefilled);
   }, [fromId, prefilledFrom, source.data, timezone]);
+
+  // A request fills the form once too.
+  useEffect(() => {
+    const request = waiting;
+    if (!request || prefilledFrom === request.id) return;
+    setPrefilledFrom(request.id);
+    setPartnerId(request.client_id ?? "");
+    setStartDate(request.start_date);
+    setEndDate(request.end_date);
+    // The page asks for days: things come back at the hour they left.
+    setStartTime("09:00");
+    setEndTime(request.end_date > request.start_date ? "09:00" : "16:00");
+    const delivery = request.delivery
+      ? t("requests.delivery", { address: request.delivery_address ?? "" })
+      : "";
+    setNote([delivery, request.note].filter(Boolean).join(". "));
+    const prefilled = linesAsked(request, () => nextKey++);
+    if (prefilled.length) setLines(prefilled);
+  }, [waiting, prefilledFrom, t]);
 
   const startsAt = wallTimeToIso(startDate, startTime, timezone);
   const endsAt = wallTimeToIso(endDate, endTime, timezone);
@@ -467,8 +496,18 @@ export default function NewBookingPage() {
         borrower_user_id: who === "member" ? memberId : undefined,
         lines: payloadLines,
         ...price.fields,
+        request_id:
+          prefilledFrom && prefilledFrom === requestId ? requestId : undefined,
       },
-      { onSuccess: () => navigate("/rentals") },
+      {
+        onSuccess: (booking) => {
+          if (prefilledFrom && prefilledFrom === requestId) {
+            fromRequest.accept(booking.id);
+          } else {
+            navigate("/rentals");
+          }
+        },
+      },
     );
   }
 
@@ -478,6 +517,15 @@ export default function NewBookingPage() {
       <ReadOnlyNotice
         module="rentals"
         instead={{ to: "/rentals/bookings", label: t("tabs.bookings") }}
+      />
+    );
+  }
+
+  if (fromRequest.toPassOn) {
+    return (
+      <PassAnswerSheet
+        answer={fromRequest.toPassOn}
+        onClose={fromRequest.openBooking}
       />
     );
   }
@@ -498,6 +546,7 @@ export default function NewBookingPage() {
             />
           ) : null}
           <BookAgainHint booking={source.data} />
+          <RequestHint request={fromRequest.request} />
           <BorrowerSection
             who={who}
             onWho={setWho}
@@ -511,6 +560,7 @@ export default function NewBookingPage() {
             partnersFailure={partnerPicker.failure}
             onPartnerSearch={partnerPicker.setSearch}
             members={members.data ?? []}
+            suggested={suggestedBy(waiting)}
           />
           <WindowSection
             startDate={startDate}
@@ -553,13 +603,11 @@ export default function NewBookingPage() {
               setLines((current) => current.filter((line) => line.key !== key))
             }
           />
-          {price.prices ? (
-            <PriceSection
-              prices={price.prices}
-              manual={price.manual}
-              onManual={price.setManual}
-            />
-          ) : null}
+          <PriceSection
+            prices={price.prices}
+            manual={price.manual}
+            onManual={price.setManual}
+          />
           <Input
             label={t("form.note")}
             value={note}

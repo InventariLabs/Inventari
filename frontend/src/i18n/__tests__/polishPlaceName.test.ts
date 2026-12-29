@@ -230,6 +230,30 @@ function agreementResidues(
  * refused below. The noun named is the referent the call site renders.
  */
 const AGREES_WITH_OWN_NOUN = new Map([
+  [
+    "modules/rentals/i18n/pl.json requests.status.DECLINED",
+    "'Odrzucona' is the prośba",
+  ],
+  [
+    "modules/rentals/i18n/pl.json requests.status.WITHDRAWN",
+    "'Wycofana' is the prośba",
+  ],
+  [
+    "modules/rentals/i18n/pl.json request.status.ACCEPTED",
+    "'Potwierdzona' is the prośba",
+  ],
+  [
+    "modules/rentals/i18n/pl.json request.status.DECLINED",
+    "'Odrzucona' is the prośba",
+  ],
+  [
+    "modules/rentals/i18n/pl.json request.status.WITHDRAWN",
+    "'Wycofana' is the prośba",
+  ],
+  [
+    "modules/rentals/i18n/pl.json request.status.CANCELLED",
+    "'Anulowana' is the prośba",
+  ],
   ["modules/maker/i18n/pl.json catalog.default", "'Główna' is the receptura"],
   ["modules/maker/i18n/pl.json catalog.newShort", "'Nowa' is the receptura"],
   [

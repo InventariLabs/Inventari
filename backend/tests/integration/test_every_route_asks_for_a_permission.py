@@ -122,6 +122,12 @@ _OPEN = {
     'GET /public/rentals/agreement/pdf': 'the token is the authority',
     'POST /public/rentals/agreement/confirm': 'the token is the authority',
     'POST /public/rentals/agreement/problem': 'the token is the authority',
+    'GET /public/rentals/catalogue': 'the token is the authority',
+    'GET /public/rentals/catalogue/things/{thing_id}': 'the token is the authority',
+    'POST /public/rentals/catalogue/estimate': 'the token is the authority',
+    'POST /public/rentals/catalogue/requests': 'the token is the authority',
+    'GET /public/rentals/request': 'the token is the authority',
+    'POST /public/rentals/request/withdraw': 'the token is the authority',
     # About the caller alone: their account, notifications and membership.
     'GET /api/v1/auth/me': "the caller's own account",
     'PATCH /api/v1/auth/me': "the caller's own account",

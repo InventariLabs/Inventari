@@ -10,6 +10,7 @@ from datetime import UTC, date, datetime
 from decimal import Decimal
 
 from sqlalchemy import (
+    Boolean,
     CheckConstraint,
     Date,
     DateTime,
@@ -543,3 +544,138 @@ class RentalCharge(CoreModelBase):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
+
+
+class RentalCatalogue(CoreModelBase):
+    """What the organization's customer page says, and what it leaves out."""
+
+    __tablename__ = 'rental_catalogues'
+    __table_args__ = {'keep_existing': True}
+
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey('organizations.id', ondelete='CASCADE'), primary_key=True
+    )
+    show_prices: Mapped[bool] = mapped_column(Boolean, default=True)
+    delivery_offered: Mapped[bool] = mapped_column(Boolean, default=False)
+    phone: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    opening_hours: Mapped[str | None] = mapped_column(String(200), nullable=True)
+
+
+class RentalCatalogueEntry(CoreModelBase):
+    """One row of the customer page: whether it shows, and how it is described.
+
+    ``key`` names a product card, a unit without a model, or a model that has no
+    card (see ``_catalogue.row_key``).
+    """
+
+    __tablename__ = 'rental_catalogue_entries'
+    __table_args__ = (
+        Index(
+            'uq_rental_catalogue_entries_org_key',
+            'organization_id',
+            'key',
+            unique=True,
+        ),
+        {'keep_existing': True},
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey('organizations.id', ondelete='CASCADE'), index=True
+    )
+    key: Mapped[str] = mapped_column(String(300))
+    shown: Mapped[bool] = mapped_column(Boolean, default=False)
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+
+class RentalRequest(CoreModelBase):
+    """What a customer asked for on the customer page. It holds no unit.
+
+    The contact is emptied when the customer withdraws, and the whole row is
+    deleted some weeks after the request is closed.
+    """
+
+    __tablename__ = 'rental_requests'
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('WAITING', 'ACCEPTED', 'DECLINED', 'EXPIRED', 'WITHDRAWN')",
+            name='ck_rental_requests_status',
+        ),
+        CheckConstraint('end_date >= start_date', name='ck_rental_requests_days'),
+        Index(
+            'uq_rental_requests_org_submission',
+            'organization_id',
+            'submission_id',
+            unique=True,
+        ),
+        Index('ix_rental_requests_org_status', 'organization_id', 'status'),
+        {'keep_existing': True},
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey('organizations.id', ondelete='CASCADE'), index=True
+    )
+    #: Made up by the customer's browser, so a repeated send finds the first one.
+    submission_id: Mapped[uuid.UUID] = mapped_column()
+    status: Mapped[str] = mapped_column(String(20), default='WAITING')
+    is_company: Mapped[bool] = mapped_column(Boolean, default=False)
+    name: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    tax_id: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    phone: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    email: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    delivery: Mapped[bool] = mapped_column(Boolean, default=False)
+    delivery_address: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    #: The customer's language, for what the shop sends back.
+    language: Mapped[str] = mapped_column(String(8))
+    start_date: Mapped[date] = mapped_column(Date)
+    end_date: Mapped[date] = mapped_column(Date)
+    #: The estimate as it was computed when the request was sent.
+    currency: Mapped[str | None] = mapped_column(String(3), nullable=True)
+    total: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), nullable=True)
+    deposit: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), nullable=True)
+    #: Something asked for has no price, so the total leaves it out.
+    partly_priced: Mapped[bool] = mapped_column(Boolean, default=False)
+    booking_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey('rental_bookings.id', ondelete='SET NULL'), nullable=True
+    )
+    closed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    #: When the answer left by e-mail; empty where the shop has to pass it on.
+    emailed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+    lines: Mapped[list['RentalRequestLine']] = relationship(
+        cascade='all, delete-orphan',
+        order_by='RentalRequestLine.position',
+        lazy='selectin',
+    )
+
+
+class RentalRequestLine(CoreModelBase):
+    """One thing of a request and how many of it."""
+
+    __tablename__ = 'rental_request_lines'
+    __table_args__ = (
+        CheckConstraint('quantity > 0', name='ck_rental_request_lines_quantity'),
+        {'keep_existing': True},
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey('organizations.id', ondelete='CASCADE'), index=True
+    )
+    request_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey('rental_requests.id', ondelete='CASCADE'), index=True
+    )
+    position: Mapped[int] = mapped_column(Integer)
+    key: Mapped[str] = mapped_column(String(300))
+    #: The thing's name as the customer read it.
+    name: Mapped[str] = mapped_column(String(255))
+    quantity: Mapped[int] = mapped_column(Integer)

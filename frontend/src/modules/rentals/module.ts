@@ -4,6 +4,7 @@ import { moduleRegistry, slotComponent } from "@/module-sdk";
 
 import { AssetRentalHistory } from "./components/AssetRentalHistory";
 import { PartnerRentalHistory } from "./components/PartnerRentalHistory";
+import { RequestsBadge } from "./components/RequestsBadge";
 import { RENTALS_VIEWS } from "./lib/views";
 
 const TodayPage = lazy(() => import("./pages/TodayPage"));
@@ -15,6 +16,8 @@ const PickupPage = lazy(() => import("./pages/PickupPage"));
 const BlocksPage = lazy(() => import("./pages/BlocksPage"));
 const KitsPage = lazy(() => import("./pages/KitsPage"));
 const RentalsSettingsPage = lazy(() => import("./pages/RentalsSettingsPage"));
+const RequestsPage = lazy(() => import("./pages/RequestsPage"));
+const CustomerPagePage = lazy(() => import("./pages/CustomerPagePage"));
 const GuidePage = lazy(() => import("./pages/GuidePage"));
 
 moduleRegistry.register({
@@ -39,11 +42,17 @@ moduleRegistry.register({
       titleKey: "rentals:title",
       order: (index + 1) * 10,
       mobileBar: index < 4,
+      ...(view.to === "/rentals/requests" && {
+        Badge: RequestsBadge,
+        matchPaths: ["/rentals/customer-page"],
+      }),
     })),
   },
   readPermission: ["rentals:read"],
   routes: [
     { path: "/rentals", component: TodayPage },
+    { path: "/rentals/requests", component: RequestsPage },
+    { path: "/rentals/customer-page", component: CustomerPagePage },
     { path: "/rentals/calendar", component: CalendarPage },
     { path: "/rentals/bookings", component: BookingsPage },
     { path: "/rentals/bookings/new", component: NewBookingPage },

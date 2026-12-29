@@ -74,6 +74,8 @@ class BookingCreate(BaseModel):
     #: A price set by hand instead of the computed one, and why.
     manual_total: Money | None = None
     manual_reason: str | None = Field(default=None, max_length=500)
+    #: The customer's request this booking accepts.
+    request_id: UUID | None = None
 
     @model_validator(mode='after')
     def _a_hand_price_says_why(self) -> BookingCreate:
