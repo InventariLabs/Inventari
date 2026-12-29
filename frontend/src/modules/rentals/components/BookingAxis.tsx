@@ -423,11 +423,18 @@ function Track({
   const cutPrices = bars.filter((bar) => cut.includes(bar.id));
   const cutLate = late && cut.includes("late") ? late : null;
   // Several bars share one price: it is said once, as the whole line's.
-  const priceWords = !cutPrices.length
-    ? []
-    : bars.length > 1 && charged
-      ? [countedText(t, charged.counted), words.total(charged)]
-      : [cutPrices[0].label, cutPrices[0].price];
+  const priceWords = (
+    !cutPrices.length
+      ? []
+      : bars.length > 1 && charged
+        ? [countedText(t, charged.counted), words.total(charged)]
+        : [cutPrices[0].label, cutPrices[0].price]
+  )
+    .filter(Boolean)
+    .join(" · ");
+  const lateWords = cutLate
+    ? [cutLate.label, cutLate.amount].filter(Boolean).join(" · ")
+    : "";
   const first = cutPrices[0] ?? (cutLate ? stretch : null);
   const from = first ? at(first.startMs) : 0;
   const to = first ? at(first.endMs) : 0;
@@ -493,13 +500,11 @@ function Track({
               : { paddingLeft: `${Math.max(from, 0)}%` }
           }
         >
-          <span className="bg-surface-card">
-            {priceWords.filter(Boolean).join(" · ")}
-          </span>
-          {cutLate ? (
+          <span className="bg-surface-card">{priceWords}</span>
+          {lateWords ? (
             <span className="bg-surface-card text-on-danger">
-              {priceWords.length ? " · " : ""}
-              {[cutLate.label, cutLate.amount].filter(Boolean).join(" · ")}
+              {priceWords ? " · " : ""}
+              {lateWords}
             </span>
           ) : null}
         </p>
