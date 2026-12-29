@@ -183,7 +183,7 @@ def labels_for(lang: str) -> dict[str, str]:
     return LABELS.get(lang, LABELS[DEFAULT_LANG])
 
 
-_STYLE = """
+STYLE = """
   @page { margin: 1.8cm; }
   body { font-family: sans-serif; font-size: 11pt; color: #1a1a1a; line-height: 1.45; }
   h1 { font-size: 18pt; text-align: center; margin: 0 0 0.2cm; }
@@ -359,7 +359,7 @@ async def render_document_html(
     ends = booking.ends_at.astimezone(tz)
     context: dict[str, Any] = {
         'lang': lang,
-        'style': _STYLE,
+        'style': STYLE,
         'L': labels,
         'issuer': issuer,
         'booking_ref': _booking_ref(booking),
@@ -373,6 +373,23 @@ async def render_document_html(
         'rows': _rows(booking, assets, labels, handover=handover),
         'printed_at': format_date_for(lang, datetime.now(tz).date()),
     }
+    return await render_layout(
+        db,
+        org_id,
+        document_type,
+        context,
+        _HANDOVER_HTML if handover else _PICK_LIST_HTML,
+    )
+
+
+async def render_layout(
+    db: AsyncSession,
+    org_id: UUID,
+    document_type: str,
+    context: dict[str, Any],
+    built_in: str,
+) -> str:
+    """The organization's stored layout of a document, else the built-in one."""
     stored = await _stored_layout(db, org_id, document_type)
     if stored:
         try:
@@ -385,9 +402,7 @@ async def render_document_html(
                 org_id,
                 exc_info=True,
             )
-    return core_api.pdf.render_html(
-        _HANDOVER_HTML if handover else _PICK_LIST_HTML, context
-    )
+    return core_api.pdf.render_html(built_in, context)
 
 
 async def render_document_pdf(

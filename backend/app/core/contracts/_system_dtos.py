@@ -312,6 +312,8 @@ class AuditTargetType(StrEnum):
     RENTAL_KIT = 'rental_kit'
     RENTAL_BLOCK = 'rental_block'
     RENTAL_BUFFER_RULE = 'rental_buffer_rule'
+    RENTAL_PRICE_RULE = 'rental_price_rule'
+    RENTAL_TERMS = 'rental_terms'
 
     # Selling
     #: A customer's order or offer, the prices and price lists a customer is charged by,

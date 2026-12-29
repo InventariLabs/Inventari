@@ -7,6 +7,7 @@ stores "late": overdue is read from the window and the status.
 
 import uuid
 from datetime import UTC, date, datetime
+from decimal import Decimal
 
 from sqlalchemy import (
     CheckConstraint,
@@ -15,10 +16,12 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
+    Numeric,
     String,
     Text,
     text,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql import func
 
@@ -369,6 +372,174 @@ class RentalBufferRule(CoreModelBase):
     )
     hours_before: Mapped[int] = mapped_column(Integer, default=0)
     hours_after: Mapped[int] = mapped_column(Integer, default=0)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+
+class RentalPriceRule(CoreModelBase):
+    """What renting a model or a category costs.
+
+    A rule names either a model or a category, and a model's rule wins over its
+    category's. Every price is optional.
+    """
+
+    __tablename__ = 'rental_price_rules'
+    __table_args__ = (
+        CheckConstraint(
+            '(model IS NOT NULL) <> (category_id IS NOT NULL)',
+            name='ck_rental_price_rules_one_target',
+        ),
+        CheckConstraint(
+            'deposit_amount IS NULL OR deposit_percent IS NULL',
+            name='ck_rental_price_rules_one_deposit',
+        ),
+        Index(
+            'uq_rental_price_rules_org_model',
+            'organization_id',
+            'model',
+            unique=True,
+            postgresql_where=text('model IS NOT NULL'),
+        ),
+        Index(
+            'uq_rental_price_rules_org_category',
+            'organization_id',
+            'category_id',
+            unique=True,
+            postgresql_where=text('category_id IS NOT NULL'),
+        ),
+        {'keep_existing': True},
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey('organizations.id', ondelete='CASCADE'), index=True
+    )
+    model: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    category_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey('categories.id', ondelete='CASCADE'), nullable=True
+    )
+    hour: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), nullable=True)
+    day: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), nullable=True)
+    extra_day: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), nullable=True)
+    week: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), nullable=True)
+    month: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), nullable=True)
+    deposit_amount: Mapped[Decimal | None] = mapped_column(
+        Numeric(12, 2), nullable=True
+    )
+    deposit_percent: Mapped[Decimal | None] = mapped_column(
+        Numeric(5, 2), nullable=True
+    )
+    late_fee: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+
+class RentalTerms(CoreModelBase):
+    """The organization's own terms, printed on every agreement."""
+
+    __tablename__ = 'rental_terms'
+    __table_args__ = ({'keep_existing': True},)
+
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey('organizations.id', ondelete='CASCADE'), primary_key=True
+    )
+    body: Mapped[str] = mapped_column(Text)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+
+class RentalCharge(CoreModelBase):
+    """The money and papers of a priced booking.
+
+    A booking made while nothing on it had a price has no row. ``prices`` holds each
+    line's prices as they were when the booking was made, so a later change of the
+    price list does not touch it.
+    """
+
+    __tablename__ = 'rental_charges'
+    __table_args__ = (
+        Index('uq_rental_charges_booking', 'booking_id', unique=True),
+        Index(
+            'uq_rental_charges_org_number',
+            'organization_id',
+            'number_year',
+            'number_seq',
+            unique=True,
+        ),
+        {'keep_existing': True},
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey('organizations.id', ondelete='CASCADE'), index=True
+    )
+    booking_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey('rental_bookings.id', ondelete='CASCADE')
+    )
+    currency: Mapped[str | None] = mapped_column(String(3), nullable=True)
+    prices: Mapped[dict] = mapped_column(JSONB, default=dict)
+    number_year: Mapped[int] = mapped_column(Integer)
+    number_seq: Mapped[int] = mapped_column(Integer)
+    quote_number: Mapped[str] = mapped_column(String(32))
+    agreement_number: Mapped[str] = mapped_column(String(32))
+
+    manual_total: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), nullable=True)
+    manual_reason: Mapped[str | None] = mapped_column(String(500), nullable=True)
+
+    paid_amount: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), nullable=True)
+    paid_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    paid_by: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey('users.id', ondelete='SET NULL'), nullable=True
+    )
+
+    deposit_held: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), nullable=True)
+    deposit_taken_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    deposit_taken_by: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey('users.id', ondelete='SET NULL'), nullable=True
+    )
+    deposit_returned: Mapped[Decimal | None] = mapped_column(
+        Numeric(12, 2), nullable=True
+    )
+    deposit_returned_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    deposit_returned_by: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey('users.id', ondelete='SET NULL'), nullable=True
+    )
+    deposit_kept_reason: Mapped[str | None] = mapped_column(String(500), nullable=True)
+
+    late_cancel_reason: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    late_cancelled_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    late_cancelled_by: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey('users.id', ondelete='SET NULL'), nullable=True
+    )
+
+    # Erased once the booking is returned and settled; never journalled.
+    document_number: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    additional_terms: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+    link_sent_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    link_sent_to: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    confirmed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    # The agreement as the client confirmed it.
+    confirmed_content: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    problem_message: Mapped[str | None] = mapped_column(String(2000), nullable=True)
+    problem_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )

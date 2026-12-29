@@ -878,7 +878,18 @@
         "mode": "Import mode",
         "created": "Rows created",
         "updated": "Rows updated",
-        "failed": "Rows failed"
+        "failed": "Rows failed",
+        "rental_price_hour": "Price per hour",
+        "rental_price_day": "Price per day",
+        "rental_price_extra_day": "Price per further day",
+        "rental_price_week": "Price per week",
+        "rental_price_month": "Price per month",
+        "rental_deposit_amount": "Deposit amount",
+        "rental_deposit_percent": "Deposit, % of the price",
+        "rental_late_fee": "Late fee per day",
+        "rental_terms_body": "Terms",
+        "rental_previous_price": "Previous price",
+        "rental_deposit_kept": "Deposit kept"
       },
       "showWholeChange": "Show the whole change",
       "showLess": "Show less",
@@ -963,7 +974,9 @@
         "rental_kit": "Kit",
         "order_link": "Order link",
         "import": "Import",
-        "data_export": "Copy of all data"
+        "data_export": "Copy of all data",
+        "rental_price_rule": "Rental price",
+        "rental_terms": "Rental terms"
       },
       "columns": {
         "timestamp": "When",

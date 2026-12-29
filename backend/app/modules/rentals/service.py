@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
+from typing import get_args
 from uuid import UUID
 
 from sqlalchemy import and_, not_, or_, select
@@ -60,6 +61,13 @@ from ._availability import (
     slot_detail,
 )
 from ._blocks import block_schema
+from ._charges import (
+    charges_schema,
+    keep_prices,
+    load_charge,
+    preview_prices,
+    settle_booking,
+)
 from ._kits import kits_by_ids
 from .events import RentalEvent, announce, unit_fields
 from .exceptions import RentalConflictError, payload
@@ -77,6 +85,7 @@ from .schemas import (
     BookingExtension,
     BookingLineIn,
     BookingListRow,
+    BookingMoneyEvent,
     BookingReturn,
     BookingReturnUnit,
     BookingSchema,
@@ -98,6 +107,7 @@ from .schemas import (
 )
 
 JOURNAL_TARGET = AuditTargetType.RENTAL_BOOKING
+MONEY_EVENTS = frozenset(get_args(BookingMoneyEvent.model_fields['kind'].annotation))
 
 
 def _now() -> datetime:
@@ -133,7 +143,14 @@ async def _load_booking(
     return result.unique().scalars().first()
 
 
-async def _require_booking(
+async def find_booking(
+    db: AsyncSession, org_id: UUID, booking_id: UUID, *, for_update: bool = False
+) -> RentalBooking | None:
+    """The booking with its lines and units, for a caller that words its own refusal."""
+    return await _load_booking(db, org_id, booking_id, for_update=for_update)
+
+
+async def require_booking(
     db: AsyncSession, org_id: UUID, booking_id: UUID, *, for_update: bool = False
 ) -> RentalBooking:
     """The booking, or a 404; ``for_update`` takes its row lock first.
@@ -234,7 +251,13 @@ async def booking_schema(
     is_late = booking.status == 'PICKED_UP' and booking.ends_at < now
     outstanding = [unit for unit in booking.units if unit.returned_at is None]
     returned_count = len(booking.units) - len(outstanding)
-    partial_returns, extensions = await _history_events(db, booking, assets)
+    partial_returns, extensions, money_events = await _history_events(
+        db, booking, assets
+    )
+    charge = await load_charge(db, booking.organization_id, booking.id)
+    charges = (
+        None if charge is None else await charges_schema(db, booking, charge, assets)
+    )
     return BookingSchema(
         id=booking.id,
         status=booking.status,  # type: ignore[arg-type]
@@ -264,10 +287,12 @@ async def booking_schema(
         returned_at=booking.returned_at,
         partial_returns=partial_returns,
         extensions=extensions,
+        charges=charges,
+        money_events=money_events,
     )
 
 
-async def _journal(
+async def journal_booking(
     db: AsyncSession,
     booking: RentalBooking,
     action: AuditAction,
@@ -400,11 +425,12 @@ async def _history_events(
     db: AsyncSession,
     booking: RentalBooking,
     assets: dict[UUID, EquipmentAssetDTO],
-) -> tuple[list[BookingReturn], list[BookingExtension]]:
-    """The partial returns and extensions the journal holds for one booking.
+) -> tuple[list[BookingReturn], list[BookingExtension], list[BookingMoneyEvent]]:
+    """The partial returns, extensions and money acts the journal holds for a booking.
 
     The booking's final state cannot tell them: a partial return leaves the booking out
-    with no field of its own, and an extension overwrites the end it moved from.
+    with no field of its own, an extension overwrites the end it moved from, and a
+    price or a paid mark keeps only its latest value.
     """
     entries = await core_api.audit_log.list_for_target_async(
         db,
@@ -413,7 +439,7 @@ async def _history_events(
         booking.id,
     )
     if not entries:
-        return [], []
+        return [], [], []
     user_ids = {entry.user_id for entry in entries if entry.user_id is not None}
     user_names: dict[UUID, str] = {}
     if user_ids:
@@ -426,6 +452,7 @@ async def _history_events(
     units_by_id = {unit.id: unit for unit in booking.units}
     partial_returns: list[BookingReturn] = []
     extensions: list[BookingExtension] = []
+    money_events: list[BookingMoneyEvent] = []
     for entry in reversed(entries):
         snapshot = entry.snapshot or {}
         meta_data = entry.meta_data or {}
@@ -442,6 +469,18 @@ async def _history_events(
                     at=entry.created_at,
                     user_name=who,
                     units=_returned_units(snapshot, units_by_id, assets),
+                )
+            )
+        elif verb in MONEY_EVENTS:
+            money_events.append(
+                BookingMoneyEvent(
+                    at=entry.created_at,
+                    user_name=who,
+                    kind=verb,
+                    amount=snapshot.get('amount'),
+                    previous=snapshot.get('previous'),
+                    kept=snapshot.get('kept'),
+                    reason=snapshot.get('reason'),
                 )
             )
         elif verb == 'EXTEND':
@@ -462,7 +501,7 @@ async def _history_events(
                     ends_at=ends_at,
                 )
             )
-    return partial_returns, extensions
+    return partial_returns, extensions, money_events
 
 
 async def _resolve_borrower(
@@ -730,10 +769,24 @@ async def create_booking(
                 )
             )
     await db.flush()
-    fresh = await _require_booking(db, org_id, booking.id)
-    await _journal(db, fresh, AuditAction.CREATE, user.id, assets=fleet.named)
+    fresh = await require_booking(db, org_id, booking.id)
+    await _price_new_booking(db, fresh, fleet, data)
+    await journal_booking(db, fresh, AuditAction.CREATE, user.id, assets=fleet.named)
     await announce(db, RentalEvent.BOOKING_CREATED, fresh, user.id)
     return await booking_schema(db, fresh, fleet.named)
+
+
+async def _price_new_booking(
+    db: AsyncSession, booking: RentalBooking, fleet: Fleet, data: BookingCreate
+) -> None:
+    charge = await keep_prices(db, booking, booking.lines, fleet)
+    if data.manual_total is None:
+        return
+    if charge is None:
+        raise ServiceRejectionError('rental_not_priced')
+    charge.manual_total = data.manual_total
+    charge.manual_reason = data.manual_reason
+    await db.flush()
 
 
 async def check_booking(
@@ -776,7 +829,12 @@ async def check_booking(
             data.ends_at,
             exclude_booking_id=data.booking_id,
         )
-    return BookingCheckResponse(ok=all(check.ok for check in checks), lines=checks)
+    prices = await preview_prices(
+        db, org_id, fleet, expanded_lines, spans, data.starts_at, data.ends_at
+    )
+    return BookingCheckResponse(
+        ok=all(check.ok for check in checks), lines=checks, prices=prices
+    )
 
 
 async def list_bookings(
@@ -869,12 +927,14 @@ async def booking_rows(
 async def cancel_booking(
     db: AsyncSession, org_id: UUID, booking_id: UUID, user_id: UUID
 ) -> BookingSchema:
-    booking = await _require_booking(db, org_id, booking_id, for_update=True)
+    booking = await require_booking(db, org_id, booking_id, for_update=True)
     if booking.status != 'RESERVED':
         raise ServiceRejectionError('rental_cancel_not_reserved')
     booking.status = 'CANCELLED'
     await db.flush()
-    await _journal(db, booking, AuditAction.UPDATE, user_id, extra={'action': 'CANCEL'})
+    await journal_booking(
+        db, booking, AuditAction.UPDATE, user_id, extra={'action': 'CANCEL'}
+    )
     await announce(db, RentalEvent.BOOKING_CANCELLED, booking, user_id)
     return await booking_schema(db, booking)
 
@@ -886,7 +946,7 @@ async def pickup_booking(
     data: PickupRequest,
     user_id: UUID,
 ) -> BookingSchema:
-    booking = await _require_booking(db, org_id, booking_id, for_update=True)
+    booking = await require_booking(db, org_id, booking_id, for_update=True)
     if booking.status != 'RESERVED':
         raise ServiceRejectionError('rental_pickup_not_reserved')
     now = _now()
@@ -973,7 +1033,8 @@ async def pickup_booking(
 
     booking.status = 'PICKED_UP'
     await db.flush()
-    await _journal(
+    await _keep_document_number(db, booking, data.document_number)
+    await journal_booking(
         db,
         booking,
         AuditAction.UPDATE,
@@ -981,7 +1042,7 @@ async def pickup_booking(
         extra={'action': 'PICKUP'},
         assets=fleet.named,
     )
-    fresh = await _require_booking(db, org_id, booking.id)
+    fresh = await require_booking(db, org_id, booking.id)
     await announce(
         db,
         RentalEvent.PICKED_UP,
@@ -990,6 +1051,20 @@ async def pickup_booking(
         units=unit_fields([(unit.item_id, None) for unit in fresh.units]),
     )
     return await booking_schema(db, fresh, fleet.named)
+
+
+async def _keep_document_number(
+    db: AsyncSession, booking: RentalBooking, document_number: str | None
+) -> None:
+    """Store it with the booking's prices, and nowhere the history would keep it."""
+    number = (document_number or '').strip()
+    if not number:
+        return
+    charge = await load_charge(db, booking.organization_id, booking.id)
+    if charge is None:
+        raise ServiceRejectionError('rental_not_priced')
+    charge.document_number = number
+    await db.flush()
 
 
 def _assign_scans(
@@ -1152,7 +1227,7 @@ async def return_booking(
     data: ReturnRequest,
     user_id: UUID,
 ) -> BookingSchema:
-    booking = await _require_booking(db, org_id, booking_id, for_update=True)
+    booking = await require_booking(db, org_id, booking_id, for_update=True)
     if booking.status != 'PICKED_UP':
         raise ServiceRejectionError('rental_return_not_picked_up')
     units_by_id = {unit.id: unit for unit in booking.units if unit.returned_at is None}
@@ -1262,7 +1337,7 @@ async def record_register_return(
     booking_id = (await db.execute(out)).scalars().first()
     if booking_id is None:
         return
-    booking = await _require_booking(db, org_id, booking_id, for_update=True)
+    booking = await require_booking(db, org_id, booking_id, for_update=True)
     # Read again under the row lock: a return may have just recorded it.
     unit = next(
         (
@@ -1301,7 +1376,8 @@ async def _record_return(
         booking.status = 'RETURNED'
         booking.returned_at = max(back)
     await db.flush()
-    await _journal(
+    await settle_booking(db, booking, assets)
+    await journal_booking(
         db,
         booking,
         AuditAction.UPDATE,
@@ -1323,7 +1399,7 @@ async def _record_return(
         meta_data={'partial': still_out, 'moves': moves},
         assets=assets,
     )
-    fresh = await _require_booking(db, booking.organization_id, booking.id)
+    fresh = await require_booking(db, booking.organization_id, booking.id)
     await announce(
         db,
         RentalEvent.RETURNED,
@@ -1738,7 +1814,7 @@ async def extend_booking(
     data: ExtendRequest,
     user_id: UUID,
 ) -> BookingSchema:
-    booking = await _require_booking(db, org_id, booking_id, for_update=True)
+    booking = await require_booking(db, org_id, booking_id, for_update=True)
     if booking.status not in ACTIVE_STATUSES:
         raise ServiceRejectionError('rental_extend_not_active')
     if data.ends_at <= booking.ends_at:
@@ -1770,6 +1846,11 @@ async def extend_booking(
 
     previous_ends_at = booking.ends_at
     booking.ends_at = data.ends_at
+    charge = await load_charge(db, org_id, booking.id)
+    if charge is not None:
+        # A price agreed for the old window says nothing about the longer one.
+        charge.manual_total = None
+        charge.manual_reason = None
     # The borrower is owed a reminder before the new end too.
     booking.end_reminder_sent_at = None
     for unit in booking.units:
@@ -1782,7 +1863,7 @@ async def extend_booking(
                 user_id=user_id,
             )
     await db.flush()
-    await _journal(
+    await journal_booking(
         db,
         booking,
         AuditAction.UPDATE,
@@ -1796,7 +1877,7 @@ async def extend_booking(
         },
         assets=fleet.named,
     )
-    fresh = await _require_booking(db, org_id, booking.id)
+    fresh = await require_booking(db, org_id, booking.id)
     await announce(
         db,
         RentalEvent.BOOKING_EXTENDED,

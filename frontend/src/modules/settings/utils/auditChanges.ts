@@ -1518,6 +1518,17 @@ export function auditFieldLabel(
     .join(" › ");
 }
 
+const RENTAL_PRICE_TITLES: Record<string, string> = {
+  hour: "settings.audit.fields.rental_price_hour",
+  day: "settings.audit.fields.rental_price_day",
+  extra_day: "settings.audit.fields.rental_price_extra_day",
+  week: "settings.audit.fields.rental_price_week",
+  month: "settings.audit.fields.rental_price_month",
+  deposit_amount: "settings.audit.fields.rental_deposit_amount",
+  deposit_percent: "settings.audit.fields.rental_deposit_percent",
+  late_fee: "settings.audit.fields.rental_late_fee",
+};
+
 /**
  * The names a row gives its own fields, keyed by path.
  *
@@ -1537,8 +1548,14 @@ export function auditFieldTitles(
   if (targetType === "rental_booking") {
     return {
       lines: "settings.audit.fields.rental_equipment",
+      previous: "settings.audit.fields.rental_previous_price",
+      kept: "settings.audit.fields.rental_deposit_kept",
       ...moduleTitles,
     };
+  }
+  if (targetType === "rental_price_rule") return RENTAL_PRICE_TITLES;
+  if (targetType === "rental_terms") {
+    return { body: "settings.audit.fields.rental_terms_body" };
   }
   if (targetType === "rental_kit") {
     return {
