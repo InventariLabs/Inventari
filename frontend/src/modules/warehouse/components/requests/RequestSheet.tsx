@@ -22,22 +22,22 @@ import { useCreateRequest } from "@/modules/warehouse/hooks/useRequests";
 interface AskedLine {
   product: RequestableProduct;
   quantity: string;
+  /** A send has found this line, so an empty quantity on it is an error. */
+  sendTried?: boolean;
 }
 
 /** One product asked for: how much, beside what there is of it. */
 function AskedLineRow({
   line,
-  submitted,
   onChange,
   onRemove,
 }: {
   line: AskedLine;
-  submitted: boolean;
   onChange: (quantity: string) => void;
   onRemove: () => void;
 }) {
   const { t } = useTranslation("warehouse");
-  const { product, quantity } = line;
+  const { product, quantity, sendTried } = line;
   const wanted = Number(quantity);
   const short = wanted > Number(product.on_hand);
   // The row appears once a product is picked: its quantity is typed next.
@@ -75,7 +75,7 @@ function AskedLineRow({
         uomSymbol={product.uom_symbol}
         value={quantity}
         error={
-          submitted && !(wanted > 0)
+          sendTried && !(wanted > 0)
             ? t("requests.quantityRequired")
             : undefined
         }
@@ -118,6 +118,9 @@ export function RequestSheet({ onClose }: { onClose: () => void }) {
 
   const send = () => {
     setSubmitted(true);
+    setLines((current) =>
+      current.map((line) => ({ ...line, sendTried: true })),
+    );
     if (!lines.length || lines.some((line) => !(Number(line.quantity) > 0)))
       return;
     create.mutate(
@@ -174,7 +177,6 @@ export function RequestSheet({ onClose }: { onClose: () => void }) {
                 <AskedLineRow
                   key={id}
                   line={line}
-                  submitted={submitted}
                   onChange={(quantity) =>
                     setLines((current) =>
                       current.map((other) =>
