@@ -3,6 +3,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 from app.core.module_manifest_schema import ModuleCategory
+from app.core.shipped_module_keys import SignatureAuthority
 
 
 class ModuleInfo(BaseModel):
@@ -34,6 +35,9 @@ class ModuleInfo(BaseModel):
     #: The key id a verified signature belongs to. Never set for an
     #: unsigned install: there is nobody to name.
     signed_by: str | None = None
+    #: Whose key that is: 'inventari' certifies the module, 'inventari_withdrawn' did
+    #: until Inventari withdrew the key, 'operator' is one this installation lists.
+    signature_authority: SignatureAuthority | None = None
     homepage: str | None = None
     requires_api_key: bool = False
     is_trusted: bool = False

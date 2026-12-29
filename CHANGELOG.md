@@ -99,6 +99,12 @@ under each release's tag:
 - The same product entered twice can be merged into one: **Merge with another
   product** on the product's page moves the stock, its value, the batches and the
   history to the product you keep, and both barcodes scan as it.
+- **Certified modules**: a module from outside this repository that was checked
+  against [a published list](docs/MODULE_CERTIFICATION.md) and signed by
+  Inventari installs without any setting, and the installer, `module list` and
+  its card say "Certified by Inventari". An entry in
+  `MODULE_SIGNING_PUBLIC_KEYS` that repeats an Inventari key is refused with a
+  warning; other entries work as before.
 - A shipment with Hermes links to the parcel's tracking page without any setup.
 - Assistants: an account for an AI agent or an automation, with its own name,
   what it may do and its own keys, and no e-mail or password. With the API Keys

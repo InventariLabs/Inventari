@@ -54,6 +54,7 @@ existing workflow through its public extension points.
 | [Advanced module guide](MODULE_ADVANCED_GUIDE.md) | Connect lifecycle hooks, events, interceptors and background work |
 | [Module testing](MODULE_TESTING_GUIDE.md) | Test your package against Inventari |
 | [Module capabilities](MODULE_CAPABILITIES.md) | Declare the resources your module uses |
+| [Module certification](MODULE_CERTIFICATION.md) | See what a module is checked for before Inventari signs it |
 | [Module versioning](MODULE_VERSIONING.md) | Version your package and declare its platform requirements |
 | [Module naming](MODULE_NAMES.md) | Choose names that work with the platform |
 | [Compatibility policy](subsystems/CONTRACTS_STABILITY.md) | Identify stable and experimental interfaces |

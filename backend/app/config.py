@@ -240,10 +240,10 @@ class Settings(BaseSettings):
     # so a fork points this at its own repository.
     SOURCE_CODE_URL: str = UPSTREAM_SOURCE_CODE_URL
 
-    # Trusted Ed25519 public keys the installer verifies community module packages
-    # against. Entries separated by commas or newlines, each ``key_id=<base64 public
-    # key>``; an entry without an id is skipped with a warning. Empty means every
-    # package is unsigned, and installing one needs the explicit --allow-unsigned.
+    # Ed25519 public keys the installer trusts beside the Inventari keys the release
+    # ships (app/core/shipped_module_keys.py). Entries separated by commas or newlines, each ``key_id=<base64 public
+    # key>``; an entry without an id, or naming a shipped key, is skipped with a
+    # warning. Empty means only modules certified by Inventari verify.
     MODULE_SIGNING_PUBLIC_KEYS: str = ''
 
     model_config = SettingsConfigDict(

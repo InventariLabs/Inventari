@@ -514,7 +514,7 @@ services:
       LLM_ALLOW_PRIVATE_NETWORKS: ${LLM_ALLOW_PRIVATE_NETWORKS:-false}
       # The publisher keys `manage.py module install` trusts, listed for the
       # same reason: an unlisted variable never reaches the container, and a
-      # signed install is refused as "no trusted signing keys".
+      # module signed with a key listed in .env is refused as not trusted.
       MODULE_SIGNING_PUBLIC_KEYS: ${MODULE_SIGNING_PUBLIC_KEYS:-}
       # The command the installer prints after it changes a module is a host
       # command, and on this stack it must name this compose file — a bare

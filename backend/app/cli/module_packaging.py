@@ -13,8 +13,10 @@ import subprocess
 import tempfile
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import TYPE_CHECKING, TypedDict
 
 from rich.console import Console
+from rich.markup import escape
 
 from app.core.operator_error import OperatorError
 from app.core.version import check_min_version
@@ -44,6 +46,9 @@ from ._module_scaffold import (
 )
 from ._module_signing import package_walk
 from ._module_upgrade import _check_upgrade_guards
+
+if TYPE_CHECKING:
+    from ._module_signing import SignatureVerification
 
 console = Console()
 
@@ -610,13 +615,47 @@ def _print_next_steps(
         console.print(f'    {manage} module install <same source>')
 
 
+class SignatureRecord(TypedDict):
+    """The signature fields of a tracking entry."""
+
+    signature_status: str
+    signature_key_id: str
+    signature_certified: bool
+    signature_verified_at: str | None
+
+
+def _print_signer_refusal(result: SignatureVerification) -> None:
+    """Refuse an intact package over its key, with the step that helps."""
+    reason = escape(str(result.reason))
+    if result.signer_problem == 'withdrawn':
+        console.print(f'[red]✗ Refusing to install: {reason}.[/]')
+        console.print(
+            '[red]  A withdrawn key vouches for nothing, and there is no switch for '
+            "this. Install a release of the module signed with one of Inventari's "
+            'current keys.[/]'
+        )
+        return
+    console.print(
+        f'[red]✗ Refusing to install: {reason}, so this installation cannot vouch '
+        "for the publisher's signature.[/]"
+    )
+    console.print(
+        f"[red]  Add the publisher's key to MODULE_SIGNING_PUBLIC_KEYS "
+        f'(key_id=<base64 public key>, comma- or newline-separated) in '
+        f"this installation's environment, recreate the backend "
+        f'container ({compose_command()} up -d backend), and run the '
+        f'install again. A module certified by Inventari with a key newer than '
+        f'this version needs an update of Inventari instead.[/]'
+    )
+
+
 def _verify_package_signature(
     source_dir: Path,
     meta: ModuleYaml,
     *,
     signature_file: Path | None,
     allow_unsigned: bool,
-) -> dict[str, str]:
+) -> SignatureRecord:
     """Decide what this deployment thinks of the package's signature.
 
     Runs before any file is copied. A verified signature records the signer; an
@@ -629,35 +668,26 @@ def _verify_package_signature(
     result = verify_module_signature(source_dir, meta, signature_file)
 
     if result.outcome == 'verified':
+        signer = escape(result.key_id or 'unknown')
         console.print(
-            f'  [green]✓ Signature verified (signing key {result.key_id}).[/]'
+            f'  [green]✓ Certified by Inventari (signing key {signer}).[/]'
+            if result.signature_certified
+            else f'  [green]✓ Signature verified (signing key {signer}).[/]'
         )
         return {
             'signature_status': 'verified',
             'signature_key_id': result.key_id or 'unknown',
+            'signature_certified': result.signature_certified,
             'signature_verified_at': datetime.now(UTC).isoformat(),
         }
 
     if result.outcome == 'invalid':
-        if result.missing_trusted_keys:
-            # The content may well be unmodified: the fix is the operator's (add a
-            # key), not the publisher's.
-            console.print(
-                '[red]✗ Refusing to install: this deployment trusts no module '
-                "signing keys, so it cannot vouch for the publisher's "
-                'signature.[/]'
-            )
-            console.print(
-                f"[red]  Add the publisher's key to MODULE_SIGNING_PUBLIC_KEYS "
-                f'(key_id=<base64 public key>, comma- or newline-separated) in '
-                f"this installation's environment, recreate the backend "
-                f'container ({compose_command()} up -d backend), and run the '
-                f'install again.[/]'
-            )
+        if result.signer_problem is not None:
+            _print_signer_refusal(result)
         else:
             console.print(
                 f'[red]✗ Refusing to install a package with an invalid signature: '
-                f'{result.reason}.[/]'
+                f'{escape(str(result.reason))}.[/]'
             )
             console.print(
                 '[red]Module code runs in-process with full access to this '
@@ -678,13 +708,15 @@ def _verify_package_signature(
         return {
             'signature_status': 'unsigned',
             'signature_key_id': '',
+            'signature_certified': False,
+            'signature_verified_at': None,
         }
 
     console.print('[red]✗ Refusing to install an unsigned package.[/]')
     console.print(
         '[red]Module code runs in-process with full access to this installation. '
-        'Install a package signed by a key listed in MODULE_SIGNING_PUBLIC_KEYS '
-        '(see `module sign`), or pass --allow-unsigned to accept the risk '
+        'Install a package certified by Inventari or signed by a key listed in '
+        'MODULE_SIGNING_PUBLIC_KEYS (see `module sign`), or pass --allow-unsigned to accept the risk '
         'explicitly.[/]'
     )
     raise SystemExit(1)
@@ -752,9 +784,7 @@ def _do_install(
         declares_frontend=declares_frontend,
         requires=meta.get('requires', []),
         inventari_min_version=meta['inventari_min_version'],
-        signature_status=signature_record['signature_status'],
-        signature_key_id=signature_record['signature_key_id'],
-        signature_verified_at=signature_record.get('signature_verified_at'),
+        **signature_record,
     )
     _save_tracking(tracking)
 

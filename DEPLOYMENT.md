@@ -824,11 +824,11 @@ Switched off, every one of these answers as if the link did not exist.
 
 Install from a git tag or commit, never a branch: `--rev` is required for git
 sources, so what runs on the server is a decision that can be read back later.
-Before the first install, add the publisher's key to `MODULE_SIGNING_PUBLIC_KEYS`
-in `.env` as `key_id=<base64 public key>` (the installer's refusal names the
-variable when the list is empty), then recreate the backend container so it
-receives the value (`up -d backend`). The package signature is verified before a
-single file is copied.
+A module [certified by Inventari](docs/MODULE_CERTIFICATION.md) needs no setting.
+For any other publisher, before the first install add their key to
+`MODULE_SIGNING_PUBLIC_KEYS` in `.env` as `key_id=<base64 public key>`, then
+recreate the backend container so it receives the value (`up -d backend`). The
+package signature is verified before a single file is copied.
 
 ### On the published images
 

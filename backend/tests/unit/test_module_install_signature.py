@@ -625,6 +625,10 @@ class TestTheTrustedKeySetting:
     path that tried was unreachable. A bare entry is now refused by name.
     """
 
+    @pytest.fixture(autouse=True)
+    def _only_the_setting(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setattr('app.core.shipped_module_keys.SHIPPED_KEYS', ())
+
     def test_a_bare_padded_key_is_not_trusted_and_says_why(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog
     ) -> None:

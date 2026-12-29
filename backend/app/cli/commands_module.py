@@ -13,6 +13,7 @@ from rich.table import Table
 from app.cli.module_packaging import stage_module
 from app.core.logging import get_logger
 from app.core.module_safety import REPO_SHIPPED_MODULES
+from app.core.shipped_module_keys import shipped_key, signature_authority
 from app.i18n import MAINTAINED_LANGUAGES, SUPPORTED_LANGUAGES
 
 if TYPE_CHECKING:
@@ -59,8 +60,9 @@ def install(
     frontend/ subdirectories following the Inventari community module layout.
 
     Git sources must be pinned with --rev. A signed package is verified against
-    the keys in MODULE_SIGNING_PUBLIC_KEYS; an unsigned package installs only
-    with --allow-unsigned.
+    the Inventari keys this release ships and the keys in
+    MODULE_SIGNING_PUBLIC_KEYS; an unsigned package installs only with
+    --allow-unsigned.
 
     Example:
         python manage.py module install ./inventari-module-warranty-tracker
@@ -268,6 +270,12 @@ def sign(
     console.print(
         f'[green]✓ Signed {source_dir.name} (key {key_id}) → {sig_path.name}.[/]'
     )
+    if shipped_key(key_id) is not None:
+        console.print(
+            'Ship the package with module.sig inside. Installations trust this '
+            'Inventari key without any setting.'
+        )
+        return
     console.print(
         'Ship the package with module.sig inside. Installers trust your key '
         'by listing it in their MODULE_SIGNING_PUBLIC_KEYS as '
@@ -488,10 +496,15 @@ def validate(
 
 
 def _signature_display(entry: ModuleTrackingEntry) -> str:
-    status = str(entry.get('signature_status', ''))
-    if status == 'verified':
-        return '[green]verified[/]'
-    if status == 'unsigned':
+    authority = signature_authority(entry)
+    signer = escape(str(entry.get('signature_key_id', '')))
+    if authority == 'inventari':
+        return '[green]certified by Inventari[/]'
+    if authority == 'inventari_withdrawn':
+        return f'[yellow]signed by {signer}, a withdrawn key[/]'
+    if authority == 'operator':
+        return f'[green]signed by {signer}[/]'
+    if entry.get('signature_status') == 'unsigned':
         return '[yellow]unsigned[/]'
     return ''
 
@@ -574,6 +587,7 @@ def list_modules(
                 entry['signature_key_id'] = community[meta.name].get(
                     'signature_key_id', ''
                 )
+                entry['signature_authority'] = signature_authority(community[meta.name])
                 entry['signature_verified_at'] = community[meta.name].get(
                     'signature_verified_at'
                 )

@@ -81596,6 +81596,22 @@
             ],
             "title": "Signed By"
           },
+          "signature_authority": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "inventari",
+                  "inventari_withdrawn",
+                  "operator"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Signature Authority"
+          },
           "homepage": {
             "anyOf": [
               {

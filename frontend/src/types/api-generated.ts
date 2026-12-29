@@ -23864,6 +23864,8 @@ export interface components {
             signature_status?: ("verified" | "unsigned") | null;
             /** Signed By */
             signed_by?: string | null;
+            /** Signature Authority */
+            signature_authority?: ("inventari" | "inventari_withdrawn" | "operator") | null;
             /** Homepage */
             homepage?: string | null;
             /**
