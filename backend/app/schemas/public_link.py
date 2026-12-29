@@ -11,6 +11,9 @@ class PublicPageOwner(BaseModel):
     name: str
     #: The CSS variables of the organization's product profile, if it has any.
     theme: dict[str, str] | None = None
+    #: Filled by ``PublicLinkVisit.page_owner``; the frame shows each where given.
+    logo_url: str | None = None
+    address: str | None = None
 
 
 class PublicLinkState(BaseModel):

@@ -27,6 +27,7 @@ import {
   useCreateWidget,
   useUpdateWidget,
   useDeleteWidget,
+  useSetWidgetPicture,
 } from "../hooks/useWidgets";
 import { WIDGET_COLORS, type Widget, type WidgetColor } from "../hooks/types";
 
@@ -186,7 +187,8 @@ export default function WidgetsPage() {
           aria-label={t("actions.publicLink", { name: linked.name })}
         >
           <SheetHeader title={linked.name} onClose={() => setLinked(null)} />
-          <SheetBody className="p-5">
+          <SheetBody className="space-y-4 p-5">
+            {canWrite && <PictureField widgetId={linked.id} />}
             <PublicLinkCard
               endpoint={`/example-widgets/${linked.id}/public-link`}
               canWrite={canWrite}
@@ -209,6 +211,31 @@ export default function WidgetsPage() {
         }}
         onCancel={() => setPendingDelete(null)}
       />
+    </div>
+  );
+}
+
+/** Picks the picture the widget's public page shows. */
+function PictureField({ widgetId }: { widgetId: string }) {
+  const { t } = useTranslation("example_widgets");
+  const setPicture = useSetWidgetPicture();
+  return (
+    <div className="flex flex-col gap-1">
+      <Input
+        type="file"
+        label={t("fields.picture")}
+        accept="image/jpeg,image/png,image/webp"
+        disabled={setPicture.isPending}
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (file) setPicture.mutate({ id: widgetId, file });
+        }}
+      />
+      {setPicture.isSuccess && (
+        <p role="status" className="m-0 text-sm text-on-secondary">
+          {t("messages.pictureSaved")}
+        </p>
+      )}
     </div>
   );
 }

@@ -128,6 +128,7 @@ export const API_ROUTES = [
   "/api/v1/equipment/{item_id}/valuation",
   "/api/v1/example-widgets",
   "/api/v1/example-widgets/{widget_id}",
+  "/api/v1/example-widgets/{widget_id}/picture",
   "/api/v1/example-widgets/{widget_id}/public-link",
   "/api/v1/example-widgets/{widget_id}/public-link/replace",
   "/api/v1/items",
@@ -685,5 +686,6 @@ export const API_ROUTES = [
   "/public/order-link/orders/{order_id}/withdraw",
   "/public/order-link/page",
   "/public/order-link/resend",
+  "/public/pictures",
   "/uploads/{filepath}"
 ] as const;

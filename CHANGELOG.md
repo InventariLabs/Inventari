@@ -69,7 +69,10 @@ under each release's tag:
 - For a module: **a public link to one of its records**, for people without an
   account. `PublicLinks` keeps the link, `PublicLinkCard` shows its address and
   QR code and replaces it or switches it off, and `PublicPageFrame` draws the
-  page it opens ([the guide](docs/FRONTEND_MODULE_GUIDE.md#a-page-without-an-account)).
+  page it opens, with the organization's logo and address. A page lists stored
+  pictures at short-lived signed addresses, and a module may serve several pages
+  ([the guide](docs/FRONTEND_MODULE_GUIDE.md#a-page-without-an-account)). No
+  module may be named `pictures` from now on.
 - For a module: `@/modules/inventory/moduleApi` exports `useCountsAsFood`
   and, for many products at once, `useFoodRule`, which answer whether a product
   counts as food by the rule the product form asks an expiry date by;

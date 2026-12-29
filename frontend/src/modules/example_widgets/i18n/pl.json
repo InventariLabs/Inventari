@@ -17,7 +17,8 @@
   "fields": {
     "name": "Nazwa",
     "color": "Kolor",
-    "quantity": "Ilość"
+    "quantity": "Ilość",
+    "picture": "Zdjęcie"
   },
   "colors": {
     "blue": "Niebieski",
@@ -31,7 +32,8 @@
     "empty": "Brak widżetów. Stwórz pierwszy!",
     "confirmDeleteTitle": "Usunąć ten widżet?",
     "confirmDelete": "„{{name}}” zostanie usunięty. Tej operacji nie można cofnąć.",
-    "idsCopied": "Identyfikatory zaznaczonych produktów zostały skopiowane do schowka."
+    "idsCopied": "Identyfikatory zaznaczonych produktów zostały skopiowane do schowka.",
+    "pictureSaved": "Zapisano zdjęcie."
   },
   "validation": {
     "nameLooksLikeBarcode": "To wygląda na kod produktu. Wpisz tu nazwę — kod produktu ma własne pole po zapisaniu produktu."
@@ -45,6 +47,9 @@
   "public": {
     "pageTitle": "Udostępniony widget",
     "loadFailed": "Nie udało się wczytać strony",
-    "sharedBy": "Udostępnia: {{owner}}."
+    "sharedBy": "Udostępnia: {{owner}}.",
+    "pictureTitle": "Zdjęcie widżetu",
+    "showPicture": "Pokaż zdjęcie",
+    "backToWidget": "Wróć do widżetu"
   }
 }

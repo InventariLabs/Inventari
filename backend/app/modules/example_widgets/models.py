@@ -24,6 +24,8 @@ class Widget(CoreModelBase):
     name: Mapped[str] = mapped_column(String(100), nullable=False)
     color: Mapped[str] = mapped_column(String(30), nullable=False, default='blue')
     quantity: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    #: A storage key, never an address.
+    picture: Mapped[str | None] = mapped_column(String(500), nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False

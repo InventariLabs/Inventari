@@ -2534,6 +2534,23 @@ export interface paths {
         patch: operations["update_widget_endpoint_api_v1_example_widgets__widget_id__patch"];
         trace?: never;
     };
+    "/api/v1/example-widgets/{widget_id}/picture": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set Widget Picture */
+        put: operations["set_widget_picture_api_v1_example_widgets__widget_id__picture_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/example-widgets/{widget_id}/public-link": {
         parameters: {
             query?: never;
@@ -13730,6 +13747,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/public/pictures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Public Picture
+         * @description Every refusal is the answer an unknown link gets.
+         */
+        get: operations["get_public_picture_public_pictures_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/uploads/{filepath}": {
         parameters: {
             query?: never;
@@ -15900,6 +15937,11 @@ export interface components {
             performed_by?: string | null;
             /** Note */
             note?: string | null;
+        };
+        /** Body_set_widget_picture_api_v1_example_widgets__widget_id__picture_put */
+        Body_set_widget_picture_api_v1_example_widgets__widget_id__picture_put: {
+            /** Picture */
+            picture: string;
         };
         /** Body_upload_attachment_api_v1_equipment__item_id__attachments_post */
         Body_upload_attachment_api_v1_equipment__item_id__attachments_post: {
@@ -29851,6 +29893,10 @@ export interface components {
             theme?: {
                 [key: string]: string;
             } | null;
+            /** Logo Url */
+            logo_url?: string | null;
+            /** Address */
+            address?: string | null;
         };
         /**
          * PublicWidgetSchema
@@ -29861,6 +29907,8 @@ export interface components {
             name: string;
             /** Quantity */
             quantity: number;
+            /** Picture Url */
+            picture_url: string | null;
             owner: components["schemas"]["PublicPageOwner"];
         };
         /**
@@ -43293,6 +43341,39 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["WidgetSchema"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_widget_picture_api_v1_example_widgets__widget_id__picture_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                widget_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_set_widget_picture_api_v1_example_widgets__widget_id__picture_put"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -65636,6 +65717,38 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["PageMessage"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_public_picture_public_pictures_get: {
+        parameters: {
+            query?: {
+                link?: string;
+                expires?: string;
+                file?: string;
+                signature?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

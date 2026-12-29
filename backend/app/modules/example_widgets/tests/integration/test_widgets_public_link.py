@@ -3,10 +3,15 @@
 from __future__ import annotations
 
 import base64
+import io
+from datetime import timedelta
+from urllib.parse import parse_qs, urlencode, urlsplit
 
 import pytest
+import time_machine
 from fastapi import status
 from fastapi.testclient import TestClient
+from PIL import Image
 from sqlalchemy.ext.asyncio import AsyncEngine
 from sqlalchemy.orm import Session
 
@@ -44,9 +49,49 @@ def _open(client: TestClient, token: str | None) -> tuple[int, object]:
     return answer.status_code, answer.json()
 
 
+def _photo(colour: str = 'red') -> bytes:
+    """A picture as a phone takes it: turned by its tag, and naming the phone."""
+    exif = Image.Exif()
+    exif[0x010F] = 'PhoneMaker'
+    exif[0x0112] = 6  # shown a quarter turn from how it is stored
+    buffer = io.BytesIO()
+    Image.new('RGB', (40, 20), colour).save(buffer, format='JPEG', exif=exif)
+    return buffer.getvalue()
+
+
+def _put_picture(
+    client: TestClient, headers: dict[str, str], widget_id: str, content: bytes
+) -> None:
+    saved = client.put(
+        f'{BASE}/{widget_id}/picture',
+        headers=headers,
+        files={'picture': ('photo.jpg', content, 'image/jpeg')},
+    )
+    assert saved.status_code == status.HTTP_204_NO_CONTENT, saved.text
+
+
+def _picture_address(client: TestClient, token: str) -> str:
+    answer = client.get(PAGE, headers={'X-Public-Link': token})
+    assert answer.status_code == status.HTTP_200_OK, answer.text
+    return str(answer.json()['picture_url'])
+
+
+def _changed(address: str, **values: str) -> str:
+    parts = urlsplit(address)
+    query = {name: found[0] for name, found in parse_qs(parts.query).items()}
+    return f'{parts.path}?{urlencode({**query, **values})}'
+
+
 @pytest.fixture
 def widget_id(client: TestClient, widget_auth: dict[str, str]) -> str:
     return _widget(client, widget_auth, 'Sprocket')
+
+
+@pytest.fixture
+def pictured(client: TestClient, widget_auth: dict[str, str], widget_id: str) -> str:
+    """A widget with a picture."""
+    _put_picture(client, widget_auth, widget_id, _photo())
+    return widget_id
 
 
 @pytest.mark.integration
@@ -71,7 +116,13 @@ class TestWidgetPublicLink:
             {
                 'name': 'Sprocket',
                 'quantity': 4,
-                'owner': {'name': 'Widget Test Org', 'theme': profile.theme or None},
+                'picture_url': None,
+                'owner': {
+                    'name': 'Widget Test Org',
+                    'theme': profile.theme or None,
+                    'logo_url': None,
+                    'address': None,
+                },
             },
         )
 
@@ -292,3 +343,182 @@ class TestWidgetPublicLink:
         assert all(s['name'] == 'Sprocket' for s in snapshots)
         assert first not in str(snapshots)
         assert second not in str(snapshots)
+
+
+@pytest.mark.integration
+class TestWidgetPublicPictures:
+    def test_the_listed_picture_opens_without_an_account(
+        self,
+        client: TestClient,
+        widget_auth: dict[str, str],
+        pictured: str,
+    ) -> None:
+        address = _picture_address(client, _token(_link(client, widget_auth, pictured)))
+
+        shown = client.get(address)
+
+        assert shown.status_code == status.HTTP_200_OK, shown.text
+        assert shown.headers['content-type'] == 'image/jpeg'
+        with Image.open(io.BytesIO(shown.content)) as picture:
+            assert picture.size == (20, 40)
+        assert b'PhoneMaker' not in shown.content
+
+    def test_the_stored_file_stays_closed_to_a_stranger(
+        self, client: TestClient, widget_auth: dict[str, str], pictured: str
+    ) -> None:
+        address = _picture_address(client, _token(_link(client, widget_auth, pictured)))
+        stored = parse_qs(urlsplit(address).query)['file'][0]
+
+        refused = client.get(f'/uploads/{stored}')
+
+        assert refused.status_code == status.HTTP_401_UNAUTHORIZED
+
+    def test_an_address_that_was_touched_gets_nothing(
+        self,
+        client: TestClient,
+        widget_auth: dict[str, str],
+        widget_auth_b: dict[str, str],
+        widget_id: str,
+        pictured: str,
+    ) -> None:
+        address = _picture_address(client, _token(_link(client, widget_auth, pictured)))
+        cog = _widget(client, widget_auth, 'Cog')
+        theirs = _widget(client, widget_auth_b, 'Their widget')
+        _put_picture(client, widget_auth, cog, _photo('blue'))
+        _put_picture(client, widget_auth_b, theirs, _photo('green'))
+        query = {
+            name: found[0] for name, found in parse_qs(urlsplit(address).query).items()
+        }
+        another = parse_qs(
+            urlsplit(
+                _picture_address(client, _token(_link(client, widget_auth, cog)))
+            ).query
+        )
+        foreign = parse_qs(
+            urlsplit(
+                _picture_address(client, _token(_link(client, widget_auth_b, theirs)))
+            ).query
+        )
+        assert client.get(address).status_code == status.HTTP_200_OK
+        attempts = {
+            'another picture of ours': _changed(address, file=another['file'][0]),
+            'another organization': _changed(address, file=foreign['file'][0]),
+            'another link': _changed(address, link=foreign['link'][0]),
+            'later expiry': _changed(address, expires=str(int(query['expires']) + 1)),
+            'signature': _changed(address, signature='0' * 64),
+            'not ascii': _changed(address, signature='ż'),
+            'nothing at all': urlsplit(address).path,
+        }
+
+        for why, attempt in attempts.items():
+            refused = client.get(attempt)
+            assert refused.status_code == status.HTTP_404_NOT_FOUND, why
+            assert refused.json()['detail']['code'] == 'PUBLIC_LINK_UNKNOWN', why
+
+    def test_an_address_expires(
+        self,
+        client: TestClient,
+        widget_auth: dict[str, str],
+        pictured: str,
+        frozen_clock: time_machine.Traveller,
+    ) -> None:
+        address = _picture_address(client, _token(_link(client, widget_auth, pictured)))
+
+        frozen_clock.shift(timedelta(minutes=14))
+        assert client.get(address).status_code == status.HTTP_200_OK
+        frozen_clock.shift(timedelta(minutes=2))
+        assert client.get(address).status_code == status.HTTP_404_NOT_FOUND
+
+    @pytest.mark.parametrize('ending', ['replaced', 'switched off', 'module off'])
+    def test_the_picture_stops_with_its_page(
+        self,
+        client: TestClient,
+        db_session: Session,
+        widget_org: Organization,
+        widget_auth: dict[str, str],
+        pictured: str,
+        ending: str,
+    ) -> None:
+        address = _picture_address(client, _token(_link(client, widget_auth, pictured)))
+        assert client.get(address).status_code == status.HTTP_200_OK
+        path = f'{BASE}/{pictured}/public-link'
+
+        if ending == 'replaced':
+            client.post(f'{path}/replace', headers=widget_auth)
+        elif ending == 'switched off':
+            client.delete(path, headers=widget_auth)
+        else:
+            widget_org.enabled_modules = ['core', 'items', 'locations', 'categories']
+            db_session.commit()
+
+        assert client.get(address).status_code == status.HTTP_404_NOT_FOUND
+
+    def test_the_frame_carries_the_logo_and_the_address(
+        self,
+        client: TestClient,
+        db_session: Session,
+        widget_org: Organization,
+        widget_auth: dict[str, str],
+        widget_id: str,
+    ) -> None:
+        saved = client.post(
+            '/api/v1/organizations/logo',
+            headers=widget_auth,
+            files={'image': ('logo.jpg', _photo(), 'image/jpeg')},
+        )
+        assert saved.status_code == status.HTTP_200_OK, saved.text
+        db_session.refresh(widget_org)
+        widget_org.address = {
+            'street': '12 Harbour Street',
+            'city': 'Bristol',
+            'postal_code': 'BS1 4QA',
+        }
+        db_session.commit()
+
+        answer = client.get(
+            PAGE,
+            headers={
+                'X-Public-Link': _token(_link(client, widget_auth, widget_id)),
+                'Accept-Language': 'en',
+            },
+        ).json()
+
+        assert answer['owner']['address'] == '12 Harbour Street, Bristol, BS1 4QA'
+        logo = client.get(answer['owner']['logo_url'])
+        assert logo.status_code == status.HTTP_200_OK
+        assert logo.headers['content-type'] == 'image/jpeg'
+
+    def test_only_who_may_change_a_widget_gives_it_a_picture(
+        self,
+        client: TestClient,
+        db_session: Session,
+        widget_org: Organization,
+        widget_auth_b: dict[str, str],
+        widget_id: str,
+    ) -> None:
+        helper = ModuleTestHelper(db_session)
+        viewer = helper.get_auth_headers(
+            helper.create_user(
+                widget_org, email='picture-viewer@example.com', role='viewer'
+            )
+        )
+        path = f'{BASE}/{widget_id}/picture'
+        files = {'picture': ('photo.jpg', _photo(), 'image/jpeg')}
+
+        assert client.put(path, headers=viewer, files=files).status_code == (
+            status.HTTP_403_FORBIDDEN
+        )
+        assert client.put(path, headers=widget_auth_b, files=files).status_code == (
+            status.HTTP_404_NOT_FOUND
+        )
+
+    def test_a_file_that_is_no_picture_is_not_kept(
+        self, client: TestClient, widget_auth: dict[str, str], widget_id: str
+    ) -> None:
+        refused = client.put(
+            f'{BASE}/{widget_id}/picture',
+            headers=widget_auth,
+            files={'picture': ('page.html', b'<script></script>', 'text/html')},
+        )
+
+        assert refused.status_code == status.HTTP_415_UNSUPPORTED_MEDIA_TYPE

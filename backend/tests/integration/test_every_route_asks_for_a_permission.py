@@ -95,6 +95,7 @@ _OPEN = {
     'GET /api/v1/auth/provider/callback': 'signing in',
     'GET /api/v1/auth/provider/refusal': 'asked before sign-in',
     'GET /public/invitation/{code}': 'asked before sign-in',
+    'GET /public/pictures': 'the signature in the address is the authority',
     # The reference module's shared link: the token, in a header.
     'GET /public/example-widgets/widget': 'the token is the authority',
     'POST /api/v1/auth/password-reset/_dev_token': 'only under TESTING, for E2E',
