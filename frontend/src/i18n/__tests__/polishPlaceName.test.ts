@@ -315,6 +315,10 @@ const AGREES_WITH_OWN_NOUN = new Map([
     "'Nieprzypisana' is the etykieta",
   ],
   [
+    "modules/rentals/i18n/pl.json papers.confirmed",
+    "'Potwierdzona' is the umowa",
+  ],
+  [
     "modules/equipment/i18n/pl.json table.warranty.active",
     "'Aktywna' is the gwarancja",
   ],
