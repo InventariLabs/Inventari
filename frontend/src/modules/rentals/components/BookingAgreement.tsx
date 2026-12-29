@@ -11,6 +11,30 @@ import { AdditionalTermsSheet } from "./AdditionalTermsSheet";
 import { CheckRow } from "./ChecklistCard";
 import { TermsText } from "./TermsText";
 
+/** Where the client's confirmation stands. */
+function AgreementState({
+  charges,
+  address,
+}: {
+  charges: Charges;
+  address: string | null | undefined;
+}) {
+  const { t } = useTranslation("rentals");
+  const { day } = useBookingDates();
+  if (charges.confirmed_at) {
+    return t("papers.confirmed", { date: day(charges.confirmed_at) });
+  }
+  if (!address) return t("papers.noEmail");
+  if (!charges.link_sent_at) return t("checklist.linkNotSent");
+  return (
+    <>
+      {t("papers.linkSent", { date: day(charges.link_sent_at) })}
+      {" · "}
+      <BreakableEmail email={address} />
+    </>
+  );
+}
+
 /**
  * The agreement, the client's confirmation of it and what was added to it: a step of
  * the checklist before the hand-out, a card of its own from then on.
@@ -25,7 +49,6 @@ export function BookingAgreement({
   canWrite: boolean;
 }) {
   const { t } = useTranslation("rentals");
-  const { day } = useBookingDates();
   const [editing, setEditing] = useState(false);
   const { print, printing, printFailed } = usePaperPrint(booking.id, charges);
   const sendLink = useBookingWrite(() =>
@@ -37,23 +60,10 @@ export function BookingAgreement({
     canWrite && booking.status !== "CANCELLED" && !charges.confirmed_at;
   const address = charges.link_sent_to ?? booking.borrower_email;
 
-  const state = charges.confirmed_at ? (
-    t("papers.confirmed", { date: day(charges.confirmed_at) })
-  ) : !address ? (
-    t("papers.noEmail")
-  ) : charges.link_sent_at ? (
-    <>
-      {t("papers.linkSent", { date: day(charges.link_sent_at) })}
-      {" · "}
-      <BreakableEmail email={address} />
-    </>
-  ) : (
-    t("checklist.linkNotSent")
-  );
   const note = (
     <>
       {isStep ? `${charges.agreement_number} · ` : null}
-      {state}
+      <AgreementState charges={charges} address={address} />
       {isStep && !charges.confirmed_at
         ? ` · ${t("checklist.notBlocking")}`
         : null}

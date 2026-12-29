@@ -144,6 +144,31 @@ function settleTitle(booking: Booking, t: TFunction<"rentals">) {
   return isSettled(booking) ? t("checklist.settled") : t("stages.settlement");
 }
 
+type PaymentStep = NonNullable<ChecklistProps["money"]["payment"]>;
+type DepositStep = NonNullable<ChecklistProps["money"]["deposit"]>;
+
+/** The first thing still open is the card's button, and leaves its own row. */
+function settleLead(
+  due: boolean,
+  payment: PaymentStep | null,
+  deposit: DepositStep | null,
+): "payment" | "deposit" | null {
+  if (!due) return null;
+  if (payment && !payment.done) return "payment";
+  if (deposit && !deposit.done) return "deposit";
+  return null;
+}
+
+function settleTone(
+  booking: Booking,
+  due: boolean,
+  isBack: boolean,
+  cancelled: boolean,
+): "late" | "due" | "quiet" {
+  if (booking.is_late) return "late";
+  return due || !(isBack || cancelled) ? "due" : "quiet";
+}
+
 /** After the return, and for a reader who only looks on. */
 function SettleChecklist({
   booking,
@@ -156,26 +181,13 @@ function SettleChecklist({
   const isBack = booking.status === "RETURNED";
   const cancelled = booking.status === "CANCELLED";
   const due = isBack && !isSettled(booking);
-  // The first thing still open is the card's button, and leaves its own row.
   const steps = { payment, deposit };
-  const lead = !due
-    ? null
-    : payment && !payment.done
-      ? "payment"
-      : deposit && !deposit.done
-        ? "deposit"
-        : null;
+  const lead = settleLead(due, payment, deposit);
   const next = lead && steps[lead]?.action;
   return (
     <ChecklistCard
       title={settleTitle(booking, t)}
-      tone={
-        booking.is_late
-          ? "late"
-          : due || !(isBack || cancelled)
-            ? "due"
-            : "quiet"
-      }
+      tone={settleTone(booking, due, isBack, cancelled)}
       aside={
         booking.is_late && booking.late_minutes ? (
           <span className="text-sm text-on-danger max-md:hidden">

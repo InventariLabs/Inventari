@@ -12,6 +12,74 @@ import { useMoney } from "../lib/money";
 import { holdsDeposit } from "../lib/settled";
 import { PriceChangeSheet } from "./ChargeSheets";
 
+type FormatMoney = (value: string | number) => string;
+type Day = ReturnType<typeof useBookingDates>["day"];
+
+function LateFeeLine({
+  late,
+  money,
+  day,
+}: {
+  late: Charges["late_fee"];
+  money: FormatMoney;
+  day: Day;
+}) {
+  const { t } = useTranslation("rentals");
+  if (!late) return null;
+  return (
+    <BillLine
+      testId="booking-late-fee"
+      danger={!late.cancelled_at}
+      name={t("late.title")}
+      note={
+        late.cancelled_at
+          ? t("late.cancelled", {
+              amount: money(late.amount),
+              reason: late.cancel_reason ?? "",
+              who: late.cancelled_by_name ?? "",
+              date: day(late.cancelled_at),
+            })
+          : lateFeeText(t, late, money)
+      }
+      amount={
+        late.cancelled_at ? (
+          <s className="text-on-muted">{money(late.amount)}</s>
+        ) : (
+          money(late.amount)
+        )
+      }
+    />
+  );
+}
+
+function DepositLine({
+  booking,
+  charges,
+  money,
+  day,
+}: {
+  booking: Booking;
+  charges: Charges;
+  money: FormatMoney;
+  day: Day;
+}) {
+  const { t } = useTranslation("rentals");
+  const { deposit } = charges;
+  if (!deposit) return null;
+  if (deposit.held == null && booking.status === "CANCELLED") return null;
+  return (
+    <div className="rounded-lg border border-dashed border-gray-400 px-3 py-2">
+      <BillLine
+        name={
+          holdsDeposit(booking) ? t("charges.depositHeld") : t("price.deposit")
+        }
+        note={depositText(t, deposit, money, day)}
+        amount={money(deposit.held ?? deposit.expected)}
+      />
+    </div>
+  );
+}
+
 /** What the booking costs: every amount and what it comes from. */
 export function BookingBill({
   booking,
@@ -32,7 +100,7 @@ export function BookingBill({
   const cancelled = booking.status === "CANCELLED";
   const byHand = charges.manual_total != null;
   const change = Number(charges.total) - Number(charges.computed_total);
-  const { late_fee: late, deposit } = charges;
+  const { late_fee: late } = charges;
   return (
     <section
       data-testid="booking-charges"
@@ -55,30 +123,7 @@ export function BookingBill({
           amount={`${change < 0 ? "−" : "+"}${money(Math.abs(change))}`}
         />
       ) : null}
-      {late ? (
-        <BillLine
-          testId="booking-late-fee"
-          danger={!late.cancelled_at}
-          name={t("late.title")}
-          note={
-            late.cancelled_at
-              ? t("late.cancelled", {
-                  amount: money(late.amount),
-                  reason: late.cancel_reason ?? "",
-                  who: late.cancelled_by_name ?? "",
-                  date: day(late.cancelled_at),
-                })
-              : lateFeeText(t, late, money)
-          }
-          amount={
-            late.cancelled_at ? (
-              <s className="text-on-muted">{money(late.amount)}</s>
-            ) : (
-              money(late.amount)
-            )
-          }
-        />
-      ) : null}
+      <LateFeeLine late={late} money={money} day={day} />
       <div aria-hidden="true" className="h-0.5 bg-current" />
       <div className="flex items-center justify-between gap-3">
         <span className="flex flex-wrap items-center gap-1.5 text-sm font-semibold">
@@ -94,19 +139,12 @@ export function BookingBill({
           {money(charges.due)}
         </span>
       </div>
-      {deposit && (deposit.held != null || !cancelled) ? (
-        <div className="rounded-lg border border-dashed border-gray-400 px-3 py-2">
-          <BillLine
-            name={
-              holdsDeposit(booking)
-                ? t("charges.depositHeld")
-                : t("price.deposit")
-            }
-            note={depositText(t, deposit, money, day)}
-            amount={money(deposit.held ?? deposit.expected)}
-          />
-        </div>
-      ) : null}
+      <DepositLine
+        booking={booking}
+        charges={charges}
+        money={money}
+        day={day}
+      />
       <div className="flex flex-wrap justify-end gap-2">
         {canWrite && !cancelled ? (
           <Button

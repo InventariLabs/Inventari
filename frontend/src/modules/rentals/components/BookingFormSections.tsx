@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import { Link } from "react-router-dom";
 import { PackageOpen, Plus, Trash2 } from "lucide-react";
 
@@ -400,6 +401,27 @@ export function LinesSection({
   );
 }
 
+function lineKindHint(
+  t: TFunction<["rentals", "common"]>,
+  line: LineDraft,
+  check: LineCheck | undefined,
+  modelTotal: number | undefined,
+  selectedKit: KitListRow | undefined,
+): string | null {
+  if (line.kind === "model" && check?.ok && modelTotal) {
+    return t("form.freeOf", {
+      available: check.available,
+      total: modelTotal,
+    });
+  }
+  if (line.kind === "kit" && selectedKit) {
+    return selectedKit.summary
+      ? `${selectedKit.summary} · ${t("kits.memberCount", { count: selectedKit.member_count })}`
+      : t("kits.memberCount", { count: selectedKit.member_count });
+  }
+  return null;
+}
+
 function LineEditor({
   line,
   check,
@@ -433,17 +455,7 @@ function LineEditor({
   const selectedKit = kits.find((kit) => kit.id === line.kitId);
   // One hint row in every kind, so the block's height does not depend on the kind; a
   // kit's contents take this row.
-  const lineHint =
-    line.kind === "model" && check?.ok && modelTotal
-      ? t("form.freeOf", {
-          available: check.available,
-          total: modelTotal,
-        })
-      : line.kind === "kit" && selectedKit
-        ? selectedKit.summary
-          ? `${selectedKit.summary} · ${t("kits.memberCount", { count: selectedKit.member_count })}`
-          : t("kits.memberCount", { count: selectedKit.member_count })
-        : null;
+  const lineHint = lineKindHint(t, line, check, modelTotal, selectedKit);
   return (
     <div
       className={`rounded-xl border ${

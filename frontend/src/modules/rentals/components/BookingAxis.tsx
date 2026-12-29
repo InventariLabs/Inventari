@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import { Package } from "lucide-react";
 
 import {
@@ -28,6 +29,7 @@ import { DayColumns, NowLine } from "./DayGrid";
 
 type BookedLine = Booking["lines"][number];
 type ChargedLine = Charges["lines"][number];
+type WordBar = PriceBar & { id: string; label: string; price: string };
 
 /** Past this many things every row is one line high. */
 const FULL_ROWS = 5;
@@ -388,6 +390,59 @@ function useCutBars() {
   return { ref, cut: cut ? cut.split(" ") : [] };
 }
 
+function cutPriceText(
+  t: TFunction<"rentals">,
+  bars: WordBar[],
+  charged: ChargedLine | undefined,
+  cutPrices: WordBar[],
+  total: string,
+) {
+  if (!cutPrices.length) return "";
+  if (bars.length > 1 && charged) {
+    return [countedText(t, charged.counted), total].filter(Boolean).join(" · ");
+  }
+  return [cutPrices[0].label, cutPrices[0].price].filter(Boolean).join(" · ");
+}
+
+function CutWords({
+  first,
+  priceWords,
+  lateWords,
+  at,
+}: {
+  first: PriceBar | LateBar | null;
+  priceWords: string;
+  lateWords: string;
+  at: (ms: number) => number;
+}) {
+  if (!first) return null;
+  const from = at(first.startMs);
+  const to = at(first.endMs);
+  return (
+    // Starts where its bar does, or ends there in the right half.
+    <p
+      data-testid="booking-axis-words"
+      className={cn(
+        "relative m-0 pb-1.5 text-xs tabular-nums",
+        from + to > 100 && "text-right",
+      )}
+      style={
+        from + to > 100
+          ? { paddingRight: `${Math.max(100 - to, 0)}%` }
+          : { paddingLeft: `${Math.max(from, 0)}%` }
+      }
+    >
+      <span className="bg-surface-card">{priceWords}</span>
+      {lateWords ? (
+        <span className="bg-surface-card text-on-danger">
+          {priceWords ? " · " : ""}
+          {lateWords}
+        </span>
+      ) : null}
+    </p>
+  );
+}
+
 /** One thing's days. A bar too narrow for its words has them written under it. */
 function Track({
   booking,
@@ -423,21 +478,17 @@ function Track({
   const cutPrices = bars.filter((bar) => cut.includes(bar.id));
   const cutLate = late && cut.includes("late") ? late : null;
   // Several bars share one price: it is said once, as the whole line's.
-  const priceWords = (
-    !cutPrices.length
-      ? []
-      : bars.length > 1 && charged
-        ? [countedText(t, charged.counted), words.total(charged)]
-        : [cutPrices[0].label, cutPrices[0].price]
-  )
-    .filter(Boolean)
-    .join(" · ");
+  const priceWords = cutPriceText(
+    t,
+    bars,
+    charged,
+    cutPrices,
+    words.total(charged),
+  );
   const lateWords = cutLate
     ? [cutLate.label, cutLate.amount].filter(Boolean).join(" · ")
     : "";
   const first = cutPrices[0] ?? (cutLate ? stretch : null);
-  const from = first ? at(first.startMs) : 0;
-  const to = first ? at(first.endMs) : 0;
 
   return (
     <div className="relative flex flex-col">
@@ -486,29 +537,12 @@ function Track({
           />
         ) : null}
       </div>
-      {first ? (
-        // Starts where its bar does, or ends there in the right half.
-        <p
-          data-testid="booking-axis-words"
-          className={cn(
-            "relative m-0 pb-1.5 text-xs tabular-nums",
-            from + to > 100 && "text-right",
-          )}
-          style={
-            from + to > 100
-              ? { paddingRight: `${Math.max(100 - to, 0)}%` }
-              : { paddingLeft: `${Math.max(from, 0)}%` }
-          }
-        >
-          <span className="bg-surface-card">{priceWords}</span>
-          {lateWords ? (
-            <span className="bg-surface-card text-on-danger">
-              {priceWords ? " · " : ""}
-              {lateWords}
-            </span>
-          ) : null}
-        </p>
-      ) : null}
+      <CutWords
+        first={first}
+        priceWords={priceWords}
+        lateWords={lateWords}
+        at={at}
+      />
     </div>
   );
 }
