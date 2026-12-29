@@ -18,7 +18,7 @@ from app.models.role import Role, UserRole
 from app.modules.rentals.models import RentalBooking, RentalCharge
 from app.modules.rentals.tests.conftest import END, START, booking_payload
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 RENTALS = '/api/v1/rentals'
 MODEL = 'Projektor 4K'

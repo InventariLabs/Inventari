@@ -2,9 +2,8 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, tzinfo
 from decimal import Decimal
-from typing import Any
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -378,8 +377,8 @@ def _adjustment(
 
 
 def _context(
-    content: dict, labels: dict[str, str], lang: str, tz: Any
-) -> dict[str, Any]:
+    content: dict, labels: dict[str, str], lang: str, tz: tzinfo
+) -> dict[str, object]:
     currency = content['currency']
 
     def cash(value: str | Decimal) -> str:

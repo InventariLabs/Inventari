@@ -12,7 +12,8 @@ from app.modules.rentals._pricing import (
     quote,
 )
 
-START = datetime(2027, 1, 4, 9, tzinfo=UTC)
+# Only the distances from it count; a past date never expires.
+START = datetime(2024, 1, 8, 9, tzinfo=UTC)
 HEATER = Prices(day=Decimal(45), extra_day=Decimal(30), week=Decimal(190))
 
 

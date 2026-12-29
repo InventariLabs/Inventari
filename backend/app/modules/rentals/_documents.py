@@ -386,7 +386,7 @@ async def render_layout(
     db: AsyncSession,
     org_id: UUID,
     document_type: str,
-    context: dict[str, Any],
+    context: dict[str, object],
     built_in: str,
 ) -> str:
     """The organization's stored layout of a document, else the built-in one."""

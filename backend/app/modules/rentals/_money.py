@@ -61,7 +61,7 @@ async def finish(
     action: str,
     **recorded: object,
 ) -> BookingSchema:
-    """Erase what is no longer needed, journal the act and answer the booking."""
+    """Erase a settled booking's document number, journal the act and answer it."""
     settle(priced.charge, priced.booking, priced.assets)
     await db.flush()
     await journal_booking(
