@@ -94,6 +94,22 @@ export const FALLBACK_MODULES = [
   "printing",
 ];
 
+function resolvePersonalFocus(
+  focusData: FocusModeResponse | undefined,
+  organizationFocus: string | null,
+  chosen: string | null,
+  standsAlone: boolean,
+  enabledModules: string[],
+): string | null {
+  return focusData &&
+    !organizationFocus &&
+    chosen &&
+    standsAlone &&
+    enabledModules.includes(chosen)
+    ? chosen
+    : null;
+}
+
 export const ModulesProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
@@ -194,14 +210,13 @@ export const ModulesProvider: React.FC<{ children: React.ReactNode }> = ({
     Boolean(chosen && moduleRegistry.getModule(chosen)?.standalone),
   );
   // The module list may be newer than the choice.
-  const personalFocus =
-    focusData &&
-    !organizationFocus &&
-    chosen &&
-    standsAlone &&
-    enabledModules.includes(chosen)
-      ? chosen
-      : null;
+  const personalFocus = resolvePersonalFocus(
+    focusData,
+    organizationFocus,
+    chosen,
+    standsAlone,
+    enabledModules,
+  );
   const focusModule = organizationFocus ?? personalFocus;
 
   const awaitingPersonal =
