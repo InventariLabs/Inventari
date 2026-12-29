@@ -119195,6 +119195,46 @@
             "type": "integer",
             "title": "Late Minutes",
             "default": 0
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "pictures": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Pictures"
+          },
+          "units_count": {
+            "type": "integer",
+            "title": "Units Count",
+            "default": 0
+          },
+          "money": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TodayMoney"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -119205,6 +119245,74 @@
           "at"
         ],
         "title": "TodayItem"
+      },
+      "TodayMoney": {
+        "properties": {
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "due": {
+            "type": "string",
+            "title": "Due"
+          },
+          "paid": {
+            "type": "boolean",
+            "title": "Paid"
+          },
+          "late_fee": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Late Fee"
+          },
+          "deposit_to_take": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deposit To Take"
+          },
+          "deposit_held": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deposit Held"
+          },
+          "agreement_confirmed": {
+            "type": "boolean",
+            "title": "Agreement Confirmed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "due",
+          "paid",
+          "agreement_confirmed"
+        ],
+        "title": "TodayMoney",
+        "description": "What a priced booking still asks of the person at the counter."
       },
       "TodayResponse": {
         "properties": {

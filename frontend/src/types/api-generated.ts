@@ -37055,6 +37055,36 @@ export interface components {
              * @default 0
              */
             late_minutes: number;
+            /** Phone */
+            phone?: string | null;
+            /** Pictures */
+            pictures?: (string | null)[];
+            /**
+             * Units Count
+             * @default 0
+             */
+            units_count: number;
+            money?: components["schemas"]["TodayMoney"] | null;
+        };
+        /**
+         * TodayMoney
+         * @description What a priced booking still asks of the person at the counter.
+         */
+        TodayMoney: {
+            /** Currency */
+            currency?: string | null;
+            /** Due */
+            due: string;
+            /** Paid */
+            paid: boolean;
+            /** Late Fee */
+            late_fee?: string | null;
+            /** Deposit To Take */
+            deposit_to_take?: string | null;
+            /** Deposit Held */
+            deposit_held?: string | null;
+            /** Agreement Confirmed */
+            agreement_confirmed: boolean;
         };
         /** TodayResponse */
         TodayResponse: {

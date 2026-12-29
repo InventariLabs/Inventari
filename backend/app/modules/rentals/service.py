@@ -66,6 +66,7 @@ from ._charges import (
     figures,
     keep_prices,
     load_charge,
+    load_charges,
     preview_prices,
     settle_booking,
 )
@@ -77,6 +78,7 @@ from .models import (
     RentalBooking,
     RentalBookingLine,
     RentalBookingUnit,
+    RentalCharge,
 )
 from .schemas import (
     BlockedUnit,
@@ -103,6 +105,7 @@ from .schemas import (
     ReturnRequest,
     ServiceConflict,
     TodayItem,
+    TodayMoney,
     TodayResponse,
     UnitSchema,
 )
@@ -1946,11 +1949,45 @@ async def calendar_view(
     return build_calendar(world)
 
 
+#: The photos a card on Today has room for; the rest of the things are counted.
+TODAY_PICTURES = 3
+
+
+def _today_money(
+    charge: RentalCharge,
+    booking: RentalBooking,
+    assets: dict[UUID, EquipmentAssetDTO],
+    now: datetime,
+) -> TodayMoney:
+    sums = figures(charge, booking, assets, now)
+    taken = charge.deposit_held is not None
+    held = taken and charge.deposit_returned_at is None
+    late = sums.late if charge.late_cancelled_at is None else None
+    return TodayMoney(
+        currency=charge.currency,
+        due=sums.due,
+        paid=sums.paid,
+        late_fee=late.amount if late is not None else None,
+        deposit_to_take=None if taken else sums.deposit or None,
+        deposit_held=charge.deposit_held if held else None,
+        agreement_confirmed=charge.confirmed_at is not None,
+    )
+
+
 def _today_item(
     booking: RentalBooking,
     assets: dict[UUID, EquipmentAssetDTO],
+    charges: dict[UUID, RentalCharge],
+    phones: dict[UUID, str | None],
+    now: datetime,
 ) -> TodayItem:
-    now = _now()
+    pictures = [
+        image
+        for line in booking.lines
+        for image in [_line_image(line, assets)] * line.quantity
+    ]
+    charge = charges.get(booking.id)
+    partner_id = booking.borrower_partner_id
     return TodayItem(
         booking_id=booking.id,
         borrower_name=booking.borrower_name,
@@ -1958,6 +1995,10 @@ def _today_item(
         at=booking.starts_at,
         until=booking.ends_at,
         late_minutes=late_minutes(booking.ends_at, now),
+        phone=phones.get(partner_id) if partner_id is not None else None,
+        pictures=pictures[:TODAY_PICTURES],
+        units_count=len(pictures),
+        money=None if charge is None else _today_money(charge, booking, assets, now),
     )
 
 
@@ -2045,16 +2086,29 @@ async def today_view(db: AsyncSession, org_id: UUID) -> TodayResponse:
         ),
         key=lambda asset: asset.name,
     )
+    charges = await load_charges(
+        db, org_id, [b.id for b in (*late, *pickups, *returns, *expired)]
+    )
+    partners = await core_api.partners.get_by_ids_async(
+        db,
+        org_id,
+        [b.borrower_partner_id for b in late if b.borrower_partner_id is not None],
+    )
+    phones = {partner.id: partner.phone or None for partner in partners}
+
+    def cards(listed: list[RentalBooking]) -> list[TodayItem]:
+        return [_today_item(b, assets, charges, phones, now) for b in listed]
+
     return TodayResponse(
         date=day_start,
         pickups_count=len(pickups),
         returns_count=len(returns),
         late_count=len(late),
-        late=[_today_item(booking, assets) for booking in late],
-        pickups=[_today_item(booking, assets) for booking in pickups],
-        returns=[_today_item(booking, assets) for booking in returns],
+        late=cards(late),
+        pickups=cards(pickups),
+        returns=cards(returns),
         expired_count=len(expired),
-        expired=[_today_item(booking, assets) for booking in expired],
+        expired=cards(expired),
         in_service=[block_schema(block, assets) for block in blocks],
         in_repair=[
             InRepairItem(

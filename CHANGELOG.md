@@ -34,6 +34,10 @@ under each release's tag:
 - **A new booking page in Rentals**: the booking's stages, each thing over its
   days with the price and any late days, and a checklist of what the current
   stage needs with one main button.
+- **A new Today screen in Rentals**: what goes out beside what comes back, each
+  booking with its pictures, what is still to pay and the deposit. Late returns
+  stand on top with the amount and a number to ring, and **Scan** opens the
+  scanner.
 - **Your own view**: under **My profile** any member can show just one module,
   such as Equipment, without changing what colleagues see. Nothing is switched
   off, and **Show all** in the header leads back.

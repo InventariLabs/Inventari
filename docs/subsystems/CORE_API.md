@@ -505,6 +505,7 @@ The **CoreAPI** (`core_api`, imported with `from app.core.public_api import core
 | `create_async` | `(db: AsyncSession, organization_id: uuid.UUID, data: PartnerCreateDTO, user: UserContextDTO) -> PartnerDTO` | WRITE | Create a partner through the standard service pipeline. |
 | `deactivate_async` | `(db: AsyncSession, organization_id: uuid.UUID, partner_id: uuid.UUID, *, user_id: uuid.UUID \| None=None) -> PartnerDTO \| None` | WRITE | Soft-deactivate a partner (sets is_active=False). Returns None if not found. |
 | `get_async` | `(db: AsyncSession, org_id: uuid.UUID, partner_id: uuid.UUID) -> PartnerDTO \| None` | READ | — |
+| `get_by_ids_async` | `(db: AsyncSession, org_id: uuid.UUID, partner_ids: list[uuid.UUID]) -> list[PartnerDTO]` | READ | The partners these ids name, in one query. |
 | `ids_named_like_async` | `(db: AsyncSession, org_id: uuid.UUID, term: str) -> list[uuid.UUID]` | READ | Ids of the partners whose name contains *term*, case-insensitively. |
 | `list_async` | `(db: AsyncSession, org_id: uuid.UUID, partner_type: str \| None=None, is_active: bool=True, limit: int=1000) -> list[PartnerDTO]` | READ | Async: list partners for *org_id* with optional filters. |
 | `list_by_email_async` | `(db: AsyncSession, org_id: uuid.UUID, email: str) -> list[PartnerDTO]` | READ | — |
@@ -634,9 +635,9 @@ The **CoreAPI** (`core_api`, imported with `from app.core.public_api import core
 
 ## Statistics
 
-- **Total methods:** 351
+- **Total methods:** 352
 - **Namespaces:** 33
-- **Documented methods:** 351 (100%)
-- **READ methods:** 251 (72%)
+- **Documented methods:** 352 (100%)
+- **READ methods:** 252 (72%)
 - **WRITE methods:** 100 (28%)
 

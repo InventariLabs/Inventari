@@ -239,6 +239,21 @@ async def load_charge(
     return result.scalars().first()
 
 
+async def load_charges(
+    db: AsyncSession, org_id: UUID, booking_ids: list[UUID]
+) -> dict[UUID, RentalCharge]:
+    """The charges of the priced bookings among *booking_ids*, by booking."""
+    if not booking_ids:
+        return {}
+    rows = await db.scalars(
+        select(RentalCharge).where(
+            RentalCharge.organization_id == org_id,
+            RentalCharge.booking_id.in_(booking_ids),
+        )
+    )
+    return {charge.booking_id: charge for charge in rows}
+
+
 def line_name(line: RentalBookingLine, assets: dict[UUID, EquipmentAssetDTO]) -> str:
     if line.item_id is None:
         return line.model or line.kit_name or '—'
