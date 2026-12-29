@@ -9,6 +9,8 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.models.partner import Partner
+from app.models.product_template import ProductTemplate
 from app.modules.equipment.models import EquipmentAssignment
 from app.modules.rentals.models import RentalBlock
 from app.modules.rentals.tests.conftest import (
@@ -17,6 +19,7 @@ from app.modules.rentals.tests.conftest import (
     booking_payload,
     make_overdue,
 )
+from tests.integration._shelf import anchor_pending_records
 
 pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
@@ -35,6 +38,55 @@ def _pickup(client: TestClient, auth: dict[str, str], booking_id: str, item_ids)
         headers=auth,
         json={'item_ids': [str(item_id) for item_id in item_ids]},
     )
+
+
+class TestReading:
+    def test_a_booking_shows_the_photo_of_its_things_and_the_client_phone(
+        self,
+        client: TestClient,
+        rental_auth: dict[str, str],
+        projectors,
+        borrower: Partner,
+        db_session: Session,
+    ) -> None:
+        borrower.phone = '600 100 200'
+        projectors[1].image_url = '/uploads/second.webp'
+        card = ProductTemplate(
+            organization_id=projectors[2].organization_id,
+            name='Projektor 4K',
+            image_url='/uploads/card.webp',
+        )
+        db_session.add(card)
+        db_session.flush()
+        projectors[2].template_id = card.id
+        anchor_pending_records(db_session)
+        db_session.commit()
+        payload = booking_payload(partner_id=borrower.id)
+        payload['lines'] = [
+            {'model': 'Projektor 4K', 'quantity': 1},
+            {'item_id': str(projectors[0].id)},
+        ]
+        made = client.post(f'{RENTALS}/bookings', headers=rental_auth, json=payload)
+        assert made.status_code == 201, made.text
+        booking = made.json()
+
+        assert booking['borrower_phone'] == '600 100 200'
+        # A model has no photo of its own: one of its units lends one.
+        assert [line['image_url'] for line in booking['lines']] == [
+            '/uploads/second.webp',
+            None,
+        ]
+
+        picked = _pickup(
+            client, rental_auth, booking['id'], [projectors[0].id, projectors[2].id]
+        )
+
+        assert picked.status_code == 200, picked.text
+        # A unit without its own photo shows its product card's.
+        assert [line['image_url'] for line in picked.json()['lines']] == [
+            '/uploads/card.webp',
+            None,
+        ]
 
 
 class TestPickup:

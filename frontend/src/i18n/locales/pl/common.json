@@ -876,6 +876,7 @@
         "registration": "Rejestracja",
         "response_id": "Odpowiedź (identyfikator)",
         "sku_schema": "Schemat SKU",
+        "body": "Treść",
         "body_html": "Treść szablonu",
         "reset_to_builtin": "Zresetowany do szablonu wbudowanego",
         "occurred_on": "Dzień, którego dotyczy",
@@ -929,7 +930,18 @@
         "mode": "Tryb importu",
         "created": "Wiersze dodane",
         "updated": "Wiersze zaktualizowane",
-        "failed": "Wiersze z błędem"
+        "failed": "Wiersze z błędem",
+        "rental_price_hour": "Cena za godzinę",
+        "rental_price_day": "Cena za dobę",
+        "rental_price_extra_day": "Cena za kolejną dobę",
+        "rental_price_week": "Cena za tydzień",
+        "rental_price_month": "Cena za miesiąc",
+        "rental_deposit_amount": "Kwota kaucji",
+        "rental_deposit_percent": "Kaucja, % ceny",
+        "rental_late_fee": "Kara za dobę",
+        "rental_terms_body": "Warunki",
+        "rental_previous_price": "Poprzednia cena",
+        "rental_deposit_kept": "Zatrzymane z kaucji"
       },
       "showWholeChange": "Pokaż całą zmianę",
       "showLess": "Pokaż mniej",
@@ -1014,7 +1026,9 @@
         "rental_kit": "Zestaw",
         "order_link": "Link do zamówień",
         "import": "Import",
-        "data_export": "Kopia wszystkich danych"
+        "data_export": "Kopia wszystkich danych",
+        "rental_price_rule": "Cena wynajmu",
+        "rental_terms": "Warunki umowy"
       },
       "columns": {
         "timestamp": "Kiedy",

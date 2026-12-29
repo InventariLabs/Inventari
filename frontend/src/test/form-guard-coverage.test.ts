@@ -194,8 +194,6 @@ const ALLOWED_BARE: Record<string, string> = {
     "BARE: a controlled view — the form state lives in the parent page's `form` prop, so the arming site is that composition root, not this file. Recorded bare, not exempt — the palette reaches the gate over this sheet.",
   "src/modules/purchase_orders/components/ReorderRuleFormModal.tsx":
     "BARE: a controlled view — the form state lives in the parent page's `form` prop, so the arming site is that composition root, not this file. Recorded bare, not exempt — the palette reaches the gate over this sheet.",
-  "src/modules/rentals/components/BookingFormSections.tsx":
-    "BARE: a controlled view — the booking state lives in NewBookingPage's sheet, so the arming site is that composition root, not this file. Recorded bare, not exempt — the palette reaches the gate over this sheet.",
   "src/modules/recipes/components/ImportReviewModal.tsx":
     "BARE: review of rows parsed from a file; the reader's decisions are accept/reject per row and the dirty shape is its own decision. Recorded bare, not exempt — the palette reaches the gate over this dialog.",
   "src/modules/stock_takes/components/StockTakeCreateModal.tsx":
@@ -346,6 +344,9 @@ describe("the nav-leave guard covers the multi-field forms", () => {
       // wires it itself.
       "src/modules/inventory/hooks/useQuickAdd.ts",
       "src/modules/recipes/components/RecipeForm.tsx",
+      // Its fields sit in BookingFormSections, built from the select and the
+      // date-time field, which the scan does not count.
+      "src/modules/rentals/pages/NewBookingPage.tsx",
       "src/modules/stock_takes/hooks/useStockTakeCounting.ts",
       // Two dirty cards on one screen; their flags meet one useFormGuard at
       // the page, or the first card going clean disarms the second's question.

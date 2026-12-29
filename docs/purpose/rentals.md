@@ -13,9 +13,10 @@ opens the module: they hold a thing, not a screen.
 Bookings with a window, a borrower and lines (one asset, a model and a count, or a kit);
 availability per asset and per model, with the buffer hours a model or a category needs before
 and after a booking; kits, named sets of assets and models that are booked as one line and handed
-out with one scan of the kit's code; borrowers without an account, named on the booking itself
-and, when an e-mail is given by somebody who may add partners, kept as a partner so the next
-booking joins the same history; manual and service blocks; pickup and return, which reach the
+out with one scan of the kit's code; clients, added with a name alone by whoever makes bookings
+and kept as partners so the next booking joins the same history; charging for whoever sets
+prices — price by period, deposit, late fee, a numbered quote and agreement the client confirms
+by link; manual and service blocks; pickup and return, which reach the
 equipment register's check-out and check-in through its public API, never its services; return in
 parts, each unit with its own condition; extending a booking when the time is free; the derived
 overdue state, e-mail reminders and a today view of pickups, returns and late loans; a calendar
@@ -24,8 +25,9 @@ grouped by model with an "any unit" row for bookings not yet resolved to a unit.
 ## Outside the boundary
 **What an asset is, and who holds it.** The equipment module owns the register, the status
 machine, the hand-out record and the return condition; rentals says *when* a thing is promised
-and asks equipment to hand it out. **Money** — prices, deposits, late fees, agreements — is
-not part of this module.
+and asks equipment to hand it out. **Moving money** — card payments, payment links, invoices,
+credit notes and a register of payments — is not part of this module: what was taken, returned
+or paid is marked by hand.
 
 ## Own concepts / Borrowed
 **Own:** booking, booking line, the unit a line resolves to, kit, block, buffer rule,
@@ -34,6 +36,8 @@ availability.
 member who borrows (from CoreAPI); the hand-out itself (equipment's assignment).
 
 ## Deliberately not done
+- **No price without a price list.** An organization that lends sees no money, agreement or
+  document number on its bookings.
 - **No stored "late" status.** A booking is late when its window has passed and it has not come
   back; the state is read, so no job can leave it disagreeing with the clock.
 - **No partial pickup.** A pickup is confirmed only when every line is scanned or chosen. A

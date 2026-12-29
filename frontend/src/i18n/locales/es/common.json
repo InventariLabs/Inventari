@@ -872,6 +872,7 @@
         "registration": "Registro",
         "response_id": "ID de la respuesta",
         "sku_schema": "Esquema de SKU",
+        "body": "Texto",
         "body_html": "Contenido de la plantilla",
         "reset_to_builtin": "Restablecida a la plantilla integrada",
         "occurred_on": "Día al que pertenece",
@@ -925,7 +926,18 @@
         "mode": "Modo de importación",
         "created": "Filas creadas",
         "updated": "Filas actualizadas",
-        "failed": "Filas con error"
+        "failed": "Filas con error",
+        "rental_price_hour": "Precio por hora",
+        "rental_price_day": "Precio por día",
+        "rental_price_extra_day": "Precio por día adicional",
+        "rental_price_week": "Precio por semana",
+        "rental_price_month": "Precio por mes",
+        "rental_deposit_amount": "Importe de la fianza",
+        "rental_deposit_percent": "Fianza, % del precio",
+        "rental_late_fee": "Recargo por día de retraso",
+        "rental_terms_body": "Condiciones",
+        "rental_previous_price": "Precio anterior",
+        "rental_deposit_kept": "Fianza retenida"
       },
       "showWholeChange": "Mostrar el cambio completo",
       "showLess": "Mostrar menos",
@@ -1010,7 +1022,9 @@
         "rental_kit": "Kit",
         "order_link": "Enlace de pedidos",
         "import": "Importación",
-        "data_export": "Copia de todos los datos"
+        "data_export": "Copia de todos los datos",
+        "rental_price_rule": "Precio de alquiler",
+        "rental_terms": "Condiciones de alquiler"
       },
       "columns": {
         "timestamp": "Cuándo",

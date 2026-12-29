@@ -583,6 +583,8 @@
         "RENTAL_BOOKING",
         "RENTAL_BUFFER_RULE",
         "RENTAL_KIT",
+        "RENTAL_PRICE_RULE",
+        "RENTAL_TERMS",
         "ROLE",
         "SALES_ORDER",
         "SALES_PRICE",
@@ -590,6 +592,7 @@
         "SALES_SETTINGS",
         "SALES_TERMS",
         "SHOPPING_LIST",
+        "SIGN_IN_PROVIDER",
         "STOCK_LOT",
         "STOCK_TAKE",
         "STORAGE",
@@ -3352,6 +3355,10 @@
         "email": {
           "required": false,
           "type": "str | None"
+        },
+        "is_consumer": {
+          "required": false,
+          "type": "<class 'bool'>"
         },
         "name": {
           "required": true,

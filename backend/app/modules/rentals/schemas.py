@@ -7,12 +7,15 @@ names what is in the way does so as data (`ConflictDetail`), not only as a sente
 from __future__ import annotations
 
 from datetime import UTC, datetime
+from decimal import Decimal
 from typing import Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.core.module_sdk import ServiceRejectionError
+
+from .schemas_charges import ChargesSchema, CheckPrices, Money
 
 BookingStatus = Literal['RESERVED', 'PICKED_UP', 'RETURNED', 'CANCELLED']
 Condition = Literal['GOOD', 'DAMAGED', 'NEEDS_REPAIR']
@@ -68,6 +71,18 @@ class BookingCreate(BaseModel):
     ends_at: datetime
     note: str | None = Field(default=None, max_length=2000)
     lines: list[BookingLineIn] = Field(..., min_length=1)
+    #: A price set by hand instead of the computed one, and why.
+    manual_total: Money | None = None
+    manual_reason: str | None = Field(default=None, max_length=500)
+
+    @model_validator(mode='after')
+    def _a_hand_price_says_why(self) -> BookingCreate:
+        self.manual_reason = (self.manual_reason or '').strip() or None
+        if self.manual_total is None:
+            self.manual_reason = None
+        elif self.manual_reason is None:
+            raise ServiceRejectionError('rental_price_needs_reason')
+        return self
 
     @model_validator(mode='after')
     def _one_borrower_and_a_window(self) -> BookingCreate:
@@ -177,6 +192,8 @@ class BookingCheckRequest(BaseModel):
 class BookingCheckResponse(BaseModel):
     ok: bool
     lines: list[LineCheck]
+    #: Set where at least one of the lines has a price.
+    prices: CheckPrices | None = None
 
 
 class UnitSchema(BaseModel):
@@ -202,6 +219,8 @@ class LineSchema(BaseModel):
     resolved_count: int
     kit_id: UUID | None = None
     kit_name: str | None = None
+    #: The photo of the thing, or of a unit of the model.
+    image_url: str | None = None
     units: list[UnitSchema] = Field(default_factory=list)
 
 
@@ -231,6 +250,30 @@ class BookingExtension(BaseModel):
     ends_at: datetime
 
 
+class BookingMoneyEvent(BaseModel):
+    """One thing done by hand, or by the client, about a booking's money and papers."""
+
+    at: datetime
+    user_name: str | None = None
+    kind: Literal[
+        'PRICE',
+        'PAID',
+        'UNPAID',
+        'DEPOSIT_TAKEN',
+        'DEPOSIT_RETURNED',
+        'LATE_FEE_CANCELLED',
+        'TERMS',
+        'LINK_SENT',
+        'AGREEMENT_CONFIRMED',
+        'AGREEMENT_PROBLEM',
+    ]
+    amount: Decimal | None = None
+    previous: Decimal | None = None
+    #: The part of a deposit not given back.
+    kept: Decimal | None = None
+    reason: str | None = None
+
+
 class BookingSchema(BaseModel):
     id: UUID
     status: BookingStatus
@@ -243,6 +286,8 @@ class BookingSchema(BaseModel):
     borrower_user_id: UUID | None = None
     borrower_name: str
     borrower_email: str | None = None
+    #: From the client's own card; a booking keeps no phone.
+    borrower_phone: str | None = None
     starts_at: datetime
     ends_at: datetime
     note: str | None = None
@@ -262,6 +307,9 @@ class BookingSchema(BaseModel):
     returned_at: datetime | None = None
     partial_returns: list[BookingReturn] = Field(default_factory=list)
     extensions: list[BookingExtension] = Field(default_factory=list)
+    # Absent on a booking none of whose things had a price when it was made.
+    charges: ChargesSchema | None = None
+    money_events: list[BookingMoneyEvent] = Field(default_factory=list)
 
 
 class BookingListRow(BaseModel):
@@ -282,6 +330,8 @@ class PickupRequest(BaseModel):
     # In scan order. A model line takes the units that match its model until its count
     # is met.
     item_ids: list[UUID] = Field(default_factory=list)
+    #: The number of the document the borrower showed; kept only until settled.
+    document_number: str | None = Field(default=None, max_length=100)
 
 
 class ReturnUnitIn(BaseModel):

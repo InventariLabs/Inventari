@@ -33,5 +33,7 @@ export const queryKeys = {
     models: () => ["rentals", "models"] as const,
     categories: () => ["rentals", "categories"] as const,
     members: () => ["rentals", "members"] as const,
+    priceList: () => ["rentals", "price-list"] as const,
+    terms: () => ["rentals", "terms"] as const,
   },
 };

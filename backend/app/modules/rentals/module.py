@@ -5,6 +5,7 @@ from app.modules.equipment.equipment_api import equipment_api
 from ._reminders import CHECK_INTERVAL, run_rental_reminder_check_async
 from .events import register_event_payloads
 from .router import router
+from .router_public import router_public
 from .service import record_register_return
 
 
@@ -33,4 +34,8 @@ def _start_reminder_worker(context: ModuleContext) -> None:
 # A unit this module hands out may be taken back on the equipment register.
 equipment_api.register_return_listener('rentals', record_register_return)
 
-module = define_module(router=router, on_startup_hook=_start_reminder_worker)
+module = define_module(
+    router=router,
+    public_router=router_public,
+    on_startup_hook=_start_reminder_worker,
+)

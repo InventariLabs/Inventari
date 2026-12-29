@@ -756,17 +756,17 @@ role in §1.2); `check-type-scale.mjs` fails on a smaller one.
 Controls that do the same job must **look** like they do the same job. Every form control — `Input`, `Textarea`, `NativeSelect`, `Select`, `DateInput`,
 `SearchableCombobox` — uses one scale:
 
-| Property        | Value                                                                                                                                             |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Height          | `h-control md:h-10` (§2.2); `Textarea` is `min-h-24 resize-y`                                                                                     |
-| Radius          | `rounded-lg` (8px)                                                                                                                                |
-| Border          | `border border-border` (1px, in every context)                                                                                                    |
-| Horizontal pad  | `px-3`; a `<select>` takes `pr-10` for its indicator                                                                                              |
-| Text            | `text-sm`; typed text is 16px below `md` and on touch screens (`index.css`), hints stay 14px                                                      |
-| Label → control | `space-y-1.5` (6px), owned by the control's own wrapper                                                                                           |
-| Label case      | sentence case below `md`, uppercase from `md` up (§1.2)                                                                                           |
-| Label display   | `block` — an inline label inherits the wrapper's line-height                                                                                      |
-| Error message   | `text-xs text-red-600 font-medium`, below the control (`Select` shows it inside its trigger)                                                      |
+| Property        | Value                                                                                        |
+| --------------- | -------------------------------------------------------------------------------------------- |
+| Height          | `h-control md:h-10` (§2.2); `Textarea` is `min-h-24 resize-y`                                |
+| Radius          | `rounded-lg` (8px)                                                                           |
+| Border          | `border border-border` (1px, in every context)                                               |
+| Horizontal pad  | `px-3`; a `<select>` takes `pr-10` for its indicator                                         |
+| Text            | `text-sm`; typed text is 16px below `md` and on touch screens (`index.css`), hints stay 14px |
+| Label → control | `space-y-1.5` (6px), owned by the control's own wrapper                                      |
+| Label case      | sentence case below `md`, uppercase from `md` up (§1.2)                                      |
+| Label display   | `block` — an inline label inherits the wrapper's line-height                                 |
+| Error message   | `text-xs text-red-600 font-medium`, below the control (`Select` shows it inside its trigger) |
 
 - **Pass `label` to the control; never hand-roll a `<label>` beside it** — the wrapper owns the
   gap, and only the prop puts the name in the accessibility tree. `lint:ui` (`label-without-field`)
@@ -1800,6 +1800,10 @@ useEffect(() => {
 A phone that goes through a tree one level at a time passes `parent` instead: a link above the title
 that names the level above (`OccupancyPage`). Give each level its own address, and let `onSelect` go
 through `useBackToScreen`, so the link and the phone's back button take the same step.
+
+A record that goes through stages passes them as `steps` (`BookingStages`): from `md` up the header
+draws them between the title and the actions, or on a line of their own where they do not fit. On a
+phone the page draws them under the header.
 
 ### 11.9 Settings pages
 

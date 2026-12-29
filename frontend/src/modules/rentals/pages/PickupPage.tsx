@@ -192,6 +192,7 @@ export default function PickupPage() {
   );
   const [picked, setPicked] = useState<Record<string, string>>({});
   const [code, setCode] = useState("");
+  const [documentNumber, setDocumentNumber] = useState("");
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(
     null,
   );
@@ -239,7 +240,10 @@ export default function PickupPage() {
   const ready = totalSlots > 0 && pickedCount === totalSlots;
   // The shell's back arrow would drop the chosen units; after the hand-out the page
   // moves on by itself.
-  useFormGuard(pickedCount > 0 && !pickup.isSuccess, t("pickup.guardName"));
+  useFormGuard(
+    (pickedCount > 0 || documentNumber !== "") && !pickup.isSuccess,
+    t("pickup.guardName"),
+  );
   const assetsById = useMemo(
     () => new Map((assets.data ?? []).map((asset) => [asset.id, asset])),
     [assets.data],
@@ -454,6 +458,20 @@ export default function PickupPage() {
         }
         onAssign={assignSlot}
       />
+      {data.charges ? (
+        <Card className="flex flex-col gap-1.5 px-3.5 py-3">
+          <Input
+            label={t("pickup.documentNumber")}
+            maxLength={100}
+            autoComplete="off"
+            value={documentNumber}
+            onChange={(event) => setDocumentNumber(event.target.value)}
+          />
+          <p className="m-0 text-xs text-on-muted">
+            {t("pickup.documentHint")}
+          </p>
+        </Card>
+      ) : null}
       <ConfirmBar
         ready={ready}
         canWrite={canWrite}
@@ -467,6 +485,7 @@ export default function PickupPage() {
                 item_ids: slots
                   .map((slot) => picked[slot.key])
                   .filter((value): value is string => Boolean(value)),
+                document_number: documentNumber.trim() || undefined,
               },
             },
             {

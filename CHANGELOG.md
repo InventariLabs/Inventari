@@ -24,6 +24,16 @@ under each release's tag:
   Dough and Filling. They show on the recipe page, in cooking mode and in print,
   survive export, import and copying, and an import from a web address brings
   them along. A Schema.org export from Inventari can now be imported back.
+- **Rentals can charge**: a price list by hour, day, week and month, a deposit
+  and a late fee per model or category, a price changed by hand with its
+  reason, paid and deposit marks, a numbered quote and rental agreement with
+  your own terms, and a link on which the client confirms the agreement.
+  Nothing is charged by Inventari, and without prices lending works as before.
+  A booking now names a client or a member, and a new client is added inside
+  the form.
+- **A new booking page in Rentals**: the booking's stages, each thing over its
+  days with the price and any late days, and a checklist of what the current
+  stage needs with one main button.
 - **Your own view**: under **My profile** any member can show just one module,
   such as Equipment, without changing what colleagues see. Nothing is switched
   off, and **Show all** in the header leads back.

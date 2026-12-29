@@ -826,6 +826,7 @@
         "imported_from": "Importado de",
         "skipped": "Linhas ignoradas",
         "approval": "Aprovação",
+        "body": "Texto",
         "body_html": "Conteúdo do modelo",
         "reset_to_builtin": "Reposto no modelo integrado",
         "occurred_on": "Dia a que pertence",
@@ -925,7 +926,18 @@
         "mode": "Modo de importação",
         "created": "Linhas criadas",
         "updated": "Linhas atualizadas",
-        "failed": "Linhas com erro"
+        "failed": "Linhas com erro",
+        "rental_price_hour": "Preço por hora",
+        "rental_price_day": "Preço por dia",
+        "rental_price_extra_day": "Preço por dia adicional",
+        "rental_price_week": "Preço por semana",
+        "rental_price_month": "Preço por mês",
+        "rental_deposit_amount": "Montante da caução",
+        "rental_deposit_percent": "Caução, % do preço",
+        "rental_late_fee": "Taxa de atraso por dia",
+        "rental_terms_body": "Condições",
+        "rental_previous_price": "Preço anterior",
+        "rental_deposit_kept": "Caução retida"
       },
       "showWholeChange": "Mostrar a alteração completa",
       "showLess": "Mostrar menos",
@@ -1010,7 +1022,9 @@
         "rental_kit": "Conjunto",
         "order_link": "Link de pedidos",
         "import": "Importação",
-        "data_export": "Cópia de todos os dados"
+        "data_export": "Cópia de todos os dados",
+        "rental_price_rule": "Preço de aluguer",
+        "rental_terms": "Condições de aluguer"
       },
       "columns": {
         "timestamp": "Quando",

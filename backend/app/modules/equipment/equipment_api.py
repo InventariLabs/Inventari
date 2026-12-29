@@ -43,6 +43,8 @@ class EquipmentAssetDTO(BaseModel):
     barcode: str | None = None
     #: The code on the label stuck on this unit.
     label_code: str | None = None
+    #: The unit's own photo, else its product card's.
+    image_url: str | None = None
     #: False once the unit has no stock left: it is not there to hand out.
     in_stock: bool = True
     #: The open assignment, when somebody holds the asset right now.
@@ -104,6 +106,8 @@ def _asset_dto(
         ),
         barcode=item.barcode,
         label_code=item.label_code,
+        image_url=item.image_url
+        or getattr(getattr(item, 'template', None), 'image_url', None),
         assignment_id=assignment.id if assignment is not None else None,
         holder_name=holder,
         assignment_started_at=(

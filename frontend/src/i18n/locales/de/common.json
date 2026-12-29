@@ -872,6 +872,7 @@
         "registration": "Registrierung",
         "response_id": "Antwort-ID",
         "sku_schema": "SKU-Schema",
+        "body": "Text",
         "body_html": "Vorlageninhalt",
         "reset_to_builtin": "Auf eingebaute Vorlage zurückgesetzt",
         "occurred_on": "Zugehöriger Tag",
@@ -925,7 +926,18 @@
         "mode": "Importmodus",
         "created": "Angelegte Zeilen",
         "updated": "Aktualisierte Zeilen",
-        "failed": "Fehlgeschlagene Zeilen"
+        "failed": "Fehlgeschlagene Zeilen",
+        "rental_price_hour": "Preis pro Stunde",
+        "rental_price_day": "Preis pro Tag",
+        "rental_price_extra_day": "Preis pro weiterem Tag",
+        "rental_price_week": "Preis pro Woche",
+        "rental_price_month": "Preis pro Monat",
+        "rental_deposit_amount": "Kautionsbetrag",
+        "rental_deposit_percent": "Kaution, % des Preises",
+        "rental_late_fee": "Verspätungsgebühr pro Tag",
+        "rental_terms_body": "Bedingungen",
+        "rental_previous_price": "Vorheriger Preis",
+        "rental_deposit_kept": "Einbehaltene Kaution"
       },
       "showWholeChange": "Ganze Änderung anzeigen",
       "showLess": "Weniger anzeigen",
@@ -1010,7 +1022,9 @@
         "rental_kit": "Set",
         "order_link": "Bestelllink",
         "import": "Import",
-        "data_export": "Kopie aller Daten"
+        "data_export": "Kopie aller Daten",
+        "rental_price_rule": "Mietpreis",
+        "rental_terms": "Mietbedingungen"
       },
       "columns": {
         "timestamp": "Wann",

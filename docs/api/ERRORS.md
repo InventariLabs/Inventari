@@ -831,16 +831,24 @@ apart.
 | `RELOCATION_BLOCKED_BY_RESERVATIONS` | Cannot move item: source stock has outstanding reservations. Release or fulfill them first. |
 | `RELOCATION_DESTINATION_FOREIGN` | Cannot move item: the destination is not this organization. |
 | `REMOVAL_STRATEGY_OF_SHARED_PRODUCT` | This product comes from the shared catalogue, so the order its stock leaves in is the catalogue's and cannot be changed for one organization. |
+| `RENTAL_AGREEMENT_ALREADY_CONFIRMED` | The client has already confirmed this agreement |
 | `RENTAL_ASSET_GONE` | This unit cannot be booked: it has no stock left (issued out, scrapped or consumed) |
 | `RENTAL_ASSET_LINE_QUANTITY` | An asset line asks for one unit |
 | `RENTAL_ASSET_NOT_BOOKABLE` | This unit cannot be booked |
 | `RENTAL_AVAILABILITY_NEEDS_TARGET` | Ask for availability of an asset or a model |
 | `RENTAL_BLOCK_WINDOW_ORDER` | The block ends before it starts |
+| `RENTAL_BOOKING_CANCELLED` | This booking is cancelled |
 | `RENTAL_BOOKING_NEEDS_ONE_BORROWER` | A booking names one borrower: a partner, a member, or somebody outside the system |
 | `RENTAL_BORROWER_NEEDS_NAME` | A borrower outside the system has a name |
 | `RENTAL_BUFFER_NEEDS_MODEL` | A buffer rule names a model |
 | `RENTAL_BUFFER_NEEDS_ONE_TARGET` | A buffer rule names a model or a category, not both |
 | `RENTAL_CANCEL_NOT_RESERVED` | Only a booking that has not been handed out can be cancelled |
+| `RENTAL_DEPOSIT_ALREADY_RETURNED` | The deposit is already recorded as returned |
+| `RENTAL_DEPOSIT_ALREADY_TAKEN` | The deposit is already recorded as taken |
+| `RENTAL_DEPOSIT_KEPT_NEEDS_REASON` | Say why not all of the deposit is given back |
+| `RENTAL_DEPOSIT_NONE` | This booking asks no deposit |
+| `RENTAL_DEPOSIT_NOT_TAKEN` | No deposit was taken on this booking |
+| `RENTAL_DEPOSIT_RETURN_TOO_MUCH` | You cannot give back more than was taken |
 | `RENTAL_EXTEND_NOT_ACTIVE` | Only a reserved or handed-out booking can be extended |
 | `RENTAL_EXTEND_NOT_LATER` | The new return must be later than the current one |
 | `RENTAL_KIT_EMPTY` | A kit needs at least one member. |
@@ -850,14 +858,27 @@ apart.
 | `RENTAL_KIT_NAME_TAKEN` | A kit with this name already exists. |
 | `RENTAL_KIT_NEEDS_NAME` | Give the kit a name. |
 | `RENTAL_KIT_NOT_FOUND` | Kit not found |
+| `RENTAL_LATE_CANCEL_NEEDS_REASON` | Say why the late fee is cancelled |
+| `RENTAL_LATE_FEE_ALREADY_CANCELLED` | The late fee is already cancelled |
 | `RENTAL_LINE_NAMES_ONE_KIND` | A line names one asset or one model, not both |
+| `RENTAL_LINK_EMAIL_NOT_SET_UP` | E-mail is not set up, so the link cannot be sent |
+| `RENTAL_LINK_NEEDS_EMAIL` | The client has no e-mail address |
 | `RENTAL_MODEL_LINE_NEEDS_MODEL` | A model line names a model |
 | `RENTAL_MODEL_NOT_IN_FLEET` | No unit of this model is in the register. |
 | `RENTAL_MOVE_NEEDS_SAME_MODEL` | A booking moves only to a unit of the same model |
 | `RENTAL_MOVE_TARGET_TAKEN` | The chosen unit is not free for that booking |
+| `RENTAL_NOT_PRICED` | This booking has no prices |
+| `RENTAL_NO_LATE_FEE` | This booking has no late fee |
 | `RENTAL_PICKUP_DUPLICATE_SCAN` | The same unit was scanned twice |
 | `RENTAL_PICKUP_NOT_RESERVED` | Only a reserved booking can be handed out |
 | `RENTAL_PICKUP_WINDOW_PASSED` | This booking's window is over: extend the booking, then hand it out |
+| `RENTAL_PRICE_EMPTY` | Enter at least one price, deposit or late fee |
+| `RENTAL_PRICE_FURTHER_DAY_NEEDS_DAY` | A price for a further day needs a price for a day |
+| `RENTAL_PRICE_NEEDS_ONE_TARGET` | A price names a model or a category, not both |
+| `RENTAL_PRICE_NEEDS_REASON` | Say why the price is changed |
+| `RENTAL_PRICE_ONE_DEPOSIT` | A deposit is an amount or a percentage, not both |
+| `RENTAL_PRICE_RULE_NOT_FOUND` | Price not found |
+| `RENTAL_PROBLEM_NEEDS_MESSAGE` | Say what is wrong |
 | `RENTAL_RETURN_NOT_PICKED_UP` | Only a handed-out booking can be returned |
 | `RENTAL_RETURN_UNKNOWN_UNIT` | Choose the units that are coming back. |
 | `RENTAL_SERVICE_NEEDS_REASON_AND_DATE` | A unit going to service says what happened and until when |

@@ -28,6 +28,7 @@ export function PageHeader({
   backTo,
   parent,
   statusBadge,
+  steps,
   className = "",
 }: PageHeaderProps) {
   const { t } = useTranslation("common");
@@ -113,13 +114,23 @@ export function PageHeader({
             )}
           </div>
         </div>
+        {steps && (
+          // Its own line until all three fit on one.
+          <div className="order-last hidden basis-full pb-2 md:block 2xl:order-none 2xl:basis-auto 2xl:pb-0">
+            {steps}
+          </div>
+        )}
         {actions && (
           // The wrapper lets each child shrink and wrap, so a caller's `shrink-0`
           // action group wider than a phone folds instead of being clipped by the
           // root's `overflow-x-hidden`.
           <div
             data-page-header-actions
-            className="flex items-center gap-2 shrink-0 max-w-full w-full sm:w-auto flex-wrap [&>*]:shrink [&>*]:flex-wrap max-md:has-[[data-page-actions=row]]:w-auto"
+            className={cn(
+              "flex items-center gap-2 shrink-0 max-w-full w-full sm:w-auto flex-wrap [&>*]:shrink [&>*]:flex-wrap max-md:has-[[data-page-actions=row]]:w-auto",
+              // Grows as the title does, which leaves the steps in the middle.
+              steps && "2xl:grow 2xl:justify-end",
+            )}
           >
             {actions}
           </div>
