@@ -6,6 +6,8 @@ import { FoldRow, useRecordOnPhone } from "@/module-sdk";
 
 interface CollapsibleDetailSectionProps {
   title: string;
+  /** What the folded part holds, in a few words. */
+  hint?: string;
   open: boolean;
   onToggle: () => void;
   children: React.ReactNode;
@@ -18,6 +20,7 @@ interface CollapsibleDetailSectionProps {
  */
 export function CollapsibleDetailSection({
   title,
+  hint,
   open,
   onToggle,
   children,
@@ -26,7 +29,7 @@ export function CollapsibleDetailSection({
   const isPhone = useRecordOnPhone();
   if (isPhone) {
     return (
-      <FoldRow title={title} open={open} onOpenChange={onToggle}>
+      <FoldRow title={title} hint={hint} open={open} onOpenChange={onToggle}>
         {open && children}
       </FoldRow>
     );
@@ -41,11 +44,22 @@ export function CollapsibleDetailSection({
         className="w-full justify-between px-5 py-3 text-sm font-semibold text-on-secondary rounded-none"
       >
         <span>{title}</span>
-        {open ? (
-          <ChevronUp size={16} aria-hidden="true" className="text-on-muted" />
-        ) : (
-          <ChevronDown size={16} aria-hidden="true" className="text-on-muted" />
-        )}
+        <span className="flex min-w-0 items-center gap-3">
+          {hint && (
+            <span className="truncate text-xs font-normal text-on-muted">
+              {hint}
+            </span>
+          )}
+          {open ? (
+            <ChevronUp size={16} aria-hidden="true" className="text-on-muted" />
+          ) : (
+            <ChevronDown
+              size={16}
+              aria-hidden="true"
+              className="text-on-muted"
+            />
+          )}
+        </span>
       </Button>
       {open && <div className="px-5 pb-4">{children}</div>}
     </Card>

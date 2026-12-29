@@ -57,6 +57,8 @@
     "missing": "Faltante",
     "unknown": "Desconocido",
     "link_to_product": "Vincular al producto",
+    "have_of": "Tienes {{have}} de {{total}}",
+    "link_short": "Vincular",
     "linked_product": "Producto vinculado: {{name}}",
     "link_search_placeholder": "Buscar productos…",
     "link_no_results": "No hay productos coincidentes",
@@ -255,6 +257,7 @@
     "summary_not_taken": "No retirados:",
     "unfinished": "Recogida sin terminar",
     "resume": "Reanudar la recogida",
+    "resume_short": "Seguir tomando",
     "resume_named": "Reanudar la recogida: {{recipe}}",
     "resumed_one": "Retomamos donde lo dejaste: una recogida sin terminar para 1 ración.",
     "resumed_other": "Retomamos donde lo dejaste: una recogida sin terminar para {{count}} raciones.",
@@ -291,6 +294,7 @@
     "delete_confirm_planned": "¿Eliminar receta «{{name}}»? Está planificada en {{meals}}; esas comidas quedarán vacías. Esta acción no se puede deshacer.",
     "delete_planned_more": "+{{rest}} más",
     "start_picking": "Tomar del inventario",
+    "start_picking_short": "Tomar",
     "cook_for_stock_hint": "Planifica un lote para cocinar; lo cocinado entra en existencias",
     "add_to_meal_plan_hint": "Programa esta receta en el calendario de comidas",
     "duplicate": "Duplicar"
@@ -328,6 +332,7 @@
   "nutrition": {
     "title": "Nutrición",
     "per_serving": "por porción",
+    "kcal_per_serving": "{{kcal}} kcal por porción",
     "total": "total {{kcal}} kcal",
     "carbs": "Carbohidratos",
     "calories": "Calorías",
@@ -346,6 +351,8 @@
   },
   "shopping": {
     "add_missing_button": "Añadir faltantes a la lista de compras",
+    "add_missing_compact": "Añadir lo que falta",
+    "add_missing_short": "A la compra",
     "target_list_label": "Añadir a la lista",
     "lists_unavailable": "No se pudieron cargar tus listas; los artículos irán a una lista nueva.",
     "added_toast": "{{count}} artículos añadidos a la lista «{{list}}»",
@@ -359,6 +366,7 @@
   },
   "history": {
     "title": "Historial de cocina",
+    "last_cooked": "Última vez el {{date}}",
     "empty": "Aún no hay sesiones de cocina completadas",
     "edit": "Editar",
     "notes_placeholder": "Notas…",
@@ -627,6 +635,7 @@
     "reset": "Reiniciar",
     "timer_done": "¡Tiempo cumplido!",
     "start_cooking": "Cocinar paso a paso",
+    "start_cooking_short": "Cocinar",
     "finished_title": "Bon appétit!",
     "finished_subtitle": "¿Cómo salió? Añada notas para la próxima vez.",
     "notes_placeholder": "P. ej. menos sal la próxima vez, cocinar más tiempo…",

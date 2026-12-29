@@ -34,6 +34,10 @@ under each release's tag:
 - **A new booking page in Rentals**: the booking's stages, each thing over its
   days with the price and any late days, and a checklist of what the current
   stage needs with one main button.
+- **A recipe page laid out like a cookbook**: a heading in the instructions that
+  carries a group's name puts its steps beside that group's ingredients (under
+  them on a phone). The photo, facts and main buttons stand in their own column
+  on a computer, and cooking a batch for stock moved into the **⋯** menu.
 - **Your own view**: under **My profile** any member can show just one module,
   such as Equipment, without changing what colleagues see. Nothing is switched
   off, and **Show all** in the header leads back.

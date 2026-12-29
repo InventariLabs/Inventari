@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { extractApiError } from "@/lib/errors";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -14,6 +13,7 @@ import {
   FileJson,
   PackageOpen,
   Printer,
+  ShoppingCart,
   Star,
   Trash2,
 } from "lucide-react";
@@ -29,17 +29,41 @@ import {
   type PageAction,
 } from "@/module-sdk";
 import { MealPlanPickerModal } from "./MealPlanPickerModal";
+import { AddMissingToList } from "./AddMissingToList";
+import { useAddMissing } from "../hooks/useAddMissing";
 import { useExportRecipe } from "../hooks/useRecipes";
+import type { TranslateFn } from "@/types/i18n";
 import type { Recipe } from "../types/core";
 
-interface RecipeDetailActionsProps {
+/** What the button that takes the ingredients from stock says right now. */
+function takeFace(
+  t: TranslateFn,
+  justCompleted: boolean,
+  resumes: boolean,
+  inBar = false,
+) {
+  if (justCompleted) {
+    return {
+      label: t("picking.just_completed"),
+      icon: <CheckCircle2 size={16} aria-hidden="true" />,
+    };
+  }
+  const start = inBar
+    ? t("actions.start_picking_short")
+    : t("actions.start_picking");
+  const resume = inBar ? t("picking.resume_short") : t("picking.resume");
+  return {
+    label: resumes ? resume : start,
+    icon: <PackageOpen size={16} aria-hidden="true" />,
+  };
+}
+
+/** What a press on the page's cooking buttons needs to know. */
+interface CookingProps {
   recipe: Recipe & { picking_open?: boolean };
+  activeServings: number;
   justCompleted: boolean;
   hasInstructions: boolean;
-  onToggleFavorite: () => void;
-  onDuplicate: () => void;
-  onEdit: () => void;
-  onDelete: () => void;
   onStartPicking: () => void;
   onStartCooking: () => void;
   /** Whether the account may change the recipe (`recipes:write`). */
@@ -52,38 +76,39 @@ interface RecipeDetailActionsProps {
   canConsume?: boolean;
 }
 
-type RecipeSheet = "cook" | "plan";
+export type RecipeSheet = "cook" | "plan";
+
+interface RecipeDetailActionsProps extends CookingProps {
+  onToggleFavorite: () => void;
+  onDuplicate: () => void;
+  onEdit: () => void;
+  onDelete: () => void;
+  /** The open sheet, held by the page: its buttons open one too. */
+  sheet: RecipeSheet | null;
+  onSheetChange: (sheet: RecipeSheet | null) => void;
+}
 
 export function RecipeDetailActions(props: RecipeDetailActionsProps) {
-  const { recipe, canWrite = true } = props;
+  const { recipe, canWrite = true, sheet, onSheetChange } = props;
   const { isModuleEnabled } = useModules();
   const isPhone = useMediaQuery(PHONE_QUERY);
-  // The sheets stand beside both layouts, so a window that changes width keeps
-  // the open one and what was typed in it.
-  const [sheet, setSheet] = useState<RecipeSheet | null>(null);
   const cookForStock = canWrite && isModuleEnabled("maker");
 
+  // The sheets stand beside both layouts, so a window that changes width keeps
+  // the open one and what was typed in it.
   return (
     <>
       {isPhone ? (
-        <PhoneRecipeActions
-          {...props}
-          cookForStock={cookForStock}
-          onOpenSheet={setSheet}
-        />
+        <PhoneRecipeActions {...props} cookForStock={cookForStock} />
       ) : (
-        <WideRecipeActions
-          {...props}
-          cookForStock={cookForStock}
-          onOpenSheet={setSheet}
-        />
+        <WideRecipeActions {...props} cookForStock={cookForStock} />
       )}
       {cookForStock && (
         <TypedSlot
           name="recipe_cook_for_stock"
           data={{
             open: sheet === "cook",
-            onClose: () => setSheet(null),
+            onClose: () => onSheetChange(null),
             recipe,
           }}
         />
@@ -91,7 +116,7 @@ export function RecipeDetailActions(props: RecipeDetailActionsProps) {
       {canWrite && (
         <MealPlanPickerModal
           open={sheet === "plan"}
-          onClose={() => setSheet(null)}
+          onClose={() => onSheetChange(null)}
           recipe={recipe}
         />
       )}
@@ -102,22 +127,8 @@ export function RecipeDetailActions(props: RecipeDetailActionsProps) {
 /** What each layout is told about the sheets it opens. */
 interface LayoutProps extends RecipeDetailActionsProps {
   cookForStock: boolean;
-  onOpenSheet: (sheet: RecipeSheet) => void;
 }
 
-/**
- * Header actions of the recipe detail page, rendered by the shell via
- * useModulePageHeader:
- *
- * - "Cook step by step" is primary. It touches no shelf by itself; its final
- *   screen asks whether the ingredients come off the stock.
- * - "Take from stock" is secondary: it moves stock right now, and its name says
- *   so.
- * - Delete, Duplicate and Print sit behind an overflow menu, so Delete is not
- *   one misclick from Edit.
- * - The two production/planning actions are grouped, each naming its
- *   consequence in a tooltip.
- */
 function FavoriteStar({ recipe }: { recipe: Recipe }) {
   return (
     <Star
@@ -130,20 +141,21 @@ function FavoriteStar({ recipe }: { recipe: Recipe }) {
   );
 }
 
+/**
+ * The header's actions from `md` up, rendered by the shell via
+ * useModulePageHeader: the favourite star, Edit, and everything rarer behind an
+ * overflow menu, so Delete is not one misclick from Edit. Cooking has its own
+ * buttons beside the recipe, {@link RecipeCookButtons}.
+ */
 function WideRecipeActions({
   recipe,
-  justCompleted,
-  hasInstructions,
   onToggleFavorite,
   onDuplicate,
   onEdit,
   onDelete,
-  onStartPicking,
-  onStartCooking,
+  onSheetChange,
   canWrite = true,
-  canConsume = true,
   cookForStock,
-  onOpenSheet,
 }: LayoutProps) {
   const { t } = useTranslation(["recipes", "common"]);
   return (
@@ -175,73 +187,70 @@ function WideRecipeActions({
 
       <OverflowMenu
         recipe={recipe}
+        onCookForStock={cookForStock ? () => onSheetChange("cook") : undefined}
         onDuplicate={onDuplicate}
         onDelete={onDelete}
         canWrite={canWrite}
       />
+    </div>
+  );
+}
 
-      {/* The production/planning pair. The frame is a ring, not a border: a
-          bordered box with vertical padding stands 6 px taller than the 40 px
-          buttons beside it. */}
-      {canWrite && (
-        <div className="flex items-center gap-1 rounded-lg px-1 bg-surface-card/60 ring-1 ring-inset ring-border">
-          {cookForStock && (
-            <span title={t("recipes:actions.cook_for_stock_hint")}>
-              <Button
-                variant="outline"
-                onClick={() => onOpenSheet("cook")}
-                className="gap-2 border-0"
-                data-testid="cook-for-stock-button"
-              >
-                <Factory size={16} />
-                {t("recipes:cookForStock.button")}
-              </Button>
-            </span>
-          )}
-          <span title={t("recipes:actions.add_to_meal_plan_hint")}>
-            <Button
-              variant="outline"
-              onClick={() => onOpenSheet("plan")}
-              className="gap-2 border-0"
-              data-testid="add-to-meal-plan-button"
-            >
-              <CalendarPlus size={16} />
-              {t("recipes:meal_planner.add_to_plan")}
-            </Button>
-          </span>
-        </div>
-      )}
-
-      {/* Secondary: takes ingredients from stock right now. */}
-      {canWrite && canConsume && (
-        <Button
-          variant="secondary"
-          onClick={onStartPicking}
-          disabled={justCompleted}
-          className="gap-2"
-        >
-          {justCompleted ? (
-            <>
-              <CheckCircle2 size={16} />
-              {t("picking.just_completed")}
-            </>
-          ) : (
-            <>
-              <PackageOpen size={16} />
-              {recipe.picking_open
-                ? t("picking.resume")
-                : t("actions.start_picking")}
-            </>
-          )}
-        </Button>
-      )}
-
-      {hasInstructions && canWrite && canConsume && (
-        <Button onClick={onStartCooking} className="gap-2">
+/**
+ * The buttons beside the recipe from `md` up.
+ *
+ * - "Cook step by step" is primary. It touches no shelf by itself; its final
+ *   screen asks whether the ingredients come off the stock.
+ * - "Take from stock" is secondary: it moves stock right now, and its name says
+ *   so.
+ */
+export function RecipeCookButtons({
+  recipe,
+  activeServings,
+  justCompleted,
+  hasInstructions,
+  onStartPicking,
+  onStartCooking,
+  onPlan,
+  canWrite = true,
+  canConsume = true,
+}: CookingProps & { onPlan: () => void }) {
+  const { t } = useTranslation(["recipes", "common"]);
+  if (!canWrite) return null;
+  const take = takeFace(t, justCompleted, Boolean(recipe.picking_open));
+  return (
+    <div className="mt-4 flex flex-col gap-2">
+      {hasInstructions && canConsume && (
+        <Button onClick={onStartCooking} className="w-full gap-2">
           <ChefHat size={16} />
           {t("cooking_mode.start_cooking")}
         </Button>
       )}
+
+      {canConsume && (
+        <Button
+          variant="secondary"
+          onClick={onStartPicking}
+          disabled={justCompleted}
+          className="w-full gap-2"
+        >
+          {take.icon}
+          {take.label}
+        </Button>
+      )}
+
+      <Button
+        variant="outline"
+        onClick={onPlan}
+        className="w-full gap-2"
+        title={t("recipes:actions.add_to_meal_plan_hint")}
+        data-testid="add-to-meal-plan-button"
+      >
+        <CalendarPlus size={16} />
+        {t("recipes:meal_planner.add_to_plan")}
+      </Button>
+
+      <AddMissingToList recipeId={recipe.id} activeServings={activeServings} />
     </div>
   );
 }
@@ -285,14 +294,18 @@ function useRecipeExports(recipe: Recipe) {
   return { exportJson, exportSchemaOrg, exporting: exportMutation.isPending };
 }
 
-/** Overflow "⋯" menu: Delete, Duplicate, Print and the two exports. */
+/** Overflow "⋯" menu: cooking a batch, Delete, Duplicate, Print and the two
+ * exports. */
 function OverflowMenu({
   recipe,
+  onCookForStock,
   onDuplicate,
   onDelete,
   canWrite,
 }: {
   recipe: Recipe;
+  /** Absent where the account or the instance cannot cook for stock. */
+  onCookForStock?: () => void;
   onDuplicate: () => void;
   onDelete: () => void;
   /** Print and the two exports are reads and stay; the rest are writes. */
@@ -307,6 +320,18 @@ function OverflowMenu({
       align="start"
       triggerClassName="hover:bg-primary-50"
       actions={[
+        ...(onCookForStock
+          ? [
+              {
+                id: "cook-for-stock",
+                label: t("recipes:cookForStock.button"),
+                description: t("recipes:actions.cook_for_stock_hint"),
+                icon: <Factory size={16} />,
+                testId: "cook-for-stock-button",
+                onSelect: onCookForStock,
+              },
+            ]
+          : []),
         ...(canWrite
           ? [
               {
@@ -354,57 +379,86 @@ function OverflowMenu({
 }
 
 /**
- * The same recipe on a phone: cooking and taking from stock in the bar,
- * everything else behind the three dots. A picking already open is the step
- * due.
+ * Cooking, taking from stock and buying what is missing, on a phone. The bar
+ * holds the first two that apply and the rest wait in the menu; a picking
+ * already open is the step due.
  */
-function PhoneRecipeActions({
+function usePhoneCookingActions({
   recipe,
+  activeServings,
   justCompleted,
   hasInstructions,
-  onToggleFavorite,
-  onDuplicate,
-  onEdit,
-  onDelete,
   onStartPicking,
   onStartCooking,
   canWrite = true,
   canConsume = true,
-  cookForStock,
-  onOpenSheet,
-}: LayoutProps) {
-  const { t } = useTranslation(["recipes", "common"]);
-  const { exportJson, exportSchemaOrg, exporting } = useRecipeExports(recipe);
+}: CookingProps): (PageAction | false)[] {
+  const { t } = useTranslation("recipes");
+  const buy = useAddMissing(recipe.id, activeServings);
   const consumes = canWrite && canConsume;
   const cooks = consumes && hasInstructions;
   const resumes = Boolean(recipe.picking_open);
   const takesFirst = !justCompleted && (resumes || !cooks);
-  const takingRole = takesFirst ? "next" : "second";
+  const bar = [
+    takesFirst && consumes && "take",
+    cooks && "cook",
+    buy.offered && buy.count > 0 && "buy",
+    !takesFirst && !justCompleted && consumes && "take",
+  ].filter(Boolean);
+  const roleOf = (id: string): PageAction["role"] =>
+    bar[0] === id ? "next" : bar[1] === id ? "second" : undefined;
 
-  const offered: (PageAction | false)[] = [
+  return [
     cooks && {
       id: "cook",
-      label: t("cooking_mode.start_cooking"),
+      // Always one of the bar's two, where the words have half a phone.
+      label: t("cooking_mode.start_cooking_short"),
       icon: <ChefHat size={16} aria-hidden="true" />,
-      role: takesFirst ? "second" : "next",
+      role: roleOf("cook"),
       onSelect: onStartCooking,
     },
     consumes && {
       id: "take",
-      label: justCompleted
-        ? t("picking.just_completed")
-        : resumes
-          ? t("picking.resume")
-          : t("actions.start_picking"),
-      icon: justCompleted ? (
-        <CheckCircle2 size={16} aria-hidden="true" />
-      ) : (
-        <PackageOpen size={16} aria-hidden="true" />
-      ),
-      role: justCompleted ? undefined : takingRole,
+      ...takeFace(t, justCompleted, resumes, Boolean(roleOf("take"))),
+      role: roleOf("take"),
       disabled: justCompleted,
       onSelect: onStartPicking,
     },
+    buy.offered && {
+      id: "buy",
+      label: roleOf("buy")
+        ? t("shopping.add_missing_short")
+        : t("shopping.add_missing_button"),
+      icon: <ShoppingCart size={16} aria-hidden="true" />,
+      role: roleOf("buy"),
+      disabled: buy.disabled,
+      isLoading: buy.pending,
+      onSelect: () => void buy.add(),
+    },
+  ];
+}
+
+/**
+ * The same recipe on a phone: what cooking it asks for in the bar, everything
+ * else behind the three dots.
+ */
+function PhoneRecipeActions(props: LayoutProps) {
+  const {
+    recipe,
+    onToggleFavorite,
+    onDuplicate,
+    onEdit,
+    onDelete,
+    canWrite = true,
+    cookForStock,
+    onSheetChange,
+  } = props;
+  const { t } = useTranslation(["recipes", "common"]);
+  const { exportJson, exportSchemaOrg, exporting } = useRecipeExports(recipe);
+  const cooking = usePhoneCookingActions(props);
+
+  const offered: (PageAction | false)[] = [
+    ...cooking,
     canWrite && {
       id: "favorite",
       label: t("common:a11y.favorite"),
@@ -421,13 +475,13 @@ function PhoneRecipeActions({
       id: "cook-for-stock",
       label: t("recipes:cookForStock.button"),
       icon: <Factory size={16} aria-hidden="true" />,
-      onSelect: () => onOpenSheet("cook"),
+      onSelect: () => onSheetChange("cook"),
     },
     canWrite && {
       id: "add-to-meal-plan",
       label: t("recipes:meal_planner.add_to_plan"),
       icon: <CalendarPlus size={16} aria-hidden="true" />,
-      onSelect: () => onOpenSheet("plan"),
+      onSelect: () => onSheetChange("plan"),
     },
     canWrite && {
       id: "duplicate",

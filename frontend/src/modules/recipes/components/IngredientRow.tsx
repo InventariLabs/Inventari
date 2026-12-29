@@ -4,7 +4,6 @@ import { Link } from "react-router-dom";
 import { MapPin, GitMerge, Home } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/Button";
-import { LineRow } from "@/module-sdk";
 import { useCanWrite } from "@/hooks/useCanWrite";
 import type { IngredientAvailability } from "@/modules/recipes/types/core";
 import type { UomCategory } from "@/types";
@@ -24,8 +23,6 @@ import { extractApiError, apiErrorStatus } from "@/lib/errors";
 interface Props {
   ingredient: IngredientAvailability;
   recipeId?: string;
-  /** Drawn as a phone's line: the quiet words and the controls behind a press. */
-  asLine?: boolean;
 }
 
 // A dot rather than a <StatusBadge>, on purpose: in a dense ingredient list a
@@ -91,8 +88,11 @@ function showsIngredientMeta(
   linkedProduct: string | null,
   showsBothReadings: boolean,
   isShort: boolean,
+  fractional: boolean,
 ): boolean {
   return (
+    (ingredient.status === "missing" && !ingredient.excluded) ||
+    fractional ||
     roundedFrom != null ||
     linkedProduct != null ||
     Boolean(ingredient.best_item?.location) ||
@@ -270,18 +270,13 @@ function MeasureFixLink({ name, itemId }: { name: string; itemId: string }) {
 function IngredientMeta({
   ingredient,
   reading,
-  inButton = false,
 }: {
   ingredient: IngredientAvailability;
   reading: IngredientReading;
-  /**
-   * A link inside a button does not work as one: the line offers it when
-   * opened.
-   */
-  inButton?: boolean;
 }) {
   const { t } = useTranslation("recipes");
-  const { roundedFrom, linkedProduct, showsBothReadings, isShort } = reading;
+  const { roundedFrom, linkedProduct, showsBothReadings, isShort, fractional } =
+    reading;
   if (
     !showsIngredientMeta(
       ingredient,
@@ -289,11 +284,23 @@ function IngredientMeta({
       linkedProduct,
       showsBothReadings,
       isShort,
+      fractional,
     )
   )
     return null;
   return (
     <span className="flex flex-wrap items-center gap-2 mt-0.5">
+      {ingredient.status === "missing" && !ingredient.excluded && (
+        <span className="text-xs text-on-danger" data-testid="missing">
+          {t("availability.missing")}
+        </span>
+      )}
+      {fractional && (
+        // In words: a hover explanation reaches nobody holding a phone.
+        <span className="text-xs text-on-warning">
+          {t("availability.fractional_hint")}
+        </span>
+      )}
       {linkedProduct && (
         <span className="text-xs text-on-muted" data-testid="linked-product">
           {t("availability.linked_product", { name: linkedProduct })}
@@ -324,21 +331,21 @@ function IngredientMeta({
             available: reading.available,
             required: reading.required,
           })}{" "}
-          {!ingredient.best_item
-            ? t("availability.not_comparable_hint")
-            : !reading.fixableItemId
-              ? // No field on the product's form bridges a weighed record to
-                // pieces. What works is on the line itself: its amount, given
-                // in the shelf's own measure.
-                t("availability.not_comparable_measured", {
-                  unit: reading.stockedUnit,
-                })
-              : !inButton && (
-                  <MeasureFixLink
-                    name={ingredient.name}
-                    itemId={reading.fixableItemId}
-                  />
-                )}
+          {!ingredient.best_item ? (
+            t("availability.not_comparable_hint")
+          ) : !reading.fixableItemId ? (
+            // No field on the product's form bridges a weighed record to
+            // pieces. What works is on the line itself: its amount, given
+            // in the shelf's own measure.
+            t("availability.not_comparable_measured", {
+              unit: reading.stockedUnit,
+            })
+          ) : (
+            <MeasureFixLink
+              name={ingredient.name}
+              itemId={reading.fixableItemId}
+            />
+          )}
         </span>
       )}
       {ingredient.best_item?.location && (
@@ -391,123 +398,44 @@ function StatusMark({ status }: { status: IngredientReading["status"] }) {
   );
 }
 
-interface IngredientPartsProps {
-  ingredient: IngredientAvailability;
-  recipeId?: string;
-  reading: IngredientReading;
-  canWrite: boolean;
-  canLink: boolean;
-}
-
-/** The ingredient as a phone's line: its controls stand behind a press. */
-function IngredientLine({
+const IngredientRow = memo(function IngredientRow({
   ingredient,
   recipeId,
-  reading,
-  canWrite,
-  canLink,
-}: IngredientPartsProps) {
+}: Props) {
   const { t } = useTranslation("recipes");
+  const reading = useIngredientReading(ingredient);
+  // Linking and the "always at home" exclusion are guarded by `recipes:write`;
+  // offered to a reader, they would end in a 403.
+  const canWrite = useCanWrite("recipes");
+  // Only an ingredient that points at no product: a linked one that is merely
+  // short has nothing to link.
+  const canLink = canWrite && !ingredient.is_linked;
   const home = useAlwaysAtHome(ingredient.name);
-  const { fixableItemId, fractional, measure } = reading;
-
-  return (
-    <LineRow
-      testId="ingredient-line"
-      lead={<StatusMark status={reading.status} />}
-      name={ingredient.display_text ?? ingredient.name}
-      detail={
-        <>
-          <IngredientMeta ingredient={ingredient} reading={reading} inButton />
-          {fractional && (
-            <span className="block text-on-warning">
-              {t("availability.fractional_hint")}
-            </span>
-          )}
-          {home.isExcluded && (
-            <span className="flex items-center gap-1">
-              <Home size={12} fill="currentColor" aria-hidden="true" />
-              {t("meal_planner.exclusions_toggle_label")}
-            </span>
-          )}
-        </>
-      }
-      amount={ingredient.display_text ? `(${measure})` : measure}
-    >
-      {(canWrite || fixableItemId) && (
-        <div className="flex flex-wrap items-center gap-2 text-sm">
-          {fixableItemId && (
-            <MeasureFixLink name={ingredient.name} itemId={fixableItemId} />
-          )}
-          {canLink && recipeId && (
-            <IngredientLinkButton
-              ingredientId={ingredient.ingredient_id}
-              recipeId={recipeId}
-              ingredientName={ingredient.name}
-              uomSymbol={ingredient.required_uom}
-              primary
-              labelled
-            />
-          )}
-          {canWrite && (
-            <ExclusionGate {...home.gate}>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={home.toggle}
-                leftIcon={
-                  <Home
-                    size={16}
-                    fill={home.isExcluded ? "currentColor" : "none"}
-                  />
-                }
-              >
-                {home.label}
-              </Button>
-            </ExclusionGate>
-          )}
-        </div>
-      )}
-    </LineRow>
-  );
-}
-
-function IngredientWideRow({
-  ingredient,
-  recipeId,
-  reading,
-  canWrite,
-  canLink,
-}: IngredientPartsProps) {
-  const { t } = useTranslation("recipes");
-  const home = useAlwaysAtHome(ingredient.name);
-  const linkIsPrimary = ingredient.status === "unknown";
   const { fractional, measure } = reading;
 
   return (
-    <div className="flex items-center gap-3 py-2 border-b border-border last:border-0">
-      <StatusMark status={reading.status} />
+    <div
+      className="flex items-start gap-2 py-2 border-b border-border last:border-0"
+      data-testid="ingredient-line"
+    >
+      <span className="flex h-5 items-center">
+        <StatusMark status={reading.status} />
+      </span>
 
-      {/* One reading for every ingredient: what it is, then how much of it. The
-          measure is parenthesised only for an imported line, where it restates
-          the recipe's own words ("4 łyżki") in a unit the app can count. */}
+      {/* The amounts make one column, read down like a cookbook's. */}
+      <span
+        className={`w-16 md:w-[4.5rem] shrink-0 text-right text-sm font-semibold tabular-nums break-words ${
+          fractional ? "text-amber-600" : "text-on"
+        }`}
+        title={fractional ? t("availability.fractional_hint") : undefined}
+      >
+        {measure}
+      </span>
+
       <div className="flex-1 min-w-0" data-testid="ingredient-name">
-        <div className="flex flex-wrap items-baseline gap-x-1">
-          <span className="row-name flex-1 text-sm text-on">
-            {ingredient.display_text ?? ingredient.name}
-          </span>
-          <span
-            className={`shrink-0 whitespace-nowrap text-sm tabular-nums ${
-              fractional ? "text-amber-600 font-medium" : "text-on-muted"
-            }`}
-            title={fractional ? t("availability.fractional_hint") : undefined}
-          >
-            {/* A real space rather than a margin, so the row is still one
-                sentence when copied out of the page. */}
-            {` ${ingredient.display_text ? `(${measure})` : measure}`}
-          </span>
-        </div>
+        <span className="row-name block text-sm text-on">
+          {ingredient.display_text ?? ingredient.name}
+        </span>
         <IngredientMeta ingredient={ingredient} reading={reading} />
       </div>
 
@@ -519,7 +447,8 @@ function IngredientWideRow({
           recipeId={recipeId}
           ingredientName={ingredient.name}
           uomSymbol={ingredient.required_uom}
-          primary={linkIsPrimary}
+          primary={ingredient.status === "unknown"}
+          shortOnPhone
         />
       )}
 
@@ -528,9 +457,9 @@ function IngredientWideRow({
           <Button
             type="button"
             variant="ghost"
-            size="iconSm"
+            size="icon"
             onClick={home.toggle}
-            className={`shrink-0 rounded ${
+            className={`shrink-0 rounded -my-1 ${
               home.isExcluded
                 ? "text-on bg-primary-50 hover:bg-primary-50"
                 : "text-on-muted/40 hover:text-primary-500 hover:bg-transparent"
@@ -543,30 +472,6 @@ function IngredientWideRow({
         </ExclusionGate>
       )}
     </div>
-  );
-}
-
-const IngredientRow = memo(function IngredientRow({
-  ingredient,
-  recipeId,
-  asLine = false,
-}: Props) {
-  const reading = useIngredientReading(ingredient);
-  // Linking and the "always at home" exclusion are guarded by `recipes:write`;
-  // offered to a reader, they would end in a 403.
-  const canWrite = useCanWrite("recipes");
-  // Only an ingredient that points at no product: a linked one that is merely
-  // short has nothing to link.
-  const canLink = canWrite && !ingredient.is_linked;
-  const Row = asLine ? IngredientLine : IngredientWideRow;
-  return (
-    <Row
-      ingredient={ingredient}
-      recipeId={recipeId}
-      reading={reading}
-      canWrite={canWrite}
-      canLink={canLink}
-    />
   );
 });
 

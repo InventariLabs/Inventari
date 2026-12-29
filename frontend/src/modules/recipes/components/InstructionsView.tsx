@@ -8,6 +8,10 @@ import { STEP_RE, TIP_RE } from "../constants/instructionPrefixes";
 
 interface InstructionsViewProps {
   text: string;
+  /** The recipe page's larger steps, numbered in circles. */
+  cookbook?: boolean;
+  /** The text is a piece of a longer Markdown one, and reads as such. */
+  markdown?: boolean;
 }
 
 export interface ParsedBlock {
@@ -59,8 +63,15 @@ export function parseInstructions(text: string): ParsedBlock[] {
   return blocks;
 }
 
-export function InstructionsView({ text }: InstructionsViewProps) {
-  const isMarkdown = useMemo(() => hasMarkdown(text), [text]);
+export function InstructionsView({
+  text,
+  cookbook = false,
+  markdown = false,
+}: InstructionsViewProps) {
+  const isMarkdown = useMemo(
+    () => markdown || hasMarkdown(text),
+    [markdown, text],
+  );
   const blocks = useMemo(
     () => (isMarkdown ? [] : parseInstructions(text)),
     [text, isMarkdown],
@@ -71,8 +82,17 @@ export function InstructionsView({ text }: InstructionsViewProps) {
   // Markdown, or text with no numbered steps, reads as written; only the
   // "Step 1:" / "Tip:" layout of a cooking recipe gets the cards below.
   if (isMarkdown || !blocks.some((b) => b.type === "step")) {
-    return <MarkdownView text={text} />;
+    return (
+      <MarkdownView
+        text={text}
+        markdown={markdown}
+        numberedSteps={cookbook}
+        className={cookbook ? "text-base" : undefined}
+      />
+    );
   }
+
+  const prose = cookbook ? "text-base" : "text-sm";
 
   return (
     <div className="space-y-4">
@@ -92,7 +112,9 @@ export function InstructionsView({ text }: InstructionsViewProps) {
                   </h3>
                 )}
                 {block.body.trim() && (
-                  <p className="text-sm text-on-secondary leading-relaxed whitespace-pre-wrap">
+                  <p
+                    className={`${prose} text-on-secondary leading-relaxed whitespace-pre-wrap`}
+                  >
                     {block.body.trim()}
                   </p>
                 )}
@@ -121,7 +143,7 @@ export function InstructionsView({ text }: InstructionsViewProps) {
         return (
           <p
             key={i}
-            className="text-sm text-on-secondary leading-relaxed whitespace-pre-wrap"
+            className={`${prose} text-on-secondary leading-relaxed whitespace-pre-wrap`}
           >
             {block.body.trim()}
           </p>

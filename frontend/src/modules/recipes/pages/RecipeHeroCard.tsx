@@ -1,4 +1,12 @@
-import { ChefHat, Clock, Flame, Edit2, AlertTriangle } from "lucide-react";
+import type { ReactNode } from "react";
+import {
+  ChefHat,
+  Clock,
+  Flame,
+  Edit2,
+  AlertTriangle,
+  ExternalLink,
+} from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
@@ -6,9 +14,9 @@ import { Input } from "@/components/ui/Input";
 import type { Recipe } from "@/modules/recipes/types/core";
 import type { RecipeCost } from "@/modules/recipes/types/nutrition";
 import { formatMoney, formatNumberLocale } from "@/utils/formatters";
-import { useRecordOnPhone } from "@/module-sdk";
+import { RecordFrame, useRecordOnPhone } from "@/module-sdk";
+import { webLinkOrNull } from "@/lib/utils";
 import { RecipeCover } from "./RecipeCover";
-import { RecipeFactsPhone } from "./RecipeFactsPhone";
 
 interface RecipeHeroCardProps {
   recipe: Recipe;
@@ -26,6 +34,8 @@ interface RecipeHeroCardProps {
   onAddTag: (tag: string) => void;
   /** Whether to offer the cover photo controls and the tag field. */
   canWrite?: boolean;
+  /** The buttons that stand under the recipe's facts. */
+  actions?: ReactNode;
   t: (key: string, options?: Record<string, unknown>) => string;
 }
 
@@ -68,6 +78,29 @@ function RecipeCostEstimate({ cost, currency, t }: RecipeCostEstimateProps) {
   );
 }
 
+/** Where the recipe came from. Older rows may hold anything in `source_url`,
+ * so a non-web value renders as text instead of a link. */
+function RecipeSource({ url, t }: { url: string; t: (key: string) => string }) {
+  const href = webLinkOrNull(url);
+  if (!href) {
+    return (
+      <span className="text-on-muted">{t("recipes:recipe.source_url")}</span>
+    );
+  }
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="inline-flex items-center gap-1 font-medium text-on-primary hover:underline"
+    >
+      {t("recipes:recipe.source_url")}
+      <ExternalLink size={11} />
+    </a>
+  );
+}
+
+/** What a recipe says about itself: photo, figures, allergens and tags. */
 export function RecipeHeroCard({
   recipe,
   nutritionCalories,
@@ -82,6 +115,7 @@ export function RecipeHeroCard({
   onTagInputChange,
   onAddTag,
   canWrite = true,
+  actions,
   t,
 }: RecipeHeroCardProps) {
   const isPhone = useRecordOnPhone();
@@ -90,37 +124,10 @@ export function RecipeHeroCard({
       {t(`recipes:allergens.${key}`)}
     </Badge>
   ));
-  if (isPhone) {
-    return (
-      <RecipeFactsPhone
-        recipe={recipe}
-        nutritionCalories={nutritionCalories}
-        cost={cost}
-        currency={currency}
-        canWrite={canWrite}
-        photo={
-          <RecipeCover
-            asRow
-            recipe={recipe}
-            canWrite={canWrite}
-            uploading={uploadImageMutation.isPending}
-            deleting={deleteImageMutation.isPending}
-            onUpload={onImageUpload}
-            onDelete={onDeleteImage}
-          />
-        }
-        allergenBadges={allergenBadges}
-        onEditRequest={onEditRequest}
-        tagInput={tagInput}
-        onTagInputChange={onTagInputChange}
-        onAddTag={onAddTag}
-      />
-    );
-  }
-
-  return (
-    <Card className="p-0 overflow-hidden shadow-sm">
+  const content = (
+    <>
       <RecipeCover
+        asRow={isPhone}
         recipe={recipe}
         canWrite={canWrite}
         uploading={uploadImageMutation.isPending}
@@ -128,8 +135,8 @@ export function RecipeHeroCard({
         onUpload={onImageUpload}
         onDelete={onDeleteImage}
       />
-      <div className="p-5">
-        <div className="flex items-center gap-3 text-xs text-on-secondary">
+      <div className={isPhone ? "py-4" : "p-5"}>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-on-secondary">
           {nutritionCalories != null && nutritionCalories > 0 && (
             <span className="flex items-center gap-1">
               <Flame size={12} className="text-amber-500" />
@@ -142,6 +149,7 @@ export function RecipeHeroCard({
             </span>
           )}
           <RecipeCostEstimate cost={cost} currency={currency} t={t} />
+          {recipe.source_url && <RecipeSource url={recipe.source_url} t={t} />}
         </div>
 
         <div className="flex flex-wrap gap-2 mt-3">
@@ -242,7 +250,14 @@ export function RecipeHeroCard({
             </form>
           </div>
         ) : null}
+
+        {actions}
       </div>
-    </Card>
+    </>
   );
+
+  if (isPhone) {
+    return <RecordFrame data-testid="recipe-facts">{content}</RecordFrame>;
+  }
+  return <Card className="p-0 overflow-hidden shadow-sm">{content}</Card>;
 }

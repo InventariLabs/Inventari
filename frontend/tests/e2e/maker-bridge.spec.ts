@@ -112,6 +112,7 @@ test.describe("Maker — recipes → maker bridge (Phase D)", () => {
       .waitForLoadState("networkidle", { timeout: 15000 })
       .catch(() => {});
 
+    await page.getByRole("button", { name: "More actions" }).click();
     const bridgeButton = page.getByTestId("cook-for-stock-button");
     await expect(bridgeButton).toBeVisible({ timeout: 10000 });
     await bridgeButton.click();
@@ -209,6 +210,7 @@ test.describe("Maker — recipes → maker bridge (Phase D)", () => {
       .waitForLoadState("networkidle", { timeout: 15000 })
       .catch(() => {});
 
+    await page.getByRole("button", { name: "More actions" }).click();
     await page.getByTestId("cook-for-stock-button").click();
     const dialog = page.locator('[role="dialog"]').first();
     await dialog

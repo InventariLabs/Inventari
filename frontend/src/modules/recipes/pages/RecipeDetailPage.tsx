@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { ChefHat, ExternalLink } from "lucide-react";
+import { ChefHat } from "lucide-react";
 import { toast } from "sonner";
 
 import { extractApiError } from "@/lib/errors";
@@ -17,21 +17,22 @@ import {
 } from "../hooks/useRecipes";
 import RecipeForm from "../components/RecipeForm";
 import { RecipeDeleteConfirm } from "../components/RecipeDeleteConfirm";
-import { RecipeDetailActions } from "../components/RecipeDetailActions";
+import {
+  RecipeCookButtons,
+  RecipeDetailActions,
+  type RecipeSheet,
+} from "../components/RecipeDetailActions";
 import { NUTRITION_COMPLETE_COVERAGE } from "../components/NutritionCard";
 import RecipeNutritionSection from "../components/RecipeNutritionSection";
 import RecipeCookingHistory from "../components/RecipeCookingHistory";
 import RecipeAvailabilityChecker from "../components/RecipeAvailabilityChecker";
 import RecipeCostSection from "../components/RecipeCostSection";
-import { InstructionsView } from "../components/InstructionsView";
 import { RecipeCookingFlow } from "../components/RecipeCookingFlow";
 import { RecipePrintView } from "../components/RecipePrintView";
-import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { isNotFoundError } from "@/lib/errors";
 import { QueryError, StaleRecordNotice } from "@/components/ui/QueryResult";
 import { RecordNotFound } from "@/components/ui/RecordNotFound";
-import { webLinkOrNull } from "@/lib/utils";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import { useCanWrite } from "@/hooks/useCanWrite";
 import { useHasPermission } from "@/hooks/useHasPermission";
@@ -44,33 +45,6 @@ import LoadingSpinner from "@/components/LoadingSpinner";
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-function InstructionsSection({ text }: { text: string | null | undefined }) {
-  const { t } = useTranslation("recipes");
-  const isPhone = useRecordOnPhone();
-  if (!text) return null;
-  if (isPhone) {
-    return (
-      <RecordFrame title={t("recipe.instructions")}>
-        <div className="py-4">
-          <InstructionsView text={text} />
-        </div>
-      </RecordFrame>
-    );
-  }
-  return (
-    <Card className="p-0 shadow-sm">
-      <div className="px-5 py-3 border-b border-border">
-        <h2 className="text-sm font-semibold text-on-secondary">
-          {t("recipe.instructions")}
-        </h2>
-      </div>
-      <div className="px-5 py-4">
-        <InstructionsView text={text} />
-      </div>
-    </Card>
-  );
-}
 
 /** What the recipe holds and costs, each folded until asked for. */
 function RecipeEstimates(props: {
@@ -103,6 +77,7 @@ export default function RecipeDetailPage() {
   const [justCompleted, setJustCompleted] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [tagInput, setTagInput] = useState("");
+  const [sheet, setSheet] = useState<RecipeSheet | null>(null);
 
   const recipeQuery = useRecipe(recipeId);
   const recipe = recipeQuery.data;
@@ -171,38 +146,18 @@ export default function RecipeDetailPage() {
       title: recipe.name,
       subtitle: recipe.description || undefined,
       backTo: "/recipes",
-      statusBadge: (
-        <span className="flex items-center gap-2">
-          {recipe.picking_open && (
-            <Badge variant="warning">{t("picking.unfinished")}</Badge>
-          )}
-          {/* No favourite star here: the header action bar has one a few pixels
-              away, and two side by side read as two different states. */}
-          {/* Older rows may hold anything in source_url, so a non-web value
-              renders as text instead of a link. */}
-          {recipe.source_url &&
-            (webLinkOrNull(recipe.source_url) ? (
-              <a
-                href={webLinkOrNull(recipe.source_url)!}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-xs font-medium text-on-primary hover:underline"
-              >
-                {t("recipe.source_url")}
-                <ExternalLink size={11} />
-              </a>
-            ) : (
-              <span className="text-xs text-on-muted">
-                {t("recipe.source_url")}
-              </span>
-            ))}
-        </span>
+      subtitleOnPhone: true,
+      statusBadge: recipe.picking_open && (
+        <Badge variant="warning">{t("picking.unfinished")}</Badge>
       ),
       actions: (
         <RecipeDetailActions
           recipe={recipe}
+          activeServings={activeServings}
           justCompleted={justCompleted}
           hasInstructions={Boolean(recipe.instructions)}
+          sheet={sheet}
+          onSheetChange={setSheet}
           onToggleFavorite={toggleFavorite}
           onDuplicate={handleDuplicate}
           onEdit={() => setShowEdit(true)}
@@ -223,6 +178,8 @@ export default function RecipeDetailPage() {
     handleDuplicate,
     canWrite,
     canConsume,
+    activeServings,
+    sheet,
   ]);
 
   const handleUpdate = async (data: RecipeUpdate) => {
@@ -320,66 +277,75 @@ export default function RecipeDetailPage() {
           error={recipeQuery.error}
           onRetry={() => void recipeQuery.refetch()}
         />
-        <RecipeHeroCard
-          canWrite={canWrite}
-          recipe={recipe}
-          nutritionCalories={
-            nutritionQuery.data &&
-            nutritionQuery.data.coverage >= NUTRITION_COMPLETE_COVERAGE
-              ? (nutritionQuery.data.per_serving.calories_kcal ?? undefined)
-              : undefined
-          }
-          cost={costQuery.data}
-          currency={orgCurrency}
-          uploadImageMutation={uploadImageMutation}
-          deleteImageMutation={deleteImageMutation}
-          onImageUpload={handleImageUpload}
-          onDeleteImage={handleDeleteImage}
-          onEditRequest={() => setShowEdit(true)}
-          tagInput={tagInput}
-          onTagInputChange={setTagInput}
-          onAddTag={addTag}
-          t={t}
-        />
+        {/* The recipe's facts on the left, its cookbook page on the right.
+            Below lg they stack. */}
+        <div className="space-y-4 lg:space-y-0 lg:grid lg:grid-cols-[20rem_minmax(0,1fr)] 2xl:grid-cols-[25rem_minmax(0,1fr)] lg:gap-6 lg:items-start">
+          <RecipeHeroCard
+            canWrite={canWrite}
+            recipe={recipe}
+            nutritionCalories={
+              nutritionQuery.data &&
+              nutritionQuery.data.coverage >= NUTRITION_COMPLETE_COVERAGE
+                ? (nutritionQuery.data.per_serving.calories_kcal ?? undefined)
+                : undefined
+            }
+            cost={costQuery.data}
+            currency={orgCurrency}
+            uploadImageMutation={uploadImageMutation}
+            deleteImageMutation={deleteImageMutation}
+            onImageUpload={handleImageUpload}
+            onDeleteImage={handleDeleteImage}
+            onEditRequest={() => setShowEdit(true)}
+            tagInput={tagInput}
+            onTagInputChange={setTagInput}
+            onAddTag={addTag}
+            actions={
+              // A phone has these in its bar and menu.
+              !isPhone && (
+                <RecipeCookButtons
+                  recipe={recipe}
+                  activeServings={activeServings}
+                  justCompleted={justCompleted}
+                  hasInstructions={Boolean(recipe.instructions)}
+                  onStartPicking={() => setShowPicking(true)}
+                  onStartCooking={() => setShowCooking(true)}
+                  onPlan={() => setSheet("plan")}
+                  canWrite={canWrite}
+                  canConsume={canConsume}
+                />
+              )
+            }
+            t={t}
+          />
 
-        {/* Two columns: ingredients sticky on the left, instructions with
-            nutrition and cost on the right. The split starts at xl, not lg: at
-            1024px the left column is only ~400px wide and clips the ingredient
-            names. The 32rem floor keeps a name readable next to its quantity,
-            unit and "link to product" action. */}
-        <div className="max-md:space-y-4 xl:grid xl:grid-cols-[minmax(32rem,2fr)_minmax(0,3fr)] xl:gap-5 xl:items-start">
-          <div className="xl:sticky xl:top-4">
+          <div className="min-w-0 space-y-4">
             <RecipeAvailabilityChecker
               recipeId={id!}
               activeServings={activeServings}
               onServingsChange={setServings}
+              instructions={recipe.instructions}
             />
-          </div>
-
-          <div className="min-w-0 space-y-4 max-md:empty:hidden">
-            <InstructionsSection text={recipe.instructions} />
-            {!isPhone && (
-              <RecipeEstimates
-                recipeId={id!}
-                activeServings={activeServings}
-                onEditRecipe={openEditor}
-              />
+            {isPhone ? (
+              <RecordFrame data-testid="recipe-more">
+                <RecipeEstimates
+                  recipeId={id!}
+                  activeServings={activeServings}
+                  onEditRecipe={openEditor}
+                />
+                <RecipeCookingHistory recipeId={id!} />
+              </RecordFrame>
+            ) : (
+              <>
+                <RecipeEstimates
+                  recipeId={id!}
+                  activeServings={activeServings}
+                  onEditRecipe={openEditor}
+                />
+                <RecipeCookingHistory recipeId={id!} />
+              </>
             )}
           </div>
         </div>
-
-        {isPhone ? (
-          <RecordFrame data-testid="recipe-more">
-            <RecipeEstimates
-              recipeId={id!}
-              activeServings={activeServings}
-              onEditRecipe={openEditor}
-            />
-            <RecipeCookingHistory recipeId={id!} />
-          </RecordFrame>
-        ) : (
-          <RecipeCookingHistory recipeId={id!} />
-        )}
 
         {showEdit && recipe && (
           <RecipeForm

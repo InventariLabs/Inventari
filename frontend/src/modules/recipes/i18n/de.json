@@ -57,6 +57,8 @@
     "missing": "Fehlt",
     "unknown": "Unbekannt",
     "link_to_product": "Mit Produkt verknüpfen",
+    "have_of": "{{have}} von {{total}} vorhanden",
+    "link_short": "Verknüpfen",
     "linked_product": "Verknüpftes Produkt: {{name}}",
     "link_search_placeholder": "Produkte suchen…",
     "link_no_results": "Keine passenden Produkte",
@@ -255,6 +257,7 @@
     "summary_not_taken": "Nicht genommen:",
     "unfinished": "Entnahme nicht abgeschlossen",
     "resume": "Entnahme fortsetzen",
+    "resume_short": "Rest entnehmen",
     "resume_named": "Entnahme fortsetzen: {{recipe}}",
     "resumed_one": "Weiter, wo Sie aufgehört haben — eine unfertige Entnahme für 1 Portion.",
     "resumed_other": "Weiter, wo Sie aufgehört haben — eine unfertige Entnahme für {{count}} Portionen.",
@@ -291,6 +294,7 @@
     "delete_confirm_planned": "Rezept „{{name}}“ löschen? Es ist eingeplant in {{meals}}; diese Mahlzeiten werden geleert. Dies kann nicht rückgängig gemacht werden.",
     "delete_planned_more": "und {{rest}} weitere",
     "start_picking": "Aus dem Bestand nehmen",
+    "start_picking_short": "Entnehmen",
     "cook_for_stock_hint": "Plant eine Charge zum Kochen; das Gekochte kommt in den Bestand",
     "add_to_meal_plan_hint": "Plant dieses Rezept im Essenskalender",
     "duplicate": "Duplizieren"
@@ -328,6 +332,7 @@
   "nutrition": {
     "title": "Nährwerte",
     "per_serving": "pro Portion",
+    "kcal_per_serving": "{{kcal}} kcal pro Portion",
     "total": "insgesamt {{kcal}} kcal",
     "carbs": "Kohlenhydrate",
     "calories": "Kalorien",
@@ -346,6 +351,8 @@
   },
   "shopping": {
     "add_missing_button": "Fehlende zur Einkaufsliste hinzufügen",
+    "add_missing_compact": "Fehlendes hinzufügen",
+    "add_missing_short": "Einkaufen",
     "target_list_label": "Auf Liste",
     "lists_unavailable": "Die Listen konnten nicht geladen werden; die Artikel kommen auf eine neue Liste.",
     "added_toast": "{{count}} Artikel zur Liste „{{list}}“ hinzugefügt",
@@ -359,6 +366,7 @@
   },
   "history": {
     "title": "Kochverlauf",
+    "last_cooked": "Zuletzt {{date}}",
     "empty": "Noch keine abgeschlossenen Kochsitzungen",
     "edit": "Bearbeiten",
     "notes_placeholder": "Notizen …",
@@ -626,6 +634,7 @@
     "reset": "Zurücksetzen",
     "timer_done": "Zeit abgelaufen!",
     "start_cooking": "Schritt für Schritt kochen",
+    "start_cooking_short": "Kochen",
     "finished_title": "Bon appétit!",
     "finished_subtitle": "Wie ist es gelaufen? Fügen Sie Notizen für das nächste Mal hinzu.",
     "notes_placeholder": "Z. B. nächstes Mal weniger Salz, länger kochen …",

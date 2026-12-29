@@ -49,6 +49,18 @@ beforeEach(() => {
   });
 });
 
+describe("RecipeCookingHistory — folded", () => {
+  it("says when the recipe was last cooked", () => {
+    render(
+      <MemoryRouter>
+        <RecipeCookingHistory recipeId="r1" />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByRole("button")).toHaveTextContent(/last cooked .*2026/i);
+  });
+});
+
 describe("RecipeCookingHistory — document link", () => {
   it("exposes aria-expanded on the toggle", () => {
     render(
