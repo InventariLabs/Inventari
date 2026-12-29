@@ -105,9 +105,9 @@ describe("the shelf", () => {
 describe("the period presets", () => {
   // A Tuesday.
   const period: Period = {
-    startDate: "2027-03-02",
+    startDate: "2021-03-02",
     startTime: "09:00",
-    endDate: "2027-03-04",
+    endDate: "2021-03-04",
     endTime: "16:00",
   };
   const preset = (key: string, from = period) =>
@@ -115,26 +115,26 @@ describe("the period presets", () => {
 
   it("counts from the pickup and returns at the hour it was taken", () => {
     expect(preset("oneDay")).toMatchObject({
-      startDate: "2027-03-02",
-      endDate: "2027-03-03",
+      startDate: "2021-03-02",
+      endDate: "2021-03-03",
       endTime: "09:00",
     });
-    expect(preset("week").endDate).toBe("2027-03-09");
+    expect(preset("week").endDate).toBe("2021-03-09");
   });
 
   it("puts a weekend from the Friday on or after the pickup to Monday", () => {
     expect(preset("weekend")).toMatchObject({
-      startDate: "2027-03-05",
-      endDate: "2027-03-08",
+      startDate: "2021-03-05",
+      endDate: "2021-03-08",
     });
     expect(
-      preset("weekend", { ...period, startDate: "2027-03-05" }).startDate,
-    ).toBe("2027-03-05");
+      preset("weekend", { ...period, startDate: "2021-03-05" }).startDate,
+    ).toBe("2021-03-05");
   });
 
   it("starts again when the second day pressed cannot close the period", () => {
-    expect(pickDay(period, "2027-03-01", true)).toMatchObject({
-      period: { startDate: "2027-03-01", endDate: "2027-03-02" },
+    expect(pickDay(period, "2021-03-01", true)).toMatchObject({
+      period: { startDate: "2021-03-01", endDate: "2021-03-02" },
       picking: true,
     });
   });
