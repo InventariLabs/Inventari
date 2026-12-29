@@ -20,7 +20,7 @@ from app.modules.rentals.models import RentalBooking
 from app.modules.rentals.tests.conftest import booking_payload, make_overdue
 from tests.integration._query_count import statements_of
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 RENTALS = '/api/v1/rentals'
 MODEL = 'Projektor 4K'
