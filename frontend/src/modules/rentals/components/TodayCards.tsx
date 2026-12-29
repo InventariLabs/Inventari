@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import { Check } from "lucide-react";
 
 import {
@@ -45,7 +46,7 @@ export function TodayCard({
 }) {
   const { t } = useTranslation("rentals");
   const chips = item.money ? <MoneyChips item={item} kind={kind} due /> : null;
-  const step = stepOf(item, kind);
+  const step = stepOf(t, item, kind);
   return (
     <article
       className={cn(
@@ -85,13 +86,13 @@ export function TodayCard({
           >
             <Link
               to={step.to}
-              aria-label={t(step.named, { name: item.what })}
+              aria-label={step.named}
               className={cn(
                 buttonVariants({ variant: next ? "primary" : "outline" }),
                 "w-full no-underline md:w-auto md:min-w-28",
               )}
             >
-              {t(step.label)}
+              {step.label}
             </Link>
           </div>
         ) : null}
@@ -101,26 +102,27 @@ export function TodayCard({
 }
 
 /** The card's one step: where it leads and what it is called. */
-function stepOf(item: TodayItem, kind: CardKind) {
+function stepOf(t: TFunction<"rentals">, item: TodayItem, kind: CardKind) {
+  const name = item.what;
   switch (kind) {
     case "pickup":
       return {
         to: `/rentals/bookings/${item.booking_id}/pickup`,
-        label: "today.handOut",
-        named: "today.handOutNamed",
-      } as const;
+        label: t("today.handOut"),
+        named: t("today.handOutNamed", { name }),
+      };
     case "return":
       return {
         to: bookingPath(item),
-        label: "today.takeBackShort",
-        named: "today.takeBackNamed",
-      } as const;
+        label: t("today.takeBackShort"),
+        named: t("today.takeBackNamed", { name }),
+      };
     case "expired":
       return {
         to: bookingPath(item),
-        label: "today.extend",
-        named: "today.extendNamed",
-      } as const;
+        label: t("today.extend"),
+        named: t("today.extendNamed", { name }),
+      };
   }
 }
 
