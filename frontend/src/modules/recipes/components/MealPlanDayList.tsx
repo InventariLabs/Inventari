@@ -191,7 +191,7 @@ function MealRow({
       data-testid="meal-row"
       className="relative flex items-start border-t border-border pl-3 last:rounded-b-2xl"
     >
-      <p className="flex min-h-touch w-[4.5rem] shrink-0 items-center break-words pr-2 text-xs text-on-secondary">
+      <p className="flex min-h-touch w-[5.25rem] shrink-0 items-center break-words pr-2 text-xs text-on-secondary">
         {slotLabel}
       </p>
       <div className="min-w-0 flex-1">

@@ -25,7 +25,8 @@ interface Props {
 export function DailyNutritionCard({ days }: Props) {
   const { t } = useTranslation("recipes");
   // The weekday prefix takes the width the calories column needs on a 390 px
-  // phone; the date alone still tells the days apart.
+  // phone; the date alone still tells the days apart. The title there leaves
+  // the nutrients to the column headings, or it takes a second line.
   const narrow = useMediaQuery("(max-width: 639px)");
   const [open, setOpen] = useState(false);
   const bodyId = useId();
@@ -45,7 +46,7 @@ export function DailyNutritionCard({ days }: Props) {
           className="w-full justify-between px-5 py-3 text-sm font-semibold text-on-secondary"
         >
           <span className="min-w-0 text-left">
-            {t("meal_planner.daily_nutrition")}
+            {narrow ? t("nutrition.title") : t("meal_planner.daily_nutrition")}
           </span>
           <Chevron size={16} aria-hidden="true" className="shrink-0" />
         </Button>

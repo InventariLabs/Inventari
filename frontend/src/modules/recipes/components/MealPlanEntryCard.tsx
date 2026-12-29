@@ -141,7 +141,7 @@ export function MealPlanEntryCard({
       ref={setNodeRef}
       style={style}
       className={cn(
-        "min-h-24 rounded border p-1.5 flex flex-col gap-0.5 relative",
+        "min-h-24 rounded border p-1.5 flex flex-col gap-0.5 relative [container-type:inline-size]",
         isPast
           ? "bg-surface-inset/30 border-border/50"
           : "bg-surface-card border-border",
@@ -162,12 +162,16 @@ export function MealPlanEntryCard({
         />
       )}
 
-      {/* The name keeps clear of the remove button in the corner beside it. */}
-      <div className="flex min-h-8 items-start gap-1 pr-9">
-        <EntryKindIcon entry={entry} t={t} />
+      {/* The name keeps clear of the remove button in the corner: beside it in a
+          wide card, and under it in a narrow one, where it takes the full width.
+          Beside both the icon and the button it would break every few letters. */}
+      <div className="flex min-h-8 flex-col items-start [@container(min-width:8rem)]:flex-row [@container(min-width:8rem)]:gap-1 [@container(min-width:8rem)]:pr-9">
+        <div className="min-h-7 shrink-0 [@container(min-width:8rem)]:min-h-0">
+          <EntryKindIcon entry={entry} t={t} />
+        </div>
         <p
           className={cn(
-            "min-w-0 break-words text-xs font-medium leading-tight",
+            "min-w-0 max-w-full break-words text-xs font-medium leading-tight",
             isNote ? "line-clamp-4" : "line-clamp-2",
           )}
         >

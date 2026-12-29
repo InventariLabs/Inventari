@@ -44,6 +44,14 @@ describe("DailyNutritionCard — folded until asked for", () => {
       screen.getAllByRole("columnheader").map((cell) => cell.textContent),
     ).toEqual(["Date", "Calories", "Carbs", "Protein", "Fat"]);
   });
+
+  it("keeps its title to one line on a phone", () => {
+    vi.mocked(useMediaQuery).mockReturnValue(true);
+    render(<DailyNutritionCard days={[day(false)]} />);
+    expect(
+      screen.getByRole("button", { name: "Nutrition", expanded: false }),
+    ).toBeVisible();
+  });
 });
 
 describe("DailyNutritionCard — where the totals come from", () => {
