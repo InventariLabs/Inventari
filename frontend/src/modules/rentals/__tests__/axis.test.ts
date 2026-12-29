@@ -87,15 +87,16 @@ describe("the days a booking is drawn on", () => {
   });
 
   it("widens the columns instead of drawing more of them for a year", () => {
+    const yearLater = NOW + 366 * DAY_MS;
     const axis = bookingAxis(
-      booking({ ends_at: "2027-03-03T08:00:00Z" }),
+      booking({ ends_at: new Date(yearLater).toISOString() }),
       NOW,
       ZONE,
     );
 
     expect(axis.days.length).toBeLessThanOrEqual(14);
     expect(axis.step % 7).toBe(0);
-    expect(axis.endMs).toBeGreaterThan(at("2027-03-03T08:00:00Z"));
+    expect(axis.endMs).toBeGreaterThan(yearLater);
   });
 
   it("ends a returned booking at its last return, not at now", () => {
