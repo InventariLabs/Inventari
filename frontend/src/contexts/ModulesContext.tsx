@@ -317,13 +317,14 @@ export const useEnabledModulesOptional = (): string[] => {
 };
 
 /**
- * The module the shell is narrowed to, or null without a provider. It reads the
- * shell's own focus queries, so asking does not load the settings
- * screen's module calls.
+ * The organization's one module, or null without a provider. A member's own
+ * choice only hides screens, so it is not reported: nothing a person enters may
+ * depend on it. It reads the shell's own focus queries, so asking does not load
+ * the settings screen's module calls.
  */
 export const useFocusModuleOptional = (): string | null => {
   const context = useContext(ModulesContext);
-  return context?.focusModule ?? null;
+  return context?.focusIsPersonal ? null : (context?.focusModule ?? null);
 };
 
 /** Stable identity so consumers' useCallback deps do not change every render. */
