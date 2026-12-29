@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -255,6 +255,18 @@ describe("DocumentMetadataGrid returns", () => {
     renderGrid(receipt({ returns: [] }));
 
     expect(screen.queryByText("Returns")).not.toBeInTheDocument();
+  });
+});
+
+describe("DocumentMetadataGrid requester", () => {
+  it("names who asked for the goods, and nobody on an ordinary document", () => {
+    renderGrid(receipt({ requested_by_name: "Ola Nowak" }));
+    expect(screen.getByText("warehouse:fields.requestedBy")).toBeVisible();
+    expect(screen.getByText("Ola Nowak")).toBeVisible();
+
+    cleanup();
+    renderGrid(receipt({ requested_by_name: null }));
+    expect(screen.queryByText("warehouse:fields.requestedBy")).toBeNull();
   });
 });
 

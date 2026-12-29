@@ -122,6 +122,25 @@ function creatorName(doc: WarehouseDocument): string {
   return doc.created_by_name ?? doc.created_by;
 }
 
+/** Who asked for the goods; only a request remembers one. */
+function Requester({
+  doc,
+  t,
+}: {
+  doc: WarehouseDocument;
+  t: (key: string, options?: Record<string, unknown>) => string;
+}) {
+  if (!doc.requested_by_name) return null;
+  return (
+    <div>
+      <p className="text-xs text-on-muted mb-0.5">
+        {t("warehouse:fields.requestedBy")}
+      </p>
+      <p className="text-on text-sm">{doc.requested_by_name}</p>
+    </div>
+  );
+}
+
 /**
  * The document a return reverses. The server stores no note sentence, as one
  * stored language would not suit every reader, and exposes the ``returns``
@@ -340,14 +359,7 @@ export function DocumentMetadataGrid({
         </p>
         <p className="text-on text-sm">{creatorName(doc)}</p>
       </div>
-      {doc.requested_by_name && (
-        <div>
-          <p className="text-xs text-on-muted mb-0.5">
-            {t("warehouse:fields.requestedBy")}
-          </p>
-          <p className="text-on text-sm">{doc.requested_by_name}</p>
-        </div>
-      )}
+      <Requester doc={doc} t={t} />
       {doc.scheduled_date && (
         <div>
           <p className="text-xs text-on-muted mb-0.5">
