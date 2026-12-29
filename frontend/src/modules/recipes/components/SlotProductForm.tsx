@@ -5,7 +5,7 @@ import { Check, Search } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { NativeSelect } from "@/components/ui/NativeSelect";
-import { QueryFailure } from "@/components/ui/QueryResult";
+import { InlineQueryError, QueryFailure } from "@/components/ui/QueryResult";
 import { SheetActions, SheetBody, SheetFooter } from "@/components/ui/Sheet";
 import { useModules } from "@/contexts/ModulesContext";
 import { queryKeys } from "@/hooks/queries/keys";
@@ -31,26 +31,30 @@ const RESULTS_AT_MOST = 6;
 /**
  * For each product found, a line saying where it is and how much of it there
  * is, or that there is none. Empty while that is unknown, and for an account
- * that may not read stock.
+ * that may not read stock. `failed` is the read of the stock, when it failed.
  */
-function useOnHandLines(products: ProductTemplate[]): Map<string, string> {
+function useOnHandLines(products: ProductTemplate[]) {
   const { t } = useTranslation("recipes");
   const { isModuleEnabled } = useModules();
   const { data: uoms } = useFlatUoms();
-  const { data } = useOnHandOfProducts(products.map((product) => product.id));
+  const stock = useOnHandOfProducts(products.map((product) => product.id));
+  const { data, isError } = stock;
   const rows = data?.items ?? [];
   const { byId } = useLocationsById(rows.map((row) => row.location_id));
-  if (!data) return new Map();
+  const lines = new Map<string, string>();
+  if (isError) return { lines, failed: stock };
+  if (!data) return { lines, failed: null };
 
   const none = isModuleEnabled("shopping_lists")
     ? t("meal_planner.none_goes_shopping")
     : t("meal_planner.none_at_home");
-  return new Map(
-    products.map((product) => {
-      // More than one row when the product is counted in units that do not add
-      // up into one.
-      const held = rows.filter((row) => row.template_id === product.id);
-      if (held.length === 0) return [product.id, none];
+  for (const product of products) {
+    // More than one row when the product is counted in units that do not add
+    // up into one.
+    const held = rows.filter((row) => row.template_id === product.id);
+    if (held.length === 0) {
+      lines.set(product.id, none);
+    } else {
       const amount = held
         .map((row) => {
           const quantity = row.packs?.quantity ?? row.quantity;
@@ -65,9 +69,10 @@ function useOnHandLines(products: ProductTemplate[]): Map<string, string> {
           ? t("meal_planner.in_places", { count: places })
           : byId.get(held[0].location_id)?.name;
       const line = t("meal_planner.on_hand", { amount });
-      return [product.id, place ? `${place} · ${line}` : line];
-    }),
-  );
+      lines.set(product.id, place ? `${place} · ${line}` : line);
+    }
+  }
+  return { lines, failed: null };
 }
 
 function ProductMatches({
@@ -79,12 +84,20 @@ function ProductMatches({
   selectedId: string | undefined;
   onSelect: (product: ProductTemplate) => void;
 }) {
-  const onHand = useOnHandLines(products);
+  const { lines, failed } = useOnHandLines(products);
   return (
     <ul className="flex flex-col gap-2">
+      {failed && (
+        <li>
+          <InlineQueryError
+            error={failed.error}
+            onRetry={() => void failed.refetch()}
+          />
+        </li>
+      )}
       {products.map((product) => {
         const selected = product.id === selectedId;
-        const line = onHand.get(product.id);
+        const line = lines.get(product.id);
         return (
           <li key={product.id}>
             <Button
@@ -139,11 +152,18 @@ function AmountFields({
   onUnit: (value: string) => void;
 }) {
   const { t } = useTranslation("recipes");
-  const { data: uoms = [] } = useFlatUoms();
+  const { data: uoms = [], isError, error, refetch } = useFlatUoms();
   const category = findFlatUom(uoms, product.uom_id)?.category_id;
   const units = uoms.filter((uom) => uom.category_id === category);
   return (
-    <div className="flex items-end gap-2">
+    <div className="flex flex-wrap items-end gap-2">
+      {isError && (
+        <InlineQueryError
+          error={error}
+          onRetry={() => void refetch()}
+          className="w-full"
+        />
+      )}
       <div className="w-28">
         <QuantityInput
           label={t("meal_planner.how_much")}

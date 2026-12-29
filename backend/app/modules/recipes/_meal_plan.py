@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from datetime import date, timedelta
-from typing import Any
 from uuid import UUID
 
 from sqlalchemy import Select, delete, func, select
@@ -395,7 +394,7 @@ async def _check_what_is_planned_async(
         raise NotFoundException('recipe', get_current_lang())
 
 
-def _planned_fields(data: MealPlanEntryCreate) -> dict[str, Any]:
+def _planned_fields(data: MealPlanEntryCreate) -> dict[str, object]:
     return data.model_dump(exclude={'order'})
 
 

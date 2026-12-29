@@ -1,3 +1,4 @@
+import type { ButtonHTMLAttributes } from "react";
 import { useDraggable } from "@dnd-kit/core";
 
 import { DND_LABEL } from "@/lib/dndA11y";
@@ -20,6 +21,90 @@ interface MealPlanEntryCardProps {
   t: (key: string, opts?: Record<string, unknown>) => string;
 }
 
+/** What can still be done with an entry: cook it or eat it, and move it. */
+function EntryActions({
+  entry,
+  isPast,
+  moves,
+  drag,
+  onCook,
+  onEat,
+  t,
+}: Pick<
+  MealPlanEntryCardProps,
+  "entry" | "isPast" | "onCook" | "onEat" | "t"
+> & {
+  moves: boolean;
+  /** The drag attributes and listeners, for the grip. */
+  drag: ButtonHTMLAttributes<HTMLButtonElement>;
+}) {
+  // Cooking and eating check `recipes:consume`, not the plan's `recipes:write`:
+  // the person at the stove and the one planning the week hold different grants.
+  const canConsume = useHasPermission("recipes:consume");
+  const name = entryName(entry);
+  // An open session is finished from its card, past or cooked alike.
+  const cooks =
+    (entry.kind ?? "recipe") === "recipe" &&
+    (entry.picking_open || (!isPast && !entry.is_completed));
+  // What was eaten is often ticked off afterwards, so a past meal keeps it.
+  const eats = entry.kind === "product" && !entry.is_completed;
+  if (!cooks && !eats && !moves) return null;
+  return (
+    <div className="flex flex-wrap items-center gap-1 mt-auto pt-0.5">
+      {cooks && canConsume && (
+        <Button
+          size="content"
+          type="button"
+          variant="link"
+          onClick={() => onCook(entry.id)}
+          aria-label={
+            entry.picking_open
+              ? t("recipes:picking.resume_named", { recipe: name })
+              : t("recipes:meal_planner.cook_now_named", { recipe: name })
+          }
+          className="p-0 text-xs text-accent-700 gap-0.5 min-h-8"
+        >
+          <ChefHat size={16} />
+          {entry.picking_open
+            ? t("recipes:picking.resume")
+            : t("recipes:meal_planner.cook_now")}
+        </Button>
+      )}
+      {eats && canConsume && (
+        <Button
+          size="content"
+          type="button"
+          variant="link"
+          onClick={() => onEat(entry.id)}
+          aria-label={t("recipes:meal_planner.eaten_named", { name })}
+          className="p-0 text-xs text-accent-700 min-h-8"
+        >
+          {t("recipes:meal_planner.eaten")}
+        </Button>
+      )}
+      {moves && (
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          {...drag}
+          // The calendar finds this handle by its entry, to give back the
+          // focus lost when the card remounts in another cell
+          // (MealPlanCalendar's entryToRefocus).
+          data-entry-handle={entry.id}
+          aria-label={t("recipes:meal_planner.drag_to_move_named", {
+            recipe: name,
+          })}
+          title={t("recipes:meal_planner.drag_to_move")}
+          className="ml-auto text-on-muted hover:text-on cursor-grab active:cursor-grabbing touch-none hover:bg-transparent md:h-8 md:w-8"
+        >
+          <GripVertical size={16} />
+        </Button>
+      )}
+    </div>
+  );
+}
+
 /**
  * A single meal plan entry, draggable to another (date, slot) cell by its grip.
  * The listeners live on the grip, not the card, so the cook and remove buttons
@@ -34,20 +119,10 @@ export function MealPlanEntryCard({
   onRemove,
   t,
 }: MealPlanEntryCardProps) {
-  // Cooking and eating check `recipes:consume`, not the plan's `recipes:write`:
-  // the person at the stove and the one planning the week hold different grants.
-  const canConsume = useHasPermission("recipes:consume");
   const name = entryName(entry);
   const amount = entryAmount(entry, t);
   const isNote = entry.kind === "note";
   const isProduct = entry.kind === "product";
-  // A picking is offered until the meal is past; what was eaten is often ticked
-  // off afterwards, so that link stays.
-  const cooks =
-    !isNote &&
-    !isProduct &&
-    (entry.picking_open || (!isPast && !entry.is_completed));
-  const eats = isProduct && !entry.is_completed;
   const moves = !isPast && !entry.is_completed;
   const { attributes, listeners, setNodeRef, transform, isDragging } =
     useDraggable({
@@ -70,7 +145,7 @@ export function MealPlanEntryCard({
         isPast
           ? "bg-surface-inset/30 border-border/50"
           : "bg-surface-card border-border",
-        isNote && "border-dashed border-amber-300 bg-amber-50",
+        isNote && "border-dashed border-amber-200 bg-amber-50",
         entry.is_completed && "border-accent/50",
         isDragging && "shadow-lg ring-1 ring-primary/40",
       )}
@@ -138,61 +213,16 @@ export function MealPlanEntryCard({
         </Button>
       )}
 
-      {/* An open session is finished from its card, past or cooked alike. */}
-      {(cooks || eats || moves) && canWrite && (
-        <div className="flex flex-wrap items-center gap-1 mt-auto pt-0.5">
-          {cooks && canConsume && (
-            <Button
-              size="content"
-              type="button"
-              variant="link"
-              onClick={() => onCook(entry.id)}
-              aria-label={
-                entry.picking_open
-                  ? t("recipes:picking.resume_named", { recipe: name })
-                  : t("recipes:meal_planner.cook_now_named", { recipe: name })
-              }
-              className="p-0 text-xs text-accent-700 gap-0.5 min-h-8"
-            >
-              <ChefHat size={16} />
-              {entry.picking_open
-                ? t("recipes:picking.resume")
-                : t("recipes:meal_planner.cook_now")}
-            </Button>
-          )}
-          {eats && canConsume && (
-            <Button
-              size="content"
-              type="button"
-              variant="link"
-              onClick={() => onEat(entry.id)}
-              aria-label={t("recipes:meal_planner.eaten_named", { name })}
-              className="p-0 text-xs text-accent-700 min-h-8"
-            >
-              {t("recipes:meal_planner.eaten")}
-            </Button>
-          )}
-          {moves && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              {...attributes}
-              {...listeners}
-              // The calendar finds this handle by its entry, to give back the
-              // focus lost when the card remounts in another cell
-              // (MealPlanCalendar's entryToRefocus).
-              data-entry-handle={entry.id}
-              aria-label={t("recipes:meal_planner.drag_to_move_named", {
-                recipe: name,
-              })}
-              title={t("recipes:meal_planner.drag_to_move")}
-              className="ml-auto text-on-muted hover:text-on cursor-grab active:cursor-grabbing touch-none hover:bg-transparent md:h-8 md:w-8"
-            >
-              <GripVertical size={16} />
-            </Button>
-          )}
-        </div>
+      {canWrite && (
+        <EntryActions
+          entry={entry}
+          isPast={isPast}
+          moves={moves}
+          drag={{ ...attributes, ...listeners }}
+          onCook={onCook}
+          onEat={onEat}
+          t={t}
+        />
       )}
     </div>
   );

@@ -175,6 +175,34 @@ function PlanSettings({
   );
 }
 
+/** Asks before a planned product is taken off the shelf. */
+function EatConfirm({
+  entry,
+  onConfirm,
+  onCancel,
+}: {
+  entry: MealPlanEntry | null;
+  onConfirm: () => Promise<void>;
+  onCancel: () => void;
+}) {
+  const { t } = useTranslation("recipes");
+  if (!entry) return null;
+  return (
+    <ConfirmDialog
+      open
+      title={t("meal_planner.eat_confirm_title")}
+      message={t("meal_planner.eat_confirm_message", {
+        amount: entryAmount(entry, t),
+        name: entryName(entry),
+      })}
+      confirmLabel={t("meal_planner.eaten")}
+      errorFallback={t("meal_planner.eat_error")}
+      onConfirm={onConfirm}
+      onCancel={onCancel}
+    />
+  );
+}
+
 export default function MealPlanDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -584,20 +612,11 @@ export default function MealPlanDetailPage() {
         />
       )}
 
-      {eatEntry && (
-        <ConfirmDialog
-          open
-          title={t("meal_planner.eat_confirm_title")}
-          message={t("meal_planner.eat_confirm_message", {
-            amount: entryAmount(eatEntry, t),
-            name: entryName(eatEntry),
-          })}
-          confirmLabel={t("meal_planner.eaten")}
-          errorFallback={t("meal_planner.eat_error")}
-          onConfirm={confirmEat}
-          onCancel={() => setEatEntry(null)}
-        />
-      )}
+      <EatConfirm
+        entry={eatEntry}
+        onConfirm={confirmEat}
+        onCancel={() => setEatEntry(null)}
+      />
 
       {ratingPrompt && (
         <RatingPrompt

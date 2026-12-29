@@ -1,5 +1,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, within } from "@testing-library/react";
+import {
+  render,
+  screen,
+  fireEvent,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { signInWith, signOut } from "@/test/auth";
 import { QueryWrapper } from "@/test/queryWrapper";
@@ -11,6 +17,7 @@ const mocks = vi.hoisted(() => ({
   searchProducts: vi.fn(),
   getItems: vi.fn(),
   isModuleEnabled: vi.fn(),
+  useFlatUoms: vi.fn(),
 }));
 
 vi.mock("@/lib/api/productTemplates", () => ({
@@ -27,13 +34,7 @@ vi.mock("@/hooks/queries/useLocations", () => ({
 }));
 vi.mock("@/modules/shared/hooks/useUoms", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/modules/shared/hooks/useUoms")>()),
-  useFlatUoms: () => ({
-    data: [
-      { id: "g", symbol: "g", category_id: "weight" },
-      { id: "kg", symbol: "kg", category_id: "weight" },
-      { id: "l", symbol: "l", category_id: "volume" },
-    ],
-  }),
+  useFlatUoms: mocks.useFlatUoms,
 }));
 
 vi.mock("@/modules/recipes/hooks/useMealPlanSuggestions", () => ({
@@ -393,6 +394,14 @@ describe("MealSlotSheet — a product", () => {
   beforeEach(() => {
     signInWith(["recipes:read", "recipes:write", "items:read"]);
     mocks.isModuleEnabled.mockReturnValue(true);
+    mocks.useFlatUoms.mockReturnValue({
+      data: [
+        { id: "g", symbol: "g", category_id: "weight" },
+        { id: "kg", symbol: "kg", category_id: "weight" },
+        { id: "l", symbol: "l", category_id: "volume" },
+      ],
+      isError: false,
+    });
     mocks.useMealPlanSuggestions.mockReturnValue({
       data: [],
       isLoading: false,
@@ -448,6 +457,34 @@ describe("MealSlotSheet — a product", () => {
     await search("fl");
 
     expect(await screen.findByText("none at home")).toBeInTheDocument();
+  });
+
+  it("says the stock could not be read, and asks again", async () => {
+    mocks.getItems.mockRejectedValue(new Error("boom"));
+    renderModal();
+    await search("fl");
+
+    const alert = await screen.findByRole("alert");
+    expect(screen.queryByText(/none at home/)).not.toBeInTheDocument();
+    mocks.getItems.mockClear();
+    fireEvent.click(within(alert).getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(mocks.getItems).toHaveBeenCalled());
+  });
+
+  it("says the units could not be read", async () => {
+    const refetch = vi.fn();
+    mocks.useFlatUoms.mockReturnValue({
+      data: undefined,
+      isError: true,
+      error: new Error("boom"),
+      refetch,
+    });
+    renderModal();
+    fireEvent.click(await search("fl"));
+
+    const alert = await screen.findByRole("alert");
+    fireEvent.click(within(alert).getByRole("button", { name: "Try again" }));
+    expect(refetch).toHaveBeenCalled();
   });
 
   it("adds the picked product in the chosen amount and unit", async () => {
