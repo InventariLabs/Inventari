@@ -1,12 +1,14 @@
 import { renderHook, act, waitFor } from "@testing-library/react";
 import { addDays, format } from "date-fns";
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeAll, beforeEach } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { http, HttpResponse } from "msw";
 import {
   ModulesProvider,
   useFocusModuleOptional,
+  useModules,
 } from "@/contexts/ModulesContext";
+import { moduleRegistry } from "@/lib/moduleRegistry";
 import { QueryWrapper } from "@/test/queryWrapper";
 import { server } from "@/test/mocks/server";
 import { useFormMemoryStore } from "@/store/formMemoryStore";
@@ -311,5 +313,76 @@ describe("useQuickAdd — the quick-add form follows the same starting quantity"
     activeProfile.seed_profile = "food_home";
     const { result } = openQuickAdd();
     expect(result.current.formData.quantity).toBe("1");
+  });
+});
+
+describe("a member's own warehouse view only hides screens", () => {
+  beforeAll(() => {
+    moduleRegistry.register({
+      name: "warehouse",
+      routes: [],
+      standalone: {
+        coreSections: {
+          labels: "renounce",
+          scan: "renounce",
+          stats: "renounce",
+          stock_takes: "renounce",
+          archive: "renounce",
+        },
+      },
+    });
+  });
+
+  beforeEach(() => {
+    activeProfile.seed_profile = "clean_core";
+    server.use(
+      http.get("/api/v1/modules/my", () =>
+        HttpResponse.json(["core", "warehouse"]),
+      ),
+      http.get("/api/v1/modules/focus/mine", () =>
+        HttpResponse.json({ focus_module: "warehouse" }),
+      ),
+    );
+  });
+
+  it("keeps a new product's amount required and prefilled with 1", async () => {
+    const onSubmit = vi.fn();
+    const { result } = renderHook(
+      () => ({ form: useItemForm({ onSubmit }), shell: useModules() }),
+      { wrapper: ShellWrapper },
+    );
+    await waitFor(() =>
+      expect(result.current.shell.focusModule).toBe("warehouse"),
+    );
+
+    expect(result.current.form.formData.quantity).toBe("1");
+    expect(
+      result.current.form.fieldDefinitions.find((f) => f.key === "quantity")
+        ?.required,
+    ).toBe(true);
+  });
+
+  it("starts quick add at 1", async () => {
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const { result } = renderHook(
+      () => ({
+        form: useQuickAdd({ onSuccess: vi.fn() }),
+        shell: useModules(),
+      }),
+      {
+        wrapper: ({ children }: { children: React.ReactNode }) => (
+          <QueryClientProvider client={queryClient}>
+            <ModulesProvider>{children}</ModulesProvider>
+          </QueryClientProvider>
+        ),
+      },
+    );
+    await waitFor(() =>
+      expect(result.current.shell.focusModule).toBe("warehouse"),
+    );
+
+    expect(result.current.form.formData.quantity).toBe("1");
   });
 });
