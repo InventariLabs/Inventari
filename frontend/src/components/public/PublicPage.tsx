@@ -97,6 +97,7 @@ export function PublicPageFrame({
                 <img
                   src={owner.logo_url}
                   alt=""
+                  // ui-patterns: allow control-height — a picture of any width.
                   className="h-12 w-auto max-w-32 shrink-0 object-contain"
                 />
               ) : null}

@@ -4,10 +4,11 @@ from __future__ import annotations
 
 import base64
 import io
-import time
+from datetime import timedelta
 from urllib.parse import parse_qs, urlencode, urlsplit
 
 import pytest
+import time_machine
 from fastapi import status
 from fastapi.testclient import TestClient
 from PIL import Image
@@ -419,14 +420,13 @@ class TestWidgetPublicPictures:
         client: TestClient,
         widget_auth: dict[str, str],
         pictured: str,
-        monkeypatch: pytest.MonkeyPatch,
+        frozen_clock: time_machine.Traveller,
     ) -> None:
         address = _picture_address(client, _token(_link(client, widget_auth, pictured)))
-        now = time.time()
 
-        monkeypatch.setattr(time, 'time', lambda: now + 14 * 60)
+        frozen_clock.shift(timedelta(minutes=14))
         assert client.get(address).status_code == status.HTTP_200_OK
-        monkeypatch.setattr(time, 'time', lambda: now + 16 * 60)
+        frozen_clock.shift(timedelta(minutes=2))
         assert client.get(address).status_code == status.HTTP_404_NOT_FOUND
 
     @pytest.mark.parametrize('ending', ['replaced', 'switched off', 'module off'])
