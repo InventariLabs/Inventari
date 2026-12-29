@@ -45,6 +45,7 @@ from app.api.onboarding import router as onboarding_router
 from app.api.organizations import router as organizations_router
 from app.api.partners import router as partners_router
 from app.api.profiles import router as profiles_router
+from app.api.public_pictures import router_public as picture_public_router
 from app.api.roles import router as roles_router
 from app.api.stock_as_of import router as stock_as_of_router
 from app.api.stock_lots import router as stock_lots_router
@@ -579,7 +580,7 @@ api_v1_router.include_router(demo_router, prefix='/demo', tags=['Demo'])
 # the core answers to there are reserved as well.
 _core_public_names = frozenset(
     name
-    for route in invitation_public_router.routes
+    for route in [*invitation_public_router.routes, *picture_public_router.routes]
     if (name := module_name_from_api_path(getattr(route, 'path', '')))
 )
 module_registry.discover_modules(
@@ -735,6 +736,7 @@ _register_module_public_routes(module_registry, app)
 
 # Public (unauthenticated) invitation check — registered outside /api/v1/
 app.include_router(invitation_public_router)
+app.include_router(picture_public_router)
 
 
 # Compatibility / Root endpoints

@@ -640,6 +640,11 @@ const page: PublicPageDeclaration = {
 export default page;
 ```
 
+A module with several pages (a list and one record of it, say) exports an array
+of such declarations. Each has its own path and tab title, and a link between
+them carries the token on:
+`<Link to={{ pathname: "/public/warranty-tracker/terms", hash: token }}>`.
+
 - **The path starts with `/public/`**; any other pattern is passed over. Begin
   it with your module's hyphenated name. Only an address matching a declared
   pattern is served without sign-in.
@@ -705,8 +710,9 @@ export default function PublicWarrantyPage() {
 - **`usePublicLinkToken()`** reads the token and keeps the page out of search
   engines.
 - **`PublicPageFrame`** shows the owner's name and colours, the page's `<h1>`
-  and your footer. `owner` is what `public_page_owner(db, organization_id)`
-  answers.
+  and your footer. `owner` is what `visit.page_owner(db)` answers: the frame
+  then shows the organization's logo and address too, each where it has one.
+  With `public_page_owner(db, organization_id)` it shows the name alone.
 - **`UnknownPublicLink`** is the page of every link that opens nothing;
   `PublicPageNotice` is the same page with your own words.
 
@@ -741,6 +747,29 @@ async def get_public_warranty(
 
 module = define_module(router=router, public_router=router_public)
 ```
+
+#### Pictures
+
+A stored file is served to signed-in users only, so the endpoint hands the page
+a signed address for each picture it lists:
+
+```python
+return PublicWarrantySchema(
+    name=warranty.name,
+    photo_url=visit.picture_url(warranty.photo),  # None where there is none
+    owner=await visit.page_owner(db),  # with the logo and address
+)
+```
+
+The page puts it in `<img src>` as it is. The address opens that one file, for
+15 minutes and only while the link does: replacing or switching off the link, or
+switching off the module, closes it at once. It is given for a JPEG, PNG, GIF or
+WebP in the organization's own storage and for nothing else, and what a
+photograph's file says about the camera and the place is not sent.
+
+`reference` is the storage key `core_api.file_storage.save_for_org_async`
+answered, or the `/uploads/…` address of it. List only pictures of records you
+have read by the visit's ids: the signature vouches for whatever you hand it.
 
 A class-based module returns the router from `register_public_routes()`. Core
 mounts it under `/public/<module>/` (hyphenated) and runs it as your module.

@@ -422,6 +422,8 @@ module = define_module(
 `BaseModule`, mounts a router under `/public/<module>/`. No session stands in
 front of it: each endpoint finds its organization from the token it was given,
 filters by it, and answers "not found" where the module is off.
+The core answers at `/public/invitation` and `/public/pictures` itself, so no
+module may have either name.
 
 For a link to one record, `PublicLinks` from `app.core.module_sdk` does that
 part. Core keeps the link; the module needs no table, token or guard of its own:
@@ -443,6 +445,12 @@ LINKS = PublicLinks('warranty_tracker', page='/public/warranty-tracker')
 
 A signed-in user who may read a record can also read its link; what changes a
 link is a `POST` or a `DELETE`, so it needs your module's write permission.
+
+A stored file is served to signed-in users only. For the pictures a public page
+lists, `visit.picture_url(reference)` gives an address that works for 15 minutes
+and only while the link does, and `await visit.page_owner(db)` names the
+organization with its logo and address. `reference` is what your column keeps:
+the storage key `core_api.file_storage.save_for_org_async` answered.
 
 The guide's
 ["A page without an account"](docs/FRONTEND_MODULE_GUIDE.md#a-page-without-an-account)

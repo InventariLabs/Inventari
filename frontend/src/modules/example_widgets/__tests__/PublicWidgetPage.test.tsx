@@ -93,3 +93,65 @@ describe("a shared widget", () => {
     ).toBeInTheDocument();
   });
 });
+
+describe("a shared widget with a picture", () => {
+  const answer = {
+    name: "Sprocket",
+    quantity: 4,
+    picture_url: "/public/pictures?file=sprocket&signature=abc",
+    owner: {
+      name: "Bakery",
+      logo_url: "/public/pictures?file=logo&signature=def",
+      address: "12 Harbour Street, Bristol",
+    },
+  };
+
+  it("shows it with the owner's logo and address, and opens it on a page of its own", async () => {
+    server.use(http.get(URL, () => HttpResponse.json(answer)));
+
+    open();
+
+    const picture = await screen.findByRole("img", { name: "Sprocket" });
+    expect(picture).toHaveAttribute("src", answer.picture_url);
+    expect(screen.getByText("12 Harbour Street, Bristol")).toBeInTheDocument();
+    // The name beside it says whose the logo is.
+    expect(screen.getByRole("presentation")).toHaveAttribute(
+      "src",
+      answer.owner.logo_url,
+    );
+
+    await userEvent.click(
+      screen.getByRole("link", { name: "Show the picture" }),
+    );
+
+    expect(
+      await screen.findByRole("link", { name: "Back to the widget" }),
+    ).toBeInTheDocument();
+    expect(document.title).toContain("Widget picture");
+    expect(screen.getByRole("img", { name: "Sprocket" })).toHaveAttribute(
+      "src",
+      answer.picture_url,
+    );
+
+    await userEvent.click(
+      screen.getByRole("link", { name: "Back to the widget" }),
+    );
+
+    expect(await screen.findByText("Quantity: 4")).toBeInTheDocument();
+  });
+
+  it("draws no logo, address or picture where the server names none", async () => {
+    server.use(
+      http.get(URL, () =>
+        HttpResponse.json({ name: "Gear", quantity: 1, owner }),
+      ),
+    );
+
+    open();
+
+    await screen.findByRole("heading", { name: "Gear" });
+    expect(screen.queryByRole("img")).toBeNull();
+    expect(screen.queryByRole("presentation")).toBeNull();
+    expect(screen.queryByRole("link")).toBeNull();
+  });
+});

@@ -1,7 +1,7 @@
 import { useEffect, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation } from "react-router-dom";
-import { HelpCircle, type LucideIcon } from "lucide-react";
+import { HelpCircle, MapPin, type LucideIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
 import { Card, CardTitle } from "@/components/ui/Card";
@@ -67,8 +67,16 @@ export function PublicPageFrame({
   footer,
   children,
 }: {
-  /** What `public_page_owner` answers. */
-  owner: { name: string; theme?: Theme };
+  /**
+   * What `public_page_owner` answers, or `visit.page_owner` with the logo and the
+   * address too; each is shown where it is given.
+   */
+  owner: {
+    name: string;
+    theme?: Theme;
+    logo_url?: string | null;
+    address?: string | null;
+  };
   /** The page's heading. */
   title: ReactNode;
   /** Beside the names in the header: how to reach the owner. */
@@ -82,16 +90,34 @@ export function PublicPageFrame({
     <div className="min-h-dvh bg-surface">
       <header className="border-b border-border bg-surface-card">
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-3 p-4 lg:flex-row lg:items-center lg:justify-between">
-          <div className="min-w-0">
-            <p className="m-0 break-words text-base md:text-lg font-semibold text-on">
-              {owner.name}
-            </p>
-            <CardTitle
-              as="h1"
-              className="break-words text-sm font-normal text-on-secondary"
-            >
-              {title}
-            </CardTitle>
+          <div className="flex min-w-0 flex-col gap-2">
+            <div className="flex items-center gap-3">
+              {owner.logo_url ? (
+                // No alternative text: the name beside it says whose it is.
+                <img
+                  src={owner.logo_url}
+                  alt=""
+                  className="h-12 w-auto max-w-32 shrink-0 object-contain"
+                />
+              ) : null}
+              <div className="min-w-0">
+                <p className="m-0 break-words text-base md:text-lg font-semibold text-on">
+                  {owner.name}
+                </p>
+                <CardTitle
+                  as="h1"
+                  className="break-words text-sm font-normal text-on-secondary"
+                >
+                  {title}
+                </CardTitle>
+              </div>
+            </div>
+            {owner.address ? (
+              <p className="m-0 flex items-start gap-2 text-sm text-on-secondary">
+                <MapPin size={16} aria-hidden className="mt-0.5 shrink-0" />
+                <span className="min-w-0 break-words">{owner.address}</span>
+              </p>
+            ) : null}
           </div>
           {aside}
         </div>

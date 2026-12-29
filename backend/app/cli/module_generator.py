@@ -12,7 +12,9 @@ from pathlib import Path
 MODULES_DIR = Path(__file__).resolve().parent.parent / 'modules'
 REFERENCE_MODULE = 'example_widgets'
 #: Not scaffolded: a route a stranger can call is added on purpose.
-_NOT_SCAFFOLDED = frozenset({'router_public.py', 'test_widgets_public_link.py'})
+_NOT_SCAFFOLDED = frozenset(
+    {'router_public.py', '_picture.py', 'test_widgets_public_link.py'}
+)
 #: The reference's ``module.py`` without that route.
 _SCAFFOLDED_MODULE_PY = """from app.core.module_sdk import define_module
 

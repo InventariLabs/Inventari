@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { api, useAppMutation } from "@/module-sdk";
+import { api, prepareImageUpload, useAppMutation } from "@/module-sdk";
 import type {
   Widget,
   WidgetCreateInput,
@@ -51,5 +51,18 @@ export function useDeleteWidget() {
     (queryClient) => {
       queryClient.invalidateQueries({ queryKey: QUERY_KEY });
     },
+  );
+}
+
+/** The picture the widget's public page shows. */
+export function useSetWidgetPicture() {
+  return useAppMutation<void, { id: string; file: File }>(
+    async ({ id, file }) => {
+      const body = new FormData();
+      body.append("picture", await prepareImageUpload(file));
+      await api.put(`/example-widgets/${id}/picture`, body);
+    },
+    // Nothing on this screen reads the picture.
+    () => {},
   );
 }

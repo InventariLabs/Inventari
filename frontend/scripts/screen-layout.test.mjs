@@ -81,6 +81,7 @@ describe("the screens the check opens", () => {
       "the location tree, shown by /inventory/locations",
     "/public/attestation/:token": "opens from a campaign's mailed link",
     "/public/example-widgets": "the example module's public page",
+    "/public/example-widgets/picture": "the example module's public page",
     "/public/order": "opened from an issued link, by the check itself",
   };
   const shape = (path) => path.replace(/:\w+/g, ":");

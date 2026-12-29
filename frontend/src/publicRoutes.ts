@@ -3,7 +3,7 @@
  *
  * `Root.tsx` reads this before importing either tree, so the answer has to be a
  * pure function of the path: no router provider, no store, no module registry.
- * A module declares its page in `modules/<name>/public.ts`, and only those
+ * A module declares its pages in `modules/<name>/public.ts`, and only those
  * patterns are public: a `/public/` path that matches none gets the
  * application's own 404.
  */
@@ -16,24 +16,27 @@ export interface PublicPage extends PublicPageDeclaration {
   module: string;
 }
 
+type Declared = PublicPageDeclaration | PublicPageDeclaration[];
+
 /**
- * The declarations of *files* (path → declaration) that may be served. A
+ * The declarations of *files* (path → one or several) that may be served. A
  * pattern outside `/public/` is skipped: it would take an address away from the
  * signed-in application.
  */
-export function publicPagesFrom(
-  files: Record<string, PublicPageDeclaration>,
-): PublicPage[] {
-  return Object.entries(files)
-    .filter(([, declaration]) => declaration.path.startsWith("/public/"))
-    .map(([file, declaration]) => ({
-      ...declaration,
-      module: file.split("/")[2],
-    }));
+export function publicPagesFrom(files: Record<string, Declared>): PublicPage[] {
+  return Object.entries(files).flatMap(([file, declared]) =>
+    [declared]
+      .flat()
+      .filter((declaration) => declaration.path.startsWith("/public/"))
+      .map((declaration) => ({
+        ...declaration,
+        module: file.split("/")[2],
+      })),
+  );
 }
 
 export const PUBLIC_PAGES = publicPagesFrom(
-  import.meta.glob<PublicPageDeclaration>("./modules/*/public.ts", {
+  import.meta.glob<Declared>("./modules/*/public.ts", {
     eager: true,
     import: "default",
   }),

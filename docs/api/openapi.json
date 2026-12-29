@@ -8532,6 +8532,60 @@
         }
       }
     },
+    "/api/v1/example-widgets/{widget_id}/picture": {
+      "put": {
+        "tags": [
+          "Example Widgets"
+        ],
+        "summary": "Set Widget Picture",
+        "operationId": "set_widget_picture_api_v1_example_widgets__widget_id__picture_put",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "widget_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Widget Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_set_widget_picture_api_v1_example_widgets__widget_id__picture_put"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/example-widgets/{widget_id}/public-link": {
       "get": {
         "tags": [
@@ -51943,6 +51997,73 @@
         }
       }
     },
+    "/public/pictures": {
+      "get": {
+        "tags": [
+          "Public pictures"
+        ],
+        "summary": "Get Public Picture",
+        "description": "Every refusal is the answer an unknown link gets.",
+        "operationId": "get_public_picture_public_pictures_get",
+        "parameters": [
+          {
+            "name": "link",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Link"
+            }
+          },
+          {
+            "name": "expires",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Expires"
+            }
+          },
+          {
+            "name": "file",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "File"
+            }
+          },
+          {
+            "name": "signature",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Signature"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/uploads/{filepath}": {
       "get": {
         "summary": "Serve Upload",
@@ -58130,6 +58251,20 @@
           "record_key"
         ],
         "title": "Body_record_inspection_api_v1_equipment_inspections_records_post"
+      },
+      "Body_set_widget_picture_api_v1_example_widgets__widget_id__picture_put": {
+        "properties": {
+          "picture": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "Picture"
+          }
+        },
+        "type": "object",
+        "required": [
+          "picture"
+        ],
+        "title": "Body_set_widget_picture_api_v1_example_widgets__widget_id__picture_put"
       },
       "Body_upload_attachment_api_v1_equipment__item_id__attachments_post": {
         "properties": {
@@ -98659,6 +98794,28 @@
               }
             ],
             "title": "Theme"
+          },
+          "logo_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Logo Url"
+          },
+          "address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Address"
           }
         },
         "type": "object",
@@ -98678,6 +98835,17 @@
             "type": "integer",
             "title": "Quantity"
           },
+          "picture_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Picture Url"
+          },
           "owner": {
             "$ref": "#/components/schemas/PublicPageOwner"
           }
@@ -98686,6 +98854,7 @@
         "required": [
           "name",
           "quantity",
+          "picture_url",
           "owner"
         ],
         "title": "PublicWidgetSchema",

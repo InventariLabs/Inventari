@@ -2384,10 +2384,41 @@
           "kind": "POSITIONAL_OR_KEYWORD",
           "name": "record_id",
           "required": true
+        },
+        {
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "name": "link_id",
+          "required": false
         }
       ],
       "kind": "class",
-      "members": {}
+      "members": {
+        "link_id": {
+          "kind": "attribute"
+        },
+        "page_owner": {
+          "abstract": false,
+          "kind": "method",
+          "params": [
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "db",
+              "required": true
+            }
+          ]
+        },
+        "picture_url": {
+          "abstract": false,
+          "kind": "method",
+          "params": [
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "reference",
+              "required": true
+            }
+          ]
+        }
+      }
     },
     "PublicLinks": {
       "bases": [
@@ -2552,6 +2583,16 @@
         {
           "kind": "KEYWORD_ONLY",
           "name": "theme",
+          "required": false
+        },
+        {
+          "kind": "KEYWORD_ONLY",
+          "name": "logo_url",
+          "required": false
+        },
+        {
+          "kind": "KEYWORD_ONLY",
+          "name": "address",
           "required": false
         }
       ],
