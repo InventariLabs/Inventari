@@ -187,9 +187,53 @@ describe("RequestsPage", () => {
       "paper",
     );
     await user.click(await screen.findByRole("option"));
-    await user.click(send);
+    expect(sheet).not.toHaveTextContent("Enter how many you need");
 
+    await user.click(send);
     expect(sheet).toHaveTextContent("Enter how many you need");
     expect(sent).toEqual([]);
+  });
+
+  it("flags an empty quantity only on the lines a send has found", async () => {
+    server.use(
+      http.get("/api/v1/warehouse/requests/products", () =>
+        HttpResponse.json({
+          items: ["Copy paper", "Photo paper"].map((name) => ({
+            product_template_id: name,
+            name,
+            sku: null,
+            uom_symbol: "pcs",
+            on_hand: "3",
+          })),
+          total: 2,
+          offset: 0,
+          limit: 20,
+        }),
+      ),
+    );
+    const user = userEvent.setup();
+    show();
+    await screen.findByText("No requests yet");
+    await user.click(
+      screen.getAllByRole("button", { name: /Ask for goods/ })[0],
+    );
+    const sheet = await screen.findByRole("dialog");
+    const pick = async (text: string, name: RegExp) => {
+      await user.type(
+        within(sheet).getByRole("combobox", { name: /Product/ }),
+        text,
+      );
+      await user.click(await screen.findByRole("option", { name }));
+    };
+
+    await pick("copy", /Copy paper/);
+    await user.click(
+      within(sheet).getByRole("button", { name: "Send request" }),
+    );
+    await pick("photo", /Photo paper/);
+
+    const [copy, photo] = within(sheet).getAllByRole("listitem");
+    expect(copy).toHaveTextContent("Enter how many you need");
+    expect(photo).not.toHaveTextContent("Enter how many you need");
   });
 });
