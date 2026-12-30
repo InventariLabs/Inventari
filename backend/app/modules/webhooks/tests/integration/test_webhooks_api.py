@@ -10,7 +10,7 @@ Tests cover:
 """
 
 from typing import Any
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import uuid4
 
 import pytest
@@ -27,6 +27,8 @@ from app.models.organization import Organization
 from app.models.user import User
 from app.modules.webhooks.models import WebhookDeliveryLog, WebhookEndpoint
 from app.services.token_service import get_password_hash
+
+from .._signing_helpers import Answer
 
 # ---------------------------------------------------------------------------
 # Fixtures
@@ -1141,10 +1143,6 @@ class TestTestEndpoint:
     def test_sends_test_ping_success(
         self, client: TestClient, admin_headers: dict[str, str], webhook_endpoint: Any
     ) -> None:
-        mock_response = AsyncMock()
-        mock_response.status_code = 200
-        mock_response.text = 'OK'
-
         with patch(
             'app.modules.webhooks._webhook_delivery.httpx.AsyncClient'
         ) as mock_client_cls:
@@ -1153,7 +1151,7 @@ class TestTestEndpoint:
                 return_value=mock_client_instance
             )
             mock_client_instance.__aexit__ = AsyncMock(return_value=False)
-            mock_client_instance.request = AsyncMock(return_value=mock_response)
+            mock_client_instance.stream = MagicMock(return_value=Answer())
             mock_client_cls.return_value = mock_client_instance
 
             response = client.post(
@@ -1180,7 +1178,7 @@ class TestTestEndpoint:
             mock_client_instance.__aexit__ = AsyncMock(return_value=False)
             import httpx
 
-            mock_client_instance.request = AsyncMock(
+            mock_client_instance.stream = MagicMock(
                 side_effect=httpx.ConnectError('Connection refused')
             )
             mock_client_cls.return_value = mock_client_instance
@@ -1200,10 +1198,6 @@ class TestTestEndpoint:
     ) -> None:
         """A 405 from a web server is a page of HTML; the toast is not its home."""
         page = '<!doctype html><html><head><title>Example Domain</title></head></html>'
-        mock_response = AsyncMock()
-        mock_response.status_code = 405
-        mock_response.text = page
-
         with patch(
             'app.modules.webhooks._webhook_delivery.httpx.AsyncClient'
         ) as mock_client_cls:
@@ -1212,7 +1206,9 @@ class TestTestEndpoint:
                 return_value=mock_client_instance
             )
             mock_client_instance.__aexit__ = AsyncMock(return_value=False)
-            mock_client_instance.request = AsyncMock(return_value=mock_response)
+            mock_client_instance.stream = MagicMock(
+                return_value=Answer(405, page.encode())
+            )
             mock_client_cls.return_value = mock_client_instance
 
             response = client.post(

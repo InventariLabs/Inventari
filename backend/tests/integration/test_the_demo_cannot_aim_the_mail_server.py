@@ -180,6 +180,10 @@ class TestAMessageCannotBeAimed:
     ):
         _declare_demo(monkeypatch, demo=False)
         _state_the_system_relay(monkeypatch)
+        # The relay is a stand-in name; the address guard has its own test.
+        monkeypatch.setattr(
+            'app.services.email_service.settings.SMTP_ALLOW_PRIVATE_NETWORKS', True
+        )
         _store_in_the_organization(db_session, test_household)
         stored = decrypt_settings(test_household.settings)['smtp']
         smtp_cls = _mock_smtp(monkeypatch)

@@ -546,6 +546,8 @@ class UserProfileDTO:
     role: str
     organization_id: UUID | None
     preferred_language: str
+    #: When the password was last replaced, so an older credential can be refused.
+    credentials_changed_at: datetime | None = None
 
 
 # ── AI Connections ────────────────────────────────────────────────────

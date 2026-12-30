@@ -38,6 +38,10 @@ WebhookDeliveryLog  (payload_json JSONB, status_code, response_body, error_messa
 ## Security
 
 - **HMAC-SHA256** signing: `X-Inventari-Signature-256: sha256=<hex>` header (GitHub style). Sent when a secret is configured *and readable*. A secret that cannot be read — written under a rotated key, or edited in the table — refuses the delivery outright (the attempt fails with a named reason, the failure counter moves, the breaker eventually cuts the channel off) instead of sending an unsigned payload a receiver cannot tell from a channel that never signed.
+- **The receiver's answer**: only its first 1 KB is read, as sent (the request
+  asks for no compression), and the endpoint's `timeout_seconds` covers the
+  whole attempt, from connecting to that first kilobyte. A receiver cannot hold
+  a delivery open by answering a byte at a time.
 - **Secret storage**: encrypted at rest using Fernet via `CoreSecretsAPI` (`app.core.public_api.secrets`). API responses expose `has_secret: bool` only — never the raw value.
 - **SSRF guard** (`app/core/ssrf_guard.py`): **blocks** any address that is not
   globally routable — RFC-1918, loopback, link-local, ULA, carrier NAT

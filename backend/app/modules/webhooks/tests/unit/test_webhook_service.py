@@ -13,7 +13,7 @@ from app.modules.webhooks._webhook_workers import cleanup_old_logs
 from app.modules.webhooks.models import WebhookEndpoint
 from app.services.crypto_service import encrypt_module_secret, encrypt_value
 
-from .._signing_helpers import recording_transport, unreadable
+from .._signing_helpers import Answer, recording_transport, unreadable
 
 pytestmark = pytest.mark.usefixtures('frozen_clock')
 
@@ -81,10 +81,6 @@ class TestDnsPinDelivery:
 
         captured_url: dict[str, Any] = {}
 
-        class _FakeResponse:
-            status_code = 200
-            text = 'OK'
-
         class _FakeClient:
             async def __aenter__(self) -> Any:
                 return self
@@ -92,11 +88,11 @@ class TestDnsPinDelivery:
             async def __aexit__(self, *a: Any) -> bool:
                 return False
 
-            async def request(self, method: str, url: str, **kwargs: Any) -> Any:
+            def stream(self, method: str, url: str, **kwargs: Any) -> Answer:
                 captured_url['url'] = url
                 captured_url['extensions'] = kwargs.get('extensions')
                 captured_url['headers'] = kwargs.get('headers')
-                return _FakeResponse()
+                return Answer()
 
         monkeypatch.setattr(
             _webhook_delivery.httpx, 'AsyncClient', lambda **kw: _FakeClient()
@@ -130,10 +126,6 @@ class TestDnsPinDelivery:
 
         captured: dict[str, Any] = {}
 
-        class _FakeResponse:
-            status_code = 200
-            text = 'OK'
-
         class _FakeClient:
             async def __aenter__(self) -> Any:
                 return self
@@ -141,10 +133,10 @@ class TestDnsPinDelivery:
             async def __aexit__(self, *a: Any) -> bool:
                 return False
 
-            async def request(self, method: str, url: str, **kwargs: Any) -> Any:
+            def stream(self, method: str, url: str, **kwargs: Any) -> Answer:
                 captured['url'] = url
                 captured['host'] = kwargs.get('headers', {}).get('Host')
-                return _FakeResponse()
+                return Answer()
 
         monkeypatch.setattr(
             _webhook_delivery.httpx, 'AsyncClient', lambda **kw: _FakeClient()

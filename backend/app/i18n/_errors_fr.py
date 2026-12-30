@@ -166,6 +166,8 @@ ERRORS_FR: ErrorMessages = {
     'organization_update_failed': "Échec de la mise à jour de l'organisation",
     'organization_delete_failed': "Échec de la suppression de l'organisation",
     'smtp_not_configured': "Aucun envoi d'e-mail n'est configuré pour cette organisation",
+    'smtp_host_private': "Le serveur refuse de se connecter au serveur de messagerie {host} : son adresse est locale, privée ou non routable publiquement. Utilisez un serveur de messagerie joignable depuis Internet, ou demandez à la personne qui gère cette installation d'autoriser un serveur local (paramètre SMTP_ALLOW_PRIVATE_NETWORKS).",
+    'smtp_host_unresolved': "Le nom du serveur de messagerie « {host} » n'a pas pu être résolu. Vérifiez l'orthographe ou, pour un serveur de votre réseau, demandez à la personne qui gère cette installation de l'autoriser (paramètre SMTP_ALLOW_PRIVATE_NETWORKS).",
     'demo_smtp_settings_locked': "Ceci est la démo publique : le serveur de messagerie est donc fixe. Chaque message que l'application enverrait est capturé dans la boîte de réception de la démo. Les paramètres e-mail ne peuvent pas être modifiés ici.",
     'demo_credentials_locked': "Ceci est la démo publique, où chaque e-mail arrive dans une boîte publique. Les mots de passe ne peuvent pas être modifiés ni réinitialisés ici, et les visiteurs n'ont pas besoin de compte.",
     'demo_registration_locked': "Ceci est la démo publique, où les visiteurs n'ont pas besoin de compte. « Demander l'accès » n'est pas disponible ici — utilisez « Essayer la démo ».",

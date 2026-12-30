@@ -67,7 +67,8 @@ class TestARevokedFamilyStopsAnsweringOnBearer:
         client.cookies.clear()
         client.cookies.set('refresh_token', refresh)
         client.post('/api/v1/auth/refresh')
-        key = f'{token_blacklist.PREFIX}{refresh}'
+        claims = jwt.decode(refresh, options={'verify_signature': False})
+        key = f'{token_blacklist.PREFIX}{claims["jti"]}'
         blacklist_on.store[key] = str(
             int(blacklist_on.store[key]) - REFRESH_REUSE_GRACE_SECONDS - 5
         )

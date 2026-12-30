@@ -559,6 +559,13 @@ development checkout, where they point at Mailhog). Without a server the
 application still works: an invitation is created all the same, and you pass
 its link on yourself — but nothing reaches anyone by mail.
 
+That server has to have a public address. For a relay on your own network
+(`192.168.x.x`, another container, `localhost`), set
+`SMTP_ALLOW_PRIVATE_NETWORKS=true` in `.env` and recreate the backend
+(`docker compose up -d backend`). Leave it off wherever more than one
+organization is served: the organization admin types the host, so on means they
+choose what this server connects to.
+
 Password reset follows the same rule. The request is always accepted
 (`202`), whether or not the address has an account, and the reset link goes out
 through the mail server of that account's organization. When no organization on

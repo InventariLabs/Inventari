@@ -1,3 +1,4 @@
+import asyncio
 from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID
@@ -57,6 +58,8 @@ async def _attempt_delivery(
     # X-Inventari-Delivery drops a retry instead of applying the same change twice.
     headers = {
         'Content-Type': 'application/json',
+        # A compressed answer would expand in memory before any limit saw it.
+        'Accept-Encoding': 'identity',
         'User-Agent': 'Inventari-Webhooks/1.0',
         'X-Inventari-Event': outbound['event'],
         'X-Inventari-Delivery': delivery_id,
@@ -120,17 +123,22 @@ async def _attempt_delivery(
         # retried on a database conflict (db_retry). Deliveries normally run after the
         # commit; the mark covers any path that does not.
         mark_external_effect('webhook:delivery')
-        async with httpx.AsyncClient(timeout=webhook.timeout_seconds) as client:
-            response = await client.request(
+        # httpx times each read, so a dripped answer never trips it: the second
+        # limit is on the attempt as a whole.
+        async with (
+            asyncio.timeout(webhook.timeout_seconds),
+            httpx.AsyncClient(timeout=webhook.timeout_seconds) as client,
+            client.stream(
                 method=webhook.http_method,
                 url=target_url,
                 content=payload_bytes,
                 headers=headers,
                 extensions=request_extensions,
-            )
+            ) as response,
+        ):
+            status_code = response.status_code
+            body = await _read_the_start(response)
 
-        status_code = response.status_code
-        body = response.text[:_RESPONSE_BODY_MAX_BYTES]
         is_success = 200 <= status_code < 300
         return (
             is_success,
@@ -139,11 +147,22 @@ async def _attempt_delivery(
             None if is_success else body,
         )
 
-    except httpx.TimeoutException:
+    except (httpx.TimeoutException, TimeoutError):
         return False, None, None, f'{_TIMEOUT_PREFIX}{webhook.timeout_seconds}s'
     except httpx.RequestError as exc:
         logger.info('Webhook %s: the request failed: %r', webhook.id, exc)
         return False, None, None, _request_failure_sentence(exc, webhook)
+
+
+async def _read_the_start(response: httpx.Response) -> str:
+    """The first bytes of the answer, for the delivery log; the rest stays unread."""
+    start = bytearray()
+    async for chunk in response.aiter_raw():
+        start += chunk[: _RESPONSE_BODY_MAX_BYTES - len(start)]
+        if len(start) >= _RESPONSE_BODY_MAX_BYTES:
+            break
+    # The log's text column takes no NUL.
+    return start.decode('utf-8', errors='replace').replace('\x00', '')
 
 
 def _request_failure_sentence(exc: httpx.RequestError, webhook: WebhookEndpoint) -> str:

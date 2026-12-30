@@ -22,6 +22,7 @@ from __future__ import annotations
 import time
 from typing import Any
 
+import jwt
 import pytest
 from fastapi import status
 
@@ -64,7 +65,8 @@ def _refresh_with(client, cookie: str):
 
 
 def _key(token: str) -> str:
-    return f'{token_blacklist.PREFIX}{token}'
+    claims = jwt.decode(token, options={'verify_signature': False})
+    return f'{token_blacklist.PREFIX}{claims["jti"]}'
 
 
 def _age_the_revocation(fake, token: str, seconds: int) -> str:
@@ -133,3 +135,36 @@ class TestTheGraceWindowIsAnchored:
         assert (
             _refresh_with(client, rotated).status_code == status.HTTP_401_UNAUTHORIZED
         )
+
+
+@pytest.mark.integration
+class TestATokenIsOneTokenHoweverItIsSpelled:
+    """A signature takes padding its verifier ignores, so text is no identity."""
+
+    def test_a_respelled_replay_is_still_a_replay(
+        self, client, blacklist_on, test_user
+    ):
+        first = _login(client, test_user)
+        rotated = _refresh_with(client, first).cookies['refresh_token']
+        _age_the_revocation(blacklist_on, first, REFRESH_REUSE_GRACE_SECONDS + 5)
+
+        refused = _refresh_with(client, f'{first}=')
+
+        assert refused.status_code == status.HTTP_401_UNAUTHORIZED, refused.text
+        assert refused.json()['detail']['code'] == 'TOKEN_REVOKED'
+        assert (
+            _refresh_with(client, rotated).status_code == status.HTTP_401_UNAUTHORIZED
+        )
+
+    def test_a_revocation_filed_under_the_text_is_still_honoured(
+        self, client, blacklist_on, test_user
+    ):
+        """Entries written before an upgrade live on for the token's lifetime."""
+        first = _login(client, test_user)
+        blacklist_on.store[f'{token_blacklist.PREFIX}{first}'] = str(
+            int(time.time()) - REFRESH_REUSE_GRACE_SECONDS - 5
+        )
+
+        refused = _refresh_with(client, first)
+
+        assert refused.status_code == status.HTTP_401_UNAUTHORIZED, refused.text

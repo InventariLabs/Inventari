@@ -27,6 +27,11 @@ def no_stored_encryption(monkeypatch: pytest.MonkeyPatch) -> None:
     they never made.
     """
     monkeypatch.setattr('app.services.email_service.settings.SMTP_ENCRYPTION', None)
+    # The hosts below are stand-ins behind a mocked transport, so the address
+    # guard (test_an_organizations_mail_server_is_guarded.py) stays out of it.
+    monkeypatch.setattr(
+        'app.services.email_service.settings.SMTP_ALLOW_PRIVATE_NETWORKS', True
+    )
 
 
 @pytest.mark.integration

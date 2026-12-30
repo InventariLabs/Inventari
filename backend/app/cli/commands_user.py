@@ -2,6 +2,7 @@ import asyncio
 import sys
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from datetime import UTC, datetime
 from typing import TYPE_CHECKING, cast
 from uuid import UUID
 
@@ -326,6 +327,7 @@ def provision_admin(
                 f'User {email} already exists. Updating password and granting admin role...'
             )
             user.hashed_password = get_password_hash(password)
+            user.credentials_changed_at = datetime.now(UTC)
             user.role = 'admin'
             user.is_active = True
             if lang is not None:

@@ -167,6 +167,8 @@ ERRORS_ES: ErrorMessages = {
     'organization_update_failed': 'Error al actualizar la organización',
     'organization_delete_failed': 'Error al eliminar la organización',
     'smtp_not_configured': 'Esta organización no tiene configurado el envío de correo',
+    'smtp_host_private': 'El servidor se niega a conectar con el servidor de correo {host}: su dirección es local, privada o sin enrutamiento público. Usa un servidor de correo accesible desde internet o pide a quien administra esta instalación que permita uno local (ajuste SMTP_ALLOW_PRIVATE_NETWORKS).',
+    'smtp_host_unresolved': 'El nombre del servidor de correo «{host}» no se pudo resolver. Comprueba cómo está escrito o, si el servidor está en tu red, pide a quien administra esta instalación que lo permita (ajuste SMTP_ALLOW_PRIVATE_NETWORKS).',
     'demo_smtp_settings_locked': 'Esta es la demo pública, así que el servidor de correo es fijo: cada mensaje que enviaría la aplicación se captura en la bandeja de entrada de la demo. Los ajustes de correo no se pueden cambiar aquí.',
     'demo_credentials_locked': 'Esta es la demo pública, donde cada correo llega a una bandeja pública. Aquí no se pueden cambiar ni restablecer las contraseñas, y los visitantes no necesitan una cuenta.',
     'demo_registration_locked': 'Esta es la demo pública, donde los visitantes no necesitan una cuenta. «Solicitar acceso» no está disponible aquí: usa «Probar la demo».',

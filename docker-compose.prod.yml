@@ -512,6 +512,7 @@ services:
       # the URL, and on lets them aim this server at your internal network.
       WEBHOOKS_ALLOW_PRIVATE_NETWORKS: ${WEBHOOKS_ALLOW_PRIVATE_NETWORKS:-false}
       LLM_ALLOW_PRIVATE_NETWORKS: ${LLM_ALLOW_PRIVATE_NETWORKS:-false}
+      SMTP_ALLOW_PRIVATE_NETWORKS: ${SMTP_ALLOW_PRIVATE_NETWORKS:-false}
       # The publisher keys `manage.py module install` trusts, listed for the
       # same reason: an unlisted variable never reaches the container, and a
       # module signed with a key listed in .env is refused as not trusted.

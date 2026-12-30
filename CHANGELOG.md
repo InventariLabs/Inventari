@@ -455,6 +455,15 @@ under each release's tag:
 
 ### Fixed
 
+- **API keys stay refused after a password reset or change.** They began to work
+  again after `REFRESH_TOKEN_EXPIRE_DAYS`, 30 days unless set otherwise.
+- A mail server named in **Settings → Email** has to have a public address, so
+  an organization's administrator cannot use it to probe your network.
+- A webhook receiver that answers with a huge or very slow reply no longer holds
+  up the server: only the first 1 KB is read, and the endpoint's timeout now
+  covers the whole attempt.
+- A used refresh token sent again with a character added is now recognised as
+  the same token.
 - **Stock on a date** showed quantity by the day a document was typed in and
   value by the date on it, so one report contradicted itself. Both now follow
   the date on the document, on the screen and in print: a delivery entered later
@@ -687,6 +696,13 @@ under each release's tag:
 - If you use Order link: the customer's page says **Paid** once an order is paid
   in full, and no longer shows the amount owed or the day it is due. There is
   nothing to do.
+- If the mail server in **Settings → Email** is on your own network or the
+  machine itself: set `SMTP_ALLOW_PRIVATE_NETWORKS=true` in `.env` and recreate
+  the backend, or its mail is no longer sent
+  ([outgoing mail](DEPLOYMENT.md#outgoing-mail)).
+- If a password was reset or changed before this update: revoke that person's
+  older API keys that should no longer work. The update cannot tell when the
+  password changed, so those keys can still come back.
 - If you create administrators with `manage.py user create-admin` and want
   English: add `--lang en`. Without `--lang`, while `DEFAULT_LANGUAGE` is `en`,
   the browser that first signs in now decides the language, and

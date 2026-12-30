@@ -74,6 +74,8 @@ ERRORS_PT: ErrorMessages = {
     'organization_update_failed': 'Falha ao atualizar a organização',
     'organization_delete_failed': 'Falha ao excluir a organização',
     'smtp_not_configured': 'Esta organização não tem o envio de e-mail configurado',
+    'smtp_host_private': 'O servidor se recusa a conectar ao servidor de e-mail {host}: o endereço dele é local, privado ou não é roteável publicamente. Use um servidor de e-mail acessível pela internet ou peça a quem administra esta instalação que permita um local (configuração SMTP_ALLOW_PRIVATE_NETWORKS).',
+    'smtp_host_unresolved': "Não foi possível resolver o nome do servidor de e-mail '{host}'. Confira a grafia ou, se o servidor estiver na sua rede, peça a quem administra esta instalação que o permita (configuração SMTP_ALLOW_PRIVATE_NETWORKS).",
     'demo_smtp_settings_locked': 'Esta é a demonstração pública, então o servidor de e-mail é fixo: toda mensagem que o aplicativo enviaria é capturada na caixa de entrada da demonstração. As configurações de e-mail não podem ser alteradas aqui.',
     'demo_credentials_locked': 'Esta é a demonstração pública, onde todo e-mail chega a uma caixa de entrada pública. As senhas não podem ser alteradas nem redefinidas aqui, e os visitantes não precisam de conta.',
     'demo_registration_locked': 'Esta é a demonstração pública, onde os visitantes não precisam de conta. A solicitação de acesso não está disponível aqui — use "Experimentar a demonstração" para explorar.',

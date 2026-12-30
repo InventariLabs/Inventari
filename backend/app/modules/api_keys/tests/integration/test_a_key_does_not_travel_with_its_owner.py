@@ -32,7 +32,8 @@ from app.modules.api_keys.api_key_service import (
 )
 from app.modules.api_keys.models import ApiKey
 from app.modules.api_keys.module import _resolve_api_key
-from app.services.token_service import get_password_hash
+from app.services.auth_service import AuthService
+from app.services.token_service import create_password_reset_token, get_password_hash
 from tests.integration._fake_token_store import FakeTokenStore
 
 
@@ -153,6 +154,39 @@ class TestTheKeyDiesWithItsOwnersPassword:
         await token_blacklist.mark_credentials_changed(str(owner.id))
 
         assert await validate_api_key(real_async_db_session, raw) is None
+
+    @pytest.mark.parametrize('how', ['mailed_reset', 'profile_change'])
+    async def test_the_key_stays_refused_once_the_marker_has_expired(
+        self,
+        real_async_db_session: AsyncSession,
+        blacklist_on: None,
+        home_org: Organization,
+        owner: User,
+        how: str,
+    ) -> None:
+        raw = await _issue(real_async_db_session, home_org, owner)
+        await real_async_db_session.commit()
+
+        if how == 'mailed_reset':
+            await AuthService.confirm_password_reset_async(
+                real_async_db_session,
+                create_password_reset_token(owner.id),
+                'A-new-passw0rd',
+            )
+        else:
+            await AuthService.update_user_profile_async(
+                real_async_db_session,
+                owner.id,
+                {'password': 'A-new-passw0rd', 'current_password': 'irrelevant'},
+            )
+        await real_async_db_session.commit()
+        # The marker has a lifetime; an empty store is what follows it.
+        token_blacklist.set_redis(FakeTokenStore())  # type: ignore[arg-type]
+
+        assert await validate_api_key(real_async_db_session, raw) is None
+
+        newer = await _issue(real_async_db_session, home_org, owner)
+        assert await validate_api_key(real_async_db_session, newer) is not None
 
     async def test_a_key_minted_after_the_reset_is_fine(
         self,

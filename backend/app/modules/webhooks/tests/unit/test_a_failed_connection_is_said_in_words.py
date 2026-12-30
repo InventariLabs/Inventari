@@ -39,7 +39,7 @@ def _raising(exc: Exception) -> Any:
         async def __aexit__(self, *exc_info: Any) -> None:
             return None
 
-        async def request(self, *args: Any, **kwargs: Any) -> None:
+        def stream(self, *args: Any, **kwargs: Any) -> None:
             raise exc
 
     return _Client
