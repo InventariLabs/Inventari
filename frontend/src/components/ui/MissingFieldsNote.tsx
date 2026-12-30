@@ -19,7 +19,11 @@ export function MissingFieldsNote({
   if (fields.length === 0) return null;
   return (
     <p id={id} className={cn("text-xs text-on-secondary", className)}>
-      {t("form.fillIn", { fields: fields.join(", ") })}
+      {/* A field named by a question already ends the sentence. */}
+      {t("form.fillIn", { fields: fields.join(", ") }).replace(
+        /([.?!…])\.$/,
+        "$1",
+      )}
     </p>
   );
 }

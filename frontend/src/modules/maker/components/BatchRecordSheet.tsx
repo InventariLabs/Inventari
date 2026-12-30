@@ -8,6 +8,7 @@ import { formatDate, formatDateTime } from "@/utils/helpers";
 import { AttachmentLink } from "@/module-sdk";
 import { CostFigure, CostGapNote } from "@/modules/maker/components/CostFigure";
 import { HoldNote } from "@/modules/maker/components/HoldNote";
+import { StepDays } from "@/modules/maker/components/StepDays";
 import { ownHref } from "@/modules/maker/lib/ownHref";
 import type { BatchRecord } from "@/modules/maker/types/maker";
 
@@ -68,6 +69,17 @@ function OutputBatches({
         />
       ))}
     </>
+  );
+}
+
+/** The process steps of the run, for a run that had any. */
+function BatchRecordSteps({ steps }: { steps: BatchRecord["steps"] }) {
+  const { t } = useTranslation("maker");
+  if (!steps?.length) return null;
+  return (
+    <Section title={t("progress.steps")}>
+      <StepDays steps={steps} />
+    </Section>
   );
 }
 
@@ -289,6 +301,8 @@ export function BatchRecordSheet({ record }: { record: BatchRecord }) {
           ))}
         </ul>
       </Section>
+
+      <BatchRecordSteps steps={record.steps} />
 
       <BatchRecordCosts record={record} />
 

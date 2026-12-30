@@ -112,23 +112,25 @@ export function UomChoicePanel({
       <ChipGrid uoms={common} value={value} onSelect={onSelect} />
 
       {/* More options toggle */}
-      <Button
-        size="content"
-        type="button"
-        variant="ghost"
-        onClick={() => setShowMore((v) => !v)}
-        className="w-full justify-center gap-1.5 py-1.5 border border-dashed border-border text-xs font-medium text-on-muted hover:text-on-secondary hover:border-border"
-      >
-        <ChevronDown
-          size={13}
-          className={cn("transition-transform", showMore && "rotate-180")}
-        />
-        {showMore
-          ? t("common:actions.lessOptions", {
-              defaultValue: "Fewer options",
-            })
-          : t("common:actions.moreOptions")}
-      </Button>
+      {rare.length > 0 && (
+        <Button
+          size="content"
+          type="button"
+          variant="ghost"
+          onClick={() => setShowMore((v) => !v)}
+          className="w-full justify-center gap-1.5 py-1.5 border border-dashed border-border text-xs font-medium text-on-muted hover:text-on-secondary hover:border-border"
+        >
+          <ChevronDown
+            size={13}
+            className={cn("transition-transform", showMore && "rotate-180")}
+          />
+          {showMore
+            ? t("common:actions.lessOptions", {
+                defaultValue: "Fewer options",
+              })
+            : t("common:actions.moreOptions")}
+        </Button>
+      )}
 
       {/* Rare / imperial units */}
       {showMore && rare.length > 0 && (

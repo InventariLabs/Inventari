@@ -29,13 +29,12 @@ export function PhoneRunBody({
   materials: ReactNode;
   cancelReason: ReactNode;
 }) {
-  const underWay = order.status === "IN_PROGRESS";
   return (
     <>
       <ProductionOrderStats order={order} />
       <RunCoverageCard order={order} />
       {materials}
-      {underWay && <RunSteps order={order} canWrite={canWrite} />}
+      <RunSteps order={order} canWrite={canWrite} />
       {cancelReason}
       <OutputBatchCard order={order} />
       <RarelyRead order={order} canWrite={canWrite} />

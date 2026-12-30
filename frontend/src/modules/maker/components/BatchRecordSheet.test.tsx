@@ -369,3 +369,31 @@ describe("BatchRecordSheet", () => {
     expect(screen.getByTestId("maker-batch-record")).toHaveClass("print:block");
   });
 });
+
+describe("BatchRecordSheet for a run with process steps", () => {
+  it("lists them with the day each was done, and names the one not ticked", () => {
+    render(
+      <BatchRecordSheet
+        record={{
+          ...record,
+          steps: [
+            { text: "Cure", done_on: "2026-11-03" },
+            { text: "Smoke", done_on: null },
+          ],
+        }}
+      />,
+    );
+
+    expect(screen.getByRole("heading", { name: "Steps" })).toBeInTheDocument();
+    expect(screen.getByTestId("maker-step-0-day")).toHaveTextContent(/2026/);
+    expect(screen.getByTestId("maker-step-1-day")).toHaveTextContent(
+      "not ticked",
+    );
+  });
+
+  it("has no steps section for a run without steps", () => {
+    render(<BatchRecordSheet record={record} />);
+
+    expect(screen.queryByRole("heading", { name: "Steps" })).toBeNull();
+  });
+});

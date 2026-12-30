@@ -744,6 +744,7 @@
     "portionFailed": "Could not add the ready part",
     "steps": "Steps",
     "stepDay": "Day “{{step}}” was done",
+    "stepNotDone": "not ticked",
     "stepFailed": "Could not save the step",
     "cancelConfirm": "Cancelling gives the ingredients this batch took back to their stock, in the batches they came from. A batch that has already added ready parts to stock is finished instead.",
     "finishQtyPortions": "Parts already added count. Left empty, the batch made what they add up to: {{sum}}.",
@@ -1129,6 +1130,7 @@
     "wait": "Waiting",
     "waitOf": "Waiting after step {{number}}",
     "waits": "waits {{duration}}",
+    "waitsUntil": "waits {{duration}}, until {{date}}",
     "waitHint": "Waiting — drying, cooling, resting — stays with the step but is not labour: only work is costed.",
     "duration": {
       "minutes_one": "{{value}} min",

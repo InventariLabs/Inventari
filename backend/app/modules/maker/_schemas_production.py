@@ -21,6 +21,7 @@ from app.schemas.pagination import PaginatedResponse
 from ._schemas_batches import (
     IngredientBatchPlan,
     IngredientLotChoice,
+    ProductionStepRead,
     RunBatchRead,
 )
 from ._schemas_breakdown import CostBreakdownResponse
@@ -174,16 +175,6 @@ class ProcessingLossRead(BaseModel):
     percent: Decimal
     expected_percent: Decimal | None = None
     expected: bool = True
-
-
-class ProductionStepRead(BaseModel):
-    """One process step of a run in progress: its text, its work and waiting
-    time in minutes, and the day it was done."""
-
-    text: str | None = None
-    minutes: Decimal | None = None
-    wait_minutes: Decimal | None = None
-    done_on: date | None = None
 
 
 class ProductionPortionRead(BaseModel):
