@@ -19,7 +19,7 @@ from typing import Any
 
 import pytest
 from httpx import AsyncClient, Response
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
 from app.models.item import Item
@@ -27,6 +27,7 @@ from app.models.label_pool import LabelPool
 from app.models.organization import Organization
 from app.models.partner import Partner
 from app.models.product_template import ProductTemplate
+from app.models.stock_anchor import StockAnchor
 from app.models.storage_location import StorageLocation
 from app.models.storage_type import StorageType
 from app.models.uom import Uom
@@ -63,6 +64,19 @@ async def _at_once(
             )
         )
     )
+
+
+async def _all_waiting(db: Session, requests: asyncio.Task[list[Response]]) -> None:
+    """Until every request waits for a lock, or one of them did not have to."""
+    waiting = text(
+        'SELECT count(*) FROM pg_stat_activity '
+        "WHERE datname = current_database() AND wait_event_type = 'Lock'"
+    )
+    async with asyncio.timeout(30):
+        while not requests.done() and (db.scalar(waiting) or 0) < AT_ONCE:
+            # The view is a snapshot per transaction.
+            db.execute(text('SELECT pg_stat_clear_snapshot()'))
+            await asyncio.sleep(0.02)
 
 
 def _statuses(answers: list[Response]) -> list[int]:
@@ -381,8 +395,15 @@ class TestALostUniqueKeyAnswersAsTheSecondPressWould:
         test_user: User,
         auth_headers: dict[str, str],
     ) -> None:
-        kept = _product(db_session, test_household, name='Flour', barcode='111')
-        gone = _product(db_session, test_household, name='Flour 1kg', barcode='222')
+        # Stock is locked in id order: the kept product's row first, so a second
+        # merge reaches the merged one's after the first has deleted it.
+        first, second = sorted(uuid.uuid4() for _ in range(2))
+        kept = _product(
+            db_session, test_household, id=first, name='Flour', barcode='111'
+        )
+        gone = _product(
+            db_session, test_household, id=second, name='Flour 1kg', barcode='222'
+        )
         # Stock on the merged product only: the kept one has no anchor on that
         # shelf yet, and every request tries to make it.
         record = await real_async_client.post(
@@ -395,14 +416,26 @@ class TestALostUniqueKeyAnswersAsTheSecondPressWould:
             },
         )
         assert record.status_code == 201, record.text
-
-        answers = await _at_once(
-            real_async_client,
-            'POST',
-            f'/items/product-templates/{kept.id}/merge',
-            auth_headers,
-            {'merged_template_id': str(gone.id)},
+        # Held until all of them are under way: left to chance, the first often
+        # commits before the next has looked for the product.
+        db_session.execute(
+            select(StockAnchor.id)
+            .where(StockAnchor.product_template_id == gone.id)
+            .with_for_update()
         )
+
+        requests = asyncio.create_task(
+            _at_once(
+                real_async_client,
+                'POST',
+                f'/items/product-templates/{kept.id}/merge',
+                auth_headers,
+                {'merged_template_id': str(gone.id)},
+            )
+        )
+        await _all_waiting(db_session, requests)
+        db_session.commit()
+        answers = await requests
 
         assert _statuses(answers) == [200, 404, 404, 404]
         assert _count(db_session, ProductTemplate) == 1
