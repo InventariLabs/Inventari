@@ -154,20 +154,21 @@ describe("CostResultTab's typed price", () => {
     expect(screen.getByTestId("maker-ref-price-edit")).toBeInTheDocument();
   });
 
-  it("lines the summary titles up in header rows of the same height", () => {
+  it("states the cost and the price as two figures of one strip", () => {
     renderTab();
 
-    const costTitle = screen.getByText("Estimated unit cost");
-    const priceTitle = screen.getByText("Shop price");
-    expect(costTitle).toHaveClass("min-h-control", "md:min-h-10");
-    expect(priceTitle).toHaveClass("min-h-control", "md:min-h-10");
+    for (const label of ["Estimated unit cost", "Shop price"]) {
+      expect(screen.getByText(label).nextElementSibling).toHaveClass(
+        "stat-figure",
+      );
+    }
   });
 
   it("sizes the reference price editor like its fields", () => {
     renderTab();
 
     const edit = screen.getByTestId("maker-ref-price-edit");
-    expect(edit).toHaveClass("w-touch");
+    expect(edit).toHaveAccessibleName();
     fireEvent.click(edit);
 
     const input = screen.getByTestId("maker-ref-price-input");

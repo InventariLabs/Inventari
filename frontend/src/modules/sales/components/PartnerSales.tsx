@@ -11,6 +11,7 @@ import {
   useCanWrite,
   useOrganizationCurrency,
   type SlotDataMap,
+  StatStrip,
 } from "@/module-sdk";
 
 import type { Terms } from "../api/sales";
@@ -40,15 +41,22 @@ export function PartnerSales({ data }: { data: SlotDataMap["partner_tab"] }) {
       <QueryResult query={sales}>
         {(summary) => (
           <>
-            <Card className="flex flex-wrap items-center gap-4 p-4">
-              <Figure
-                label={t("partner.monthSales")}
-                value={money(summary.month_sales, organizationCurrency)}
-                note={t("partner.monthSalesNote")}
-              />
-              <Figure
-                label={t("partner.owed")}
-                value={money(summary.owed_now, organizationCurrency)}
+            <div className="flex flex-wrap items-center gap-4">
+              <StatStrip
+                className="min-w-0 grow basis-80"
+                items={[
+                  {
+                    key: "month",
+                    label: t("partner.monthSales"),
+                    value: money(summary.month_sales, organizationCurrency),
+                    note: t("partner.monthSalesNote"),
+                  },
+                  {
+                    key: "owed",
+                    label: t("partner.owed"),
+                    value: money(summary.owed_now, organizationCurrency),
+                  },
+                ]}
               />
               {canWrite ? (
                 <span className="ml-auto flex flex-wrap gap-2">
@@ -68,7 +76,7 @@ export function PartnerSales({ data }: { data: SlotDataMap["partner_tab"] }) {
                   </Link>
                 </span>
               ) : null}
-            </Card>
+            </div>
             <Card className="p-0">
               <h2 className="m-0 px-4 pt-4 text-sm md:text-base font-semibold">
                 {t("partner.orders")}
@@ -175,23 +183,5 @@ function TermsSummary({ terms }: { terms: Terms | null }) {
         </p>
       ) : null}
     </>
-  );
-}
-
-function Figure({
-  label,
-  value,
-  note,
-}: {
-  label: string;
-  value: string;
-  note?: string;
-}) {
-  return (
-    <div className="flex flex-col">
-      <span className="text-sm text-on-muted">{label}</span>
-      <span className="text-lg font-semibold tabular-nums">{value}</span>
-      {note ? <span className="text-xs text-on-muted">{note}</span> : null}
-    </div>
   );
 }

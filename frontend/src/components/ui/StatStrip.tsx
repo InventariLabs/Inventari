@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { cn } from "@/lib/utils";
 
@@ -18,8 +18,33 @@ const TONE: Record<StatTone, string> = {
 
 // A count of zero reports nothing, so no meaning colours it: a red nought
 // reads as trouble. "muted" is no signal and stays.
-function toneOf({ tone = "default", value }: StatItem): StatTone {
+function toneOf(tone: StatTone, value: ReactNode): StatTone {
   return value === 0 && tone !== "muted" ? "default" : tone;
+}
+
+/**
+ * One headline figure: the strip draws its own with this, and a figure that
+ * stands alone (a total, a price to charge) is drawn with it directly.
+ * `className` is for its place, never its size.
+ */
+export function StatFigure({
+  tone = "default",
+  className,
+  children,
+  ...rest
+}: ComponentProps<"span"> & { tone?: StatTone }) {
+  return (
+    <span
+      className={cn(
+        "stat-figure break-words text-xl font-semibold tabular-nums leading-tight",
+        TONE[toneOf(tone, children)],
+        className,
+      )}
+      {...rest}
+    >
+      {children}
+    </span>
+  );
 }
 
 export interface StatItem {
@@ -38,7 +63,8 @@ const HALF = "basis-[calc(50%-1px)]";
 
 // Cell basis by count: cells grow to fill the row, and none shrinks below its
 // longest unbreakable run (an amount with currency moves to the next row).
-function basisFor(count: number, phoneRow: boolean): string {
+function basisFor(count: number, phoneRow: boolean, narrow: boolean): string {
+  if (narrow && count > 3) return HALF;
   switch (count) {
     case 1:
       return "basis-full";
@@ -63,14 +89,7 @@ function Cell({ item, tight }: { item: StatItem; tight: boolean }) {
   const body = (
     <>
       <span className="text-xs text-on-muted">{item.label}</span>
-      <span
-        className={cn(
-          "break-words text-xl font-semibold tabular-nums leading-tight",
-          TONE[toneOf(item)],
-        )}
-      >
-        {item.value}
-      </span>
+      <StatFigure tone={item.tone}>{item.value}</StatFigure>
       {item.note && (
         <span className="mt-0.5 flex flex-col gap-1 text-xs text-on-secondary">
           {item.note}
@@ -100,11 +119,14 @@ export function StatStrip({
   items,
   className,
   phoneRow = false,
+  narrow = false,
 }: {
   items: readonly StatItem[];
   className?: string;
   /** Three short counts side by side on a phone instead of stacked. */
   phoneRow?: boolean;
+  /** The strip stands in a sheet or a column: more than three figures go two by two. */
+  narrow?: boolean;
 }) {
   const tight = phoneRow && items.length === 3;
   return (
@@ -120,7 +142,7 @@ export function StatStrip({
           // `max-w-full` is what lets a run longer than the whole strip break.
           className={cn(
             "max-w-full shrink grow",
-            basisFor(items.length, phoneRow),
+            basisFor(items.length, phoneRow, narrow),
           )}
         >
           <Cell item={item} tight={tight} />

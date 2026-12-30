@@ -1,7 +1,7 @@
 import { TrendingUp, PiggyBank } from "lucide-react";
 import type { ExpenseForecast } from "@/modules/stats/types/analytics";
 import { Card } from "@/components/ui/Card";
-import { StatStrip, type StatTone } from "@/module-sdk";
+import { StatStrip, type StatTone, StatFigure } from "@/module-sdk";
 import { useMoney } from "@/hooks/useMoney";
 import { formatPercentLocale } from "@/utils/formatters";
 
@@ -71,9 +71,9 @@ export default function ExpenseForecastChart({
                 <h3 className="font-semibold text-on mb-1">
                   {t("stats:analytics.forecast.wasteReduction")}
                 </h3>
-                <p className="text-xl font-semibold text-accent-600">
+                <StatFigure tone="success">
                   {money(data.waste_reduction_potential ?? 0)}
-                </p>
+                </StatFigure>
                 <p className="text-xs text-on-secondary mt-1">
                   {t("stats:analytics.forecast.wasteReductionHint")}
                 </p>
@@ -126,9 +126,9 @@ export default function ExpenseForecastChart({
               <h3 className="font-semibold text-on mb-1">
                 {t("stats:analytics.forecast.wasteReduction")}
               </h3>
-              <p className="text-xl font-semibold text-accent-600">
+              <StatFigure tone="success">
                 {money(data.waste_reduction_potential ?? 0)}
-              </p>
+              </StatFigure>
               <p className="text-xs text-on-secondary mt-1">
                 {t("stats:analytics.forecast.wasteReductionHint")}
               </p>

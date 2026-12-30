@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
-import { Badge, Button, cn } from "@/module-sdk";
+import { Badge, Button, cn, StatFigure } from "@/module-sdk";
 
 import type { Booking, Charges } from "../api/rentals";
 import { useBookingDates } from "../hooks/useBookingDates";
@@ -135,9 +135,9 @@ export function BookingBill({
             </Badge>
           ) : null}
         </span>
-        <span className="whitespace-nowrap text-xl font-semibold tabular-nums">
+        <StatFigure className="whitespace-nowrap">
           {money(charges.due)}
-        </span>
+        </StatFigure>
       </div>
       <DepositLine
         booking={booking}

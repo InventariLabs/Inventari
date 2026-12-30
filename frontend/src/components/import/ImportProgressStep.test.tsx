@@ -226,7 +226,7 @@ describe("ImportProgressStep", () => {
   // Colour classes cannot be measured in jsdom, so these pin which token
   // carries the text: the status tints flip to dark fills in dark mode, and a
   // ramp step on top of one (accent-400, red-700) was 1.8-2.5:1 there.
-  it("reads the result boxes with the text half of their status pair", () => {
+  it("colours the imported and refused counts with the text half of their status pair", () => {
     const mockResult: ImportOutcome = {
       total: 7,
       imported: 5,
@@ -242,9 +242,11 @@ describe("ImportProgressStep", () => {
       />,
     );
 
-    expect(screen.getByText("Imported")).toHaveClass("text-on-success");
-    expect(screen.getByText("5", { selector: "p" })).toHaveClass(
+    expect(screen.getByText("Imported").nextElementSibling).toHaveClass(
       "text-on-success",
+    );
+    expect(screen.getByText("Failed").nextElementSibling).toHaveClass(
+      "text-on-danger",
     );
     expect(screen.getByText("Error 1").closest("li")).toHaveClass(
       "text-on-danger",

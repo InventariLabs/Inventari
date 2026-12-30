@@ -3,7 +3,12 @@ import { useTranslation } from "react-i18next";
 import { Bell, Edit2, Minus, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
-import { PHONE_QUERY, useLocationsById, lazyPart } from "@/module-sdk";
+import {
+  PHONE_QUERY,
+  useLocationsById,
+  lazyPart,
+  StatFigure,
+} from "@/module-sdk";
 import { Slot } from "@/components/Slot";
 import { QueryError } from "@/components/ui/QueryResult";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
@@ -292,12 +297,7 @@ function PackList({
         <span className="text-sm text-on-muted">
           {t("packs.total", { packs: held })}
         </span>
-        <span
-          data-testid="product-total"
-          className="text-xl font-semibold tabular-nums text-on"
-        >
-          {amount}
-        </span>
+        <StatFigure data-testid="product-total">{amount}</StatFigure>
       </div>
       {packs.length > 0 && (
         <ul

@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { Trash2 } from "lucide-react";
 import { Card } from "@/components/ui/Card";
-import { EmptyState } from "@/module-sdk";
+import { EmptyState, StatStrip, type StatItem } from "@/module-sdk";
 import { useMoney } from "@/hooks/useMoney";
 import { categoryLabel, formatQuantityLocalized } from "@/lib/i18nHelpers";
 import type { ConsumptionStats } from "../types/analytics";
@@ -14,15 +14,6 @@ function useMeasure() {
   const { t } = useTranslation(["stats", "common"]);
   return (value: number, unit: "kg" | "l") =>
     formatQuantityLocalized(t, value, unit, "0.001");
-}
-
-function Total({ value, label }: { value: string; label: string }) {
-  return (
-    <Card className="p-4 border-border">
-      <p className="text-xl font-semibold text-on leading-none mb-1">{value}</p>
-      <p className="text-xs text-on-muted">{label}</p>
-    </Card>
-  );
 }
 
 function ProductRow({ product }: { product: Product }) {
@@ -90,34 +81,43 @@ export default function WasteReport({ report }: { report: Report }) {
     );
   }
 
+  const totals: StatItem[] = [
+    {
+      key: "products",
+      label: t("stats:waste.products"),
+      value: report.product_count,
+    },
+  ];
+  if (report.weight_kg !== null) {
+    totals.push({
+      key: "weight",
+      label: t("stats:waste.weight"),
+      value: measure(report.weight_kg, "kg"),
+    });
+  }
+  if (report.volume_l !== null) {
+    totals.push({
+      key: "volume",
+      label: t("stats:waste.volume"),
+      value: measure(report.volume_l, "l"),
+    });
+  }
+  if (report.value !== null) {
+    totals.push({
+      key: "value",
+      label: t("stats:waste.value"),
+      value: money(report.value),
+    });
+  }
+
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
-        <Total
-          value={String(report.product_count)}
-          label={t("stats:waste.products")}
-        />
-        {report.weight_kg !== null && (
-          <Total
-            value={measure(report.weight_kg, "kg")}
-            label={t("stats:waste.weight")}
-          />
-        )}
-        {report.volume_l !== null && (
-          <Total
-            value={measure(report.volume_l, "l")}
-            label={t("stats:waste.volume")}
-          />
-        )}
-        {report.value !== null && (
-          <Total value={money(report.value)} label={t("stats:waste.value")} />
-        )}
-      </div>
+      <StatStrip items={totals} />
 
       {/* What the totals leave out, said beside them. */}
       <div className="space-y-1 text-xs text-on-muted">
-        {/* About the weight and volume tiles only: the value counts unweighed
-            products, and with neither tile there is no sum. */}
+        {/* About the weight and volume figures only: the value counts unweighed
+            products, and with neither there is no sum. */}
         {report.unmeasured_count > 0 &&
           (report.weight_kg !== null || report.volume_l !== null) && (
             <p>

@@ -12,6 +12,7 @@ import {
   LineRow,
   RecordFrame,
   StatStrip,
+  cn,
   useRecordOnPhone,
 } from "@/module-sdk";
 import { Input } from "@/components/ui/Input";
@@ -267,37 +268,46 @@ export function CostResultTab({ recipe, onAddPrices }: CostResultTabProps) {
 
   return (
     <div className="space-y-4">
-      {/* Summary cards. The fixed-costs total sits in its own section below,
-          with the lines it sums. */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <Card className="p-4">
-          <p className="flex min-h-control items-center text-xs text-on-muted uppercase tracking-widest font-medium md:min-h-10">
-            {/* Today's layer rates, not a measurement of a run, hence
-                "estimated". */}
-            {t("catalog.unitCostEstimated")}
-          </p>
-          <p className="text-xl font-semibold text-on mt-1">{unitCostFigure}</p>
-          <p className="text-xs text-on-muted mt-0.5">{perUnitCaption}</p>
-          {costGaps}
-        </Card>
-
-        <PriceCard
-          priceWord={priceWord}
-          price={
-            refPriceDraft === null
-              ? // A sale price is a rate for one unit of output, so a product
-                // kept in grams keeps the places below a grosz: 0.001 a gram is
-                // a price, not 0.00.
-                unitPrice(recipe.reference_price)
-              : "—"
-          }
-          priceHint={priceWord.hint(yieldUnit)}
-          result={result}
-          resultTerm={resultTerm}
-          editor={priceEditor}
-          onEditPrice={canManage ? editPrice : undefined}
-        />
-      </div>
+      {/* The fixed-costs total sits in its own section below, with the lines
+          it sums. */}
+      <StatStrip
+        items={[
+          {
+            key: "cost",
+            // Today's layer rates, not a measurement of a run, hence
+            // "estimated".
+            label: t("catalog.unitCostEstimated"),
+            value: unitCostFigure,
+            note: (
+              <>
+                {perUnitCaption}
+                {costGaps}
+              </>
+            ),
+          },
+          {
+            key: "price",
+            label: priceWord.label,
+            value:
+              refPriceDraft === null
+                ? // A sale price is a rate for one unit of output, so a product
+                  // kept in grams keeps the places below a grosz: 0.001 a gram
+                  // is a price, not 0.00.
+                  unitPrice(recipe.reference_price)
+                : "—",
+            note: (
+              <PriceNote
+                priceWord={priceWord}
+                priceHint={priceWord.hint(yieldUnit)}
+                result={result}
+                resultTerm={resultTerm}
+                editor={priceEditor}
+                onEditPrice={canManage ? editPrice : undefined}
+              />
+            ),
+          },
+        ]}
+      />
 
       {fixedCosts}
 
@@ -381,56 +391,53 @@ interface PriceFigureProps {
   onEditPrice?: () => void;
 }
 
-/** The typed price and what it leaves over the cost, from `md` up. */
-function PriceCard({
+/** Under the typed price, from `md` up: what it leaves over the cost, and its edit. */
+function PriceNote({
   priceWord,
-  price,
   priceHint,
   result,
   resultTerm,
   editor,
   onEditPrice,
-}: PriceFigureProps) {
+}: Omit<PriceFigureProps, "price">) {
   const unitPrice = useUnitPrice();
   return (
-    <Card className="p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="flex min-h-control items-center text-xs text-on-muted uppercase tracking-widest font-medium md:min-h-10">
-          {priceWord.label}
-        </p>
-        {editor ||
-          (onEditPrice && (
-            <Button
-              size="icon"
-              variant="ghost"
-              onClick={onEditPrice}
-              aria-label={priceWord.edit}
-              data-testid="maker-ref-price-edit"
-            >
-              <Pencil size={14} />
-            </Button>
-          ))}
-      </div>
-      <p className="text-xl font-semibold text-on mt-1">{price}</p>
-      <p id="maker-ref-price-hint" className="text-xs text-on-muted mt-0.5">
-        {priceHint}
-      </p>
+    <>
+      <span id="maker-ref-price-hint">{priceHint}</span>
       {result !== null && (
-        <p
-          className={`text-xs font-medium mt-0.5 flex items-center gap-1 ${
-            result >= 0 ? "text-accent-600" : "text-red-500"
-          }`}
-        >
-          {result >= 0 ? <TrendingUp size={12} /> : <TrendingDown size={12} />}
-          {/* A margin or saving per unit is a rate, like the cost it subtracts:
-              0.0093 a gram is not 0.01. */}
-          {resultTerm.label}: {unitPrice(result)}
-        </p>
+        <>
+          <span
+            className={cn(
+              "flex items-center gap-1 font-medium",
+              result >= 0 ? "text-on-success" : "text-on-danger",
+            )}
+          >
+            {result >= 0 ? (
+              <TrendingUp size={12} />
+            ) : (
+              <TrendingDown size={12} />
+            )}
+            {/* A margin or saving per unit is a rate, like the cost it
+                subtracts: 0.0093 a gram is not 0.01. */}
+            {resultTerm.label}: {unitPrice(result)}
+          </span>
+          <span>{resultTerm.definition}</span>
+        </>
       )}
-      {result !== null && (
-        <p className="text-xs text-on-muted mt-0.5">{resultTerm.definition}</p>
-      )}
-    </Card>
+      {editor ||
+        (onEditPrice && (
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={onEditPrice}
+            data-testid="maker-ref-price-edit"
+            leftIcon={<Pencil size={14} aria-hidden="true" />}
+            className="mt-1 self-start"
+          >
+            {priceWord.edit}
+          </Button>
+        ))}
+    </>
   );
 }
 

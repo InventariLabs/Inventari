@@ -58,6 +58,7 @@
     "check:quantity-bounds": "node scripts/check-quantity-bounds.mjs --quiet",
     "check:typed-decimal": "node scripts/check-typed-decimal.mjs",
     "check:type-scale": "node scripts/check-type-scale.mjs --quiet",
+    "check:headline-figures": "node scripts/check-headline-figures.mjs --quiet",
     "check:empty-state": "node scripts/check-empty-state.mjs --quiet",
     "check:theme-colors": "node scripts/check-theme-colors.mjs --quiet",
     "check:raw-palette": "node scripts/check-raw-palette.mjs",

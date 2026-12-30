@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 
-import { Button, Input, moneyForInput } from "@/module-sdk";
+import { Button, Input, moneyForInput, StatFigure } from "@/module-sdk";
 
 import type { CheckPrices } from "../api/rentals";
 import type { ManualPrice } from "../hooks/useBookingPrices";
@@ -41,9 +41,9 @@ export function PriceSection({
     <div className="flex flex-col gap-3">
       <div className="flex items-baseline justify-between gap-3 border-t border-current pt-2">
         <span className="text-base font-semibold">{t("price.total")}</span>
-        <span className="whitespace-nowrap text-xl font-semibold tabular-nums">
+        <StatFigure className="whitespace-nowrap">
           {money(total, prices.currency)}
-        </span>
+        </StatFigure>
       </div>
       {deposit > 0 ? (
         <div className="flex items-center justify-between gap-3 rounded-lg border border-dashed border-gray-400 px-3 py-2">

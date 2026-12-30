@@ -1,13 +1,12 @@
-import { createContext, useContext } from "react";
+import type { ReactNode } from "react";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
-import { Scale, TrendingUp, Coins, Calendar, Target } from "lucide-react";
-import { Card } from "@/components/ui/Card";
 import {
   FieldRow,
   RecordFrame,
   StatStrip,
   type StatItem,
+  type StatTone,
   useRecordOnPhone,
 } from "@/module-sdk";
 import { isClosedRun } from "@/modules/maker/lib/closedRun";
@@ -33,50 +32,16 @@ interface ProductionOrderStatsProps {
   order: ProductionOrder;
 }
 
-/** On a phone a figure outside the strip is a row of a frame, not a card. */
-const AsRow = createContext(false);
+/** The figure's colour where it stands as a row's value on a phone. */
+const ROW_TONE: Partial<Record<StatTone, string>> = {
+  success: "text-on-success",
+  warning: "text-on-warning",
+  danger: "text-on-danger",
+};
 
-/**
- * One "label / value / optional note" tile, set like a `StatStrip` cell. Not
- * folded into `StatStrip`: a tile here carries an icon, a tone and a note of
- * its own, and the grid shows only the ones the run has. Inside `AsRow` it is
- * one row.
- */
-function StatTile({
-  label,
-  children,
-  icon,
-  valueClass = "text-on",
-  valueSize = "text-xl",
-  note,
-  className,
-}: {
-  label: string;
-  children: React.ReactNode;
-  icon?: React.ReactNode;
-  valueClass?: string;
-  valueSize?: string;
-  note?: React.ReactNode;
-  className?: string;
-}) {
-  const valueClasses = `${valueSize} font-semibold ${valueClass} mt-1 flex items-center gap-2`;
-  if (useContext(AsRow)) {
-    return (
-      <FieldRow label={label} note={note}>
-        <div className={valueClass}>{children}</div>
-      </FieldRow>
-    );
-  }
-  return (
-    <Card className={`p-4${className ? ` ${className}` : ""}`}>
-      <div className="text-xs text-on-muted">{label}</div>
-      <div className={valueClasses}>
-        {icon}
-        {children}
-      </div>
-      {note ? <div className="text-xs text-on-muted mt-0.5">{note}</div> : null}
-    </Card>
-  );
+/** A date stands in the strip as a value, not as a headline figure. */
+function DateValue({ children }: { children: ReactNode }) {
+  return <span className="text-base font-medium">{children}</span>;
 }
 
 /** The reader's word for the unit a run's output is counted in. */
@@ -91,6 +56,20 @@ function plannedNote(t: TFunction, order: ProductionOrder) {
   return order.from_ingredients
     ? t("fromIngredients.estimateSuffix", planned)
     : t("detail.card.plannedSuffix", planned);
+}
+
+/** What a closed run made; null while there is no output. */
+function runOutput(t: TFunction<"maker">, order: ProductionOrder) {
+  if (order.status !== "COMPLETED" || !order.actual_qty) return null;
+  return {
+    label: t("detail.card.actualQty", { defaultValue: "Actual output" }),
+    value: formatQuantityLocalized(
+      t,
+      order.actual_qty,
+      order.output_uom_symbol,
+    ),
+    note: plannedNote(t, order),
+  };
 }
 
 /** An undone run took nothing and cost nothing now, so its tile is renamed. */
@@ -141,7 +120,7 @@ function estimatedUnpricedLinesOf(order: ProductionOrder) {
 }
 
 /** What the formula predicted when the run closed, beside the actual cost. */
-function EstimatedCostTile({ order }: { order: ProductionOrder }) {
+function useEstimatedCost(order: ProductionOrder): StatItem | null {
   const { t, i18n } = useTranslation("maker");
   const currency = useOrganizationCurrency();
   if (
@@ -181,26 +160,13 @@ function EstimatedCostTile({ order }: { order: ProductionOrder }) {
   const names = unpricedLines
     .map((line) => line.child_template_name)
     .filter((name): name is string => Boolean(name));
-  return (
-    <StatTile
-      label={t("detail.card.estimatedAtCompletion", {
-        defaultValue: "Estimated at completion",
-      })}
-      icon={<Target size={18} />}
-      note={
-        difference === null ? (
-          <CostGapNote
-            priced={priced}
-            unpriced={unpriced}
-            names={names}
-            id={gapId}
-          />
-        ) : (
-          differenceSentence(difference)
-        )
-      }
-    >
-      {unpriced > 0 ? (
+  return {
+    key: "estimated",
+    label: t("detail.card.estimatedAtCompletion", {
+      defaultValue: "Estimated at completion",
+    }),
+    value:
+      unpriced > 0 ? (
         <CostFigure
           value={order.estimated_total_cost}
           priced={priced}
@@ -210,9 +176,19 @@ function EstimatedCostTile({ order }: { order: ProductionOrder }) {
         />
       ) : (
         formatMoney(order.estimated_total_cost, currency, i18n.language)
-      )}
-    </StatTile>
-  );
+      ),
+    note:
+      difference === null ? (
+        <CostGapNote
+          priced={priced}
+          unpriced={unpriced}
+          names={names}
+          id={gapId}
+        />
+      ) : (
+        differenceSentence(difference)
+      ),
+  };
 }
 
 /**
@@ -241,63 +217,29 @@ function runDay(order: ProductionOrder, t: TFunction<"maker">) {
   };
 }
 
-function RunDayTile({ order }: { order: ProductionOrder }) {
-  const { t } = useTranslation("maker");
-  const { label, value, note } = runDay(order, t);
-  return (
-    <StatTile
-      label={label}
-      valueSize="text-base"
-      valueClass="text-on font-medium"
-      note={note}
-    >
-      {value}
-    </StatTile>
-  );
-}
-
-function CreatedTile({ order }: { order: ProductionOrder }) {
-  const { t } = useTranslation("maker");
-  return (
-    <StatTile
-      label={t("detail.card.created", { defaultValue: "Created" })}
-      icon={<Calendar size={14} />}
-      valueSize="text-base"
-      valueClass="text-on font-medium"
-    >
-      {formatDateTime(order.created_at)}
-    </StatTile>
-  );
-}
-
 /** Financial result snapshot (per-unit × actual output). */
-function ResultTile({ order }: { order: ProductionOrder }) {
+function useRunResult(order: ProductionOrder): StatItem | null {
   const { t, i18n } = useTranslation("maker");
   const resultTerm = useResultTerms();
   const currency = useOrganizationCurrency();
   if (order.result_per_unit === null || order.result_per_unit === undefined) {
     return null;
   }
-  return (
-    <StatTile
-      label={resultTerm.label}
-      icon={<TrendingUp size={18} />}
-      valueClass={
-        Number(order.result_per_unit) >= 0 ? "text-accent-600" : "text-red-500"
-      }
-      note={`${resultTerm.definition} ${t("detail.card.resultPerUnit", {
-        defaultValue: "({{amount}} per {{unit}})",
-        unit: outputUnitName(t, order.output_uom_symbol),
-        amount: formatUnitPrice(order.result_per_unit, currency, i18n.language),
-      })}`}
-    >
-      {formatMoney(
-        Number(order.result_per_unit) * Number(order.actual_qty),
-        currency,
-        i18n.language,
-      )}
-    </StatTile>
-  );
+  return {
+    key: "result",
+    label: resultTerm.label,
+    value: formatMoney(
+      Number(order.result_per_unit) * Number(order.actual_qty),
+      currency,
+      i18n.language,
+    ),
+    tone: Number(order.result_per_unit) >= 0 ? "success" : "danger",
+    note: `${resultTerm.definition} ${t("detail.card.resultPerUnit", {
+      defaultValue: "({{amount}} per {{unit}})",
+      unit: outputUnitName(t, order.output_uom_symbol),
+      amount: formatUnitPrice(order.result_per_unit, currency, i18n.language),
+    })}`,
+  };
 }
 
 /**
@@ -312,12 +254,12 @@ function unitCostAmount(unpriced: number, formatted: string): string {
 /**
  * The weight a closed run lost between what went in and what came out, beside
  * the loss its recipe expects. Curing, smoking and cooking lose weight, so the
- * tile turns amber only past the expected range.
+ * figure turns amber only past the expected range.
  */
-function ProcessingLossTile({ order }: { order: ProductionOrder }) {
-  const { t } = useTranslation("maker");
-  const loss = order.processing_loss;
-  if (!loss) return null;
+function processingLoss(
+  t: TFunction<"maker">,
+  loss: NonNullable<ProductionOrder["processing_loss"]>,
+): StatItem {
   const expected =
     loss.expected_percent == null
       ? null
@@ -331,28 +273,25 @@ function ProcessingLossTile({ order }: { order: ProductionOrder }) {
       ? t("processingLoss.expected", { percent: expected })
       : t("processingLoss.aboveExpected", { percent: expected });
   }
-  return (
-    <StatTile
-      label={
-        figure.gain ? t("processingLoss.gainLabel") : t("processingLoss.label")
-      }
-      icon={<Scale size={18} />}
-      valueClass={loss.expected ? "text-on" : "text-amber-600"}
-      note={
-        <>
-          <span className="block">
-            {t("processingLoss.weights", {
-              in: weight(t, loss.weight_in_g),
-              out: weight(t, loss.weight_out_g),
-            })}
-          </span>
-          {expectedNote && <span className="block">{expectedNote}</span>}
-        </>
-      }
-    >
-      {t("fromIngredients.percent", { value: figure.percent })}
-    </StatTile>
-  );
+  return {
+    key: "loss",
+    label: figure.gain
+      ? t("processingLoss.gainLabel")
+      : t("processingLoss.label"),
+    value: t("fromIngredients.percent", { value: figure.percent }),
+    tone: loss.expected ? "default" : "warning",
+    note: (
+      <>
+        <span className="block">
+          {t("processingLoss.weights", {
+            in: weight(t, loss.weight_in_g),
+            out: weight(t, loss.weight_out_g),
+          })}
+        </span>
+        {expectedNote && <span className="block">{expectedNote}</span>}
+      </>
+    ),
+  };
 }
 
 /**
@@ -360,12 +299,14 @@ function ProcessingLossTile({ order }: { order: ProductionOrder }) {
  * the weight it lost when weighed, otherwise how far it came below or above the
  * estimate, in percent and in money.
  */
-function RunYieldTiles({ order }: { order: ProductionOrder }) {
-  const { t, i18n } = useTranslation("maker");
-  const currency = useOrganizationCurrency();
+function runYield(
+  t: TFunction<"maker">,
+  order: ProductionOrder,
+  money: (amount: number) => string,
+): StatItem[] {
   const run = order.from_ingredients;
   if (!run || run.batch_yield_qty == null || run.loss_percent == null) {
-    return null;
+    return [];
   }
   // Three places, as a run's planned amount and the recipe's header keep.
   const perBatch = (qty: string) =>
@@ -375,44 +316,36 @@ function RunYieldTiles({ order }: { order: ProductionOrder }) {
     String(Math.abs(Number(run.loss_percent))),
   );
   const amount =
-    run.loss_cost == null
-      ? null
-      : formatMoney(Math.abs(Number(run.loss_cost)), currency, i18n.language);
+    run.loss_cost == null ? null : money(Math.abs(Number(run.loss_cost)));
   let amountNote: string | undefined;
   if (amount && above) {
     amountNote = t("fromIngredients.gainedMoney", { amount });
   } else if (amount) {
     amountNote = t("fromIngredients.lostMoney", { amount });
   }
-  return (
-    <>
-      <StatTile
-        label={t("fromIngredients.batchYield")}
-        icon={<Scale size={18} />}
-        note={t("fromIngredients.recipeYield", {
-          qty: perBatch(run.recipe_yield_qty),
-        })}
-      >
-        {t("fromIngredients.perBatch", { qty: perBatch(run.batch_yield_qty) })}
-      </StatTile>
-      {order.processing_loss ? (
-        <ProcessingLossTile order={order} />
-      ) : (
-        <StatTile
-          label={
-            above
-              ? t("fromIngredients.aboveYield")
-              : t("fromIngredients.belowYield")
-          }
-          icon={above ? <TrendingUp size={18} /> : <Scale size={18} />}
-          valueClass={above ? "text-accent-600" : "text-on"}
-          note={amountNote}
-        >
-          {t("fromIngredients.percent", { value: percent })}
-        </StatTile>
-      )}
-    </>
-  );
+  return [
+    {
+      key: "yield",
+      label: t("fromIngredients.batchYield"),
+      value: t("fromIngredients.perBatch", {
+        qty: perBatch(run.batch_yield_qty),
+      }),
+      note: t("fromIngredients.recipeYield", {
+        qty: perBatch(run.recipe_yield_qty),
+      }),
+    },
+    order.processing_loss
+      ? processingLoss(t, order.processing_loss)
+      : {
+          key: "yield-gap",
+          label: above
+            ? t("fromIngredients.aboveYield")
+            : t("fromIngredients.belowYield"),
+          value: t("fromIngredients.percent", { value: percent }),
+          tone: above ? "success" : "default",
+          note: amountNote,
+        },
+  ];
 }
 
 /**
@@ -420,38 +353,46 @@ function RunYieldTiles({ order }: { order: ProductionOrder }) {
  * reads its yield, a weighed run the weight it lost, any other what came out
  * below or above the plan.
  */
-function VarianceTiles({ order }: { order: ProductionOrder }) {
-  const { t } = useTranslation("maker");
-  if (order.from_ingredients) return <RunYieldTiles order={order} />;
-  if (order.processing_loss) return <ProcessingLossTile order={order} />;
-  // The backend stores the overproduction delta as a negative number; the card
-  // shows "+N".
+function useVariance(order: ProductionOrder): StatItem[] {
+  const { t, i18n } = useTranslation("maker");
+  const currency = useOrganizationCurrency();
+  if (order.from_ingredients) {
+    return runYield(t, order, (amount) =>
+      formatMoney(amount, currency, i18n.language),
+    );
+  }
+  if (order.processing_loss) return [processingLoss(t, order.processing_loss)];
+  // The backend stores the overproduction delta as a negative number; the
+  // screen shows "+N".
   const scrapQty =
     order.scrap_qty === null || order.scrap_qty === undefined
       ? null
       : Math.abs(Number(order.scrap_qty));
   if (order.overproduced) {
-    return (
-      <StatTile
-        label={t("detail.card.overproduced", {
-          defaultValue: "Overproduced",
-        })}
-        icon={<TrendingUp size={18} />}
-        valueClass="text-accent-600"
-        className="border-accent-200 bg-accent-50/50"
-      >
-        {scrapQty !== null && !Number.isNaN(scrapQty)
-          ? `+${formatQuantityLocalized(t, scrapQty, order.output_uom_symbol)}`
-          : "—"}
-      </StatTile>
-    );
+    return [
+      {
+        key: "overproduced",
+        label: t("detail.card.overproduced", { defaultValue: "Overproduced" }),
+        value:
+          scrapQty !== null && !Number.isNaN(scrapQty)
+            ? `+${formatQuantityLocalized(t, scrapQty, order.output_uom_symbol)}`
+            : "—",
+        tone: "success",
+      },
+    ];
   }
-  if (!order.scrap_qty || Number(order.scrap_qty) <= 0) return null;
-  return (
-    <StatTile label={t("detail.card.belowPlan")} icon={<Scale size={18} />}>
-      {formatQuantityLocalized(t, order.scrap_qty, order.output_uom_symbol)}
-    </StatTile>
-  );
+  if (!order.scrap_qty || Number(order.scrap_qty) <= 0) return [];
+  return [
+    {
+      key: "below-plan",
+      label: t("detail.card.belowPlan"),
+      value: formatQuantityLocalized(
+        t,
+        order.scrap_qty,
+        order.output_uom_symbol,
+      ),
+    },
+  ];
 }
 
 /**
@@ -477,6 +418,9 @@ export function ProductionOrderStats({ order }: ProductionOrderStatsProps) {
   const { t, i18n } = useTranslation("maker");
   const currency = useOrganizationCurrency();
   const isPhone = useRecordOnPhone();
+  const estimated = useEstimatedCost(order);
+  const result = useRunResult(order);
+  const variance = useVariance(order);
 
   // A consumed line with no cost adds nothing to the total, so a closed run's
   // figure is a floor until the page names those lines. A draft has consumed
@@ -539,24 +483,30 @@ export function ProductionOrderStats({ order }: ProductionOrderStatsProps) {
     ) : (
       formatMoney(shownCost, currency, i18n.language)
     );
-  const output =
-    order.status === "COMPLETED" && order.actual_qty
-      ? {
-          label: t("detail.card.actualQty", { defaultValue: "Actual output" }),
-          value: formatQuantityLocalized(
-            t,
-            order.actual_qty,
-            order.output_uom_symbol,
-          ),
-          note: plannedNote(t, order),
-        }
-      : null;
+  const output = runOutput(t, order);
+
+  // What the run gave, once there is an output to compare.
+  const outcome = output ? [result, ...variance] : [];
+  const day = runDay(order, t);
+  const created = {
+    key: "created",
+    label: t("detail.card.created", { defaultValue: "Created" }),
+    value: formatDateTime(order.created_at),
+  };
+  const present = (items: (StatItem | null)[]) =>
+    items.filter((item): item is StatItem => item !== null);
 
   if (isPhone) {
     const figures: StatItem[] = [
       { key: "cost", label: costLabel, value: costFigure, note: unitCostNote },
-      { key: "second", ...(output ?? runDay(order, t)) },
+      { key: "second", ...(output ?? day) },
     ];
+    const rows = present([
+      estimated,
+      ...outcome,
+      output && { key: "day", ...day },
+      created,
+    ]);
     return (
       <>
         {/* Names every ingredient without a cost: in half the strip's width it
@@ -571,17 +521,11 @@ export function ProductionOrderStats({ order }: ProductionOrderStatsProps) {
         {closed && (
           <RecordFrame>
             <dl className="divide-y divide-border">
-              <AsRow.Provider value>
-                <EstimatedCostTile order={order} />
-                {output && (
-                  <>
-                    <ResultTile order={order} />
-                    <VarianceTiles order={order} />
-                    <RunDayTile order={order} />
-                  </>
-                )}
-                <CreatedTile order={order} />
-              </AsRow.Provider>
+              {rows.map(({ key, label, value, tone, note }) => (
+                <FieldRow key={key} label={label} note={note}>
+                  <div className={tone && ROW_TONE[tone]}>{value}</div>
+                </FieldRow>
+              ))}
             </dl>
           </RecordFrame>
         )}
@@ -589,40 +533,27 @@ export function ProductionOrderStats({ order }: ProductionOrderStatsProps) {
     );
   }
 
+  const figures = present([
+    {
+      key: "cost",
+      label: costLabel,
+      value: costFigure,
+      note: (unitCostNote || gapNote) && (
+        <>
+          {unitCostNote}
+          {gapNote}
+        </>
+      ),
+    },
+    estimated,
+    output && { key: "output", ...output },
+    ...outcome,
+    { key: "day", ...day, value: <DateValue>{day.value}</DateValue> },
+    { ...created, value: <DateValue>{created.value}</DateValue> },
+  ]);
   return (
     <>
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <StatTile
-          label={costLabel}
-          icon={<Coins size={18} />}
-          note={
-            (unitCostNote || gapNote) && (
-              <>
-                {unitCostNote}
-                {gapNote}
-              </>
-            )
-          }
-        >
-          {costFigure}
-        </StatTile>
-        <EstimatedCostTile order={order} />
-        <CreatedTile order={order} />
-        <RunDayTile order={order} />
-        {output && (
-          <>
-            <StatTile
-              label={output.label}
-              icon={<Scale size={18} />}
-              note={output.note}
-            >
-              {output.value}
-            </StatTile>
-            <ResultTile order={order} />
-            <VarianceTiles order={order} />
-          </>
-        )}
-      </div>
+      <StatStrip items={figures} />
       <UnshelvedCostNote order={order} />
     </>
   );

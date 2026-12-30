@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import type { GrocyFileAnalysis } from "@/lib/api/items";
+import { StatStrip } from "@/module-sdk";
 import { GrocyBarcodeJoins } from "./GrocyBarcodeJoins";
 import { GrocyLeftBehindList } from "./GrocyLeftBehindList";
 
@@ -56,16 +57,10 @@ export function GrocyFileReview({
         <p className="text-[10px] font-medium text-on-muted uppercase tracking-widest mb-2">
           {t("items:import.grocyMove.inFile")} · {fileName}
         </p>
-        <dl className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-          {counts.map(([label, value]) => (
-            <div key={label} className="rounded-xl border border-border p-3">
-              <dt className="text-xs text-on-secondary">{label}</dt>
-              <dd className="text-lg font-medium text-on tabular-nums">
-                {value}
-              </dd>
-            </div>
-          ))}
-        </dl>
+        <StatStrip
+          narrow
+          items={counts.map(([label, value]) => ({ key: label, label, value }))}
+        />
       </div>
 
       {analysis.already_imported > 0 && (

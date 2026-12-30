@@ -72,10 +72,10 @@ function correction_(
 
 /** The figure a snapshot tile prints, found by the label it carries. */
 function snapshotValue(label: string): string {
-  const tile = within(screen.getByTestId("document-operational-snapshot"))
-    .getByText(label)
-    .closest("div.rounded-xl");
-  return tile?.lastElementChild?.textContent ?? "";
+  const figure = within(
+    screen.getByTestId("document-operational-snapshot"),
+  ).getByText(label).nextElementSibling;
+  return figure?.textContent ?? "";
 }
 
 describe("DocumentExecutionSection on a phone", () => {
@@ -762,38 +762,6 @@ describe("DocumentExecutionSection — lines closed with a discrepancy are handl
     // The tiles keep the status categories, which still add up to the lines.
     expect(snapshotValue("Exception")).toBe("2");
     expect(snapshotValue("Done")).toBe("1");
-  });
-});
-
-describe("DocumentExecutionSection — the snapshot grid fills its card", () => {
-  it("uses three columns for a correction's three tiles", () => {
-    render(
-      <DocumentExecutionSection
-        document={correction_(
-          [line({ quantity: "-1", expected_quantity: "-1" })],
-          "IN",
-        )}
-        isCorrection
-      />,
-    );
-
-    const grid = screen.getByTestId("document-operational-snapshot");
-    // A four-column grid left the fourth column empty, so the last tile
-    // stopped short of the card's right content edge.
-    expect(grid).toHaveClass("sm:grid-cols-3");
-    expect(grid).not.toHaveClass("sm:grid-cols-4");
-  });
-
-  it("keeps four columns for the four execution tiles", () => {
-    render(
-      <DocumentExecutionSection
-        document={document_([line()], "CONFIRMED")}
-        isCorrection={false}
-      />,
-    );
-
-    const grid = screen.getByTestId("document-operational-snapshot");
-    expect(grid).toHaveClass("sm:grid-cols-4");
   });
 });
 

@@ -205,6 +205,10 @@ under each release's tag:
 
 ### Changed
 
+- **Smaller letters and bigger figures on a computer**, the same in every screen
+  and module. A phone keeps its sizes. A module takes the new look by itself;
+  for a headline figure of its own it can use `StatStrip` or the new
+  `StatFigure` from the module SDK.
 - **Approvals** has a new look. The requests waiting for you stand in a list
   with the chosen one beside it: its lines, the path it takes and the note,
   **Reject** and **Approve**. A workflow is drawn as that path, with who decides

@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { RefusedRows } from "./RefusedRows";
 import type { ImportOutcome, ImportProgress } from "./types";
+import { StatStrip, type StatItem } from "@/components/ui/StatStrip";
 
 interface ImportProgressStepProps {
   isProcessing: boolean;
@@ -97,40 +98,40 @@ export function ImportProgressStep({
   // `failed` is the server's count; the errors list is capped at ten.
   const errorCount = importResult.failed;
   const { updated = 0, skipped = 0 } = importResult;
-  const plain = {
-    box: "bg-surface border-border",
-    labelTone: "text-on-muted",
-    valueTone: "text-on",
-  };
-  const good = {
-    box: "bg-accent-50 border-accent-100",
-    labelTone: "text-on-success",
-    valueTone: "text-on-success",
-  };
-  const bad = {
-    box: "bg-red-50 border-red-100",
-    labelTone: "text-on-danger",
-    valueTone: "text-on-danger",
-  };
-  const tiles = [
+  const figures: StatItem[] = [
     {
+      key: "total",
       label: t("common:import.statsTotal"),
       value: importResult.total,
-      ...plain,
     },
     {
+      key: "imported",
       label: t("common:import.statsImported"),
       value: importResult.imported,
-      ...good,
+      tone: "success",
     },
-    ...(updated > 0
-      ? [{ label: t("common:import.statsUpdated"), value: updated, ...good }]
-      : []),
-    ...(skipped > 0
-      ? [{ label: t("common:import.statsSkipped"), value: skipped, ...plain }]
-      : []),
-    { label: t("common:import.statsFailed"), value: errorCount, ...bad },
   ];
+  if (updated > 0) {
+    figures.push({
+      key: "updated",
+      label: t("common:import.statsUpdated"),
+      value: updated,
+      tone: "success",
+    });
+  }
+  if (skipped > 0) {
+    figures.push({
+      key: "skipped",
+      label: t("common:import.statsSkipped"),
+      value: skipped,
+    });
+  }
+  figures.push({
+    key: "failed",
+    label: t("common:import.statsFailed"),
+    value: errorCount,
+    tone: "danger",
+  });
 
   return (
     <div className="space-y-5 md:space-y-8 py-6 text-center">
@@ -149,28 +150,13 @@ export function ImportProgressStep({
         </p>
       </div>
 
-      {/* Every read row lands in one tile after the total, so they add up.
-          Three columns are `auto`, so a long label takes room a short one
-          leaves; more than three tiles pair up on a phone. */}
-      <div
-        className={
-          tiles.length > 3
-            ? "grid grid-cols-2 sm:flex sm:justify-center gap-2 sm:gap-4 max-w-lg mx-auto"
-            : "grid grid-cols-[repeat(3,auto)] gap-2 sm:gap-4 max-w-sm mx-auto"
-        }
-      >
-        {tiles.map(({ label, value, box, labelTone, valueTone }) => (
-          <div
-            key={label}
-            className={`min-w-0 grow px-2 py-4 sm:px-4 rounded-2xl border ${box}`}
-          >
-            <p className={`text-xs font-medium break-words ${labelTone}`}>
-              {label}
-            </p>
-            <p className={`text-xl font-semibold ${valueTone}`}>{value}</p>
-          </div>
-        ))}
-      </div>
+      {/* Every read row lands in one figure after the total, so they add up. */}
+      <StatStrip
+        narrow
+        phoneRow
+        items={figures}
+        className="mx-auto max-w-lg text-left"
+      />
 
       {children}
 

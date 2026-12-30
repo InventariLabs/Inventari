@@ -7,7 +7,9 @@
  *   1. `text-[Npx]` is allowed only at 10px, the micro-label token; every other
  *      size is a Tailwind step.
  *   2. No step above `text-xl` (20px), with or without a prefix. `EXCEPTIONS`
- *      names the few places that need one, each with its reason.
+ *      names the few places that need one, each with its reason. A headline
+ *      figure is written `text-xl` too: `.stat-figure` in index.css draws it
+ *      larger than its step from `md` up, so `StatStrip` needs no exception.
  *   3. `font-semibold` marks a title, so it may not sit on `text-xs` or
  *      `text-[10px]`, which are label roles.
  *   4. `font-bold` is retired, except on monospace: on a serial number only
@@ -109,7 +111,7 @@ export function findingsIn(rel, text) {
 const HINTS = {
   size: "Only text-[10px] may be written by hand; use a Tailwind step (§1.2).",
   "size-large":
-    "The scale ends at text-xl; a row of headline figures is a StatStrip (§1.2).",
+    "The scale ends at text-xl; a headline figure is a StatStrip or a StatFigure, which draws its text-xl larger from md up (§1.2).",
   "weight-small":
     "font-semibold marks a title; a label at text-xs or 10px takes font-medium (§1.2).",
   "weight-bold":

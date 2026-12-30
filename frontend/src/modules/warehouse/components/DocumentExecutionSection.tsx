@@ -1,18 +1,7 @@
-import {
-  Activity,
-  AlertTriangle,
-  CheckCircle2,
-  Clock3,
-  Layers,
-  MinusCircle,
-  Package,
-  PlusCircle,
-} from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
-import { useMediaQuery } from "@/hooks/useMediaQuery";
-import { PHONE_QUERY, StatStrip } from "@/module-sdk";
+import { StatStrip, type StatItem } from "@/module-sdk";
 import { unitLabel } from "@/lib/i18nHelpers";
 import { groupLinesByUnit } from "@/lib/unitQuantities";
 import {
@@ -28,14 +17,6 @@ import { correctionStockSign } from "@/modules/warehouse/types";
 import { formatQuantityLocale } from "@/utils/formatters";
 import type { TranslateFn } from "@/types/i18n";
 import type { WarehouseDocument } from "@/modules/warehouse/types";
-
-interface SummaryTile {
-  key: string;
-  icon: typeof Clock3;
-  iconClassName: string;
-  label: string;
-  value: string;
-}
 
 interface DocumentExecutionSectionProps {
   document: WarehouseDocument;
@@ -417,12 +398,10 @@ export function DocumentExecutionSection({
   const mixedUnit = mixesProducts(unitQuantities);
   const quantityTiles = !mixedUnit;
 
-  const tiles: SummaryTile[] = isCorrection
+  const tiles: StatItem[] = isCorrection
     ? [
         {
           key: "lines",
-          icon: Layers,
-          iconClassName: "text-on-muted",
           label: t("detail.snapshotLines"),
           value: String(document.lines.length),
         },
@@ -430,15 +409,11 @@ export function DocumentExecutionSection({
           ? [
               {
                 key: "added",
-                icon: PlusCircle,
-                iconClassName: "text-accent-600",
                 label: t("detail.snapshotDeltaPlus"),
                 value: formatAmountValue(addedQty, (group) => group.added),
               },
               {
                 key: "removed",
-                icon: MinusCircle,
-                iconClassName: "text-red-600",
                 label: t("detail.snapshotDeltaMinus"),
                 value: formatAmountValue(removedQty, (group) => group.removed),
               },
@@ -449,29 +424,22 @@ export function DocumentExecutionSection({
       ? [
           {
             key: "pending",
-            icon: Clock3,
-            iconClassName: "text-on-muted",
             label: t("detail.lineStatuses.PENDING"),
             value: String(pendingCount),
           },
           {
             key: "partial",
-            icon: Activity,
-            iconClassName: "text-primary-600",
             label: t("detail.lineStatuses.PARTIAL"),
             value: String(partialCount),
           },
           {
             key: "exception",
-            icon: AlertTriangle,
-            iconClassName: "text-amber-600",
             label: t("detail.lineStatuses.EXCEPTION"),
-            value: String(exceptionCount),
+            value: exceptionCount,
+            tone: "warning",
           },
           {
             key: "done",
-            icon: CheckCircle2,
-            iconClassName: "text-accent-600",
             label: t("detail.lineStatuses.DONE"),
             value: String(doneCount),
           },
@@ -479,8 +447,6 @@ export function DocumentExecutionSection({
       : [
           {
             key: "lines",
-            icon: Layers,
-            iconClassName: "text-on-muted",
             label: t("detail.snapshotLines"),
             value: String(document.lines.length),
           },
@@ -488,8 +454,6 @@ export function DocumentExecutionSection({
             ? [
                 {
                   key: "planned",
-                  icon: Package,
-                  iconClassName: "text-on-muted",
                   label: t("detail.snapshotPlanned"),
                   value: formatAmountValue(
                     plannedQuantity,
@@ -570,71 +534,13 @@ export function DocumentExecutionSection({
           )}
         </div>
 
-        <SummaryFigures tiles={tiles} exceptions={exceptionCount} />
+        <div
+          data-testid="document-operational-snapshot"
+          className="lg:w-1/2 lg:shrink-0"
+        >
+          <StatStrip phoneRow items={tiles} />
+        </div>
       </div>
     </Card>
-  );
-}
-
-/**
- * Tiles from `md` up, the shared strip on a phone, where exceptions take the
- * warning colour only while there are some.
- */
-function SummaryFigures({
-  tiles,
-  exceptions,
-}: {
-  tiles: SummaryTile[];
-  exceptions: number;
-}) {
-  const isPhone = useMediaQuery(PHONE_QUERY);
-  if (isPhone)
-    return (
-      <div data-testid="document-operational-snapshot">
-        <StatStrip
-          phoneRow
-          items={tiles.map((tile) => ({
-            key: tile.key,
-            label: tile.label,
-            value: tile.value,
-            tone:
-              tile.key === "exception" && exceptions > 0
-                ? "warning"
-                : "default",
-          }))}
-        />
-      </div>
-    );
-  return (
-    <div
-      data-testid="document-operational-snapshot"
-      className={`grid shrink-0 grid-cols-2 gap-2 ${
-        tiles.length === 4
-          ? "sm:grid-cols-4"
-          : tiles.length === 3
-            ? "sm:grid-cols-3"
-            : ""
-      }`}
-    >
-      {tiles.map((tile) => {
-        const Icon = tile.icon;
-        return (
-          <div
-            key={tile.key}
-            className="rounded-xl border border-border bg-surface-raised/50 px-3 py-2.5"
-          >
-            <div className="flex items-center gap-1.5">
-              <Icon size={14} className={tile.iconClassName} />
-              <p className="text-[10px] font-medium uppercase tracking-widest text-on-muted">
-                {tile.label}
-              </p>
-            </div>
-            <p className="mt-1 text-lg font-semibold tracking-tight text-on">
-              {tile.value}
-            </p>
-          </div>
-        );
-      })}
-    </div>
   );
 }
