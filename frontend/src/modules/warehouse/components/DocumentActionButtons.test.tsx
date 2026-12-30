@@ -3,7 +3,7 @@ import { MemoryRouter } from "react-router-dom";
 import type { ReactElement } from "react";
 import userEvent from "@testing-library/user-event";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { mayBePlanned } from "@/modules/warehouse/types";
+import { mayBePlanned, undoLabelKey } from "@/modules/warehouse/types";
 import { mockPhoneViewport } from "@/test/viewport";
 import { DocumentActionButtons } from "./DocumentActionButtons";
 import { tFor } from "@/test/mocks/i18n";
@@ -917,5 +917,36 @@ describe("mayBePlanned", () => {
   it("does not offer a plan for a receipt or a move dated today", () => {
     expect(mayBePlanned("IN", today, today)).toBe(false);
     expect(mayBePlanned("INT", today, today)).toBe(false);
+  });
+});
+
+describe("DocumentActionButtons on a transfer back that corrects its original", () => {
+  beforeEach(() => {
+    grant("warehouse:read", "warehouse:write", "warehouse:manage");
+  });
+
+  const completed = {
+    ...baseProps,
+    isDraft: false,
+    docStatus: "COMPLETED",
+    docType: "INT",
+    number: "MM/2026/0002",
+    canUndo: true,
+    onUndo: vi.fn(),
+  };
+  const offered = () =>
+    [undoLabelKey("INT"), "warehouse:corrections.new", "warehouse:returns.new"]
+      .map((key) => screen.queryByText(t(key)))
+      .filter(Boolean).length;
+
+  it("offers a transfer undo, a correction and a return", () => {
+    render(<DocumentActionButtons {...completed} />);
+    expect(offered()).toBe(3);
+  });
+
+  it("offers none of them on the correcting one, and still prints it", () => {
+    render(<DocumentActionButtons {...completed} isItselfACorrection />);
+    expect(offered()).toBe(0);
+    expect(screen.getByText(t("warehouse:actions.downloadPdf"))).toBeVisible();
   });
 });

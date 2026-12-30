@@ -403,6 +403,7 @@ interface CompletedActionsProps {
   docStatus: string;
   stockAlreadyApplied?: boolean;
   isReversed?: boolean;
+  isItselfACorrection?: boolean;
   canUndo?: boolean;
   isUndoPending?: boolean;
   onUndo?: () => void;
@@ -416,6 +417,7 @@ function completedActions({
   docStatus,
   stockAlreadyApplied,
   isReversed,
+  isItselfACorrection,
   canUndo,
   isUndoPending,
   onUndo,
@@ -423,6 +425,7 @@ function completedActions({
   onReturn,
   t,
 }: CompletedActionsProps): PageAction[] {
+  if (isItselfACorrection) return [];
   const actions: PageAction[] = [];
   if (offersUndo(docType, docStatus, canUndo, onUndo)) {
     actions.push({
@@ -765,13 +768,14 @@ export function DocumentActionButtons({
       }),
     );
   }
-  if (canWrite && !isItselfACorrection) {
+  if (canWrite) {
     actions.push(
       ...completedActions({
         docType,
         docStatus,
         stockAlreadyApplied,
         isReversed,
+        isItselfACorrection,
         canUndo,
         isUndoPending,
         onUndo,
