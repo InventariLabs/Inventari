@@ -348,8 +348,10 @@ function LineAmount({
   alsoOffer: string[];
 }) {
   const { t } = useTranslation("recipes");
+  // A unit word too wide to stand beside the quantity wraps under it: squeezed,
+  // it runs under the quantity field.
   return (
-    <div className="flex w-24 shrink-0 items-start justify-end gap-1 md:w-28">
+    <div className="flex w-24 shrink-0 flex-wrap items-start justify-end gap-x-0.5 md:w-28">
       <Input
         line
         type="number"

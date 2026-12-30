@@ -114,6 +114,39 @@ test.describe("Recipes — exploratory: recipe form with ingredients", () => {
     expect(recipes.some((r) => r.name === uniqueName)).toBe(false);
   });
 
+  test("the unit of an empty line stands clear of the amount (Polish)", async ({
+    page,
+    authenticatedPage,
+  }) => {
+    // The account's language is shared by the parallel workers, so only this
+    // page reads it as Polish.
+    await page.route("**/api/v1/auth/me", async (route) => {
+      const response = await route.fetch();
+      const user = await response.json();
+      await route.fulfill({
+        response,
+        json: { ...user, preferred_language: "pl" },
+      });
+    });
+    for (const width of [390, 1024, 1920]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto("/recipes/new");
+      const line = page.getByTestId("recipe-ingredient").first();
+      const amount = line.getByRole("spinbutton");
+      await amount.fill("1");
+      // The longest word the picker shows closed; only a browser lays it out.
+      const word = line.getByText("Jednostka…");
+      await expect(word).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
+      const field = (await amount.boundingBox())!;
+      const unit = (await word.boundingBox())!;
+      expect(
+        unit.x >= field.x + field.width || unit.y >= field.y + field.height,
+        `the unit runs under the amount at ${width} px`,
+      ).toBe(true);
+    }
+  });
+
   test("form validation shows error for empty recipe name", async ({
     page,
     authenticatedPage,
