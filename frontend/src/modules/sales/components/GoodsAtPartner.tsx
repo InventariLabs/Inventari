@@ -144,7 +144,6 @@ function HeldCard({
   onSettled: () => void;
 }) {
   const { t } = useTranslation("sales");
-  const money = useMoney();
   const organizationCurrency = useOrganizationCurrency();
   // Settling and bringing goods both go through the warehouse's doors.
   const canWrite = useCanWrite("warehouse");
@@ -309,17 +308,7 @@ function HeldCard({
           </div>
           {canWrite ? (
             <div className="flex flex-col gap-3 border-t border-border p-4">
-              <p className="m-0 flex flex-wrap justify-between gap-2 text-sm">
-                <span className="text-on-secondary">
-                  {data.price_list_name
-                    ? t("held.totalFromList", { name: data.price_list_name })
-                    : t("held.total")}
-                </span>
-                <span className="font-semibold tabular-nums">
-                  {/* Without the held-back line the sum would read as less sold. */}
-                  {unreadable ? "—" : money(data.total_net, data.currency)}
-                </span>
-              </p>
+              <HeldTotal data={data} unreadable={unreadable} />
               <p className="m-0 text-xs text-on-muted">{t("held.explain")}</p>
               <div className="flex flex-wrap items-end justify-end gap-3">
                 {foreign ? (
@@ -353,6 +342,24 @@ function HeldCard({
         </>
       )}
     </Card>
+  );
+}
+
+/** The sum of what sold; a dash while a line is held back, as the rest would read as less sold. */
+function HeldTotal({ data, unreadable }: { data: Held; unreadable: boolean }) {
+  const { t } = useTranslation("sales");
+  const money = useMoney();
+  return (
+    <p className="m-0 flex flex-wrap justify-between gap-2 text-sm">
+      <span className="text-on-secondary">
+        {data.price_list_name
+          ? t("held.totalFromList", { name: data.price_list_name })
+          : t("held.total")}
+      </span>
+      <span className="font-semibold tabular-nums">
+        {unreadable ? "—" : money(data.total_net, data.currency)}
+      </span>
+    </p>
   );
 }
 
