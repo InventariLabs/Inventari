@@ -8,10 +8,10 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 from decimal import Decimal
-from typing import Literal
+from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, model_validator
 
 from app.core.module_sdk import ServiceRejectionError
 
@@ -33,6 +33,14 @@ BarKind = Literal[
     'buffer',
 ]
 BorrowerKind = Literal['partner', 'user', 'external']
+
+
+def _read_as_utc(value: datetime) -> datetime:
+    return value if value.tzinfo else value.replace(tzinfo=UTC)
+
+
+#: A moment a request names: one sent without a time zone is UTC.
+RequestMoment = Annotated[datetime, AfterValidator(_read_as_utc)]
 
 
 class BookingLineIn(BaseModel):
@@ -67,8 +75,8 @@ class BookingCreate(BaseModel):
     borrower_name: str | None = Field(default=None, max_length=255)
     borrower_email: str | None = Field(default=None, max_length=255)
 
-    starts_at: datetime
-    ends_at: datetime
+    starts_at: RequestMoment
+    ends_at: RequestMoment
     note: str | None = Field(default=None, max_length=2000)
     lines: list[BookingLineIn] = Field(..., min_length=1)
     #: A price set by hand instead of the computed one, and why.
@@ -183,8 +191,8 @@ class LineCheck(BaseModel):
 
 class BookingCheckRequest(BaseModel):
     # The same body as a create, so the sheet sends one shape both times.
-    starts_at: datetime
-    ends_at: datetime
+    starts_at: RequestMoment
+    ends_at: RequestMoment
     lines: list[BookingLineIn] = Field(..., min_length=1)
     booking_id: UUID | None = None
 
@@ -339,7 +347,7 @@ class ReturnUnitIn(BaseModel):
     condition: Condition
     note: str | None = Field(default=None, max_length=2000)
     service_reason: str | None = Field(default=None, max_length=2000)
-    service_until: datetime | None = None
+    service_until: RequestMoment | None = None
 
     @model_validator(mode='after')
     def _service_has_a_reason_and_a_date(self) -> ReturnUnitIn:
@@ -349,10 +357,7 @@ class ReturnUnitIn(BaseModel):
             raise ServiceRejectionError('rental_service_needs_reason_and_date')
         # The block opens at the return, so an end before it would store an
         # inverted window and leave the unit bookable at once.
-        until = self.service_until
-        if until.tzinfo is None:
-            until = until.replace(tzinfo=UTC)
-        if until <= datetime.now(UTC):
+        if self.service_until <= datetime.now(UTC):
             raise ServiceRejectionError('rental_service_until_in_past')
         return self
 
@@ -375,13 +380,13 @@ class ReturnRequest(BaseModel):
 
 
 class ExtendRequest(BaseModel):
-    ends_at: datetime
+    ends_at: RequestMoment
 
 
 class BlockCreate(BaseModel):
     item_id: UUID
-    starts_at: datetime
-    ends_at: datetime
+    starts_at: RequestMoment
+    ends_at: RequestMoment
     reason: str = Field(..., min_length=1, max_length=2000)
 
     @model_validator(mode='after')
@@ -392,8 +397,8 @@ class BlockCreate(BaseModel):
 
 
 class BlockUpdate(BaseModel):
-    starts_at: datetime
-    ends_at: datetime
+    starts_at: RequestMoment
+    ends_at: RequestMoment
     reason: str = Field(..., min_length=1, max_length=2000)
 
     @model_validator(mode='after')

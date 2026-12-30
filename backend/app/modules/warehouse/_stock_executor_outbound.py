@@ -201,7 +201,12 @@ async def dispatch_item(
         )
     # Line unit to stock unit, once, so record and movement agree.
     executed_quantity = await core_api.uoms.to_stock_uom_async(
-        db, doc.organization_id, stock_template_id, executed_quantity, line.uom_id
+        db,
+        doc.organization_id,
+        stock_template_id,
+        executed_quantity,
+        line.uom_id,
+        moving=True,
     )
     # The source first (where the door takes from), the reverse of the opening balance;
     # confirmation refuses a document where they would differ.
@@ -343,7 +348,12 @@ async def scrap_item(
         )
     # Line unit to stock unit, once, so record and movement agree.
     executed_quantity = await core_api.uoms.to_stock_uom_async(
-        db, doc.organization_id, stock_template_id, executed_quantity, line.uom_id
+        db,
+        doc.organization_id,
+        stock_template_id,
+        executed_quantity,
+        line.uom_id,
+        moving=True,
     )
     # The source first; confirmation refuses a document where this and the opening's
     # order would differ.

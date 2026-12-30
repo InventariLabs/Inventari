@@ -8,6 +8,7 @@ from app.core.exceptions import ServiceRejectionError
 from app.i18n.service import stated_quantity
 
 from ._allergens import ALLERGEN_KEYS, ALLERGEN_SET
+from ._constants import INTEGER_COLUMN_MAX
 
 #: numeric(10, 3): ``recipe_ingredients.quantity`` and ``original_quantity``, and a
 #: picking session's ``required_quantity``.
@@ -123,7 +124,7 @@ class RecipeBase(BaseModel):
     name: str = Field(min_length=1, max_length=255)
     description: str | None = None
     instructions: str | None = None
-    servings: int = Field(default=1, ge=1)
+    servings: int = Field(default=1, ge=1, le=INTEGER_COLUMN_MAX)
     prep_time_minutes: int | None = Field(default=None, ge=0)
     image_url: str | None = None
     source_url: str | None = None
@@ -227,7 +228,7 @@ class RecipeUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=255)
     description: str | None = None
     instructions: str | None = None
-    servings: int | None = Field(default=None, ge=1)
+    servings: int | None = Field(default=None, ge=1, le=INTEGER_COLUMN_MAX)
     prep_time_minutes: int | None = Field(default=None, ge=0)
     image_url: str | None = None
     tags: list[str] | None = None

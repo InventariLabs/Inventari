@@ -126,7 +126,7 @@ def _patch_core_api(mock_core: MagicMock) -> ExitStack:
     # unit before touching anything. These lines name no unit, so the default
     # hands the number back — the real function's own answer for that case.
     mock_core.uoms.to_stock_uom_async = AsyncMock(
-        side_effect=lambda _db, _org, _template_id, quantity, _uom_id: quantity
+        side_effect=lambda _db, _org, _template_id, quantity, _uom_id, **_: quantity
     )
 
     # A record that predates its card gets one adopted before the outbound

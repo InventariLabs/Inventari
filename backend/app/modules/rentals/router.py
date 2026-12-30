@@ -6,7 +6,8 @@ permissions, so one added later is covered by the same gate.
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta
+from datetime import timedelta
+from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Response, status
@@ -75,6 +76,7 @@ from .schemas import (
     NearestWindowResponse,
     PickupRequest,
     RentalAvailabilityResponse,
+    RequestMoment,
     ReturnRequest,
     TodayResponse,
 )
@@ -107,8 +109,8 @@ async def today_endpoint(
 
 @router.get('/calendar', response_model=CalendarResponse)
 async def calendar_endpoint(
-    starts_at: datetime = Query(...),
-    ends_at: datetime = Query(...),
+    starts_at: Annotated[RequestMoment, Query()],
+    ends_at: Annotated[RequestMoment, Query()],
     model: str | None = Query(None),
     category_id: UUID | None = Query(None),
     current_user: UserContextDTO = Depends(get_current_user_context),
@@ -459,8 +461,8 @@ async def list_models_endpoint(
 
 @router.get('/availability', response_model=RentalAvailabilityResponse)
 async def availability_endpoint(
-    starts_at: datetime = Query(...),
-    ends_at: datetime = Query(...),
+    starts_at: Annotated[RequestMoment, Query()],
+    ends_at: Annotated[RequestMoment, Query()],
     item_id: UUID | None = Query(None),
     model: str | None = Query(None),
     current_user: UserContextDTO = Depends(get_current_user_context),
@@ -525,8 +527,8 @@ async def availability_endpoint(
 
 @router.get('/availability/nearest', response_model=NearestWindowResponse)
 async def nearest_window_endpoint(
-    starts_at: datetime = Query(...),
-    ends_at: datetime = Query(...),
+    starts_at: Annotated[RequestMoment, Query()],
+    ends_at: Annotated[RequestMoment, Query()],
     item_id: UUID | None = Query(None),
     model: str | None = Query(None),
     quantity: int = Query(1, ge=1, le=999),

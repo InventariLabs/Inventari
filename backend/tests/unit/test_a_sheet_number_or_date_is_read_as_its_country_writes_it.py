@@ -452,3 +452,49 @@ class TestThePreviewShowsTheDateAsItWillBeStored:
             '05.11.2026',
             '28.02.2025',
         ]
+
+
+class TestACommaElsewhereInTheSheet:
+    """A column that says nothing itself follows the rest of a delimited file."""
+
+    def test_a_decimal_comma_in_another_column_makes_the_dot_thousands(self) -> None:
+        set_current_lang('en')
+        sheet = SheetColumns(read_rows(b'qty;price\n1.200;0,335\n', 'sheet.csv'))
+
+        assert sheet.number('1.200', 'qty') == Decimal('1200')
+        assert sheet.number('0,335', 'price') == Decimal('0.335')
+
+    @pytest.mark.parametrize(
+        'other',
+        [b'1,289.00', b'4.50', b'12.345.678', b'05.11.2026', b'Flour, white'],
+    )
+    def test_other_cells_say_nothing_about_a_decimal_comma(self, other: bytes) -> None:
+        set_current_lang('en')
+        sheet = SheetColumns(
+            read_rows(b'qty;other\n1.200;' + other + b'\n', 'sheet.csv')
+        )
+
+        assert sheet.number('1.200', 'qty') == Decimal('1.2')
+
+    def test_the_columns_own_decimal_dot_wins(self) -> None:
+        set_current_lang('en')
+        sheet = SheetColumns(read_rows(b'qty;price\n1.200;0,335\n2.5;1\n', 'sheet.csv'))
+
+        assert sheet.number('1.200', 'qty') == Decimal('1.2')
+
+    @pytest.mark.parametrize(
+        ('rows', 'expected'),
+        [
+            (b'1.200;0,335\n', '1200'),
+            (b'1.200;0,335\n2.5;1\n', '1.2000'),
+        ],
+        ids=['read-as-thousands', 'read-as-decimal'],
+    )
+    def test_a_refused_row_taken_alone_keeps_its_meaning(
+        self, rows: bytes, expected: str
+    ) -> None:
+        set_current_lang('en')
+        sheet = SheetColumns(read_rows(b'qty;price\n' + rows, 'sheet.csv'))
+        sheet.number('1.200', 'qty')
+
+        assert sheet.restate('1.200', 'qty') == expected

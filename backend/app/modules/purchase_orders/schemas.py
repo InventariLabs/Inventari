@@ -16,7 +16,7 @@ from pydantic import (
 from sqlalchemy import inspect as sa_inspect
 
 from app.core.exceptions import ServiceRejectionError
-from app.core.module_sdk import PRICE_MAX, PRICE_SCALE
+from app.core.module_sdk import PRICE_MAX, PRICE_SCALE, QUANTITY_MAX
 from app.core.money import line_amounts
 from app.schemas.pagination import PaginatedResponse
 
@@ -79,7 +79,7 @@ class PurchaseOrderLineCreate(BaseModel):
 
     product_template_id: UUID | None = None
     name: str | None = Field(default=None, max_length=255)
-    quantity_ordered: Decimal = Field(gt=0)
+    quantity_ordered: Decimal = Field(gt=0, le=QUANTITY_MAX)
     unit_price: Decimal | None = Field(
         default=None, ge=0, le=PRICE_MAX, decimal_places=PRICE_SCALE
     )
@@ -352,7 +352,7 @@ class ReceiptLineInput(BaseModel):
     """Single line input for partial receipt."""
 
     po_line_id: UUID
-    quantity: Decimal = Field(gt=0)
+    quantity: Decimal = Field(gt=0, le=QUANTITY_MAX)
     #: Names the product for a line typed by hand, and stays on the order line.
     #: A line that already names a product keeps its own.
     product_template_id: UUID | None = None
@@ -519,9 +519,9 @@ class ReorderRuleCreate(BaseModel):
 
     product_template_id: UUID
     location_id: UUID
-    min_quantity: Decimal = Field(gt=0)
-    max_quantity: Decimal = Field(gt=0)
-    safety_stock: Decimal = Field(default=Decimal('0'), ge=0)
+    min_quantity: Decimal = Field(gt=0, le=QUANTITY_MAX)
+    max_quantity: Decimal = Field(gt=0, le=QUANTITY_MAX)
+    safety_stock: Decimal = Field(default=Decimal('0'), ge=0, le=QUANTITY_MAX)
     preferred_partner_id: UUID | None = None
     notes: str | None = None
 
@@ -533,9 +533,9 @@ class ReorderRuleUpdate(BaseModel):
     so a rule cannot be edited down into the state it cannot be created in.
     """
 
-    min_quantity: Decimal | None = Field(default=None, gt=0)
-    max_quantity: Decimal | None = None
-    safety_stock: Decimal | None = None
+    min_quantity: Decimal | None = Field(default=None, gt=0, le=QUANTITY_MAX)
+    max_quantity: Decimal | None = Field(default=None, le=QUANTITY_MAX)
+    safety_stock: Decimal | None = Field(default=None, le=QUANTITY_MAX)
     preferred_partner_id: UUID | None = None
     notes: str | None = None
 
@@ -585,7 +585,9 @@ class POSettingsSchema(BaseModel):
 class POSettingsUpdate(BaseModel):
     """Update payload for PO approval settings."""
 
-    approval_threshold: Decimal | None = Field(default=None, ge=0)
+    approval_threshold: Decimal | None = Field(
+        default=None, ge=0, le=Decimal('999999999999.99')
+    )
     approval_required: bool | None = None
 
 

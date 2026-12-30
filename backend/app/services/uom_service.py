@@ -15,7 +15,7 @@ from app.core.exceptions import ServiceRejectionError
 from app.core.money import quantise
 from app.i18n.service import get_unit_label, stated_quantity
 from app.models.uom import Uom
-from app.schemas.validators import QUANTITY_STEP
+from app.schemas.validators import QUANTITY_MAX, QUANTITY_STEP
 
 
 class UomLike(Protocol):
@@ -299,6 +299,14 @@ async def validate_quantity_precision_async(
         return
     if quantity < 0:
         raise ServiceRejectionError('uom_quantity_non_negative')
+    if quantity > QUANTITY_MAX:
+        # Refused before the step remainder, which decimal cannot take of a
+        # number this much larger than the step.
+        raise ServiceRejectionError(
+            'item_quantity_above_ceiling',
+            quantity=stated_quantity(quantity),
+            ceiling=stated_quantity(QUANTITY_MAX),
+        )
     query = select(Uom).where(Uom.id == uom_id)
     if organization_id is not None:
         query = query.where(
@@ -346,6 +354,8 @@ async def to_stock_uom_async(
     product_template_id: UUID | None,
     quantity: Decimal,
     uom_id: UUID | None,
+    *,
+    moving: bool = False,
 ) -> Decimal:
     """Express *quantity*, stated in *uom_id*, in the product's stock unit.
 
@@ -354,6 +364,9 @@ async def to_stock_uom_async(
     kilograms must not become 500 kg. Refuses rather than guesses when the
     units do not convert. The quantity passes through when either side names no
     unit, as many older products do not.
+
+    *moving*: the answer is about to be posted as stock, so an amount that is not
+    nothing and would be kept as nothing is refused.
     """
     from app.models.product_template import ProductTemplate
 
@@ -384,7 +397,16 @@ async def to_stock_uom_async(
         )
     # Rounded here, half away from zero, not by the column: the code that
     # computed the number can then recognise it later.
-    return quantise(converted, STOCK_PLACES)
+    kept = quantise(converted, STOCK_PLACES)
+    if moving and converted and not kept:
+        assert target is not None  # the units converted
+        raise ServiceRejectionError(
+            'uom_quantity_too_many_decimal_places',
+            unit=get_unit_label(target.symbol),
+            places=STOCK_PLACES,
+            quantity=stated_quantity(converted),
+        )
+    return kept
 
 
 async def convert_exactly_async(

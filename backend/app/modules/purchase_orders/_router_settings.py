@@ -21,6 +21,7 @@ from app.core.deps import (
     require_org,
     require_permission,
 )
+from app.core.exceptions import refuse_named_nulls
 from app.core.settings_diff import journal_config_change, record_settings
 
 from ._service_settings import (
@@ -28,7 +29,6 @@ from ._service_settings import (
     get_or_create_po_settings,
     upsert_po_settings,
 )
-from ._update_canon import refuse_named_nulls
 from .pricelist_service import house_currency_async
 from .schemas import POSettingsSchema, POSettingsUpdate
 

@@ -8044,6 +8044,11 @@
               "kind": "POSITIONAL_OR_KEYWORD",
               "name": "uom_id",
               "required": true
+            },
+            {
+              "kind": "KEYWORD_ONLY",
+              "name": "moving",
+              "required": false
             }
           ]
         },

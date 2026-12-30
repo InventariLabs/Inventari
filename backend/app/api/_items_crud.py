@@ -25,6 +25,7 @@ from app.core.exceptions import (
     AppException,
     ConflictException,
     NotFoundException,
+    refuse_named_nulls,
 )
 from app.core.interceptors import InterceptorError
 from app.core.module_ownership import item_belongs_to_module
@@ -114,6 +115,7 @@ async def update_item(
     _: object = require_permission(SystemPermission.ITEMS_WRITE),
 ) -> Any:
     """Update product; the answer's ETag is the version the next edit names."""
+    refuse_named_nulls(item_in, {'name', 'quantity', 'location_id'})
     # An edit with a quantity is a read-modify-write (``delta = new - old``), so the
     # record is locked: two edits measured against the same stale ``old`` would leave
     # the record and the stock it stands for at different numbers. An edit naming its

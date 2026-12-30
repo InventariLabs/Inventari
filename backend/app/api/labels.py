@@ -350,7 +350,9 @@ async def export_labels_png(
     ),
     width: float = Query(50.0, ge=10.0, le=300.0, description='Width in mm'),
     height: float = Query(24.0, ge=5.0, le=300.0, description='Height in mm'),
-    base_url: str | None = Query(None, description='Base URL for QR codes'),
+    base_url: str | None = Query(
+        None, max_length=500, description='Base URL for QR codes'
+    ),
     description: str | None = Query(
         None, description='Custom description for single label print'
     ),

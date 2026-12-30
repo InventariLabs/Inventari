@@ -9,6 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from app.core.module_sdk import ServiceRejectionError
 from app.modules.recipes.models import MealSlot
 
+from ._constants import INTEGER_COLUMN_MAX
 from ._name_matching import match_key, shows_a_character
 from ._schemas_io import ListedElsewhere
 
@@ -25,7 +26,7 @@ class MealPlanCreate(BaseModel):
         MealSlot.LUNCH,
         MealSlot.DINNER,
     ]
-    default_servings: int | None = None
+    default_servings: int | None = Field(default=None, le=INTEGER_COLUMN_MAX)
     notes: str | None = None
 
 
@@ -37,7 +38,7 @@ class MealPlanUpdate(BaseModel):
     # An update that disables slots still holding entries answers 409 with per-slot
     # conflicts; this flag deletes those entries in the same transaction instead.
     remove_conflicting_entries: bool = False
-    default_servings: int | None = None
+    default_servings: int | None = Field(default=None, le=INTEGER_COLUMN_MAX)
     notes: str | None = None
 
 
@@ -45,7 +46,7 @@ class MealPlanEntryCreate(BaseModel):
     date: datetime.date
     slot: MealSlot
     recipe_id: UUID
-    servings: int | None = None
+    servings: int | None = Field(default=None, le=INTEGER_COLUMN_MAX)
     notes: str | None = None
     # Omitted means the end of that meal. A default of 0 would collide with the dish
     # already there and the unique constraint.
@@ -54,7 +55,7 @@ class MealPlanEntryCreate(BaseModel):
 
 class MealPlanEntryUpdate(BaseModel):
     recipe_id: UUID | None = None
-    servings: int | None = None
+    servings: int | None = Field(default=None, le=INTEGER_COLUMN_MAX)
     notes: str | None = None
     order: int | None = None
     # Move support (drag and drop): an omitted date or slot keeps its value.

@@ -25,6 +25,9 @@ _EXPORT_VERSION = 1
 #: internal lines beside it, so Inventari can read its own document back.
 _SCHEMA_ORG_LINES = 'inventari:ingredients'
 
+#: What marks a document as Schema.org.
+_SCHEMA_ORG_KEYS = frozenset({'@context', '@type', '@graph', 'recipeIngredient'})
+
 
 def _exported_ingredients(recipe: Recipe) -> list[ExportedIngredient]:
     return [
@@ -91,11 +94,16 @@ def export_recipe_schema_org(recipe: Recipe) -> dict[str, object]:
 
 
 def _from_own_schema_org(data: dict[str, object]) -> dict[str, object]:
-    """An Inventari Schema.org export in the internal JSON shape; any other
+    """An Inventari Schema.org export in the internal JSON shape.
+
+    Somebody else's Schema.org document is refused: its ingredients are lines of
+    free text under ``recipeIngredient``, which this import does not read. Any other
     document is returned as it is.
     """
     lines = data.get(_SCHEMA_ORG_LINES)
     if data.get('@type') != 'Recipe' or not isinstance(lines, list):
+        if 'ingredients' not in data and _SCHEMA_ORG_KEYS & data.keys():
+            raise ServiceRejectionError('recipe_import_schema_org_unreadable')
         return data
     servings = str(data.get('recipeYield'))
     minutes = re.fullmatch(r'PT(\d+)M', str(data.get('prepTime')))

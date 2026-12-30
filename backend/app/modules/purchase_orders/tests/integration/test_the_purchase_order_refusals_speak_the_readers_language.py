@@ -14,7 +14,7 @@ language claim it is asserted too, so the claim and the text cannot disagree.
 
 Covered here, one class per file: ``_service_crud.py``, ``reorder_service.py``,
 ``pricelist_service.py``, ``_router_import.py``, ``_router_templates.py`` and
-``_update_canon.py``. The two refusals of ``po_import_service.py`` and the two
+the §2b refusal of a named null. The two refusals of ``po_import_service.py`` and the two
 no-HTTP-threshold guards of ``reorder_service.py`` / ``pricelist_service.py``
 cannot be reached through a door — see their unit twin,
 ``test_the_service_refusals_speak_the_readers_language.py``.
@@ -473,7 +473,7 @@ class TestTemplateRefusalSpeaksPolish:
 
 
 class TestNamedNullCanonSpeaksPolish:
-    """``_update_canon.py`` — the §2b refusal, in the reader's language.
+    """``refuse_named_nulls`` — the §2b refusal, in the reader's language.
 
     The field names in the sentence are catalogue data, not prose, so they
     survive translation: a test that only looks for them would pass on

@@ -204,7 +204,12 @@ async def transfer_item(
         )
     # Line unit to stock unit, once, so record and movement agree.
     executed_quantity = await core_api.uoms.to_stock_uom_async(
-        db, doc.organization_id, stock_template_id, executed_quantity, line.uom_id
+        db,
+        doc.organization_id,
+        stock_template_id,
+        executed_quantity,
+        line.uom_id,
+        moving=True,
     )
     lot_id = await _resolve_lot(db, doc, line, create_if_missing=False)
     # Carrying a held batchless receipt off its shelf is the release.

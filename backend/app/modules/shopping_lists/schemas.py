@@ -13,6 +13,9 @@ from app.schemas.validators import (
     quantize_quantity,
 )
 
+#: The largest price the numeric(10, 2) columns hold.
+_PRICE_CEILING = Decimal('99999999.99')
+
 
 class ShoppingListBase(BaseModel):
     name: str | None = None
@@ -71,7 +74,7 @@ class ShoppingListItemBase(BaseModel):
     # in the reader's language; `notes` is the text composed at generation, the
     # fallback.
     note_data: dict[str, Any] | None = None
-    estimated_price: Decimal | None = None
+    estimated_price: Decimal | None = Field(default=None, le=_PRICE_CEILING)
     priority: int = Field(default=0, ge=0, le=2)
     source: str = 'manual'
 
@@ -99,7 +102,7 @@ class ShoppingListItemUpdate(BaseModel):
 
     uom_id: UUID | None = None
     notes: str | None = None
-    estimated_price: Decimal | None = None
+    estimated_price: Decimal | None = Field(default=None, le=_PRICE_CEILING)
     priority: int | None = Field(default=None, ge=0, le=2)
 
 

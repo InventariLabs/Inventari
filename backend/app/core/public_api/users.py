@@ -12,6 +12,7 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import AssistantDTO, UserContextDTO, UserDTO
+from app.core.exceptions import ServiceRejectionError
 from app.core.logging import get_logger
 from app.core.public_api._access import reads, writes
 from app.core.public_api._scope import without_org_scope
@@ -293,13 +294,16 @@ class CoreUsersAPI:
     ) -> UserDTO | None:
         """Toggle a user's ``is_active`` flag. Returns updated user, or None.
 
-        An account outside *organization_id* is not touched.
+        An account outside *organization_id* is not touched. The actor's own active
+        account is refused: a deactivated account cannot activate itself again.
         """
         from app.services.user_service import UserService
 
         user = await UserService.get_by_id_model_async(db, user_id)
         if not user or not _in_org(user, organization_id):
             return None
+        if user.id == actor_user_id and user.is_active:
+            raise ServiceRejectionError('cannot_deactivate_yourself')
         if user.organization_id is not None:
             await self._journal_member_status_async(
                 db,
@@ -325,13 +329,16 @@ class CoreUsersAPI:
     ) -> UserDTO | None:
         """Block a user with optional reason. Returns updated user, or None.
 
-        Blocking an already blocked account adds no journal entry.
+        Blocking an already blocked account adds no journal entry. The actor's own
+        account is refused: a blocked account cannot unblock itself.
         """
         from app.services.user_service import UserService
 
         user = await UserService.get_by_id_model_async(db, user_id)
         if not user or not _in_org(user, organization_id):
             return None
+        if user.id == actor_user_id:
+            raise ServiceRejectionError('cannot_block_yourself')
         if user.organization_id is not None and not user.is_blocked:
             await self._journal_member_status_async(
                 db,

@@ -309,6 +309,8 @@ ERRORS_ES: ErrorMessages = {
     'refresh_token_revoked': 'Token de actualización revocado',
     'cannot_remove_yourself': 'No puede eliminarse a sí mismo',
     'cannot_change_own_role': 'No puedes cambiar tu propio rol',
+    'cannot_block_yourself': 'No puedes bloquear tu propia cuenta.',
+    'cannot_deactivate_yourself': 'No puedes desactivar tu propia cuenta.',
     'label_in_use_by_product': 'No se puede eliminar una etiqueta asignada a un producto activo. Libere la etiqueta primero — el producto permanece — y luego elimínela.',
     'label_already_assigned': 'Etiqueta ya asignada',
     'no_labels_available': 'No hay etiquetas disponibles para imprimir',
@@ -319,6 +321,7 @@ ERRORS_ES: ErrorMessages = {
     'not_found': 'Recurso no encontrado',
     'conflict': 'Conflicto de recursos',
     'internal_error': 'Ocurrió un error interno',
+    'value_out_of_range': 'Un valor de la solicitud es demasiado grande o está fuera del rango que se puede guardar o buscar. Corrígelo e inténtalo de nuevo.',
     'text_too_long_to_store': 'Un texto es demasiado largo para guardarse. Acórtelo e inténtelo de nuevo.',
     'text_has_a_null_character': (
         'El texto enviado contiene un carácter nulo (U+0000), que no se puede guardar ni buscar. Elimínelo e inténtelo de nuevo.'
@@ -1356,6 +1359,7 @@ ERRORS_ES: ErrorMessages = {
     'picking_terminate_reason_invalid': 'Motivo de finalización no válido: {reason}',
     'recipe_import_name_required': 'Los datos de importación deben incluir el nombre de la receta',
     'recipe_import_data_required': 'La importación JSON requiere datos',
+    'recipe_import_schema_org_unreadable': 'Este archivo de receta lo creó otro programa y no se pueden leer sus ingredientes, así que no se ha importado nada. Importa la receta desde su dirección web o añádela a mano.',
     'recipe_import_unit_unknown': "El ingrediente '{ingredient}' usa la unidad '{unit}', que esta instancia no conoce",
     'recipe_ingredient_unit_missing': "El ingrediente '{ingredient}' tiene cantidad pero no unidad",
     'recipe_ingredient_quantity_above_ceiling': "La cantidad del ingrediente '{ingredient}' supera lo que admite una receta: el máximo es {ceiling}",

@@ -553,7 +553,12 @@ async def _receive_item(
 
     # Supplier's unit to stock unit, once, so record, movement and valuation agree.
     executed_quantity = await core_api.uoms.to_stock_uom_async(
-        db, doc.organization_id, stock_template_id, executed_quantity, line.uom_id
+        db,
+        doc.organization_id,
+        stock_template_id,
+        executed_quantity,
+        line.uom_id,
+        moving=True,
     )
 
     # The price and the line's share of the freight, duty and insurance, both

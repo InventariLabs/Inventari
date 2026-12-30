@@ -16178,10 +16178,11 @@ export interface components {
         Body_import_lines_api_v1_purchase_orders__po_id__import_lines_post: {
             /** File */
             file: string;
-            /** Column Mapping */
-            column_mapping?: {
-                [key: string]: unknown;
-            } | null;
+            /**
+             * Column Mapping
+             * @description Which column holds which field, as a JSON object: {"name": "Product", "quantity_ordered": "Count"}. The fields are name, sku, barcode, quantity_ordered, uom_symbol, unit_price and tax_rate; one left out is read from the column of its own name.
+             */
+            column_mapping?: string | null;
         };
         /** Body_import_opening_stock_from_file_api_v1_warehouse_import_opening_stock_post */
         Body_import_opening_stock_from_file_api_v1_warehouse_import_opening_stock_post: {

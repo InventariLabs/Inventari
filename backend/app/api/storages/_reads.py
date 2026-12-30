@@ -435,9 +435,9 @@ async def get_storage_items(
 
 async def print_storage_label(
     location_id: UUID,
-    width: float = Query(50.0),
-    height: float = Query(24.0),
-    base_url: str | None = Query(None),
+    width: float = Query(50.0, ge=10.0, le=300.0),
+    height: float = Query(24.0, ge=5.0, le=300.0),
+    base_url: str | None = Query(None, max_length=500),
     show_description: bool | None = Query(None),
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),

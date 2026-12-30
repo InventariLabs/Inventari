@@ -308,6 +308,8 @@ ERRORS_FR: ErrorMessages = {
     'refresh_token_revoked': "Jeton d'actualisation révoqué",
     'cannot_remove_yourself': 'Vous ne pouvez pas vous retirer vous-même',
     'cannot_change_own_role': 'Vous ne pouvez pas modifier votre propre rôle',
+    'cannot_block_yourself': 'Vous ne pouvez pas bloquer votre propre compte.',
+    'cannot_deactivate_yourself': 'Vous ne pouvez pas désactiver votre propre compte.',
     'label_in_use_by_product': "Impossible de supprimer une étiquette attribuée à un produit actif. Libérez d'abord l'étiquette — le produit reste — puis supprimez-la.",
     'label_already_assigned': 'Étiquette déjà attribuée',
     'no_labels_available': "Aucune étiquette disponible pour l'impression",
@@ -318,6 +320,7 @@ ERRORS_FR: ErrorMessages = {
     'not_found': 'Ressource introuvable',
     'conflict': 'Conflit de ressources',
     'internal_error': "Une erreur interne s'est produite",
+    'value_out_of_range': 'Une valeur de la requête est trop grande ou hors des limites pour être enregistrée ou recherchée. Corrigez-la et réessayez.',
     'text_too_long_to_store': 'Un texte est trop long pour être enregistré. Raccourcissez-le et réessayez.',
     'text_has_a_null_character': (
         'Le texte envoyé contient un caractère nul (U+0000), qui ne peut être ni enregistré ni recherché. Supprimez-le et réessayez.'
@@ -1357,6 +1360,7 @@ ERRORS_FR: ErrorMessages = {
     'picking_terminate_reason_invalid': 'Motif de fin invalide : {reason}',
     'recipe_import_name_required': "Les données d'import doivent contenir le nom de la recette",
     'recipe_import_data_required': "L'import JSON requiert des données",
+    'recipe_import_schema_org_unreadable': 'Ce fichier de recette vient d’un autre programme et ses ingrédients sont illisibles : rien n’a été importé. Importez la recette depuis son adresse web ou ajoutez-la à la main.',
     'recipe_import_unit_unknown': "L'ingrédient '{ingredient}' utilise l'unité '{unit}', que cette instance ne connaît pas",
     'recipe_ingredient_unit_missing': "L'ingrédient '{ingredient}' a une quantité mais pas d'unité",
     'recipe_ingredient_quantity_above_ceiling': "La quantité de l'ingrédient '{ingredient}' dépasse ce qu'une recette accepte — au maximum {ceiling}",
