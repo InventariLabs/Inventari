@@ -61,10 +61,10 @@ class ErrorBoundary extends Component<Props, State> {
       const stale = isStaleChunkError(this.state.error);
       const copy = stale
         ? staleChunkCopy()
-        : ({
-            title: "common:errors.somethingWentWrong",
-            body: "common:errors.unexpectedError",
-          } as const);
+        : {
+            title: i18next.t("common:errors.somethingWentWrong"),
+            body: i18next.t("common:errors.unexpectedError"),
+          };
 
       return (
         <div
@@ -75,10 +75,10 @@ class ErrorBoundary extends Component<Props, State> {
             <AlertCircle className="w-10 h-10" />
           </div>
           <h1 className="text-lg md:text-2xl font-semibold text-on dark:text-white mb-2">
-            {i18next.t(copy.title)}
+            {copy.title}
           </h1>
           <p className="text-on-secondary dark:text-on-muted mb-5 md:mb-8 max-w-md">
-            {i18next.t(copy.body)}
+            {copy.body}
           </p>
           <div className="flex gap-4">
             <Button

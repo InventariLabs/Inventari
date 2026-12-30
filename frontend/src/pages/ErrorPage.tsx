@@ -25,7 +25,7 @@ export default function ErrorPage({ inShell = false }: { inShell?: boolean }) {
   const stale = isStaleChunkError(error);
   if (!stale) logger.error(error);
   const copy = stale ? staleChunkCopy() : null;
-  const heading = t(copy?.title ?? "errors.somethingWentWrong");
+  const heading = copy?.title ?? t("errors.somethingWentWrong");
   useDocumentTitle(heading);
   const Heading = inShell ? "h2" : "h1";
 
@@ -46,7 +46,7 @@ export default function ErrorPage({ inShell = false }: { inShell?: boolean }) {
         </Heading>
         <p className="text-on-secondary mb-4 md:mb-6">
           {copy
-            ? t(copy.body)
+            ? copy.body
             : isRouteErrorResponse(error)
               ? `${error.status} ${error.statusText}`
               : t("errors.unexpectedError")}

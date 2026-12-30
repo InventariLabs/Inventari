@@ -51,14 +51,14 @@ function claimReload(): boolean {
 /** What an error screen says about a chunk that did not load. */
 export function staleChunkCopy(): { title: string; body: string } {
   return navigator.onLine
-    ? ({
-        title: "common:errors.newVersionTitle",
-        body: "common:errors.newVersionBody",
-      } as const)
-    : ({
-        title: "common:errors.modulesNotLoadedTitle",
-        body: "common:errors.partNotLoadedBody",
-      } as const);
+    ? {
+        title: i18next.t("common:errors.newVersionTitle"),
+        body: i18next.t("common:errors.newVersionBody"),
+      }
+    : {
+        title: i18next.t("common:errors.modulesNotLoadedTitle"),
+        body: i18next.t("common:errors.partNotLoadedBody"),
+      };
 }
 
 const reloadPage = () => window.location.reload();
