@@ -2,14 +2,16 @@
 
 Stock correctness is the figure the product sells, so the posting path is
 held to invariants rather than to examples: a generated sequence of
-receipts, issues, transfers, counts, reservations and undos, applied
-through the same doors a person uses, must leave
+receipts, issues, transfers, counts, reservations, undos, corrections,
+goods carried by hand and production runs, applied through the same doors
+a person uses, must leave
 
 - every shelf holding exactly what the movement ledger says it received
   less what it gave up — per product and per location;
 - no shelf, and no record, below zero (no organization setting allows a
   negative shelf today; a setting that ever does must teach this test);
 - no grain promising out more than it holds (``reserved <= on hand``);
+- the cost layers carrying exactly the quantity the records hold;
 - a shelf whose undo ran exactly as it stood before the undone post.
 
 The undo half is a property of its own: the state before the post is
@@ -17,6 +19,10 @@ captured, one more document is posted, undone, and the shelf and the
 ledger must both read the captured numbers again. What the undo posts
 stays in the ledger — the reversal is a movement too — so the *net* is
 the number compared.
+
+The product is kept in kilograms and some quantities are stated in grams,
+exact halves of the last decimal among them: only there do two roundings
+of one number part company.
 
 The budget is fixed (``MAX_EXAMPLES`` below): the suite pays for twenty
 short sequences per property, not for an open-ended search. A found
@@ -39,18 +45,35 @@ from hypothesis import strategies as st
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.contracts import UserContextDTO
 from app.core.public_api import core_api
 from app.core.testing import ModuleTestHelper
 from app.models.item import Item
 from app.models.organization import Organization
 from app.models.product_template import ProductTemplate
 from app.models.stock_move import StockMove
+from app.models.stock_valuation_layer import StockValuationLayer
 from app.models.storage_location import StorageLocation
 from app.models.storage_type import StorageType
-from app.modules.warehouse._document_workflow_transitions import post_new_document
-from app.modules.warehouse.document_correction_service import undo_document
+from app.models.uom import Uom
+from app.modules.maker._schemas_production import ProductionMadeCreate
+from app.modules.maker.models import BoMLine, MakerRecipe
+from app.modules.maker.production_service import record_made
+from app.modules.warehouse._document_workflow_transitions import (
+    complete_document,
+    confirm_document,
+    post_new_document,
+)
+from app.modules.warehouse.document_correction_service import (
+    create_correction,
+    undo_document,
+)
 from app.modules.warehouse.document_profile_service import create_default_profile
-from app.modules.warehouse.schemas import DocumentCreate, DocumentLineCreate
+from app.modules.warehouse.schemas import (
+    DocumentComplete,
+    DocumentCreate,
+    DocumentLineCreate,
+)
 from app.services._stock_draw import _held_by_grain_async, records_by_grain_async
 from app.services._stock_reservation import release_for_document_async
 
@@ -66,10 +89,18 @@ pytestmark = pytest.mark.integration
 #: never set the variable, so they always pay for the full twenty.
 MAX_EXAMPLES = int(os.environ.get('STOCK_PROPERTY_EXAMPLES', '20'))
 
-#: Small whole numbers, so the shrinker can walk a failing sequence down to
-#: one receipt, one issue and one undo without handing back fractions the
-#: shelf's three places would have to round.
-QUANTITY = st.integers(min_value=1, max_value=8)
+#: Small whole kilograms first, so the shrinker can walk a failing sequence
+#: down to one receipt, one issue and one undo; then gram quantities, written
+#: with their unit.
+WHOLE = st.integers(min_value=1, max_value=8)
+QUANTITY = st.one_of(
+    WHOLE,
+    st.sampled_from(['62.5 g', '125.5 g', '500.5 g', '1500 g']),
+)
+#: What a correction changes a line by, in the line's own unit.
+DELTA = st.sampled_from(['-3', '-2', '-1', '-0.5', '0.5', '1', '2'])
+#: Grams of the product one run takes; the last is too little to be kept.
+RUN_GRAMS = st.sampled_from(['62.5', '125.5', '0.5', '333.3', '2000', '0.4'])
 COUNTED = st.integers(min_value=0, max_value=8)
 SHELF = st.integers(min_value=0, max_value=1)
 BATCH = st.sampled_from([None, 'L-1', 'L-2'])
@@ -97,7 +128,7 @@ class Receive:
 
     shelf: int
     batch: str | None
-    quantity: int
+    quantity: int | str
 
 
 @dataclass(frozen=True)
@@ -105,7 +136,7 @@ class Issue:
     """A one-step issue: goods leave a shelf through a document."""
 
     shelf: int
-    quantity: int
+    quantity: int | str
 
 
 @dataclass(frozen=True)
@@ -114,7 +145,7 @@ class Move:
 
     source: int
     target: int
-    quantity: int
+    quantity: int | str
 
 
 @dataclass(frozen=True)
@@ -143,14 +174,40 @@ class Undo:
     """The last post is reversed, when nothing has moved its stock since."""
 
 
+@dataclass(frozen=True)
+class Correct:
+    """A posted receipt, issue or transfer is corrected, whatever happened since."""
+
+    which: int
+    delta: str
+
+
+@dataclass(frozen=True)
+class Carry:
+    """A whole record is moved by hand, away from where its documents left it."""
+
+    source: int
+
+
+@dataclass(frozen=True)
+class Make:
+    """A production run that takes the product as its ingredient."""
+
+    shelf: int
+    grams: str
+
+
 OPERATION = st.one_of(
     st.builds(Receive, shelf=SHELF, batch=BATCH, quantity=QUANTITY),
     st.builds(Issue, shelf=SHELF, quantity=QUANTITY),
     st.builds(Move, source=SHELF, target=SHELF, quantity=QUANTITY),
     st.builds(Count, shelf=SHELF, counted=COUNTED),
-    st.builds(Reserve, shelf=SHELF, quantity=QUANTITY),
+    st.builds(Reserve, shelf=SHELF, quantity=WHOLE),
     st.builds(Release),
     st.builds(Undo),
+    st.builds(Correct, which=st.integers(min_value=0, max_value=4), delta=DELTA),
+    st.builds(Carry, source=SHELF),
+    st.builds(Make, shelf=SHELF, grams=RUN_GRAMS),
 )
 
 
@@ -179,6 +236,9 @@ class World:
     organization_id: UUID
     user_id: UUID
     storage_type_id: UUID
+    #: Unit symbol to id: the product's kilogram and the gram.
+    units: dict[str, UUID]
+    user: UserContextDTO
 
 
 @dataclass
@@ -188,6 +248,10 @@ class Scene:
     world: World
     template_id: UUID
     shelves: tuple[UUID, UUID]
+    #: What a run makes: one unit of it takes one gram of the product.
+    output_id: UUID
+    #: Every receipt, issue and transfer posted, for a later correction.
+    posted: list[UUID] = field(default_factory=list)
     #: The document posted and not yet undone, with the state it was posted
     #: against: the undo step reverses only the one no later stock write has
     #: touched.
@@ -202,7 +266,14 @@ async def world(real_async_db_session: AsyncSession) -> World:
     db = real_async_db_session
     created = Organization(
         name=f'Posting invariants {uuid4().hex[:8]}',
-        enabled_modules=['core', 'items', 'locations', 'categories', 'warehouse'],
+        enabled_modules=[
+            'core',
+            'items',
+            'locations',
+            'categories',
+            'warehouse',
+            'maker',
+        ],
     )
     db.add(created)
     await db.flush()
@@ -232,7 +303,12 @@ async def world(real_async_db_session: AsyncSession) -> World:
     # The profile is the organization's, not the post's: create it once here,
     # outside any example.
     await create_default_profile(db, created.id)
-    return World(created.id, user.id, storage_type.id)
+    units = {
+        unit.symbol: unit.id
+        for unit in await db.scalars(select(Uom).where(Uom.symbol.in_(['g', 'kg'])))
+    }
+    context = UserContextDTO(id=user.id, organization_id=created.id, role='admin')
+    return World(created.id, user.id, storage_type.id, units, context)
 
 
 async def _new_scene(db: AsyncSession, world: World) -> Scene:
@@ -245,9 +321,34 @@ async def _new_scene(db: AsyncSession, world: World) -> Scene:
     template = ProductTemplate(
         name=f'Invariant product {uuid4().hex[:8]}',
         organization_id=world.organization_id,
+        uom_id=world.units['kg'],
     )
-    db.add(template)
+    output = ProductTemplate(
+        name=f'Invariant output {uuid4().hex[:8]}',
+        organization_id=world.organization_id,
+        uom_id=world.units['kg'],
+    )
+    db.add_all([template, output])
     await db.flush()
+    recipe = MakerRecipe(
+        organization_id=world.organization_id,
+        output_template_id=output.id,
+        name='A gram each',
+        batch_yield_qty=Decimal('1'),
+        is_default=True,
+    )
+    db.add(recipe)
+    await db.flush()
+    db.add(
+        BoMLine(
+            organization_id=world.organization_id,
+            recipe_id=recipe.id,
+            parent_template_id=output.id,
+            child_template_id=template.id,
+            qty_per_batch=Decimal('1'),
+            unit='g',
+        )
+    )
     shelves = [
         StorageLocation(
             organization_id=world.organization_id,
@@ -263,6 +364,7 @@ async def _new_scene(db: AsyncSession, world: World) -> Scene:
         world=world,
         template_id=template.id,
         shelves=(shelves[0].id, shelves[1].id),
+        output_id=output.id,
     )
 
 
@@ -374,6 +476,21 @@ async def _assert_invariants(db: AsyncSession, scene: Scene) -> None:
         )
 
     # A grain never promises more than it holds.
+    # The cost layers are the product's, not a shelf's: a transfer moves none.
+    carried = await db.scalar(
+        select(func.coalesce(func.sum(StockValuationLayer.remaining_qty), 0)).where(
+            StockValuationLayer.product_template_id == scene.template_id
+        )
+    )
+    recorded = await db.scalar(
+        select(func.coalesce(func.sum(Item.quantity), 0)).where(
+            Item.template_id == scene.template_id, Item.is_deleted.is_(False)
+        )
+    )
+    assert carried == recorded, (
+        f'the cost layers carry {carried}, the records hold {recorded}'
+    )
+
     held = await _held_by_grain_async(
         db, scene.world.organization_id, scene.template_id, None
     )
@@ -412,6 +529,15 @@ async def _post(db: AsyncSession, scene: Scene, data: DocumentCreate) -> Any:
     )
 
 
+def _stated(scene: Scene, quantity: int | str) -> dict[str, Any]:
+    """A line's quantity and unit: whole kilograms, or ``'62.5 g'``."""
+    number, _, unit = str(quantity).partition(' ')
+    return {
+        'expected_quantity': Decimal(number),
+        'uom_id': scene.world.units[unit or 'kg'],
+    }
+
+
 async def _receive(
     db: AsyncSession,
     scene: Scene,
@@ -429,7 +555,7 @@ async def _receive(
                 lines=[
                     DocumentLineCreate(
                         product_template_id=scene.template_id,
-                        expected_quantity=Decimal(op.quantity),
+                        **_stated(scene, op.quantity),
                         unit_price=Decimal('1.00'),
                         batch_number=op.batch,
                     )
@@ -440,6 +566,7 @@ async def _receive(
     if doc is None:
         return False
     scene.undoable = (doc.id, *before)
+    scene.posted.append(doc.id)
     return True
 
 
@@ -464,7 +591,7 @@ async def _issue(
                     DocumentLineCreate(
                         item_id=records[0],
                         product_template_id=scene.template_id,
-                        expected_quantity=Decimal(op.quantity),
+                        **_stated(scene, op.quantity),
                         unit_price=Decimal('1.00'),
                     )
                 ],
@@ -474,6 +601,7 @@ async def _issue(
     if doc is None:
         return False
     scene.undoable = (doc.id, *before)
+    scene.posted.append(doc.id)
     return True
 
 
@@ -501,7 +629,7 @@ async def _move(
                     DocumentLineCreate(
                         item_id=records[0],
                         product_template_id=scene.template_id,
-                        expected_quantity=Decimal(op.quantity),
+                        **_stated(scene, op.quantity),
                     )
                 ],
             ),
@@ -510,6 +638,7 @@ async def _move(
     if doc is None:
         return False
     scene.undoable = (doc.id, *before)
+    scene.posted.append(doc.id)
     return True
 
 
@@ -584,6 +713,69 @@ async def _undo(db: AsyncSession, scene: Scene) -> None:
     )
 
 
+async def _correct(db: AsyncSession, scene: Scene, op: Correct) -> None:
+    if not scene.posted:
+        return
+    original_id = scene.posted[op.which % len(scene.posted)]
+
+    async def correct() -> None:
+        organization_id, user_id = scene.world.organization_id, scene.world.user_id
+        correction = await create_correction(
+            db,
+            original_id,
+            [{'original_line_number': 1, 'quantity_delta': Decimal(op.delta)}],
+            organization_id,
+            user_id,
+            reason_code='DATA_ENTRY_ERROR',
+        )
+        correction = await confirm_document(db, organization_id, correction.id, user_id)
+        if correction.status == 'CONFIRMED':
+            await complete_document(
+                db,
+                organization_id,
+                correction.id,
+                user_id,
+                DocumentComplete(complete_as_planned=True),
+            )
+
+    await _attempt(db, correct)
+    scene.undoable = None
+
+
+async def _carry(db: AsyncSession, scene: Scene, op: Carry) -> None:
+    records = await _record_ids(db, scene, op.source)
+    if not records:
+        return
+    await _attempt(
+        db,
+        lambda: core_api.items.transfer_async(
+            db,
+            scene.world.organization_id,
+            records[0],
+            scene.shelves[1 - op.source],
+            user_id=scene.world.user_id,
+        ),
+    )
+    scene.undoable = None
+
+
+async def _make(db: AsyncSession, scene: Scene, op: Make) -> None:
+    await _attempt(
+        db,
+        lambda: record_made(
+            db,
+            scene.world.organization_id,
+            ProductionMadeCreate(
+                output_template_id=scene.output_id,
+                output_location_id=scene.shelves[op.shelf],
+                planned_qty=Decimal(op.grams),
+            ),
+            scene.world.user,
+        ),
+    )
+    scene.undoable = None
+
+
 async def _apply(db: AsyncSession, scene: Scene, op: Any) -> None:
     """Apply one generated operation, capturing the state before a post."""
     if isinstance(op, Receive):
@@ -600,6 +792,12 @@ async def _apply(db: AsyncSession, scene: Scene, op: Any) -> None:
         await _release(db, scene)
     elif isinstance(op, Undo):
         await _undo(db, scene)
+    elif isinstance(op, Correct):
+        await _correct(db, scene, op)
+    elif isinstance(op, Carry):
+        await _carry(db, scene, op)
+    elif isinstance(op, Make):
+        await _make(db, scene, op)
     else:  # pragma: no cover — the strategy above is the only source
         raise AssertionError(f'unknown operation {op!r}')
 
@@ -634,6 +832,47 @@ async def _run_sequence(db: AsyncSession, scene: Scene, sequence: Any) -> None:
             Release(),
             Undo(),
         ],
+    )
+)
+# A transfer corrected down and up, with part of the record left behind.
+@example(
+    sequence=(
+        Receive(shelf=0, batch=None, quantity=8),
+        [
+            Move(source=0, target=1, quantity=4),
+            Correct(which=1, delta='-3'),
+            Correct(which=1, delta='2'),
+        ],
+    )
+)
+# A receipt and an issue corrected before and after the record was carried off.
+@example(
+    sequence=(
+        Receive(shelf=0, batch=None, quantity=8),
+        [
+            Correct(which=0, delta='1'),
+            Issue(shelf=0, quantity=2),
+            Carry(source=0),
+            Correct(which=0, delta='-2'),
+            Correct(which=1, delta='1'),
+        ],
+    )
+)
+# Runs that take an exact half of the last decimal, and one that takes less.
+@example(
+    sequence=(
+        Receive(shelf=0, batch=None, quantity=1),
+        [
+            Make(shelf=1, grams='62.5'),
+            Make(shelf=1, grams='0.5'),
+            Make(shelf=1, grams='0.4'),
+        ],
+    )
+)
+@example(
+    sequence=(
+        Receive(shelf=0, batch='L-1', quantity='500.5 g'),
+        [Move(source=0, target=1, quantity='62.5 g'), Correct(which=1, delta='-0.5')],
     )
 )
 async def test_random_posting_sequences_keep_the_books(

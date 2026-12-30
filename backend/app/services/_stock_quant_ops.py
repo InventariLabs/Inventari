@@ -874,6 +874,14 @@ async def post_movement_async(
     consumed. *owner_id* is whose goods move, at both ends; None is the
     organization's own.
 
+    *records* are not summed against *quantity* shelf by shelf, because the
+    call does not see every record a movement stands for: a door that opens a
+    record (a receipt, what a run makes) or carries a whole one to another
+    shelf writes it itself and passes no post for it. Such a sum would refuse
+    those postings and say nothing about the write made outside. The equality
+    is held over generated sequences of operations instead, in
+    ``tests/integration/test_the_stock_posting_invariants_hold.py``.
+
     Valuation is the caller's: what a movement costs depends on who moves it.
     Returns what was posted.
     """
