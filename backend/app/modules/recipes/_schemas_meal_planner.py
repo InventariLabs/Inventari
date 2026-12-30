@@ -9,9 +9,9 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from app.core.module_sdk import ServiceRejectionError
 from app.modules.recipes.models import MealSlot
 
-from ._constants import INTEGER_COLUMN_MAX
 from ._name_matching import match_key, shows_a_character
 from ._schemas_io import ListedElsewhere
+from ._schemas_recipe import INTEGER_COLUMN_MAX
 
 # === MealPlanner ===
 

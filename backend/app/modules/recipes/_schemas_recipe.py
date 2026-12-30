@@ -8,11 +8,13 @@ from app.core.exceptions import ServiceRejectionError
 from app.i18n.service import stated_quantity
 
 from ._allergens import ALLERGEN_KEYS, ALLERGEN_SET
-from ._constants import INTEGER_COLUMN_MAX
 
 #: numeric(10, 3): ``recipe_ingredients.quantity`` and ``original_quantity``, and a
 #: picking session's ``required_quantity``.
 INGREDIENT_QUANTITY_MAX = Decimal('9999999.999')
+
+#: The largest servings count an integer column holds.
+INTEGER_COLUMN_MAX = 2**31 - 1
 
 #: The largest size each column holds: ``price`` is numeric(12, 4), the calories
 #: numeric(8, 2).
