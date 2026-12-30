@@ -714,6 +714,11 @@ under each release's tag:
   production order, a document line, a document type's defaults and a label batch
   such a place. An equipment model took such a category, and an attestation such
   a place or category.
+- So is another organization's client or place in a request to approve a
+  checkout, its recipe as the source of a new one, its place or category on a
+  cycle-count schedule, its unit in the putaway preview and its role for an
+  assistant. A checkout approval asked for that way, naming nobody it could find,
+  covered a checkout to anyone.
 - The search on an order or document line and the window with what to reorder
   say when they could not load, and offer **Try again**. The search offered to
   add the product you were looking for as a new one, and the window said there

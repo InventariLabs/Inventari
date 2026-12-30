@@ -231,6 +231,15 @@ async def create_recipe(
         is None
     ):
         raise EntityNotFoundError('uom')
+    if data.source_recipe_id is not None:
+        # Imported here so the maker module loads without the recipes module.
+        from app.modules.recipes.recipes_api import recipes_api
+
+        source = await recipes_api.get_recipe_snapshot_async(
+            db, organization_id, data.source_recipe_id
+        )
+        if source is None:
+            raise EntityNotFoundError('maker_recipe', 'Source recipe not found')
     await acquire_advisory_lock(
         db, bom_service.first_default_lock_key(organization_id, data.output_template_id)
     )

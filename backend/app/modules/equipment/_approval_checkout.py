@@ -14,6 +14,8 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.exceptions import EntityNotFoundError
+
 from ._holder import holder_of_parts
 from ._types import CheckoutRequest
 
@@ -40,11 +42,15 @@ async def checkout_request_meta(
     partner_name = None
     if assignee_partner_id is not None:
         partner = await core_api.partners.get_async(db, org_id, assignee_partner_id)
-        partner_name = partner.name if partner is not None else None
+        if partner is None:
+            raise EntityNotFoundError('partner')
+        partner_name = partner.name
     location_name = None
     if checkout_location_id is not None:
         location = await core_api.locations.get_async(db, org_id, checkout_location_id)
-        location_name = location.name if location is not None else None
+        if location is None:
+            raise EntityNotFoundError('storage')
+        location_name = location.name
     holder = holder_of_parts(
         partner_name=partner_name,
         assigned_to_name=assigned_to_name,

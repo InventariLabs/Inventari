@@ -925,7 +925,6 @@ apart.
 | `ROLE_NAME_TAKEN` | A role named "{name}" already exists in this organisation. |
 | `ROLE_NOT_FOUND` | Role not found |
 | `ROLE_NOT_IN_ORGANIZATION` | Role does not belong to this organization |
-| `ROLE_OTHER_ORGANIZATION` | Role belongs to a different organization |
 | `SALES_CURRENCY_RATE_REQUIRED` | Give the exchange rate for {currency} |
 | `SALES_CUSTOMER_REQUIRED` | An order names a customer |
 | `SALES_IMPORT_CUSTOMER_NOT_FOUND` | No customer called "{name}" — it is matched by name |

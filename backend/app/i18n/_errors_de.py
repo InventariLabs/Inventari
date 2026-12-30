@@ -1421,7 +1421,6 @@ ERRORS_DE: ErrorMessages = {
     'invitation_code_invalid': 'Ungültiger oder abgelaufener Einladungscode',
     'invitation_other_address': 'Diese Einladung wurde für eine andere E-Mail-Adresse ausgestellt',
     'role_not_found': 'Rolle nicht gefunden',
-    'role_other_organization': 'Die Rolle gehört zu einer anderen Organisation',
     'user_not_in_organization': 'Der Benutzer gehört nicht zu dieser Organisation',
     'template_other_organization': 'Die Vorlage gehört zu einer anderen Organisation',
     'template_in_use_by_items': 'Die Vorlage kann nicht gelöscht werden: Sie wird von {count} Artikel(n) verwendet',

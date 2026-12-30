@@ -354,10 +354,8 @@ async def assign_role_async(
     exceeds what an assistant target may hold.
     """
     role = await db.get(Role, role_id)
-    if role is None:
+    if role is None or role.organization_id != organization_id:
         raise ServiceRejectionError('role_not_found')
-    if role.organization_id != organization_id:
-        raise ServiceRejectionError('role_other_organization')
 
     target = await db.get(User, user_id)
     if target is None or target.organization_id != organization_id:
@@ -485,10 +483,8 @@ async def update_role_permissions_async(
     """Replace the permission set of a role of this organization; a role of another
     is refused, as is widening a role an assistant holds beyond its ceiling."""
     role = await db.get(Role, role_id)
-    if role is None:
+    if role is None or role.organization_id != organization_id:
         raise ServiceRejectionError('role_not_found')
-    if role.organization_id != organization_id:
-        raise ServiceRejectionError('role_other_organization')
 
     await _refuse_widening_an_assistant_async(db, role, permissions)
     role.permissions = list(permissions)
@@ -541,10 +537,8 @@ async def _org_role_or_error(
 ) -> Role:
     """Fetch a role this organization may change."""
     role = await db.get(Role, role_id)
-    if role is None:
+    if role is None or role.organization_id != organization_id:
         raise ServiceRejectionError('role_not_found')
-    if role.organization_id != organization_id:
-        raise ServiceRejectionError('role_other_organization')
     return role
 
 

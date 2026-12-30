@@ -1419,7 +1419,6 @@ ERRORS_FR: ErrorMessages = {
     'invitation_code_invalid': "Code d'invitation invalide ou expiré",
     'invitation_other_address': 'Cette invitation a été émise pour une autre adresse e-mail',
     'role_not_found': 'Rôle introuvable',
-    'role_other_organization': 'Le rôle appartient à une autre organisation',
     'user_not_in_organization': "L'utilisateur n'appartient pas à cette organisation",
     'template_other_organization': 'Le modèle appartient à une autre organisation',
     'template_in_use_by_items': 'Impossible de supprimer le modèle : il est utilisé par {count} article(s)',

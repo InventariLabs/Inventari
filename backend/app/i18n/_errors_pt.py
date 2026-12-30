@@ -1206,7 +1206,6 @@ ERRORS_PT: ErrorMessages = {
     'invitation_code_invalid': 'Código de convite inválido ou expirado',
     'invitation_other_address': 'Este convite foi emitido para outro endereço de e-mail',
     'role_not_found': 'Função não encontrada',
-    'role_other_organization': 'A função pertence a outra organização',
     'user_not_in_organization': 'O usuário não pertence a esta organização',
     'template_other_organization': 'O modelo pertence a outra organização',
     'template_in_use_by_items': 'Não é possível excluir o modelo: ele é usado por {count} item(ns)',
