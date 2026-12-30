@@ -17,7 +17,7 @@ import {
 } from "@/components/ui/Sheet";
 import { queryKeys } from "@/hooks/queries/keys";
 import { useDocumentCurrency } from "@/hooks/useDocumentCurrency";
-import { stockQuantsApi, useOrganizationCurrency } from "@/module-sdk";
+import { stockQuantsApi, useOrganizationCurrency, newUuid } from "@/module-sdk";
 import { useAppMutation } from "@/lib/api/mutationFactory";
 import { formatQuantityLocalized } from "@/lib/i18nHelpers";
 import type { SlotDataMap } from "@/lib/moduleRegistry";
@@ -214,7 +214,7 @@ export function PartnerSettlementSheet({
 
   const settle = useAppMutation(
     (body: PartnerSettlementCreate) => {
-      press.current ??= crypto.randomUUID();
+      press.current ??= newUuid();
       return partnerSettlementsApi.settle(body, press.current);
     },
     (queryClient) => {

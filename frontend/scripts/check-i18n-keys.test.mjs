@@ -875,6 +875,57 @@ describe("a catalogue key missing from another language", () => {
     expect(out).not.toContain("PARITY __i18n_parity_fixture__");
     expect(code).toBe(0);
   });
+
+  function writeSentences(translated) {
+    mkdirSync(join(MODULE_DIR, "i18n"), { recursive: true });
+    for (const lang of LANGS) {
+      const sentence =
+        translated[lang] ?? "{{product}} is not in {{document, uppercase}}";
+      writeFileSync(
+        join(MODULE_DIR, `i18n/${lang}.json`),
+        `${JSON.stringify({ panel: { sentence } }, null, 2)}\n`,
+      );
+    }
+  }
+
+  it("reports a translation that drops a placeholder", () => {
+    writeSentences({ pt: "O produto não está em {{document}}" });
+
+    const { code, out } = runGate();
+
+    expect(out).toContain("PARITY __i18n_parity_fixture__:panel.sentence");
+    expect(out).toContain("drops {{product}}");
+    expect(code).toBe(1);
+  });
+
+  it("reports a placeholder English does not fill in", () => {
+    writeSentences({ de: "{{produkt}} fehlt in {{document}}" });
+
+    const { code, out } = runGate();
+
+    expect(out).toContain("drops {{product}} and adds {{produkt}}");
+    expect(code).toBe(1);
+  });
+
+  it("lets one plural form leave the number to another", () => {
+    mkdirSync(join(MODULE_DIR, "i18n"), { recursive: true });
+    for (const lang of LANGS) {
+      const panel = {
+        lines_one: "One line",
+        lines_few: "{{count}} lines",
+        lines_many: "{{count}} lines",
+        lines_other: "{{count}} lines",
+      };
+      writeFileSync(
+        join(MODULE_DIR, `i18n/${lang}.json`),
+        `${JSON.stringify({ panel }, null, 2)}\n`,
+      );
+    }
+
+    const { out } = runGate();
+
+    expect(out).not.toContain("PARITY __i18n_parity_fixture__");
+  });
 });
 
 describe("a module's seeded category codes", () => {

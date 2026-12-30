@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { X, ImageIcon } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
@@ -19,6 +20,14 @@ export default function EquipmentImageUpload({
   onDeleteImageFlagSet,
 }: EquipmentImageUploadProps) {
   const { t } = useTranslation("equipment");
+  const [picked, setPicked] = useState<string>();
+
+  useEffect(() => {
+    if (!imageFile) return;
+    const url = URL.createObjectURL(imageFile);
+    setPicked(url);
+    return () => URL.revokeObjectURL(url);
+  }, [imageFile]);
 
   return (
     <Card>
@@ -31,11 +40,7 @@ export default function EquipmentImageUpload({
         {(imageFile || currentImageUrl) && !deleteImageFlag ? (
           <div className="relative inline-block">
             <img
-              src={
-                imageFile
-                  ? URL.createObjectURL(imageFile)
-                  : (currentImageUrl ?? "")
-              }
+              src={imageFile ? picked : (currentImageUrl ?? undefined)}
               alt={t("form.fields.image", "Image")}
               loading="lazy"
               className="h-32 w-auto rounded-lg object-cover"

@@ -16,7 +16,7 @@ import { Input } from "@/components/ui/Input";
 import { QuantityInput } from "@/components/ui/QuantityInput";
 import { ScanCameraPanel } from "@/components/ui/ScanCameraPanel";
 import { InlineQueryError } from "@/components/ui/QueryResult";
-import { useCameraFillsScreen } from "@/module-sdk";
+import { useCameraFillsScreen, newUuid } from "@/module-sdk";
 import { useUomPrecision } from "@/hooks/useUomPrecision";
 import { useFlatUoms } from "@/modules/shared/hooks/useUoms";
 import { cn } from "@/lib/utils";
@@ -86,7 +86,7 @@ function candidateFrom(
   return {
     found: result,
     line: {
-      _key: crypto.randomUUID(),
+      _key: newUuid(),
       item_id: result.item_id ?? undefined,
       product_template_id: result.product_template_id ?? undefined,
       name: result.name,

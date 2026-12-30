@@ -1481,9 +1481,30 @@ describe("the customer's order page", () => {
     open();
 
     expect(
-      await screen.findByText(/^for .* · on Mon, 11\/30$/),
+      await screen.findByText(/^for .* · on Mon, Nov 30$/),
     ).toBeInTheDocument();
     expect(screen.queryByText(/sent out/)).toBeNull();
+  });
+});
+
+describe("a date on the page of a seller outside the United States", () => {
+  it("puts the day before the month and spells the month", async () => {
+    const page = live({
+      orders: [{ ...order, state: "shipped", shipped_on: "2026-11-30" }],
+    });
+    server.use(
+      http.get(`${ROOT}/page`, () =>
+        HttpResponse.json({
+          ...page,
+          seller: { ...page.seller, country: "GB" },
+        }),
+      ),
+    );
+    open();
+
+    expect(
+      await screen.findByText(/^for .* · on Mon,? 30 Nov$/),
+    ).toBeInTheDocument();
   });
 });
 
@@ -2002,7 +2023,7 @@ describe("goods that are not in stock yet", () => {
       screen.getByRole("textbox", { name: `Quantity: ${name}` }).closest("li")!;
     await quantity();
     expect(within(row("Jam")).getByText("on order")).toBeInTheDocument();
-    expect(within(row("Jam")).getByText("from Sat, 12/05")).toBeInTheDocument();
+    expect(within(row("Jam")).getByText("from Sat, Dec 5")).toBeInTheDocument();
     expect(within(row("Plum")).getByText("on order")).toBeInTheDocument();
     expect(within(row("Plum")).queryByText(/^from/)).not.toBeInTheDocument();
     expect(within(row("Pear")).getByText("available now")).toBeInTheDocument();
@@ -2027,7 +2048,7 @@ describe("goods that are not in stock yet", () => {
     open();
 
     expect(
-      await screen.findByText("Waiting for goods: from Sat, 12/05"),
+      await screen.findByText("Waiting for goods: from Sat, Dec 5"),
     ).toBeInTheDocument();
   });
 });

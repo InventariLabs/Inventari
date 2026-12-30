@@ -7,6 +7,7 @@ import type { DocumentMetaData, DraftLineView } from "@/lib/moduleRegistry";
 import { sentMetaData } from "@/modules/warehouse/components/documentFormShared";
 import type { DocumentCreate, DocumentType } from "@/modules/warehouse/types";
 import { decimalForInput, typedDecimal } from "@/utils/formatters";
+import { newUuid } from "@/module-sdk";
 
 export type ImportedLine = components["schemas"]["DocumentImportLineResponse"];
 
@@ -115,7 +116,7 @@ export function draftLineView(line: ReceiveDraftLine): DraftLineView {
 
 function emptyLine(name: string): ReceiveDraftLine {
   return {
-    key: crypto.randomUUID(),
+    key: newUuid(),
     itemId: null,
     productTemplateId: null,
     name,
@@ -600,7 +601,7 @@ export function withAnotherLot(
   if (at < 0) return { lines, focusKey: null };
   const added: ReceiveDraftLine = {
     ...lines[at],
-    key: crypto.randomUUID(),
+    key: newUuid(),
     ordered: null,
     quantity: "",
     batchNumber: "",

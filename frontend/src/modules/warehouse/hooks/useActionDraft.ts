@@ -8,7 +8,7 @@ import {
 } from "@/lib/errors";
 import { useModules } from "@/contexts/ModulesContext";
 import { useStoragesTree } from "@/hooks/queries/useStoragesTree";
-import { useOfferedLocations } from "@/module-sdk";
+import { useOfferedLocations, newUuid } from "@/module-sdk";
 import { usePostNewDocument } from "@/modules/warehouse/hooks/useDocuments";
 import { useDocumentPartnerOptions } from "@/modules/warehouse/hooks/useDocumentPartnerOptions";
 import { useDraftExtensions } from "@/modules/warehouse/hooks/useDraftExtensions";
@@ -202,7 +202,7 @@ export function useActionDraft(initialType: DocumentType) {
       return;
     }
     if (press.current?.body !== body) {
-      press.current = { key: crypto.randomUUID(), body };
+      press.current = { key: newUuid(), body };
     }
     const key = press.current.key;
     const fail = (error: unknown) => {

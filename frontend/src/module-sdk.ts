@@ -31,6 +31,8 @@ export { api, getEveryPage } from "@/lib/api/client";
 export type { Page } from "@/lib/api/client";
 // A write that a lost answer must not apply twice: a scan, a count.
 export { writeOnce } from "@/lib/api/idempotency";
+// A key for a draft line or a press, on a page served over plain http too.
+export { newUuid } from "@/lib/uuid";
 // What lies where: the stock list, paged and searchable by product or batch.
 export { stockQuantsApi } from "@/lib/api/stockQuants";
 export type { StockQuantRow } from "@/lib/api/stockQuants";
@@ -430,6 +432,8 @@ export { CURRENCY_CODES, currencyLabel } from "@/lib/currencies";
 // A category as the reader's language names it, keyed by its catalogue code.
 export { categoryLabel } from "@/lib/i18nHelpers";
 export { formatDateTime, formatDateInZone } from "@/utils/formatters";
+// The locale a module hands to `Intl` for a date, in the order dates are read.
+export { formatLocale } from "@/utils/formatters";
 // A CSV a screen writes itself, in the columns the reader's spreadsheet expects.
 export { csvDelimiter, toCsv } from "@/lib/csv";
 // A record page tells a failed read from a record that is not there, and a

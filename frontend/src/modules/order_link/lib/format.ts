@@ -33,12 +33,18 @@ export function formatUnitMoney(
   return formatMoney(amount, currency, locale, 6);
 }
 
-/** A calendar day (`YYYY-MM-DD`) with its weekday: "Mon 30/11". */
+/** English spells the month, as two bare numbers read either way round. */
+function dayAndMonth(locale: string): Intl.DateTimeFormatOptions {
+  return locale.split("-")[0] === "en"
+    ? { day: "numeric", month: "short" }
+    : { day: "2-digit", month: "2-digit" };
+}
+
+/** A calendar day (`YYYY-MM-DD`) with its weekday: "pon., 30.11". */
 export function formatDay(day: string, locale: string): string {
   return new Intl.DateTimeFormat(locale, {
     weekday: "short",
-    day: "2-digit",
-    month: "2-digit",
+    ...dayAndMonth(locale),
     timeZone: "UTC",
   }).format(new Date(`${day}T00:00:00Z`));
 }
@@ -46,8 +52,7 @@ export function formatDay(day: string, locale: string): string {
 /** Day and time on the reader's own clock, as the sales screens print the same order. */
 export function formatStamp(instant: string, locale: string): string {
   return new Intl.DateTimeFormat(locale, {
-    day: "2-digit",
-    month: "2-digit",
+    ...dayAndMonth(locale),
     hour: "2-digit",
     minute: "2-digit",
   }).format(new Date(instant));

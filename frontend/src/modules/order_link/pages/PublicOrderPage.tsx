@@ -3,6 +3,7 @@ import {
   apiErrorStatus,
   LoadingSpinner,
   PublicPageFailed,
+  setOrganizationCountry,
   UnknownPublicLink,
   usePublicLinkToken,
 } from "@/module-public-sdk";
@@ -30,6 +31,8 @@ export default function PublicOrderPage() {
     );
   }
   const { status, seller, content } = page.data;
+  // Before anything below prints a date.
+  setOrganizationCountry(seller.country);
   if (status !== "live" || !content) {
     return <DeadLink token={token} status={status} seller={seller.name} />;
   }

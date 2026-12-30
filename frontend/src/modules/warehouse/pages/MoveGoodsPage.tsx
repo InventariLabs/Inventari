@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
 import { queryKeys } from "@/hooks/queries/keys";
-import { useLocationsById } from "@/module-sdk";
+import { useLocationsById, newUuid } from "@/module-sdk";
 import { useCanWrite } from "@/hooks/useCanWrite";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
@@ -33,7 +33,7 @@ function freeQuantityOf(item: Item): number {
 /** A line moving the whole of one record off its shelf. */
 function wholeRecordLine(item: Item): ReceiptDraftLine {
   return {
-    _key: crypto.randomUUID(),
+    _key: newUuid(),
     item_id: item.id,
     name: item.name,
     brand: item.brand ?? undefined,

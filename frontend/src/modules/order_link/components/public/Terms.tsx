@@ -6,6 +6,7 @@ import {
   Input,
   NativeSelect,
   Textarea,
+  formatLocale,
 } from "@/module-public-sdk";
 
 import type { PageContent } from "../../api/publicOrder";
@@ -49,7 +50,7 @@ export function Terms({
         description={oneFullStop(
           [
             t("public.earliest", {
-              day: formatDay(content.earliest_day, i18n.language),
+              day: formatDay(content.earliest_day, formatLocale()),
             }),
             content.cutoff_hour === null
               ? ""
@@ -68,11 +69,11 @@ export function Terms({
       >
         <option value="">{t("public.chooseDay")}</option>
         {passed ? (
-          <option value={day}>{formatDay(day, i18n.language)}</option>
+          <option value={day}>{formatDay(day, formatLocale())}</option>
         ) : null}
         {days.map((date) => (
           <option key={date} value={date}>
-            {formatDay(date, i18n.language)}
+            {formatDay(date, formatLocale())}
           </option>
         ))}
       </NativeSelect>
@@ -83,7 +84,7 @@ export function Terms({
           onClick={() => onDay(content.earliest_day)}
         >
           {t("public.useDay", {
-            day: formatDay(content.earliest_day, i18n.language),
+            day: formatDay(content.earliest_day, formatLocale()),
           })}
         </Button>
       ) : null}

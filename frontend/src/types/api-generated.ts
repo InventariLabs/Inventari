@@ -26695,6 +26695,8 @@ export interface components {
             theme?: {
                 [key: string]: string;
             } | null;
+            /** Country */
+            country?: string | null;
         };
         /** PaginatedResponse[AiConnectionDTO] */
         PaginatedResponse_AiConnectionDTO_: {

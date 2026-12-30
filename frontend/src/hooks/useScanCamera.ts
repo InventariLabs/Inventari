@@ -599,6 +599,15 @@ export function useScanCamera({
     let isStarting = false;
     let stopWatchingCanvas = () => {};
 
+    // Asked for now, so that a slow load overlaps the wait below; still loaded only
+    // when a camera opens, not by every screen with a scan button.
+    const readers = Promise.all([
+      import("html5-qrcode"),
+      import("@/hooks/qrFallback"),
+    ]);
+    // A failed load is shown by the await below.
+    readers.catch(() => {});
+
     const initCamera = async () => {
       timer = setTimeout(async () => {
         if (!isMounted) return;
@@ -622,12 +631,7 @@ export function useScanCamera({
             return;
           }
 
-          // Loaded only when a camera opens, not by every screen with a scan
-          // button.
-          const [{ Html5Qrcode }, { decodeQrFallback }] = await Promise.all([
-            import("html5-qrcode"),
-            import("@/hooks/qrFallback"),
-          ]);
+          const [{ Html5Qrcode }, { decodeQrFallback }] = await readers;
           if (!isMounted) {
             isStarting = false;
             return;

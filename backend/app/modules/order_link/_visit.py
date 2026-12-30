@@ -82,6 +82,7 @@ class Visit:
     seller_name: str
     status: Literal['live', 'replaced', 'off']
     theme: dict[str, str] | None = None
+    country: str | None = None
 
     @property
     def org_id(self) -> UUID:
@@ -122,12 +123,14 @@ async def visit(db: AsyncSession, token: str | None) -> Visit:
     elif link.status != 'ACTIVE':
         status = 'replaced' if await _resendable(db, link, partner) else 'off'
     owner = await public_page_owner(db, org_id)
+    organization = await core_api.organizations.get_async(db, org_id)
     return Visit(
         link=link,
         partner=partner,
         seller_name=owner.name,
         status=status,
         theme=owner.theme,
+        country=organization.country if organization else None,
     )
 
 
@@ -331,6 +334,7 @@ async def page(db: AsyncSession, token: str | None) -> OrderLinkPage:
             phone=settings.contact_phone,
             email=settings.contact_email,
             theme=found.theme,
+            country=found.country,
         ),
         content=content,
     )

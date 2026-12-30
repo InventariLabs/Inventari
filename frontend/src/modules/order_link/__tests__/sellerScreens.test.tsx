@@ -206,8 +206,8 @@ describe("the customer's order link tab", () => {
     tab({ ...none, link: { ...link, last_used_at: used } });
 
     const reader = new Intl.DateTimeFormat("en", {
-      day: "2-digit",
-      month: "2-digit",
+      day: "numeric",
+      month: "short",
       hour: "2-digit",
       minute: "2-digit",
     }).format(new Date(used));

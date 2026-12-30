@@ -30,6 +30,7 @@ import {
   useModulePageHeader,
   useOrganizationTimezone,
   PageActions,
+  formatLocale,
 } from "@/module-sdk";
 import {
   CustomerPicker,
@@ -177,13 +178,13 @@ export default function LinksPage() {
 }
 
 function useRowText() {
-  const { t, i18n } = useTranslation("order_link");
+  const { t } = useTranslation("order_link");
   const zone = useOrganizationTimezone();
   return {
     t,
     issued: (row: LinkRow) => formatDateInZone(row.issued_at, zone),
     stamp: (instant: string | null) =>
-      instant ? formatStamp(instant, i18n.language) : t("tab.never"),
+      instant ? formatStamp(instant, formatLocale()) : t("tab.never"),
   };
 }
 

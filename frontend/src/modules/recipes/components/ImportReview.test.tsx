@@ -296,6 +296,28 @@ describe("ImportReview — the source's own measure", () => {
   });
 });
 
+describe("ImportReview — an emptied amount", () => {
+  it("is refused at save, never sent as one", () => {
+    const onSave = vi.fn<(data: RecipeCreateInput) => void>();
+    render(
+      <ImportReview
+        preview={preview()}
+        onSave={onSave}
+        onBack={vi.fn()}
+        isSaving={false}
+      />,
+    );
+
+    const salt = screen.getAllByRole("spinbutton", { name: "Quantity" })[1];
+    fireEvent.change(salt, { target: { value: "" } });
+    save();
+
+    expect(onSave).not.toHaveBeenCalled();
+    expect(screen.getByText("Quantity must be > 0")).toBeInTheDocument();
+    expect(salt).toHaveValue(null);
+  });
+});
+
 describe("ImportReview — the page's photo and address", () => {
   function fromPage(): RecipeImportPreview {
     return {

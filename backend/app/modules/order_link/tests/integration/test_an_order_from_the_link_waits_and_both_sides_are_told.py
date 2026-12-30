@@ -755,7 +755,13 @@ class TestPublicAnswersListTheirFields:
         content = page.json()['content']
 
         assert set(page.json()) == {'status', 'seller', 'content'}
-        assert set(page.json()['seller']) == {'name', 'phone', 'email', 'theme'}
+        assert set(page.json()['seller']) == {
+            'name',
+            'phone',
+            'email',
+            'theme',
+            'country',
+        }
         assert set(content) == {
             'customer_name',
             'is_consumer',

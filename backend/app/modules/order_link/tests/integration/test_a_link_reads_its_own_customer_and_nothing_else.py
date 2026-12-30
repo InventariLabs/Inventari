@@ -403,6 +403,21 @@ class TestThePublicPageCarriesTheSellersPalette:
         assert page['seller']['theme']['--color-primary-700'] == '4 120 87'
 
 
+class TestThePublicPageNamesTheSellersCountry:
+    def test_the_page_carries_it_to_order_its_english_dates(
+        self,
+        client: TestClient,
+        h: ModuleTestHelper,
+        sales_org: Organization,
+        token: str,
+    ) -> None:
+        sales_org.country = 'GB'
+        h.db.add(sales_org)
+        h.db.commit()
+
+        assert read(client, token)['seller']['country'] == 'GB'
+
+
 class TestADeadLinkAnswersWithNoData:
     def test_a_replaced_link_names_the_seller_and_offers_the_current_one(
         self,
@@ -424,6 +439,7 @@ class TestADeadLinkAnswersWithNoData:
                 'phone': None,
                 'email': None,
                 'theme': None,
+                'country': None,
             },
             'content': None,
         }

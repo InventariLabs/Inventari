@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/Input";
 import { UomSelect } from "@/modules/shared/components/UomSelect";
 import { ProductSearchInput } from "@/modules/maker/components/ProductSearchInput";
 import type { ProductOption } from "@/modules/maker/api/products";
+import { newUuid } from "@/module-sdk";
 
 /** One ingredient of a recipe not saved yet. */
 export interface DraftIngredient {
@@ -76,10 +77,7 @@ export function NewRecipeIngredients({
           setDuplicateId(null);
           // Not preset to the stock unit, or a "400" meant as grams is saved as
           // 400 packs or kilograms.
-          onChange([
-            ...rows,
-            { key: crypto.randomUUID(), product, qty: "", uomId: "" },
-          ]);
+          onChange([...rows, { key: newUuid(), product, qty: "", uomId: "" }]);
         }}
       />
       {duplicate && (

@@ -2,6 +2,7 @@ import type {
   DocumentCreate,
   WarehouseDocument,
 } from "@/modules/warehouse/types";
+import { newUuid } from "@/module-sdk";
 
 /** A press: the body that identifies it and the key the server remembers. */
 export type Press = { key: string; body: string };
@@ -18,7 +19,7 @@ export async function sendOnePress(
 ): Promise<WarehouseDocument> {
   const body = JSON.stringify(data);
   if (press.current?.body !== body) {
-    press.current = { key: crypto.randomUUID(), body };
+    press.current = { key: newUuid(), body };
   }
   const answer = await send(press.current.key);
   press.current = null;
