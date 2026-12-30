@@ -39,12 +39,7 @@ export default function PermanentDeleteSettings() {
 
   const save = (checked: boolean) => {
     updateOrg.mutate(
-      {
-        settings: {
-          ...(org?.settings ?? {}),
-          allow_permanent_delete: checked,
-        },
-      },
+      { settings: { allow_permanent_delete: checked } },
       { onSuccess: () => toast.success(t("messages.saved")) },
     );
   };

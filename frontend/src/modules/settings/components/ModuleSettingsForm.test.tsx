@@ -122,10 +122,7 @@ describe("ModuleSettingsForm with a nested schema", () => {
     // `{"jina.api_key": …}` is rejected by the backend: the schema declares
     // `jina` as an object with `additionalProperties: false`.
     expect(Object.keys(payload)).not.toContain("jina.api_key");
-    expect(payload).toEqual({
-      jina: { api_key: "jina_abc" },
-      enable_cost_calculation: true,
-    });
+    expect(payload).toEqual({ jina: { api_key: "jina_abc" } });
   });
 
   it("shows a stored nested secret as already set", () => {

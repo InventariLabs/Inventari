@@ -35,12 +35,7 @@ export default function ModuleDataVisibilitySettings() {
 
   const handleChange = (checked: boolean) => {
     updateOrg.mutate(
-      {
-        settings: {
-          ...(org?.settings ?? {}),
-          show_module_data: checked,
-        },
-      },
+      { settings: { show_module_data: checked } },
       { onSuccess: () => toast.success(t("messages.saved")) },
     );
   };

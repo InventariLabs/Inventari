@@ -595,6 +595,12 @@ async def update_organization(
     current_user: UserContextDTO = Depends(get_current_admin_user),
     db: AsyncSession = Depends(get_async_db, scope='function'),
 ) -> Any:
+    """Change the organization; what the request leaves out stays as stored.
+
+    `settings` is merged field by field at every depth: a field left out stays, `null`
+    removes it, an object is merged the same way, any other value (a list included)
+    replaces the stored one. A line of `address` left out stays too.
+    """
     # The settings block carries the AI purpose bindings too, but this write keeps them
     # as stored (`_keep_the_ai_bindings` in app.services._org_writes): they are changed
     # only through `PUT /ai-connections/bindings`, under the narrower

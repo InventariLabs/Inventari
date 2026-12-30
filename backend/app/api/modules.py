@@ -745,9 +745,9 @@ async def update_module_settings(
 ) -> Any:
     """Update module settings for the current organization. Admin only.
 
-    Partial update: the body merges over the saved settings at the top level. A key
-    absent from the body keeps its saved value, and only a key that was never written
-    takes the schema default.
+    Partial update: the body merges over the saved settings field by field, the fields
+    of a declared group included. A field absent from the body keeps its saved value,
+    and only one that was never written takes the schema default.
     """
     org_id = require_org(current_user)
 

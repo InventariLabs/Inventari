@@ -9,7 +9,10 @@ import { Input } from "@/components/ui/Input";
 import { NativeSelect } from "@/components/ui/NativeSelect";
 import { InlineQueryError } from "@/components/ui/QueryResult";
 import { useFormGuard } from "@/hooks/useFormGuard";
-import { useRecordFields } from "@/modules/shared/hooks/useRecordFields";
+import {
+  changedSince,
+  useRecordFields,
+} from "@/modules/shared/hooks/useRecordFields";
 import { CURRENCY_CODES, currencyLabel } from "@/lib/currencies";
 import { COUNTRY_CODES, countryLabel } from "@/lib/countries";
 import { TIMEZONE_CODES, timezoneLabel } from "@/lib/timezones";
@@ -194,14 +197,18 @@ function OrganizationCard({
   }, [isDirty, onDirtyChange]);
 
   const handleSaveConfig = () => {
-    updateOrgMutation.mutate(fields, {
-      onSuccess: () => {
-        markSaved(fields);
-        toast.success(t("settings.organization.saved"));
+    // Only what was edited: an untouched field may be older than the stored one.
+    updateOrgMutation.mutate(
+      changedSince(organizationFormOf(household), fields),
+      {
+        onSuccess: () => {
+          markSaved(fields);
+          toast.success(t("settings.organization.saved"));
+        },
+        onError: (err: unknown) =>
+          toast.error(extractApiError(err, t("messages.error"))),
       },
-      onError: (err: unknown) =>
-        toast.error(extractApiError(err, t("messages.error"))),
-    });
+    );
   };
 
   return (
@@ -369,15 +376,20 @@ function IssuerCard({
   }, [isDirty, onDirtyChange]);
 
   const handleSaveConfig = () => {
+    const { taxId, country, street, city, postalCode } = changedSince(
+      saved,
+      fields,
+    );
+    const address = {
+      ...(street !== undefined && { street: street || null }),
+      ...(city !== undefined && { city: city || null }),
+      ...(postalCode !== undefined && { postal_code: postalCode || null }),
+    };
     updateOrgMutation.mutate(
       {
-        tax_id: fields.taxId || null,
-        country: fields.country || null,
-        address: {
-          street: fields.street || null,
-          city: fields.city || null,
-          postal_code: fields.postalCode || null,
-        },
+        ...(taxId !== undefined && { tax_id: taxId || null }),
+        ...(country !== undefined && { country: country || null }),
+        ...(Object.keys(address).length > 0 && { address }),
       },
       {
         onSuccess: () => {

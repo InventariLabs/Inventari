@@ -27,6 +27,7 @@ import {
   useTestEmail,
 } from "@/modules/settings/hooks/useOrganization";
 import type { Organization } from "@/types";
+import { changedSince } from "@/modules/shared/hooks/useRecordFields";
 
 type SmtpEncryption = "none" | "starttls" | "ssl";
 
@@ -54,6 +55,7 @@ const encryptionImpliedByPort = (port: number): SmtpEncryption => {
   return "none";
 };
 
+/** The stored mail server as the form holds it, blank where none is stored. */
 function readSmtp(organization: Organization | undefined): SMTPSettings {
   const smtp = (organization?.settings?.smtp ?? {}) as Record<string, unknown>;
   const port = (smtp.port as number) || 587;
@@ -128,7 +130,7 @@ export default function SettingsEmailTab() {
 
   const {
     fields: smtpSettings,
-    setFields: setSmtpSettings,
+    setField,
     markSaved,
   } = useRecordForm(
     {
@@ -143,13 +145,14 @@ export default function SettingsEmailTab() {
   >({});
 
   // Editing a field clears its error, which described the old value.
-  const change = (patch: Partial<SMTPSettings>) => {
-    setSmtpSettings((current) => ({ ...current, ...patch }));
+  const change = <K extends keyof SMTPSettings>(
+    key: K,
+    value: SMTPSettings[K],
+  ) => {
+    setField(key, value);
     setErrors((current) => {
       const next = { ...current };
-      for (const key of Object.keys(patch) as (keyof SMTPSettings)[]) {
-        delete next[key];
-      }
+      delete next[key];
       return next;
     });
   };
@@ -162,12 +165,18 @@ export default function SettingsEmailTab() {
 
   const handleSave = () => {
     if (!validate()) return;
-    const currentSettings = organization?.settings || {};
+    // Only what was edited: the server keeps the rest, which may be newer than
+    // this form, a password this form has never seen included.
+    const changes = changedSince(readSmtp(organization), smtpSettings);
     updateSettingsMutation.mutate(
       {
         settings: {
-          ...(currentSettings as Record<string, unknown>),
-          smtp: toPayload(smtpSettings),
+          smtp: {
+            ...changes,
+            ...(changes.port !== undefined && { port: Number(changes.port) }),
+            // No sender address is the field removed: "" is not an address.
+            ...(changes.from_email === "" && { from_email: null }),
+          },
         },
       },
       {
@@ -318,7 +327,7 @@ export default function SettingsEmailTab() {
               type="text"
               required
               value={smtpSettings.host}
-              onChange={(e) => change({ host: e.target.value })}
+              onChange={(e) => change("host", e.target.value)}
               placeholder="smtp.gmail.com"
               error={errors.host}
             />
@@ -328,14 +337,14 @@ export default function SettingsEmailTab() {
               min={1}
               max={65535}
               value={smtpSettings.port}
-              onChange={(e) => change({ port: e.target.value })}
+              onChange={(e) => change("port", e.target.value)}
               error={errors.port}
             />
             <Select
               label={t("settings.smtp.encryption")}
               value={smtpSettings.encryption}
               onChange={(value) =>
-                change({ encryption: value as SmtpEncryption })
+                change("encryption", value as SmtpEncryption)
               }
               options={[
                 {
@@ -350,21 +359,21 @@ export default function SettingsEmailTab() {
               label={t("settings.smtp.user")}
               type="text"
               value={smtpSettings.user}
-              onChange={(e) => change({ user: e.target.value })}
+              onChange={(e) => change("user", e.target.value)}
               error={errors.user}
             />
             <Input
               label={t("settings.smtp.password")}
               type="password"
               value={smtpSettings.password}
-              onChange={(e) => change({ password: e.target.value })}
+              onChange={(e) => change("password", e.target.value)}
               error={errors.password}
             />
             <Input
               label={t("settings.smtp.fromEmail")}
               type="email"
               value={smtpSettings.from_email}
-              onChange={(e) => change({ from_email: e.target.value })}
+              onChange={(e) => change("from_email", e.target.value)}
               placeholder="no-reply@example.com"
               error={errors.from_email}
             />
@@ -374,7 +383,7 @@ export default function SettingsEmailTab() {
               value={smtpSettings.from_name}
               // Left blank, mail goes out under the organization's name.
               placeholder={organization?.name}
-              onChange={(e) => change({ from_name: e.target.value })}
+              onChange={(e) => change("from_name", e.target.value)}
             />
           </div>
 

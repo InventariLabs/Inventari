@@ -491,6 +491,9 @@ under each release's tag:
   movements and documents are now read again when you come back to the tab or
   window. In the same way, without a reload, the equipment screens show a rental
   handed out or returned, and Maker's needs show goods just received.
+- **Saving one setting no longer undoes another.** Two switches clicked
+  together, or a save from a tab opened before a colleague's change, could put
+  the earlier values back without a message.
 - **API keys stay refused after a password reset or change.** They began to work
   again after `REFRESH_TOKEN_EXPIRE_DAYS`, 30 days unless set otherwise.
 - A save that fails after you have left the screen, or after you have moved on
@@ -821,6 +824,12 @@ under each release's tag:
 
 **If you use the REST API or scripts of your own**
 
+- **Breaking.** `PUT /organizations` now merges `settings` and `address` into
+  the stored ones field by field, inside blocks such as `smtp` too: what you
+  leave out stays, lists are replaced whole. A client that removed something by
+  leaving it out sends `null` for it.
+- `PUT /modules/{name}/settings` merges a group of settings field by field, and
+  accepts a write that leaves out a required field already stored.
 - Sales and Order link give a unit price finer than a cent with up to six
   decimals (`"0.025"`), where it was rounded to two. An invoice record not yet
   sent or invoiced changes when goods are returned, and is deleted when nothing

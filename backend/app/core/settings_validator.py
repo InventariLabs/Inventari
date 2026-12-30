@@ -62,12 +62,13 @@ def settings_schema_version(schema: dict[str, object] | None) -> int:
 
 
 def validate_payload_against_schema(
-    payload: Any, schema: dict[str, object]
+    payload: Any, schema: dict[str, object], stored: object = None
 ) -> dict[str, object]:
     """Validate *payload* against *schema*; return a cleaned copy.
 
     An unknown key is refused unless ``additionalProperties`` is True, which
-    passes it through unchecked; the default is False.
+    passes it through unchecked; the default is False. A partial write names its
+    *stored* values, which answer for a required field the payload leaves out.
     """
     if not isinstance(payload, dict):
         raise SchemaValidationError('settings_payload_not_object')
@@ -90,8 +91,9 @@ def validate_payload_against_schema(
         raise ContractViolationError('Schema "required" must be a list')
     _refuse_the_reserved_key(schema)
 
+    saved = stored if isinstance(stored, dict) else {}
     for key in required:
-        if key not in payload:
+        if key not in payload and key not in saved:
             raise SchemaValidationError(
                 'settings_field_required',
                 field=_name_for_the_reader(properties.get(key), key),
@@ -107,7 +109,9 @@ def validate_payload_against_schema(
             continue
         if key in properties:
             prop_schema = properties[key]
-            cleaned[key] = _validate_value(value, prop_schema, path=(key,))
+            cleaned[key] = _validate_value(
+                value, prop_schema, path=(key,), stored=saved.get(key)
+            )
         elif additional is True:
             cleaned[key] = value
         else:
@@ -169,7 +173,10 @@ def _walk_secret_paths(
 
 
 def _validate_value(  # noqa: C901 - existing complexity/size
-    value: Any, schema: dict[str, object], path: tuple[str, ...]
+    value: Any,
+    schema: dict[str, object],
+    path: tuple[str, ...],
+    stored: object = None,
 ) -> Any:
     """Check *value* against *schema*; return it cleaned for storage.
 
@@ -224,7 +231,7 @@ def _validate_value(  # noqa: C901 - existing complexity/size
     if schema_type == 'object':
         if not isinstance(value, dict):
             raise SchemaValidationError('settings_value_not_object', path=named)
-        return validate_payload_against_schema(value, schema)
+        return validate_payload_against_schema(value, schema, stored)
 
     if schema_type == 'enum':
         values = schema.get('enum')

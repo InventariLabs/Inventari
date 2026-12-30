@@ -99,10 +99,7 @@ describe("PermanentDeleteSettings", () => {
     await userEvent.click(await screen.findByTestId("permanent-delete-toggle"));
 
     await waitFor(() => expect(body).not.toBeNull());
-    expect(body!.settings).toEqual({
-      show_module_data: true,
-      allow_permanent_delete: false,
-    });
+    expect(body!.settings).toEqual({ allow_permanent_delete: false });
   });
 
   it("asks before arming an irreversible action", async () => {

@@ -221,16 +221,18 @@ function ModuleSettingsFields({
     save,
   );
 
+  /**
+   * The edited settings only, a field of a group on its own: the server keeps
+   * what a save leaves out, so an untouched field never writes back what
+   * somebody else has changed since.
+   */
   function buildPayload(): FormState {
     const payload: FormState = {};
     for (const { path, field } of fields) {
+      if (!(path in changed)) continue;
       const raw = values[path];
-      const edited = path in changed;
       // A stored secret is replaced, never blanked.
-      if (field.format === "secret" && edited && !raw) continue;
-      if (isMasked(raw) && !edited) {
-        continue;
-      }
+      if (field.format === "secret" && !raw) continue;
       payload[path] = field.type === "array" ? cleanList(raw) : raw;
     }
     return toSchemaShape(payload);

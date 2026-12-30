@@ -595,31 +595,14 @@ export class ApiHelper {
     return { invite_code: data.code };
   }
 
-  /**
-   * Apply a partial patch to the organization's settings.
-   *
-   * `PUT /organizations` REPLACES the settings object — it only carries the
-   * existing encrypted secrets over — so the patch has to be merged on the
-   * client, exactly as the settings UI does. Sending the patch alone would
-   * wipe every other key.
-   */
+  /** Apply a patch to the organization's settings; other keys stay as stored. */
   async updateOrganizationSettings(
     token: string,
     patch: Record<string, unknown>,
   ): Promise<void> {
-    const headers = { Authorization: `Bearer ${token}` };
-    const current = await this.request.get("/api/v1/organizations/my", {
-      headers,
-    });
-    if (!current.ok())
-      throw new Error(`Failed to read organization: ${await current.text()}`);
-    const org = (await current.json()) as {
-      settings?: Record<string, unknown> | null;
-    };
-
     const response = await this.request.put("/api/v1/organizations", {
-      headers,
-      data: { settings: { ...(org.settings ?? {}), ...patch } },
+      headers: { Authorization: `Bearer ${token}` },
+      data: { settings: patch },
     });
     if (!response.ok())
       throw new Error(
@@ -2083,7 +2066,9 @@ export class ApiHelper {
       data,
     });
     if (!response.ok())
-      throw new Error(`Failed to create rental booking: ${await response.text()}`);
+      throw new Error(
+        `Failed to create rental booking: ${await response.text()}`,
+      );
     return await response.json();
   }
 
@@ -2124,7 +2109,9 @@ export class ApiHelper {
       },
     );
     if (!response.ok())
-      throw new Error(`Failed to hand out rental booking: ${await response.text()}`);
+      throw new Error(
+        `Failed to hand out rental booking: ${await response.text()}`,
+      );
     return await response.json();
   }
 
@@ -2141,7 +2128,9 @@ export class ApiHelper {
       },
     );
     if (!response.ok())
-      throw new Error(`Failed to return rental booking: ${await response.text()}`);
+      throw new Error(
+        `Failed to return rental booking: ${await response.text()}`,
+      );
     return await response.json();
   }
 
@@ -2154,7 +2143,9 @@ export class ApiHelper {
       { headers: { Authorization: `Bearer ${token}` } },
     );
     if (!response.ok())
-      throw new Error(`Failed to read rental booking: ${await response.text()}`);
+      throw new Error(
+        `Failed to read rental booking: ${await response.text()}`,
+      );
     return await response.json();
   }
 
@@ -2167,7 +2158,9 @@ export class ApiHelper {
       { headers: { Authorization: `Bearer ${token}` } },
     );
     if (!response.ok())
-      throw new Error(`Failed to list rental bookings: ${await response.text()}`);
+      throw new Error(
+        `Failed to list rental bookings: ${await response.text()}`,
+      );
     return await response.json();
   }
 }
