@@ -80,6 +80,8 @@ class Passata:
         pantry: StorageLocation,
         *,
         onion_weighs: str | None = '100',
+        output_unit: str = 'pcs',
+        onion_group: str | None = None,
     ) -> None:
         self.db, self.client, self.headers = db, client, headers
         self.pantry = pantry
@@ -87,7 +89,7 @@ class Passata:
         self.pcs = _uom(db, 'pcs')
         self.tomatoes = self._template(org, 'Tomatoes', self.kg)
         self.onions = self._template(org, 'Onions', self.pcs, weight=onion_weighs)
-        self.jars = self._template(org, 'Passata', self.pcs)
+        self.jars = self._template(org, 'Passata', _uom(db, output_unit))
         recipe = client.post(
             '/api/v1/maker/recipes',
             headers=headers,
@@ -112,6 +114,7 @@ class Passata:
                     'qty_per_batch': qty,
                     'unit': uom.symbol,
                     'uom_id': str(uom.id),
+                    'group_name': onion_group if template is self.onions else None,
                 },
             )
             assert line.status_code == 201, line.text
@@ -368,6 +371,118 @@ class TestTheEstimate:
             select(AuditLog).where(AuditLog.target_id == uuid.UUID(passata.recipe_id))
         ).all()
         assert any('estimate_method' in str(entry.snapshot) for entry in entries)
+
+
+class TestALineNothingWeighs:
+    """By weight it is left out and named, as the recipe page leaves it out."""
+
+    @pytest.fixture
+    def sauce(
+        self,
+        db_session: Session,
+        client: TestClient,
+        org: Organization,
+        headers: dict[str, str],
+        pantry: StorageLocation,
+    ) -> Passata:
+        """8 kg from 5 kg of tomatoes and 5 onions counted, with no weight."""
+        return Passata(
+            db_session,
+            client,
+            org,
+            headers,
+            pantry,
+            onion_weighs=None,
+            output_unit='kg',
+        )
+
+    def test_the_recipes_own_quantities_give_the_yield_its_page_states(
+        self, sauce: Passata
+    ) -> None:
+        """A tenth lost on 5 kg of tomatoes is 4.5 kg, on the page and in the run."""
+        recipe = sauce.client.patch(
+            f'/api/v1/maker/recipes/{sauce.recipe_id}',
+            headers=sauce.headers,
+            json={'expected_loss_pct': '10'},
+        )
+        assert recipe.status_code == 200, recipe.text
+        page = sauce.get(f'/api/v1/maker/recipes/{sauce.recipe_id}')
+        assert page['loss_leaves_out'] == ['Onions']
+
+        answer = sauce.estimate()
+
+        assert answer['problem'] is None
+        assert _dec(answer['planned_qty']) == _dec(page['batch_yield_qty'])
+        assert _dec(answer['planned_qty']) == Decimal('4.5')
+        assert answer['unweighed'] == ['Onions']
+
+    def test_the_weighed_lines_size_the_run_and_it_is_planned(
+        self, sauce: Passata
+    ) -> None:
+        """Twice the tomatoes are two batches, however many onions go in."""
+        sauce.stock()
+
+        answer = sauce.estimate(ingredients=sauce.ingredients('10', '3'))
+
+        assert _dec(answer['weight_in_g']) == Decimal('10000')
+        assert _dec(answer['batch_weight_g']) == Decimal('5000')
+        assert _dec(answer['planned_qty']) == Decimal('16')
+        # What went in weighs more than the lines read, so it bounds nothing.
+        assert answer['put_in_qty'] is None
+        order = sauce.post(ORDERS, sauce.run('10', '3'), expect=201)
+        assert _dec(order['planned_qty']) == Decimal('16')
+
+    def test_a_run_with_no_line_to_weigh_is_refused(self, sauce: Passata) -> None:
+        recipe = sauce.get(f'/api/v1/maker/recipes/{sauce.recipe_id}')
+        tomatoes = next(
+            line
+            for line in recipe['lines']
+            if line['child_template_id'] == str(sauce.tomatoes.id)
+        )
+        removed = sauce.client.delete(
+            f'/api/v1/maker/bom/{tomatoes["id"]}', headers=sauce.headers
+        )
+        assert removed.status_code == 204, removed.text
+
+        answer = sauce.estimate(method='WEIGHT')
+
+        assert answer['problem'] == 'weight'
+        assert answer['unweighed'] == ['Onions']
+        assert answer['planned_qty'] is None
+
+    def test_a_stand_in_nothing_weighs_is_the_one_named(
+        self,
+        db_session: Session,
+        client: TestClient,
+        org: Organization,
+        headers: dict[str, str],
+        pantry: StorageLocation,
+    ) -> None:
+        """The class line weighs; the product filling it here does not."""
+        sauce = Passata(
+            db_session,
+            client,
+            org,
+            headers,
+            pantry,
+            output_unit='kg',
+            onion_group='Alliums',
+        )
+        shallots = sauce._template(org, 'Shallots', sauce.pcs)
+
+        answer = sauce.estimate(
+            ingredients=[
+                {'template_id': str(sauce.tomatoes.id), 'qty': '5'},
+                {
+                    'template_id': str(shallots.id),
+                    'qty': '5',
+                    'fills': str(sauce.onions.id),
+                },
+            ]
+        )
+
+        assert answer['unweighed'] == ['Shallots']
+        assert _dec(answer['batch_weight_g']) == Decimal('5000')
 
 
 class TestARunAlreadyMade:

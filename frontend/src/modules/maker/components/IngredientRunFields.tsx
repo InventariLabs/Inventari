@@ -328,6 +328,7 @@ function Estimate({
     unit,
   );
   const skipped = estimate.skipped ?? [];
+  const leftOut = estimate.unweighed ?? [];
   return (
     <>
       <p className="text-sm md:text-base font-semibold text-on">
@@ -353,6 +354,11 @@ function Estimate({
       {skipped.length > 0 && (
         <p className="text-xs text-on-muted">
           {t("fromIngredients.skipped", { names: skipped.join(", ") })}
+        </p>
+      )}
+      {leftOut.length > 0 && (
+        <p className="text-xs text-on-muted">
+          {t("expectedLoss.leavesOut", { names: leftOut.join(", ") })}
         </p>
       )}
     </>

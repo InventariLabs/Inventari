@@ -258,6 +258,30 @@ describe("a run from ingredients in the production form", () => {
     expect(estimateBox().textContent).toContain("Tomatoes runs out first");
   });
 
+  it("estimates by weight beside what it left out, and can be planned", async () => {
+    vi.mocked(productionApi.estimate).mockImplementation(async (request) => ({
+      ...estimateOf(request),
+      planned_qty: "8",
+      batches: "1",
+      weight_in_g: "5000",
+      batch_weight_g: "5000",
+      problem: null,
+      unweighed: ["Onions"],
+    }));
+    withProviders(<Sheet mode="planned" />);
+    await startFromIngredients();
+
+    await waitFor(
+      () =>
+        expect(estimateBox()).toHaveTextContent(
+          "Without weight, so not counted: Onions.",
+        ),
+      { timeout: 3000 },
+    );
+    expect(estimateBox()).toHaveTextContent("Estimated output: 8");
+    await waitFor(() => expect(screen.getByText("save")).toBeEnabled());
+  });
+
   it("follows the typing and plans what went in, not a quantity", async () => {
     withProviders(<Sheet mode="planned" />);
     const tomatoes = await startFromIngredients();

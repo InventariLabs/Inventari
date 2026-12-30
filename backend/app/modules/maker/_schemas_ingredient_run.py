@@ -15,8 +15,7 @@ from app.core.exceptions import ServiceRejectionError
 #: by weight, or the scarcest ingredient, measured in batches of the recipe.
 EstimateMethod = Literal['WEIGHT', 'LIMITING']
 
-#: Why it cannot be estimated: an ingredient with no weight (weight method
-#: only), a unit that cannot be converted to the recipe's, a quantity finer
+#: Why it cannot be estimated: nothing to weigh (weight method only), a unit that cannot be converted to the recipe's, a quantity finer
 #: than the product's stock unit takes, or nothing put in.
 EstimateProblem = Literal['weight', 'unit', 'fraction', 'nothing']
 
@@ -125,6 +124,8 @@ class EstimateRead(BaseModel):
     ``planned_qty`` (on the output unit's step) and ``batches`` are null when
     ``problem`` says why no estimate can be given; ``unweighed``,
     ``mismatched`` and ``fractional`` name the ingredients behind it.
+    On the weight method ``unweighed`` also names, beside an estimate, the
+    ingredients nothing weighs, which the two weights leave out.
     ``weight_in_g`` and ``batch_weight_g`` are set on the weight method,
     ``limiting_*`` on the other. ``skipped`` names the ingredients put in as
     0, which the limiting method ignores.

@@ -5,7 +5,8 @@ quantity of every ingredient of its recipe, and its output (``planned_qty``) is
 an estimate, worked out one of two ways:
 
 - ``WEIGHT``: the weight put in over the weight one batch takes, times the
-  batch's yield;
+  batch's yield, a line nothing weighs left out of both as the recipe leaves it
+  out;
 - ``LIMITING``: the ingredient with the fewest batches' worth, times the
   batch's yield.
 
@@ -498,6 +499,8 @@ class _PutIn:
     #: when the product carries no weight.
     batch_g: Decimal | None
     given_g: Decimal | None
+    #: The product put in: the line's own, or the one standing in.
+    name: str
 
 
 def _form_row(converter: _Converter, each: _Line) -> EstimateIngredientRead:
@@ -518,22 +521,27 @@ def _form_row(converter: _Converter, each: _Line) -> EstimateIngredientRead:
 
 
 def _batches_by_weight(
-    read: EstimateRead, put_in: list[_PutIn]
+    read: EstimateRead, put_in: list[_PutIn], *, output_weighs: bool
 ) -> tuple[EstimateRead, Decimal | None]:
-    """The batches the weight put in makes; None when a line has no weight.
+    """The batches the weight put in makes, from the lines that can be weighed.
 
-    *read* comes back with both weights, or with the lines that have none.
+    *read* comes back with both weights and the names of the lines left out. None
+    when no line can be weighed, or one cannot and neither can the output: a
+    counted recipe's yield is stated, not read off its batch.
     """
-    read.unweighed = [
-        line.each.name
-        for line in put_in
-        if line.batch_g is None or line.given_g is None
+    weighed = [
+        line for line in put_in if line.batch_g is not None and line.given_g is not None
     ]
-    if read.unweighed:
+    read.unweighed = [
+        line.each.name if line.batch_g is None else line.name
+        for line in put_in
+        if line not in weighed
+    ]
+    if not weighed or (read.unweighed and not output_weighs):
         read.problem = 'weight'
         return read, None
-    batch_g = sum((line.batch_g or Decimal('0') for line in put_in), Decimal('0'))
-    in_g = sum((line.given_g or Decimal('0') for line in put_in), Decimal('0'))
+    batch_g = sum((line.batch_g or Decimal('0') for line in weighed), Decimal('0'))
+    in_g = sum((line.given_g or Decimal('0') for line in weighed), Decimal('0'))
     weights = {'batch_weight_g': quantise(batch_g, 2), 'weight_in_g': quantise(in_g, 2)}
     return read.model_copy(update=weights), in_g / batch_g
 
@@ -629,13 +637,14 @@ async def estimate(
                 each.uom_id,
                 used[each.line.child_template_id],
             ),
+            (standing.get(each.line.child_template_id) or each).name,
         )
         for each in lines
     ]
     read.class_split = class_split(
         (
             line.each.line.group_name,
-            (standing.get(line.each.line.child_template_id) or line.each).name,
+            line.name,
             line.batch_g,
             line.given_g,
         )
@@ -646,7 +655,10 @@ async def estimate(
     if not any(line.qty > 0 for line in put_in):
         read.problem = 'nothing'
     elif method == 'WEIGHT':
-        read, batches = _batches_by_weight(read, put_in)
+        per_output = units.grams(
+            Decimal('1'), output.uom_id if output else None, output
+        )
+        read, batches = _batches_by_weight(read, put_in, output_weighs=bool(per_output))
     else:
         read, batches = _batches_by_the_scarcest(read, put_in)
 
