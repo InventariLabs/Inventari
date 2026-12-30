@@ -35,6 +35,7 @@ export function useAwaitingApprovalDocuments(options?: {
     queryFn: () => documentsApi.listAwaitingMyApproval({ offset, limit }),
     enabled: options?.enabled ?? true,
     staleTime: 15_000,
+    refetchOnWindowFocus: "always",
     placeholderData: keepPreviousData,
   });
 

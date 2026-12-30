@@ -27,6 +27,12 @@ const CookForStockSlot = lazy(() => import("./components/CookForStockModal"));
 
 moduleRegistry.register({
   name: "maker",
+  // Needs, availability and costs are all read off the shelf and the open
+  // purchase orders.
+  staleAfter: {
+    stock: [queryKeys.maker.all],
+    purchaseOrders: [queryKeys.maker.all],
+  },
   // Production keeps the product catalogue, locations and stock journal it changes.
   standalone: {
     coreSections: {

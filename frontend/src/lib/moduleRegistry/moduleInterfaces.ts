@@ -1,5 +1,6 @@
 import type { ComponentType } from "react";
 import type { LucideIcon } from "lucide-react";
+import type { QueryKey } from "@tanstack/react-query";
 import type { Item, Partner } from "@/types";
 import type { DocumentMetaData, SlotDataMap } from "./slotProps";
 import React from "react";
@@ -516,6 +517,13 @@ export interface SearchResult {
 
 export type SearchProvider = (query: string) => Promise<SearchResult[]>;
 
+/**
+ * A kind of write whose effect crosses modules. `stock`: quantities, places or
+ * assets changed, by a document, a hand-out, a count or an edit of a product.
+ * `purchaseOrders`: what is on order changed.
+ */
+export type DataChange = "stock" | "purchaseOrders";
+
 export interface FrontendModule {
   name: string;
   routes: ModuleRoute[];
@@ -643,4 +651,11 @@ export interface FrontendModule {
 
   /** Search provider for the command palette, called only while this module is enabled. */
   searchProvider?: SearchProvider;
+
+  /**
+   * The module's queries that a write made elsewhere leaves out of date, by
+   * kind of write. They are marked stale after every such write, so an open
+   * screen reads them again at once and the others when they are next opened.
+   */
+  staleAfter?: Partial<Record<DataChange, readonly QueryKey[]>>;
 }

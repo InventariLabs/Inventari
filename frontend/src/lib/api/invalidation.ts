@@ -1,5 +1,11 @@
-import type { Query, QueryClient } from "@tanstack/react-query";
+import {
+  partialMatchKey,
+  type Query,
+  type QueryClient,
+} from "@tanstack/react-query";
 import { queryKeys } from "@/hooks/queries/keys";
+import { moduleRegistry } from "@/lib/moduleRegistry/registry";
+import type { DataChange } from "@/lib/moduleRegistry/moduleInterfaces";
 
 /**
  * Centralised cache invalidation helpers; use these instead of scattering raw
@@ -13,13 +19,32 @@ import { queryKeys } from "@/hooks/queries/keys";
  * hold a local registry are listed, with an owner and an expiry, in
  * `invalidation-keys-baseline.json`.
  *
+ * A module's queries are not named here: each module lists in `staleAfter` the
+ * ones a kind of write leaves out of date, and `tellModules` marks them.
+ *
  * Every statistics answer sits under the `["stats"]` prefix, so a stock write
  * invalidates `queryKeys.stats.all` and reaches all of them.
  */
 
-/** The order lists, the named detail and the sales answers promised from an
- * order. A document write uses this beside its own list, so that
- * `documents.all` is not invalidated a second time. */
+/** Mark what the registered modules declared for this kind of write. An entry
+ * already invalidated is left alone: one write can be of both kinds, and the
+ * second must not cancel and restart the fetch the first one started. */
+function tellModules(queryClient: QueryClient, change: DataChange) {
+  const declared = moduleRegistry
+    .getAllRegisteredModules()
+    .flatMap(
+      (name) => moduleRegistry.getModule(name)?.staleAfter?.[change] ?? [],
+    );
+  queryClient.invalidateQueries({
+    predicate: (query) =>
+      !query.state.isInvalidated &&
+      declared.some((key) => partialMatchKey(query.queryKey, key)),
+  });
+}
+
+/** The order lists, the named detail and what the modules count from an order.
+ * A document write uses this beside its own list, so that `documents.all` is
+ * not invalidated a second time. */
 function invalidateOrderCaches(queryClient: QueryClient, poId?: string) {
   queryClient.invalidateQueries({ queryKey: queryKeys.purchaseOrders.all });
   if (poId) {
@@ -27,9 +52,7 @@ function invalidateOrderCaches(queryClient: QueryClient, poId?: string) {
       queryKey: queryKeys.purchaseOrders.detail(poId),
     });
   }
-  // A sales line is promised from an order, so one that is cancelled, closed,
-  // moved or received short changes the sales answers.
-  invalidation.sales(queryClient);
+  tellModules(queryClient, "purchaseOrders");
 }
 
 export const invalidation = {
@@ -52,25 +75,7 @@ export const invalidation = {
         query.queryKey[1] === "available" ||
         query.queryKey[3] === "availability",
     });
-    // A sales order and the Start screen count the same shelf and what is on
-    // its way to it. Nothing else would refresh an open order: the global
-    // staleTime is five minutes and there is no refetch on focus.
-    this.sales(queryClient);
-  },
-
-  /** Invalidate the sales module's answers: orders, the Start screen, the
-   * shelf and what is on its way to a line.
-   *
-   * The module keeps its keys beside its hooks (`modules/sales/queryKeys.ts`),
-   * so Core cannot name them from `queryKeys`; the module guide fixes every
-   * key's first part as the module name. An entry already invalidated is left
-   * alone: a document write also names a purchase order, and the second helper
-   * must not cancel and restart the fetch the first one started. */
-  sales(queryClient: QueryClient) {
-    queryClient.invalidateQueries({
-      predicate: (query) =>
-        query.queryKey[0] === "sales" && !query.state.isInvalidated,
-    });
+    tellModules(queryClient, "stock");
   },
 
   /** Invalidate item-related caches, optionally scoped to storage or detail. */
@@ -447,3 +452,15 @@ export const invalidation = {
     }
   },
 };
+
+/**
+ * For a module's own write whose effect reaches screens it does not own: name
+ * what it wrote, and Core's screens and every module's are refreshed as after
+ * the same write made in Core.
+ */
+export function invalidateAfterWrite(
+  queryClient: QueryClient,
+  wrote: "documents" | "equipment" | "purchaseOrders",
+) {
+  invalidation[wrote](queryClient);
+}
