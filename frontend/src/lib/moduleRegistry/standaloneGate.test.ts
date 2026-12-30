@@ -239,6 +239,7 @@ describe("standalone declaration gate", () => {
       const ordered = [...tabs("rentals")].sort((a, b) => a.order! - b.order!);
       expect(ordered.map((item) => item.path)).toEqual([
         "/rentals",
+        "/rentals/requests",
         "/rentals/calendar",
         "/rentals/bookings",
         "/rentals/kits",
@@ -263,9 +264,9 @@ describe("standalone declaration gate", () => {
           .map((item) => item.path),
       ).toEqual([
         "/rentals",
+        "/rentals/requests",
         "/rentals/calendar",
         "/rentals/bookings",
-        "/rentals/kits",
         "/inventory/scan",
       ]);
     });

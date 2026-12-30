@@ -1,4 +1,5 @@
 /** The window a new booking is for, as days and times on the organization's clock. */
+import type { RequestDetail } from "../api/customerPage";
 import type { Booking } from "../api/rentals";
 import { addDays, isoDate, isoToWall, wallTimeToIso } from "./datetime";
 
@@ -129,5 +130,18 @@ export function bookAgainPeriod(booking: Booking, timezone?: string): Period {
     startTime: before.startTime,
     endDate: nextEnd.date,
     endTime: nextEnd.time,
+  };
+}
+
+/** The days a request asks for: things come back at the hour they left. */
+export function requestedPeriod({
+  start_date,
+  end_date,
+}: Pick<RequestDetail, "start_date" | "end_date">): Period {
+  return {
+    startDate: start_date,
+    startTime: "09:00",
+    endDate: end_date,
+    endTime: end_date > start_date ? "09:00" : "16:00",
   };
 }

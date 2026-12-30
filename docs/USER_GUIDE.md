@@ -1254,7 +1254,7 @@ has ended.
 With the **Rentals** module (**Settings → Modules**; it needs Equipment
 Tracking) an asset is booked for a period, handed out and taken back. The
 module opens on **Today** — the loans that are late, what is to be handed out
-and taken back today, and what is in service — beside **Calendar**,
+and taken back today, and what is in service — beside **Requests**, **Calendar**,
 **Bookings**, **Kits**, **Service blocks** and **Settings**; **How it works**
 explains the steps on the screen. The built-in Manager, Member and
 Administrator roles book and hand out; a Viewer reads.
@@ -1363,6 +1363,34 @@ over its category's.
 - The hand-out of a priced booking has an optional **Document number**. It
   prints on the agreement and is erased once the booking is returned, paid and
   the deposit given back.
+
+**A page for customers** lets people without an account see what you rent and
+ask for it. Nothing is published until you make the link: on **Requests →
+Customer page** press **Create a link**, then hand out the address or print its
+QR code; **Replace** and **Switch off** stop the old one at once. It needs a
+server your customers can reach.
+
+- On the same screen choose which equipment is **on the page** and describe it
+  for customers; add a phone number and opening hours, and decide whether prices
+  show and delivery is offered. The name, logo and rental terms come from the
+  settings. The phone, the hours and the two switches are changed by whoever
+  holds the **Manage the customer page** permission: administrators and
+  managers, or a role you give it to.
+- A customer sees each thing's picture, price, deposit and free days, never who
+  has it, what it cost you, serial numbers or internal notes. They put several
+  things, the days and their contact details into one request. A request books
+  nothing and holds no unit. With prices hidden they ask for a quote.
+- **Requests** shows each one with its value and deposit and warns when two ask
+  for more on the same days than is free. **Accept** opens the booking form
+  filled in, and the request is accepted when you save the booking; **Decline**
+  books nothing. The answer goes to the customer by e-mail where the server can
+  send it; otherwise you get a message to copy and a button to call.
+- The customer follows the request through its own link and can withdraw it,
+  which deletes their name and contact at once. A request nobody answers expires
+  after its pick-up day, a closed one is deleted after 30 days, and you can
+  delete one at any time.
+- One phone number or address can have three requests waiting, and the page
+  takes a hundred in all.
 
 ### 9.7 Inspections
 

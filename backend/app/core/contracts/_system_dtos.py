@@ -314,6 +314,9 @@ class AuditTargetType(StrEnum):
     RENTAL_BUFFER_RULE = 'rental_buffer_rule'
     RENTAL_PRICE_RULE = 'rental_price_rule'
     RENTAL_TERMS = 'rental_terms'
+    #: What the customer page shows, and what a stranger asked through it.
+    RENTAL_CATALOGUE = 'rental_catalogue'
+    RENTAL_REQUEST = 'rental_request'
 
     # Selling
     #: A customer's order or offer, the prices and price lists a customer is charged by,

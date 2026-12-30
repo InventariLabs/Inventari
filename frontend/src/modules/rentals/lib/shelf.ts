@@ -9,6 +9,7 @@ import type {
   CatalogueEntry,
   CatalogueUnit,
 } from "../api/rentals";
+import type { RequestDetail } from "../api/customerPage";
 import { unitNames } from "./unit";
 
 export type LineDraft = {
@@ -308,4 +309,18 @@ export function linesOf(booking: Pick<Booking, "lines">): LineDraft[] {
     }
   }
   return result;
+}
+
+/**
+ * A request's lines as drafts. A thing that has left the register has nothing to
+ * book and is left out; the hint above the form still names it.
+ */
+export function linesAsked(request: Pick<RequestDetail, "lines">): LineDraft[] {
+  return request.lines.flatMap(({ name, model, item_id, quantity }) => {
+    if (!item_id && !model) return [];
+    const thing: Omit<LineDraft, "key"> = item_id
+      ? { ...NOTHING, kind: "asset", itemId: item_id, name, quantity: 1 }
+      : { ...NOTHING, kind: "model", model: model ?? "", name, quantity };
+    return [{ key: nextKey++, ...thing }];
+  });
 }

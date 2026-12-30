@@ -37,5 +37,11 @@ export const queryKeys = {
     members: () => ["rentals", "members"] as const,
     priceList: () => ["rentals", "price-list"] as const,
     terms: () => ["rentals", "terms"] as const,
+    requests: (closed: boolean, page = 0) =>
+      ["rentals", "requests", closed, page] as const,
+    request: (id: string) => ["rentals", "request", id] as const,
+    requestAnswer: (id: string) => ["rentals", "request-answer", id] as const,
+    catalogueSettings: () => ["rentals", "catalogue-settings"] as const,
+    catalogueThings: () => ["rentals", "catalogue-things"] as const,
   },
 };

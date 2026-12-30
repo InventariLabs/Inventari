@@ -3,6 +3,7 @@ import {
   CalendarClock,
   CalendarDays,
   ClipboardList,
+  Inbox,
   Settings,
   Wrench,
 } from "lucide-react";
@@ -21,6 +22,7 @@ export const RENTALS_VIEWS = [
     icon: CalendarClock,
     order: 10,
   },
+  { to: "/rentals/requests", key: "tabs.requests", icon: Inbox, order: 15 },
   {
     to: "/rentals/calendar",
     key: "tabs.calendar",

@@ -32,6 +32,14 @@
         "manager",
         "user"
       ]
+    },
+    {
+      "key": "rentals:manage",
+      "label_key": "rentals:permissions.manage",
+      "description_key": "rentals:permissions.manageDesc",
+      "default_roles": [
+        "manager"
+      ]
     }
   ]
 }

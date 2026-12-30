@@ -122,6 +122,13 @@ const RAW_ALLOWED: Array<{ file: string; matches: RegExp; why: string }> = [
     matches: /record\.uom\?\.category_name/,
     why: "the unit's category decides which records add up, nothing rendered",
   },
+  {
+    // The filter's value: a category somebody made has no code, so its name is
+    // what tells it from the next one. The label goes through the resolver.
+    file: "modules/rentals/lib/categories.ts",
+    matches: /row\.category_code \|\| row\.category_name/,
+    why: "the key a filter compares by, not a rendered name",
+  },
 ];
 
 /** Whole files the raw scan has no opinion about, with the reason. */

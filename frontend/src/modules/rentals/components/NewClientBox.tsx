@@ -16,6 +16,15 @@ const EMPTY = {
 
 type Detail = keyof typeof EMPTY;
 
+/** What is already known of a client about to be added, such as from their request. */
+export interface ClientSuggestion {
+  name: string;
+  is_consumer: boolean;
+  tax_id: string;
+  phone: string;
+  email: string;
+}
+
 const FIELD_LABELS = {
   tax_id: "client.fields.tax_id",
   phone: "client.fields.phone",
@@ -28,11 +37,13 @@ const FIELD_LABELS = {
 /** A new client added inside the booking form; only the name is required. */
 export function NewClientBox({
   initialName,
+  suggested,
   onDraft,
   onCreated,
   onCancel,
 }: {
   initialName: string;
+  suggested?: ClientSuggestion;
   /** Whether the box holds something typed that is not saved yet. */
   onDraft: (typed: boolean) => void;
   onCreated: (client: { id: string; name: string }) => void;
@@ -41,8 +52,17 @@ export function NewClientBox({
   const { t } = useTranslation("rentals");
   const create = useCreateClient();
   const [name, setName] = useState(initialName);
-  const [isConsumer, setIsConsumer] = useState(false);
-  const [details, setDetails] = useState(EMPTY);
+  const [start] = useState(() => ({
+    isConsumer: suggested?.is_consumer ?? false,
+    details: {
+      ...EMPTY,
+      tax_id: suggested?.tax_id ?? "",
+      phone: suggested?.phone ?? "",
+      email: suggested?.email ?? "",
+    },
+  }));
+  const [isConsumer, setIsConsumer] = useState(start.isConsumer);
+  const [details, setDetails] = useState(start.details);
   const box = useRef<HTMLDivElement>(null);
   const nameField = useRef<HTMLInputElement>(null);
 
@@ -53,7 +73,11 @@ export function NewClientBox({
   }, []);
 
   const typed =
-    name !== initialName || isConsumer || Object.values(details).some(Boolean);
+    name !== initialName ||
+    isConsumer !== start.isConsumer ||
+    Object.entries(details).some(
+      ([key, value]) => value !== start.details[key as Detail],
+    );
   useEffect(() => {
     onDraft(typed);
     return () => onDraft(false);

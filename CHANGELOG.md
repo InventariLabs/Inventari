@@ -37,6 +37,12 @@ under each release's tag:
   Nothing is charged by Inventari, and without prices lending works as before.
   A booking now names a client or a member, and a new client is added inside
   the form.
+- **A customer page in Rentals**, off until you create its link: customers see
+  the things you choose with pictures, prices and free days, and send a request
+  without an account. On the **Requests** tab you accept it into a booking or
+  decline it, and the customer's details are deleted after a set time
+  ([the guide](docs/USER_GUIDE.md#96-rentals)). On a phone **Requests** takes the
+  place of **Kits** on the bottom bar.
 - **A new booking page in Rentals**: the booking's stages, each thing over its
   days with the price and any late days, and a checklist of what the current
   stage needs with one main button.
@@ -119,8 +125,9 @@ under each release's tag:
   a few products, summed per product.
 - For a module: `warehouse_api.correct_receipt_async` corrects a completed
   receipt the module created. A `PhoneListRow` takes a line as wide as the whole
-  row (`below`), and `@/module-public-sdk` exports the phone list and the sheet
-  for a page without an account.
+  row (`below`), and `@/module-public-sdk` exports the phone list, the sheet,
+  `DateInput` and `copyTextOrExplain` for a page without an account. An asset
+  from `equipment_api` names its product (`template_id`).
 - Equipment has **Inspections**: plans that repeat every few months, for one
   asset or a whole category, a list of what is overdue and coming up, and a
   record of each inspection with its result, cost, performer, note and file.
@@ -778,6 +785,10 @@ under each release's tag:
 - If a password was reset or changed before this update: revoke that person's
   older API keys that should no longer work. The update cannot tell when the
   password changed, so those keys can still come back.
+- If you use Rentals and give people roles in **Settings → Access & Roles**: the
+  settings of the new customer page need the permission **Manage the customer
+  page**. Tick it for the roles that should change them; administrators already
+  can.
 - If you create administrators with `manage.py user create-admin` and want
   English: add `--lang en`. Without `--lang`, while `DEFAULT_LANGUAGE` is `en`,
   the browser that first signs in now decides the language, and

@@ -1,12 +1,15 @@
-"""The agreement a client opens by link, confirms, or reports a problem with.
+"""What a stranger reaches by link, with no session in front of it.
 
-No session in front of it: the link's token names one booking, and these routes
-answer for that one only.
+The agreement of one booking, the organization's customer page, and one request
+sent through that page. Each link's token names what its routes answer for.
 """
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, Request, Response
+from datetime import date
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, Query, Request, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.module_sdk import (
@@ -16,9 +19,18 @@ from app.core.module_sdk import (
     limiter,
 )
 
-from . import _client_link
+from . import _catalogue, _client_link, _requests
 from ._agreement_documents import DOCUMENT_AGREEMENT, render_paper_pdf
 from ._responses import pdf_response
+from .schemas_catalogue import (
+    Estimate,
+    PublicCatalogue,
+    PublicRequest,
+    PublicThingDetail,
+    RequestIn,
+    RequestSent,
+    Selection,
+)
 from .schemas_charges import AgreementPage, ProblemIn
 
 #: Mounted under ``/public/rentals/``.
@@ -76,3 +88,67 @@ async def report_agreement_problem(
     db: AsyncSession = Depends(get_async_db, scope='function'),
 ) -> AgreementPage:
     return await _client_link.report_problem(db, visit, data.message)
+
+
+@router_public.get('/catalogue', response_model=PublicCatalogue)
+@limiter.limit('30/minute')
+async def get_catalogue(
+    request: Request,
+    visit: PublicLinkVisit = Depends(_catalogue.CATALOGUE_LINKS.visitor),
+    db: AsyncSession = Depends(get_async_db, scope='function'),
+) -> PublicCatalogue:
+    return await _catalogue.catalogue_page(db, visit)
+
+
+@router_public.get('/catalogue/things/{thing_id}', response_model=PublicThingDetail)
+@limiter.limit('30/minute')
+async def get_catalogue_thing(
+    request: Request,
+    thing_id: UUID,
+    month: date = Query(...),
+    visit: PublicLinkVisit = Depends(_catalogue.CATALOGUE_LINKS.visitor),
+    db: AsyncSession = Depends(get_async_db, scope='function'),
+) -> PublicThingDetail:
+    return await _catalogue.thing_page(db, visit, thing_id, month)
+
+
+@router_public.post('/catalogue/estimate', response_model=Estimate)
+@limiter.limit('30/minute')
+async def estimate_selection(
+    data: Selection,
+    request: Request,
+    visit: PublicLinkVisit = Depends(_catalogue.CATALOGUE_LINKS.visitor),
+    db: AsyncSession = Depends(get_async_db, scope='function'),
+) -> Estimate:
+    return await _catalogue.estimate(db, visit, data)
+
+
+@router_public.post('/catalogue/requests', response_model=RequestSent)
+@limiter.limit('10/minute')
+async def send_request(
+    data: RequestIn,
+    request: Request,
+    visit: PublicLinkVisit = Depends(_catalogue.CATALOGUE_LINKS.visitor),
+    db: AsyncSession = Depends(get_async_db, scope='function'),
+) -> RequestSent:
+    return await _requests.submit(db, visit, data)
+
+
+@router_public.get('/request', response_model=PublicRequest)
+@limiter.limit('30/minute')
+async def get_own_request(
+    request: Request,
+    visit: PublicLinkVisit = Depends(_requests.REQUEST_LINKS.visitor),
+    db: AsyncSession = Depends(get_async_db, scope='function'),
+) -> PublicRequest:
+    return await _requests.public_request(db, visit)
+
+
+@router_public.post('/request/withdraw', response_model=PublicRequest)
+@limiter.limit('10/minute')
+async def withdraw_own_request(
+    request: Request,
+    visit: PublicLinkVisit = Depends(_requests.REQUEST_LINKS.visitor),
+    db: AsyncSession = Depends(get_async_db, scope='function'),
+) -> PublicRequest:
+    return await _requests.withdraw(db, visit)

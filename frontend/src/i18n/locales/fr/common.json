@@ -932,6 +932,7 @@
         "rental_price_extra_day": "Prix par jour supplémentaire",
         "rental_price_week": "Prix à la semaine",
         "rental_price_month": "Prix au mois",
+        "things": "Objets",
         "rental_deposit_amount": "Montant de la caution",
         "rental_deposit_percent": "Caution, % du prix",
         "rental_late_fee": "Frais de retard par jour",
@@ -1024,7 +1025,9 @@
         "import": "Import",
         "data_export": "Copie de toutes les données",
         "rental_price_rule": "Tarif de location",
-        "rental_terms": "Conditions de location"
+        "rental_terms": "Conditions de location",
+        "rental_catalogue": "Page clients",
+        "rental_request": "Demande de client"
       },
       "columns": {
         "timestamp": "Quand",

@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 
 import { useFormGuard, useOrganizationTimezone } from "@/module-sdk";
 
+import type { RequestDetail } from "../api/customerPage";
 import type { Booking } from "../api/rentals";
 import type { Who } from "../components/BorrowerSection";
 import { wallTimeToIso } from "../lib/datetime";
@@ -10,11 +11,13 @@ import {
   bookAgainPeriod,
   defaultPeriod,
   periodOf,
+  requestedPeriod,
   type Period,
 } from "../lib/period";
 import {
   lineFor,
   lineId,
+  linesAsked,
   linesOf,
   type LineDraft,
   type Thing,
@@ -30,11 +33,11 @@ function whoOf(booking: Booking): Who {
 
 /**
  * Asks before a typed booking is left. What the form opened with, or was filled
- * with from another booking, is not typed.
+ * with from another booking or a request, is not typed.
  */
 function useTypedGuard(
   filled: string,
-  /** The booking that filled the form; the values arrive with it. */
+  /** The booking or request that filled the form; the values arrive with it. */
   prefilled: string | null,
   /** The box for a new client holds something not added yet. */
   clientDraft: boolean,
@@ -49,12 +52,15 @@ function useTypedGuard(
 
 /**
  * What a new booking is filled with: who takes it, the window, the things and a
- * note. `source` is the booking "Book again" repeats.
+ * note. `source` is the booking "Book again" repeats, `asked` the customer's waiting
+ * request the booking answers.
  */
 export function useBookingDraft(
   fromId: string | undefined,
   source: Booking | undefined,
+  asked: RequestDetail | undefined,
 ) {
+  const { t } = useTranslation("rentals");
   const timezone = useOrganizationTimezone();
   const [who, setWho] = useState<Who>("partner");
   const [partnerId, setPartnerId] = useState("");
@@ -63,8 +69,8 @@ export function useBookingDraft(
   const [clientDraft, setClientDraft] = useState(false);
   const [period, setPeriod] = useState<Period>(defaultPeriod);
   const [lines, setLines] = useState<LineDraft[]>([]);
-  // "Book again" fills the form once, when the source booking arrives: a refetch must
-  // not overwrite what was typed.
+  // The source booking or the request fills the form once, when it arrives: a refetch
+  // must not overwrite what was typed.
   const [prefilledFrom, setPrefilledFrom] = useState<string | null>(null);
 
   useEffect(() => {
@@ -77,6 +83,18 @@ export function useBookingDraft(
     setPeriod(bookAgainPeriod(source, timezone));
     setLines(linesOf(source));
   }, [fromId, prefilledFrom, source, timezone]);
+
+  useEffect(() => {
+    if (!asked || prefilledFrom === asked.id) return;
+    setPrefilledFrom(asked.id);
+    setPartnerId(asked.client_id ?? "");
+    const delivery = asked.delivery
+      ? t("requests.delivery", { address: asked.delivery_address ?? "" })
+      : "";
+    setNote([delivery, asked.note].filter(Boolean).join(". "));
+    setPeriod(requestedPeriod(asked));
+    setLines(linesAsked(asked));
+  }, [asked, prefilledFrom, t]);
 
   const setQuantity = useCallback((thing: Thing, quantity: number) => {
     setLines((current) => {

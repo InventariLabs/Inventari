@@ -28,22 +28,5 @@ export function isoDate(iso: string, timeZone?: string): string {
   return isoToWall(iso, timeZone).date;
 }
 
-/** Add days to a `yyyy-MM-dd` value. */
-export function addDays(date: string, days: number): string {
-  const [year, month, day] = date.split("-").map(Number);
-  const next = new Date(Date.UTC(year, month - 1, day + days));
-  const pad = (value: number) => String(value).padStart(2, "0");
-  return `${next.getUTCFullYear()}-${pad(next.getUTCMonth() + 1)}-${pad(next.getUTCDate())}`;
-}
-
-/** Monday of the week *date* falls in, as `yyyy-MM-dd`. */
-export function startOfWeek(date: string): string {
-  const [year, month, day] = date.split("-").map(Number);
-  const value = new Date(Date.UTC(year, month - 1, day));
-  const weekday = (value.getUTCDay() + 6) % 7;
-  return addDays(date, -weekday);
-}
-
-export function daysBetween(start: string, count: number): string[] {
-  return Array.from({ length: count }, (_, index) => addDays(start, index));
-}
+// Plain day arithmetic, in the file the public page can import too.
+export { addDays, daysBetween, startOfWeek } from "./days";

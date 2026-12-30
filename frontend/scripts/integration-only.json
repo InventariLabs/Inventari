@@ -37,6 +37,16 @@
       "verdict": "integration-only",
       "reason": "PublicLinkCard calls it, at the path the widgets screen hands it, so no call names the route."
     },
+    "/api/v1/rentals/catalogue/public-link": {
+      "owner": "maintainers",
+      "verdict": "integration-only",
+      "reason": "PublicLinkCard calls it, at the path the customer page screen hands it, so no call names the route."
+    },
+    "/api/v1/rentals/catalogue/public-link/replace": {
+      "owner": "maintainers",
+      "verdict": "integration-only",
+      "reason": "PublicLinkCard calls it, at the path the customer page screen hands it, so no call names the route."
+    },
     "/api/v1/organizations/data-export/{job_id}/file": {
       "owner": "maintainers",
       "verdict": "integration-only",

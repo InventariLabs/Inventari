@@ -81,6 +81,10 @@ describe("the screens the check opens", () => {
       "the location tree, shown by /inventory/locations",
     "/public/attestation/:token": "opens from a campaign's mailed link",
     "/public/rentals": "the agreement, opened from a client's link",
+    "/public/rentals/catalogue":
+      "what a rental shop lends, opened from the link it gives out",
+    "/public/rentals/request":
+      "one sent request, opened from its sender's link",
     "/public/example-widgets": "the example module's public page",
     "/public/example-widgets/picture": "the example module's public page",
     "/public/order": "opened from an issued link, by the check itself",

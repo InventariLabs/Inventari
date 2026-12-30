@@ -35,12 +35,15 @@ import type { Booking } from "../api/rentals";
 import { BorrowerSection } from "../components/BorrowerSection";
 import { ChoicesFailed } from "../components/ChoicesFailed";
 import { NewBookingBill, type BillRow } from "../components/NewBookingBill";
+import { PassAnswerSheet } from "../components/PassAnswerSheet";
 import { PeriodCard } from "../components/PeriodCard";
 import { amountsOf } from "../components/PriceSection";
+import { RequestHint, suggestedBy } from "../components/RequestHint";
 import { Shelf } from "../components/Shelf";
 import { useBookingCheckOf } from "../hooks/useBookingCheckOf";
 import { useBookingDraft, useDraftGuard } from "../hooks/useBookingDraft";
 import type { useBookingPrices } from "../hooks/useBookingPrices";
+import { useBookingRequest } from "../hooks/useBookingRequest";
 import {
   useBooking,
   useCatalogue,
@@ -209,6 +212,19 @@ function NoEquipment() {
   );
 }
 
+/** The things to take, or what stands in their place. */
+function Things({
+  noEquipment,
+  isLoading,
+  ...shelf
+}: { noEquipment: boolean; isLoading: boolean } & ComponentProps<
+  typeof Shelf
+>) {
+  if (noEquipment) return <NoEquipment />;
+  if (isLoading) return <LoadingSpinner />;
+  return <Shelf {...shelf} />;
+}
+
 export default function NewBookingPage() {
   const { t } = useTranslation("rentals");
   const navigate = useNavigate();
@@ -219,7 +235,8 @@ export default function NewBookingPage() {
   const canWrite = useCanWrite("rentals");
   const money = useMoney();
   const source = useBooking(fromId);
-  const draft = useBookingDraft(fromId, source.data);
+  const fromRequest = useBookingRequest(searchParams.get("request"));
+  const draft = useBookingDraft(fromId, source.data, fromRequest.waiting);
   const { startsAt, endsAt, lines } = draft;
   const windowReady = new Date(endsAt) > new Date(startsAt);
   const catalogue = useCatalogue(startsAt, endsAt, windowReady && canWrite);
@@ -315,6 +332,7 @@ export default function NewBookingPage() {
 
   function save() {
     if (!canSave) return;
+    const requestId = fromRequest.idOf(draft.prefilledFrom);
     create.mutate(
       {
         starts_at: startsAt,
@@ -325,8 +343,14 @@ export default function NewBookingPage() {
         borrower_user_id: draft.who === "member" ? draft.memberId : undefined,
         lines: check.lines,
         ...price.fields,
+        request_id: requestId,
       },
-      { onSuccess: () => navigate("/rentals") },
+      {
+        onSuccess: (booking) => {
+          if (requestId) fromRequest.accept(booking.id);
+          else navigate("/rentals");
+        },
+      },
     );
   }
 
@@ -336,6 +360,15 @@ export default function NewBookingPage() {
       <ReadOnlyNotice
         module="rentals"
         instead={{ to: "/rentals/bookings", label: t("tabs.bookings") }}
+      />
+    );
+  }
+
+  if (fromRequest.toPassOn) {
+    return (
+      <PassAnswerSheet
+        answer={fromRequest.toPassOn}
+        onClose={fromRequest.openBooking}
       />
     );
   }
@@ -352,6 +385,7 @@ export default function NewBookingPage() {
     <div ref={top} className="flex flex-col gap-4 md:gap-6">
       <ChoicesFailed choices={[catalogue, members, partnerList]} />
       <BookAgainHint booking={source.data} />
+      <RequestHint request={fromRequest.request} />
       <div hidden={!showThings}>
         <PeriodCard
           period={draft.period}
@@ -363,24 +397,20 @@ export default function NewBookingPage() {
       <div className="grid grid-cols-1 gap-4 md:gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start 2xl:grid-cols-[minmax(0,1fr)_460px]">
         {/* Both halves stay mounted: what is half typed outlives a step. */}
         <div hidden={!showThings}>
-          {noEquipment ? (
-            <NoEquipment />
-          ) : catalogue.isLoading ? (
-            <LoadingSpinner />
-          ) : (
-            <Shelf
-              shelf={shelf}
-              catalogue={catalogue.data}
-              lines={lines}
-              startsAt={startsAt}
-              search={search}
-              onSearch={setSearch}
-              tab={tab}
-              onTab={setTab}
-              onCode={take}
-              onQuantity={draft.setQuantity}
-            />
-          )}
+          <Things
+            noEquipment={noEquipment}
+            isLoading={catalogue.isLoading}
+            shelf={shelf}
+            catalogue={catalogue.data}
+            lines={lines}
+            startsAt={startsAt}
+            search={search}
+            onSearch={setSearch}
+            tab={tab}
+            onTab={setTab}
+            onCode={take}
+            onQuantity={draft.setQuantity}
+          />
         </div>
         <div hidden={!showBill}>
           <NewBookingBill
@@ -398,6 +428,7 @@ export default function NewBookingPage() {
                 partnersFailure={partnerPicker.failure}
                 onPartnerSearch={partnerPicker.setSearch}
                 members={members.data ?? []}
+                suggested={suggestedBy(fromRequest.waiting)}
               />
             }
             rows={rows}

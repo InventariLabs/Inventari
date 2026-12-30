@@ -92,7 +92,7 @@
     "offTitle": "Wyłączyć link?",
     "offMessage": "Nikt nie otworzy nim strony, także z wydrukowanego kodu QR.",
     "unknownTitle": "Ten link nie działa",
-    "unknownBody": "Sprawdź, czy link został skopiowany w całości. Jeśli tak, poproś o nowy osobę lub firmę, od której go masz."
+    "unknownBody": "Sprawdź, czy link został skopiowany w całości. Jeśli tak, poproś o nowy link osobę lub firmę, od której go masz."
   },
   "form": {
     "save": "Zapisz",
@@ -936,6 +936,7 @@
         "rental_price_extra_day": "Cena za kolejną dobę",
         "rental_price_week": "Cena za tydzień",
         "rental_price_month": "Cena za miesiąc",
+        "things": "Rzeczy",
         "rental_deposit_amount": "Kwota kaucji",
         "rental_deposit_percent": "Kaucja, % ceny",
         "rental_late_fee": "Kara za dobę",
@@ -1028,7 +1029,9 @@
         "import": "Import",
         "data_export": "Kopia wszystkich danych",
         "rental_price_rule": "Cena wynajmu",
-        "rental_terms": "Warunki umowy"
+        "rental_terms": "Warunki umowy",
+        "rental_catalogue": "Strona dla klientów",
+        "rental_request": "Prośba klienta"
       },
       "columns": {
         "timestamp": "Kiedy",

@@ -34,6 +34,8 @@ class EquipmentAssetDTO(BaseModel):
     id: UUID
     name: str
     model: str | None = None
+    #: The product card the unit is one of, if it has one.
+    template_id: UUID | None = None
     category_id: UUID | None = None
     category_code: str | None = None
     category_name: str | None = None
@@ -94,6 +96,7 @@ def _asset_dto(
         id=item.id,
         name=item.name,
         model=_model_of(item),
+        template_id=item.template_id,
         category_id=item.category_id,
         category_code=item.category.code if item.category is not None else None,
         category_name=item.category.name if item.category is not None else None,

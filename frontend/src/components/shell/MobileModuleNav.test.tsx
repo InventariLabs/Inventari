@@ -58,6 +58,32 @@ describe("MobileModuleNav", () => {
     expect(active).toHaveClass("font-semibold");
     expect(active.className).not.toMatch(/text-primary-\d/);
   });
+
+  /** A count beside the label would take its width and cut the word short. */
+  it("puts a tab's count on the icon, out of the label's row", () => {
+    render(
+      <MemoryRouter>
+        <MobileModuleNav
+          bar={[
+            {
+              ...bar[0],
+              labelKey: "navigation.modules",
+              Badge: () => <span>12</span>,
+            },
+          ]}
+          more={[]}
+          hasBar
+          isActive={() => false}
+        />
+      </MemoryRouter>,
+    );
+
+    const corner = screen.getByText("12").closest(".absolute");
+    expect(corner?.parentElement?.querySelector("svg")).not.toBeNull();
+    const label = screen.getByText("Modules");
+    expect(label).not.toContainElement(screen.getByText("12"));
+    expect(label.parentElement).toBe(screen.getByRole("link"));
+  });
 });
 
 describe("MobileModuleNav — the more menu", () => {

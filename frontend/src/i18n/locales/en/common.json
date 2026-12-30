@@ -932,6 +932,7 @@
         "rental_price_extra_day": "Price per further day",
         "rental_price_week": "Price per week",
         "rental_price_month": "Price per month",
+        "things": "Things",
         "rental_deposit_amount": "Deposit amount",
         "rental_deposit_percent": "Deposit, % of the price",
         "rental_late_fee": "Late fee per day",
@@ -1024,7 +1025,9 @@
         "import": "Import",
         "data_export": "Copy of all data",
         "rental_price_rule": "Rental price",
-        "rental_terms": "Rental terms"
+        "rental_terms": "Rental terms",
+        "rental_catalogue": "Customer page",
+        "rental_request": "Customer request"
       },
       "columns": {
         "timestamp": "When",

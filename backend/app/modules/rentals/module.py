@@ -3,6 +3,7 @@ from app.core.public_api import core_api
 from app.modules.equipment.equipment_api import equipment_api
 
 from ._reminders import CHECK_INTERVAL, run_rental_reminder_check_async
+from ._requests import close_and_delete_async
 from .events import register_event_payloads
 from .router import router
 from .router_public import router_public
@@ -13,6 +14,7 @@ async def _run_reminder_pass(context: ModuleContext) -> None:
     """One scheduled pass; the job owns its session and its commit."""
     async with context.global_session() as db:
         await run_rental_reminder_check_async(db)
+        await close_and_delete_async(db)
         await db.commit()
 
 
