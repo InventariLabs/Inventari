@@ -1691,6 +1691,7 @@
     "reloadPage": "Reload Page",
     "newVersionTitle": "A new version is ready",
     "newVersionBody": "The application was updated while this page was open. Reload the page to continue with the new version.",
+    "newVersionNoticeBody": "Reload the page to continue with the new version. A reload drops what is not saved.",
     "generic": "Something went wrong",
     "actionFailed": "The action could not be completed.",
     "staleRecord": "Could not refresh. What you see may be out of date.",

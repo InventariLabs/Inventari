@@ -64,9 +64,14 @@ export function staleChunkCopy(): { title: string; body: string } {
 const reloadPage = () => window.location.reload();
 
 function sayPartNotLoaded(reload: () => void): void {
-  toast.warning(i18next.t("common:errors.modulesNotLoadedTitle"), {
+  const { title, body } = staleChunkCopy();
+  toast.warning(title, {
     id: "part-not-loaded",
-    description: i18next.t("common:errors.partNotLoadedBody"),
+    // The notice stands over work a reload would drop, so it says so in
+    // both cases; the error screen has nothing left to lose.
+    description: navigator.onLine
+      ? i18next.t("common:errors.newVersionNoticeBody")
+      : body,
     duration: Infinity,
     action: {
       label: i18next.t("common:errors.reloadPage"),
