@@ -38,7 +38,7 @@ async def test_a_demo_refusal_leaves_the_recipe_without_a_cover(code):
     assert setter.await_args.args[2] is None
 
 
-async def test_any_other_storage_failure_still_propagates():
+async def test_a_failed_write_of_the_address_still_propagates():
     recipe = SimpleNamespace(id=uuid4(), organization_id=uuid4())
     with (
         patch.object(
@@ -46,14 +46,13 @@ async def test_any_other_storage_failure_still_propagates():
             'fetch_remote_cover',
             AsyncMock(return_value=(b'x', 'image/png')),
         ),
-        patch.object(
-            _recipe_cover,
-            'store_cover',
-            AsyncMock(side_effect=_refusal('OTHER', 500)),
+        patch.object(_recipe_cover, 'store_cover', AsyncMock(return_value='key')),
+        patch(
+            'app.modules.recipes.services.set_recipe_image_url',
+            AsyncMock(side_effect=RuntimeError('database')),
         ),
-        patch('app.modules.recipes.services.set_recipe_image_url', AsyncMock()),
     ):
-        with pytest.raises(AppException):
+        with pytest.raises(RuntimeError):
             await _recipe_cover.adopt_remote_cover(
                 AsyncMock(), recipe, 'https://example.com/a.png'
             )

@@ -491,6 +491,10 @@ under each release's tag:
   product search. With *Curing salt* in the catalogue, typing *Salt* listed it
   and offered nothing else; the list now ends with the typed name as a new
   product.
+- **An imported recipe is saved even when its picture cannot be stored.** A full
+  disk, missing permissions on the uploads folder or an unreachable S3 storage
+  used to lose the whole recipe. It is now saved without the picture, and the
+  server log names the cause.
 - **A book's ISBN typed with hyphens** is now the same code as its scanned
   barcode, so the book is not entered twice. The update removes the hyphens from
   the ISBN-13 codes already saved, except where that would give two products one

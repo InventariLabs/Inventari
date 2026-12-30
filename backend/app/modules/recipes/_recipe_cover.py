@@ -10,6 +10,7 @@ carries the place it was taken). The image is *not* cropped: the header, meal-pl
 cards and suggestion tiles each show it at their own shape.
 """
 
+import asyncio
 import io
 from typing import TYPE_CHECKING
 from urllib.parse import urlparse
@@ -56,6 +57,8 @@ MAX_COVER_BYTES = 10 * 1024 * 1024
 #: Every surface that shows a cover is narrower than this.
 MAX_COVER_WIDTH = 1600
 _FETCH_TIMEOUT = 15.0
+#: Together with the fetch it stays under the 30 s the browser waits for an answer.
+_STORE_TIMEOUT = 10.0
 _FETCH_HEADERS = {'Accept': 'image/*'}
 
 
@@ -171,6 +174,14 @@ async def fetch_remote_cover(
     return content, content_type
 
 
+def _is_demo_refusal(exc: Exception) -> bool:
+    """Whether *exc* is the demo's upload cap, an expected 413."""
+    if not isinstance(exc, AppException) or exc.status_code != 413:
+        return False
+    code = exc.detail.get('code') if isinstance(exc.detail, dict) else None
+    return str(code).startswith('DEMO_UPLOAD_')
+
+
 async def adopt_remote_cover(
     db: AsyncSession,
     recipe: Recipe,
@@ -192,26 +203,23 @@ async def adopt_remote_cover(
     if not source:
         return
 
+    stored_key: str | None = None
     fetched = await fetch_remote_cover(source, _transport=_transport)
     if fetched is not None:
         content, content_type = fetched
+        # Only the storage call is guarded: a database error must still reach the
+        # caller, whose transaction it has broken.
         try:
-            await set_recipe_image_url(
-                db,
-                recipe,
-                await store_cover(
+            async with asyncio.timeout(_STORE_TIMEOUT):
+                stored_key = await store_cover(
                     recipe.organization_id, recipe.id, content, content_type
-                ),
-            )
-            return
+                )
         except CoverUnreadableError as exc:
             log.warning('recipe cover: %r could not be re-encoded: %s', source, exc)
-        except AppException as exc:
-            # A demo that is out of room refuses the write with a 413. The recipe is
-            # already saved, so the refusal must not reach the caller.
-            code = exc.detail.get('code') if isinstance(exc.detail, dict) else None
-            if exc.status_code != 413 or not str(code).startswith('DEMO_UPLOAD_'):
-                raise
-            log.warning('recipe cover: %r refused by the demo cap: %s', source, exc)
+        except Exception as exc:
+            if _is_demo_refusal(exc):
+                log.warning('recipe cover: %r refused by the demo cap: %s', source, exc)
+            else:
+                log.exception('recipe cover: %r could not be stored', source)
 
-    await set_recipe_image_url(db, recipe, None)
+    await set_recipe_image_url(db, recipe, stored_key)
