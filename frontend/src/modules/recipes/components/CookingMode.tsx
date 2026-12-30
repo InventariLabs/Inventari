@@ -69,10 +69,9 @@ const UNIT_ALTERNATION =
 const UNIT_TAIL = "(?![a-zA-Z])";
 
 const TIME_RE = new RegExp(
-  `(\\d+)\\s*(?:-\\s*\\d+\\s*)?(?:${UNIT_ALTERNATION})${UNIT_TAIL}`,
+  `(\\d+)\\s*(?:-\\s*\\d+\\s*)?(${UNIT_ALTERNATION})${UNIT_TAIL}`,
   "i",
 );
-const UNIT_RE = new RegExp(`(?:${UNIT_ALTERNATION})${UNIT_TAIL}`, "i");
 
 // Inline numbered steps like "1. Boil water. 2. Fry onions." on a single line.
 // A segment starts at the text's beginning or after ".", ";" or ":", and the
@@ -105,10 +104,8 @@ function splitInlineSteps(text: string): string[] | null {
 function extractTimerSeconds(text: string): number | null {
   const match = text.match(TIME_RE);
   if (!match) return null;
-  const value = parseInt(match[0], 10);
-  const unitMatch = text.match(UNIT_RE);
-  if (!unitMatch) return null;
-  const unit = unitMatch[0].toLowerCase();
+  const value = parseInt(match[1], 10);
+  const unit = match[2].toLowerCase();
   if (/^(sekund|sec|second)/.test(unit)) return value;
   if (/^(godzin|hour|godz|h$)/.test(unit)) return value * 3600;
   return value * 60;
