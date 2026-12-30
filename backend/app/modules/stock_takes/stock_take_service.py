@@ -46,6 +46,7 @@ from ._away import (
 
 # Re-exported for the router.
 from ._stock_take_crud import (  # noqa: F401
+    _count_on,
     add_surplus_item,
     apply_item_count,
     bulk_count_items_and_commit,
@@ -160,29 +161,40 @@ async def _rows_whose_stock_moved(
     items: list[StockTakeItem],
     standing: dict[UUID, ItemDTO],
 ) -> list[dict[str, Any]]:
-    """Counted rows whose snapshot quantity differs from what the system holds now.
+    """Counted rows whose snapshot no longer says what their place holds.
 
     The posting writes an absolute quantity, so it would overwrite any movement
     made since the snapshot. Such a row is marked for a recount against today's
     quantity; against the frozen one it would be refused for ever. Posting a
     delta instead would give a state nobody observed, which can go below zero.
+
+    A record moved whole keeps its quantity and still makes the row stale. Out
+    of the counted tree, its place holds none of it. Within the tree the row
+    follows it, because the number was counted where the record no longer is.
     """
+    _tree_ids, _family_ids, paths = await get_storage_tree(
+        db, organization_id, stock_take.storage_location_id
+    )
     moved: list[dict[str, Any]] = []
     for row in items:
         if not row.item_id or row.counted_quantity is None:
             continue
-        on_the_shelf = standing.get(row.item_id)
-        now = None if on_the_shelf is None else on_the_shelf.quantity
-        if now is None:
-            # It left the tree, but the posting would still overwrite its
-            # quantity, so that is read where it stands.
-            moved_away = await core_api.items.get_async(
-                db, organization_id, row.item_id
-            )
-            if moved_away is None:
-                continue
-            now = moved_away.quantity or Decimal('0')
-        if now == (row.system_quantity or Decimal('0')):
+        record = standing.get(row.item_id)
+        now = (record.quantity if record else None) or Decimal('0')
+        stale = now != (row.system_quantity or Decimal('0'))
+        # Where the books had the record when the row was counted.
+        booked_on = row.expected_location_id or row.storage_location_id
+        if record is None:
+            if stale:
+                row.expected_location_id = None
+                row.away, row.away_quantity = None, Decimal('0')
+        elif booked_on is not None and record.location_id != booked_on:
+            # Moved to the very shelf its unit was counted on, the record only
+            # caught up with the count, which stands.
+            stale = stale or record.location_id != row.storage_location_id
+            _count_on(row, record, record.location_id, row.counted_quantity, paths)
+            row.flag_discrepancy(stock_take.tolerance_percent)
+        if not stale:
             continue
         moved.append(
             {
@@ -223,6 +235,57 @@ async def _refuse_if_the_stock_moved(
             count=len(moved),
         ),
         details={'moved_items': moved},
+    )
+
+
+def _to_post(
+    items: list[StockTakeItem], standing: dict[UUID, ItemDTO]
+) -> list[tuple[StockTakeItem, ItemDTO]]:
+    """The counted rows the posting may write, each with its record.
+
+    A record standing outside the counted places is not the count's to change.
+    """
+    return [
+        (row, standing[row.item_id])
+        for row in items
+        if row.counted_quantity is not None and row.item_id in standing
+    ]
+
+
+def _refuse_goods_recorded_elsewhere(
+    items: list[StockTakeItem], standing: dict[UUID, ItemDTO]
+) -> None:
+    """Stop when goods were counted here whose record stands outside the count.
+
+    Posting would change the other place, and passing over the row would lose
+    what the counter saw, so somebody has to say which of the two is right.
+    """
+    elsewhere = [
+        row
+        for row in items
+        if row.item_id and row.item_id not in standing and row.accounted_quantity
+    ]
+    if not elsewhere:
+        return
+    raise ConflictException(
+        code='STOCK_TAKE_COUNTED_GOODS_ELSEWHERE',
+        message=get_plural_error_message(
+            'stock_take_counted_goods_elsewhere',
+            len(elsewhere),
+            get_current_lang(),
+            count=len(elsewhere),
+            names=', '.join(row.item_name for row in elsewhere),
+        ),
+        details={
+            'elsewhere_items': [
+                {
+                    'item_id': str(row.item_id),
+                    'item_name': row.item_name,
+                    'counted_quantity': str(row.counted_quantity),
+                }
+                for row in elsewhere
+            ]
+        },
     )
 
 
@@ -816,12 +879,12 @@ async def _as_reported(
     return reported
 
 
-def _difference_of(item: StockTakeItem, record: ItemDTO | None) -> CountDifferenceDTO:
+def _difference_of(item: StockTakeItem, record: ItemDTO) -> CountDifferenceDTO:
     """A counted row's difference, as the adjustment document's line states it.
 
     *record* is the row's item where it stands now. The line names the location
     the posting corrects: the shelf a unit was found on, else the one its record
-    stands on, which is outside the counted tree if the record has left it.
+    stands on.
     """
     assert item.item_id is not None and item.accounted_quantity is not None
     return CountDifferenceDTO(
@@ -830,15 +893,13 @@ def _difference_of(item: StockTakeItem, record: ItemDTO | None) -> CountDifferen
             item.storage_location_id
             if item.expected_location_id is not None
             else record.location_id
-            if record
-            else None
         ),
-        product_template_id=record.template_id if record else None,
+        product_template_id=record.template_id,
         name=item.item_name,
         quantity_delta=item.accounted_quantity - (item.system_quantity or Decimal('0')),
         uom_id=item.uom_id,
         batch_number=item.lot.name if item.lot is not None else None,
-        expiry_date=record.expiry_date if record else None,
+        expiry_date=record.expiry_date,
         # The picked reason travels as its code in meta_data, so this module's
         # line slot can name it in the reader's language.
         notes=' — '.join(part for part in (item.discrepancy_reason, item.notes) if part)
@@ -873,15 +934,9 @@ async def _post_the_differences(
     there is one, else the count itself.
     """
     differences = [
-        _difference_of(
-            item,
-            standing.get(item.item_id)
-            or await core_api.items.get_async(db, organization_id, item.item_id),
-        )
-        for item in items
-        if item.item_id
-        and item.counted_quantity is not None
-        and item.accounted_quantity != item.system_quantity
+        _difference_of(item, record)
+        for item, record in _to_post(items, standing)
+        if item.accounted_quantity != item.system_quantity
     ]
     recorded = await warehouse_api.record_count_differences_async(
         db,
@@ -1047,10 +1102,10 @@ async def _refuse_a_count_that_cannot_be_posted(
 
     It writes the recount marks of stale rows, and what is away from the
     shelves. The order matters: the period, rows awaiting a recount, stale rows,
-    held goods nobody answered for, and only then each difference's reason, the
-    tolerance and the cap. Returns the shelf as it
-    stands today, and how many rows were accepted past the tolerance and past
-    the cap, for the audit entry.
+    held goods nobody answered for, goods whose record stands elsewhere, and only
+    then each difference's reason, the tolerance and the cap. Returns the shelf
+    as it stands today, and how many rows were accepted past the tolerance and
+    past the cap, for the audit entry.
     """
     # The quantity writes check the period again; asking here gives the 409
     # before any of them. The day is the organization's, not the server's: it
@@ -1091,6 +1146,7 @@ async def _refuse_a_count_that_cannot_be_posted(
     await _refuse_held_goods_nobody_answered_for(
         db, organization_id, locked_stock_take, items
     )
+    _refuse_goods_recorded_elsewhere(items, standing)
 
     # Reasons before permission: a difference nobody has explained cannot be
     # accepted by anybody.
@@ -1175,6 +1231,7 @@ async def _lock_the_shelf_and_read_it_again(
     )
     standing = await _the_shelf_today(db, organization_id, stock_take)
     await _refuse_if_the_stock_moved(db, organization_id, stock_take, items, standing)
+    _refuse_goods_recorded_elsewhere(items, standing)
     await _refuse_if_records_stand_outside_the_list(
         db, organization_id, stock_take, items, standing
     )
@@ -1240,9 +1297,7 @@ async def _post_the_count(
         db, organization_id, user_id, stock_take, items, standing
     )
     adjusted_items = 0
-    for item in items:
-        if not item.item_id or item.counted_quantity is None:
-            continue
+    for item, record in _to_post(items, standing):
         differs = (
             item.system_quantity is None
             or item.accounted_quantity != item.system_quantity
@@ -1254,7 +1309,7 @@ async def _post_the_count(
             await core_api.items.transfer_async(
                 db,
                 organization_id,
-                item.item_id,
+                record.id,
                 item.storage_location_id,
                 user_id=user_id,
                 history_changes={
@@ -1273,7 +1328,6 @@ async def _post_the_count(
                 user_id,
                 stock_take,
                 item,
-                on_the_counted_shelf=item.item_id in standing,
                 move_reference_type=reference_type,
                 move_reference_id=reference_id,
             )
@@ -1287,11 +1341,10 @@ async def _write_the_counted_quantity(
     stock_take: StockTake,
     item: StockTakeItem,
     *,
-    on_the_counted_shelf: bool,
     move_reference_type: str,
     move_reference_id: UUID,
 ) -> None:
-    """Write one counted row on its record, wherever the record stands now."""
+    """Write one counted row on its record."""
     assert item.item_id is not None and item.accounted_quantity is not None
     # The reason goes into the product's own history too: it is where a person
     # looks first when a quantity has moved without a document.
@@ -1309,21 +1362,6 @@ async def _write_the_counted_quantity(
             else {}
         ),
     }
-    if not on_the_counted_shelf:
-        # The record left the counted shelf since the snapshot: its difference
-        # is posted where it stands now, and only for a shortage do that shelf's
-        # holds give way.
-        moved_away = await core_api.items.get_async(db, organization_id, item.item_id)
-        await _release_what_the_shelf_no_longer_covers(
-            db,
-            organization_id,
-            moved_away.template_id if moved_away else None,
-            moved_away.location_id if moved_away else None,
-            max(
-                Decimal('0'),
-                Decimal(str(item.system_quantity or 0)) - item.accounted_quantity,
-            ),
-        )
     # The posting writes the record's own delta (accounted minus recorded) as its
     # movement and cost layer, in this transaction and under the group's anchor
     # lock, without reading the ledger.

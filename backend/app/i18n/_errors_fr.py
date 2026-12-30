@@ -424,6 +424,7 @@ ERRORS_FR: ErrorMessages = {
     'stock_take_held_unanswered': "Pour {count} article(s), le compte est inférieur au stock enregistré alors que des documents y réservent des marchandises : {lines}. Indiquez pour chacun si les marchandises réservées ont été comptées, puis terminez l'inventaire.",
     'stock_take_close_held_unanswered': "Pour {count} article(s) de cet emplacement, il y a moins que le stock enregistré alors que des documents y réservent des marchandises : {lines}. Indiquez si les marchandises réservées ont été comptées, puis clôturez l'emplacement.",
     'stock_take_stock_moved': "{count} ligne(s) ont été comptées sur une quantité que le stock n'a plus. Elles ont été renvoyées pour être recomptées.",
+    'stock_take_counted_goods_elsewhere': "{count} ligne(s) ont été comptées ici, mais leur fiche ne se trouve plus dans les emplacements comptés : {names}. Comptez-les à 0 ou ramenez d'abord la fiche dans un emplacement compté.",
     'stock_take_records_outside_list': "{count} enregistrements se trouvent dans les emplacements comptés sans figurer sur la liste de l'inventaire. Ajoutez-les à l'inventaire avant de le clôturer.",
     'stock_take_records_outside_list_one': "Un enregistrement se trouve dans un emplacement compté sans figurer sur la liste de l'inventaire. Ajoutez-le à l'inventaire avant de le clôturer.",
     'document_not_found': 'Document introuvable',
