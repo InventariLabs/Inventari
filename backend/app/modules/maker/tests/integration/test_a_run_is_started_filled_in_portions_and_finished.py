@@ -1033,13 +1033,14 @@ def test_a_portion_with_a_best_before_before_its_day_is_refused(
     assert refused.status_code == 400, refused.text
 
 
+@pytest.mark.usefixtures('frozen_clock')
 def test_the_batch_record_keeps_the_steps_and_their_days(winery: _Winery) -> None:
     order_id = winery.draft()
     assert winery.post(order_id, 'start').status_code == 200
     ticked = winery.client.put(
         f'{API}/orders/{order_id}/steps/0',
         headers=winery.headers,
-        json={'done_on': datetime.now(tz=UTC).date().isoformat()},
+        json={'done_on': date.today().isoformat()},
     )
     assert ticked.status_code == 200, ticked.text
     finished = winery.post(order_id, 'finish', {'actual_qty': '4'})
@@ -1049,6 +1050,6 @@ def test_the_batch_record_keeps_the_steps_and_their_days(winery: _Winery) -> Non
         f'{API}/orders/{order_id}/record', headers=winery.headers
     ).json()
     assert [(step['text'], step['done_on']) for step in record['steps']] == [
-        ('Rack', datetime.now(tz=UTC).date().isoformat()),
+        ('Rack', date.today().isoformat()),
         ('Filter', None),
     ]

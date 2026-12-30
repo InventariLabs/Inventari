@@ -1378,7 +1378,7 @@ describe("ProductionDetailPage — the steps of a finished batch", () => {
     currentOrder = {
       ...draftOrder,
       status: "COMPLETED",
-      steps: [{ text: "Cure", done_on: "2026-12-30" }],
+      steps: [{ text: "Cure", done_on: "2026-03-02" }],
     };
     renderPage();
 

@@ -43,7 +43,7 @@ const cured = {
   text: "Cure in the fridge",
   minutes: null,
   wait_minutes: "10080",
-  done_on: "2026-12-30",
+  done_on: "2026-03-02",
 };
 const smoked = {
   text: "Smoke",
@@ -65,7 +65,7 @@ describe("a ticked step that waits", () => {
     );
 
     expect(screen.getByTestId("maker-step-0-wait")).toHaveTextContent(
-      "waits 7 days, until Jan 6, 2027",
+      "waits 7 days, until Mar 9, 2026",
     );
     expect(screen.getByTestId("maker-step-1-wait")).toHaveTextContent(
       /^waits 4 h$/,
@@ -86,7 +86,7 @@ describe("a finished run's steps", () => {
 
       expect(screen.getByText("Cure in the fridge")).toBeInTheDocument();
       expect(screen.getByTestId("maker-step-0-day")).toHaveTextContent(
-        /30.*2026/,
+        "Mar 2, 2026",
       );
       expect(screen.getByTestId("maker-step-1-day")).toHaveTextContent(
         "not ticked",
