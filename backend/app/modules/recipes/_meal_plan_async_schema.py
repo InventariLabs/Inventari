@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from datetime import date, datetime, time, timedelta
+from types import SimpleNamespace
+from typing import cast
 from uuid import UUID
 
 from sqlalchemy import or_, select
@@ -14,16 +17,23 @@ from app.core.public_api import core_api
 from app.i18n import Language
 from app.i18n.service import get_current_lang, get_shopping_label
 
-from ._meal_plan_helpers import _get_effective_servings, meals_not_on_the_list
+from ._meal_plan_helpers import (
+    PlannedProductLine,
+    _get_effective_servings,
+    meals_not_on_the_list,
+    planned_products_async,
+)
 from .models import (
     MealPlan,
     MealPlanEntry,
     MealSlot,
     PickingSession,
+    Recipe,
 )
 from .nutrition_service import get_recipe_nutrition, load_nutrition_lookups
 from .schemas import (
     DailyNutritionSummary,
+    MealPlanEntryKind,
     MealPlanEntrySchema,
     MealPlanSchema,
 )
@@ -112,7 +122,7 @@ async def _prefetch_completed_sessions_async(
     for entry in sorted(
         entries, key=lambda e: (e.date, _MEAL_SLOT_ORDER[e.slot], e.order)
     ):
-        if entry.id in lookup:
+        if entry.id in lookup or entry.recipe_id is None:
             continue
         queue = by_day.get((entry.recipe_id, entry.date))
         if not queue:
@@ -175,6 +185,40 @@ async def _open_picking_entries_async(
     return open_ids
 
 
+async def _products_of_async(
+    db: AsyncSession, entries: list[MealPlanEntry], org_id: UUID
+) -> list[PlannedProductLine]:
+    """:func:`planned_products_async`, with the units read only for a plan that has
+    a product.
+    """
+    if not any(e.template_id for e in entries):
+        return []
+    uoms = await core_api.uoms.list_for_org_async(db, org_id)
+    return await planned_products_async(
+        db, entries, org_id, {uom.id: uom for uom in uoms}
+    )
+
+
+def _product_schema(
+    entry: MealPlanEntry,
+    line: PlannedProductLine | None,
+) -> MealPlanEntrySchema:
+    return MealPlanEntrySchema(
+        id=entry.id,
+        date=entry.date,
+        slot=entry.slot,
+        kind=MealPlanEntryKind.PRODUCT,
+        template_id=entry.template_id,
+        product_name=line.name if line else '',
+        quantity=entry.quantity,
+        uom_id=line.uom_id if line else entry.uom_id,
+        uom_symbol=line.uom.symbol if line and line.uom else None,
+        notes=entry.notes,
+        order=entry.order,
+        is_completed=entry.eaten_at is not None,
+    )
+
+
 async def _entry_to_schema_async(
     entry: MealPlanEntry,
     plan: MealPlan,
@@ -182,7 +226,22 @@ async def _entry_to_schema_async(
     org_id: UUID,
     completed_lookup: dict[UUID, UUID] | None = None,
     open_ids: set[UUID] | None = None,
+    products: Mapping[UUID, PlannedProductLine] | None = None,
 ) -> MealPlanEntrySchema:
+    if entry.template_id is not None:
+        if products is None:
+            lines = await _products_of_async(db, [entry], org_id)
+            products = {line.entry_id: line for line in lines}
+        return _product_schema(entry, products.get(entry.id))
+    if entry.recipe_id is None:
+        return MealPlanEntrySchema(
+            id=entry.id,
+            date=entry.date,
+            slot=entry.slot,
+            kind=MealPlanEntryKind.NOTE,
+            notes=entry.notes,
+            order=entry.order,
+        )
     # Read against the whole plan, so a recipe planned twice on one day answers here
     # as it does on the plan itself.
     whole_plan = [*(e for e in plan.entries if e.id != entry.id), entry]
@@ -200,6 +259,7 @@ async def _entry_to_schema_async(
         id=entry.id,
         date=entry.date,
         slot=entry.slot,
+        kind=MealPlanEntryKind.RECIPE,
         recipe_id=entry.recipe_id,
         recipe_name=entry.recipe.name if entry.recipe else '',
         recipe_image_url=entry.recipe.image_url if entry.recipe else None,
@@ -212,13 +272,27 @@ async def _entry_to_schema_async(
     )
 
 
+def _as_a_recipe(line: PlannedProductLine) -> Recipe:
+    """The planned product as a recipe of one serving made of that much of it, so
+    the estimate counts the whole quantity.
+    """
+    return cast(
+        Recipe,
+        SimpleNamespace(id=line.entry_id, servings=1, ingredients=[line]),
+    )
+
+
 async def _build_daily_nutrition_async(
-    db: AsyncSession, plan: MealPlan, org_id: UUID
+    db: AsyncSession,
+    plan: MealPlan,
+    org_id: UUID,
+    products: list[PlannedProductLine],
 ) -> list[DailyNutritionSummary]:
     """Aggregate per-date nutrition totals across all plan entries.
 
-    Each entry counts one serving, not the servings planned: the table reads as what
-    one person eats that day.
+    A recipe counts one serving, not the servings planned: the table reads as what
+    one person eats that day. A product counts the whole quantity planned, and a
+    note counts nothing.
 
     A nutrient nothing contributed to stays ``None``, not 0.0: the table renders "0 g"
     as a measurement and "–" as the absence of one. A recipe contributes only when it
@@ -237,19 +311,22 @@ async def _build_daily_nutrition_async(
     measured_by_key: dict[date, dict[str, int]] = {}
     generic_days: set[date] = set()
     recipes = {e.recipe.id: e.recipe for e in plan.entries if e.recipe is not None}
-    if not recipes:
+    portions = {line.entry_id: _as_a_recipe(line) for line in products}
+    cooked = [*recipes.values(), *portions.values()]
+    if not cooked:
         return []
     lookups = await load_nutrition_lookups(
-        db, [i for r in recipes.values() for i in r.ingredients], org_id
+        db, [i for r in cooked for i in r.ingredients], org_id
     )
     estimates = {
-        recipe_id: await get_recipe_nutrition(db, recipe, org_id, 1, lookups=lookups)
-        for recipe_id, recipe in recipes.items()
+        r.id: await get_recipe_nutrition(db, r, org_id, 1, lookups=lookups)
+        for r in cooked
     }
     for entry in plan.entries:
-        if entry.recipe is None:
+        dish = entry.recipe_id or (entry.id if entry.id in portions else None)
+        if dish is None:
             continue
-        nutrition = estimates[entry.recipe.id]
+        nutrition = estimates[dish]
         total = nutrition['measured_sums']
         if nutrition['generic_values']:
             generic_days.add(entry.date)
@@ -302,11 +379,15 @@ async def _plan_to_schema_async(
     open_ids = await _open_picking_entries_async(
         db, plan.entries, org_id, completed_lookup
     )
+    products = await _products_of_async(db, plan.entries, org_id)
+    by_entry = {line.entry_id: line for line in products}
     entries = [
-        await _entry_to_schema_async(e, plan, db, org_id, completed_lookup, open_ids)
+        await _entry_to_schema_async(
+            e, plan, db, org_id, completed_lookup, open_ids, by_entry
+        )
         for e in plan.entries
     ]
-    daily_nutrition = await _build_daily_nutrition_async(db, plan, org_id)
+    daily_nutrition = await _build_daily_nutrition_async(db, plan, org_id, products)
     return MealPlanSchema(
         id=plan.id,
         name=plan.name,

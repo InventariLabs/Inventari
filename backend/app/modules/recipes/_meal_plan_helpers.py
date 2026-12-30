@@ -2,14 +2,19 @@
 
 from __future__ import annotations
 
-from collections import Counter
+from collections import defaultdict
+from collections.abc import Iterable, Mapping
+from dataclasses import dataclass
 from datetime import date
+from decimal import Decimal
 from uuid import UUID
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.contracts import UomDTO
 from app.core.exceptions import ConflictException
+from app.core.public_api import core_api
 from app.i18n.service import get_current_lang, get_error_message
 
 from .models import MealPlan, MealPlanEntry, MealSlot, Recipe
@@ -46,28 +51,89 @@ def _get_effective_servings(
     return 2
 
 
+@dataclass(frozen=True)
+class PlannedProductLine:
+    """A planned product, shaped as the one ingredient the stock and nutrition
+    readings understand.
+    """
+
+    entry_id: UUID
+    date: date
+    template_id: UUID
+    name: str
+    quantity: Decimal
+    uom_id: UUID | None
+    uom: UomDTO | None
+    template: None = None
+    ingredient_group_name: None = None
+    calories_kcal_per_100g: None = None
+    is_optional: bool = False
+
+
+async def planned_products_async(
+    db: AsyncSession,
+    entries: Iterable[MealPlanEntry],
+    org_id: UUID,
+    uoms_by_id: Mapping[UUID, UomDTO],
+) -> list[PlannedProductLine]:
+    """The products *entries* plan, their definitions read in one go.
+
+    A line without a unit of its own is in the product's.
+    """
+    planned = [e for e in entries if e.template_id is not None]
+    if not planned:
+        return []
+    templates = await core_api.product_templates.get_many_async(
+        db, org_id, list({e.template_id for e in planned if e.template_id})
+    )
+    lines = []
+    for entry in planned:
+        template = templates.get(entry.template_id) if entry.template_id else None
+        if template is None or entry.quantity is None:
+            continue
+        uom_id = entry.uom_id or template.uom_id
+        lines.append(
+            PlannedProductLine(
+                entry_id=entry.id,
+                date=entry.date,
+                template_id=template.id,
+                name=template.name,
+                quantity=entry.quantity,
+                uom_id=uom_id,
+                uom=uoms_by_id.get(uom_id) if uom_id else None,
+            )
+        )
+    return lines
+
+
 def listed_meals_of(plan: MealPlan) -> list[list[str | int]]:
-    """The meals a shopping list made from this plan now is made from: recipe and
-    servings, not the day.
+    """What a shopping list made from this plan now is made from: each recipe and its
+    servings, each product not yet eaten and its quantity, not the day.
 
     The servings are the effective ones the list is scaled by, so raising the plan's
-    default counts as asking for more.
+    default counts as asking for more. A product is keyed with its unit, so grams
+    and pieces of it are not added up. A note asks for nothing.
     """
-    return [
-        [str(entry.recipe_id), _get_effective_servings(entry, plan)]
-        for entry in plan.entries
-    ]
+    meals: list[list[str | int]] = []
+    for entry in plan.entries:
+        if entry.recipe_id is not None:
+            meals.append([str(entry.recipe_id), _get_effective_servings(entry, plan)])
+        elif entry.template_id is not None and entry.eaten_at is None:
+            key = f'product:{entry.template_id}:{entry.uom_id}'
+            meals.append([key, str(entry.quantity)])
+    return meals
 
 
-def _servings_by_recipe(meals: list[list[str | int]]) -> Counter[str]:
-    servings: Counter[str] = Counter()
-    for recipe_id, count in meals:
-        servings[str(recipe_id)] += int(count)
-    return servings
+def _amounts_by_meal(meals: list[list[str | int]]) -> defaultdict[str, Decimal]:
+    amounts: defaultdict[str, Decimal] = defaultdict(Decimal)
+    for key, amount in meals:
+        amounts[str(key)] += Decimal(str(amount))
+    return amounts
 
 
 def meals_not_on_the_list(plan: MealPlan) -> bool:
-    """Whether the plan asks for more of a dish than its shopping list was made for.
+    """Whether the plan asks for more of a dish or a product than its shopping list
+    was made for.
 
     Compares the meals planned now with those the list was generated from, by each
     recipe's servings in total: a list made for five servings covers a plan cut to
@@ -79,9 +145,9 @@ def meals_not_on_the_list(plan: MealPlan) -> bool:
         return False
     if plan.listed_meals is None:
         return True
-    listed = _servings_by_recipe(plan.listed_meals)
-    planned = _servings_by_recipe(listed_meals_of(plan))
-    return any(count > listed[recipe_id] for recipe_id, count in planned.items())
+    listed = _amounts_by_meal(plan.listed_meals)
+    planned = _amounts_by_meal(listed_meals_of(plan))
+    return any(amount > listed[key] for key, amount in planned.items())
 
 
 def _validate_entry(plan: MealPlan, entry_date: date, slot: MealSlot) -> None:

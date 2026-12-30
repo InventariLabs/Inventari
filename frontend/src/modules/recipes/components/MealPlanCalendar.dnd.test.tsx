@@ -10,8 +10,9 @@
  *
  * A drag-into-target context keeps the library's default coordinates (the
  * rule is documented on `useDndSensors`). These tests read the sensors prop
- * each of the calendar's two DndContexts actually receives, at both widths,
- * so a return to sortable coordinates fails here before it fails a reader.
+ * the week grid's DndContext actually receives, so a return to sortable
+ * coordinates fails here before it fails a reader. A phone moves a meal from
+ * its menu and has no drag context.
  */
 import type { ReactNode } from "react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
@@ -71,6 +72,7 @@ function renderCalendar() {
       onAddEntry={noop}
       onRemoveEntry={noop}
       onCookEntry={noop}
+      onEatEntry={noop}
       onMoveEntry={noop}
       t={tFor("recipes")}
     />,
@@ -146,11 +148,11 @@ describe("MealPlanCalendar keyboard sensors", () => {
       window.matchMedia = originalMatchMedia;
     });
 
-    it("gives the narrow layout the same default keyboard coordinates", async () => {
+    it("has no drag context: a meal is moved from its menu", async () => {
       await withLanguage("en", () => {
         renderCalendar();
       });
-      expectEveryRenderDefaultCoordinates();
+      expect(sensorsSeen).toEqual([]);
     });
   });
 });

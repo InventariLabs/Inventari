@@ -24,7 +24,11 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { CopyPlanModal } from "@/modules/recipes/components/CopyPlanModal";
 import { MealPlanCalendar } from "@/modules/recipes/components/MealPlanCalendar";
 import PickingView from "@/modules/recipes/components/PickingView";
-import { RecipePickerModal } from "@/modules/recipes/components/RecipePickerModal";
+import { MealSlotSheet } from "@/modules/recipes/components/MealSlotSheet";
+import {
+  entryAmount,
+  entryName,
+} from "@/modules/recipes/components/mealPlanEntry";
 import { RatingPrompt } from "@/modules/recipes/components/RatingPrompt";
 import { ShoppingListPreview } from "@/modules/recipes/components/ShoppingListPreview";
 import { DefaultServingsField } from "@/modules/recipes/components/DefaultServingsField";
@@ -33,6 +37,7 @@ import {
   useMealPlan,
   useAddMealPlanEntry,
   useDeleteMealPlanEntry,
+  useEatMealPlanEntry,
   useUpdateMealPlan,
   useUpdateMealPlanEntry,
   useCopyPlanToWeek,
@@ -40,6 +45,7 @@ import {
 } from "@/modules/recipes/hooks/useMealPlans";
 import { usePatchCookingHistory } from "@/modules/recipes/hooks/useRecipes";
 import type {
+  MealPlanAddition,
   MealPlanEntry,
   MealSlot,
   ShoppingListGenerationResult,
@@ -58,6 +64,9 @@ interface PickerState {
   date: string;
   slot: MealSlot;
 }
+
+/** An entry that names a recipe, so that it can be cooked. */
+type CookedEntry = MealPlanEntry & { recipe_id: string };
 
 interface RatingPromptState {
   sessionId: string;
@@ -166,13 +175,48 @@ function PlanSettings({
   );
 }
 
+/** Asks before a planned product is taken off the shelf. */
+function EatConfirm({
+  planId,
+  entry,
+  onClose,
+}: {
+  planId: string;
+  entry: MealPlanEntry | null;
+  onClose: () => void;
+}) {
+  const { t } = useTranslation("recipes");
+  const eat = useEatMealPlanEntry();
+  if (!entry) return null;
+  return (
+    <ConfirmDialog
+      open
+      title={t("meal_planner.eat_confirm_title")}
+      message={t("meal_planner.eat_confirm_message", {
+        amount: entryAmount(entry, t),
+        name: entryName(entry),
+      })}
+      confirmLabel={t("meal_planner.eaten")}
+      errorFallback={t("meal_planner.eat_error")}
+      // A refusal stays in the dialog, which says why.
+      onConfirm={async () => {
+        await eat.mutateAsync({ planId, entryId: entry.id });
+        toast.success(t("meal_planner.eaten_success"));
+        onClose();
+      }}
+      onCancel={onClose}
+    />
+  );
+}
+
 export default function MealPlanDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { t } = useTranslation("recipes");
 
   const [pickerState, setPickerState] = useState<PickerState | null>(null);
-  const [cookEntry, setCookEntry] = useState<MealPlanEntry | null>(null);
+  const [cookEntry, setCookEntry] = useState<CookedEntry | null>(null);
+  const [eatEntry, setEatEntry] = useState<MealPlanEntry | null>(null);
   const [showSettings, setShowSettings] = useState(false);
   const [showCopy, setShowCopy] = useState(false);
   const [copyStart, setCopyStart] = useState("");
@@ -321,15 +365,16 @@ export default function MealPlanDetailPage() {
     );
   }
 
-  async function handleAddEntry(recipeId: string) {
-    if (!pickerState || !id) return;
+  async function handleAddEntry(addition: MealPlanAddition) {
+    // The sheet stays up until the answer, and a second tap must not add twice.
+    if (!pickerState || !id || addEntry.isPending) return;
     try {
       await addEntry.mutateAsync({
         planId: id,
         data: {
           date: pickerState.date,
           slot: pickerState.slot,
-          recipe_id: recipeId,
+          ...addition,
         },
       });
       setPickerState(null);
@@ -349,7 +394,13 @@ export default function MealPlanDetailPage() {
 
   function handleCookEntry(entryId: string) {
     const entry = plan?.entries.find((e) => e.id === entryId);
-    if (entry) setCookEntry(entry);
+    if (entry?.recipe_id) {
+      setCookEntry({ ...entry, recipe_id: entry.recipe_id });
+    }
+  }
+
+  function handleEatEntry(entryId: string) {
+    setEatEntry(plan?.entries.find((e) => e.id === entryId) ?? null);
   }
 
   function handleCookClose(completed?: boolean, sessionId?: string) {
@@ -500,7 +551,8 @@ export default function MealPlanDetailPage() {
       <ShoppingListPreview
         canWrite={canWrite}
         planId={id ?? ""}
-        hasMeals={plan.entries.length > 0}
+        // A note asks for nothing to be bought.
+        hasMeals={plan.entries.some((entry) => entry.kind !== "note")}
         existingListId={plan.shopping_list_id}
         mealsAddedSinceList={plan.meals_added_since_list}
         generationResult={shoppingResult}
@@ -523,6 +575,7 @@ export default function MealPlanDetailPage() {
         onAddEntry={(date, slot) => setPickerState({ date, slot })}
         onRemoveEntry={handleRemoveEntry}
         onCookEntry={handleCookEntry}
+        onEatEntry={handleEatEntry}
         onMoveEntry={handleMoveEntry}
         t={t}
       />
@@ -530,13 +583,13 @@ export default function MealPlanDetailPage() {
       <DailyNutritionCard days={plan.daily_nutrition_summary} />
 
       {pickerState && (
-        <RecipePickerModal
-          isOpen
+        <MealSlotSheet
           date={pickerState.date}
           slot={pickerState.slot}
           planId={id ?? ""}
           canWrite={canWrite}
-          onSelect={handleAddEntry}
+          isAdding={addEntry.isPending}
+          onAdd={handleAddEntry}
           onClose={() => setPickerState(null)}
         />
       )}
@@ -555,6 +608,12 @@ export default function MealPlanDetailPage() {
           onClose={handleCookClose}
         />
       )}
+
+      <EatConfirm
+        planId={plan.id}
+        entry={eatEntry}
+        onClose={() => setEatEntry(null)}
+      />
 
       {ratingPrompt && (
         <RatingPrompt

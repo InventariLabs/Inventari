@@ -346,8 +346,8 @@
     "daily_no_data": "Keine Nährwertdaten für die Zutaten dieses Tages",
     "estimate_note": "Eine aus den Produktwerten der Zutaten summierte Schätzung (Etiketten oder Open Food Facts, eine Community-Datenbank). Mit dem Etikett abgleichen.",
     "estimate_generic_note": "Eine aus den Zutaten summierte Schätzung. Manche nutzen allgemeine Werte statt der des Produkts; der Rest stammt von Produktetiketten oder aus Open Food Facts (einer Community-Datenbank). Mit dem Etikett abgleichen.",
-    "daily_estimate_note": "Die Tagessummen addieren eine Portion jeder geplanten Mahlzeit, aus Produktetiketten oder Open Food Facts. Sie dienen nur zur Orientierung.",
-    "daily_estimate_generic_note": "Die Tagessummen addieren eine Portion jeder geplanten Mahlzeit. Manche nutzen allgemeine Werte statt der des Produkts. Sie dienen nur zur Orientierung."
+    "daily_estimate_note": "Die Tagessummen zählen eine Portion jedes Rezepts und die gesamte Menge jedes Produkts, aus Produktetiketten oder Open Food Facts. Als Richtwert verstehen.",
+    "daily_estimate_generic_note": "Die Tagessummen zählen eine Portion jedes Rezepts und die gesamte Menge jedes Produkts. Einige verwenden allgemeine Werte statt der Werte des Produkts. Als Richtwert verstehen."
   },
   "shopping": {
     "add_missing_button": "Fehlende zur Einkaufsliste hinzufügen",
@@ -692,7 +692,6 @@
     "no_plans_description": "Planen Sie einen Zeitraum und füllen Sie ihn mit Rezepten — der Plan kann eine Einkaufsliste füllen.",
     "no_plans_descriptionReadOnly": "Essenspläne erscheinen hier, sobald jemand sie anlegt.",
     "plan_not_found": "Plan nicht gefunden",
-    "pick_recipe": "Rezept auswählen",
     "tab_suggested": "Vorgeschlagen",
     "tab_all": "Alle Rezepte",
     "search_recipes": "Rezepte durchsuchen …",
@@ -713,8 +712,8 @@
     "slot_conflict_entries_other": "{{count}} geplante Mahlzeiten",
     "slot_conflict_confirm": "Deaktivieren und Einträge entfernen",
     "generate_error": "Einkaufsliste konnte nicht erstellt werden",
-    "entry_add_error": "Rezept konnte nicht hinzugefügt werden",
-    "entry_remove_error": "Rezept konnte nicht entfernt werden",
+    "entry_add_error": "Konnte nicht zum Plan hinzugefügt werden",
+    "entry_remove_error": "Konnte nicht aus dem Plan entfernt werden",
     "slots": {
       "breakfast": "Frühstück",
       "lunch": "Mittagessen",
@@ -760,7 +759,7 @@
     "rate_submit": "Bewerten",
     "rate_success": "Bewertung gespeichert",
     "rate_error": "Bewertung konnte nicht gespeichert werden",
-    "daily_nutrition": "Tägliche Nährwerte",
+    "daily_nutrition": "Nährwerte: Eiweiß, Fett, Kohlenhydrate",
     "add_to_plan": "Zum Speiseplan",
     "add_to_slot_named": "Mahlzeit hinzufügen: {{slot}}, {{day}}",
     "add_to_plan_title": "Zum Speiseplan hinzufügen",
@@ -787,7 +786,48 @@
     "load_error": "Die Essenspläne konnten nicht geladen werden.",
     "copy_note": "Die Kopie ist ein neuer Plan. Bereits geplante Mahlzeiten an diesen Tagen bleiben unverändert.",
     "plan_count_one": "{{count}} Plan",
-    "plan_count_other": "{{count}} Pläne"
+    "plan_count_other": "{{count}} Pläne",
+    "kind": {
+      "recipe": "Rezept",
+      "product": "Produkt",
+      "note": "Notiz"
+    },
+    "slot_title": "{{day}}, {{slot}}",
+    "slots_inline": {
+      "breakfast": "Frühstück",
+      "lunch": "Mittagessen",
+      "dinner": "Abendessen",
+      "snack": "Snack"
+    },
+    "search_products": "Produkte suchen…",
+    "no_products": "Kein Produkt mit diesem Namen",
+    "on_hand": "{{amount}} vorrätig",
+    "in_places_one": "{{count}} Lagerort",
+    "in_places_other": "{{count}} Lagerorte",
+    "none_at_home": "nichts im Haus",
+    "none_goes_shopping": "nichts im Haus, kommt auf die Einkaufsliste",
+    "how_much": "Wie viel",
+    "unit": "Einheit",
+    "add_to_the_plan": "Zum Plan hinzufügen",
+    "note": "Notiz",
+    "note_placeholder": "z. B. Silvester bei Kasia",
+    "quick_notes": {
+      "eating_out": "Auswärts essen",
+      "leftovers": "Reste",
+      "takeaway": "Wir bestellen"
+    },
+    "eaten": "Gegessen",
+    "eaten_named": "Gegessen: {{name}}",
+    "eat_confirm_title": "Als gegessen markieren?",
+    "eat_confirm_message": "{{amount}} {{name}} wird aus dem Bestand ausgebucht.",
+    "eaten_success": "Aus dem Bestand ausgebucht",
+    "eat_error": "Konnte nicht als gegessen markiert werden",
+    "add_here": "Zu dieser Mahlzeit hinzufügen",
+    "move": "Verschieben",
+    "move_named": "Verschieben: {{name}}",
+    "meal": "Mahlzeit",
+    "dish_actions_named": "Aktionen: {{name}}",
+    "kcal": "kcal"
   },
   "cooking": {
     "rateSession_one": "Sitzung mit {{count}} Stern bewerten",

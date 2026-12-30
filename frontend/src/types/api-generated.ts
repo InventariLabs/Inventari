@@ -7658,6 +7658,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/recipes/meal-plans/{plan_id}/entries/{entry_id}/eaten": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Eat Plan Entry */
+        post: operations["eat_plan_entry_api_v1_recipes_meal_plans__plan_id__entries__entry_id__eaten_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/recipes/meal-plans/{plan_id}/generate-shopping-list": {
         parameters: {
             query?: never;
@@ -24305,7 +24322,10 @@ export interface components {
             /** Notes */
             notes?: string | null;
         };
-        /** MealPlanEntryCreate */
+        /**
+         * MealPlanEntryCreate
+         * @description A recipe, a product with its quantity, or neither: a free note.
+         */
         MealPlanEntryCreate: {
             /**
              * Date
@@ -24313,11 +24333,14 @@ export interface components {
              */
             date: string;
             slot: components["schemas"]["MealSlot"];
-            /**
-             * Recipe Id
-             * Format: uuid
-             */
-            recipe_id: string;
+            /** Recipe Id */
+            recipe_id?: string | null;
+            /** Template Id */
+            template_id?: string | null;
+            /** Quantity */
+            quantity?: number | string | null;
+            /** Uom Id */
+            uom_id?: string | null;
             /** Servings */
             servings?: number | null;
             /** Notes */
@@ -24325,6 +24348,11 @@ export interface components {
             /** Order */
             order?: number | null;
         };
+        /**
+         * MealPlanEntryKind
+         * @enum {string}
+         */
+        MealPlanEntryKind: "recipe" | "product" | "note";
         /** MealPlanEntrySchema */
         MealPlanEntrySchema: {
             /**
@@ -24338,17 +24366,31 @@ export interface components {
              */
             date: string;
             slot: components["schemas"]["MealSlot"];
+            kind: components["schemas"]["MealPlanEntryKind"];
+            /** Recipe Id */
+            recipe_id?: string | null;
             /**
-             * Recipe Id
-             * Format: uuid
+             * Recipe Name
+             * @default
              */
-            recipe_id: string;
-            /** Recipe Name */
             recipe_name: string;
             /** Recipe Image Url */
             recipe_image_url?: string | null;
             /** Servings */
-            servings: number;
+            servings?: number | null;
+            /** Template Id */
+            template_id?: string | null;
+            /**
+             * Product Name
+             * @default
+             */
+            product_name: string;
+            /** Quantity */
+            quantity?: string | null;
+            /** Uom Id */
+            uom_id?: string | null;
+            /** Uom Symbol */
+            uom_symbol?: string | null;
             /** Notes */
             notes?: string | null;
             /** Order */
@@ -54220,6 +54262,38 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    eat_plan_entry_api_v1_recipes_meal_plans__plan_id__entries__entry_id__eaten_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+                entry_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MealPlanEntrySchema"];
+                };
             };
             /** @description Validation Error */
             422: {

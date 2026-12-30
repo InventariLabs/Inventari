@@ -34,6 +34,8 @@ export { writeOnce } from "@/lib/api/idempotency";
 // What lies where: the stock list, paged and searchable by product or batch.
 export { stockQuantsApi } from "@/lib/api/stockQuants";
 export type { StockQuantRow } from "@/lib/api/stockQuants";
+// The same summed per product, for a few products a screen has just found.
+export { useOnHandOfProducts } from "@/hooks/queries/useOnHandOfProducts";
 // The QR label pool: generating, assigning, freeing and exporting labels.
 export { labelsApi } from "@/lib/api/labels";
 // Products as definitions: searching, reading and creating them, and editing

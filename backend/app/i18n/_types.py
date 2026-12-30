@@ -488,6 +488,11 @@ class ErrorMessages(TypedDict):
     meal_plan_position_taken: str
     meal_plan_entry_date_out_of_range: str
     meal_plan_slot_not_enabled: str
+    meal_plan_entry_one_thing: str
+    meal_plan_product_without_quantity: str
+    meal_plan_entry_kind_fixed: str
+    meal_plan_only_a_product_is_eaten: str
+    meal_plan_already_eaten: str
     shopping_exclusion_exists: str
     shopping_exclusion_name_has_no_key: str
     shopping_item_already_purchased: str

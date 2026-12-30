@@ -94,10 +94,11 @@ async def get_suggestions_async(
                 select(MealPlanEntry.recipe_id).where(
                     MealPlanEntry.meal_plan_id == plan_id,
                     MealPlanEntry.date == target_date,
+                    MealPlanEntry.recipe_id.is_not(None),
                 )
             )
         ).all()
-        plan_recipe_ids_on_date = set(existing_entries)
+        plan_recipe_ids_on_date = {r for r in existing_entries if r is not None}
 
     recipes = (
         (

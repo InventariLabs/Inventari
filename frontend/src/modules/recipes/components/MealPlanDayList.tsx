@@ -1,20 +1,27 @@
 import { useEffect, useRef, useState } from "react";
-import { useDraggable } from "@dnd-kit/core";
-import { CSS } from "@dnd-kit/utilities";
 import { format, isBefore, isSameDay, startOfToday } from "date-fns";
 import {
+  ArrowRightLeft,
   CheckCircle,
   ChefHat,
-  ChevronDown,
-  GripVertical,
   Plus,
+  Utensils,
   X,
 } from "lucide-react";
+import { ActionMenu, type ActionMenuAction } from "@/components/ui/ActionMenu";
 import { Button } from "@/components/ui/Button";
+import { NativeSelect } from "@/components/ui/NativeSelect";
+import {
+  Sheet,
+  SheetActions,
+  SheetBody,
+  SheetFooter,
+  SheetHeader,
+} from "@/components/ui/Sheet";
 import { useHasPermission } from "@/hooks/useHasPermission";
-import { DND_LABEL } from "@/lib/dndA11y";
 import { cn } from "@/lib/utils";
 import { useMealSlotDrop } from "@/modules/recipes/hooks/useMealSlotDrop";
+import { EntryKindIcon, entryAmount, entryName } from "./mealPlanEntry";
 import type {
   MealPlanEntry,
   MealSlot,
@@ -32,6 +39,8 @@ interface MealPlanDayListProps {
   onAdd: (date: string, slot: MealSlot) => void;
   onRemove: (entryId: string) => void;
   onCook: (entryId: string) => void;
+  onEat: (entryId: string) => void;
+  onMove: (entryId: string, date: string, slot: MealSlot) => void;
   t: Translate;
 }
 
@@ -48,12 +57,12 @@ export function MealPlanDayList({
   onAdd,
   onRemove,
   onCook,
+  onEat,
+  onMove,
   t,
 }: MealPlanDayListProps) {
   const today = startOfToday();
-  // One dish at a time shows what can be done with it. Kept here, not in the
-  // dish, so that a dish moved to another meal lands open, its grip in reach.
-  const [openId, setOpenId] = useState<string | null>(null);
+  const [moving, setMoving] = useState<MealPlanEntry | null>(null);
 
   // A plan opens on today. When today leads the plan it is in view already,
   // and what stands above the days stays in view with it.
@@ -116,19 +125,28 @@ export function MealPlanDayList({
                 entries={entriesOf(date, slot)}
                 isPast={isBefore(day, today)}
                 canWrite={canWrite}
-                openId={openId}
-                onToggle={(id) =>
-                  setOpenId((current) => (current === id ? null : id))
-                }
                 onAdd={onAdd}
                 onRemove={onRemove}
                 onCook={onCook}
+                onEat={onEat}
+                onStartMove={setMoving}
                 t={t}
               />
             ))}
           </section>
         );
       })}
+      {moving && (
+        <MoveSheet
+          entry={moving}
+          days={days.filter((day) => !isBefore(day, today))}
+          slots={slots}
+          slotLabelOf={slotLabelOf}
+          onMove={onMove}
+          onClose={() => setMoving(null)}
+          t={t}
+        />
+      )}
     </div>
   );
 }
@@ -140,11 +158,11 @@ function MealRow({
   entries,
   isPast,
   canWrite,
-  openId,
-  onToggle,
   onAdd,
   onRemove,
   onCook,
+  onEat,
+  onStartMove,
   t,
 }: {
   date: string;
@@ -153,14 +171,14 @@ function MealRow({
   entries: MealPlanEntry[];
   isPast: boolean;
   canWrite: boolean;
-  openId: string | null;
-  onToggle: (entryId: string) => void;
   onAdd: (date: string, slot: MealSlot) => void;
   onRemove: (entryId: string) => void;
   onCook: (entryId: string) => void;
+  onEat: (entryId: string) => void;
+  onStartMove: (entry: MealPlanEntry) => void;
   t: Translate;
 }) {
-  const { setNodeRef, locked, highlighted, addLabel } = useMealSlotDrop({
+  const { locked, addLabel } = useMealSlotDrop({
     date,
     slot,
     slotLabel,
@@ -170,14 +188,10 @@ function MealRow({
   });
   return (
     <div
-      ref={setNodeRef}
       data-testid="meal-row"
-      className={cn(
-        "relative flex items-start border-t border-border pl-3 last:rounded-b-2xl",
-        highlighted && "bg-accent/10 ring-1 ring-inset ring-accent/40",
-      )}
+      className="relative flex items-start border-t border-border pl-3 last:rounded-b-2xl"
     >
-      <p className="flex min-h-touch w-24 shrink-0 items-center break-words pr-2 text-xs text-on-secondary">
+      <p className="flex min-h-touch w-[5.25rem] shrink-0 items-center break-words pr-2 text-xs text-on-secondary">
         {slotLabel}
       </p>
       <div className="min-w-0 flex-1">
@@ -187,15 +201,16 @@ function MealRow({
             entry={entry}
             isPast={isPast}
             canWrite={canWrite}
-            open={openId === entry.id}
-            onToggle={() => onToggle(entry.id)}
+            onAddHere={locked ? undefined : () => onAdd(date, slot)}
             onRemove={onRemove}
             onCook={onCook}
+            onEat={onEat}
+            onStartMove={onStartMove}
             t={t}
           />
         ))}
       </div>
-      {!locked && (
+      {!locked && entries.length === 0 && (
         <Button
           type="button"
           variant="ghost"
@@ -203,11 +218,8 @@ function MealRow({
           aria-label={addLabel}
           title={addLabel}
           onClick={() => onAdd(date, slot)}
-          className={cn(
-            "shrink-0 text-on-muted",
-            // An empty meal has nothing else to tap: its whole row adds.
-            entries.length === 0 && "static after:absolute after:inset-0",
-          )}
+          // An empty meal has nothing else to tap: its whole row adds.
+          className="static shrink-0 text-on-muted after:absolute after:inset-0"
         >
           <Plus size={16} aria-hidden="true" />
         </Button>
@@ -226,9 +238,16 @@ function DishState({
   isPast: boolean;
   t: Translate;
 }) {
+  const amount = entryAmount(entry, t);
+  if (!amount) return null;
+  const notCooked =
+    entry.kind !== "product" &&
+    isPast &&
+    !entry.is_completed &&
+    !entry.picking_open;
   return (
     <span className="block text-xs text-on-muted">
-      {t("recipes:meal_planner.servings", { count: entry.servings })}
+      {amount}
       {entry.picking_open && (
         <>
           {" · "}
@@ -237,7 +256,7 @@ function DishState({
           </span>
         </>
       )}
-      {isPast && !entry.is_completed && !entry.picking_open && (
+      {notCooked && (
         <>
           {" · "}
           <span>{t("recipes:meal_planner.not_cooked")}</span>
@@ -247,155 +266,207 @@ function DishState({
   );
 }
 
-function DishLine({
+/** What can be done with one dish, for the account and the day it stands on. */
+function useDishActions({
   entry,
   isPast,
   canWrite,
-  open,
-  onToggle,
+  onAddHere,
   onRemove,
   onCook,
+  onEat,
+  onStartMove,
   t,
-}: {
+}: DishLineProps): ActionMenuAction[] {
+  // Cooking and eating check `recipes:consume`, not the plan's `recipes:write`.
+  const canConsume = useHasPermission("recipes:consume");
+  if (!canWrite) return [];
+  const isProduct = entry.kind === "product";
+  const canChange = !isPast && !entry.is_completed;
+  // An open picking is finished from its dish, past or cooked alike.
+  const cooks =
+    canConsume &&
+    !isProduct &&
+    entry.kind !== "note" &&
+    (canChange || entry.picking_open);
+  const actions: ActionMenuAction[] = [];
+  if (cooks) {
+    actions.push({
+      id: "cook",
+      label: t(
+        entry.picking_open
+          ? "recipes:picking.resume"
+          : "recipes:meal_planner.cook_now",
+      ),
+      icon: <ChefHat size={16} aria-hidden="true" />,
+      onSelect: () => onCook(entry.id),
+    });
+  }
+  if (canConsume && isProduct && !entry.is_completed) {
+    actions.push({
+      id: "eat",
+      label: t("recipes:meal_planner.eaten"),
+      icon: <Utensils size={16} aria-hidden="true" />,
+      onSelect: () => onEat(entry.id),
+    });
+  }
+  if (onAddHere) {
+    actions.push({
+      id: "add",
+      label: t("recipes:meal_planner.add_here"),
+      icon: <Plus size={16} aria-hidden="true" />,
+      onSelect: onAddHere,
+    });
+  }
+  if (canChange) {
+    actions.push(
+      {
+        id: "move",
+        label: t("recipes:meal_planner.move"),
+        icon: <ArrowRightLeft size={16} aria-hidden="true" />,
+        onSelect: () => onStartMove(entry),
+      },
+      {
+        id: "remove",
+        label: t("common:actions.remove"),
+        icon: <X size={16} aria-hidden="true" />,
+        destructive: true,
+        onSelect: () => onRemove(entry.id),
+      },
+    );
+  }
+  return actions;
+}
+
+interface DishLineProps {
   entry: MealPlanEntry;
   isPast: boolean;
   canWrite: boolean;
-  open: boolean;
-  onToggle: () => void;
+  /** Adds beside this dish; absent where the meal takes nothing more. */
+  onAddHere?: () => void;
   onRemove: (entryId: string) => void;
   onCook: (entryId: string) => void;
+  onEat: (entryId: string) => void;
+  onStartMove: (entry: MealPlanEntry) => void;
   t: Translate;
-}) {
-  // Cooking checks `recipes:consume`, not the plan's `recipes:write`.
-  const canConsume = useHasPermission("recipes:consume");
-  const { attributes, listeners, setNodeRef, transform, isDragging } =
-    useDraggable({
-      id: entry.id,
-      data: { type: "meal-plan-entry", [DND_LABEL]: entry.recipe_name },
-    });
-  const canChange = canWrite && !isPast && !entry.is_completed;
-  // An open picking is finished from its dish, past or cooked alike.
-  const cooks = canWrite && canConsume && (canChange || entry.picking_open);
+}
 
-  const words = (
-    <span className="min-w-0 flex-1">
-      <span
-        className={cn(
-          "block break-words text-sm font-medium leading-tight text-on",
-          !open && "line-clamp-2",
-        )}
-      >
-        {entry.recipe_name}
-      </span>
-      <DishState entry={entry} isPast={isPast} t={t} />
-    </span>
-  );
-  const done = entry.is_completed && (
-    <CheckCircle
-      size={16}
-      className="shrink-0 text-accent"
-      aria-label={t("recipes:meal_planner.completed")}
-    />
-  );
+function DishLine(props: DishLineProps) {
+  const { entry, isPast, t } = props;
+  const actions = useDishActions(props);
+  const name = entryName(entry);
 
   return (
-    <div
-      ref={setNodeRef}
-      style={{
-        transform: CSS.Translate.toString(transform),
-        zIndex: isDragging ? "var(--z-sticky)" : undefined,
-      }}
-      className={cn(
-        isDragging && "relative rounded bg-surface-card opacity-60 shadow-lg",
+    <div className="flex min-h-touch items-center gap-2 py-1">
+      <EntryKindIcon entry={entry} t={t} />
+      <span className="min-w-0 flex-1">
+        <span className="block break-words text-sm font-medium leading-tight text-on">
+          {name}
+        </span>
+        <DishState entry={entry} isPast={isPast} t={t} />
+      </span>
+      {entry.is_completed && (
+        <CheckCircle
+          size={16}
+          className="shrink-0 text-accent"
+          aria-label={t(
+            entry.kind === "product"
+              ? "recipes:meal_planner.eaten"
+              : "recipes:meal_planner.completed",
+          )}
+        />
       )}
-    >
-      {canChange || cooks ? (
-        <Button
-          type="button"
-          variant="ghost"
-          size="content"
-          aria-expanded={open}
-          onClick={onToggle}
-          className="min-h-touch w-full justify-start rounded px-0 py-1 text-left hover:bg-transparent"
-        >
-          {words}
-          {done}
-          <ChevronDown
-            size={16}
-            aria-hidden="true"
-            className={cn(
-              "shrink-0 text-on-muted transition-transform",
-              open && "rotate-180",
-            )}
+      {actions.length > 0 ? (
+        // The calendar gives the keyboard back its place by this name after a
+        // move (see MealPlanCalendar's entryToRefocus).
+        <span data-entry-handle={entry.id} className="shrink-0">
+          <ActionMenu
+            label={t("recipes:meal_planner.dish_actions_named", { name })}
+            actions={actions}
+            presentation="sheet"
           />
-        </Button>
+        </span>
       ) : (
-        <div className="flex min-h-touch items-center gap-2 py-1 pr-3">
-          {words}
-          {done}
-        </div>
-      )}
-      {open && (canChange || cooks) && (
-        // As wide as the day's frame: beside the meal's name three controls
-        // would stand under one another at 320px.
-        <div className="-ml-24 -mr-11 flex flex-wrap items-center gap-1 pb-2">
-          {cooks && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              leftIcon={<ChefHat size={16} aria-hidden="true" />}
-              onClick={() => onCook(entry.id)}
-              aria-label={t(
-                entry.picking_open
-                  ? "recipes:picking.resume_named"
-                  : "recipes:meal_planner.cook_now_named",
-                { recipe: entry.recipe_name },
-              )}
-            >
-              {t(
-                entry.picking_open
-                  ? "recipes:picking.resume"
-                  : "recipes:meal_planner.cook_now",
-              )}
-            </Button>
-          )}
-          {canChange && (
-            <>
-              <Button
-                type="button"
-                variant="ghostDanger"
-                size="sm"
-                leftIcon={<X size={16} aria-hidden="true" />}
-                onClick={() => onRemove(entry.id)}
-                aria-label={t("recipes:meal_planner.remove_entry_named", {
-                  recipe: entry.recipe_name,
-                })}
-                title={t("recipes:meal_planner.remove_entry")}
-              >
-                {t("common:actions.remove")}
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                {...attributes}
-                {...listeners}
-                // The calendar gives the keyboard back its place by this name
-                // after a move (see MealPlanCalendar's entryToRefocus).
-                data-entry-handle={entry.id}
-                aria-label={t("recipes:meal_planner.drag_to_move_named", {
-                  recipe: entry.recipe_name,
-                })}
-                title={t("recipes:meal_planner.drag_to_move")}
-                className="ml-auto cursor-grab touch-none text-on-muted active:cursor-grabbing"
-              >
-                <GripVertical size={16} aria-hidden="true" />
-              </Button>
-            </>
-          )}
-        </div>
+        <span className="w-3 shrink-0" />
       )}
     </div>
+  );
+}
+
+/** Another day or meal for a dish, where there is nothing to drag it across. */
+function MoveSheet({
+  entry,
+  days,
+  slots,
+  slotLabelOf,
+  onMove,
+  onClose,
+  t,
+}: {
+  entry: MealPlanEntry;
+  days: Date[];
+  slots: MealSlot[];
+  slotLabelOf: (slot: MealSlot) => string;
+  onMove: (entryId: string, date: string, slot: MealSlot) => void;
+  onClose: () => void;
+  t: Translate;
+}) {
+  const [date, setDate] = useState<string>(entry.date);
+  const [slot, setSlot] = useState<MealSlot>(entry.slot);
+  const title = t("recipes:meal_planner.move_named", {
+    name: entryName(entry),
+  });
+  const dayName = new Intl.DateTimeFormat(formatLocale(), {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  });
+  return (
+    <Sheet open onClose={onClose} aria-label={title}>
+      <SheetHeader title={title} onClose={onClose} />
+      <SheetBody className="flex flex-col gap-3 p-4">
+        <NativeSelect
+          label={t("recipes:meal_planner.date")}
+          value={date}
+          onChange={(e) => setDate(e.target.value)}
+        >
+          {days.map((day) => {
+            const value = format(day, "yyyy-MM-dd");
+            return (
+              <option key={value} value={value}>
+                {dayName.format(day)}
+              </option>
+            );
+          })}
+        </NativeSelect>
+        <NativeSelect
+          label={t("recipes:meal_planner.meal")}
+          value={slot}
+          onChange={(e) => setSlot(e.target.value as MealSlot)}
+        >
+          {slots.map((value) => (
+            <option key={value} value={value}>
+              {slotLabelOf(value)}
+            </option>
+          ))}
+        </NativeSelect>
+      </SheetBody>
+      <SheetFooter>
+        <SheetActions>
+          <Button variant="outline" onClick={onClose}>
+            {t("common:actions.cancel")}
+          </Button>
+          <Button
+            disabled={date === entry.date && slot === entry.slot}
+            onClick={() => {
+              onMove(entry.id, date, slot);
+              onClose();
+            }}
+          >
+            {t("recipes:meal_planner.move")}
+          </Button>
+        </SheetActions>
+      </SheetFooter>
+    </Sheet>
   );
 }

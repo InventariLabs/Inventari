@@ -346,8 +346,8 @@
     "daily_no_data": "No nutrition data for this day's ingredients",
     "estimate_note": "An estimate summed from the ingredients' product values (labels or Open Food Facts, a community database). Check it against the label.",
     "estimate_generic_note": "An estimate summed from the ingredients. Some use generic values rather than a product's own; the rest come from product labels or Open Food Facts (a community database). Check it against the label.",
-    "daily_estimate_note": "Daily totals add up one serving of each planned meal, from product labels or Open Food Facts. Treat them as a guide.",
-    "daily_estimate_generic_note": "Daily totals add up one serving of each planned meal. Some use generic values rather than a product's own. Treat them as a guide."
+    "daily_estimate_note": "Daily totals add up one serving of each recipe and the whole quantity of each product, from product labels or Open Food Facts. Treat them as a guide.",
+    "daily_estimate_generic_note": "Daily totals add up one serving of each recipe and the whole quantity of each product. Some use generic values rather than a product's own. Treat them as a guide."
   },
   "shopping": {
     "add_missing_button": "Add missing to shopping list",
@@ -692,7 +692,6 @@
     "no_plans_description": "Plan a range of days, fill the slots with recipes — the plan can feed a shopping list.",
     "no_plans_descriptionReadOnly": "Meal plans appear here once somebody makes them.",
     "plan_not_found": "Plan not found",
-    "pick_recipe": "Pick a recipe",
     "tab_suggested": "Suggested",
     "tab_all": "All Recipes",
     "search_recipes": "Search recipes…",
@@ -713,8 +712,8 @@
     "slot_conflict_entries_other": "{{count}} planned meals",
     "slot_conflict_confirm": "Disable and remove entries",
     "generate_error": "Could not generate shopping list",
-    "entry_add_error": "Could not add recipe",
-    "entry_remove_error": "Could not remove recipe",
+    "entry_add_error": "Could not add this to the plan",
+    "entry_remove_error": "Could not remove this from the plan",
     "slots": {
       "breakfast": "Breakfast",
       "lunch": "Lunch",
@@ -760,7 +759,7 @@
     "rate_submit": "Rate",
     "rate_success": "Rating saved",
     "rate_error": "Could not save rating",
-    "daily_nutrition": "Daily nutrition",
+    "daily_nutrition": "Nutrition: protein, fat, carbs",
     "add_to_plan": "Add to meal plan",
     "add_to_slot_named": "Add a meal: {{slot}}, {{day}}",
     "add_to_plan_title": "Add to meal plan",
@@ -787,7 +786,48 @@
     "load_error": "Could not load the meal plans.",
     "copy_note": "The copy is a new plan. Meals already planned in those days stay as they are.",
     "plan_count_one": "{{count}} plan",
-    "plan_count_other": "{{count}} plans"
+    "plan_count_other": "{{count}} plans",
+    "kind": {
+      "recipe": "Recipe",
+      "product": "Product",
+      "note": "Note"
+    },
+    "slot_title": "{{day}}, {{slot}}",
+    "slots_inline": {
+      "breakfast": "breakfast",
+      "lunch": "lunch",
+      "dinner": "dinner",
+      "snack": "snack"
+    },
+    "search_products": "Search products…",
+    "no_products": "No product with that name",
+    "on_hand": "you have {{amount}}",
+    "in_places_one": "{{count}} location",
+    "in_places_other": "{{count}} locations",
+    "none_at_home": "none at home",
+    "none_goes_shopping": "none at home, goes on the shopping list",
+    "how_much": "How much",
+    "unit": "Unit",
+    "add_to_the_plan": "Add to plan",
+    "note": "Note",
+    "note_placeholder": "e.g. New Year's Eve at Kasia's",
+    "quick_notes": {
+      "eating_out": "Eating out",
+      "leftovers": "Leftovers",
+      "takeaway": "Ordering in"
+    },
+    "eaten": "Eaten",
+    "eaten_named": "Eaten: {{name}}",
+    "eat_confirm_title": "Mark as eaten?",
+    "eat_confirm_message": "{{amount}} of {{name}} will be taken out of stock.",
+    "eaten_success": "Taken out of stock",
+    "eat_error": "Could not mark this as eaten",
+    "add_here": "Add to this meal",
+    "move": "Move",
+    "move_named": "Move: {{name}}",
+    "meal": "Meal",
+    "dish_actions_named": "Actions: {{name}}",
+    "kcal": "kcal"
   },
   "cooking": {
     "rateSession_one": "Rate {{count}} star",

@@ -11,9 +11,10 @@ afterEach(signOut);
 
 const t = (key: string, opts?: Record<string, unknown>) => {
   const path = key.replace("recipes:", "").split(".");
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  let value: any = en;
-  for (const part of path) value = value?.[part];
+  let value: unknown = en;
+  for (const part of path) {
+    value = (value as Record<string, unknown> | undefined)?.[part];
+  }
   if (typeof value !== "string") return key;
   return value.replace(/\{\{(\w+)\}\}/g, (m: string, name: string) =>
     String(opts?.[name] ?? m),
@@ -24,7 +25,9 @@ const entry = (overrides: Partial<Record<string, unknown>> = {}) => ({
   id: "e1",
   plan_id: "p1",
   recipe_id: "r1",
+  kind: "recipe" as const,
   recipe_name: "Pancakes",
+  product_name: "",
   date: "2026-07-01",
   slot: "LUNCH" as const,
   servings: 2,
@@ -44,6 +47,7 @@ const baseProps = {
   onAdd: vi.fn(),
   onRemove: vi.fn(),
   onCook: vi.fn(),
+  onEat: vi.fn(),
   t,
 };
 
@@ -178,5 +182,24 @@ describe("MealPlanCell — row actions name their meal", () => {
         screen.getByRole("button", { name: `Remove ${recipe} from plan` }),
       ).toBeInTheDocument();
     }
+  });
+});
+
+describe("MealPlanCell — how a meal stands", () => {
+  it.each(["product", "note"])("does not call a past %s uncooked", (kind) => {
+    render(<MealPlanCell {...baseProps} isPast entries={[entry({ kind })]} />);
+    expect(screen.queryByText("Not cooked")).not.toBeInTheDocument();
+  });
+
+  it("calls a past recipe with an open picking unfinished, not uncooked", () => {
+    render(
+      <MealPlanCell
+        {...baseProps}
+        isPast
+        entries={[entry({ picking_open: true })]}
+      />,
+    );
+    expect(screen.getByText(en.picking.unfinished)).toBeInTheDocument();
+    expect(screen.queryByText("Not cooked")).not.toBeInTheDocument();
   });
 });

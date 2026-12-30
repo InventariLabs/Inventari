@@ -33,8 +33,8 @@ function mealPlan(): MealPlan {
   };
 }
 
-function renderCalendar() {
-  const plan = mealPlan();
+function renderCalendar(overrides: Partial<MealPlan> = {}) {
+  const plan = { ...mealPlan(), ...overrides };
   const noop = vi.fn();
   return render(
     <MealPlanCalendar
@@ -42,6 +42,7 @@ function renderCalendar() {
       onAddEntry={noop}
       onRemoveEntry={noop}
       onCookEntry={noop}
+      onEatEntry={noop}
       onMoveEntry={noop}
       t={tFor("recipes")}
     />,
@@ -165,8 +166,10 @@ describe("MealPlanCalendar day list", () => {
     ({
       id: "e1",
       plan_id: "mp1",
+      kind: "recipe",
       recipe_id: "r1",
       recipe_name: "Pancakes",
+      product_name: "",
       date: "2026-08-15",
       slot: "LUNCH",
       servings: 2,
@@ -180,13 +183,20 @@ describe("MealPlanCalendar day list", () => {
     }) as MealPlanEntry;
 
   function renderDays(entries: MealPlanEntry[], plan: Partial<MealPlan> = {}) {
-    const on = { add: vi.fn(), remove: vi.fn(), cook: vi.fn(), move: vi.fn() };
+    const on = {
+      add: vi.fn(),
+      remove: vi.fn(),
+      cook: vi.fn(),
+      eat: vi.fn(),
+      move: vi.fn(),
+    };
     render(
       <MealPlanCalendar
         plan={{ ...mealPlan(), ...plan, entries }}
         onAddEntry={on.add}
         onRemoveEntry={on.remove}
         onCookEntry={on.cook}
+        onEatEntry={on.eat}
         onMoveEntry={on.move}
         t={tFor("recipes")}
       />,
@@ -194,7 +204,28 @@ describe("MealPlanCalendar day list", () => {
     return on;
   }
 
-  it("lists a meal's dishes in its row and opens one at a time", async () => {
+  const openMenu = (row: HTMLElement, name: string) =>
+    fireEvent.click(
+      within(row).getByRole("button", { name: `Actions: ${name}` }),
+    );
+  const menuRows = () =>
+    within(screen.getByRole("dialog"))
+      .getAllByRole("button")
+      .map((button) => button.textContent);
+  const product = (overrides: Partial<MealPlanEntry> = {}) =>
+    dish({
+      id: "p1",
+      kind: "product",
+      recipe_id: null,
+      recipe_name: "",
+      template_id: "t1",
+      product_name: "Yoghurt",
+      quantity: "2",
+      uom_symbol: "pcs",
+      ...overrides,
+    });
+
+  it("lists a meal's dishes in its row, each with its own menu", async () => {
     await withLanguage("en", () => {
       const on = renderDays([
         dish(),
@@ -205,40 +236,89 @@ describe("MealPlanCalendar day list", () => {
         .find((row) => within(row).queryByText("Pancakes"))!;
       expect(lunch).toHaveTextContent(/^Lunch/);
       expect(lunch).toHaveTextContent("Fried rice3 servings");
-      expect(
-        within(lunch).queryByRole("button", { name: /Cook Now/ }),
-      ).not.toBeInTheDocument();
 
-      fireEvent.click(within(lunch).getByRole("button", { name: /^Pancakes/ }));
-      fireEvent.click(
-        within(lunch).getByRole("button", { name: "Cook Now: Pancakes" }),
-      );
+      openMenu(lunch, "Pancakes");
+      expect(menuRows()).toEqual([
+        "Cook Now",
+        "Add to this meal",
+        "Move",
+        "Remove",
+      ]);
+      fireEvent.click(screen.getByRole("button", { name: "Cook Now" }));
       expect(on.cook).toHaveBeenCalledWith("e1");
-      expect(
-        within(lunch).getByRole("button", { name: "Drag to move: Pancakes" }),
-      ).toBeInTheDocument();
 
-      fireEvent.click(
-        within(lunch).getByRole("button", { name: /^Fried rice/ }),
-      );
-      expect(
-        within(lunch).queryByRole("button", { name: "Cook Now: Pancakes" }),
-      ).not.toBeInTheDocument();
-      fireEvent.click(
-        within(lunch).getByRole("button", {
-          name: "Remove Fried rice from plan",
-        }),
-      );
+      openMenu(lunch, "Fried rice");
+      fireEvent.click(screen.getByRole("button", { name: "Remove" }));
       expect(on.remove).toHaveBeenCalledWith("e2");
 
-      fireEvent.click(
-        within(lunch).getByRole("button", { name: /Add a meal: Lunch/ }),
-      );
+      openMenu(lunch, "Fried rice");
+      fireEvent.click(screen.getByRole("button", { name: "Add to this meal" }));
       expect(on.add).toHaveBeenCalledWith("2026-08-15", "LUNCH");
     });
   });
 
-  it("says how a past dish stands, and offers only an open picking there", async () => {
+  it("moves a dish to the chosen day and meal", async () => {
+    await withLanguage("en", () => {
+      const on = renderDays([dish()], { end_date: "2026-08-16" });
+      const lunch = screen
+        .getAllByTestId("meal-row")
+        .find((row) => within(row).queryByText("Pancakes"))!;
+
+      openMenu(lunch, "Pancakes");
+      fireEvent.click(screen.getByRole("button", { name: "Move" }));
+      const sheet = screen.getByRole("dialog", { name: "Move: Pancakes" });
+      // A meal is not moved into a day that has gone.
+      expect(
+        within(within(sheet).getByLabelText("Date"))
+          .getAllByRole("option")
+          .map((option) => (option as HTMLOptionElement).value),
+      ).toEqual(["2026-08-15", "2026-08-16"]);
+      fireEvent.change(within(sheet).getByLabelText("Date"), {
+        target: { value: "2026-08-16" },
+      });
+      fireEvent.change(within(sheet).getByLabelText("Meal"), {
+        target: { value: "DINNER" },
+      });
+      fireEvent.click(within(sheet).getByRole("button", { name: "Move" }));
+
+      expect(on.move).toHaveBeenCalledWith("e1", "2026-08-16", "DINNER");
+    });
+  });
+
+  it("offers to eat a product, never to cook it or a note", async () => {
+    await withLanguage("en", () => {
+      const on = renderDays([
+        product(),
+        dish({
+          id: "n1",
+          kind: "note",
+          recipe_id: null,
+          recipe_name: "",
+          notes: "Eating out",
+          slot: "DINNER",
+        }),
+      ]);
+      const rows = screen.getAllByTestId("meal-row");
+      const lunch = rows.find((row) => within(row).queryByText("Yoghurt"))!;
+      const dinner = rows.find((row) => within(row).queryByText("Eating out"))!;
+      expect(lunch).toHaveTextContent("Product Yoghurt2 pcs");
+
+      openMenu(lunch, "Yoghurt");
+      expect(menuRows()).toEqual([
+        "Eaten",
+        "Add to this meal",
+        "Move",
+        "Remove",
+      ]);
+      fireEvent.click(screen.getByRole("button", { name: "Eaten" }));
+      expect(on.eat).toHaveBeenCalledWith("p1");
+
+      openMenu(dinner, "Eating out");
+      expect(menuRows()).toEqual(["Add to this meal", "Move", "Remove"]);
+    });
+  });
+
+  it("says how a past dish stands, and offers only what is still to do", async () => {
     await withLanguage("en", () => {
       const on = renderDays([
         dish({ date: "2026-08-14" }),
@@ -264,15 +344,9 @@ describe("MealPlanCalendar day list", () => {
       expect(within(lunch).queryByRole("button")).not.toBeInTheDocument();
       expect(dinner).toHaveTextContent("Picking unfinished");
 
-      fireEvent.click(within(dinner).getByRole("button", { name: /^Soup/ }));
-      expect(
-        within(dinner)
-          .getAllByRole("button")
-          .map((button) => button.getAttribute("aria-label")),
-      ).toEqual([null, "Resume picking: Soup"]);
-      fireEvent.click(
-        within(dinner).getByRole("button", { name: "Resume picking: Soup" }),
-      );
+      openMenu(dinner, "Soup");
+      expect(menuRows()).toEqual(["Resume picking"]);
+      fireEvent.click(screen.getByRole("button", { name: "Resume picking" }));
       expect(on.cook).toHaveBeenCalledWith("e2");
     });
   });
@@ -294,5 +368,37 @@ describe("MealPlanCalendar day list", () => {
       expect(seen[0]).toContain("Today");
     });
     scroll.mockRestore();
+  });
+});
+
+describe("MealPlanCalendar calories", () => {
+  const nutrition = (date: string, kcal: number, coverage: number) => ({
+    date,
+    calories_kcal: kcal,
+    coverage,
+    generic_values: false,
+  });
+
+  it("says each day's calories under the grid, and which are partial", async () => {
+    await withLanguage("en", () => {
+      renderCalendar({
+        daily_nutrition_summary: [nutrition("2026-08-14", 1850, 0.5)],
+      });
+
+      expect(screen.getByTestId("kcal-2026-08-14")).toHaveTextContent("~1,850");
+      expect(screen.getByTestId("kcal-2026-08-14")).toHaveTextContent(
+        "Nutrition data available for 50% of ingredients only",
+      );
+      expect(screen.getByTestId("kcal-2026-08-15")).toHaveTextContent("–");
+    });
+  });
+
+  it("draws no calories row when no day has a figure", () => {
+    renderCalendar({
+      daily_nutrition_summary: [
+        { date: "2026-08-14", coverage: 0, generic_values: false },
+      ],
+    });
+    expect(screen.queryByText("kcal")).not.toBeInTheDocument();
   });
 });
