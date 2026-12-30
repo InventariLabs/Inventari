@@ -16,7 +16,11 @@ describe.each([
     "recording a run already made",
     "*/api/v1/maker/production/orders/made",
     () =>
-      productionApi.recordMade({ output_template_id: "t1", planned_qty: "2" }),
+      productionApi.recordMade({
+        output_template_id: "t1",
+        output_location_id: "s1",
+        planned_qty: "2",
+      }),
   ],
   [
     "putting a portion on the shelf",
