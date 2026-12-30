@@ -400,7 +400,9 @@ describe("IngredientRow — link to product", () => {
         recipeId="r1"
       />,
     );
-    expect(screen.getByText("Link to product")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /^Link to product/ }),
+    ).toBeInTheDocument();
   });
 
   it("does not show link button without recipeId", () => {
@@ -409,7 +411,9 @@ describe("IngredientRow — link to product", () => {
         ingredient={{ ...base, status: "unknown", is_linked: false }}
       />,
     );
-    expect(screen.queryByText("Link to product")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /^Link to product/ }),
+    ).not.toBeInTheDocument();
   });
 
   it("offers linking for missing ingredients too, with quieter weight", () => {
@@ -437,7 +441,9 @@ describe("IngredientRow — link to product", () => {
         recipeId="r1"
       />,
     );
-    expect(screen.queryByText("Link to product")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /^Link to product/ }),
+    ).not.toBeInTheDocument();
   });
 
   it("offers linking on a row matched only by its name", () => {
@@ -452,7 +458,9 @@ describe("IngredientRow — link to product", () => {
         recipeId="r1"
       />,
     );
-    expect(screen.getByText("Link to product")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /^Link to product/ }),
+    ).toBeInTheDocument();
   });
 
   it("hides linking and the exclusion toggle from a reader", () => {
@@ -465,7 +473,9 @@ describe("IngredientRow — link to product", () => {
         recipeId="r1"
       />,
     );
-    expect(screen.queryByText("Link to product")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /^Link to product/ }),
+    ).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: /exclude from shopping lists/i }),
     ).not.toBeInTheDocument();
@@ -626,7 +636,7 @@ describe("IngredientRow — measures that cannot be compared", () => {
   });
 });
 
-describe("IngredientRow — mobile link button", () => {
+describe("IngredientRow — the name beside the link button", () => {
   // Real geometry (container width > 0 at 390 px) is asserted by the
   // Playwright spec; jsdom has no layout, so here we pin the CSS contract
   // that produces it: an amount column of its own width beside a name that
@@ -644,7 +654,7 @@ describe("IngredientRow — mobile link button", () => {
     expect(screen.getByText("2 szt")).toHaveClass("shrink-0", "w-16");
   });
 
-  it("shortens the link button below sm and keeps its accessible label", () => {
+  it("shows one word on the row and keeps the full accessible label", () => {
     render(
       <IngredientRow
         ingredient={{ ...base, status: "unknown", is_linked: false }}
@@ -654,15 +664,10 @@ describe("IngredientRow — mobile link button", () => {
     const button = screen.getByRole("button", {
       name: /^Link to product/,
     });
-    expect(button).toHaveAttribute(
-      "aria-label",
-      expect.stringMatching(/^Link to product/),
-    );
-    expect(within(button).getByText("Link")).toHaveClass("sm:hidden");
-    expect(within(button).getByText("Link to product")).toHaveClass(
-      "hidden",
-      "sm:inline",
-    );
+    expect(within(button).getByText("Link")).not.toHaveClass("sm:hidden");
+    expect(
+      within(button).queryByText("Link to product"),
+    ).not.toBeInTheDocument();
   });
 });
 
