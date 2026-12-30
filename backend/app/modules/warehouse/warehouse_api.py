@@ -1547,6 +1547,32 @@ class WarehouseAPI:
         )
         return list(result.scalars().all())
 
+    async def get_target_lines_async(
+        self,
+        db: AsyncSession,
+        org_id: UUID,
+        target_id: UUID,
+    ) -> list[dict[str, str | Decimal | None]]:
+        """A document's lines for the approvals screen, empty for an unknown id."""
+
+        lines = await db.scalars(
+            select(DocumentLine)
+            .join(Document, Document.id == DocumentLine.document_id)
+            .where(Document.id == target_id, Document.organization_id == org_id)
+            .order_by(DocumentLine.line_number, DocumentLine.id)
+        )
+        return [
+            {
+                'name': line.name
+                or (line.product_template and line.product_template.name)
+                or '',
+                'quantity': line.expected_quantity,
+                'uom_symbol': line.uom.symbol if line.uom else None,
+                'unit_price': line.unit_price,
+            }
+            for line in lines
+        ]
+
     async def get_target_summaries_by_ids_async(
         self,
         db: AsyncSession,
@@ -1583,6 +1609,7 @@ class WarehouseAPI:
                 Document.source_location_id,
                 Document.target_location_id,
                 Document.complete_on_approval,
+                Document.scheduled_date,
                 func.coalesce(lines_count_subq.c.lines_count, 0).label('lines_count'),
             )
             .outerjoin(lines_count_subq, lines_count_subq.c.doc_id == Document.id)
@@ -1685,6 +1712,7 @@ class WarehouseAPI:
                 source_location_name=src_name,
                 target_location_name=tgt_name,
                 posts_on_approval=bool(row.complete_on_approval),
+                scheduled_date=row.scheduled_date,
             )
             result[row.id] = summary
         return result

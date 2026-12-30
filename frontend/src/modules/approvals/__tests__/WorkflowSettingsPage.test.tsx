@@ -371,7 +371,7 @@ describe("WorkflowSettingsPage", () => {
     );
     render(<WorkflowSettingsPage />, { wrapper: createWrapper() });
     expect(
-      await screen.findByText("· Anyone who may approve"),
+      await screen.findByText("Anyone who may approve"),
     ).toBeInTheDocument();
   });
 
@@ -1491,9 +1491,9 @@ describe("WorkflowSettingsPage — whose submissions a workflow holds", () => {
 
     expect(
       await screen.findByTestId("workflow-requesters-wf-1"),
-    ).toHaveTextContent("Documents submitted by: Storeman, Kasia");
+    ).toHaveTextContent("Storeman, Kasia");
     expect(screen.getByTestId("workflow-requesters-wf-2")).toHaveTextContent(
-      "Documents submitted by: everyone",
+      "Everyone",
     );
   });
 
@@ -1587,6 +1587,43 @@ describe("WorkflowSettingsPage — whose submissions a workflow holds", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: /Add person/ }),
+    ).toBeInTheDocument();
+  });
+
+  it("draws the path with who decides each step and what waits there", async () => {
+    signInWith(["approvals:read", "approvals:configure"]);
+    server.use(
+      http.get("/api/v1/approvals/workflows", () =>
+        HttpResponse.json(onePage([baseWorkflow])),
+      ),
+      http.get("/api/v1/approvals/workflows/approvers", () =>
+        HttpResponse.json({
+          user_ids: ["u-1", "u-2"],
+          open_user_ids: ["u-1", "u-2"],
+        }),
+      ),
+      http.get("/api/v1/approvals/requests", () =>
+        HttpResponse.json(
+          onePage(
+            [1, 2].map((n) => ({
+              id: `req-${n}`,
+              workflow_id: "wf-1",
+              current_stage: 1,
+              status: "PENDING",
+              decisions: [],
+            })),
+          ),
+        ),
+      ),
+    );
+    render(<WorkflowSettingsPage />, { wrapper: createWrapper() });
+
+    expect(await screen.findByText("2 people may approve")).toBeInTheDocument();
+    expect(await screen.findByText("2 waiting")).toBeInTheDocument();
+    expect(screen.getByText("Who submits")).toBeInTheDocument();
+    expect(screen.getByText("Document confirmed")).toBeInTheDocument();
+    expect(
+      screen.getByText("rejection returns it to draft"),
     ).toBeInTheDocument();
   });
 });

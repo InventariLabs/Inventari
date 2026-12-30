@@ -183,9 +183,12 @@ class WorkflowConfigured(BaseModel):
 
 
 class WorkflowApprovers(BaseModel):
-    """The members of the organization who could decide a stage naming them."""
+    """The members of the organization who could decide a stage."""
 
+    #: Could decide a stage that names them.
     user_ids: list[UUID]
+    #: Could decide an open stage, which names nobody.
+    open_user_ids: list[UUID]
 
 
 class ApprovalDecisionSchema(BaseModel):
@@ -199,6 +202,15 @@ class ApprovalDecisionSchema(BaseModel):
     created_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class TargetLineSchema(BaseModel):
+    """One line of what is to be approved, in the target's own order."""
+
+    name: str
+    quantity: Decimal
+    uom_symbol: str | None = None
+    unit_price: Decimal | None = None
 
 
 class ApprovalRequestSchema(BaseModel):
@@ -219,6 +231,9 @@ class ApprovalRequestSchema(BaseModel):
     decisions: list[ApprovalDecisionSchema] = []
     created_at: datetime
     target_summary: dict[str, Any] | None = None
+    # Filled by the single-request read only, for a target type with a lines
+    # provider; a page of requests stays light.
+    target_lines: list[TargetLineSchema] | None = None
     # Whether the person reading this can decide now. ``None`` when the endpoint
     # names no viewer.
     viewer_can_decide: bool | None = None

@@ -86,6 +86,9 @@ def _register_approval_target_summaries() -> None:
     approvals_api.register_target_summary_provider(
         'document', warehouse_api.get_target_summaries_by_ids_async
     )
+    approvals_api.register_target_lines_provider(
+        'document', warehouse_api.get_target_lines_async
+    )
 
 
 def _register_approval_scope_provider() -> None:

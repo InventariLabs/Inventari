@@ -10,6 +10,8 @@ import { stageName } from "@/modules/approvals/workflowStages";
 interface ApproveConfirmDialogProps {
   open: boolean;
   approval: ApprovalRequest;
+  /** A note already typed beside the button that opened this. */
+  initialNote: string;
   /** Rejects when the server refuses; the dialog then stays open with the reason. */
   onConfirm: (notes?: string) => Promise<unknown>;
   onCancel: () => void;
@@ -24,13 +26,14 @@ export function ApproveConfirmDialog({
   approval,
   onConfirm,
   onCancel,
+  initialNote,
 }: ApproveConfirmDialogProps) {
   const { t } = useTranslation("approvals");
   const [note, setNote] = useState("");
 
   useEffect(() => {
-    if (!open) setNote("");
-  }, [open]);
+    setNote(open ? initialNote : "");
+  }, [open, initialNote]);
 
   const summary = approval.target_summary ?? null;
   const stages = approval.workflow_stages ?? [];

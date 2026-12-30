@@ -1,7 +1,10 @@
 import { useAppMutation } from "@/lib/api/mutationFactory";
 import { invalidation } from "@/lib/api/invalidation";
 
-import { approvalsApi } from "@/modules/approvals/api/approvals";
+import {
+  approvalsApi,
+  type ApprovalRequest,
+} from "@/modules/approvals/api/approvals";
 import { useModuleQuery } from "@/hooks/queries/useModuleQuery";
 import { queryKeys } from "@/hooks/queries/keys";
 
@@ -22,6 +25,34 @@ export function useApprovalRequests(
     queryKey: queryKeys.approvals.requestList(params),
     queryFn: () => approvalsApi.listRequests(params),
     extraEnabled: options?.extraEnabled,
+  });
+}
+
+export function useEveryApprovalRequest(
+  params: { status: string; search?: string },
+  enabled: boolean,
+) {
+  return useModuleQuery("approvals", {
+    queryKey: queryKeys.approvals.requestList({ ...params, every: true }),
+    queryFn: () => approvalsApi.listEveryRequest(params),
+    extraEnabled: enabled,
+  });
+}
+
+/**
+ * One request with what its list row leaves out (`target_lines`); the row
+ * stands in until it arrives.
+ */
+export function useApprovalRequest(
+  id: string | null,
+  row: ApprovalRequest | undefined,
+) {
+  return useModuleQuery("approvals", {
+    // Under `requests`, so a decision refreshes it with the list.
+    queryKey: [...queryKeys.approvals.requests, "one", id],
+    queryFn: () => approvalsApi.getRequest(id as string),
+    extraEnabled: !!id,
+    placeholderData: row,
   });
 }
 

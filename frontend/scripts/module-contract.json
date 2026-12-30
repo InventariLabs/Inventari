@@ -2065,6 +2065,16 @@
                                   ]
                                 }
                               },
+                              "scheduled_date": {
+                                "optional": true,
+                                "type": {
+                                  "union": [
+                                    "null",
+                                    "string",
+                                    "undefined"
+                                  ]
+                                }
+                              },
                               "serial_number": {
                                 "optional": true,
                                 "type": {
@@ -2215,6 +2225,16 @@
                                         "type": {
                                           "union": [
                                             "boolean",
+                                            "undefined"
+                                          ]
+                                        }
+                                      },
+                                      "scheduled_date": {
+                                        "optional": true,
+                                        "type": {
+                                          "union": [
+                                            "null",
+                                            "string",
                                             "undefined"
                                           ]
                                         }
@@ -2389,6 +2409,16 @@
                                         "type": {
                                           "union": [
                                             "boolean",
+                                            "undefined"
+                                          ]
+                                        }
+                                      },
+                                      "scheduled_date": {
+                                        "optional": true,
+                                        "type": {
+                                          "union": [
+                                            "null",
+                                            "string",
                                             "undefined"
                                           ]
                                         }
@@ -2591,6 +2621,16 @@
                                     "type": {
                                       "union": [
                                         "boolean",
+                                        "undefined"
+                                      ]
+                                    }
+                                  },
+                                  "scheduled_date": {
+                                    "optional": true,
+                                    "type": {
+                                      "union": [
+                                        "null",
+                                        "string",
                                         "undefined"
                                       ]
                                     }

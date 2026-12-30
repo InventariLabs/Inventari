@@ -18,12 +18,20 @@ export function useCanDecideApprovals(): boolean {
 export function useCanDecideOnApproval(
   approval: ApprovalRequest | null | undefined,
 ): boolean {
-  const canDecide = useCanDecideApprovals();
-  if (!approval) return false;
-  // The server verdict covers delegation (a named person with only read) and
-  // self-requests; the local grant decides only for legacy null.
+  const hasGrant = useCanDecideApprovals();
+  return !!approval && mayDecide(approval, hasGrant);
+}
+
+/**
+ * The server verdict covers delegation (a named person with only read) and
+ * self-requests; the local grant decides only for legacy null.
+ */
+export function mayDecide(
+  approval: ApprovalRequest,
+  hasGrant: boolean,
+): boolean {
   if (approval.viewer_can_decide === true) return true;
-  return canDecide && approval.viewer_can_decide !== false;
+  return hasGrant && approval.viewer_can_decide !== false;
 }
 
 export function useCanConfigureWorkflows(): boolean {

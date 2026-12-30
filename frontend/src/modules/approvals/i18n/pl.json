@@ -15,7 +15,8 @@
   "navigation": {
     "dashboard": "Pulpit",
     "workflows": "Przepływy",
-    "settings": "Zatwierdzenia"
+    "settings": "Zatwierdzenia",
+    "moduleSettings": "Ustawienia"
   },
   "dashboard": {
     "title": "Wnioski o akceptację",
@@ -40,8 +41,6 @@
       "cancelled": "Anulowane"
     },
     "targetDeleted": "Dokument usunięty",
-    "cancelledOn": "Anulowano {{date}}",
-    "requestedBy": "przez {{name}}",
     "targetSummary": {
       "netAmount": "{{amount}} netto",
       "linesCount": "{{count}} pozycja",
@@ -95,11 +94,12 @@
     "noWorkflow": "Żaden przepływ akceptacji nie jest włączony",
     "noWorkflowHint": "Niczego nie można wysłać do akceptacji, dopóki nie działa przepływ. Utwórz go lub włącz w zakładce Przepływy.",
     "noWorkflowHintReadOnly": "Niczego nie można wysłać do akceptacji, dopóki nie działa przepływ. Poproś o jego ustawienie osobę uprawnioną do konfiguracji akceptacji.",
-    "openWorkflows": "Otwórz przepływy"
+    "openWorkflows": "Otwórz przepływy",
+    "requestedBy": "przez {{name}}"
   },
   "workflows": {
     "title": "Przepływy akceptacji",
-    "subtitle": "Konfiguruj wieloetapowe przepływy akceptacji dla każdego typu operacji",
+    "subtitle": "Kto i w jakiej kolejności zatwierdza",
     "selfApproveBanner": "Wskazówka: jeśli użytkownik jest jedynym przypisanym zatwierdzającym na etapie, etap ten zostanie zatwierdzony automatycznie w jego imieniu przy tworzeniu wniosku. Etap otwarty — nie: gdy jedynym posiadaczem uprawnienia „Akceptacja zgłoszeń” jest wnioskodawca, wniosek czeka, aż uprawnienie dostanie ktoś inny.",
     "empty": "Brak skonfigurowanych przepływów",
     "emptyHint": "Utwórz przepływ, aby określić kto musi akceptować operacje danego typu.",
@@ -139,10 +139,6 @@
     "selectApprovers": "Wybierz akceptantów",
     "searchUsers": "Szukaj użytkowników…",
     "noUsersFound": "Nie znaleziono użytkowników",
-    "summary_one": "Cel: {{target}} · 1 etap",
-    "summary_few": "Cel: {{target}} · {{count}} etapy",
-    "summary_many": "Cel: {{target}} · {{count}} etapów",
-    "summary_other": "Cel: {{target}} · {{count}} etapu",
     "inactive": "Nieaktywny",
     "deadEndTitle": "Etap, którego nikt nie może rozstrzygnąć",
     "active": "Aktywny",
@@ -240,7 +236,34 @@
     "editNamed": "Edytuj {{name}}",
     "deactivateNamed": "Wyłącz {{name}}",
     "activateNamed": "Włącz {{name}}",
-    "deleteNamed": "Usuń {{name}}"
+    "deleteNamed": "Usuń {{name}}",
+    "selfApproveTopic": "jedna wskazana osoba",
+    "flow": {
+      "submits": "Kto składa",
+      "everyone": "Wszyscy",
+      "on_document": "potwierdzając dokument",
+      "on_purchase_order": "potwierdzając zamówienie",
+      "on_equipment_checkout": "wydając sprzęt",
+      "on_other": "wysyłając do akceptacji",
+      "stage": "Etap {{order}}",
+      "named_one": "jedna wskazana osoba",
+      "named_few": "jedna z {{count}} wskazanych osób",
+      "named_many": "jedna z {{count}} wskazanych osób",
+      "named_other": "jedna z {{count}} wskazanych osób",
+      "mayApprove_one": "może zatwierdzać: {{count}} osoba",
+      "mayApprove_few": "może zatwierdzać: {{count}} osoby",
+      "mayApprove_many": "może zatwierdzać: {{count}} osób",
+      "mayApprove_other": "może zatwierdzać: {{count}} osoby",
+      "waiting_one": "czeka {{count}}",
+      "waiting_few": "czekają {{count}}",
+      "waiting_many": "czeka {{count}}",
+      "waiting_other": "czeka {{count}}",
+      "end": "Na końcu",
+      "rejected_document": "odrzucenie wraca do szkicu",
+      "rejected_purchase_order": "odrzucenie wraca do szkicu",
+      "rejected_equipment_checkout": "odrzucenie wstrzymuje wydanie",
+      "rejected_other": "odrzucenie zatrzymuje sprawę"
+    }
   },
   "request": {
     "pending": "Oczekujący",
@@ -325,7 +348,9 @@
   },
   "settings": {
     "allowAdminSelfApprove": "Administrator może zatwierdzać własne wnioski",
-    "allowAdminSelfApproveDescription": "Domyślnie wyłączone: krok akceptacji istnieje po to, by nad decyzją stanęła druga osoba. Włącz, gdy administrator jest jedynym akceptantem i przepływ inaczej stanąłby w miejscu."
+    "allowAdminSelfApproveDescription": "Domyślnie wyłączone: krok akceptacji istnieje po to, by nad decyzją stanęła druga osoba. Włącz, gdy administrator jest jedynym akceptantem i przepływ inaczej stanąłby w miejscu.",
+    "title": "Ustawienia akceptacji",
+    "subtitle": "Jak działają akceptacje"
   },
   "documentQueue": {
     "parkedTitle": "Zaparkowane — nikt nie może zdecydować",
@@ -342,6 +367,60 @@
       "title": "Akceptacja jest wymagana, ale nic jej nie pilnuje",
       "description": "Nie ma przepływu akceptacji dla dokumentów, więc potwierdzenie dokumentu zostanie odrzucone. Utwórz przepływ albo wyłącz ten wymóg.",
       "action": "Utwórz przepływ"
+    }
+  },
+  "queue": {
+    "summaryMine_one": "{{count}} czeka na Ciebie",
+    "summaryMine_few": "{{count}} czekają na Ciebie",
+    "summaryMine_many": "{{count}} czeka na Ciebie",
+    "summaryMine_other": "{{count}} czeka na Ciebie",
+    "summaryOthers_one": "{{count}} na inne osoby",
+    "summaryOthers_few": "{{count}} na inne osoby",
+    "summaryOthers_many": "{{count}} na inne osoby",
+    "summaryOthers_other": "{{count}} na inne osoby",
+    "waitingForYou": "Czeka na Ciebie",
+    "waitingForOthers": "Czeka na innych",
+    "sinceToday": "od dzisiaj",
+    "sinceYesterday": "od wczoraj",
+    "sinceDays_one": "od {{count}} dnia",
+    "sinceDays_few": "od {{count}} dni",
+    "sinceDays_many": "od {{count}} dni",
+    "sinceDays_other": "od {{count}} dnia",
+    "with": "u: {{names}}, {{since}}",
+    "deliveryBy": "dostawa do {{date}}",
+    "scheduledFor": "planowane na {{date}}",
+    "net": "netto",
+    "route": {
+      "submitted": "Złożone",
+      "yourDecision": "{{stage}} — Twoja decyzja",
+      "waitsFor": "czeka na: {{names}}",
+      "anyone": "może każda uprawniona osoba",
+      "withdrawn": "Wycofane",
+      "afterYours": "po Twojej akceptacji",
+      "afterAll": "po akceptacji",
+      "outcome": {
+        "purchase_order": "Zamówienie potwierdzone",
+        "document": "Dokument potwierdzony",
+        "documentPosted": "Stan zaksięgowany",
+        "equipment_checkout": "Można wydać sprzęt",
+        "other": "Zaakceptowane"
+      }
+    },
+    "lines": {
+      "item": "Pozycja",
+      "quantity": "Ilość",
+      "price": "Cena netto",
+      "value": "Wartość",
+      "total": "Razem netto",
+      "more_one": "i jeszcze {{count}} pozycja",
+      "more_few": "i jeszcze {{count}} pozycje",
+      "more_many": "i jeszcze {{count}} pozycji",
+      "more_other": "i jeszcze {{count}} pozycji",
+      "caption": "Co jest zatwierdzane"
+    },
+    "note": {
+      "label": "Notatka do decyzji",
+      "placeholder": "Notatka do decyzji (przy odrzuceniu wymagana)"
     }
   }
 }

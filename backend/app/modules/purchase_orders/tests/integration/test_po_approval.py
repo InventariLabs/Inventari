@@ -1140,3 +1140,58 @@ class TestApprovalActsAreJournalledOnTheOrder:
         assert reject_act['notes'] == 'too dear'
         assert reject_act['before'] == {'status': 'PENDING_APPROVAL'}
         assert reject_act['after'] == {'status': 'DRAFT'}
+
+
+@pytest.mark.integration
+class TestTheQueueShowsWhatIsSigned:
+    """An approver reads the lines beside the decision, without opening the order."""
+
+    def test_one_request_carries_the_lines_and_the_delivery_date(
+        self,
+        client: TestClient,
+        approval_headers: dict[str, str],
+        approval_partner: Any,
+        approval_template: Any,
+        approval_workflow: None,
+    ) -> None:
+        _set_settings(client, approval_headers, approval_required=True)
+        created = client.post(
+            PO_URL,
+            headers=approval_headers,
+            json={
+                'partner_id': str(approval_partner.id),
+                'scheduled_date': '2026-01-08',
+                'lines': [
+                    {
+                        'product_template_id': str(approval_template.id),
+                        'quantity_ordered': 14,
+                        'unit_price': '4800.00',
+                    },
+                    {'name': 'Docking station', 'quantity_ordered': 2},
+                ],
+            },
+        )
+        assert created.status_code == status.HTTP_201_CREATED, created.text
+        po = created.json()
+        confirmed = client.post(
+            f'{PO_URL}/{po["id"]}/confirm', headers=approval_headers
+        )
+        assert confirmed.json()['status'] == 'PENDING_APPROVAL', confirmed.text
+        listed = _approval_of(client, approval_headers, po['id'])
+
+        one = client.get(
+            f'/api/v1/approvals/requests/{listed["id"]}', headers=approval_headers
+        )
+
+        assert one.status_code == 200, one.text
+        lines = one.json()['target_lines']
+        assert [line['name'] for line in lines] == [
+            'Approval Product',
+            'Docking station',
+        ]
+        assert Decimal(lines[0]['quantity']) == 14
+        assert Decimal(lines[0]['unit_price']) == Decimal('4800')
+        assert lines[1]['unit_price'] is None
+        assert one.json()['target_summary']['scheduled_date'] == '2026-01-08'
+        # A page of the queue does not carry every line of every order.
+        assert listed['target_lines'] is None

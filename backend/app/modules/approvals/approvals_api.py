@@ -27,8 +27,10 @@ from .target_scopes import (
     register_target_scope_provider,
 )
 from .target_summaries import (
+    TargetLinesProvider,
     TargetSearchProvider,
     TargetSummaryProvider,
+    register_target_lines_provider,
     register_target_search_provider,
     register_target_summary_provider,
 )
@@ -47,6 +49,19 @@ class ApprovalsAPI:
         Without one the queue shows the bare identifier.
         """
         register_target_summary_provider(target_type, provider)
+
+    @staticmethod
+    def register_target_lines_provider(
+        target_type: str, provider: TargetLinesProvider
+    ) -> None:
+        """Show an approver the lines of your target beside the decision.
+
+        Call it at import time. The provider takes ``(db, org_id, target_id)``
+        and returns, in your own order, mappings with ``name``, ``quantity``,
+        ``uom_symbol`` and ``unit_price`` (the last two may be ``None``).
+        Without one the request shows its summary alone.
+        """
+        register_target_lines_provider(target_type, provider)
 
     @staticmethod
     def register_target_search_provider(

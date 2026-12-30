@@ -24,6 +24,7 @@ const baseRequest: ApprovalRequest = {
 const renderDialog = (approval: ApprovalRequest) =>
   render(
     <ApproveConfirmDialog
+      initialNote=""
       open
       approval={approval}
       onConfirm={() => Promise.resolve()}

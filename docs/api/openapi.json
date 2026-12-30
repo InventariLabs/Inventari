@@ -2353,7 +2353,7 @@
           "Approvals"
         ],
         "summary": "List People Who Can Decide",
-        "description": "Which members of the organization could decide a stage they are named on.\n\nSaving a workflow refuses a stage that names only people outside this list,\nunless ``allow_undecidable_stages`` is set.",
+        "description": "Which members of the organization could decide a stage: one naming them,\nand one left open.\n\nSaving a workflow refuses a stage that names only people outside this list,\nunless ``allow_undecidable_stages`` is set.",
         "operationId": "list_people_who_can_decide_api_v1_approvals_workflows_approvers_get",
         "responses": {
           "200": {
@@ -54795,6 +54795,20 @@
               }
             ],
             "title": "Target Summary"
+          },
+          "target_lines": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/TargetLineSchema"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Lines"
           },
           "viewer_can_decide": {
             "anyOf": [
@@ -118510,6 +118524,47 @@
         ],
         "title": "TagMergeResponse"
       },
+      "TargetLineSchema": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "quantity": {
+            "type": "string",
+            "title": "Quantity"
+          },
+          "uom_symbol": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uom Symbol"
+          },
+          "unit_price": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Price"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "quantity"
+        ],
+        "title": "TargetLineSchema",
+        "description": "One line of what is to be approved, in the target's own order."
+      },
       "TargetType": {
         "type": "string",
         "enum": [
@@ -123986,14 +124041,23 @@
             },
             "type": "array",
             "title": "User Ids"
+          },
+          "open_user_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Open User Ids"
           }
         },
         "type": "object",
         "required": [
-          "user_ids"
+          "user_ids",
+          "open_user_ids"
         ],
         "title": "WorkflowApprovers",
-        "description": "The members of the organization who could decide a stage naming them."
+        "description": "The members of the organization who could decide a stage."
       },
       "WorkflowConfigured": {
         "properties": {

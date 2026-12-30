@@ -960,6 +960,8 @@ class DocumentTargetSummaryDTO(BaseModel):
     #: Submitted through the one-step action: approving it posts the stock instead
     #: of leaving it confirmed for later execution.
     posts_on_approval: bool = False
+    #: When it is planned to be carried out.
+    scheduled_date: date | None = None
 
     model_config = ConfigDict(from_attributes=True)
 

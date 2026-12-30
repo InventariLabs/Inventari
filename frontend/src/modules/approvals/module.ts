@@ -1,5 +1,5 @@
 import { lazy } from "react";
-import { LayoutDashboard, Settings, CheckCheck } from "lucide-react";
+import { LayoutDashboard, Settings, CheckCheck, Workflow } from "lucide-react";
 
 import { moduleRegistry, slotComponent } from "@/lib/moduleRegistry";
 
@@ -12,6 +12,9 @@ import { useApprovalActionItems } from "./hooks/useApprovalActionItems";
 
 const ApprovalsDashboard = lazy(() => import("./pages/ApprovalsDashboard"));
 const WorkflowSettingsPage = lazy(() => import("./pages/WorkflowSettingsPage"));
+const ApprovalsSettingsPage = lazy(
+  () => import("./pages/ApprovalsSettingsPage"),
+);
 const ApprovalsModuleSettingsPage = lazy(
   () => import("./pages/ApprovalsModuleSettingsPage"),
 );
@@ -48,9 +51,19 @@ moduleRegistry.register({
       },
       {
         path: "/approvals/workflows",
-        icon: Settings,
+        icon: Workflow,
         labelKey: "approvals:navigation.workflows",
         order: 20,
+      },
+      {
+        path: "/approvals/settings",
+        icon: Settings,
+        labelKey: "approvals:navigation.moduleSettings",
+        titleKey: "approvals:settings.title",
+        // Module settings are read and written by an admin-only endpoint.
+        roles: ["admin"],
+        // Settings sit last in the module bar (UI_GUIDELINES §2.14a).
+        order: 90,
       },
     ],
   },
@@ -59,6 +72,11 @@ moduleRegistry.register({
   routes: [
     { path: "/approvals", component: ApprovalsDashboard },
     { path: "/approvals/workflows", component: WorkflowSettingsPage },
+    {
+      path: "/approvals/settings",
+      component: ApprovalsSettingsPage,
+      readPermission: ["admin:access"],
+    },
   ],
   slots: [
     {

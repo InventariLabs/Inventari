@@ -795,7 +795,8 @@ export interface paths {
         };
         /**
          * List People Who Can Decide
-         * @description Which members of the organization could decide a stage they are named on.
+         * @description Which members of the organization could decide a stage: one naming them,
+         *     and one left open.
          *
          *     Saving a workflow refuses a stage that names only people outside this list,
          *     unless ``allow_undecidable_stages`` is set.
@@ -14710,6 +14711,8 @@ export interface components {
             target_summary?: {
                 [key: string]: unknown;
             } | null;
+            /** Target Lines */
+            target_lines?: components["schemas"]["TargetLineSchema"][] | null;
             /** Viewer Can Decide */
             viewer_can_decide?: boolean | null;
             /** Solvable */
@@ -36842,6 +36845,20 @@ export interface components {
             updated_recipes: number;
         };
         /**
+         * TargetLineSchema
+         * @description One line of what is to be approved, in the target's own order.
+         */
+        TargetLineSchema: {
+            /** Name */
+            name: string;
+            /** Quantity */
+            quantity: string;
+            /** Uom Symbol */
+            uom_symbol?: string | null;
+            /** Unit Price */
+            unit_price?: string | null;
+        };
+        /**
          * TargetType
          * @description A thing an approval workflow can be attached to.
          * @enum {string}
@@ -38773,11 +38790,13 @@ export interface components {
         };
         /**
          * WorkflowApprovers
-         * @description The members of the organization who could decide a stage naming them.
+         * @description The members of the organization who could decide a stage.
          */
         WorkflowApprovers: {
             /** User Ids */
             user_ids: string[];
+            /** Open User Ids */
+            open_user_ids: string[];
         };
         /**
          * WorkflowConfigured
