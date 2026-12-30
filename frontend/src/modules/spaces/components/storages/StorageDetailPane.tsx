@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import {
   Clock3,
   Edit2,
@@ -62,8 +62,19 @@ interface StorageDetailPaneProps {
   onMove: (ids: string[]) => void;
   onAddInside: () => void;
   onDeleted: () => void;
+  /** Runs `go`, a way off this screen, unless typed work keeps the reader. */
+  onLeave: (go: () => void) => void;
   /** Opens on Products when the reader arrived from a product link. */
   initialTab?: TabValue;
+}
+
+/** A phone lists an action in a menu, with no link for the page to stop. */
+function exitTo(
+  path: string,
+  isPhone: boolean,
+  go: () => void,
+): Pick<PageAction, "to" | "onSelect"> {
+  return isPhone ? { onSelect: go } : { to: path };
 }
 
 /**
@@ -81,6 +92,7 @@ export function StorageDetailPane({
   onMove,
   onAddInside,
   onDeleted,
+  onLeave,
   initialTab = "contents",
 }: StorageDetailPaneProps) {
   const { t } = useTranslation(["locations", "common", "items", "labels"]);
@@ -89,6 +101,7 @@ export function StorageDetailPane({
   const [draftName, setDraftName] = useState(storage.name);
   const renameInputRef = useRef<HTMLInputElement>(null);
   const renameMutation = useUpdateStorage();
+  const navigate = useNavigate();
   const isPhone = useMediaQuery(PHONE_QUERY);
   const {
     agents: printers,
@@ -165,7 +178,9 @@ export function StorageDetailPane({
         id: "add-product",
         label: t("locations:detail.addProductHere"),
         icon: <PackagePlus size={16} />,
-        to: addProductPath,
+        ...exitTo(addProductPath, isPhone, () =>
+          onLeave(() => navigate(addProductPath)),
+        ),
       },
     // A location without a short code has no label to print.
     Boolean(storage.short_code) && {

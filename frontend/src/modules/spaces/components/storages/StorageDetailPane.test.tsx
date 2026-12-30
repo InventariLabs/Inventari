@@ -69,6 +69,7 @@ function renderPane(shown: StorageLocation = storage) {
     onMove: vi.fn(),
     onAddInside: vi.fn(),
     onDeleted: vi.fn(),
+    onLeave: (go: () => void) => go(),
   };
   const { search } = renderRouted(<StorageDetailPane {...props} />);
   return { ...props, search };

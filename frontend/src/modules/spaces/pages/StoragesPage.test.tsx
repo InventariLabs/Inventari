@@ -1718,4 +1718,173 @@ describe("StoragesPage — one screen", () => {
     ).toBeInTheDocument();
     expect(scan).toHaveValue("");
   });
+
+  /** Opens the settings of Dry Goods and types a name that is not saved. */
+  const typeInSettings = async (entry = "/inventory/locations/zone") => {
+    renderPage(entry);
+    await userEvent.click(await screen.findByRole("tab", { name: "Settings" }));
+    const name = await screen.findByRole("textbox", { name: "Name" });
+    await userEvent.clear(name);
+    await userEvent.type(name, "Half typed");
+    return name;
+  };
+
+  const inTree = async (place: RegExp) =>
+    within(await screen.findByRole("tree", { name: "Locations" })).findByRole(
+      "treeitem",
+      { name: place },
+    );
+
+  const inPath = async (step: string) =>
+    within(
+      await screen.findByRole("navigation", { name: "Location path" }),
+    ).findByRole("button", { name: step });
+
+  it.each([
+    ["a row of the tree", () => inTree(/Freezer/)],
+    [
+      "a result of the search",
+      async () => {
+        await userEvent.type(
+          screen.getByRole("textbox", { name: "Search by name or code" }),
+          "Freez",
+        );
+        return screen.findByRole("button", { name: /Freezer/ });
+      },
+    ],
+    ["a step of the path", () => inPath("Pantry Building")],
+    ["the start of the path", () => inPath("All locations")],
+    [
+      "the link to the archive",
+      async () => screen.getByRole("link", { name: "Archived locations" }),
+    ],
+    [
+      "the link that adds a product",
+      async () => screen.getByRole("link", { name: /add product here/i }),
+    ],
+  ])("asks before %s leaves typed settings behind", async (_way, find) => {
+    const name = await typeInSettings();
+
+    await userEvent.click(await find());
+
+    const question = await screen.findByRole("alertdialog", {
+      name: "Unsaved changes",
+    });
+    await userEvent.click(
+      within(question).getByRole("button", { name: "Cancel" }),
+    );
+    await waitFor(() =>
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument(),
+    );
+    expect(name).toBeInTheDocument();
+    expect(name).toHaveValue("Half typed");
+    expect(
+      screen.getByRole("heading", { name: "Dry Goods" }),
+    ).toBeInTheDocument();
+  });
+
+  it("opens the picked location once the reader agrees to drop the text", async () => {
+    await typeInSettings();
+
+    await userEvent.click(await inTree(/Freezer/));
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Leave anyway" }),
+    );
+
+    expect(
+      await screen.findByRole("heading", { name: "Freezer" }),
+    ).toBeInTheDocument();
+  });
+
+  it("asks a phone before adding a product from the menu drops typed text", async () => {
+    mockPhoneViewport();
+    const name = await typeInSettings();
+
+    await userEvent.click(screen.getByRole("button", { name: "More actions" }));
+    await userEvent.click(
+      await screen.findByRole("button", { name: /add product here/i }),
+    );
+
+    expect(
+      await screen.findByRole("alertdialog", { name: "Unsaved changes" }),
+    ).toBeInTheDocument();
+    expect(name).toHaveValue("Half typed");
+  });
+
+  it("keeps the settings opened by the address when their own location is picked", async () => {
+    const name = await typeInSettings(
+      "/inventory/locations/zone?configure=true",
+    );
+
+    await userEvent.click(await inTree(/Dry Goods/));
+
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    expect(name).toBeInTheDocument();
+    expect(name).toHaveValue("Half typed");
+  });
+
+  it("asks only to delete when a location with typed settings is deleted", async () => {
+    serveLocations(
+      summaries.map((entry) =>
+        entry.id === "zone" ? { ...entry, items_count: 0 } : entry,
+      ),
+    );
+    server.use(
+      http.delete(
+        "/api/v1/locations/:id",
+        () => new HttpResponse(null, { status: 204 }),
+      ),
+    );
+    await typeInSettings();
+
+    await userEvent.click(
+      within(screen.getByRole("tabpanel")).getByRole("button", {
+        name: "Actions for Dry Goods",
+      }),
+    );
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Delete" }),
+    );
+    await userEvent.click(
+      within(await screen.findByRole("alertdialog")).getByRole("button", {
+        name: "Delete",
+      }),
+    );
+
+    expect(
+      await screen.findByRole("heading", { name: "Pantry Building" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+  });
+
+  it("does not ask after the tree archives the location whose settings are typed in", async () => {
+    server.use(
+      http.get("/api/v1/locations/:id/summary", ({ params }) =>
+        HttpResponse.json(summaries.find((entry) => entry.id === params.id)),
+      ),
+      http.post("/api/v1/locations/:id/archive", ({ params }) =>
+        HttpResponse.json(detailFor(String(params.id))),
+      ),
+    );
+    const name = await typeInSettings("/inventory/locations/freezer");
+
+    await userEvent.click(
+      within(screen.getByRole("tree", { name: "Locations" })).getByRole(
+        "button",
+        { name: "Actions for Freezer" },
+      ),
+    );
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Archive…" }),
+    );
+    const archive = within(await screen.findByRole("alertdialog")).getByRole(
+      "button",
+      { name: "Archive" },
+    );
+    await waitFor(() => expect(archive).toBeEnabled());
+    await userEvent.click(archive);
+
+    await waitFor(() => expect(name).not.toBeInTheDocument());
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+  });
 });
