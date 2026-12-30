@@ -270,7 +270,8 @@ function SourceOrderReference({
 /**
  * The reference, unless it only repeats the order the document was received
  * against (a receipt made from the order's page), which the order row already
- * names. A reference another module wrote reads as words, linked to its page.
+ * names, or the document this one corrects, which has its own link. A reference
+ * another module wrote reads as words, linked to its page.
  */
 function ExternalReference({
   doc,
@@ -281,7 +282,7 @@ function ExternalReference({
 }) {
   const readReference = useDocumentReference();
   const reference = doc.external_reference;
-  if (doc.type === "CORRECTION" || !reference) return null;
+  if (doc.corrects_document_id || !reference) return null;
   if (doc.source_orders?.some((order) => order.number === reference))
     return null;
   const read = readReference(reference, doc.meta_data);

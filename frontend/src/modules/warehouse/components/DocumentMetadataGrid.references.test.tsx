@@ -389,9 +389,12 @@ describe("DocumentMetadataGrid on a transfer back that corrects its original", (
       }),
     );
 
-    expect(
-      screen.getAllByRole("link", { name: /MM\/2026\/11\/0001/ }),
-    ).toHaveLength(1);
+    const named = screen.getAllByText(/MM\/2026\/11\/0001/);
+    expect(named).toHaveLength(1);
+    expect(named[0].closest("a")).toHaveAttribute(
+      "href",
+      "/warehouse/documents/doc-0",
+    );
     expect(screen.getByText("Counting error")).toBeVisible();
   });
 });
