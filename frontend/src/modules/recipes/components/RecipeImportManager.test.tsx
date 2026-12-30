@@ -41,6 +41,8 @@ const t = ((key: string, opts?: Record<string, unknown>) => {
     "recipes:import_export.import_from_url": "Import from URL",
     "recipes:import_export.import_from_json": "Import from JSON",
     "recipes:import_export.import_url_placeholder": "url",
+    "recipes:import_export.import_url_translation":
+      en.import_export.import_url_translation,
     "recipes:import_export.import_json_placeholder": "paste",
     "recipes:import_export.show_example": "Insert example format",
     "recipes:import_export.example_replace_title": "Replace your text?",
@@ -157,6 +159,14 @@ describe("RecipeImportManager — the import modal knows what the AI registry kn
       screen.getByRole("tab", { name: "Import from URL" }),
     ).toHaveAttribute("aria-selected", "true");
     expect(screen.getByRole("button", { name: "Import" })).toBeDisabled(); // no URL yet
+  });
+
+  it("says under the address that a recipe in another language is translated", () => {
+    purposes.push(purposeBound("conn-1", true));
+    renderManager();
+    expect(screen.getByPlaceholderText("url")).toHaveAccessibleDescription(
+      "A recipe in another language is translated into the app's language.",
+    );
   });
 
   it("opens on the JSON tab when the registry says URL import cannot work", () => {

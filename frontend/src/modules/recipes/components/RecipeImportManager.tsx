@@ -232,6 +232,7 @@ export function RecipeImportManager({
         jsonLabel={t("recipes:import_export.import_json_label")}
         urlPlaceholder={t("recipes:import_export.import_url_placeholder")}
         jsonPlaceholder={t("recipes:import_export.import_json_placeholder")}
+        urlDescription={t("recipes:import_export.import_url_translation")}
         showExampleText={t("recipes:import_export.show_example")}
         cancelText={t("common:form.cancel")}
         submitText={t("recipes:import_export.import_submit")}

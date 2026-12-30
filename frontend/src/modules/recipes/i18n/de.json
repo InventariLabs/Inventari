@@ -473,6 +473,7 @@
     "import_from_url": "Von URL importieren",
     "import_url_label": "Rezept-URL",
     "import_url_placeholder": "https://example.com/recipe",
+    "import_url_translation": "Ein Rezept in einer anderen Sprache wird in die Sprache der App übersetzt.",
     "import_from_json": "Von JSON importieren",
     "import_json_label": "Rezept-JSON",
     "import_json_placeholder": "Rezept-JSON hier einfügen …",
