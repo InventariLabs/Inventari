@@ -1031,3 +1031,24 @@ def test_a_portion_with_a_best_before_before_its_day_is_refused(
     )
 
     assert refused.status_code == 400, refused.text
+
+
+def test_the_batch_record_keeps_the_steps_and_their_days(winery: _Winery) -> None:
+    order_id = winery.draft()
+    assert winery.post(order_id, 'start').status_code == 200
+    ticked = winery.client.put(
+        f'{API}/orders/{order_id}/steps/0',
+        headers=winery.headers,
+        json={'done_on': datetime.now(tz=UTC).date().isoformat()},
+    )
+    assert ticked.status_code == 200, ticked.text
+    finished = winery.post(order_id, 'finish', {'actual_qty': '4'})
+    assert finished.status_code == 200, finished.text
+
+    record = winery.client.get(
+        f'{API}/orders/{order_id}/record', headers=winery.headers
+    ).json()
+    assert [(step['text'], step['done_on']) for step in record['steps']] == [
+        ('Rack', datetime.now(tz=UTC).date().isoformat()),
+        ('Filter', None),
+    ]

@@ -28,6 +28,7 @@ from ._schemas_batches import (
     BatchRecordBatch,
     BatchRecordIngredient,
     BatchRecordRead,
+    ProductionStepRead,
 )
 from .models import ProductionOrder, ProductionOrderLine
 from .production_journal import unit_symbol
@@ -296,6 +297,7 @@ async def build_batch_record(
             db, organization_id, order.output_storage_location_id
         ),
         ingredients=ingredients,
+        steps=[ProductionStepRead.model_validate(step) for step in order.steps or []],
         material_cost=(
             sum((row.cost or Decimal('0') for row in ingredients), Decimal('0'))
             if lines

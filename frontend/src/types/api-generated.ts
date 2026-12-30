@@ -16013,6 +16013,8 @@ export interface components {
             output_location_name?: string | null;
             /** Ingredients */
             ingredients?: components["schemas"]["BatchRecordIngredient"][];
+            /** Steps */
+            steps?: components["schemas"]["ProductionStepRead"][];
             /** Material Cost */
             material_cost?: string | null;
             /**
@@ -30870,7 +30872,7 @@ export interface components {
         };
         /**
          * ProductionStepRead
-         * @description One process step of a run in progress: its text, its work and waiting
+         * @description One process step of a started run: its text, its work and waiting
          *     time in minutes, and the day it was done.
          */
         ProductionStepRead: {

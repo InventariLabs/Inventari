@@ -58985,6 +58985,13 @@
             "type": "array",
             "title": "Ingredients"
           },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/ProductionStepRead"
+            },
+            "type": "array",
+            "title": "Steps"
+          },
           "material_cost": {
             "anyOf": [
               {
@@ -102471,7 +102478,7 @@
         },
         "type": "object",
         "title": "ProductionStepRead",
-        "description": "One process step of a run in progress: its text, its work and waiting\ntime in minutes, and the day it was done."
+        "description": "One process step of a started run: its text, its work and waiting\ntime in minutes, and the day it was done."
       },
       "ProductionStepTick": {
         "properties": {

@@ -39,6 +39,7 @@ from . import (
     recipe_service,
 )
 from ._router_bom import _attach_child_names
+from ._schemas_batches import ProductionStepRead
 from ._schemas_production import (
     MonthlyResultItem,
     ProductionMadeCreate,
@@ -55,7 +56,6 @@ from ._schemas_production import (
     ProductionPortionRead,
     ProductionPreviewRequest,
     ProductionPreviewResponse,
-    ProductionStepRead,
     ProductionStepTick,
     ProductionStockMoveRead,
     ShortageItemRead,
