@@ -57,12 +57,11 @@ async function move(page: Page, dialog: Locator): Promise<void> {
   await expect(dialog.getByText("Import complete")).toBeVisible();
 }
 
-/** The number the review shows for one kind of record in the file. */
+/** The number the review shows for one kind of record: the figure under its label. */
 function count(dialog: Locator, label: string): Locator {
   return dialog
-    .locator("dl > div")
-    .filter({ has: dialog.page().getByText(label, { exact: true }) })
-    .locator("dd");
+    .getByText(label, { exact: true })
+    .locator("xpath=following-sibling::*[1]");
 }
 
 /** The line of "Stays in Grocy" for one kind of record, with its count. */
