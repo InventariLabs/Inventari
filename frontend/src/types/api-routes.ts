@@ -424,6 +424,7 @@ export const API_ROUTES = [
   "/api/v1/rentals/buffer-rules",
   "/api/v1/rentals/buffer-rules/{rule_id}",
   "/api/v1/rentals/calendar",
+  "/api/v1/rentals/catalogue",
   "/api/v1/rentals/categories",
   "/api/v1/rentals/clients",
   "/api/v1/rentals/kits",

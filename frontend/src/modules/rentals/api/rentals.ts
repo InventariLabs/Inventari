@@ -39,6 +39,9 @@ export type Client = components["schemas"]["ClientSchema"];
 export type Charges = components["schemas"]["ChargesSchema"];
 export type Counted = components["schemas"]["CountedSchema"];
 export type CheckPrices = components["schemas"]["CheckPrices"];
+export type Catalogue = components["schemas"]["CatalogueResponse"];
+export type CatalogueEntry = components["schemas"]["CatalogueEntry"];
+export type CatalogueUnit = components["schemas"]["CatalogueUnit"];
 export type PriceIn = components["schemas"]["PriceIn"];
 export type DepositReturnIn = components["schemas"]["DepositReturnIn"];
 export type MoneyEvent = components["schemas"]["BookingMoneyEvent"];
@@ -72,6 +75,15 @@ export interface BorrowerOption {
 export const rentalsApi = {
   today: async (): Promise<Today> => {
     const response = await api.get<Today>("/rentals/today");
+    return response.data;
+  },
+
+  /** Everything there is to book for one window. */
+  catalogue: async (params: {
+    starts_at: string;
+    ends_at: string;
+  }): Promise<Catalogue> => {
+    const response = await api.get<Catalogue>("/rentals/catalogue", { params });
     return response.data;
   },
 
