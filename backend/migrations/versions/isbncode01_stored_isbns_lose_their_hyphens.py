@@ -30,8 +30,11 @@ depends_on: str | Sequence[str] | None = None
 _PAGE = 5000
 _FIRST_ID = uuid.UUID(int=0)
 
+#: A product's own codes: its main one, then its further ones.
+_PRODUCT_CODES = ('product_templates', 'product_barcodes')
+
 #: What holds a product code: the product it names, and whether it is deleted.
-#: Products come first, as a further code never repeats its product's main one.
+#: Main codes come first, so one is converted before a further code like it.
 _HOLDERS = {
     'product_templates': 'id AS product, false AS binned',
     'product_barcodes': 'template_id AS product, false AS binned',
@@ -98,11 +101,9 @@ def _changes(conn: sa.Connection) -> dict[str, list[dict[str, object]]]:
         }
         if products - {row.product}:
             continue
-        if not row.binned and (table, row.org, code) in taken:
-            continue
-        if table == 'product_barcodes' and (
-            ('product_templates', row.org, code) in taken
-        ):
+        # A product's further codes never repeat its main one, nor the reverse.
+        peers = (table,) if table == 'items' else _PRODUCT_CODES
+        if not row.binned and any((peer, row.org, code) in taken for peer in peers):
             continue
         changes[table].append({'id': row.id, 'code': code})
         if not row.binned:
