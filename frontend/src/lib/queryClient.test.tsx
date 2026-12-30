@@ -27,7 +27,7 @@ vi.mock("@/contexts/ModulesContext", () => ({
   useModules: () => ({ isModuleEnabled: () => true, isLoading: false }),
 }));
 
-const period = { date_from: "2030-01-01", date_to: "2030-01-31" };
+const period = { date_from: "2020-01-01", date_to: "2020-01-31" };
 
 /** A screen left open: reads once, then the reader goes and comes back. */
 async function readsAfterReturn(

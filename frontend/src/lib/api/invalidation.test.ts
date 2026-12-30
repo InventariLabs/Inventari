@@ -794,7 +794,7 @@ describe("invalidation helpers", () => {
       salesQueryKeys.sales.supply("product-1", "storage-1"),
     ];
     const makerKeys: QueryKey[] = [
-      queryKeys.maker.needs({ date_from: "2030-01-01" }),
+      queryKeys.maker.needs({ date_from: "2020-01-01" }),
       queryKeys.maker.recipeAvailability("recipe-1", "4", undefined),
     ];
     const rentalKeys: QueryKey[] = [rentalsQueryKeys.rentals.today()];
