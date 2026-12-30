@@ -69,6 +69,9 @@ class IngredientAvailability(BaseModel):
     #: The linked product's name, even when the line itself was renamed: the shelf
     #: reading below is that product's.
     template_name: str | None = None
+    #: The product whose stock is read below, linked or found by the line's name;
+    #: null when nothing is on the shelf.
+    stock_product_name: str | None = None
     #: The cook marked it as a spice in the import review, whatever the amount says.
     #: The card folds its seasonings section from this and the amount.
     is_spice: bool = False

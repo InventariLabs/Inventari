@@ -1014,12 +1014,18 @@ needed is on the shelf — and **Nearly there** — at least half of it is.
 
 ### 8.2 A recipe's page
 
-Each ingredient shows whether you have it — **Available**, **Similar**,
-**Not enough**, **Missing**, **Unknown**, or **Cannot be compared** (the shelf
-counts the ingredient in another measure, so no comparison is made) — with the
-shelf it stands on and a warning when the pack due first is within 30 days of
-its date and a later-dated one is in stock too. The servings control rescales
-the view, nutrition and cost without changing the recipe.
+Each ingredient is one line: a mark for whether you have it, the amount the way
+the recipe writes it, and the name. The line above the ingredients says how many
+you have and how many to check. The servings control rescales the view,
+nutrition and cost without changing the recipe.
+
+Tap an ingredient for the rest. Its details say how it stands — **Available**,
+**Similar**, **Not enough**, **Missing**, **Unknown**, or **Cannot be compared**
+(the shelf counts the ingredient in another measure, so no comparison is made) —
+which product you have, how much, on which shelf and until when, with a warning
+when the pack due first is within 30 days of its date and a later-dated one is
+in stock too. An amount given in cups or spoons also shows what it counts as in
+stock. The buttons under it are described below.
 
 The page reads like a cookbook. A heading in the instructions that carries the
 name of an ingredient group (letter case aside) puts the steps under it beside
@@ -1028,12 +1034,17 @@ the ingredients stand together, beside the whole instructions.
 
 ![Shakshuka: its photograph, an estimated cost of $11.06, two servings in 25 minutes and eggs as its allergen; each ingredient with the shelf it is on — the eggs in Fridge A, the tomatoes and the olive oil on Shelf A — the onion missing, and a button that puts what is missing on the shopping list](images/recipe.webp)
 
-- **Link to product** tells Inventari which product an ingredient is. Stock
+- **Link to product** (**Choose another product** once there is one), in an
+  ingredient's details, tells Inventari which product an ingredient is. Stock
   checks and taking from stock work only for linked ingredients (or ones whose
   name matches a product). Cost comes from those products too; an ingredient
   that gets no cost from a product is costed by the **Price** typed on it.
-- The house icon marks an ingredient as **Always at Home** — something you never
-  want on a meal-plan shopping list.
+- **Always at home**, in the same details, marks something you never want on a
+  meal-plan shopping list.
+- **Add to shopping list**, in the same details, adds that one ingredient, also
+  when its amount cannot be compared with the shelf's.
+- **Record the weight or volume per piece** opens the product, so that pieces on
+  the shelf can be compared with the grams or millilitres a recipe asks for.
 - **Add missing** (**To shopping list** on a phone) adds the ingredients you
   lack, in the quantity you are short of — what the recipe asks for less what
   the shelf holds — to your newest open shopping list (or to a new list called

@@ -41,6 +41,8 @@ interface ProductQuickCreateSearchProps<T extends ProductComboboxOption> {
   renderOptionMeta?: (product: T) => React.ReactNode;
   /** Hears the text in the box — see `ProductCombobox`'s `onQueryChange`. */
   onQueryChange?: (query: string) => void;
+  /** Takes the focus as it mounts, where a press on a button opened it. */
+  focusOnMount?: boolean;
 }
 
 /** The unit a freshly made product was made in, for the caller's own line. */
@@ -253,6 +255,7 @@ export function ProductQuickCreateSearch<T extends ProductComboboxOption>({
   initialQuery,
   renderOptionMeta,
   onQueryChange,
+  focusOnMount,
 }: ProductQuickCreateSearchProps<T>) {
   return (
     <ProductCombobox
@@ -266,6 +269,7 @@ export function ProductQuickCreateSearch<T extends ProductComboboxOption>({
       maxLength={PRODUCT_NAME_MAX_LENGTH}
       renderOptionMeta={renderOptionMeta}
       onQueryChange={onQueryChange}
+      focusOnMount={focusOnMount}
       createsFromQuery
       renderNoResults={(query, select, besideMatches) => (
         <ProductQuickCreatePanel

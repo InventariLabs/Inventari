@@ -233,7 +233,12 @@ export const recipesCoreApi = {
 
   addToShoppingList: async (
     id: string,
-    data: { shopping_list_id?: string; servings?: number },
+    data: {
+      shopping_list_id?: string;
+      servings?: number;
+      /** Only this ingredient's goods; without it, all the recipe lacks. */
+      ingredient_id?: string;
+    },
   ): Promise<{
     shopping_list_id: string;
     added_count: number;

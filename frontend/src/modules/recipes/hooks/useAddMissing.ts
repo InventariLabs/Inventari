@@ -68,7 +68,7 @@ export function useTargetList() {
   };
 }
 
-/** Puts what the recipe lacks on a shopping list. */
+/** Puts what the recipe lacks on a shopping list, or one ingredient of it. */
 export function useAddMissing(recipeId: string, activeServings: number) {
   const { t } = useTranslation("recipes");
   const mutation = useAddToShoppingList(recipeId);
@@ -81,7 +81,7 @@ export function useAddMissing(recipeId: string, activeServings: number) {
   const canWrite = useCanWrite("recipes");
   const count = availability.data?.ingredients.filter(needsBuying).length ?? 0;
 
-  const add = async () => {
+  const add = async (ingredientId?: string) => {
     // Read at the press: the list may have been picked elsewhere on the page.
     const targetId = targetOf(
       lists,
@@ -93,6 +93,7 @@ export function useAddMissing(recipeId: string, activeServings: number) {
         // Without an id the backend makes a new list, which is wanted only when
         // none is open.
         ...(targetId ? { shopping_list_id: targetId } : {}),
+        ...(ingredientId ? { ingredient_id: ingredientId } : {}),
       });
       // Nothing written because it is all on the list already: "Added 0 items"
       // would read as "nothing was missing" or as a failure.
@@ -127,13 +128,16 @@ export function useAddMissing(recipeId: string, activeServings: number) {
     }
   };
 
+  // Until the open lists are known, a press would omit the list id and start a
+  // new list.
+  const busy = mutation.isPending || loading;
   return {
     offered: isModuleEnabled("shopping_lists") && canWrite,
     count,
     pending: mutation.isPending,
-    // Until the open lists are known, a press would omit the list id and start
-    // a new list.
-    disabled: count === 0 || mutation.isPending || loading,
+    /** Closed for a moment, whatever there is to buy. */
+    busy,
+    disabled: count === 0 || busy,
     add,
   };
 }

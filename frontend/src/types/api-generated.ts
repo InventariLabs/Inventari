@@ -14579,6 +14579,8 @@ export interface components {
             servings?: number;
             /** Scale */
             scale?: number | string | null;
+            /** Ingredient Id */
+            ingredient_id?: string | null;
         };
         /** AddToShoppingListResponse */
         AddToShoppingListResponse: {
@@ -21585,6 +21587,8 @@ export interface components {
             is_linked: boolean;
             /** Template Name */
             template_name?: string | null;
+            /** Stock Product Name */
+            stock_product_name?: string | null;
             /**
              * Is Spice
              * @default false

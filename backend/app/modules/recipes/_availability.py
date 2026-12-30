@@ -472,6 +472,7 @@ def _check_ingredient_availability(
             alternative_items=[],
         )
 
+    base['stock_product_name'] = template.name if template else None
     sorted_items = fefo_order(items, context.today)
     best = sorted_items[0]
     # Stock past its date counts towards nothing: a fridge holding only spoiled

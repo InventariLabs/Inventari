@@ -177,6 +177,7 @@ class TestAvailabilityFromTheShelf:
         assert ingredient['best_item'] is not None
         assert ingredient['best_item']['location'] is not None
         assert ingredient['best_item']['uom_symbol'] == 'pcs'
+        assert ingredient['stock_product_name'] == 'Ciecierzyca w puszce'
 
     def test_measures_that_cannot_meet_do_not_read_as_missing(
         self,

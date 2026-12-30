@@ -1,12 +1,18 @@
-import { describe, it, expect } from "vitest";
+import { afterEach, describe, it, expect } from "vitest";
 import {
   fmtQty,
   isFractionalCountable,
   isSpiceQuantity,
   findCleanServings,
   groupBySection,
+  ingredientAmount,
+  ingredientStanding,
 } from "./utils";
-import type { RecipeIngredient } from "@/modules/recipes/types/core";
+import i18n from "@/i18n/config";
+import type {
+  IngredientAvailability,
+  RecipeIngredient,
+} from "@/modules/recipes/types/core";
 
 // ─── fmtQty ──────────────────────────────────────────────────────────────────
 
@@ -40,6 +46,10 @@ describe("fmtQty", () => {
     expect(fmtQty(0.1)).toBe("0.1");
     expect(fmtQty(3.1)).toBe("3.1");
     expect(fmtQty(0.15)).toBe("0.15");
+  });
+
+  it("never prints a small amount as none", () => {
+    expect(fmtQty(0.01)).not.toBe("0");
   });
 
   it("rounds near-whole values up", () => {
@@ -227,5 +237,79 @@ describe("groupBySection", () => {
       ["Dough", [1, 4]],
       ["Filling", [2]],
     ]);
+  });
+});
+
+describe("ingredientAmount", () => {
+  const converted = {
+    required_quantity: 2.25,
+    required_uom: "g",
+  } as IngredientAvailability;
+
+  afterEach(async () => {
+    await i18n.changeLanguage("en");
+  });
+
+  it.each([
+    ["pl", 0.75, "tsp", "¾ łyżeczki"],
+    ["pl", 1, "tbsp", "1 łyżka"],
+    ["pl", 3, "tbsp", "3 łyżki"],
+    ["pl", 5, "tbsp", "5 łyżek"],
+    ["pl", 1.5, "cup", "1½ szklanki"],
+    ["pl", 4.98, "cup", "5 szklanek"],
+    ["en", 0.5, "cup", "½ cup"],
+    ["en", 1.5, "cup", "1½ cups"],
+    ["de", 0.75, "tbsp", "¾ EL"],
+  ])("in %s words %s %s as %s", async (language, quantity, symbol, words) => {
+    await i18n.changeLanguage(language);
+    expect(
+      ingredientAmount(i18n, {
+        ...converted,
+        original_quantity: quantity,
+        original_unit_symbol: symbol,
+      }),
+    ).toBe(words);
+  });
+
+  it("falls back to the line's own amount where the unit has no name", () => {
+    expect(
+      ingredientAmount(i18n, {
+        ...converted,
+        original_quantity: 2,
+        original_unit_symbol: "stalks",
+      }),
+    ).toBe("2¼ g");
+  });
+
+  it("shows an amount as written, not as its unit's step rounds it", () => {
+    expect(
+      ingredientAmount(i18n, {
+        ...converted,
+        required_quantity: 1,
+        required_quantity_unrounded: 0.5,
+        required_uom: "pcs",
+      }),
+    ).toBe("½ pcs.");
+  });
+
+  it("is empty for an ingredient without an amount", () => {
+    expect(ingredientAmount(i18n, { ...converted, required_quantity: 0 })).toBe(
+      "",
+    );
+  });
+});
+
+describe("ingredientStanding", () => {
+  it.each([
+    ["available", false, "have"],
+    ["available_approx", false, "have"],
+    ["insufficient", false, "short"],
+    ["missing", false, "missing"],
+    ["incomparable", false, "check"],
+    ["unknown", false, "check"],
+    ["missing", true, "have"],
+    ["incomparable", true, "have"],
+  ])("reads %s, always at home %s, as %s", (status, excluded, standing) => {
+    expect(ingredientStanding({ status, excluded })).toBe(standing);
   });
 });

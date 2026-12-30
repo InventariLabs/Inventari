@@ -1,4 +1,9 @@
-import type { RecipeIngredient } from "@/modules/recipes/types/core";
+import type { i18n as I18n } from "i18next";
+import type {
+  IngredientAvailability,
+  RecipeIngredient,
+} from "@/modules/recipes/types/core";
+import { unitLabel } from "@/lib/i18nHelpers";
 import { formatQuantityLocale, toAmount } from "@/utils/formatters";
 
 export const COUNTABLE_UOMS = new Set([
@@ -41,7 +46,8 @@ export const fmtQty = (qty: number): string => {
   const whole = Math.floor(qty);
   const frac = qty - whole;
 
-  if (frac < FRAC_TOLERANCE) return String(whole);
+  // Under one there is no whole to round to: 0.01 kg is not 0 kg.
+  if (whole > 0 && frac < FRAC_TOLERANCE) return String(whole);
 
   for (const [val, symbol] of FRACTIONS) {
     if (Math.abs(frac - val) < FRAC_TOLERANCE) {
@@ -55,6 +61,73 @@ export const fmtQty = (qty: number): string => {
   // Otherwise one decimal, two under one, with the reader's decimal mark.
   return formatQuantityLocale(String(qty), qty < 1 ? 2 : 1);
 };
+
+/**
+ * The number that picks a unit's plural beside `fmtQty`: the one printed, so
+ * 4.98 cups, shown as 5, takes the form of five.
+ *
+ * A part of one unit reads as one unit ("½ cup") except where the language has
+ * a form for fractions; those are the ones that also tell "few" apart
+ * ("½ szklanki").
+ */
+function pluralCount(qty: number, language: string): number {
+  const nearest = Math.round(qty);
+  const printsWhole =
+    nearest > 0 && Math.abs(qty - nearest) < (qty < 1 ? FRAC_TOLERANCE : 0.05);
+  if (printsWhole) return nearest;
+  const { pluralCategories } = new Intl.PluralRules(language).resolvedOptions();
+  return qty < 1 && !pluralCategories.includes("few") ? 1 : qty;
+}
+
+/** "¾ łyżeczki": an amount as a recipe writes it, in the reader's words. */
+export function recipeAmount(
+  { t, language }: Pick<I18n, "t" | "language">,
+  qty: number,
+  symbol: string | null | undefined,
+): string {
+  if (qty <= 0) return "";
+  const unit = unitLabel(t, symbol, pluralCount(qty, language));
+  return `${fmtQty(qty)} ${unit}`.trim();
+}
+
+/**
+ * What the recipe asks of an ingredient, scaled to the servings: the source's
+ * own amount where one is kept and its unit has a name, otherwise the line's,
+ * before its unit's step rounds it up.
+ */
+export function ingredientAmount(
+  i18n: Pick<I18n, "t" | "language" | "exists">,
+  ingredient: IngredientAvailability,
+): string {
+  const { original_quantity, original_unit_symbol } = ingredient;
+  if (
+    original_quantity &&
+    original_unit_symbol &&
+    i18n.exists(`common:units.${original_unit_symbol}`)
+  ) {
+    return recipeAmount(i18n, original_quantity, original_unit_symbol);
+  }
+  return recipeAmount(
+    i18n,
+    ingredient.required_quantity_unrounded ?? ingredient.required_quantity,
+    ingredient.required_uom,
+  );
+}
+
+/** How an ingredient stands: at home, for the reader to look at, or lacking. */
+export type IngredientStanding = "have" | "check" | "short" | "missing";
+
+/** "Always at home" goes first: nobody has to look at such a line or buy it. */
+export function ingredientStanding({
+  status,
+  excluded,
+}: Pick<IngredientAvailability, "status" | "excluded">): IngredientStanding {
+  if (excluded || status === "available" || status === "available_approx") {
+    return "have";
+  }
+  if (status === "insufficient") return "short";
+  return status === "missing" ? "missing" : "check";
+}
 
 export const isFractionalCountable = (
   qty: number,

@@ -329,8 +329,7 @@ test.describe("Recipes — ingredient row on mobile", () => {
     const authData = await api.login(ADMIN_EMAIL, ADMIN_PASSWORD);
     token = authData.access_token;
 
-    // No template_id and no group_name → availability status "unknown",
-    // the only state that renders the link-to-product button.
+    // No template_id and no group_name, so the details offer a link.
     const recipe = await api.createRecipe(token, {
       name: `E2E-RecipeMobile-${Date.now()}`,
       servings: 1,
@@ -352,7 +351,7 @@ test.describe("Recipes — ingredient row on mobile", () => {
     }
   });
 
-  test("an ingredient's row shows its whole name beside the link button at 390px", async ({
+  test("a tap on an ingredient's line opens its details at 390px", async ({
     page,
     authenticatedPage,
   }) => {
@@ -368,18 +367,20 @@ test.describe("Recipes — ingredient row on mobile", () => {
     }));
     expect(clip.client).toBeGreaterThan(0);
     expect(clip.scroll).toBeLessThanOrEqual(clip.client);
+    await expect(row.getByRole("button")).toHaveCount(1);
 
-    const linkButton = row.getByRole("button", {
-      name: /link to product|powiąż z produktem/i,
-    });
-    await expect(linkButton).toBeVisible();
-    await expect(linkButton).toHaveText(/\S/);
+    await name.click();
 
-    // The button stands to the right of the name, inside the screen.
-    const nameBox = (await name.boundingBox())!;
-    const buttonBox = (await linkButton.boundingBox())!;
-    expect(buttonBox.x).toBeGreaterThanOrEqual(nameBox.x + nameBox.width);
-    expect(buttonBox.x + buttonBox.width).toBeLessThanOrEqual(390);
+    const details = page.getByRole("dialog", { name: /Fresh spinach/ });
+    await details
+      .getByRole("button", { name: /link to product|powiąż z produktem/i })
+      .click();
+    // The search fits the sheet, and the sheet the screen.
+    const search = details.getByTestId("ingredient-link-search-input");
+    await expect(search).toHaveValue("Fresh spinach");
+    const box = (await search.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(390);
   });
 });
 

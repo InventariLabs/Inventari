@@ -9,6 +9,7 @@ import {
 } from "vitest";
 import type { ComponentProps } from "react";
 import { render, screen, fireEvent, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { signInWith, signOut } from "@/test/auth";
 import { mockPhoneViewport } from "@/test/viewport";
 import RecipeAvailabilityChecker from "./RecipeAvailabilityChecker";
@@ -265,7 +266,7 @@ describe("RecipeAvailabilityChecker — shopping list toast", () => {
     expect(screen.queryByText("Pepper")).not.toBeInTheDocument();
   });
 
-  it("explains what the unknown legend entry means", () => {
+  it("counts what is at home and what needs a look on one line", () => {
     availabilityData.ingredients = [
       ...availabilityData.ingredients,
       {
@@ -295,7 +296,9 @@ describe("RecipeAvailabilityChecker — shopping list toast", () => {
         onServingsChange={vi.fn()}
       />,
     );
-    expect(screen.getByText(/not linked to stock: 1/i)).toBeInTheDocument();
+    expect(screen.getByTestId("have-of")).toHaveTextContent(
+      /^You have 0 of 2 · 1 to check$/,
+    );
   });
 
   it("disables Add missing when nothing is missing", () => {
@@ -416,61 +419,8 @@ describe("RecipeAvailabilityChecker — shopping list toast", () => {
         onServingsChange={vi.fn()}
       />,
     );
-    expect(screen.getByText(/similar 1/i)).toBeInTheDocument();
+    expect(screen.getByTestId("have-of")).toHaveTextContent("You have 1 of 1");
     expect(screen.getByRole("button", { name: /add missing/i })).toBeDisabled();
-  });
-
-  it("names a short ingredient in the missing line, with what is still lacking", () => {
-    // 400 g on the shelf of the 500 g asked: the line says 100 g, the amount
-    // the list will buy, beside the ingredient that has nothing at all.
-    availabilityData.ingredients = [
-      {
-        ...availabilityData.ingredients[0],
-        name: "Butter",
-        required_quantity: 500,
-        required_uom: "g",
-        status: "insufficient",
-        available_quantity: 400,
-        available_uom: "g",
-        short_quantity: 100,
-      } as IngredientAvailability,
-      {
-        ...availabilityData.ingredients[0],
-        ingredient_id: "i2",
-        name: "Vanilla sugar",
-        required_quantity: 10,
-        required_uom: "g",
-        short_quantity: 10,
-      } as IngredientAvailability,
-    ];
-    render(
-      <CheckerWithListButton
-        recipeId="r1"
-        activeServings={4}
-        onServingsChange={vi.fn()}
-      />,
-    );
-    expect(
-      screen.getByText("Missing: Butter (100 g), Vanilla sugar (10 g)"),
-    ).toBeInTheDocument();
-    expect(screen.queryByText(/not enough 1/i)).not.toBeInTheDocument();
-  });
-
-  it("leaves an ingredient the shelf covers by name out of the missing line", () => {
-    availabilityData.ingredients = [
-      {
-        ...availabilityData.ingredients[0],
-        status: "available_approx",
-      } as IngredientAvailability,
-    ];
-    render(
-      <CheckerWithListButton
-        recipeId="r1"
-        activeServings={4}
-        onServingsChange={vi.fn()}
-      />,
-    );
-    expect(screen.queryByText(/^Missing:/)).not.toBeInTheDocument();
   });
 
   it("closes Add missing when the only line left cannot be compared", () => {
@@ -493,36 +443,11 @@ describe("RecipeAvailabilityChecker — shopping list toast", () => {
         onServingsChange={vi.fn()}
       />,
     );
-    expect(screen.getByText(/uncountable 1/i)).toBeInTheDocument();
-    expect(screen.queryByText(/^Missing:/)).not.toBeInTheDocument();
+    expect(screen.getByTestId("have-of")).toHaveTextContent(
+      "You have 0 of 1 · 1 to check",
+    );
     expect(screen.getByRole("button", { name: /add missing/i })).toBeDisabled();
   });
-
-  it.each([
-    ["available", /available 1/i, "bg-success-400"],
-    ["incomparable", /uncountable 1/i, "bg-amber-400"],
-  ] as const)(
-    "paints the %s legend dot the colour the rows use",
-    (status, label, colour) => {
-      availabilityData.ingredients = [
-        {
-          ...availabilityData.ingredients[0],
-          status,
-          quantities_comparable: status === "available",
-          available_quantity: 1,
-        } as IngredientAvailability,
-      ];
-      render(
-        <CheckerWithListButton
-          recipeId="r1"
-          activeServings={4}
-          onServingsChange={vi.fn()}
-        />,
-      );
-      const legend = screen.getByText(label);
-      expect(legend.querySelector("span")).toHaveClass(colour);
-    },
-  );
 
   it("renders toast with list name when backend provides it", async () => {
     mockAddToShoppingList.mockResolvedValue({
@@ -892,30 +817,6 @@ describe("RecipeAvailabilityChecker — shopping list toast", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("names what is missing, and how much of it", () => {
-    availabilityData.ingredients = [
-      ...availabilityData.ingredients,
-      {
-        ...availabilityData.ingredients[0],
-        ingredient_id: "i2",
-        name: "Rye flour",
-        required_quantity: 250,
-        required_uom: "g",
-      },
-    ];
-    render(
-      <CheckerWithListButton
-        recipeId="r1"
-        activeServings={4}
-        onServingsChange={vi.fn()}
-      />,
-    );
-
-    expect(
-      screen.getByText("Missing: Tomatoes (2 kg), Rye flour (250 g)"),
-    ).toBeInTheDocument();
-  });
-
   it("hides the shopping-list action from a reader", () => {
     // The button writes through `recipes:write`, so it is offered only to a
     // reader who holds it, on an installation that has the module.
@@ -932,8 +833,11 @@ describe("RecipeAvailabilityChecker — shopping list toast", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("shows an ingredient's controls on its row on a phone", () => {
-    mockPhoneViewport();
+  it.each([
+    ["a computer", false],
+    ["a phone", true],
+  ])("opens an ingredient's details from its line on %s", async (_, phone) => {
+    if (phone) mockPhoneViewport();
     render(
       <RecipeAvailabilityChecker
         recipeId="r1"
@@ -942,13 +846,22 @@ describe("RecipeAvailabilityChecker — shopping list toast", () => {
       />,
     );
     const line = screen.getByTestId("ingredient-line");
-    expect(line).toHaveTextContent("Tomatoes");
-    expect(line).toHaveTextContent("2 kg");
-    expect(line).toHaveTextContent("Missing");
+    expect(line).toHaveTextContent(/^2 kg\s?Tomatoes$/);
+    expect(screen.getByTestId("have-of")).toHaveTextContent(
+      /^You have 0 of 1$/,
+    );
+
+    await userEvent.click(within(line).getByRole("button"));
+
+    const details = screen.getByRole("dialog", { name: "Tomatoes · 2 kg" });
     expect(
-      within(line).getByRole("button", { name: /link to product/i }),
+      within(details).getByRole("button", { name: /link to product/i }),
     ).toBeInTheDocument();
-    expect(screen.getByTestId("have-of")).toHaveTextContent("You have 0 of 1");
+
+    await userEvent.click(
+      within(details).getByRole("button", { name: /close/i }),
+    );
+    expect(screen.queryByTestId("ingredient-details")).not.toBeInTheDocument();
   });
 });
 
