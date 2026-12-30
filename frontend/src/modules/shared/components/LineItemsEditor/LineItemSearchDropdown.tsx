@@ -32,9 +32,11 @@ interface LineItemSearchDropdownProps {
   addedLabel?: string;
   /** Set when the search is limited to one place. */
   scope?: LineItemSearchScope;
-  /** Offered under a search that found nothing: make the name a product. */
+  /** The offer to make the typed name a product, when nothing matched it. */
   createLabel?: string;
   onCreate?: () => void;
+  /** The same offer also ends the matches, as the option after the last. */
+  offersBesideMatches?: boolean;
   onSelect: (product: LineItemProduct) => void;
   /**
    * DOM id of the input this dropdown anchors to. When given, the list renders
@@ -98,6 +100,7 @@ export function LineItemSearchDropdown({
   scope,
   createLabel,
   onCreate,
+  offersBesideMatches = false,
   onSelect,
   anchorId,
   onRequestClose,
@@ -106,6 +109,7 @@ export function LineItemSearchDropdown({
 }: LineItemSearchDropdownProps) {
   const { t } = useTranslation("common");
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const offerRef = useRef<HTMLButtonElement>(null);
   // Where the input stood when the panel was last placed against it.
   const placedAt = useRef<{ top: number; left: number } | null>(null);
   const [pos, setPos] = useState<ListPanelPlace | null>(null);
@@ -125,7 +129,8 @@ export function LineItemSearchDropdown({
     const update = () => {
       const rect = anchor.getBoundingClientRect();
       placedAt.current = { top: rect.top, left: rect.left };
-      const itemCount = Math.max(results.length, 1);
+      const itemCount =
+        Math.max(results.length, 1) + (offersBesideMatches ? 1 : 0);
       const estimatedHeight = Math.min(240, Math.max(48, itemCount * 44));
       // An on-screen keyboard shrinks the visual viewport and leaves the window
       // as it was.
@@ -146,7 +151,7 @@ export function LineItemSearchDropdown({
       window.removeEventListener("resize", update);
       window.visualViewport?.removeEventListener("resize", update);
     };
-  }, [showDropdown, results.length, anchor]);
+  }, [showDropdown, results.length, offersBesideMatches, anchor]);
 
   // A fixed list must not stay behind when a scroll carries its input away. It
   // closes only if the scrolled element holds the input and the input really
@@ -168,6 +173,14 @@ export function LineItemSearchDropdown({
     window.addEventListener("scroll", onScroll, true);
     return () => window.removeEventListener("scroll", onScroll, true);
   }, [showDropdown, anchor, onRequestClose]);
+
+  // The offer ends a list that may be taller than the panel.
+  const offerHighlighted =
+    offersBesideMatches && selectedIndex === results.length;
+  useEffect(() => {
+    if (offerHighlighted)
+      offerRef.current?.scrollIntoView?.({ block: "nearest" });
+  }, [offerHighlighted]);
 
   if (results.length === 0 && isLoading) {
     return (
@@ -193,91 +206,127 @@ export function LineItemSearchDropdown({
     <p className="px-3 pt-2 text-xs text-on-muted">{scope.hint}</p>
   );
 
-  const listContent = hasList ? (
-    results.map((product, idx) => (
+  const createOffer = onCreate && createLabel && (
+    <div role="presentation" className="border-t border-border p-2">
       <Button
+        ref={offerRef}
         size="content"
-        // Two stock records can share a template or have none, so the record's
-        // own id tells rows apart. The catalogue search has only the template's
-        // id.
-        key={product.item_id ?? product.product_template_id ?? `row-${idx}`}
-        id={optionId?.(idx)}
-        role="option"
-        aria-selected={selectedIndex === idx}
         type="button"
         variant="ghost"
+        {...(hasList && {
+          id: optionId?.(results.length),
+          role: "option",
+          "aria-selected": offerHighlighted,
+        })}
+        // A press longer than the blur's grace window must still land.
+        onMouseDown={(e) => e.preventDefault()}
+        onClick={() => {
+          onCreate();
+          onRequestClose?.();
+        }}
+        leftIcon={<Plus size={16} className="shrink-0" />}
+        // The same offer `ProductQuickCreateSearch` makes elsewhere.
         className={cn(
-          "w-full justify-start gap-3 px-3 py-2 text-left transition-colors",
-          selectedIndex === idx
-            ? "bg-primary-50 dark:bg-primary-900/20 text-primary-900 dark:text-primary-100"
-            : "hover:bg-surface-raised text-on",
+          "w-full justify-start rounded-lg border border-dashed border-accent/40 bg-accent/10 px-3 py-2.5 text-left text-sm text-accent-700 hover:bg-accent/20 dark:text-accent-300",
+          offerHighlighted && "border-solid border-accent bg-accent/20",
         )}
-        onClick={() => onSelect(product)}
+        data-testid="line-item-create-product"
       >
-        {product.image_url ? (
-          <img
-            src={product.image_url}
-            alt=""
-            loading="lazy"
-            className="w-8 h-8 rounded object-cover"
-          />
-        ) : (
-          <div className="w-8 h-8 rounded bg-surface-raised flex items-center justify-center shrink-0">
-            <Package size={14} className="text-on-muted" />
-          </div>
-        )}
-        <div className="flex-1 min-w-0">
-          <div className="text-sm font-medium truncate">{product.name}</div>
-          <div className="flex flex-wrap gap-2 text-xs text-on-secondary">
-            {readableSku(product.sku) && (
-              <span className="font-mono">{readableSku(product.sku)}</span>
-            )}
-            {product.barcode && (
-              <span className="font-mono">{product.barcode}</span>
-            )}
-            {product.serial_number && (
-              <span className="font-mono">{product.serial_number}</span>
-            )}
-            {/* Rows that match on everything else printed (records made the
+        <span className="min-w-0 whitespace-normal [overflow-wrap:anywhere]">
+          {createLabel}
+        </span>
+      </Button>
+    </div>
+  );
+
+  const listContent = hasList ? (
+    <>
+      {results.map((product, idx) => (
+        <Button
+          size="content"
+          // Two stock records can share a template or have none, so the record's
+          // own id tells rows apart. The catalogue search has only the template's
+          // id.
+          key={product.item_id ?? product.product_template_id ?? `row-${idx}`}
+          id={optionId?.(idx)}
+          role="option"
+          aria-selected={selectedIndex === idx}
+          type="button"
+          variant="ghost"
+          className={cn(
+            "w-full justify-start gap-3 px-3 py-2 text-left transition-colors",
+            selectedIndex === idx
+              ? "bg-primary-50 dark:bg-primary-900/20 text-primary-900 dark:text-primary-100"
+              : "hover:bg-surface-raised text-on",
+          )}
+          onClick={() => onSelect(product)}
+        >
+          {product.image_url ? (
+            <img
+              src={product.image_url}
+              alt=""
+              loading="lazy"
+              className="w-8 h-8 rounded object-cover"
+            />
+          ) : (
+            <div className="w-8 h-8 rounded bg-surface-raised flex items-center justify-center shrink-0">
+              <Package size={14} className="text-on-muted" />
+            </div>
+          )}
+          <div className="flex-1 min-w-0">
+            <div className="text-sm font-medium truncate">{product.name}</div>
+            <div className="flex flex-wrap gap-2 text-xs text-on-secondary">
+              {readableSku(product.sku) && (
+                <span className="font-mono">{readableSku(product.sku)}</span>
+              )}
+              {product.barcode && (
+                <span className="font-mono">{product.barcode}</span>
+              )}
+              {product.serial_number && (
+                <span className="font-mono">{product.serial_number}</span>
+              )}
+              {/* Rows that match on everything else printed (records made the
                 same day, catalogue products sharing a name) are told apart by
                 brand and id tail. */}
-            {(signatureCounts.get(visibleSignature(product)) ?? 0) > 1 &&
-              twinHint(product) && (
-                <span className="font-mono">{twinHint(product)}</span>
+              {(signatureCounts.get(visibleSignature(product)) ?? 0) > 1 &&
+                twinHint(product) && (
+                  <span className="font-mono">{twinHint(product)}</span>
+                )}
+              {product.added_date && (
+                <span>
+                  {addedLabel ? `${addedLabel}: ` : ""}
+                  {formatDate(product.added_date)}
+                </span>
               )}
-            {product.added_date && (
-              <span>
-                {addedLabel ? `${addedLabel}: ` : ""}
-                {formatDate(product.added_date)}
-              </span>
-            )}
-            {product.expiry_date && (
-              <span>
-                {expiryLabel ? `${expiryLabel}: ` : ""}
-                {product.expiry_date}
-              </span>
-            )}
-            {/* A zone's search covers the shelves below it, so the shelf tells
+              {product.expiry_date && (
+                <span>
+                  {expiryLabel ? `${expiryLabel}: ` : ""}
+                  {product.expiry_date}
+                </span>
+              )}
+              {/* A zone's search covers the shelves below it, so the shelf tells
                 same-named rows apart and says where to walk. */}
-            {product.location_name && (
-              <span>
-                {storageLabel ? `${storageLabel}: ` : ""}
-                {product.location_name}
-              </span>
-            )}
-            {product.available_quantity != null && (
-              <span>
-                {inStockLabel ? `${inStockLabel}: ` : ""}
-                {formatQuantityValue(product.available_quantity)}
-                {product.uom_symbol
-                  ? ` ${unitLabel(t, product.uom_symbol)}`
-                  : ""}
-              </span>
-            )}
+              {product.location_name && (
+                <span>
+                  {storageLabel ? `${storageLabel}: ` : ""}
+                  {product.location_name}
+                </span>
+              )}
+              {product.available_quantity != null && (
+                <span>
+                  {inStockLabel ? `${inStockLabel}: ` : ""}
+                  {formatQuantityValue(product.available_quantity)}
+                  {product.uom_symbol
+                    ? ` ${unitLabel(t, product.uom_symbol)}`
+                    : ""}
+                </span>
+              )}
+            </div>
           </div>
-        </div>
-      </Button>
-    ))
+        </Button>
+      ))}
+      {offersBesideMatches && createOffer}
+    </>
   ) : error ? (
     // Pressing Retry must not blur the input: the panel closes with the focus.
     <div role="presentation" onMouseDown={(e) => e.preventDefault()}>
@@ -298,25 +347,7 @@ export function LineItemSearchDropdown({
           </span>
         )}
       </p>
-      {onCreate && createLabel && (
-        <div className="border-t border-border p-2">
-          <Button
-            size="content"
-            type="button"
-            variant="ghost"
-            onClick={() => {
-              onCreate();
-              onRequestClose?.();
-            }}
-            leftIcon={<Plus size={16} className="shrink-0" />}
-            // The same offer `ProductQuickCreateSearch` makes elsewhere.
-            className="w-full justify-start rounded-lg border border-dashed border-accent/40 bg-accent/10 px-3 py-2.5 text-left text-sm text-accent-700 hover:bg-accent/20 dark:text-accent-300"
-            data-testid="line-item-create-product"
-          >
-            {createLabel}
-          </Button>
-        </div>
-      )}
+      {createOffer}
       {scope && elsewhere.length > 0 && (
         <div className="border-t border-border px-3 py-2">
           {/* Information, not options: a line for a product the source location

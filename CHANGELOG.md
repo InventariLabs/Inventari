@@ -488,9 +488,9 @@ under each release's tag:
 ### Fixed
 
 - **A new product whose name is part of another one** can be added from the
-  product search. With *Curing salt* in the catalogue, typing *Salt* listed it
-  and offered nothing else; the list now ends with the typed name as a new
-  product.
+  product search, when receiving goods and on a receipt's lines. With *Curing
+  salt* in the catalogue, typing *Salt* listed it and offered nothing else; the
+  list now ends with the typed name as a new product.
 - **An imported recipe is saved even when its picture cannot be stored.** A full
   disk, missing permissions on the uploads folder or an unreachable S3 storage
   used to lose the whole recipe. It is now saved without the picture, and the
