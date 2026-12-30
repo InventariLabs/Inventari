@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useState } from "react";
+import { useId, useMemo } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Input } from "@/components/ui/Input";
@@ -12,10 +12,10 @@ import {
   PageSaveProvider,
   SettingsSaveBar,
   Textarea,
-  usePageSavePart,
   useUnderPageSave,
 } from "@/module-sdk";
 import { useEnabledModulesOptional } from "@/contexts/ModulesContext";
+import { useRecordFormPart } from "@/modules/shared/hooks/useRecordForm";
 import { useUpdateModuleSettings } from "@/modules/settings/hooks/useModuleSettings";
 import type {
   ModuleSettingsField,
@@ -31,6 +31,8 @@ interface ModuleSettingsFormProps {
 }
 
 type FormState = Record<string, unknown>;
+
+const asStored = (stored: FormState) => stored;
 
 function cloneValue(value: unknown): unknown {
   if (value === undefined || value === null) return value;
@@ -207,42 +209,25 @@ function ModuleSettingsFields({
     return flat;
   }, [fields, schema, initialValues]);
 
-  const [values, setValues] = useState<FormState>(flattenInitial);
-  // What `values` is compared with to know an edit is waiting. Both change in
-  // the same step when the stored settings do, so a refetch never reads as an
-  // edit.
-  const [baseline, setBaseline] = useState<FormState>(flattenInitial);
-  const [secretEdited, setSecretEdited] = useState<Set<string>>(new Set());
-  // Counts successful writes, to re-run the effect below after each. A save may
-  // normalise the value to the one already stored; react-query then hands back
-  // the same data, and the typed text would stay as an unsaved edit.
-  const [savedWrites, setSavedWrites] = useState(0);
-
-  useEffect(() => {
-    setValues(flattenInitial);
-    setBaseline(flattenInitial);
-    setSecretEdited(new Set());
-  }, [moduleName, flattenInitial, savedWrites]);
-
-  function updateField(path: string, value: unknown, isSecret: boolean) {
-    setValues((prev) => ({ ...prev, [path]: value }));
-    if (isSecret) {
-      setSecretEdited((prev) => {
-        const next = new Set(prev);
-        next.add(path);
-        return next;
-      });
-    }
-  }
+  const {
+    fields: values,
+    changed,
+    setField,
+    markSaved,
+    takeStored,
+  } = useRecordFormPart(
+    { identity: moduleName, record: flattenInitial, read: asStored },
+    `moduleSettings:${moduleName}`,
+    save,
+  );
 
   function buildPayload(): FormState {
     const payload: FormState = {};
     for (const { path, field } of fields) {
       const raw = values[path];
-      const edited = secretEdited.has(path);
-      if (edited && (raw === "" || raw === undefined || raw === null)) {
-        continue;
-      }
+      const edited = path in changed;
+      // A stored secret is replaced, never blanked.
+      if (field.format === "secret" && edited && !raw) continue;
       if (isMasked(raw) && !edited) {
         continue;
       }
@@ -260,26 +245,17 @@ function ModuleSettingsFields({
     e.preventDefault();
   }
 
-  const dirty =
-    secretEdited.size > 0 ||
-    fields.some(
-      ({ path }) =>
-        JSON.stringify(values[path]) !== JSON.stringify(baseline[path]),
-    );
-  usePageSavePart(`moduleSettings:${moduleName}`, dirty, async () => {
+  async function save(): Promise<void> {
     if (hasOutOfRange) {
       throw new Error(t("settings.moduleSettings.outOfRangeSave"));
     }
     await mutation.mutateAsync(buildPayload());
-    // Wait for the refetch: resetting before it lands would flash the replaced
-    // value in the field.
-    await queryClient.refetchQueries(
-      { queryKey: queryKeys.modules.settings(moduleName) },
-      { cancelRefetch: false },
-    );
-    // Show what was stored, even when it is what this form already had.
-    setSavedWrites((count) => count + 1);
-  });
+    markSaved(values);
+    // Wait for the refetch: the stored form before it lands is the replaced one.
+    const queryKey = queryKeys.modules.settings(moduleName);
+    await queryClient.refetchQueries({ queryKey }, { cancelRefetch: false });
+    if (queryClient.getQueryState(queryKey)?.status !== "error") takeStored();
+  }
 
   if (!canManageSettings) {
     return <ReadOnlyNotice module={moduleName} permission="admin:access" />;
@@ -305,7 +281,7 @@ function ModuleSettingsFields({
           path={path}
           field={field}
           value={values[path]}
-          onChange={(v) => updateField(path, v, field.format === "secret")}
+          onChange={(v) => setField(path, v)}
         />
       ))}
     </form>

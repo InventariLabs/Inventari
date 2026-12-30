@@ -191,3 +191,31 @@ describe("ModelEditModal — leaving with unsaved edits", () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 });
+
+describe("ModelEditModal — the model refetched under the form", () => {
+  const dialog = (model: EquipmentModel) => (
+    <QueryWrapper>
+      <ModelEditModal
+        isOpen
+        model={model}
+        isSubmitting={false}
+        onSave={vi.fn()}
+        onClose={vi.fn()}
+      />
+    </QueryWrapper>
+  );
+
+  it("keeps the typed name; another model starts from its own", async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(dialog(existing));
+    const name = screen.getByLabelText(/^Name/);
+    await user.type(name, " Plus");
+
+    rerender(dialog({ ...existing, brand: "Dell Inc." }));
+    expect(name).toHaveValue("XPS 15 Plus");
+    expect(screen.getByLabelText("Manufacturer")).toHaveValue("Dell Inc.");
+
+    rerender(dialog({ ...existing, id: "model-2", name: "Latitude" }));
+    expect(screen.getByLabelText(/^Name/)).toHaveValue("Latitude");
+  });
+});

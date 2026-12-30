@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
@@ -10,7 +10,8 @@ import {
   SheetFooter,
   SheetHeader,
 } from "@/components/ui/Sheet";
-import { DiscardDraftDialog, useDiscardGuard } from "@/module-sdk";
+import { DiscardDraftDialog } from "@/module-sdk";
+import { useRecordSheetForm } from "@/modules/shared/hooks/useRecordForm";
 import {
   extractApiError,
   apiErrorStatus,
@@ -58,6 +59,10 @@ const editingToCreate = (connection: AiConnection): AiConnectionDraft => ({
   capabilities: connection.capabilities ?? [],
 });
 
+/** What the form opens with: the connection being edited, or an empty one. */
+const readDraft = (editing: AiConnection | null): AiConnectionDraft =>
+  editing ? editingToCreate(editing) : emptyCreate();
+
 // The fields this form can paint an inline error under. A 422 naming anything
 // else keeps the toast, so no refusal is lost.
 const INLINE_ERROR_FIELDS: ReadonlySet<string> = new Set([
@@ -94,7 +99,16 @@ export function AiConnectionFormModal({
   onClose,
 }: AiConnectionFormModalProps) {
   const { t } = useTranslation("modules");
-  const [draft, setDraft] = useState<AiConnectionDraft>(() => emptyCreate());
+  const identity = open ? (editing?.id ?? "new") : null;
+  const {
+    fields: draft,
+    setFields: setDraft,
+    discard,
+  } = useRecordSheetForm(
+    { identity, record: editing, read: readDraft },
+    onClose,
+    editing ? t("config.editConnection") : t("config.addConnection"),
+  );
   const [errors, setErrors] = useState<
     Partial<Record<keyof AiConnectionDraft, string>>
   >({});
@@ -102,25 +116,9 @@ export function AiConnectionFormModal({
   const create = useCreateAiConnection(t("config.createFailed"));
   const update = useUpdateAiConnection(t("config.updateFailed"));
 
-  // What the form opens with: the connection being edited, or an empty one.
-  const opening = useMemo(
-    () => (editing ? editingToCreate(editing) : emptyCreate()),
-    [editing],
-  );
-
   useEffect(() => {
-    if (!open) return;
-    setDraft(opening);
     setErrors({});
-  }, [open, opening]);
-
-  // Compared with what the form opened with, not with empty: an edit starts
-  // filled in from the connection.
-  const discard = useDiscardGuard(
-    open && JSON.stringify(draft) !== JSON.stringify(opening),
-    onClose,
-    editing ? t("config.editConnection") : t("config.addConnection"),
-  );
+  }, [identity]);
 
   const validate = (): boolean => {
     const next: Partial<Record<keyof AiConnectionDraft, string>> = {};

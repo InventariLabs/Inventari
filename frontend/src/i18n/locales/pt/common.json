@@ -183,6 +183,7 @@
     "title": "Configurações",
     "subtitle": "Configuração do aplicativo e da organização",
     "smtp": {
+      "guardName": "As configurações do servidor de e-mail",
       "title": "Servidor de e-mail (SMTP)",
       "subtitle": "Configuração de e-mail",
       "host": "Host SMTP",

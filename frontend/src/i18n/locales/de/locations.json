@@ -367,6 +367,7 @@
     "includingInside_other": "Einschließlich {{count}} Lagerorten darin"
   },
   "settings": {
+    "guardName": "Die Lagerorteinstellungen",
     "basic": "Grundlagen",
     "liesIn": "Liegt in",
     "productFields": "Produktfelder hier",

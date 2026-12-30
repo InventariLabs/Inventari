@@ -2,7 +2,8 @@ import { create } from "zustand";
 
 /**
  * Which form is holding unsaved work, by its reader-facing name, already
- * localized. One slot, because the app shows one page at a time.
+ * localized. A sheet can be dirty over a dirty page, so each form holds a claim
+ * of its own; the newest one is named.
  *
  * The navigation gate reads it before it lets a link through. So does the end
  * of a session, to say that the work was not kept: the sign-in that follows
@@ -17,7 +18,14 @@ import { create } from "zustand";
  * `src/test/form-guard-coverage.test.ts` fails on a multi-field form that
  * neither registers nor states its reason there.
  */
+interface FormClaim {
+  owner: string;
+  label: string;
+  settle: (() => Promise<boolean>) | null;
+}
+
 interface FormGuardState {
+  claims: FormClaim[];
   dirtyForm: string | null;
   /**
    * For a form that saves a field as the reader leaves it: the click on an exit
@@ -28,12 +36,31 @@ interface FormGuardState {
   setDirtyForm: (
     label: string | null,
     settle?: (() => Promise<boolean>) | null,
+    /** Which form speaks; it sets and clears only its own claim. */
+    owner?: string,
   ) => void;
 }
 
+/** One form with nothing to wait for is unsaved whatever the others answer. */
+function settleAll(claims: FormClaim[]): (() => Promise<boolean>) | null {
+  const settles = claims.flatMap(({ settle }) => settle ?? []);
+  if (settles.length === 0 || settles.length < claims.length) return null;
+  return async () =>
+    (await Promise.all(settles.map((settle) => settle()))).some(Boolean);
+}
+
 export const useFormGuardStore = create<FormGuardState>((set) => ({
+  claims: [],
   dirtyForm: null,
   settleDirtyForm: null,
-  setDirtyForm: (label, settle = null) =>
-    set({ dirtyForm: label, settleDirtyForm: settle }),
+  setDirtyForm: (label, settle = null, owner = "") =>
+    set((state) => {
+      const claims = state.claims.filter((claim) => claim.owner !== owner);
+      if (label !== null) claims.push({ owner, label, settle });
+      return {
+        claims,
+        dirtyForm: claims.at(-1)?.label ?? null,
+        settleDirtyForm: settleAll(claims),
+      };
+    }),
 }));

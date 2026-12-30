@@ -397,6 +397,7 @@
     "includingInside_many": "W tym {{count}} miejsc wewnątrz"
   },
   "settings": {
+    "guardName": "Ustawienia miejsca",
     "basic": "Podstawowe",
     "liesIn": "Znajduje się w",
     "productFields": "Pola produktu tutaj",

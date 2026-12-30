@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
 import { useFormGuardStore } from "@/store/formGuardStore";
 
 /**
@@ -13,22 +13,21 @@ export function useFormGuard(
   settle?: () => Promise<boolean>,
 ): void {
   const setDirtyForm = useFormGuardStore((s) => s.setDirtyForm);
+  const owner = useId();
   const settleRef = useRef(settle);
   useEffect(() => {
     settleRef.current = settle;
   });
   const settles = settle !== undefined;
   useEffect(() => {
-    if (isDirty) {
-      setDirtyForm(
-        label,
-        settles ? () => settleRef.current?.() ?? Promise.resolve(true) : null,
-      );
-    } else {
-      setDirtyForm(null);
-    }
-    return () => setDirtyForm(null);
-  }, [isDirty, label, settles, setDirtyForm]);
+    if (!isDirty) return;
+    setDirtyForm(
+      label,
+      settles ? () => settleRef.current?.() ?? Promise.resolve(true) : null,
+      owner,
+    );
+    return () => setDirtyForm(null, null, owner);
+  }, [isDirty, label, settles, owner, setDirtyForm]);
 
   useEffect(() => {
     if (!isDirty) return;

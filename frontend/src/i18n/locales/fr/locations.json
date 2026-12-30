@@ -373,6 +373,7 @@
     "includingInside_other": "Y compris {{count}} emplacements à l’intérieur"
   },
   "settings": {
+    "guardName": "Les paramètres de l’emplacement",
     "basic": "Général",
     "liesIn": "Se trouve dans",
     "productFields": "Champs produit ici",

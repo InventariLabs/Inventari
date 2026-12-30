@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useState } from "react";
+import { useId } from "react";
 import { SheetActions, SheetFooter } from "@/components/ui/Sheet";
 import { useTranslation } from "react-i18next";
 import { Package, Loader2 } from "lucide-react";
@@ -13,7 +13,8 @@ import {
   DialogDescription,
 } from "@/components/ui/Dialog";
 import { InlineQueryError } from "@/components/ui/QueryResult";
-import { DiscardDraftDialog, useDiscardGuard } from "@/module-sdk";
+import { DiscardDraftDialog } from "@/module-sdk";
+import { useRecordSheetForm } from "@/modules/shared/hooks/useRecordForm";
 import { useAllCategories } from "@/modules/shared/hooks/useCategories";
 import type { EquipmentModel } from "@/modules/equipment/api/equipment";
 import type { CategoryDTO } from "@/types";
@@ -24,24 +25,22 @@ import {
 import { PHONE_FORM_SECTION_TITLE } from "@/components/ui/fieldLabel";
 import { cn } from "@/lib/utils";
 
-// Translated enum values; static keys, so the unused-key gate sees them.
 /**
  * A model holds only what its units share: nothing per-unit (serial, tag,
  * purchase date, warranty, status), and no manufacturer, which duplicates the
  * brand.
  */
-const EMPTY_META: Record<string, string> = {
-  model: "",
-  group_tag: "",
-};
-
-/** Per-unit keys a model may still store: dropped on save, tolerated on read. */
-const PER_UNIT_KEYS = [
-  "purchase_date",
-  "warranty_until",
-  "equipment_status",
-  "manufacturer",
-];
+function readModel(model: EquipmentModel | null) {
+  const meta = (model?.equipment_meta ?? {}) as Record<string, unknown>;
+  return {
+    name: model?.name ?? "",
+    brand: model?.brand ?? "",
+    description: model?.description ?? "",
+    categoryId: model?.category_id ?? "",
+    model: String(meta.model ?? ""),
+    group_tag: String(meta.group_tag ?? ""),
+  };
+}
 
 interface ModelEditModalProps {
   isOpen: boolean;
@@ -79,59 +78,13 @@ export default function ModelEditModal({
     i18n.language,
   );
 
-  const em = (model?.equipment_meta ?? {}) as Record<string, unknown>;
-  const [name, setName] = useState(model?.name ?? "");
-  const [brand, setBrand] = useState(model?.brand ?? "");
-  const [description, setDescription] = useState(model?.description ?? "");
-  const [categoryId, setCategoryId] = useState(model?.category_id ?? "");
-  const [meta, setMeta] = useState<Record<string, string>>(
-    model
-      ? {
-          model: String(em.model ?? ""),
-          group_tag: String(em.group_tag ?? ""),
-        }
-      : { ...EMPTY_META },
-  );
-
-  // The dialog stays mounted while closed, so fields are re-seeded from the
-  // record on each open.
-  useEffect(() => {
-    if (!isOpen) return;
-    const fresh = (model?.equipment_meta ?? {}) as Record<string, unknown>;
-    setName(model?.name ?? "");
-    setBrand(model?.brand ?? "");
-    setDescription(model?.description ?? "");
-    setCategoryId(model?.category_id ?? "");
-    setMeta(
-      model
-        ? {
-            model: String(fresh.model ?? ""),
-            group_tag: String(fresh.group_tag ?? ""),
-          }
-        : { ...EMPTY_META },
-    );
-  }, [isOpen, model]);
-
-  // The values at open: "dirty" means changed from these, not non-empty.
-  const opening = useMemo(() => {
-    const saved = (model?.equipment_meta ?? {}) as Record<string, unknown>;
-    return {
-      name: model?.name ?? "",
-      brand: model?.brand ?? "",
-      description: model?.description ?? "",
-      categoryId: model?.category_id ?? "",
-      meta: model
-        ? {
-            model: String(saved.model ?? ""),
-            group_tag: String(saved.group_tag ?? ""),
-          }
-        : EMPTY_META,
-    };
-  }, [model]);
-  const discard = useDiscardGuard(
-    isOpen &&
-      JSON.stringify({ name, brand, description, categoryId, meta }) !==
-        JSON.stringify(opening),
+  // The dialog stays mounted while closed, so each opening starts anew.
+  const { fields, setField, discard } = useRecordSheetForm(
+    {
+      identity: isOpen ? (model?.id ?? "new") : null,
+      record: model,
+      read: readModel,
+    },
     onClose,
     isEdit
       ? t("models.edit", "Edit Model")
@@ -140,25 +93,20 @@ export default function ModelEditModal({
 
   if (!isOpen) return null;
 
-  const setMetaField = (key: string, value: string) => {
-    setMeta((prev) => ({ ...prev, [key]: value }));
-  };
-
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim()) return;
+    if (!fields.name.trim()) return;
 
-    const cleanMeta: Record<string, unknown> = {};
-    for (const [k, v] of Object.entries(meta)) {
-      if (v !== "" && !PER_UNIT_KEYS.includes(k)) cleanMeta[k] = v;
-    }
-
+    const { model: modelNumber, group_tag } = fields;
     onSave({
-      name: name.trim(),
-      brand: brand.trim() || "",
-      description: description.trim(),
-      category_id: categoryId || null,
-      equipment_meta: cleanMeta,
+      name: fields.name.trim(),
+      brand: fields.brand.trim(),
+      description: fields.description.trim(),
+      category_id: fields.categoryId || null,
+      equipment_meta: {
+        ...(modelNumber && { model: modelNumber }),
+        ...(group_tag && { group_tag }),
+      },
     });
   };
 
@@ -197,8 +145,8 @@ export default function ModelEditModal({
             <Input
               label={t("models.name", "Name")}
               required
-              value={name}
-              onChange={(e) => setName(e.target.value)}
+              value={fields.name}
+              onChange={(e) => setField("name", e.target.value)}
               autoFocus
             />
             {/* Without the hint, typing the full commercial name doubles the
@@ -209,16 +157,16 @@ export default function ModelEditModal({
           <div>
             <Input
               label={t("models.manufacturer", "Manufacturer")}
-              value={brand}
-              onChange={(e) => setBrand(e.target.value)}
+              value={fields.brand}
+              onChange={(e) => setField("brand", e.target.value)}
             />
           </div>
 
           <div>
             <Input
               label={t("models.description", "Description")}
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
+              value={fields.description}
+              onChange={(e) => setField("description", e.target.value)}
             />
           </div>
 
@@ -233,8 +181,8 @@ export default function ModelEditModal({
               <NativeSelect
                 label={t("models.category", "Category")}
                 id="model-category"
-                value={categoryId}
-                onChange={(e) => setCategoryId(e.target.value)}
+                value={fields.categoryId}
+                onChange={(e) => setField("categoryId", e.target.value)}
               >
                 <option value="">
                   {t("models.noCategory", "No category")}
@@ -262,15 +210,15 @@ export default function ModelEditModal({
             <div>
               <Input
                 label={t("models.model", "Model number")}
-                value={meta.model}
-                onChange={(e) => setMetaField("model", e.target.value)}
+                value={fields.model}
+                onChange={(e) => setField("model", e.target.value)}
               />
             </div>
             <div>
               <Input
                 label={t("models.groupTag", "Group / Kit Tag")}
-                value={meta.group_tag}
-                onChange={(e) => setMetaField("group_tag", e.target.value)}
+                value={fields.group_tag}
+                onChange={(e) => setField("group_tag", e.target.value)}
               />
             </div>
           </div>
@@ -291,7 +239,7 @@ export default function ModelEditModal({
             <Button
               type="submit"
               form={formId}
-              disabled={!name.trim() || isSubmitting}
+              disabled={!fields.name.trim() || isSubmitting}
             >
               {isSubmitting ? (
                 <Loader2 size={16} className="animate-spin mr-2" />

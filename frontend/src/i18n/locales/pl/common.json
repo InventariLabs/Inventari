@@ -187,6 +187,7 @@
     "title": "Ustawienia",
     "subtitle": "Konfiguracja aplikacji i organizacji",
     "smtp": {
+      "guardName": "Ustawienia serwera poczty",
       "title": "Serwer E‑mail (SMTP)",
       "subtitle": "Konfiguracja poczty",
       "host": "Serwer SMTP",

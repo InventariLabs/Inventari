@@ -31,9 +31,8 @@ export default function OrganizationSettings() {
   const { t } = useTranslation("common");
   const isAdmin = useHasPermission("admin:access");
 
-  // One leave guard for the whole page: the store keeps a single slot, so two
-  // cards arming it themselves would let the first one going clean disarm the
-  // question for the other.
+  // One leave guard for the whole page, so the question names the page and not
+  // one of its cards.
   const [dirtyCards, setDirtyCards] = useState({ org: false, issuer: false });
   const reportOrgDirty = useCallback(
     (value: boolean) =>
