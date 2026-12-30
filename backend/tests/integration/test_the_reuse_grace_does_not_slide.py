@@ -161,8 +161,9 @@ class TestATokenIsOneTokenHoweverItIsSpelled:
     ):
         """Entries written before an upgrade live on for the token's lifetime."""
         first = _login(client, test_user)
+        issued_at = jwt.decode(first, options={'verify_signature': False})['iat']
         blacklist_on.store[f'{token_blacklist.PREFIX}{first}'] = str(
-            int(time.time()) - REFRESH_REUSE_GRACE_SECONDS - 5
+            issued_at - REFRESH_REUSE_GRACE_SECONDS - 5
         )
 
         refused = _refresh_with(client, first)
