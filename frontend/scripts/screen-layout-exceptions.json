@@ -89,10 +89,6 @@
       "reason": "SearchableCombobox grows to show a long chosen value whole, so it is taller than the one-line field beside it; their tops still line up."
     },
     {
-      "match": "/inventory/items/:item + Edit @1024: row: input \"untitledField\" | combobox \"untitledField\"",
-      "reason": "SearchableCombobox grows to show a long chosen value whole, so it is taller than the one-line field beside it; their tops still line up."
-    },
-    {
       "match": "/equipment/:asset/edit @768: row: combobox \"equipment-location\" | button \"locations.addTitle\"",
       "reason": "SearchableCombobox grows to show a long chosen value whole, so it is taller than the button beside it."
     }
