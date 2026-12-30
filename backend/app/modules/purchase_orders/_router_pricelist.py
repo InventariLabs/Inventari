@@ -11,14 +11,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts.dtos import UserContextDTO
 from app.core.deps import get_async_db, get_current_user_context, require_org
-from app.core.exceptions import NotFoundException
+from app.core.exceptions import NotFoundException, refuse_named_nulls
 from app.core.module_sdk import PaginatedResponse
 from app.i18n.service import get_current_lang
 
 from . import pricelist_service
 from ._journal import journal_pricelist_change, pricelist_state
 from ._service_settings import UNSET
-from ._update_canon import refuse_named_nulls
 from .schemas import (
     PartnerPricelistCreate,
     PartnerPricelistSchema,

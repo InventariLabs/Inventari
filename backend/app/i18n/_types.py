@@ -371,6 +371,8 @@ class ErrorMessages(TypedDict):
     refresh_token_revoked: str
     cannot_remove_yourself: str
     cannot_change_own_role: str
+    cannot_block_yourself: str
+    cannot_deactivate_yourself: str
     label_in_use_by_product: str
     label_already_assigned: str
     no_labels_available: str
@@ -381,6 +383,7 @@ class ErrorMessages(TypedDict):
     internal_error: str
     already_saved: str
     text_has_a_null_character: str
+    value_out_of_range: str
     text_too_long_to_store: str
     rate_limit_exceeded: str
     service_unavailable: str
@@ -1198,6 +1201,7 @@ class ErrorMessages(TypedDict):
     picking_terminate_reason_invalid: str
     recipe_import_name_required: str
     recipe_import_data_required: str
+    recipe_import_schema_org_unreadable: str
     recipe_import_unit_unknown: str
     recipe_ingredient_unit_missing: str
     recipe_ingredient_quantity_above_ceiling: str

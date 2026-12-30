@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
+from decimal import Decimal
 from uuid import UUID
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.contracts import ItemAction
+from app.core.contracts import ItemAction, ProductTemplateDTO
 from app.core.exceptions import NotFoundException, ServiceRejectionError
 from app.core.public_api import core_api
 from app.i18n.service import get_current_lang
@@ -20,6 +21,24 @@ from .schemas import MealPlanEntryCreate, MealPlanEntrySchema
 
 #: What the stock ledger files an eaten product under.
 EATEN_MOVE_REFERENCE_TYPE = 'meal_plan'
+
+
+async def _quantity_from_stock_async(
+    db: AsyncSession,
+    org_id: UUID,
+    template: ProductTemplateDTO,
+    quantity: Decimal,
+    uom_id: UUID | None,
+) -> Decimal:
+    """*quantity* in the product's stock unit, refused when stock would keep none."""
+    stored = await core_api.uoms.to_stock_uom_async(
+        db, org_id, template.id, quantity, uom_id
+    )
+    if not stored:
+        raise ServiceRejectionError(
+            'stock_quantity_below_precision', product=template.name
+        )
+    return stored
 
 
 async def check_planned_product(
@@ -38,9 +57,7 @@ async def check_planned_product(
     await core_api.uoms.validate_quantity_precision_async(
         db, unit_id, data.quantity, org_id
     )
-    await core_api.uoms.to_stock_uom_async(
-        db, org_id, data.template_id, data.quantity, data.uom_id
-    )
+    await _quantity_from_stock_async(db, org_id, template, data.quantity, data.uom_id)
 
 
 async def carried_over_eaten(
@@ -94,8 +111,10 @@ async def eat_entry_async(
     await core_api.periods.check_not_closed_async(
         db, org_id, await core_api.organizations.today_async(db, org_id)
     )
-    quantity = await core_api.uoms.to_stock_uom_async(
-        db, org_id, entry.template_id, entry.quantity, entry.uom_id
+    template = await core_api.product_templates.get_async(db, org_id, entry.template_id)
+    assert template is not None
+    quantity = await _quantity_from_stock_async(
+        db, org_id, template, entry.quantity, entry.uom_id
     )
     taken = await core_api.stock.take_from_the_records_async(
         db,

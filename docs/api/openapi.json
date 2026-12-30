@@ -12755,7 +12755,8 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "string"
+                  "type": "string",
+                  "maxLength": 500
                 },
                 {
                   "type": "null"
@@ -15010,6 +15011,8 @@
             "required": false,
             "schema": {
               "type": "number",
+              "maximum": 300.0,
+              "minimum": 10.0,
               "default": 50.0,
               "title": "Width"
             }
@@ -15020,6 +15023,8 @@
             "required": false,
             "schema": {
               "type": "number",
+              "maximum": 300.0,
+              "minimum": 5.0,
               "default": 24.0,
               "title": "Height"
             }
@@ -15031,7 +15036,8 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "string"
+                  "type": "string",
+                  "maxLength": 500
                 },
                 {
                   "type": "null"
@@ -59271,14 +59277,14 @@
           "column_mapping": {
             "anyOf": [
               {
-                "additionalProperties": true,
-                "type": "object"
+                "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Column Mapping"
+            "title": "Column Mapping",
+            "description": "Which column holds which field, as a JSON object: {\"name\": \"Product\", \"quantity_ordered\": \"Count\"}. The fields are name, sku, barcode, quantity_ordered, uom_symbol, unit_price and tax_rate; one left out is read from the column of its own name."
           }
         },
         "type": "object",
@@ -64580,7 +64586,9 @@
           "quantity_delta": {
             "anyOf": [
               {
-                "type": "number"
+                "type": "number",
+                "maximum": 999999999.999,
+                "minimum": -999999999.999
               },
               {
                 "type": "string"
@@ -83424,7 +83432,8 @@
           "default_servings": {
             "anyOf": [
               {
-                "type": "integer"
+                "type": "integer",
+                "maximum": 2147483647.0
               },
               {
                 "type": "null"
@@ -83516,7 +83525,8 @@
           "servings": {
             "anyOf": [
               {
-                "type": "integer"
+                "type": "integer",
+                "maximum": 2147483647.0
               },
               {
                 "type": "null"
@@ -83737,7 +83747,8 @@
           "servings": {
             "anyOf": [
               {
-                "type": "integer"
+                "type": "integer",
+                "maximum": 2147483647.0
               },
               {
                 "type": "null"
@@ -84055,7 +84066,8 @@
           "default_servings": {
             "anyOf": [
               {
-                "type": "integer"
+                "type": "integer",
+                "maximum": 2147483647.0
               },
               {
                 "type": "null"
@@ -88417,6 +88429,7 @@
             "anyOf": [
               {
                 "type": "number",
+                "maximum": 999999999999.99,
                 "minimum": 0.0
               },
               {
@@ -102070,6 +102083,7 @@
             "anyOf": [
               {
                 "type": "number",
+                "maximum": 999999999.999,
                 "exclusiveMinimum": 0.0
               },
               {
@@ -105246,6 +105260,7 @@
             "anyOf": [
               {
                 "type": "number",
+                "maximum": 999999999.999,
                 "exclusiveMinimum": 0.0
               },
               {
@@ -105451,6 +105466,7 @@
           },
           "servings": {
             "type": "integer",
+            "maximum": 2147483647.0,
             "minimum": 1.0,
             "title": "Servings",
             "default": 1
@@ -106595,6 +106611,7 @@
           },
           "servings": {
             "type": "integer",
+            "maximum": 2147483647.0,
             "minimum": 1.0,
             "title": "Servings",
             "default": 1
@@ -109238,6 +109255,7 @@
             "anyOf": [
               {
                 "type": "number",
+                "maximum": 999999999.999,
                 "exclusiveMinimum": 0.0
               },
               {
@@ -109250,6 +109268,7 @@
             "anyOf": [
               {
                 "type": "number",
+                "maximum": 999999999.999,
                 "exclusiveMinimum": 0.0
               },
               {
@@ -109262,6 +109281,7 @@
             "anyOf": [
               {
                 "type": "number",
+                "maximum": 999999999.999,
                 "minimum": 0.0
               },
               {
@@ -109461,6 +109481,7 @@
             "anyOf": [
               {
                 "type": "number",
+                "maximum": 999999999.999,
                 "exclusiveMinimum": 0.0
               },
               {
@@ -109475,7 +109496,8 @@
           "max_quantity": {
             "anyOf": [
               {
-                "type": "number"
+                "type": "number",
+                "maximum": 999999999.999
               },
               {
                 "type": "string"
@@ -109489,7 +109511,8 @@
           "safety_stock": {
             "anyOf": [
               {
-                "type": "number"
+                "type": "number",
+                "maximum": 999999999.999
               },
               {
                 "type": "string"
@@ -112542,7 +112565,8 @@
           "estimated_price": {
             "anyOf": [
               {
-                "type": "number"
+                "type": "number",
+                "maximum": 99999999.99
               },
               {
                 "type": "string"
@@ -112663,7 +112687,8 @@
           "estimated_price": {
             "anyOf": [
               {
-                "type": "number"
+                "type": "number",
+                "maximum": 99999999.99
               },
               {
                 "type": "string"
@@ -125753,6 +125778,7 @@
           },
           "servings": {
             "type": "integer",
+            "maximum": 2147483647.0,
             "minimum": 1.0,
             "title": "Servings",
             "default": 1
@@ -125877,6 +125903,7 @@
             "anyOf": [
               {
                 "type": "integer",
+                "maximum": 2147483647.0,
                 "minimum": 1.0
               },
               {

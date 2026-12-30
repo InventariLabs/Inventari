@@ -13,7 +13,7 @@ from app.modules.recipes.models import MealSlot
 
 from ._name_matching import match_key, shows_a_character
 from ._schemas_io import ListedElsewhere
-from ._schemas_recipe import INGREDIENT_QUANTITY_MAX
+from ._schemas_recipe import INGREDIENT_QUANTITY_MAX, INTEGER_COLUMN_MAX
 
 # === MealPlanner ===
 
@@ -28,7 +28,7 @@ class MealPlanCreate(BaseModel):
         MealSlot.LUNCH,
         MealSlot.DINNER,
     ]
-    default_servings: int | None = None
+    default_servings: int | None = Field(default=None, le=INTEGER_COLUMN_MAX)
     notes: str | None = None
 
 
@@ -40,7 +40,7 @@ class MealPlanUpdate(BaseModel):
     # An update that disables slots still holding entries answers 409 with per-slot
     # conflicts; this flag deletes those entries in the same transaction instead.
     remove_conflicting_entries: bool = False
-    default_servings: int | None = None
+    default_servings: int | None = Field(default=None, le=INTEGER_COLUMN_MAX)
     notes: str | None = None
 
 
@@ -62,7 +62,7 @@ class MealPlanEntryCreate(BaseModel):
         default=None, gt=0, le=INGREDIENT_QUANTITY_MAX, decimal_places=3
     )
     uom_id: UUID | None = None
-    servings: int | None = None
+    servings: int | None = Field(default=None, le=INTEGER_COLUMN_MAX)
     #: The words of a note, or a remark beside a recipe or a product.
     notes: str | None = None
     # Omitted means the end of that meal. A default of 0 would collide with the dish
@@ -86,7 +86,7 @@ class MealPlanEntryCreate(BaseModel):
 
 class MealPlanEntryUpdate(BaseModel):
     recipe_id: UUID | None = None
-    servings: int | None = None
+    servings: int | None = Field(default=None, le=INTEGER_COLUMN_MAX)
     notes: str | None = None
     order: int | None = None
     # Move support (drag and drop): an omitted date or slot keeps its value.

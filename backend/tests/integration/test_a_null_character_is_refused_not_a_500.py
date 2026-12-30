@@ -91,7 +91,7 @@ async def test_any_other_database_error_still_ends_as_it_did() -> None:
     deadlock still reaches the retry around the request."""
     from starlette.requests import Request
 
-    from app.main import unstorable_text_handler
+    from app.main import unstorable_value_handler
 
     class _DeadlockError(Exception):
         sqlstate = '40P01'
@@ -100,4 +100,4 @@ async def test_any_other_database_error_still_ends_as_it_did() -> None:
     request = Request({'type': 'http', 'method': 'GET', 'path': '/', 'headers': []})
 
     with pytest.raises(DBAPIError):
-        await unstorable_text_handler(request, error)
+        await unstorable_value_handler(request, error)

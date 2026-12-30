@@ -384,36 +384,64 @@ async def integrity_error_handler(request: Request, exc: IntegrityError):
 #: no text column and no text parameter can hold.
 _NULL_CHARACTER_IN_TEXT = '22021'
 
+#: PostgreSQL's ``untranslatable_character``: the same character inside JSON.
+_NULL_CHARACTER_IN_JSON = '22P05'
+
 #: PostgreSQL's ``string_data_right_truncation``: text longer than its column.
 _TEXT_LONGER_THAN_ITS_COLUMN = '22001'
 
+#: ``data_exception``, the code asyncpg gives an argument it cannot encode.
+_DATA_EXCEPTION = '22000'
+
+#: PostgreSQL's ``numeric_value_out_of_range``: a number past its column.
+_NUMBER_PAST_ITS_COLUMN = '22003'
+
 #: The refusal each of these database errors is answered with.
-_UNSTORABLE_TEXT = {
+_UNSTORABLE = {
     _NULL_CHARACTER_IN_TEXT: 'text_has_a_null_character',
+    _NULL_CHARACTER_IN_JSON: 'text_has_a_null_character',
     _TEXT_LONGER_THAN_ITS_COLUMN: 'text_too_long_to_store',
+    _NUMBER_PAST_ITS_COLUMN: 'value_out_of_range',
 }
 
 
-@app.exception_handler(DBAPIError)
-async def unstorable_text_handler(request: Request, exc: DBAPIError):
-    """Refuse text the database cannot hold with a 400, instead of a 500.
+def _driver_could_not_encode(exc: DBAPIError) -> bool:
+    """Whether the driver refused a query argument as out of its type's range.
 
-    Any request field can carry U+0000 (a list's ``?search=%00`` is enough) or text
-    longer than its column. Handled here because every path that sends text meets at the
-    database; a schema that states its limit still refuses first and names the field.
+    An integer past 64 bits, or a date whose UTC reading falls outside the calendar,
+    never reaches PostgreSQL: asyncpg raises its ``DataError`` from the
+    ``OverflowError`` or ``ValueError``. A ``TypeError`` there is a defect and is not
+    matched.
+    """
+    refused = getattr(exc.orig, '__cause__', None)
+    return sqlstate_of(exc) == _DATA_EXCEPTION and isinstance(
+        getattr(refused, '__cause__', None), OverflowError | ValueError
+    )
+
+
+@app.exception_handler(DBAPIError)
+async def unstorable_value_handler(request: Request, exc: DBAPIError):
+    """Refuse a value the database cannot hold with a 400, instead of a 500.
+
+    Any request field can carry one (a list's ``?search=%00`` or an ``?offset=``
+    past 64 bits is enough). Handled here because every path that sends a value meets
+    at the database; a schema that states its limit still refuses first and names the
+    field.
 
     Every other database error is raised on unchanged: the retry around the request
     still sees a deadlock, and the outermost handler answers a defect with the generic
     500.
     """
-    key = _UNSTORABLE_TEXT.get(sqlstate_of(exc) or '')
+    key = _UNSTORABLE.get(sqlstate_of(exc) or '')
+    if key is None and _driver_could_not_encode(exc):
+        key = 'value_out_of_range'
     if key is None:
         raise exc
     from app.i18n.service import get_current_lang, get_error_message
 
     lang = get_current_lang()
     logger.warning(
-        'Unstorable text refused (%s) on %s %s',
+        'Unstorable value refused (%s) on %s %s',
         key,
         request.method,
         redact_path_secrets(request.url.path),

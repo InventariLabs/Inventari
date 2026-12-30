@@ -29,6 +29,7 @@ from app.core.exceptions import (
     ConflictException,
     NotFoundException,
     map_service_errors,
+    refuse_named_nulls,
 )
 from app.core.module_sdk import PaginatedResponse
 from app.i18n.service import get_current_lang
@@ -40,7 +41,6 @@ from ._journal import (
     reorder_state,
 )
 from ._service_settings import UNSET
-from ._update_canon import refuse_named_nulls
 from .purchase_orders_api import purchase_orders_api
 from .schemas import ReorderRuleCreate, ReorderRuleSchema, ReorderRuleUpdate
 

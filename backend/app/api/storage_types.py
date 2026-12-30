@@ -20,6 +20,7 @@ from app.core.deps import (
 from app.core.exceptions import (
     NotFoundException,
     map_service_errors,
+    refuse_named_nulls,
 )
 from app.core.public_api import core_api
 from app.i18n.service import get_current_lang
@@ -157,6 +158,10 @@ async def update_storage_type(
     Update a storage location type.
     If it's a global system type, fork it for the organization first.
     """
+    refuse_named_nulls(
+        storage_type_in,
+        {'name', 'behavior_mode', 'context_schema', 'field_definitions'},
+    )
     lang = get_current_lang()
     result = await core_api.location_types.update_async(
         db, location_type_id, storage_type_in, current_user, lang

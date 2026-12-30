@@ -20,6 +20,7 @@ from app.core.deps import (
 )
 from app.core.exceptions import (
     NotFoundException,
+    refuse_named_nulls,
 )
 from app.core.public_api import core_api
 from app.schemas.category import CategoryGroupRename, CategoryGroupRenameResult
@@ -150,6 +151,7 @@ async def update_category(
 ) -> Any:
     """Update category."""
     org_id = require_org(current_user)
+    refuse_named_nulls(category_in, {'name', 'sort_order', 'is_active'})
     # A refused payload (a system field's label renamed, a dropdown without options) is
     # the global handler's to answer with a 400. Do not turn a ValueError into "category
     # not found": a missing row is the ``None`` below.

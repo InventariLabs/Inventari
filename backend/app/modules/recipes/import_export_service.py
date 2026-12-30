@@ -6,7 +6,7 @@ Inventari's own, or a live URL.
 """
 
 import re
-from typing import Any
+from typing import Any, TypeGuard
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -24,6 +24,9 @@ _EXPORT_VERSION = 1
 #: Schema.org lists ingredients as free text with no groups; an export carries the
 #: internal lines beside it, so Inventari can read its own document back.
 _SCHEMA_ORG_LINES = 'inventari:ingredients'
+
+#: What marks a document as Schema.org.
+_SCHEMA_ORG_KEYS = frozenset({'@context', '@type', '@graph', 'recipeIngredient'})
 
 
 def _exported_ingredients(recipe: Recipe) -> list[ExportedIngredient]:
@@ -90,25 +93,45 @@ def export_recipe_schema_org(recipe: Recipe) -> dict[str, object]:
     return result
 
 
-def _from_own_schema_org(data: dict[str, object]) -> dict[str, object]:
-    """An Inventari Schema.org export in the internal JSON shape; any other
-    document is returned as it is.
+def _are_ingredient_lines(value: object) -> TypeGuard[list[dict[str, object]]]:
+    return isinstance(value, list) and all(isinstance(line, dict) for line in value)
+
+
+def _readable_document(data: dict[str, object]) -> dict[str, object]:
+    """The payload in the internal JSON shape; refused if its ingredients are unreadable.
+
+    ``ingredients``, where stated, is a list of objects. A Schema.org document that
+    is not Inventari's own export has to state at least one and name each: its lines
+    of free text under ``recipeIngredient`` are not read.
     """
     lines = data.get(_SCHEMA_ORG_LINES)
-    if data.get('@type') != 'Recipe' or not isinstance(lines, list):
-        return data
-    servings = str(data.get('recipeYield'))
-    minutes = re.fullmatch(r'PT(\d+)M', str(data.get('prepTime')))
-    keywords = data.get('keywords')
-    return {
-        'name': data.get('name'),
-        'description': data.get('description'),
-        'instructions': data.get('recipeInstructions'),
-        'servings': int(servings) if servings.isdecimal() else 1,
-        'prep_time_minutes': int(minutes[1]) if minutes else None,
-        'tags': keywords.split(', ') if isinstance(keywords, str) else [],
-        'ingredients': lines,
-    }
+    own_export = data.get('@type') == 'Recipe' and isinstance(lines, list)
+    if own_export:
+        servings = str(data.get('recipeYield'))
+        minutes = re.fullmatch(r'PT(\d+)M', str(data.get('prepTime')))
+        keywords = data.get('keywords')
+        data = {
+            'name': data.get('name'),
+            'description': data.get('description'),
+            'instructions': data.get('recipeInstructions'),
+            'servings': int(servings) if servings.isdecimal() else 1,
+            'prep_time_minutes': int(minutes[1]) if minutes else None,
+            'tags': keywords.split(', ') if isinstance(keywords, str) else [],
+            'ingredients': lines,
+        }
+
+    ingredients = data.get('ingredients')
+    if not own_export and _SCHEMA_ORG_KEYS & data.keys():
+        readable = (
+            _are_ingredient_lines(ingredients)
+            and bool(ingredients)
+            and all(line.get('name') for line in ingredients)
+        )
+    else:
+        readable = ingredients is None or _are_ingredient_lines(ingredients)
+    if not readable:
+        raise ServiceRejectionError('recipe_import_schema_org_unreadable')
+    return data
 
 
 async def _parse_import_json(
@@ -228,7 +251,7 @@ async def import_recipe(
             raise ServiceRejectionError('recipe_import_data_required')
         from app.core.uom_resolver import UomResolverAsync
 
-        data = _from_own_schema_org(data)
+        data = _readable_document(data)
         uom_resolver = UomResolverAsync(db, org_id)
         recipe_create = await _parse_import_json(data, uom_resolver)
         _refuse_lines_without_a_unit(recipe_create, _raw_unit_symbols(data))
@@ -289,7 +312,7 @@ async def preview_import(
             raise ServiceRejectionError('recipe_import_data_required')
         from app.core.uom_resolver import UomResolverAsync
 
-        data = _from_own_schema_org(data)
+        data = _readable_document(data)
         uom_resolver = UomResolverAsync(db, org_id)
         recipe_create = await _parse_import_json(data, uom_resolver)
         raw_symbols = _raw_unit_symbols(data)

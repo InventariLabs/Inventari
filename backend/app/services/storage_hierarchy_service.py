@@ -173,7 +173,7 @@ async def create_storage_hierarchy(
             icon=st.icon,
             behavior_mode=st.behavior_mode,
             context_schema=schema,
-            field_definitions=st.field_definitions,
+            field_definitions=[f.model_dump() for f in st.field_definitions],
             created_by=user.id,
         )
         db.add(new_type)

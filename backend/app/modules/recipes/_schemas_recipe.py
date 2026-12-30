@@ -13,6 +13,9 @@ from ._allergens import ALLERGEN_KEYS, ALLERGEN_SET
 #: picking session's ``required_quantity``.
 INGREDIENT_QUANTITY_MAX = Decimal('9999999.999')
 
+#: The largest servings count an integer column holds.
+INTEGER_COLUMN_MAX = 2**31 - 1
+
 #: The largest size each column holds: ``price`` is numeric(12, 4), the calories
 #: numeric(8, 2).
 _COLUMN_CEILINGS = {
@@ -123,7 +126,7 @@ class RecipeBase(BaseModel):
     name: str = Field(min_length=1, max_length=255)
     description: str | None = None
     instructions: str | None = None
-    servings: int = Field(default=1, ge=1)
+    servings: int = Field(default=1, ge=1, le=INTEGER_COLUMN_MAX)
     prep_time_minutes: int | None = Field(default=None, ge=0)
     image_url: str | None = None
     source_url: str | None = None
@@ -227,7 +230,7 @@ class RecipeUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=255)
     description: str | None = None
     instructions: str | None = None
-    servings: int | None = Field(default=None, ge=1)
+    servings: int | None = Field(default=None, ge=1, le=INTEGER_COLUMN_MAX)
     prep_time_minutes: int | None = Field(default=None, ge=0)
     image_url: str | None = None
     tags: list[str] | None = None

@@ -606,6 +606,7 @@ class SheetColumns:
         self._day_first: dict[str, bool] = {}
         self._dot_thousands: dict[str, bool | None] = {}
         self._money: set[str] = set()
+        self._commas: tuple[int, int] | None = None
 
     def _known(self, column: str | None) -> bool:
         return bool(column) and column in self._df.columns
@@ -626,15 +627,39 @@ class SheetColumns:
         """Whether the column's lone dot before three digits is a thousands mark.
 
         The column's values vote (decimal comma or repeated dot against decimal
-        dot). With no majority, delimited text in a comma-decimal language reads
-        it as thousands; otherwise it is left to :func:`parse_sheet_number`.
+        dot). With no majority, delimited text reads it as thousands in a
+        comma-decimal language, or when most decimal marks anywhere in the file are
+        commas; otherwise it is left to :func:`parse_sheet_number`.
         """
         if not self._known(column):
             return None
         assert column is not None
         if column not in self._dot_thousands:
-            self._dot_thousands[column] = self._decide_dot(self._df[column])
+            decided = self._decide_dot(self._df[column])
+            if decided is None:
+                commas, dots = self._decimal_marks()
+                decided = True if commas > dots else None
+            self._dot_thousands[column] = decided
         return self._dot_thousands[column]
+
+    def _decimal_marks(self) -> tuple[int, int]:
+        """How many cells of a delimited file show a decimal comma, and how many
+        a decimal dot.
+
+        A workbook answers none: its number cells reach here as dot-decimal text
+        whatever its country writes.
+        """
+        if self._commas is None:
+            commas = dots = 0
+            if self._df.attrs.get(_TEXT_SHEET):
+                for raw in self._df.to_numpy().flat:
+                    evidence = _dot_evidence(raw)
+                    if evidence is False:
+                        dots += 1
+                    elif evidence and ',' in str(raw):
+                        commas += 1
+            self._commas = commas, dots
+        return self._commas
 
     def _decide_dot(self, values: Iterable[Any]) -> bool | None:
         votes = Counter(_dot_evidence(raw) for raw in values)
@@ -674,8 +699,14 @@ class SheetColumns:
             if column in self._dot_thousands:
                 money = column in self._money
                 number = self.number(raw, column, money=money)
-                dot_alone = self._decide_dot((raw,))
-                if parse_sheet_number(raw, dot_alone, money=money) != number:
+                # Alone, or beside whichever other rows are taken with it.
+                readings = [self._decide_dot((raw,))]
+                if self._decimal_marks()[0]:
+                    readings.append(True)
+                if any(
+                    parse_sheet_number(raw, reading, money=money) != number
+                    for reading in readings
+                ):
                     return _unambiguous(number)
         except ValueError:
             return None

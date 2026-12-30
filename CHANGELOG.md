@@ -735,6 +735,12 @@ under each release's tag:
   kitchen recipe.
 - A recipe imported from a web address is asked for in Brazilian Portuguese when
   the interface is in Portuguese, not in English.
+- An administrator of the installation can no longer block or deactivate their
+  own account. The only one who did so was locked out with nobody left to let
+  them back in.
+- A CSV file that writes decimals with a comma, imported with the interface in
+  English, now reads `1.200` as 1200, not 1.2, also in a column that has no
+  comma of its own. Check the quantities and prices of files imported that way.
 
 
 ### Removed
@@ -795,6 +801,9 @@ under each release's tag:
 - A script that reads a customer's order page finds the error code
   `PUBLIC_LINK_UNKNOWN` where it was `ORDER_LINK_UNKNOWN`. Links already sent
   keep working.
+- A client of `POST /recipes/import` that sends another program's Schema.org
+  document gets `RECIPE_IMPORT_SCHEMA_ORG_UNREADABLE`, where it used to get a
+  recipe without ingredients.
 
 **Module authors, and instances that run a community module**
 

@@ -1,7 +1,8 @@
+import json
 from typing import Any
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, UploadFile
+from fastapi import APIRouter, Depends, Form, UploadFile
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts.dtos import UserContextDTO
@@ -14,6 +15,21 @@ from app.i18n.service import get_current_lang
 
 from ._journal import journal_order_act
 from ._service_crud import get_purchase_order as get_po
+
+
+def _column_mapping(text: str | None) -> dict[str, str]:
+    """The column names a form field carries as JSON text; none named is ``{}``."""
+    if not text:
+        return {}
+    try:
+        mapping = json.loads(text)
+    except json.JSONDecodeError as e:
+        raise catalogue_refusal('invalid_mapping_json') from e
+    if not isinstance(mapping, dict) or not all(
+        isinstance(column, str) for column in mapping.values()
+    ):
+        raise catalogue_refusal('invalid_mapping_json')
+    return mapping
 
 
 def register_import_routes(router: APIRouter) -> None:
@@ -37,7 +53,13 @@ def register_import_routes(router: APIRouter) -> None:
     async def import_lines(
         po_id: UUID,
         file: UploadFile,
-        column_mapping: dict[str, Any] | None = None,
+        column_mapping: str | None = Form(
+            None,
+            description='Which column holds which field, as a JSON object: '
+            '{"name": "Product", "quantity_ordered": "Count"}. The fields are name, '
+            'sku, barcode, quantity_ordered, uom_symbol, unit_price and tax_rate; '
+            'one left out is read from the column of its own name.',
+        ),
         current_user: UserContextDTO = Depends(get_current_user_context),
         db: AsyncSession = Depends(get_async_db, scope='function'),
         org_id: UUID = Depends(require_org),
@@ -53,7 +75,7 @@ def register_import_routes(router: APIRouter) -> None:
             raise catalogue_refusal('po_import_not_draft')
 
         content = await read_import_file(file)
-        mapping = column_mapping or {}
+        mapping = _column_mapping(column_mapping)
         lines_before = len(po.lines)
         result = await import_lines_into_po(
             db, po_id, content, file.filename or '', mapping, org_id

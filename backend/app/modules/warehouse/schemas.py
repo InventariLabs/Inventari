@@ -843,7 +843,9 @@ class CorrectionLineCreate(BaseModel):
         ge=1, description='line_number of the original doc line'
     )
     quantity_delta: Decimal = Field(
-        description='Signed delta: positive = add more stock, negative = reverse/remove'
+        ge=-QUANTITY_MAX,
+        le=QUANTITY_MAX,
+        description='Signed delta: positive = add more stock, negative = reverse/remove',
     )
     notes: str | None = Field(
         default=None, max_length=500, description='Reason for this line correction'

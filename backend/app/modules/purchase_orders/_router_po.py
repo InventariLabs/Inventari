@@ -16,6 +16,7 @@ from app.core.exceptions import (
     ConflictException,
     NotFoundException,
     catalogue_refusal,
+    refuse_named_nulls,
 )
 from app.core.logging import get_logger
 from app.core.module_sdk import PaginatedResponse
@@ -40,7 +41,6 @@ from ._service_crud import (
 from ._service_po_completion import held_on_arrival
 from ._service_workflow import POHasOpenReceiptsError
 from ._service_workflow import close_purchase_order as _close_po
-from ._update_canon import refuse_named_nulls
 from .schemas import (
     CreateReceiptFromPO,
     LinkedReceiptSchema,

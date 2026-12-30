@@ -56,7 +56,7 @@ def test_a_long_name_is_refused_on_its_field(
 async def test_a_column_no_schema_limits_still_answers_in_words() -> None:
     from starlette.requests import Request
 
-    from app.main import unstorable_text_handler
+    from app.main import unstorable_value_handler
 
     class _TruncationError(Exception):
         sqlstate = '22001'
@@ -64,7 +64,7 @@ async def test_a_column_no_schema_limits_still_answers_in_words() -> None:
     error = DBAPIError('INSERT', {}, _TruncationError())
     request = Request({'type': 'http', 'method': 'POST', 'path': '/', 'headers': []})
 
-    response = await unstorable_text_handler(request, error)
+    response = await unstorable_value_handler(request, error)
 
     assert response.status_code == status.HTTP_400_BAD_REQUEST
     assert b'TEXT_TOO_LONG_TO_STORE' in response.body

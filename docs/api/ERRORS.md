@@ -350,7 +350,9 @@ apart.
 | `CAMPAIGN_CLOSED` | This attestation campaign has been closed — your confirmation can no longer be recorded. If you still hold the equipment, please contact your organisation. |
 | `CAMPAIGN_DEADLINE_PAST` | Campaign deadline must be today or later |
 | `CAMPAIGN_NOT_FOUND` | Campaign not found |
+| `CANNOT_BLOCK_YOURSELF` | You cannot block your own account. |
 | `CANNOT_CHANGE_OWN_ROLE` | Cannot change your own role |
+| `CANNOT_DEACTIVATE_YOURSELF` | You cannot deactivate your own account. |
 | `CANNOT_REMOVE_YOURSELF` | Cannot remove yourself |
 | `CATEGORY_DELETE_BLOCKED_BY_ITEMS` | Cannot delete category: it is in use ({count}). Move its products to another category first. |
 | `CATEGORY_NAME_TAKEN` | Category with this name already exists |
@@ -825,6 +827,7 @@ apart.
 | `RECIPE_EXTRACTION_FAILED` | The recipe could not be extracted from this page. Try again, or enter the recipe by hand. |
 | `RECIPE_IMPORT_DATA_REQUIRED` | data required for json import |
 | `RECIPE_IMPORT_NAME_REQUIRED` | name is required in import data |
+| `RECIPE_IMPORT_SCHEMA_ORG_UNREADABLE` | This recipe file was written by another program and its ingredients cannot be read, so nothing was imported. Import the recipe from its web address, or add it by hand. |
 | `RECIPE_IMPORT_UNIT_UNKNOWN` | Ingredient '{ingredient}' uses the unit '{unit}', which this instance does not know |
 | `RECIPE_IMPORT_URL_REQUIRED` | url required for url import |
 | `RECIPE_INGREDIENT_CALORIES_ABOVE_CEILING` | The calories of ingredient '{ingredient}' are past what a recipe holds — the largest is {ceiling} |

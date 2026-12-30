@@ -15,7 +15,7 @@ from app.core.exceptions import ServiceRejectionError
 from app.core.money import quantise
 from app.i18n.service import get_unit_label, stated_quantity
 from app.models.uom import Uom
-from app.schemas.validators import QUANTITY_STEP
+from app.schemas.validators import QUANTITY_MAX, QUANTITY_STEP
 
 
 class UomLike(Protocol):
@@ -299,6 +299,14 @@ async def validate_quantity_precision_async(
         return
     if quantity < 0:
         raise ServiceRejectionError('uom_quantity_non_negative')
+    if quantity > QUANTITY_MAX:
+        # Refused before the step remainder, which decimal cannot take of a
+        # number this much larger than the step.
+        raise ServiceRejectionError(
+            'item_quantity_above_ceiling',
+            quantity=stated_quantity(quantity),
+            ceiling=stated_quantity(QUANTITY_MAX),
+        )
     query = select(Uom).where(Uom.id == uom_id)
     if organization_id is not None:
         query = query.where(
