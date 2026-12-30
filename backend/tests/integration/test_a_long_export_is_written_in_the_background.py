@@ -5,16 +5,21 @@ write. Past ``INLINE_ROW_LIMIT`` records the endpoint answers at once with a
 job; a process of its own writes the workbook, the job says how far it has
 got, and the finished file is fetched from the job. A short sheet is still
 answered with the workbook, written while the worker goes on answering its
-other requests. A job and its file are deleted a day after the job started.
+other requests. One writing process runs at a time, and the other jobs wait for
+it. A job and its file are deleted a day after the job started.
 """
 
 import asyncio
+import fcntl
+import multiprocessing
 import sys
 import threading
+import time
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
 from functools import partial
 from io import BytesIO
+from pathlib import Path
 from types import SimpleNamespace
 
 import pandas as pd
@@ -22,7 +27,7 @@ import pytest
 from fastapi.testclient import TestClient
 from httpx import AsyncClient
 from sqlalchemy import select, update
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from sqlalchemy.orm import Session
 
 from app.config import settings
@@ -294,6 +299,102 @@ class TestTheJobWritesTheWorkbookInAProcessOfItsOwn:
         )
         with pytest.raises(EntityNotFoundError):
             await export_jobs.read_file_async(db, user, job.id)
+
+
+def _write_only_under_the_turn(turn: str, database_url, path, steps) -> None:
+    """A writing process that fails when nobody holds *turn*."""
+    with open(turn, 'a') as file:
+        try:
+            fcntl.flock(file, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            Path(path).write_bytes(b'the workbook')
+            return
+    sys.exit(1)
+
+
+def _write_without_end(database_url, path, steps) -> None:
+    time.sleep(60)
+
+
+class TestOneProcessWritesAtATime:
+    @pytest.fixture(autouse=True)
+    def _a_turn_of_this_test(
+        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    ) -> None:
+        monkeypatch.setattr(export_jobs, 'WRITER_TURN', tmp_path / 'turn.lock')
+        monkeypatch.setattr(export_jobs, 'REPORT_EVERY_SECONDS', 0.05)
+
+    async def test_a_job_waits_its_turn_without_reading_as_lost(
+        self,
+        real_async_db_session: AsyncSession,
+        async_test_user,
+    ) -> None:
+        db = real_async_db_session
+        job = await export_jobs.start_job_async(db, _user(async_test_user), 1)
+        long_ago = datetime.now(UTC) - export_jobs.STALE_AFTER - timedelta(minutes=1)
+        job.updated_at = long_ago
+        await db.commit()
+        other_session = async_sessionmaker(db.bind, class_=AsyncSession)
+
+        with export_jobs.WRITER_TURN.open('a') as another_export:
+            fcntl.flock(another_export, fcntl.LOCK_EX)
+            task = asyncio.create_task(
+                export_jobs.run_job_async(job.id, _factory(db), partial(sys.exit, 3))
+            )
+            await asyncio.sleep(0.5)
+            assert not task.done() and not multiprocessing.active_children()
+            async with other_session() as reader:
+                waiting = await reader.get_one(ItemExportJob, job.id)
+            assert waiting.status == 'running'
+            assert waiting.updated_at > long_ago
+        await task
+
+        await db.refresh(job)
+        assert job.status == 'failed', 'its own process ran once the turn was free'
+
+    async def test_the_turn_is_held_while_the_process_writes_and_then_given_up(
+        self,
+        real_async_db_session: AsyncSession,
+        async_test_user,
+    ) -> None:
+        db = real_async_db_session
+        job = await export_jobs.start_job_async(db, _user(async_test_user), 1)
+        await db.commit()
+        turn = export_jobs.WRITER_TURN
+
+        await export_jobs.run_job_async(
+            job.id, _factory(db), partial(_write_only_under_the_turn, str(turn))
+        )
+
+        await db.refresh(job)
+        assert (job.status, job.error) == ('done', None)
+        with turn.open('a') as next_export:
+            fcntl.flock(next_export, fcntl.LOCK_EX | fcntl.LOCK_NB)
+
+    async def test_a_job_that_cannot_report_takes_its_process_with_it(
+        self,
+        real_async_db_session: AsyncSession,
+        async_test_user,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        db = real_async_db_session
+        job = await export_jobs.start_job_async(db, _user(async_test_user), 1)
+        await db.commit()
+        record, reports = export_jobs._record_async, []
+
+        async def _fail_the_first_report(*args, **values):
+            reports.append(values)
+            if len(reports) == 1:
+                raise ConnectionError('the database went away')
+            await record(*args, **values)
+
+        monkeypatch.setattr(export_jobs, '_record_async', _fail_the_first_report)
+
+        await export_jobs.run_job_async(job.id, _factory(db), _write_without_end)
+
+        await db.refresh(job)
+        assert job.status == 'failed'
+        assert not multiprocessing.active_children()
 
 
 class TestTheWorkerAnswersWhileTheSheetIsWritten:

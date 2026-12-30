@@ -8,6 +8,8 @@ fetches the file (:func:`read_file_async`).
 The workbook is written by a process of its own
 (:func:`app.services.items.export_service.write_workbook_file`): a thread would
 take the interpreter from the event loop and slow the worker's other requests.
+Such a process loads the application again, so one runs at a time
+(:data:`WRITER_TURN`) and the other jobs wait for it.
 The worker's task follows the process, reports progress and stores the file.
 It owns the job's session, because the request's closes with the request. The
 job row is committed before the answer goes out, so the first read finds it.
@@ -16,10 +18,11 @@ job row is committed before the answer goes out, so the first read finds it.
 from __future__ import annotations
 
 import asyncio
+import fcntl
 import multiprocessing
 import tempfile
-from collections.abc import Callable
-from contextlib import AbstractAsyncContextManager
+from collections.abc import AsyncIterator, Callable
+from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from datetime import UTC, datetime, timedelta
 from io import BytesIO
 from pathlib import Path
@@ -58,6 +61,11 @@ REPORT_EVERY_SECONDS = 2.0
 #: How long a job and its workbook are kept after the job started; the daily
 #: table retention deletes them after that.
 KEEP_FOR = timedelta(days=1)
+
+#: The file whose lock a job holds while its process writes. It is in the
+#: container's own temporary directory: the workers sharing one memory limit
+#: take turns, and the lock goes with a worker that dies.
+WRITER_TURN = Path(tempfile.gettempdir()) / 'inventari-export-writer.lock'
 
 #: Tasks the event loop only holds weakly; kept here until they finish.
 _running: set[asyncio.Task[None]] = set()
@@ -126,12 +134,29 @@ def _database_url() -> str:
     return url
 
 
+@asynccontextmanager
+async def _writer_turn_async(db: AsyncSession, job_id: UUID) -> AsyncIterator[None]:
+    """Wait for :data:`WRITER_TURN` and hold it.
+
+    The job reports while it waits, so it does not read as lost.
+    """
+    with WRITER_TURN.open('a') as turn:  # closing the file gives the turn up
+        while True:
+            try:
+                fcntl.flock(turn, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except BlockingIOError:
+                await asyncio.sleep(REPORT_EVERY_SECONDS)
+                await _record_async(db, job_id)
+        yield
+
+
 async def _write_in_a_process_async(
     db: AsyncSession, job_id: UUID, total: int, write: WorkbookWriter
 ) -> bytes:
     """Run *write* in a process of its own and return the workbook it wrote.
 
-    The task reports every :data:`REPORT_EVERY_SECONDS`, which also keeps a
+    The process starts once no other export's is running. The task reports every :data:`REPORT_EVERY_SECONDS`, which also keeps a
     long job from reading as lost. A process that ends without a workbook
     raises.
     """
@@ -143,10 +168,17 @@ async def _write_in_a_process_async(
         writer = _PROCESSES.Process(
             target=write, args=(_database_url(), path, steps), daemon=True
         )
-        writer.start()
-        while writer.is_alive():
-            await asyncio.sleep(REPORT_EVERY_SECONDS)
-            await _record_async(db, job_id, processed=min(total, steps.value))
+        async with _writer_turn_async(db, job_id):
+            writer.start()
+            try:
+                while writer.is_alive():
+                    await asyncio.sleep(REPORT_EVERY_SECONDS)
+                    done = min(total, steps.value)
+                    await _record_async(db, job_id, processed=done)
+            finally:  # the turn is not given up under a running process
+                if writer.is_alive():
+                    writer.kill()
+                writer.join()
         if writer.exitcode != 0:
             raise RuntimeError(f'the export process ended with {writer.exitcode}')
         return await asyncio.to_thread(Path(path).read_bytes)

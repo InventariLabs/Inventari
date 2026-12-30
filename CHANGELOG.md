@@ -812,7 +812,9 @@ under each release's tag:
 - **The backend no longer runs out of memory with its default settings.** Four
   workers each loaded the whole application and filled the 2 GiB the backend is
   given, so the server killed one, along with the requests it was answering.
-  They now share one copy and start at about 1 GiB.
+  They now share one copy and start at about 1 GiB. Spreadsheet exports of
+  more than 5,000 records, which take about 370 MB more each, are now written
+  one at a time: one asked for meanwhile stays at 0% until its turn.
 - **A weak connection no longer stalls the app.** A request with no answer is
   given up after 30 seconds, ten minutes for a file or an AI answer, and the
   scans and counts waiting behind it are sent. A part of the app that fails to
