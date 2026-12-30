@@ -213,6 +213,7 @@ class TestCheckThenWriteRunsOnce:
         assert sorted(answer.json()['added'] for answer in answers) == [0, 0, 0, 3]
         assert _count(db_session, ShoppingListItem) == 3
 
+    @pytest.mark.usefixtures('frozen_clock')
     async def test_a_meal_plan_makes_one_shopping_list(
         self,
         real_async_client: AsyncClient,
