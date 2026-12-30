@@ -22,6 +22,7 @@ from uuid import UUID
 from sqlalchemy import ColumnElement, and_
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.exceptions import ServiceRejectionError
 from app.models.item import Item
 
 DEFAULT_EXPIRING_SOON_DAYS = 7
@@ -37,11 +38,15 @@ def is_expiring_soon(
     today: date, days: int = DEFAULT_EXPIRING_SOON_DAYS
 ) -> ColumnElement[bool]:
     """Stock held that expires within *days*, today included, expired not."""
+    try:
+        last_day = today + timedelta(days=days)
+    except OverflowError:
+        raise ServiceRejectionError('value_out_of_range') from None
     expiry = Item.effective_expiry_date
     return and_(
         expiry.isnot(None),
         expiry >= today,
-        expiry <= today + timedelta(days=days),
+        expiry <= last_day,
         Item.quantity > 0,
     )
 

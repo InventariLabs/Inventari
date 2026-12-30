@@ -6,7 +6,7 @@ names what is in the way does so as data (`ConflictDetail`), not only as a sente
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import MAXYEAR, MINYEAR, UTC, datetime
 from decimal import Decimal
 from typing import Annotated, Literal
 from uuid import UUID
@@ -36,6 +36,10 @@ BorrowerKind = Literal['partner', 'user', 'external']
 
 
 def _read_as_utc(value: datetime) -> datetime:
+    # Buffers and search windows are counted around a moment, so the calendar's
+    # first and last years are left as room to count into.
+    if value.year in (MINYEAR, MAXYEAR):
+        raise ServiceRejectionError('value_out_of_range')
     return value if value.tzinfo else value.replace(tzinfo=UTC)
 
 
