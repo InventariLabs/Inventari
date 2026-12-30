@@ -31,6 +31,7 @@ from app.modules.recipes.scrapers.jina_llm import (
 )
 from app.modules.recipes.template_matcher import (
     _MATCH_SCHEMA,
+    IngredientWords,
     match_templates,
 )
 
@@ -157,6 +158,8 @@ class TestStructuredOutput:
             f'{{"matches": [{{"index": 0, "template_id": "{template.id}"}}]}}',
         )
 
-        await match_templates(MagicMock(), ORG_ID, ['flour'], usage_ctx=None)
+        await match_templates(
+            MagicMock(), ORG_ID, [IngredientWords('flour')], usage_ctx=None
+        )
 
         assert _captured_schema(mock_client) == _MATCH_SCHEMA

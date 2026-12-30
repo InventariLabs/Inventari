@@ -24,7 +24,7 @@ from app.models import ProductTemplate
 from app.models.organization import Organization
 from app.models.user import User
 from app.modules.recipes.models import Recipe, RecipeIngredient
-from app.modules.recipes.template_matcher import TemplateMatchResult
+from app.modules.recipes.template_matcher import IngredientWords, TemplateMatchResult
 
 RECIPE_URL = '/api/v1/recipes'
 UNLINKED_URL = f'{RECIPE_URL}/ingredients/unlinked'
@@ -207,15 +207,15 @@ class TestIngredientMatchProposals:
         async def fake_match(
             db: Any,
             org_id: uuid.UUID,
-            group_names: list[str],
+            ingredients: list[IngredientWords],
             usage_ctx: dict[str, Any] | None = None,
         ) -> list[TemplateMatchResult]:
             return [
                 TemplateMatchResult(
                     ingredient_index=index,
-                    template_id=template.id if name == 'Onion' else None,
+                    template_id=template.id if words.name == 'Onion' else None,
                 )
-                for index, name in enumerate(group_names)
+                for index, words in enumerate(ingredients)
             ]
 
         monkeypatch.setattr(ingredient_linking_service, 'match_templates', fake_match)

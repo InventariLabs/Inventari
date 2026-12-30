@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import uuid
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, NamedTuple
 from uuid import UUID
 
 from app.core.llm.errors import LlmContractError, LlmPurposeUnboundError
@@ -13,6 +13,7 @@ from app.core.logging import get_logger
 from app.core.public_api import core_api
 from app.core.public_api.llm import extract_json
 
+from ._ingredient_matching import match_templates as match_by_rules
 from ._llm_client import call_llm_async
 from ._name_matching import match_key
 from ._types import UsageContext
@@ -36,17 +37,26 @@ entry is an object with two fields:
 - "template_id": the product ID (UUID string), or null if no suitable match exists
 
 MATCHING RULES:
-- Match by ingredient TYPE, not exact name. Declension and number don't matter.
+- The product must BE the ingredient or a narrower kind of it. Declension, number,
+  brand, packaging, cut, grade, fat content and preparation don't matter.
+- A shared noun is not enough: the same word made from something else is another food.
+  A product a cook would have to substitute is no match.
+- The word in square brackets is only the family the ingredient belongs to. The full
+  name before it decides.
 - "onion" matches "White Onion 1kg" ✓
 - "beef" matches "Minced Beef Class I 500g" ✓  
 - "pickled cucumber" matches "Pickled Cucumbers Krakus 900g" ✓
+- "chopped onion [onion]" matches "White Onion 1kg" ✓
+- "vegetable oil [oil]" matches "Rapeseed Oil" ✓ (a kind of vegetable oil)
+- "shirataki noodles (konjac) [noodles]" ≠ "Rice Noodles" (made from something else) ✗
+- "dashi stock [stock]" ≠ "Chicken Stock" ✗
 - "red pepper" (fresh pepper) ≠ "Ground Sweet Paprika Kamis 20g" (spice) ✗
 - "sweet paprika" (spice) matches "Ground Sweet Paprika Kamis 20g" ✓
 - If the ingredient is a generic commodity (water, salt, oil) and multiple products match,
   pick the one that is most general or first in the list.
 - If NO product fits, set "template_id" to null for that entry.
 
-Recipe ingredients (index: group_name):
+Recipe ingredients (index: full name [family]):
 {ingredients_list}
 
 Available inventory products (ID: name):
@@ -104,27 +114,44 @@ async def match_identical_names_async(
     return found
 
 
+class IngredientWords(NamedTuple):
+    """What a recipe line calls its goods."""
+
+    name: str
+    #: The generic word the parser filed it under: "noodles" for shirataki noodles.
+    group_name: str | None = None
+
+    def for_prompt(self) -> str:
+        if not self.group_name or self.group_name == self.name:
+            return self.name
+        return f'{self.name} [{self.group_name}]'
+
+
 @dataclass
 class TemplateMatchResult:
     ingredient_index: int
     template_id: UUID | None
+    #: The model answered that no product fits, yet the group name alone would name
+    #: one ("noodles" and "Rice noodles"). Stored, it would bring that product back
+    #: as stock for the line.
+    group_misleads: bool = False
 
 
 async def match_templates(
     db: AsyncSession,
     org_id: UUID,
-    group_names: list[str],
+    ingredients: list[IngredientWords],
     usage_ctx: UsageContext | None = None,
 ) -> list[TemplateMatchResult]:
-    """Match *group_names* to ProductTemplate IDs using a single LLM call.
+    """Match *ingredients* to ProductTemplate IDs using a single LLM call.
 
-    Returns one result per name, in the same order. An LLM failure leaves every
+    Returns one result per ingredient, in the same order. An LLM failure leaves every
     ``template_id`` None, and the import falls back to fuzzy name matching. The
     exception is :class:`LlmPurposeUnboundError`, which is raised.
     """
-    null_result = [TemplateMatchResult(i, None) for i in range(len(group_names))]
+    null_result = [TemplateMatchResult(i, None) for i in range(len(ingredients))]
 
-    if not group_names:
+    if not ingredients:
         return null_result
 
     templates = await core_api.product_templates.list_for_org_with_recipe_usage_async(
@@ -135,7 +162,9 @@ async def match_templates(
         return null_result
 
     template_pairs: list[tuple[UUID, str]] = [(t.id, t.name) for t in templates]
-    ingredients_list = '\n'.join(f'{i}: {name}' for i, name in enumerate(group_names))
+    ingredients_list = '\n'.join(
+        f'{i}: {words.for_prompt()}' for i, words in enumerate(ingredients)
+    )
     products_list = '\n'.join(f'{tid}: {tname}' for tid, tname in template_pairs)
 
     prompt = _MATCH_PROMPT.format(
@@ -168,11 +197,12 @@ async def match_templates(
         valid_ids: set[str] = {str(tid) for tid, _ in template_pairs}
 
         by_index: dict[int, UUID | None] = {}
+        refused: set[int] = set()
         for entry in entries:
             if not isinstance(entry, dict):
                 continue
             raw_index = entry.get('index')
-            if type(raw_index) is not int or not 0 <= raw_index < len(group_names):
+            if type(raw_index) is not int or not 0 <= raw_index < len(ingredients):
                 continue
             raw_val = entry.get('template_id')
             tid: UUID | None = None
@@ -186,17 +216,25 @@ async def match_templates(
                             'template_matcher: invalid UUID from LLM: %r', raw_val
                         )
             by_index[raw_index] = tid
+            # Only a stated null is a verdict; an unknown id or a missing key is not.
+            if 'template_id' in entry and raw_val is None:
+                refused.add(raw_index)
 
         results = [
-            TemplateMatchResult(ingredient_index=i, template_id=by_index.get(i))
-            for i in range(len(group_names))
+            TemplateMatchResult(
+                ingredient_index=i,
+                template_id=by_index.get(i),
+                group_misleads=i in refused
+                and bool(match_by_rules(words.group_name or '', templates)),
+            )
+            for i, words in enumerate(ingredients)
         ]
 
         matched = sum(1 for r in results if r.template_id is not None)
         log.info(
             'template_matcher: matched %d/%d ingredients for org %s',
             matched,
-            len(group_names),
+            len(ingredients),
             org_id,
         )
         return results
