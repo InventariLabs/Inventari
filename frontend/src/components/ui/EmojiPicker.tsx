@@ -81,11 +81,7 @@ export function EmojiPicker({ value, onChange, className }: EmojiPickerProps) {
             aria-hidden
           >
             {value ? (
-              FLUENT_EMOJIS.has(value) ? (
-                <FluentEmoji emoji={value} size={22} />
-              ) : (
-                <span className="text-2xl">{value}</span>
-              )
+              <FluentEmoji emoji={value} size={22} />
             ) : (
               <Sparkles size={18} className="text-accent-700" />
             )}

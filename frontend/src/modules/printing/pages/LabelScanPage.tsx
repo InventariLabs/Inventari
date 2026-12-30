@@ -171,7 +171,7 @@ export default function LabelScanPage() {
         </div>
 
         <p
-          className="font-mono text-2xl font-bold text-on mb-2"
+          className="font-mono text-xl font-bold text-on mb-2"
           data-testid="label-short-code"
         >
           {shortCode}

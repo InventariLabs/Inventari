@@ -507,6 +507,36 @@ describe("the start screen with every order done", () => {
   });
 });
 
+describe("the start screen's figures from md up", () => {
+  it.each([
+    { late: 0, toConfirm: 0, cells: 4 },
+    { late: 2, toConfirm: 1, cells: 5 },
+  ])(
+    "draws one strip of $cells, with $late late",
+    async ({ late, toConfirm, cells }) => {
+      server.use(
+        http.get("/api/v1/sales/start", () =>
+          HttpResponse.json({
+            ...start,
+            counts: { ...start.counts, late, to_confirm: toConfirm },
+          }),
+        ),
+      );
+      renderPage(<StartPage />);
+
+      const label = await screen.findByText("Late", { selector: "span" });
+      const figure = label.nextElementSibling;
+      expect(figure).toHaveTextContent(String(late));
+      expect(figure).toHaveClass("text-xl");
+      expect(figure).toHaveClass(late > 0 ? "text-on-danger" : "text-on");
+      const strip = label.closest(".bg-border");
+      expect(strip?.children).toHaveLength(cells);
+      expect(strip).toHaveTextContent("Owed now");
+      expect(strip).toHaveTextContent("Goods arrived: 1");
+    },
+  );
+});
+
 describe("the start screen on a phone", () => {
   function serve(data: object) {
     mockPhoneViewport();

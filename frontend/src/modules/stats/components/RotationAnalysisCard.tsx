@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { TrendingDown, AlertCircle, Package } from "lucide-react";
+import { AlertCircle } from "lucide-react";
 import type { RotationAnalysis } from "@/modules/stats/types/analytics";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { StatStrip } from "@/module-sdk";
 import { cn } from "@/lib/utils";
 import { useMoney } from "@/hooks/useMoney";
 import { categoryLabel } from "@/lib/i18nHelpers";
@@ -78,85 +79,43 @@ export default function RotationAnalysisCard({
     t("stats:analytics.rotation.days", {
       count: Math.round(value * 10) / 10,
     });
+  const age = (value: number | null | undefined) => (
+    <>
+      {rotationDays(value)}{" "}
+      {value != null && (
+        <span className="text-xs font-normal text-on-secondary">
+          {dayWord(value)}
+        </span>
+      )}
+    </>
+  );
 
   return (
     <div className="space-y-5 md:space-y-8">
-      {/* Summary Metrics */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card className="p-5 border border-transparent">
-          <div className="flex flex-col items-center text-center gap-3">
-            <div className="w-10 h-10 bg-primary-50 text-primary-600 rounded-xl flex items-center justify-center">
-              <Package size={20} />
-            </div>
-            <div>
-              <p className="text-lg font-semibold text-on leading-none">
-                {rotationDays(data.average_stock_age_days)}{" "}
-                {data.average_stock_age_days != null && (
-                  <span className="text-xs font-normal text-on-secondary">
-                    {dayWord(data.average_stock_age_days)}
-                  </span>
-                )}
-              </p>
-              <p className="text-[10px] font-medium text-on-muted uppercase tracking-widest mt-1">
-                {t("stats:analytics.rotation.avgRotation")}
-              </p>
-            </div>
-          </div>
-        </Card>
-
-        <Card className="p-5 border border-transparent">
-          <div className="flex flex-col items-center text-center gap-3">
-            <div className="w-10 h-10 bg-purple-50 text-purple-600 rounded-xl flex items-center justify-center">
-              <TrendingDown size={20} />
-            </div>
-            <div>
-              <p className="text-lg font-semibold text-on leading-none">
-                {rotationDays(data.median_stock_age_days)}{" "}
-                {data.median_stock_age_days != null && (
-                  <span className="text-xs font-normal text-on-secondary">
-                    {dayWord(data.median_stock_age_days)}
-                  </span>
-                )}
-              </p>
-              <p className="text-[10px] font-medium text-on-muted uppercase tracking-widest mt-1">
-                {t("stats:analytics.rotation.medianRotation")}
-              </p>
-            </div>
-          </div>
-        </Card>
-
-        <Card className="p-5 border border-transparent">
-          <div className="flex flex-col items-center text-center gap-3">
-            <div className="w-10 h-10 bg-amber-50 text-on-warning rounded-xl flex items-center justify-center">
-              <AlertCircle size={20} />
-            </div>
-            <div>
-              <p className="text-lg font-semibold text-on leading-none">
-                {data.slow_movers_count}
-              </p>
-              <p className="text-[10px] font-medium text-on-muted uppercase tracking-widest mt-1">
-                {t("stats:analytics.rotation.slowMovers")}
-              </p>
-            </div>
-          </div>
-        </Card>
-
-        <Card className="p-5 border border-transparent">
-          <div className="flex flex-col items-center text-center gap-3">
-            <div className="w-10 h-10 bg-red-50 text-on-danger rounded-xl flex items-center justify-center">
-              <TrendingDown size={20} />
-            </div>
-            <div>
-              <p className="text-lg font-semibold text-on leading-none">
-                {data.dead_stock_count}
-              </p>
-              <p className="text-[10px] font-medium text-on-muted uppercase tracking-widest mt-1">
-                {t("stats:analytics.rotation.deadStock")}
-              </p>
-            </div>
-          </div>
-        </Card>
-      </div>
+      <StatStrip
+        items={[
+          {
+            key: "average",
+            label: t("stats:analytics.rotation.avgRotation"),
+            value: age(data.average_stock_age_days),
+          },
+          {
+            key: "median",
+            label: t("stats:analytics.rotation.medianRotation"),
+            value: age(data.median_stock_age_days),
+          },
+          {
+            key: "slow",
+            label: t("stats:analytics.rotation.slowMovers"),
+            value: data.slow_movers_count,
+          },
+          {
+            key: "dead",
+            label: t("stats:analytics.rotation.deadStock"),
+            value: data.dead_stock_count,
+          },
+        ]}
+      />
 
       {/* Dead Stock Value */}
       {showInventoryValue &&
@@ -171,7 +130,7 @@ export default function RotationAnalysisCard({
                 <h3 className="font-semibold text-on mb-1">
                   {t("stats:analytics.rotation.deadStockValue")}
                 </h3>
-                <p className="text-2xl font-semibold text-on-danger">
+                <p className="text-xl font-semibold text-on-danger">
                   {money(data.dead_stock_value ?? 0)}
                 </p>
               </div>

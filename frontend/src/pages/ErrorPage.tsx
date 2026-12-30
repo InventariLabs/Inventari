@@ -41,7 +41,7 @@ export default function ErrorPage({ inShell = false }: { inShell?: boolean }) {
         <div className="w-16 h-16 bg-red-100 text-red-600 rounded-full flex items-center justify-center mb-4 md:mb-6">
           <AlertTriangle size={32} />
         </div>
-        <Heading className="text-lg md:text-2xl font-semibold text-on mb-2">
+        <Heading className="text-lg md:text-xl font-semibold text-on mb-2">
           {heading}
         </Heading>
         <p className="text-on-secondary mb-4 md:mb-6">

@@ -1,9 +1,15 @@
-import { TrendingUp, TrendingDown, Minus, PiggyBank } from "lucide-react";
+import { TrendingUp, PiggyBank } from "lucide-react";
 import type { ExpenseForecast } from "@/modules/stats/types/analytics";
 import { Card } from "@/components/ui/Card";
-import { cn } from "@/lib/utils";
+import { StatStrip, type StatTone } from "@/module-sdk";
 import { useMoney } from "@/hooks/useMoney";
 import { formatPercentLocale } from "@/utils/formatters";
+
+// Spending more is the bad direction; a steady one means nothing.
+const TREND_TONE: Record<string, StatTone> = {
+  increasing: "danger",
+  decreasing: "success",
+};
 
 interface ExpenseForecastChartProps {
   data: ExpenseForecast;
@@ -22,34 +28,6 @@ export default function ExpenseForecastChart({
 }: ExpenseForecastChartProps) {
   const money = useMoney();
   if (!showInventoryValue) return null;
-
-  const getTrendIcon = (trend: string) => {
-    switch (trend) {
-      case "increasing":
-        return <TrendingUp className="w-5 h-5 text-on-danger" />;
-      case "decreasing":
-        return <TrendingDown className="w-5 h-5 text-on-success" />;
-      case "stable":
-        return (
-          <Minus className="w-5 h-5 text-primary-700 dark:text-primary-500" />
-        );
-      default:
-        return null;
-    }
-  };
-
-  const getTrendColor = (trend: string) => {
-    switch (trend) {
-      case "increasing":
-        return "text-on-danger";
-      case "decreasing":
-        return "text-on-success";
-      case "stable":
-        return "text-primary-700 dark:text-primary-500";
-      default:
-        return "text-on-secondary";
-    }
-  };
 
   const periodLabels: Record<string, string> = {
     week: t("dashboard.thisWeek", { ns: "common" }),
@@ -93,7 +71,7 @@ export default function ExpenseForecastChart({
                 <h3 className="font-semibold text-on mb-1">
                   {t("stats:analytics.forecast.wasteReduction")}
                 </h3>
-                <p className="text-2xl font-semibold text-accent-600">
+                <p className="text-xl font-semibold text-accent-600">
                   {money(data.waste_reduction_potential ?? 0)}
                 </p>
                 <p className="text-xs text-on-secondary mt-1">
@@ -109,80 +87,33 @@ export default function ExpenseForecastChart({
 
   return (
     <div className="space-y-5 md:space-y-8">
-      {/* One column on a phone: an amount with its currency is wider than half of
-          it. */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <Card className="p-6 border border-transparent">
-          <div className="flex flex-col gap-3">
-            <div className="w-10 h-10 bg-accent-50 text-on-success dark:bg-accent-500/10 rounded-xl flex items-center justify-center">
-              <TrendingUp size={20} />
-            </div>
-            <div>
-              <p className="text-xs font-medium text-on-muted uppercase tracking-widest mb-1">
-                {t("stats:analytics.forecast.predicted")}
-              </p>
-              <p className="break-words text-2xl font-semibold text-on">
-                {money(data.predicted_spending ?? 0)}
-              </p>
-              <p className="text-xs text-on-secondary mt-2">
-                {periodLabels[data.forecast_period]}
-              </p>
-              <p className="text-xs text-on-secondary mt-1">
-                {t("stats:analytics.forecast.basis")}
-              </p>
-            </div>
-          </div>
-        </Card>
-
-        <Card className="p-6 border border-transparent">
-          <div className="flex flex-col gap-3">
-            <div className="w-10 h-10 bg-primary-50 text-primary-700 dark:text-primary-500 dark:bg-primary-500/10 rounded-xl flex items-center justify-center">
-              <TrendingUp size={20} />
-            </div>
-            <div>
-              <p className="text-xs font-medium text-on-muted uppercase tracking-widest mb-1">
-                {t("stats:analytics.forecast.historical")}
-              </p>
-              <p className="break-words text-2xl font-semibold text-on">
-                {money(data.historical_avg ?? 0)}
-              </p>
-              <p className="text-xs text-on-secondary mt-2">
-                {t("stats:analytics.forecast.monthlyAvg")}
-              </p>
-            </div>
-          </div>
-        </Card>
-
-        <Card className="p-6 border border-transparent">
-          <div className="flex flex-col gap-3">
-            <div
-              className={cn(
-                "w-10 h-10 rounded-xl flex items-center justify-center",
-                data.trend === "increasing"
-                  ? "bg-red-50 text-on-danger dark:bg-red-500/10"
-                  : data.trend === "decreasing"
-                    ? "bg-accent-50 text-on-success dark:bg-accent-500/10"
-                    : "bg-primary-50 text-primary-700 dark:text-primary-500 dark:bg-primary-500/10",
-              )}
-            >
-              {getTrendIcon(data.trend)}
-            </div>
-            <div>
-              <p className="text-xs font-medium text-on-muted uppercase tracking-widest mb-1">
-                {t("stats:analytics.forecast.trend")}
-              </p>
-              <p
-                className={cn(
-                  "text-xl font-semibold",
-                  getTrendColor(data.trend),
-                )}
-              >
-                {t(`stats:analytics.forecast.trends.${data.trend}`)}
-              </p>
-            </div>
-          </div>
-        </Card>
-      </div>
+      <StatStrip
+        items={[
+          {
+            key: "predicted",
+            label: t("stats:analytics.forecast.predicted"),
+            value: money(data.predicted_spending ?? 0),
+            note: (
+              <>
+                <span>{periodLabels[data.forecast_period]}</span>
+                <span>{t("stats:analytics.forecast.basis")}</span>
+              </>
+            ),
+          },
+          {
+            key: "historical",
+            label: t("stats:analytics.forecast.historical"),
+            value: money(data.historical_avg ?? 0),
+            note: t("stats:analytics.forecast.monthlyAvg"),
+          },
+          {
+            key: "trend",
+            label: t("stats:analytics.forecast.trend"),
+            value: t(`stats:analytics.forecast.trends.${data.trend}`),
+            tone: TREND_TONE[data.trend],
+          },
+        ]}
+      />
 
       {/* Waste Reduction Potential */}
       {data.waste_reduction_potential > 0 && (
@@ -195,7 +126,7 @@ export default function ExpenseForecastChart({
               <h3 className="font-semibold text-on mb-1">
                 {t("stats:analytics.forecast.wasteReduction")}
               </h3>
-              <p className="text-2xl font-semibold text-accent-600">
+              <p className="text-xl font-semibold text-accent-600">
                 {money(data.waste_reduction_potential ?? 0)}
               </p>
               <p className="text-xs text-on-secondary mt-1">

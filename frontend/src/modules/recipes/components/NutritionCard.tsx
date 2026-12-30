@@ -74,7 +74,7 @@ export default function NutritionCard({ data, servings, onEditRecipe }: Props) {
       <div className="px-5 py-4 space-y-3 max-md:px-0">
         <div className="flex items-center gap-2">
           <Flame size={18} className="text-amber-500 shrink-0" />
-          <span className="text-2xl font-semibold text-on">
+          <span className="text-xl font-semibold text-on">
             {n.calories_kcal != null
               ? formatNumberLocale(n.calories_kcal, 0)
               : "–"}

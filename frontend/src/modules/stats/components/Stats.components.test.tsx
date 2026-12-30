@@ -554,7 +554,7 @@ describe("StatsHealthCard", () => {
     );
     // Fresh stock on the shelf is 0 days old — the truth, however small.
     expect(
-      screen.getByText("Average stock age").previousElementSibling,
+      screen.getByText("Average stock age").nextElementSibling,
     ).toHaveTextContent(/^0 days$/);
 
     rerender(
@@ -1032,7 +1032,7 @@ describe("ExpenseForecastChart", () => {
     render(<ExpenseForecastChart data={expenseForecast} t={t} />);
 
     const basis = screen.getByText(enStats.analytics.forecast.basis);
-    expect(basis.closest(".grid")).toHaveClass("grid-cols-1");
+    expect(basis.closest(".grow")).toHaveClass("basis-full", "sm:basis-0");
   });
 
   it("renders historical_avg value", () => {
@@ -1040,30 +1040,16 @@ describe("ExpenseForecastChart", () => {
     expect(screen.getByText(/160/)).toBeInTheDocument();
   });
 
-  it("renders increasing trend icon (TrendingUp svg)", () => {
-    render(<ExpenseForecastChart data={expenseForecast} t={t} />);
-    expect(document.querySelector("svg")).toBeTruthy();
-  });
+  it.each([
+    ["increasing", "text-on-danger"],
+    ["decreasing", "text-on-success"],
+    ["stable", "text-on"],
+  ] as const)("says the trend is %s in its own colour", (trend, tone) => {
+    render(<ExpenseForecastChart data={{ ...expenseForecast, trend }} t={t} />);
 
-  it("renders decreasing trend for decreasing data", () => {
-    render(
-      <ExpenseForecastChart
-        data={{ ...expenseForecast, trend: "decreasing" }}
-        t={t}
-      />,
-    );
-    // No crash, renders svg icon
-    expect(document.querySelector("svg")).toBeTruthy();
-  });
-
-  it("renders stable trend for stable data", () => {
-    render(
-      <ExpenseForecastChart
-        data={{ ...expenseForecast, trend: "stable" }}
-        t={t}
-      />,
-    );
-    expect(document.querySelector("svg")).toBeTruthy();
+    expect(
+      screen.getByText(enStats.analytics.forecast.trends[trend]),
+    ).toHaveClass(tone);
   });
 
   /**

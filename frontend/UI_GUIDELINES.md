@@ -230,7 +230,12 @@ things are labels.
 
 `text-[10px]` is the only bracketed size in the product; everything else is a
 Tailwind step. 7, 8, 9, 11 and 13px are not sizes — `frontend/scripts/check-type-scale.mjs`
-fails the build on a new one.
+fails the build on a new one, and on a step above `text-xl`.
+
+Headline figures are drawn by `StatStrip` (a label, the figure at 20px, a note), at every width; a
+figure that stands alone is `text-xl` too. Two places go above 20px, and the gate names them: the
+active step and its timer in cooking mode (`StepCard`), read across the kitchen, and the product's
+name on the sign-in page's brand panel (`AuthLayout`), which is a logo.
 
 **Text token values** (WCAG AA ≥4.5:1 for sub-18px text on `surface-bg`/`surface-card`):
 
@@ -1863,7 +1868,7 @@ card per figure or per line spend the screen on frames.
 
 Below `md` the start screens of the modules read the same way:
 
-- **Counters are one `StatStrip`**, not a card each. A `tone` (late, warning) colours a
+- **Counters are one `StatStrip`**, not a card each, from `md` up too. A `tone` (late, warning) colours a
   count only above zero, as a red nought reads as trouble: the strip sees to it where `value` is
   the number, and a value formatted as text needs the caller's own check. `phoneRow` keeps three short counts side by
   side; leave it off where a figure carries a currency.

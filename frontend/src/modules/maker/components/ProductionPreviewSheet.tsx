@@ -106,7 +106,7 @@ export function ProductionPreviewSheet({
               <div className="text-xs uppercase tracking-widest text-on-muted font-medium">
                 {t("preview.totalCost")}
               </div>
-              <div className="text-3xl font-semibold text-on mt-1">
+              <div className="text-xl font-semibold text-on mt-1">
                 <CostFigure
                   value={breakdown.total_cost}
                   priced={priced}

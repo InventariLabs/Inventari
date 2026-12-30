@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
@@ -173,7 +173,7 @@ function StartBody({
     standing.length === 0 && data.todo.length === 0 && data.owed.length === 0;
   return (
     <>
-      <Counters counts={data.counts} phone={isPhone} />
+      <Counters counts={data.counts} />
 
       {nothingAtAll ? (
         <EmptyState
@@ -322,17 +322,8 @@ function StartBody({
   );
 }
 
-/**
- * The figures over the list: cards from `md` up, one strip on a phone, where a late
- * order is red only while there is one.
- */
-function Counters({
-  counts,
-  phone,
-}: {
-  counts: Start["counts"];
-  phone: boolean;
-}) {
+/** The figures over the list. A late order is red only while there is one. */
+function Counters({ counts }: { counts: Start["counts"] }) {
   const { t } = useTranslation("sales");
   const money = useMoney();
   const toConfirm = counts.to_confirm;
@@ -370,34 +361,7 @@ function Counters({
       note: t("start.owedCustomers", { orders: counts.owed_orders }),
     },
   ];
-  if (phone) return <StatStrip items={figures} />;
-  return (
-    <div
-      className={`grid grid-cols-2 gap-3 ${toConfirm ? "lg:grid-cols-5" : "lg:grid-cols-4"}`}
-    >
-      {figures.map(({ key, label, value, note }) => (
-        <Counter key={key} label={label} value={value} note={note} />
-      ))}
-    </div>
-  );
-}
-
-function Counter({
-  label,
-  value,
-  note,
-}: {
-  label: string;
-  value: ReactNode;
-  note?: ReactNode;
-}) {
-  return (
-    <Card className="p-4">
-      <p className="m-0 text-sm text-on-muted">{label}</p>
-      <p className="m-0 mt-1 text-2xl font-semibold tabular-nums">{value}</p>
-      {note ? <p className="m-0 mt-0.5 text-sm text-on-muted">{note}</p> : null}
-    </Card>
-  );
+  return <StatStrip items={figures} />;
 }
 
 function TodoRow({
