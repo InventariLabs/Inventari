@@ -26,6 +26,7 @@ from app.modules.recipes._import_url_pipeline import (
 from app.modules.recipes.ingredient_parser_basic import ParsedIngredient
 from app.modules.recipes.ingredient_parser_llm import IngredientParseOutcome
 from app.modules.recipes.scrapers.base import ScrapedRecipe
+from app.modules.recipes.template_matcher import TemplateMatchResult
 
 
 def _parsed(**overrides: Any) -> ParsedIngredient:
@@ -275,9 +276,7 @@ class TestParseImportUrl:
         scraped = _scraped()
         uom = MagicMock()
         uom.id = uuid.uuid4()
-        match = MagicMock()
-        match.ingredient_index = 0
-        match.template_id = uuid.uuid4()
+        match = TemplateMatchResult(0, uuid.uuid4())
 
         with (
             patch(
@@ -337,9 +336,7 @@ class TestParseImportUrl:
     async def test_no_uom_or_template(self) -> None:
         parsed = _parsed(unit_symbol=None, group_name=None)
         scraped = _scraped()
-        match = MagicMock()
-        match.ingredient_index = 0
-        match.template_id = None
+        match = TemplateMatchResult(0, None)
 
         with (
             patch(
@@ -431,9 +428,7 @@ class TestParseImportUrl:
         scraped = _scraped(
             translated=False, source_language='fr', instructions='Mélanger'
         )
-        match = MagicMock()
-        match.ingredient_index = 0
-        match.template_id = None
+        match = TemplateMatchResult(0, None)
 
         with (
             patch(
@@ -495,9 +490,7 @@ class TestParseImportUrl:
     async def test_translation_skipped_when_same_lang(self) -> None:
         parsed = _parsed()
         scraped = _scraped(translated=False, source_language='en')
-        match = MagicMock()
-        match.ingredient_index = 0
-        match.template_id = None
+        match = TemplateMatchResult(0, None)
 
         with (
             patch(
@@ -617,9 +610,7 @@ class TestPreviewImportUrl:
         outcome = IngredientParseOutcome(items=[parsed])
         uom = MagicMock()
         uom.id = uuid.uuid4()
-        match = MagicMock()
-        match.ingredient_index = 0
-        match.template_id = uuid.uuid4()
+        match = TemplateMatchResult(0, uuid.uuid4())
         template = MagicMock()
         template.id = match.template_id
         template.name = 'Flour'
@@ -689,9 +680,7 @@ class TestPreviewImportUrl:
         outcome = IngredientParseOutcome(
             items=[parsed], used_fallback=True, fallback_reason='empty_result'
         )
-        match = MagicMock()
-        match.ingredient_index = 0
-        match.template_id = None
+        match = TemplateMatchResult(0, None)
         mock_core = MagicMock()
         mock_core.product_templates.list_for_org_with_recipe_usage_async = AsyncMock(
             return_value=[]
@@ -787,9 +776,7 @@ class TestPreviewImportUrl:
         parsed = _parsed()
         scraped = _scraped(translated=False, source_language='fr')
         outcome = IngredientParseOutcome(items=[parsed])
-        match = MagicMock()
-        match.ingredient_index = 0
-        match.template_id = None
+        match = TemplateMatchResult(0, None)
         mock_core = MagicMock()
         mock_core.product_templates.list_for_org_with_recipe_usage_async = AsyncMock(
             return_value=[]
@@ -857,9 +844,7 @@ class TestPreviewImportUrl:
         parsed = _parsed()
         scraped = _scraped(translated=False, source_language='en')
         outcome = IngredientParseOutcome(items=[parsed])
-        match = MagicMock()
-        match.ingredient_index = 0
-        match.template_id = None
+        match = TemplateMatchResult(0, None)
         mock_core = MagicMock()
         mock_core.product_templates.list_for_org_with_recipe_usage_async = AsyncMock(
             return_value=[]

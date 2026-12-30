@@ -7,12 +7,16 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from app.modules.recipes.template_matcher import match_templates
+from app.modules.recipes.template_matcher import IngredientWords, match_templates
 
 
 def _make_db(templates: list[tuple[uuid.UUID, str]]) -> MagicMock:
     """Return a mock Session whose _fetch_templates returns *templates*."""
     return MagicMock()
+
+
+def _words(*names: str) -> list[IngredientWords]:
+    return [IngredientWords(name) for name in names]
 
 
 ORG_ID = uuid.uuid4()
@@ -87,7 +91,9 @@ class TestMatchTemplates:
         )
         self._patch_llm(monkeypatch, llm_response)
         db = MagicMock()
-        results = await match_templates(db, ORG_ID, ['wołowina', 'cebula', 'olej'])
+        results = await match_templates(
+            db, ORG_ID, _words('wołowina', 'cebula', 'olej')
+        )
         assert len(results) == 3
         assert results[0].template_id == T1
         assert results[1].template_id == T2
@@ -114,7 +120,7 @@ class TestMatchTemplates:
         )
         self._patch_llm(monkeypatch, llm_response)
         db = MagicMock()
-        results = await match_templates(db, ORG_ID, ['wołowina', 'cebula', 'sól'])
+        results = await match_templates(db, ORG_ID, _words('wołowina', 'cebula', 'sól'))
         assert results[0].template_id == T1
         assert results[1].template_id == T2
         assert results[2].template_id is None
@@ -136,7 +142,7 @@ class TestMatchTemplates:
         self._patch_llm(monkeypatch, llm_response)
         db = MagicMock()
         results = await match_templates(
-            db, ORG_ID, ['wołowina', 'czosnek', 'szczypta soli']
+            db, ORG_ID, _words('wołowina', 'czosnek', 'szczypta soli')
         )
         assert results[0].template_id == T1
         assert results[1].template_id is None
@@ -157,7 +163,7 @@ class TestMatchTemplates:
             fake_fetch,
         )
         db = MagicMock()
-        results = await match_templates(db, ORG_ID, ['wołowina', 'cebula'])
+        results = await match_templates(db, ORG_ID, _words('wołowina', 'cebula'))
         assert all(r.template_id is None for r in results)
         assert len(results) == 2
 
@@ -177,7 +183,7 @@ class TestMatchTemplates:
         self._patch_fetch(monkeypatch)
         self._patch_llm_error(monkeypatch, RuntimeError('LLM unavailable'))
         db = MagicMock()
-        results = await match_templates(db, ORG_ID, ['wołowina', 'cebula'])
+        results = await match_templates(db, ORG_ID, _words('wołowina', 'cebula'))
         assert all(r.template_id is None for r in results)
         assert len(results) == 2
 
@@ -188,7 +194,7 @@ class TestMatchTemplates:
         self._patch_fetch(monkeypatch)
         self._patch_llm(monkeypatch, 'not json')
         db = MagicMock()
-        results = await match_templates(db, ORG_ID, ['wołowina'])
+        results = await match_templates(db, ORG_ID, _words('wołowina'))
         assert results[0].template_id is None
 
     @pytest.mark.asyncio
@@ -202,7 +208,7 @@ class TestMatchTemplates:
             json.dumps({'matches': [{'index': 0, 'template_id': fake_uuid}]}),
         )
         db = MagicMock()
-        results = await match_templates(db, ORG_ID, ['wołowina'])
+        results = await match_templates(db, ORG_ID, _words('wołowina'))
         # UUID not in valid_ids → rejected → None
         assert results[0].template_id is None
 
@@ -223,7 +229,9 @@ class TestMatchTemplates:
         )
         self._patch_llm(monkeypatch, llm_response)
         db = MagicMock()
-        results = await match_templates(db, ORG_ID, ['olej', 'cebula', 'wołowina'])
+        results = await match_templates(
+            db, ORG_ID, _words('olej', 'cebula', 'wołowina')
+        )
         assert results[0].template_id == T3
         assert results[1].template_id == T2
         assert results[2].template_id == T1
@@ -240,5 +248,41 @@ class TestMatchTemplates:
         )
         self._patch_llm(monkeypatch, llm_response)
         db = MagicMock()
-        results = await match_templates(db, ORG_ID, ['wołowina'])
+        results = await match_templates(db, ORG_ID, _words('wołowina'))
         assert results[0].template_id == T1
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ('entry', 'group', 'misleads'),
+        [
+            ({'index': 0, 'template_id': None}, 'olej', True),
+            ({'index': 0, 'template_id': None}, 'czosnek', False),
+            ({'index': 0, 'template_id': None}, None, False),
+            ({'index': 0, 'template_id': str(T3)}, 'olej', False),
+            ({'index': 0, 'template_id': 'not-a-product'}, 'olej', False),
+            ({'index': 0}, 'olej', False),
+        ],
+        ids=[
+            'refused-though-the-group-names-a-product',
+            'refused-and-the-group-names-none',
+            'refused-without-a-group',
+            'linked',
+            'unknown-id',
+            'no-verdict',
+        ],
+    )
+    async def test_only_a_stated_refusal_makes_a_group_misleading(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        entry: dict[str, Any],
+        group: str | None,
+        misleads: bool,
+    ) -> None:
+        self._patch_fetch(monkeypatch)
+        self._patch_llm(monkeypatch, json.dumps({'matches': [entry]}))
+
+        results = await match_templates(
+            MagicMock(), ORG_ID, [IngredientWords('olej sezamowy', group)]
+        )
+
+        assert results[0].group_misleads is misleads

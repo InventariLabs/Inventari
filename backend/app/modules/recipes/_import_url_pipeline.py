@@ -27,6 +27,7 @@ if TYPE_CHECKING:
     from .ingredient_parser_basic import ParsedIngredient
     from .schemas import RecipeCreate
     from .scrapers.base import ScrapedRecipe
+    from .template_matcher import TemplateMatchResult
 
 log = get_logger(__name__)
 
@@ -67,6 +68,20 @@ def _with_sections(
             at = next((i for i in range(at, len(lines)) if text in lines[i]), at)
         placed.append(replace(row, section_name=sections[at]))
     return placed
+
+
+def _without_misleading_groups(
+    parsed: list[ParsedIngredient], matches: list[TemplateMatchResult]
+) -> list[ParsedIngredient]:
+    """The rows without a group name that would claim a product the matcher refused.
+
+    Stock is then looked up by the row's own name.
+    """
+    misleading = {m.ingredient_index for m in matches if m.group_misleads}
+    return [
+        replace(row, group_name=None) if index in misleading else row
+        for index, row in enumerate(parsed)
+    ]
 
 
 async def _check_ai_limit(db: AsyncSession, org_id: UUID) -> None:
@@ -153,7 +168,7 @@ async def _parse_import_url(
 
     from .ingredient_parser_llm import parse_ingredients_llm_async
     from .ingredient_parser_translation import translate_recipe_metadata_async
-    from .template_matcher import match_templates
+    from .template_matcher import IngredientWords, match_templates
 
     scraped_title = scraped.title
     scraped_instructions = scraped.instructions
@@ -202,17 +217,16 @@ async def _parse_import_url(
 
     template_matches: dict[int, UUID | None] = {}
     if parsed_list:
-        group_names = [p.group_name or p.name for p in parsed_list]
-        match_results = await match_templates(
-            db, org_id, group_names, usage_ctx=usage_ctx
-        )
+        words = [IngredientWords(p.name, p.group_name) for p in parsed_list]
+        match_results = await match_templates(db, org_id, words, usage_ctx=usage_ctx)
         template_matches = {r.ingredient_index: r.template_id for r in match_results}
+        parsed_list = _without_misleading_groups(parsed_list, match_results)
 
     units = [await _find_uom(db, org_id, parsed.unit_symbol) for parsed in parsed_list]
     ingredients = [
         RecipeIngredientCreate(
             name=parsed.name,
-            ingredient_group_name=parsed.group_name or parsed.name,
+            ingredient_group_name=parsed.group_name,
             section_name=parsed.section_name,
             template_id=template_matches.get(idx),
             quantity=parsed.quantity,
@@ -266,7 +280,7 @@ async def _preview_import_url(
 
     from .ingredient_parser_llm import parse_ingredients_llm_with_status_async
     from .ingredient_parser_translation import translate_recipe_metadata_async
-    from .template_matcher import match_templates
+    from .template_matcher import IngredientWords, match_templates
 
     scraped_title = scraped.title
     scraped_instructions = scraped.instructions
@@ -318,11 +332,10 @@ async def _preview_import_url(
     if parsed_list:
         from app.core.public_api import core_api
 
-        group_names = [p.group_name or p.name for p in parsed_list]
-        match_results = await match_templates(
-            db, org_id, group_names, usage_ctx=usage_ctx
-        )
+        words = [IngredientWords(p.name, p.group_name) for p in parsed_list]
+        match_results = await match_templates(db, org_id, words, usage_ctx=usage_ctx)
         template_matches = {r.ingredient_index: r.template_id for r in match_results}
+        parsed_list = _without_misleading_groups(parsed_list, match_results)
         templates = (
             await core_api.product_templates.list_for_org_with_recipe_usage_async(
                 db, org_id

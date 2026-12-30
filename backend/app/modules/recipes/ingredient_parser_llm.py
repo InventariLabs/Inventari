@@ -89,7 +89,11 @@ For each ingredient line return an object with these fields:
 - "group_name": short canonical product name for inventory matching, 1-3 words,
   lowercase, nominative form in {target_language}.
   Keep it generic enough to match stock items
-  (e.g. "beef", "onion", "bell pepper", "oil", "salt", "cream", "garlic").
+  (e.g. "beef", "onion", "bell pepper", "oil", "salt", "cream", "garlic"):
+  drop brand, cut, grade, fat content and preparation, and write "oil" for
+  "vegetable oil". But keep the word without which it would be a different food
+  that cannot stand in for this one: "shirataki noodles" and "dashi stock",
+  never just "noodles" or "stock".
 
 - "quantity": the ORIGINAL numeric value from the recipe text, unchanged.
   Examples: "1 cup flour" → 1, "2 tbsp sugar" → 2, "200g butter" → 200.

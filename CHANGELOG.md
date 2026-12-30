@@ -768,6 +768,10 @@ under each release's tag:
   recipe label's `unchecked` has no `template_id` for one. A production recipe
   made before this update does not list what it left out: compare it with its
   kitchen recipe.
+- A recipe imported from a web address no longer links an ingredient to a
+  different food of the same family, such as shirataki to rice noodles or dashi
+  to chicken stock, and no longer shows it as at home. Recipes imported earlier
+  keep their links: change them on the recipe.
 - A recipe imported from a web address is asked for in Brazilian Portuguese when
   the interface is in Portuguese, not in English.
 - An administrator of the installation can no longer block or deactivate their

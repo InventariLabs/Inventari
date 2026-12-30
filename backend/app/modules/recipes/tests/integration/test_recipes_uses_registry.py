@@ -21,7 +21,10 @@ class TestRecipesUsesRegistry:
         import json as _json
         from unittest.mock import MagicMock
 
-        from app.modules.recipes.template_matcher import match_templates
+        from app.modules.recipes.template_matcher import (
+            IngredientWords,
+            match_templates,
+        )
 
         templates = [type('_TemplateStub', (), {'id': uuid4(), 'name': 'flour'})()]
 
@@ -47,7 +50,7 @@ class TestRecipesUsesRegistry:
             ) as mock_llm,
         ):
             results = await match_templates(
-                MagicMock(), uuid4(), ['flour'], usage_ctx=None
+                MagicMock(), uuid4(), [IngredientWords('flour')], usage_ctx=None
             )
 
         mock_llm.assert_awaited_once()
