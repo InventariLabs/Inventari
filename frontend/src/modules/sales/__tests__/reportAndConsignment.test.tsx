@@ -361,6 +361,10 @@ describe("the goods at a partner", () => {
       "6",
     );
     await waitFor(() => expect(settle).toBeEnabled());
+    const total = screen.getByText(
+      "Total before tax, price list “Cafes”",
+    ).parentElement!;
+    expect(total).toHaveTextContent("46.00");
 
     const juice = screen.getByRole("textbox", {
       name: "Remaining: Apple juice",
@@ -371,6 +375,30 @@ describe("the goods at a partner", () => {
       "Write the number like 1200.5, without a thousands separator.",
     );
     expect(settle).toBeDisabled();
+    expect(total).toHaveTextContent("—");
+    expect(total).not.toHaveTextContent(/\d/);
+
+    await user.clear(juice);
+    await waitFor(() => expect(total).toHaveTextContent("46.00"));
+  });
+
+  it("shows no total while a sold product has no price", async () => {
+    const unpriced = held("6");
+    unpriced.lines[0]!.unit_price = null;
+    unpriced.lines[0]!.value = null;
+    unpriced.total_net = "0.00";
+    server.use(
+      http.get("/api/v1/sales/partners/:id/held", () =>
+        HttpResponse.json(unpriced),
+      ),
+    );
+    renderWithin(<GoodsAtPartner partnerId={PARTNER_ID} />);
+
+    const total = (
+      await screen.findByText("Total before tax, price list “Cafes”")
+    ).parentElement!;
+    expect(total).toHaveTextContent("—");
+    expect(total).not.toHaveTextContent(/\d/);
   });
 
   it("shows what is on record in the reader's unit word", async () => {

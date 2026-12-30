@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import i18n from "@/i18n/config";
+import { withLanguage } from "@/test/mocks/i18n";
 import {
   draftProblems,
   draftTotals,
@@ -71,6 +72,23 @@ function pasted(overrides: Partial<ImportedLine> = {}): ImportedLine {
 }
 
 describe("receiveDraft", () => {
+  it("sends a price of three decimals as it is, and a typed 1.250 as thousands", async () => {
+    await withLanguage("de", () => {
+      const payload = toDocumentCreate({
+        docType: "IN",
+        partnerId: null,
+        targetLocationId: "loc-1",
+        externalReference: "",
+        lines: [line({ unitPrice: "1.125", quantity: "1.250" })],
+        includePrices: true,
+      });
+      expect(payload.lines[0]).toMatchObject({
+        unit_price: "1.125",
+        expected_quantity: "1250",
+      });
+    });
+  });
+
   it("a scanned product already on the sheet is focused, not added twice", () => {
     const existing = line();
     const result = withScannedProduct([existing], rice);

@@ -620,13 +620,53 @@ export function formatNumberLocale(
 /**
  * A number as typed into a text box, spelled the way the API reads one.
  *
- * Only in a language that writes a decimal comma does "12,5" become "12.5".
- * Elsewhere "1,250" is more than a thousand, and turning its comma into a
- * point would record 1.25 without a word.
+ * Only in a language that writes a decimal comma does "12,5" become "12.5",
+ * and there the language's thousands separators go: "1.250,50" typed in German
+ * and "1 250,50" in Polish are both "1250.50". Elsewhere "1,250" is more than a
+ * thousand, and turning its comma into a point would record 1.25 without a word.
+ *
+ * Read typed text once: "1,125" becomes "1.125", which read again in German is
+ * more than a thousand.
  */
 export function typedDecimal(text: string): string {
   const written = text.trim();
-  return readsDecimalComma() ? written.replace(",", ".") : written;
+  return readsDecimalComma()
+    ? withoutThousands(written).replace(",", ".")
+    : written;
+}
+
+/** One to three digits, then groups of exactly three, then a decimal comma. */
+const GROUPED = /^[+-]?[1-9]\d{0,2}([. ])\d{3}(?:\1\d{3})*(?:,\d*)?$/;
+
+function withoutThousands(written: string): string {
+  const spaced = written.replace(/[\u00a0\u202f]/g, " ");
+  const typed = GROUPED.exec(spaced)?.[1];
+  if (!typed) return written;
+  const own = new Intl.NumberFormat(i18next.language ?? "en")
+    .formatToParts(1234567)
+    .find((part) => part.type === "group")?.value;
+  const reads =
+    typed === "."
+      ? own === "." && !countryWritesDecimalPoint()
+      : own !== undefined && /\s/.test(own);
+  return reads ? spaced.replaceAll(typed, "") : written;
+}
+
+/**
+ * Whether the organization's country writes 1.25 with a point, as Switzerland
+ * and Mexico do. Asked in the country's main language, whatever the reader's.
+ */
+function countryWritesDecimalPoint(): boolean {
+  if (!organizationCountry || !/^[A-Z]{2}$/.test(organizationCountry)) {
+    return false;
+  }
+  const { language } = new Intl.Locale(`und-${organizationCountry}`).maximize();
+  // Latin digits: Arabic ones come with a mark of their own.
+  return new Intl.NumberFormat(`${language}-${organizationCountry}`, {
+    numberingSystem: "latn",
+  })
+    .format(1.5)
+    .includes(".");
 }
 
 /** `typedDecimal` for a caller that needs the number; `NaN` where there is none. */

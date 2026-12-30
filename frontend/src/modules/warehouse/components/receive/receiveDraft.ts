@@ -69,6 +69,7 @@ export interface ReceiveDraftLine {
    * person typed.
    */
   cartonApplied?: boolean;
+  /** As the API writes it: `UnitPriceInput` has read what was typed. */
   unitPrice: string;
   taxRate: string;
   sourcePoLineId: string | null;
@@ -578,7 +579,7 @@ export function toDocumentCreate(args: {
       // for it.
       unit_price:
         args.includePrices || line.sourcePoLineId
-          ? typedDecimal(line.unitPrice) || undefined
+          ? line.unitPrice || undefined
           : undefined,
       tax_rate:
         args.includePrices || line.sourcePoLineId

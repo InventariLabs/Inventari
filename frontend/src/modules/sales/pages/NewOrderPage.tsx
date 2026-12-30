@@ -6,6 +6,7 @@ import {
   Button,
   Card,
   ReadOnlyNotice,
+  decimalForInput,
   typedDecimal,
   useCanWrite,
   useFormGuard,
@@ -184,7 +185,7 @@ export default function NewOrderPage() {
   }, [setHeader, t]);
 
   // The rate last used for this currency is the one the person starts from.
-  const suggestedRate = lastRate.data?.exchange_rate ?? "";
+  const suggestedRate = decimalForInput(lastRate.data?.exchange_rate, 8);
   const shownRate = form.rate || suggestedRate;
   const orderCurrency =
     form.currency.trim().length === 3

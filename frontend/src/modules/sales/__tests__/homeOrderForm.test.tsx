@@ -218,7 +218,7 @@ describe("the new order form of a home", () => {
     await user.selectOptions(screen.getByLabelText("Currency"), "EUR");
     await user.click(screen.getByLabelText("Urgent"));
 
-    await waitFor(() => expect(fold()).toHaveTextContent("Rate: 4.30"));
+    await waitFor(() => expect(fold()).toHaveTextContent("Rate: 4.3"));
     expect(fold()).toHaveTextContent("Urgent");
     expect(fold()).toHaveTextContent("Customer's order number: REF-1");
     expect(fold()).toHaveTextContent(/Offer valid until: .*2026/);
@@ -297,6 +297,27 @@ describe("the rate of an order in another currency", () => {
       });
     },
   );
+
+  it("starts from the last rate as German writes it and sends the same one", async () => {
+    server.use(
+      http.get("/api/v1/sales/rate", () =>
+        HttpResponse.json({ exchange_rate: "4.125" }),
+      ),
+    );
+    await withLanguage("de", async () => {
+      const user = open();
+      await screen.findByRole("button", { name: /B\/7/ });
+      await user.selectOptions(screen.getByLabelText(de.new.currency), "EUR");
+      const rate = await screen.findByLabelText(de.new.rate);
+      await waitFor(() => expect(rate).toHaveValue("4,125"));
+      const save = screen.getByRole("button", { name: de.new.saveAndConfirm });
+      await waitFor(() => expect(save).toBeEnabled());
+      await user.click(save);
+      await waitFor(() =>
+        expect(sent).toMatchObject([{ exchange_rate: "4.125" }]),
+      );
+    });
+  });
 });
 
 describe("the new order form of a business", () => {

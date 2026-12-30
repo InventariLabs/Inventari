@@ -525,8 +525,12 @@ under each release's tag:
 - With the interface in English, a number typed **with a thousands separator**
   was saved as another one: a price of `1,250` became 1.25. It is now refused
   where it is typed, and a comma stands for the decimal point only in the
-  languages that write it so. Prices, quantities and counts saved before the
-  update are not corrected, so check any that look a thousand times too small.
+  languages that write it so. In German, Spanish and Portuguese `1.250` was
+  saved as 1.25 and is now read as 1250, unless the organization's country
+  writes a decimal point, as Switzerland and Mexico do; `1.25` stays 1.25. In
+  Polish, French and Russian `1 250,50` is read as well. Prices, quantities and
+  counts saved before the update are not corrected, so check any that look a
+  thousand times too small.
 - A **sales price finer than a cent** was rounded before it was multiplied:
   2000 g at 0.025 came to 60.00 instead of 50.00, and at 0.004 to nothing. A
   percentage discount did the same: 6 × 9.99 less 10% came to 53.94 instead of
