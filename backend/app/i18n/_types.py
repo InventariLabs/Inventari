@@ -1246,7 +1246,6 @@ class ErrorMessages(TypedDict):
     invitation_code_invalid: str
     invitation_other_address: str
     role_not_found: str
-    role_other_organization: str
     user_not_in_organization: str
     template_other_organization: str
     template_in_use_by_items: str

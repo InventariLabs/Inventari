@@ -36,7 +36,6 @@ from operator import attrgetter
 
 import pytest
 from fastapi import APIRouter, Depends, FastAPI
-from fastapi.routing import APIRoute, APIWebSocketRoute
 
 from app.core.api_key_auth import GUARDED_PERMISSIONS_ATTR
 from app.core.contracts import SystemPermission
@@ -47,6 +46,7 @@ from app.core.deps import (
     require_read_write,
 )
 from app.main import app, health_check
+from tests.integration._served_routes import served_routes
 
 pytestmark = pytest.mark.integration
 
@@ -432,28 +432,9 @@ def _route(methods, path, endpoint, dependant) -> Route:
 
 
 def route_table(nodes: Iterable) -> Iterator[Route]:
-    """Every route of an application, mounted or nested, as it is served.
-
-    FastAPI keeps an included router — core's and every module's — behind a
-    lazy node whose ``effective_route_contexts`` yields its routes with the
-    mount applied. A WebSocket route comes out of it built whole as the
-    context's ``starlette_route``: its path and its dependencies are there,
-    not on the context.
-    """
-    for node in nodes:
-        if isinstance(node, APIRoute):
-            yield _route(node.methods, node.path, node.endpoint, node.dependant)
-        elif hasattr(node, 'effective_route_contexts'):
-            for c in node.effective_route_contexts():
-                if c.starlette_route is not None:
-                    yield from route_table([c.starlette_route])
-                else:
-                    endpoint = c.endpoint or c.original_route.endpoint
-                    yield _route(c.methods, c.path, endpoint, c.dependant)
-        elif isinstance(node, APIWebSocketRoute):
-            yield _route(None, node.path, node.endpoint, node.dependant)
-        else:
-            yield _route(node.methods, node.path, node.endpoint, None)
+    """Every route of an application, mounted or nested, as it is served."""
+    for served in served_routes(nodes):
+        yield _route(*served)
 
 
 def _app_routes() -> list[Route]:

@@ -379,7 +379,10 @@ async def to_stock_uom_async(
     if template_uom_id is None or template_uom_id == uom_id:
         return quantity
 
+    # The same scope for the unit: another organization's is one nobody has.
     source = await db.get(Uom, uom_id)
+    if source is not None and source.organization_id not in (organization_id, None):
+        source = None
     target = await db.get(Uom, template_uom_id)
     converted, ok = convert_quantity(quantity, source, target)
     if not ok:

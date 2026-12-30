@@ -1047,10 +1047,11 @@ class TestGenericCreateStampsSnapshot:
         client: TestClient,
         mk_auth_headers: dict[str, str],
         mk_org: Organization,
+        mk_user: User,
         db_session: Session,
     ) -> None:
         output = _make_template(db_session, mk_org, 'Jam Jar')
-        source_id = uuid.uuid4()
+        source_id = _make_culinary_recipe(db_session, mk_org, created_by=mk_user.id).id
         before = datetime.now(tz=UTC)
 
         resp = client.post(

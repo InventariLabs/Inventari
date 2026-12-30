@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import uuid
 from decimal import Decimal
-from typing import Any, NamedTuple, cast
+from typing import Any, NamedTuple, Protocol, cast
 
 from fastapi import status
 from fastapi.testclient import TestClient
@@ -72,6 +72,22 @@ def ask_to_complete(
         headers=headers,
         json={'complete_as_planned': True} if body is None else body,
     )
+
+
+class _Caller(Protocol):
+    """An asynchronous client that fails on a refusal and returns the body."""
+
+    async def call(self, method: str, url: str, **kwargs: Any) -> Any: ...
+
+
+async def send_draft(caller: _Caller, payload: dict[str, Any]) -> str:
+    """Create a draft from *payload* through *caller*; returns its id."""
+    made = await caller.call('POST', DOCUMENTS, json=payload)
+    return str(made['id'])
+
+
+async def send_confirmation(caller: _Caller, document_id: str) -> None:
+    await caller.call('PATCH', f'{DOCUMENTS}/{document_id}/confirm')
 
 
 def complete_document(

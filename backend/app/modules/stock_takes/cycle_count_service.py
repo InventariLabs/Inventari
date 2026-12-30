@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import random
 import uuid
+from collections.abc import Mapping
 from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Any
@@ -11,7 +12,7 @@ from sqlalchemy import exists, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import AuditAction, AuditTargetType, StorageDTO
-from app.core.exceptions import ServiceRejectionError
+from app.core.exceptions import EntityNotFoundError, ServiceRejectionError
 from app.core.public_api import core_api
 
 from .models import (
@@ -26,6 +27,25 @@ from .models import (
 from .stock_take_service import claim_location_for_counting, records_on
 
 
+async def _refuse_a_scope_outside_the_organization(
+    db: AsyncSession, org_id: UUID, scope_filter: Mapping[str, object] | None
+) -> None:
+    """The place and the category a schedule names are the organization's own."""
+    for key, resource, find in (
+        ('storage_location_id', 'storage', core_api.locations.get_async),
+        ('category_id', 'category', core_api.categories.get_by_id_async),
+    ):
+        value = (scope_filter or {}).get(key)
+        if not value:
+            continue
+        try:
+            named = UUID(str(value))
+        except ValueError:
+            raise EntityNotFoundError(resource) from None
+        if await find(db, org_id, named) is None:
+            raise EntityNotFoundError(resource)
+
+
 async def create_schedule(
     db: AsyncSession,
     org_id: UUID,
@@ -37,6 +57,7 @@ async def create_schedule(
     sample_size: int | None = None,
     tolerance_percent: Decimal | None = None,
 ) -> CycleCountSchedule:
+    await _refuse_a_scope_outside_the_organization(db, org_id, scope_filter)
     schedule = CycleCountSchedule(
         id=uuid.uuid4(),
         organization_id=org_id,
@@ -88,6 +109,9 @@ async def update_schedule(
     schedule = result.first()
     if not schedule:
         raise ServiceRejectionError('cycle_count_schedule_not_found')
+    await _refuse_a_scope_outside_the_organization(
+        db, org_id, kwargs.get('scope_filter')
+    )
 
     # A None here clears a nullable column (the router has refused it for the
     # others), so it must not be filtered out.

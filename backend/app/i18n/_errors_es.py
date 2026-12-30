@@ -1418,7 +1418,6 @@ ERRORS_ES: ErrorMessages = {
     'invitation_code_invalid': 'Código de invitación no válido o caducado',
     'invitation_other_address': 'Esta invitación se emitió para otra dirección de correo electrónico',
     'role_not_found': 'Rol no encontrado',
-    'role_other_organization': 'El rol pertenece a otra organización',
     'user_not_in_organization': 'El usuario no pertenece a esta organización',
     'template_other_organization': 'La plantilla pertenece a otra organización',
     'template_in_use_by_items': 'No se puede eliminar la plantilla: la usan {count} artículo(s)',
