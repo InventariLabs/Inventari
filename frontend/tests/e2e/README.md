@@ -40,9 +40,11 @@ and the tests by name (`scripts/retried-tests-reporter.mjs`; on CI, in the job
 summary too). Do not pass `--reporter`: it replaces the config's reporters, that
 one included.
 
-`globalSetup.ts` then handles the rest per run: onboarding-if-needed, enabling
+`globalSetup.ts` then handles the rest per run: onboarding-if-needed, a switch
+to the Food & Home profile when the organization is on another one, enabling
 all optional modules, English UI language, leftover-data cleanup, and baseline
-seed data (`E2E-Kitchen` storage, `E2E-Dairy` category, three items).
+seed data (`E2E-Kitchen` storage, `E2E-Dairy` category, three items). The switch
+stays after the run: the specs read a home's screens.
 
 ## Only the specs a branch can break
 

@@ -502,6 +502,33 @@ export class ApiHelper {
   }
 
   /**
+   * Puts an organisation onboarded with another profile on ``food_home``. The
+   * specs read a home's screens, and onboarding leaves a chosen profile alone.
+   */
+  async useHomeProfile(token: string): Promise<void> {
+    const switchProfile = async (dryRun: boolean) => {
+      const response = await this.request.post(
+        "/api/v1/onboarding/switch-profile",
+        {
+          headers: { Authorization: `Bearer ${token}` },
+          data: { profile_id: "food_home", dry_run: dryRun },
+        },
+      );
+      if (!response.ok())
+        throw new Error(
+          `Failed to switch to the home profile: ${await response.text()}`,
+        );
+      return response.json();
+    };
+    const { diff } = await switchProfile(true);
+    if (diff.from_profile_id === "food_home") return;
+    console.log(
+      `Switching the profile ${diff.from_profile_id} to food_home...`,
+    );
+    await switchProfile(false);
+  }
+
+  /**
    * Switches on the optional modules the specs read, maker included, whatever
    * profile the organisation was onboarded with. A project that can share a
    * phase with `module-gate` must not call it: this would undo the switch-off

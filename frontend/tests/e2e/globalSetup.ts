@@ -31,6 +31,8 @@ async function globalSetup() {
     // completed) is accepted.
     console.log("Completing onboarding if needed...");
     await api.completeOnboarding(token);
+    // Before the modules are enabled: a profile switch turns some off.
+    await api.useHomeProfile(token);
 
     // 2. Enable all modules required for specs
     console.log("Enabling optional modules...");
@@ -40,10 +42,9 @@ async function globalSetup() {
     await api.setUserLanguage(token, "en");
 
     // 2c. Permanent deletion is off by default on audited profiles
-    // (clean_core, equipment_wms), and the seeded test org runs on
-    // one of them. Set the explicit flag so the purge specs exercise the
-    // happy path; the explicit setting wins over the profile default, so a
-    // spec that switches the org profile cannot take it away again.
+    // (clean_core, equipment_wms). Set the explicit flag so the purge specs
+    // exercise the happy path; the explicit setting wins over the profile
+    // default, so a spec that switches to one of them cannot take it away.
     // Module records stay out of the general lists, as in a new organization:
     // a stack dressed as the public demo shows them, and a product list then
     // holds the equipment as well.
