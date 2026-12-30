@@ -42,7 +42,7 @@ def _create(
 
 
 class TestAnOrderHoldsItsGoodsThroughAWz:
-    def test_the_discounted_price_is_rounded_to_the_cent_first(
+    def test_a_discount_rounds_the_line_and_not_the_price_of_one(
         self,
         client: TestClient,
         headers: dict[str, str],
@@ -54,8 +54,8 @@ class TestAnOrderHoldsItsGoodsThroughAWz:
         line = order['lines'][0]
         assert line['list_price'] == '11.500000'
         assert line['price_source'] == 'base'
-        assert line['unit_price'] == '10.70'
-        assert line['line_net'] == '321.00'
+        assert line['unit_price'] == '10.695'
+        assert line['line_net'] == '320.85'
         assert order['status'] == 'CONFIRMED'
         assert order['number'].startswith('SO/')
 

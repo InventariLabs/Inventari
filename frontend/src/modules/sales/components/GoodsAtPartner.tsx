@@ -24,7 +24,7 @@ import {
 
 import type { Held, HeldLine } from "../api/sales";
 import { useHeld, useSettle } from "../hooks/useSales";
-import { useMoney } from "../lib/money";
+import { useMoney, useUnitMoney } from "../lib/money";
 
 type Typed = Record<string, string>;
 
@@ -350,14 +350,14 @@ function Sold({
   onPrice: (value: string) => void;
 }) {
   const { t } = useTranslation("sales");
-  const money = useMoney();
+  const unitPrice = useUnitMoney();
   if (!line.sold || Number(line.sold) === 0) return <>—</>;
   const quantity = formatQuantityLocale(line.sold);
   // The field stays once typed in, so the figure can still be corrected.
   if (line.unit_price !== null && price === undefined) {
     return (
       <span className="whitespace-nowrap">
-        {quantity} × {money(line.unit_price, currency)}
+        {quantity} × {unitPrice(line.unit_price, currency)}
       </span>
     );
   }

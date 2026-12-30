@@ -40,7 +40,7 @@ import {
 import { PriceSource } from "../components/OrderStateBadge";
 import { SettingsCard, ShipsFromSheet } from "../components/SettingsCard";
 import { usePriceLists, usePrices } from "../hooks/useSales";
-import { useMoney } from "../lib/money";
+import { useUnitMoney } from "../lib/money";
 import {
   costText,
   marginText,
@@ -320,7 +320,7 @@ function PriceTable({
   editable,
 }: PriceListProps) {
   const { t } = useTranslation("sales");
-  const money = useMoney();
+  const money = useUnitMoney();
   const orgCurrency = useOrganizationCurrency();
   const shownCurrency = currency ?? orgCurrency;
   return (

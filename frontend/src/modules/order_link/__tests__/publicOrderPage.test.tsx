@@ -280,6 +280,30 @@ describe("the customer's order page", () => {
     expect(amount("Total")).toMatch(/189\.00/);
   });
 
+  it("shows a price finer than a cent in full", async () => {
+    server.use(
+      http.get(`${ROOT}/page`, () =>
+        HttpResponse.json(
+          live({
+            products: [
+              {
+                ...content.products[0],
+                net_price: "0.025",
+                gross_price: "0.03075",
+              },
+            ],
+          }),
+        ),
+      ),
+    );
+    open();
+
+    const row = (await quantity()).closest("li")!;
+
+    expect(within(row).getByText(/PLN\s0\.03075/)).toBeInTheDocument();
+    expect(within(row).getByText(/^net\sPLN\s0\.025$/)).toBeInTheDocument();
+  });
+
   it("shows one plain price and no tax wording when the offer charges none", async () => {
     server.use(
       http.get(`${ROOT}/page`, () =>

@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Badge, PhoneList, PhoneListRow, unitLabel } from "@/module-sdk";
 
 import type { PriceLine } from "../api/sales";
-import { useMoney } from "../lib/money";
+import { useUnitMoney } from "../lib/money";
 import {
   costText,
   marginText,
@@ -53,7 +53,7 @@ function PriceRow({
   onToggle: () => void;
 }) {
   const { t } = useTranslation("sales");
-  const money = useMoney();
+  const money = useUnitMoney();
   const problemId = useId();
   const [problem, setProblem] = useState<string | null>(null);
   const unit = line.unit && unitLabel(t, line.unit);

@@ -28,6 +28,17 @@ Qty = Annotated[Decimal, PlainSerializer(lambda v: f'{v:.3f}', return_type=str)]
 Money = Annotated[Decimal, PlainSerializer(lambda v: f'{v:.2f}', return_type=str)]
 Price = Annotated[Decimal, PlainSerializer(lambda v: f'{v:.6f}', return_type=str)]
 
+
+def _unit_money(value: Decimal) -> str:
+    """Two decimals, and more only where the price of one has them."""
+
+    places = max(2, -int(value.normalize().as_tuple().exponent))
+    return f'{value:.{places}f}'
+
+
+#: The price of one as money is read; an amount is ``Money``.
+UnitMoney = Annotated[Decimal, PlainSerializer(_unit_money, return_type=str)]
+
 Origin = Literal['typed', 'imported', 'message', 'link']
 Fulfillment = Literal['delivery', 'pickup']
 Currency = Field(default=None, min_length=3, max_length=3)
@@ -304,7 +315,7 @@ class LineOut(BaseModel):
     price_source: str | None
     price_source_name: str | None
     discount_percent: Decimal
-    unit_price: Money | None
+    unit_price: UnitMoney | None
     tax_rate: Decimal | None
     promised_date: date | None
     line_net: Money | None
@@ -419,7 +430,7 @@ class InvoiceLine(BaseModel):
     name: str
     quantity: Qty
     unit: str | None
-    unit_price_net: Money
+    unit_price_net: UnitMoney
     tax_rate_percent: Money
     tax_zero_reason: TaxZeroReason | None
     net: Money
@@ -530,8 +541,8 @@ class SameOrder(BaseModel):
 
 class OfferBreak(BaseModel):
     min_quantity: Qty
-    net_price: Money
-    gross_price: Money
+    net_price: UnitMoney
+    gross_price: UnitMoney
 
 
 class OfferProduct(BaseModel):
@@ -541,8 +552,8 @@ class OfferProduct(BaseModel):
     name: str
     uom_id: UUID | None
     unit: str | None
-    net_price: Money
-    gross_price: Money
+    net_price: UnitMoney
+    gross_price: UnitMoney
     #: The least quantity that has a price; ``None`` when any quantity has one.
     min_quantity: Qty | None
     breaks: list[OfferBreak]
@@ -564,7 +575,7 @@ class BasketLine(BaseModel):
     product_template_id: UUID
     name: str
     quantity: Qty
-    unit_price: Money
+    unit_price: UnitMoney
     tax_rate: Decimal | None
     net: Money
     tax: Money | None
@@ -600,7 +611,7 @@ class CustomerOrderLine(BaseModel):
     quantity: Qty
     #: ``None`` for a line the seller added, and on an order nobody submitted.
     asked_quantity: Qty | None
-    unit_price: Money | None
+    unit_price: UnitMoney | None
     line_gross: Money | None
     #: When the last goods the line still waits for are due.
     expected_on: date | None = None

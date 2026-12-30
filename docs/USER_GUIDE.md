@@ -3114,6 +3114,9 @@ parts can give several. Open each of them and receive its goods when they are
 really back, as any receipt (chapter 10). Each then reads **Returned**: its
 goods are in stock, the order shows that much less shipped and the customer
 owes less. Money already paid is given back as a negative payment (16.6).
+The shipment's record under **Invoice** drops the returned goods too, and goes
+away when nothing is left to invoice, unless it was already sent to your
+invoicing program or invoiced; correct that invoice in the program.
 
 ### 16.8 A customer's terms and standing orders
 

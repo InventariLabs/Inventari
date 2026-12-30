@@ -326,7 +326,7 @@
       {% endif %}
       <td>{{ line.uom.symbol | unit_label if line.uom else '—' }}</td>
       {% if show_value_columns %}
-      <td class="right">{{ line.unit_price | format_decimal }}</td>
+      <td class="right">{{ line.unit_price | format_unit_price }}</td>
       {% if is_correction %}
       {% if line.unit_price %}
       {% set delta_gross = line.expected_quantity * line.unit_price * (100 + (line.tax_rate or 0)) / 100 %}

@@ -21,7 +21,7 @@ import {
   priceInCurrency,
   type LineDraft,
 } from "../lib/lines";
-import { useMoney } from "../lib/money";
+import { useUnitMoney } from "../lib/money";
 import { KeepPrice } from "./KeepPrice";
 import { LineSupply } from "./LineSupply";
 
@@ -95,7 +95,7 @@ export function OrderLinesEditor({
   discounts?: boolean;
 }) {
   const { t } = useTranslation("sales");
-  const money = useMoney();
+  const money = useUnitMoney();
   const mayPrice = useHasPermission("sales:manage");
   const ownCurrency = useOrganizationCurrency();
   // A product's price is in the organization's currency, so an order in another one has
@@ -360,7 +360,7 @@ function ProductField({
   onAfterSelect: () => void;
 }) {
   const { t } = useTranslation("sales");
-  const money = useMoney();
+  const money = useUnitMoney();
   const [query, setQuery] = useState("");
   const hits = useProductSearch(query, partnerId || undefined, currency);
   const known = useRef(new Map<string, NonNullable<LineDraft["product"]>>());

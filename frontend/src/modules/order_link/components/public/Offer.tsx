@@ -19,7 +19,7 @@ import type {
   PageContent,
   PageProduct,
 } from "../../api/publicOrder";
-import { formatDay, formatMoney } from "../../lib/format";
+import { formatDay, formatMoney, formatUnitMoney } from "../../lib/format";
 import {
   addsTax,
   offeredLines,
@@ -227,11 +227,13 @@ function Product({
   const { t, i18n } = useTranslation("order_link");
   const money = (amount: string) =>
     formatMoney(amount, currency, i18n.language);
+  const priceOfOne = (price: string) =>
+    formatUnitMoney(price, currency, i18n.language);
   const amount = (quantity: string) =>
     formatQuantityLocalized(t, quantity, product.unit);
   const sum = (priced: PageBasket["lines"][number]) => ({
     quantity: amount(priced.quantity),
-    price: money(priced.unit_price),
+    price: priceOfOne(priced.unit_price),
     gross: money(priced.gross),
   });
   const unit = unitLabel(t, product.unit);
@@ -259,15 +261,15 @@ function Product({
           <span className="text-on">
             {unit
               ? t("public.pricePerUnit", {
-                  price: money(product.gross_price),
+                  price: priceOfOne(product.gross_price),
                   unit,
                 })
-              : money(product.gross_price)}
+              : priceOfOne(product.gross_price)}
           </span>
           {taxed ? (
             <span className="text-xs text-on-muted">
               {t("public.netPrice", {
-                price: money(product.net_price),
+                price: priceOfOne(product.net_price),
               })}
             </span>
           ) : null}
@@ -276,10 +278,10 @@ function Product({
           <span key={step.min_quantity} className="text-xs text-on-muted">
             {t("public.fromPrice", {
               quantity: amount(step.min_quantity),
-              price: money(step.gross_price),
+              price: priceOfOne(step.gross_price),
             })}
             {taxed
-              ? ` · ${t("public.netPrice", { price: money(step.net_price) })}`
+              ? ` · ${t("public.netPrice", { price: priceOfOne(step.net_price) })}`
               : null}
           </span>
         ))}

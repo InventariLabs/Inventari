@@ -14,6 +14,11 @@ record per shipment, and takes back what became of it.
   moment. It never reads prices from the WZ.
 - A record is frozen. Editing the order or the partner afterwards does not
   change it.
+- The one exception is goods that come back: while a record is `ready` or
+  `failed`, a completed return takes its goods off that shipment's record, which
+  keeps its own prices and tax rates. A record left with no line is deleted. A
+  record that is `sent`, `invoiced` or `settled` stays as it is; reopening it,
+  or reporting that it failed, applies the returns then.
 
 A number typed on the order before its first record exists means the order was
 already invoiced by hand: that record is written as `settled` and is not
@@ -51,6 +56,8 @@ screen and in the work list.
 | `total_net`, `total_tax`, `total_gross` | Sums of the lines |
 
 - Money and quantities are decimal strings.
+- `unit_price_net` has two decimals, and up to six where the price is finer than
+  a cent. `net` is the quantity times that price, rounded to the cent.
 - `unit_price_net` is the price of one unit **after** the discount. Do not apply
   a discount to it again.
 - `tax_rate_percent` is a percentage. When it is zero, `tax_zero_reason` is
@@ -104,6 +111,9 @@ The outcome body:
 `outcome` is `sent`, `invoiced`, `failed` or `settled`. `invoiced` and `settled`
 need `invoice_number`; `failed` needs `reason`; `invoice_url` must start with
 `http://` or `https://`.
+
+Since a return can change a record that was announced, or remove it (`404`),
+read the record when you make the invoice and do not keep a copy from earlier.
 
 Repeating a report changes nothing. A record that already carries a number
 refuses any other report with `409` (`sales_invoice_already_invoiced`) until

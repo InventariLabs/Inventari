@@ -32,7 +32,7 @@ from app.modules.warehouse.warehouse_api import (
     warehouse_api,
 )
 
-from ._invoice import write_shipment_records
+from ._invoice import follow_returns, write_shipment_records
 from ._orders import MODULE, touch
 from ._shelf_life import expires_from, min_days_left
 from .models import SalesOrder, SalesOrderDocument, SalesOrderLine, SalesSettings
@@ -217,7 +217,8 @@ async def recompute(db: AsyncSession, org_id: UUID, order: SalesOrder) -> None:
     """Shipped, returned and reserved quantities from the order's documents, from scratch.
 
     Called under the order's lock. A completed WZ ships what its lines did, and gets an
-    invoice record if it has none; one that still holds reserves what its lines plan; a
+    invoice record if it has none; a record nobody has invoiced follows what comes back
+    of it. A WZ that still holds reserves what its lines plan; a
     cancelled or returned-to-draft WZ counts for nothing. Only a completed return takes
     what it brought back off what was shipped.
     """
@@ -256,6 +257,7 @@ async def recompute(db: AsyncSession, org_id: UUID, order: SalesOrder) -> None:
             setattr(order, column, max(completed).astimezone(zone).date())
     await db.flush()
     await write_shipment_records(db, order, rows)
+    await follow_returns(db, order, rows)
 
 
 async def available_for(
