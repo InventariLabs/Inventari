@@ -176,7 +176,8 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
           <p
             id={errorId}
             role="alert"
-            className="text-xs text-red-600 font-medium"
+            // A long word under a narrow box breaks instead of running past it.
+            className="break-words text-xs text-red-600 font-medium"
           >
             {error}
           </p>

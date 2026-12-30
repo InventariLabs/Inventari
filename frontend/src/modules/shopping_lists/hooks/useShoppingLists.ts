@@ -41,17 +41,9 @@ export function useQuickAddToShoppingList() {
       unit?: string;
       item_id?: string;
     }) => {
-      const lists = await shoppingListsApi.getTargets();
-      let listId: string;
-      if (lists.length === 0) {
-        const newList = await shoppingListsApi.create({
-          name: "Shopping List",
-        });
-        listId = newList.id;
-      } else {
-        listId = lists[0].id;
-      }
-      return shoppingListsApi.addItem(listId, {
+      // The server names a new list in the reader's language.
+      const list = await shoppingListsApi.ensureActiveList();
+      return shoppingListsApi.addItem(list.id, {
         name: item.name,
         quantity: item.quantity ?? 1,
         item_id: item.item_id,

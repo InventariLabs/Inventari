@@ -29,8 +29,13 @@ export {
 // and the reader that follows a paged list to its end.
 export { api, getEveryPage } from "@/lib/api/client";
 export type { Page } from "@/lib/api/client";
+// The client gives a request up after a while; a route that is long by nature
+// passes this as its `timeout`. Files get it without asking.
+export { LONG_REQUEST_TIMEOUT_MS } from "@/lib/api/timeouts";
 // A write that a lost answer must not apply twice: a scan, a count.
 export { writeOnce } from "@/lib/api/idempotency";
+// A key for a draft line or a press, on a page served over plain http too.
+export { newUuid } from "@/lib/uuid";
 // What lies where: the stock list, paged and searchable by product or batch.
 export { stockQuantsApi } from "@/lib/api/stockQuants";
 export type { StockQuantRow } from "@/lib/api/stockQuants";
@@ -156,7 +161,7 @@ export {
   SCANNER_KEEP_ATTRIBUTE,
   useScannerInput,
 } from "@/hooks/useScannerInput";
-export { scannedCode } from "@/lib/scan/scannedCode";
+export { foldHyphens, scannedCode } from "@/lib/scan/scannedCode";
 export { hasModalLayerOpen } from "@/components/ui/overlayStack";
 export { placeListPanel, type ListPanelPlace } from "@/lib/listPanelPlacement";
 // The product profile the organization runs, for wording that follows it.
@@ -166,6 +171,9 @@ export { useIsHomeProfile } from "@/hooks/useIsHomeProfile";
 // A form holding typed work asks before a tab, the palette or a screen's own
 // link leaves it.
 export { useFormGuard } from "@/hooks/useFormGuard";
+// `lazy()` for a part inside a screen (a sheet, a panel): if its code cannot be
+// fetched, the screen and what was typed into it stay.
+export { lazyPart } from "@/lib/staleChunk";
 export { useNavLeaveGuard } from "@/hooks/useNavLeaveGuard";
 // A sheet or dialog with typed work in it asks before Escape, a tap beside it
 // or its close button throws that away; the dialog renders the question.
@@ -219,7 +227,10 @@ export { Badge } from "@/components/ui/Badge";
 export { StaleEditNotice } from "@/components/ui/StaleEditNotice";
 // The top of a module's overview: what needs doing, most urgent first.
 export { AttentionCard } from "@/components/ui/AttentionCard";
-export type { AttentionItem } from "@/components/ui/AttentionCard";
+export type {
+  AttentionItem,
+  AttentionStripChip,
+} from "@/components/ui/AttentionCard";
 // The figures at the top of an overview: one ruled strip, label above number.
 export { StatStrip } from "@/components/ui/StatStrip";
 export type { StatItem, StatTone } from "@/components/ui/StatStrip";
@@ -430,6 +441,8 @@ export { CURRENCY_CODES, currencyLabel } from "@/lib/currencies";
 // A category as the reader's language names it, keyed by its catalogue code.
 export { categoryLabel } from "@/lib/i18nHelpers";
 export { formatDateTime, formatDateInZone } from "@/utils/formatters";
+// The locale a module hands to `Intl` for a date, in the order dates are read.
+export { formatLocale } from "@/utils/formatters";
 // A CSV a screen writes itself, in the columns the reader's spreadsheet expects.
 export { csvDelimiter, toCsv } from "@/lib/csv";
 // A record page tells a failed read from a record that is not there, and a
@@ -451,6 +464,8 @@ export {
   formatQuantityLocale,
   moneyForInput,
   typedDecimal,
+  typedNumber,
+  typedNumberError,
 } from "@/utils/formatters";
 // A line's money, rounded the way the server rounds it. A rate times a quantity
 // can land on half a grosz, where the float product falls a hair short (67.5 ×

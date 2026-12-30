@@ -61,8 +61,8 @@ const claims = {
   ],
 };
 
-/** A count of what needs attention, in any number. */
-const ATTENTION_HEADING = /\d+ (records? needs?|assets? needs?) attention/;
+/** The heading over what needs attention, on either overview. */
+const ATTENTION_HEADING = /\d+ records? needs? attention|^Needs attention$/;
 
 function mount(page: React.ReactElement) {
   const client = new QueryClient({
@@ -141,58 +141,4 @@ describe("overview cards while their queries are pending", () => {
       expectNoClaims(claims[name]);
     });
   }
-
-  it("equipment: the heading waits for every list it adds up", async () => {
-    signInWith([], { role: "admin" });
-    const ending = ["a", "b", "c", "d"].map((id) => ({
-      item_id: id,
-      item_name: `Laptop ${id}`,
-      warranty_until: new Date(Date.now() + 10 * 86_400_000)
-        .toISOString()
-        .slice(0, 10),
-      days_remaining: 10,
-      serial_number: null,
-      assigned_to: null,
-    }));
-    server.use(
-      http.get("/api/v1/modules/my", () =>
-        HttpResponse.json(["core", "items", "locations", "equipment"]),
-      ),
-      http.get("/api/v1/equipment/dashboard", () =>
-        HttpResponse.json({
-          total_assets: 9,
-          active_assignments: 0,
-          in_maintenance: 1,
-          retired: 0,
-          by_status: {},
-          by_category: [],
-          recent_activity: [],
-          warranty_alerts: ending,
-          expired_warranty_alerts: [],
-        }),
-      ),
-      http.get("/api/v1/equipment/assignments/overdue", () =>
-        HttpResponse.json({
-          items: [],
-          total: 0,
-          limit: 50,
-          offset: 0,
-          has_more: false,
-        }),
-      ),
-      // The fleet is the slow one: the maintenance row comes from it.
-      http.get("/api/v1/equipment/assets", async () => {
-        await delay("infinite");
-        return HttpResponse.json({});
-      }),
-      holdEverything(),
-    );
-    mount(<EquipmentDashboardPage />);
-    // The totals strip draws once the dashboard has answered: from here on
-    // the four warranties are known and the fleet still is not.
-    await screen.findByText(t("equipment:dashboard.in_maintenance"));
-    await turns();
-    expect(screen.queryByText(ATTENTION_HEADING)).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /show all/i })).toBeNull();
-  });
 });

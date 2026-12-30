@@ -1,9 +1,9 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Bell, Edit2, Minus, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
-import { PHONE_QUERY, useLocationsById } from "@/module-sdk";
+import { PHONE_QUERY, useLocationsById, lazyPart } from "@/module-sdk";
 import { Slot } from "@/components/Slot";
 import { QueryError } from "@/components/ui/QueryResult";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
@@ -37,7 +37,7 @@ import { usePackSteps } from "./usePackSteps";
 import { useProductPacks } from "./useProductPacks";
 
 // Setting a low-stock level is an occasional step, asked for by name.
-const ThresholdQuickSetSheet = lazy(
+const ThresholdQuickSetSheet = lazyPart(
   () => import("@/modules/inventory/components/ThresholdQuickSetSheet"),
 );
 

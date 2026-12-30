@@ -183,6 +183,7 @@
     "title": "Configurações",
     "subtitle": "Configuração do aplicativo e da organização",
     "smtp": {
+      "guardName": "As configurações do servidor de e-mail",
       "title": "Servidor de e-mail (SMTP)",
       "subtitle": "Configuração de e-mail",
       "host": "Host SMTP",
@@ -1522,9 +1523,7 @@
       "unavailable": "Não foi possível carregar o que precisa de atenção, então isto não é um sinal de que está tudo bem.",
       "summaryInAll": "No total: {{summary}}",
       "cardShown_one": "{{shown}} de {{count}} posição neste cartão",
-      "cardShown_other": "{{shown}} de {{count}} posições neste cartão",
-      "showAll_one": "Mostrar todos os {{count}}",
-      "showAll_other": "Mostrar todos os {{count}}"
+      "cardShown_other": "{{shown}} de {{count}} posições neste cartão"
     },
     "productCount_other": "{{count}} produtos",
     "productCount_one": "{{count}} produto",
@@ -1709,7 +1708,9 @@
     "modulesUnavailableTitle": "Não foi possível ler a lista de módulos",
     "modulesUnavailableBody": "Por isso não é possível mostrar agora os módulos da sua organização. Nada foi perdido — tente de novo em instantes; se continuar falhando, fale com quem administra esta instalação.",
     "modulesNotLoadedTitle": "Uma parte do aplicativo não carregou",
-    "modulesNotLoadedBody": "Um módulo usado pela sua organização não pôde ser carregado, o que costuma acontecer logo após uma atualização. Nada foi perdido — recarregue a página; se continuar falhando, fale com quem administra esta instalação."
+    "partNotLoadedBody": "Recarregue a página quando a conexão funcionar. Ao recarregar, o que não foi salvo se perde.",
+    "modulesNotLoadedBody": "Um módulo usado pela sua organização não pôde ser carregado, o que costuma acontecer logo após uma atualização. Nada foi perdido — recarregue a página; se continuar falhando, fale com quem administra esta instalação.",
+    "unreadableNumber": "Escreva o número como {{example}}, sem separador de milhares."
   },
   "a11y": {
     "skipToContent": "Pular para o conteúdo",

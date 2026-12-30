@@ -183,6 +183,7 @@
     "title": "Settings",
     "subtitle": "App and organization configuration",
     "smtp": {
+      "guardName": "The mail server settings",
       "title": "Email Server (SMTP)",
       "subtitle": "Email Configuration",
       "host": "SMTP Host",
@@ -1520,9 +1521,7 @@
       "unavailable": "What needs attention could not be loaded, so this is not an all-clear.",
       "summaryInAll": "In all: {{summary}}",
       "cardShown_one": "{{shown}} of {{count}} position on this card",
-      "cardShown_other": "{{shown}} of {{count}} positions on this card",
-      "showAll_one": "Show all {{count}}",
-      "showAll_other": "Show all {{count}}"
+      "cardShown_other": "{{shown}} of {{count}} positions on this card"
     },
     "replenishAlreadyListed": "Already on your shopping list:"
   },
@@ -1705,7 +1704,9 @@
     "modulesUnavailableTitle": "The module list could not be read",
     "modulesUnavailableBody": "So the modules of your organization cannot be shown right now. Nothing was lost — try again in a moment; if it keeps failing, ask whoever runs this installation.",
     "modulesNotLoadedTitle": "Part of the application did not load",
-    "modulesNotLoadedBody": "A module your organization uses could not be loaded, which usually happens right after an update. Nothing was lost — reload the page; if it keeps failing, ask whoever runs this installation."
+    "partNotLoadedBody": "Reload the page once the connection works. A reload drops what is not saved.",
+    "modulesNotLoadedBody": "A module your organization uses could not be loaded, which usually happens right after an update. Nothing was lost — reload the page; if it keeps failing, ask whoever runs this installation.",
+    "unreadableNumber": "Write the number like {{example}}, without a thousands separator."
   },
   "a11y": {
     "skipToContent": "Skip to content",

@@ -5,8 +5,8 @@ import {
   useMemo,
   useRef,
   Suspense,
-  lazy,
 } from "react";
+import { lazyPart } from "@/lib/staleChunk";
 import { Outlet, Link, useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -75,7 +75,7 @@ function sayWorkWasNotKept(t: (key: string) => string): void {
   });
 }
 
-const DemoSandboxNotice = lazy(() =>
+const DemoSandboxNotice = lazyPart(() =>
   import("@/components/demo/DemoSandboxNotice").then((m) => ({
     default: m.DemoSandboxNotice,
   })),
@@ -91,10 +91,10 @@ function DemoNotice() {
     </Suspense>
   );
 }
-const NotificationTray = lazy(
+const NotificationTray = lazyPart(
   () => import("@/modules/announcements/components/NotificationTray"),
 );
-const NotificationsWebSocketBridge = lazy(() =>
+const NotificationsWebSocketBridge = lazyPart(() =>
   import("@/modules/announcements/components/NotificationsWebSocketBridge").then(
     (m) => ({ default: m.default }),
   ),

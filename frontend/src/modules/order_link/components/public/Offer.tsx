@@ -12,6 +12,7 @@ import {
   formatQuantityLocalized,
   Input,
   unitLabel,
+  formatLocale,
 } from "@/module-public-sdk";
 
 import type {
@@ -57,7 +58,7 @@ export function Offer({
   onAsLastTime: (quantities: Record<string, string>, note: string) => void;
   headingRef?: Ref<HTMLHeadingElement>;
 }) {
-  const { t, i18n } = useTranslation("order_link");
+  const { t } = useTranslation("order_link");
   const [search, setSearch] = useState("");
   const wanted = search.trim().toLocaleLowerCase();
   const found = content.products.filter((product) =>
@@ -125,7 +126,7 @@ export function Offer({
                 {t("public.asLastTimeHint", {
                   number: last.day
                     ? `${last.number} (${t("orders.forDay", {
-                        day: formatDay(last.day, i18n.language),
+                        day: formatDay(last.day, formatLocale()),
                       })})`
                     : last.number,
                 })}
@@ -297,7 +298,7 @@ function Product({
         {product.available_from ? (
           <Badge variant="warning" className="whitespace-normal">
             {t("public.from", {
-              day: formatDay(product.available_from, i18n.language),
+              day: formatDay(product.available_from, formatLocale()),
             })}
           </Badge>
         ) : null}

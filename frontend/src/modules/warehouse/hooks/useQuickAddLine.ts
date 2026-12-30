@@ -10,6 +10,7 @@ import {
 import { productTemplatesApi } from "@/lib/api/productTemplates";
 import { extractApiError } from "@/lib/errors";
 import { queryKeys } from "@/hooks/queries/keys";
+import { newUuid } from "@/module-sdk";
 
 /**
  * For receipts, whose lines must name a product: the panel makes it, and the
@@ -27,7 +28,7 @@ function draftToLine(
   productTemplateId?: string,
 ): ReceiptDraftLine {
   return {
-    _key: crypto.randomUUID(),
+    _key: newUuid(),
     item_id: draft.item_id,
     product_template_id: productTemplateId,
     name: draft.name,

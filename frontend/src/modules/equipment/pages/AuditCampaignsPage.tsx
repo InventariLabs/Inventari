@@ -97,6 +97,7 @@ export default function AuditCampaignsPage() {
   const pagination = usePagination(
     filteredCampaigns.length,
     CAMPAIGNS_PAGE_SIZE,
+    search,
   );
   const visibleCampaigns = filteredCampaigns.slice(
     pagination.skip,

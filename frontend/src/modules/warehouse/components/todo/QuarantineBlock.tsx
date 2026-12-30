@@ -1,4 +1,5 @@
-import { lazy, Suspense, useState } from "react";
+import { Suspense, useState } from "react";
+import { lazyPart } from "@/module-sdk";
 import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { CircleHelp } from "lucide-react";
@@ -12,7 +13,7 @@ import type { QuarantineHold } from "@/modules/warehouse/types";
 
 // Lazy: only a press on Write off opens it, so a phone loading Start does not
 // download it.
-const WriteOffHoldDialog = lazy(
+const WriteOffHoldDialog = lazyPart(
   () => import("@/modules/warehouse/components/todo/WriteOffHoldDialog"),
 );
 

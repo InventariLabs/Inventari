@@ -1,6 +1,6 @@
 import { prepareImageUpload } from "@/lib/imageUtils";
 import { api, getEveryPage } from "@/lib/api/client";
-import { writeOnce } from "@/module-sdk";
+import { LONG_REQUEST_TIMEOUT_MS, writeOnce } from "@/module-sdk";
 import { IMAGE_UPLOAD_MAX_BYTES, assertFileSize } from "@/utils/fileValidation";
 import type {
   Recipe,
@@ -376,6 +376,7 @@ export const recipesCoreApi = {
     const response = await api.post<RecipeImportPreview>(
       "/recipes/import/preview",
       req,
+      { timeout: LONG_REQUEST_TIMEOUT_MS },
     );
     return response.data;
   },

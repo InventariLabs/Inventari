@@ -304,7 +304,7 @@ async def _describe_booking(
     if charge is None:
         page.total = page.deposit = None
         return page
-    now = figures(charge, booking, fleet.named)
+    now = figures(charge, booking, fleet.named, tz)
     page.currency, page.total, page.deposit = charge.currency, now.total, now.deposit
     if not _same_email(charge.link_sent_to, request.email):
         return page

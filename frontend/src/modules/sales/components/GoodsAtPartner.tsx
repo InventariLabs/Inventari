@@ -20,6 +20,9 @@ import {
   useDebounce,
   useHasPermission,
   useOrganizationCurrency,
+  newUuid,
+  typedDecimal,
+  typedNumberError,
 } from "@/module-sdk";
 
 import type { Held, HeldLine } from "../api/sales";
@@ -30,13 +33,13 @@ type Typed = Record<string, string>;
 
 /** A typed number as the server reads it, or nothing while it is not one. */
 function figure(value: string | undefined): string | null {
-  const text = (value ?? "").trim().replace(",", ".");
+  const text = typedDecimal(value ?? "");
   return /^\d{1,9}(\.\d{1,6})?$/.test(text) ? text : null;
 }
 
 /** A typed exchange rate as the server reads it: positive, up to eight decimals. */
 function rateFigure(value: string | undefined): string | null {
-  const text = (value ?? "").trim().replace(",", ".");
+  const text = typedDecimal(value ?? "");
   if (!/^\d{1,18}(\.\d{1,8})?$/.test(text)) return null;
   if (text.replace(".", "").length > 18) return null;
   return Number(text) > 0 ? text : null;
@@ -47,6 +50,16 @@ const pairs = (typed: Typed) =>
     const number = figure(value);
     return number === null ? [] : [`${product}:${number}`];
   });
+
+/** A box holding text that is no number, or a sold line that has no price yet. */
+function holdsBack(lines: HeldLine[], left: Typed, prices: Typed) {
+  return lines.some(
+    ({ product_template_id: id, sold, unit_price }) =>
+      typedNumberError(left[id] ?? "") ||
+      (Number(sold ?? 0) > 0 &&
+        (unit_price === null || typedNumberError(prices[id] ?? ""))),
+  );
+}
 
 /**
  * The goods on the partner's shelf, and settling what they sold: type what is left, and
@@ -151,11 +164,12 @@ function HeldCard({
     rate ??
     (data.exchange_rate == null ? "" : decimalForInput(data.exchange_rate, 8));
   const typedRate = foreign ? rateFigure(shownRate) : null;
+  const unreadable = holdsBack(data.lines, left, prices);
 
   const submit = () => {
-    if (!data.location_id) return;
+    if (!data.location_id || unreadable) return;
     if (foreign && typedRate === null) return;
-    press.current ??= crypto.randomUUID();
+    press.current ??= newUuid();
     settle.mutate(
       {
         press: press.current,
@@ -265,6 +279,9 @@ function HeldCard({
                             wrapperClassName="ml-auto w-16 sm:w-20"
                             className="text-right"
                             value={left[line.product_template_id] ?? ""}
+                            error={typedNumberError(
+                              left[line.product_template_id] ?? "",
+                            )}
                             onChange={(event) =>
                               onLeft(
                                 line.product_template_id,
@@ -312,6 +329,7 @@ function HeldCard({
                     inputMode="decimal"
                     wrapperClassName="w-40"
                     value={shownRate}
+                    error={typedNumberError(shownRate)}
                     onChange={(event) => onRate(event.target.value)}
                   />
                 ) : null}
@@ -320,7 +338,7 @@ function HeldCard({
                   disabled={
                     !upToDate ||
                     sold.length === 0 ||
-                    sold.some((line) => line.unit_price === null) ||
+                    unreadable ||
                     (foreign && typedRate === null)
                   }
                   isLoading={settle.isPending}
@@ -370,6 +388,7 @@ function Sold({
         wrapperClassName="w-20 sm:w-24"
         className="text-right"
         value={price ?? ""}
+        error={typedNumberError(price ?? "")}
         onChange={(event) => onPrice(event.target.value)}
       />
     </span>

@@ -99,6 +99,33 @@ def test_the_refused_offset_has_a_code(
     assert response.json()['detail']['code'] == 'VALUE_OUT_OF_RANGE'
 
 
+@pytest.mark.parametrize('days', ['9999999', '-9999999'])
+@pytest.mark.parametrize('path', ['/api/v1/items', '/api/v1/items/export/xlsx'])
+def test_an_expiry_window_past_the_calendar_is_refused(
+    client: TestClient, auth_headers: dict[str, str], path: str, days: str
+) -> None:
+    response = client.get(
+        path,
+        headers={**auth_headers, 'Accept-Language': 'pl'},
+        params={'expiring_days': days},
+    )
+
+    assert response.status_code == status.HTTP_400_BAD_REQUEST, response.text
+    detail = response.json()['detail']
+    assert detail['code'] == 'VALUE_OUT_OF_RANGE'
+    assert detail['message'].startswith('Któraś z wartości')
+
+
+def test_an_expiry_window_of_a_century_is_searched(
+    client: TestClient, auth_headers: dict[str, str]
+) -> None:
+    response = client.get(
+        '/api/v1/items', headers=auth_headers, params={'expiring_days': '36500'}
+    )
+
+    assert response.status_code == status.HTTP_200_OK, response.text
+
+
 @pytest.mark.parametrize('bound', ['since', 'until'])
 @pytest.mark.parametrize(
     'moment', ['9999-12-31T23:59:59-12:00', '9999-12-31', '0001-01-01T00:00:00+12:00']

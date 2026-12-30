@@ -54,18 +54,16 @@
     "retired": "Ausgemustert",
     "add_asset": "Gerät hinzufügen",
     "attention": {
-      "heading_one": "{{count}} Gerät braucht Aufmerksamkeit",
-      "heading_other": "{{count}} Geräte brauchen Aufmerksamkeit",
       "quiet": "Flotte unter Kontrolle",
       "unavailable": "Konnte nicht prüfen, was Aufmerksamkeit braucht.",
-      "return_overdue": "Rückgabe überfällig",
-      "return_overdue_days_one": "Rückgabe {{count}} Tag überfällig",
-      "return_overdue_days_other": "Rückgabe {{count}} Tage überfällig",
-      "warranty_ends_today": "Garantie endet heute",
-      "warranty_ends_one": "Garantie endet in {{count}} Tag",
-      "warranty_ends_other": "Garantie endet in {{count}} Tagen",
-      "in_service": "in Wartung",
-      "warranty_ended": "Garantie endete am {{date}}"
+      "chip_overdue_one": "{{count}} Rückgabe überfällig",
+      "chip_overdue_other": "{{count}} Rückgaben überfällig",
+      "chip_warranty_expired_one": "{{count}} ohne Garantie",
+      "chip_warranty_expired_other": "{{count}} ohne Garantie",
+      "chip_warranty_ending_one": "{{count}} Garantie läuft bald ab",
+      "chip_warranty_ending_other": "{{count}} Garantien laufen bald ab",
+      "chip_in_service_one": "{{count}} in Wartung",
+      "chip_in_service_other": "{{count}} in Wartung"
     },
     "summary": {
       "assets_one": "{{count}} Gerät",
@@ -104,8 +102,7 @@
       "issued_to": "ausgeliehen an {{holder}}",
       "placed_in": "aufgestellt → {{holder}}",
       "loadFailed": "Die letzten Ausgaben konnten nicht geladen werden."
-    },
-    "view_all": "Alle Geräte ({{n}})"
+    }
   },
   "assignments": {
     "checkout": "Ausleihen",
@@ -317,7 +314,15 @@
     "hide_retired": "Ausgemusterte Geräte ausblenden",
     "archived_count_one": "{{count}} archiviertes Gerät",
     "archived_count_other": "{{count}} archivierte Geräte",
-    "select": "Auswählen"
+    "select": "Auswählen",
+    "attention": {
+      "any": "Handlungsbedarf",
+      "overdue": "Rückgabe überfällig",
+      "warranty_expired": "Ohne Garantie",
+      "warranty_ending": "Garantie läuft bald ab",
+      "in_service": "In Wartung"
+    },
+    "clear_attention": "Filter „Handlungsbedarf“ entfernen"
   },
   "table": {
     "columns": {

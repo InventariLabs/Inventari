@@ -237,7 +237,8 @@ export default function PricesPage() {
         </>
       )}
       {scopeId || scope === "base" ? (
-        <QueryResult query={prices}>
+        // A box holds text it could not read; other prices start with their own.
+        <QueryResult key={`${scope}:${scopeId}`} query={prices}>
           {(data) =>
             data.items.length === 0 ? (
               filtered ? (

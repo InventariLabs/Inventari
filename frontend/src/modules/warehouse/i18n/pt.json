@@ -1009,7 +1009,7 @@
       "all_picked": "Todas as linhas já foram separadas.",
       "picked": "{{product}} — {{qty}} {{uom}} separados",
       "not_found": "Nenhum produto tem o código {{code}}, então nada foi contado. Confira se você pegou o produto da lista. Se sim, confirme-o manualmente na linha dele e passe o código para quem cuida dos produtos.",
-      "not_in_document": "O produto não está neste documento",
+      "not_in_document": "{{product}} não está neste documento",
       "line_skipped": "{{product}} foi ignorado — desfaça para separá-lo",
       "undo": "Desfeito: {{product}}",
       "short_confirmed": "Separação parcial confirmada",

@@ -271,7 +271,6 @@ describe("Equipment overview — each failed part names itself", () => {
     server.use(
       fails("/api/v1/equipment/dashboard"),
       fails("/api/v1/equipment/assignments"),
-      fails("/api/v1/equipment/assignments/overdue"),
       fails("/api/v1/equipment/assets"),
       fails("/api/v1/equipment/valuation"),
     );

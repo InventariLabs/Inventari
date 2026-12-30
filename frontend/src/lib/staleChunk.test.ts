@@ -1,10 +1,21 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { renderHook } from "@testing-library/react";
+import { useFormGuard } from "@/hooks/useFormGuard";
 import {
   installStaleChunkRecovery,
   isStaleChunkError,
   RELOAD_GUARD_KEY,
   RELOAD_GUARD_MS,
 } from "./staleChunk";
+
+type Notice = {
+  duration: number;
+  action: { onClick: (event: { preventDefault: () => void }) => void };
+};
+const warning = vi.hoisted(() =>
+  vi.fn<(message: string, notice: Notice) => void>(),
+);
+vi.mock("sonner", () => ({ toast: { warning } }));
 
 function preloadError(payload: unknown): Event {
   const event = new Event("vite:preloadError", { cancelable: true });
@@ -39,11 +50,13 @@ describe("installStaleChunkRecovery", () => {
     vi.useFakeTimers();
     sessionStorage.clear();
     reload.mockClear();
+    warning.mockClear();
     uninstall = installStaleChunkRecovery(reload);
   });
   afterEach(() => {
     uninstall();
     vi.useRealTimers();
+    vi.restoreAllMocks();
   });
 
   it("reloads once when a lazy chunk fails to load", () => {
@@ -92,6 +105,67 @@ describe("installStaleChunkRecovery", () => {
     );
     expect(reload).not.toHaveBeenCalled();
     set.mockRestore();
+  });
+
+  const lostChunk = () =>
+    preloadError(new TypeError("Failed to fetch dynamically imported module"));
+
+  /** Press the reload the notice offers, as sonner calls it. */
+  function pressReload() {
+    const preventDefault = vi.fn();
+    warning.mock.lastCall![1].action.onClick({ preventDefault });
+    return preventDefault;
+  }
+
+  it("leaves a filled form on screen and offers the reload instead", () => {
+    const form = renderHook(() => useFormGuard(true, "Receipt"));
+
+    window.dispatchEvent(lostChunk());
+
+    expect(reload).not.toHaveBeenCalled();
+    expect(warning).toHaveBeenCalledWith(
+      "Part of the application did not load",
+      expect.objectContaining({ duration: Infinity }),
+    );
+    // The notice stays up, for a reader who answers "stay" to the browser.
+    expect(pressReload()).toHaveBeenCalled();
+    expect(reload).toHaveBeenCalledTimes(1);
+    form.unmount();
+  });
+
+  it("still counts a filled page under a clean sheet opened over it", () => {
+    const page = renderHook(() => useFormGuard(true, "Receipt"));
+    const sheet = renderHook(() => useFormGuard(false, "New supplier"));
+
+    window.dispatchEvent(lostChunk());
+
+    expect(reload).not.toHaveBeenCalled();
+    sheet.unmount();
+    page.unmount();
+  });
+
+  it("reloads again once the form is saved or gone", () => {
+    const form = renderHook(({ dirty }) => useFormGuard(dirty, "Receipt"), {
+      initialProps: { dirty: true },
+    });
+    form.rerender({ dirty: false });
+
+    window.dispatchEvent(lostChunk());
+
+    expect(reload).toHaveBeenCalledTimes(1);
+    expect(warning).not.toHaveBeenCalled();
+    form.unmount();
+  });
+
+  it("does not reload without a connection, which would leave the app", () => {
+    vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+
+    window.dispatchEvent(lostChunk());
+
+    expect(reload).not.toHaveBeenCalled();
+    expect(warning).toHaveBeenCalledTimes(1);
+    // The one reload of the window is not spent on it.
+    expect(sessionStorage.getItem(RELOAD_GUARD_KEY)).toBeNull();
   });
 
   it("keeps the timestamp under one key", () => {

@@ -8,7 +8,7 @@ extension or a late return needs no second copy kept in step.
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, tzinfo
 from decimal import Decimal
 from uuid import UUID
 
@@ -22,17 +22,16 @@ from app.modules.equipment.equipment_api import EquipmentAssetDTO
 
 from ._availability import Fleet, organization_today
 from ._pricing import (
-    DAY,
     RULE_FIELDS,
     DepositLine,
     Prices,
     Quote,
+    days_of,
     deposit,
     late_days,
     money,
     periods,
     quote,
-    started,
 )
 from .models import (
     RentalBooking,
@@ -171,10 +170,14 @@ async def keep_prices(
 
 
 def quoted_amount(
-    prices: Prices | None, quantity: int, starts_at: datetime, ends_at: datetime
+    prices: Prices | None,
+    quantity: int,
+    starts_at: datetime,
+    ends_at: datetime,
+    tz: tzinfo,
 ) -> tuple[Quote, Decimal | None]:
     """How the window counts for these prices, and what so many units come to."""
-    quoted = quote(prices or Prices(), starts_at, ends_at)
+    quoted = quote(prices or Prices(), starts_at, ends_at, tz)
     if quoted.amount is None:
         return quoted, None
     return quoted, money(quoted.amount * quantity)
@@ -204,8 +207,9 @@ async def preview_prices(
     found = [price_list.for_line(fleet, line.item_id, line.model) for line in lines]
     if not any(found):
         return None
+    tz = await core_api.organizations.timezone_async(db, org_id)
     lined = [
-        quoted_amount(prices, line.quantity, starts_at, ends_at)
+        quoted_amount(prices, line.quantity, starts_at, ends_at, tz)
         for prices, line in zip(found, lines, strict=True)
     ]
     quoted = [counted for counted, _ in lined]
@@ -228,7 +232,7 @@ async def preview_prices(
     return CheckPrices(
         currency=await currency_of(db, org_id),
         lines=checked,
-        days=max(1, started(ends_at - starts_at, DAY)),
+        days=days_of(starts_at, ends_at, tz),
         total=total,
         deposit=deposit(
             [
@@ -315,6 +319,7 @@ def _late_fee(
     prices: dict[UUID, Prices],
     assets: dict[UUID, EquipmentAssetDTO],
     now: datetime,
+    tz: tzinfo,
 ) -> LateFee | None:
     if booking.status not in ('PICKED_UP', 'RETURNED'):
         return None
@@ -323,7 +328,7 @@ def _late_fee(
         line_prices = prices.get(unit.line_id)
         if line_prices is None or not line_prices.late_fee:
             continue
-        days = late_days(booking.ends_at, unit.returned_at or now)
+        days = late_days(booking.ends_at, unit.returned_at or now, tz)
         if not days:
             continue
         asset = assets.get(unit.item_id)
@@ -349,6 +354,7 @@ def figures(
     charge: RentalCharge,
     booking: RentalBooking,
     assets: dict[UUID, EquipmentAssetDTO],
+    tz: tzinfo,
     now: datetime | None = None,
 ) -> Figures:
     now = now or datetime.now(UTC)
@@ -360,13 +366,15 @@ def figures(
         LineFigure(
             line,
             prices.get(line.id, Prices()),
-            quote(prices.get(line.id, Prices()), booking.starts_at, booking.ends_at),
+            quote(
+                prices.get(line.id, Prices()), booking.starts_at, booking.ends_at, tz
+            ),
         )
         for line in booking.lines
     ]
     computed = sum((line.amount or ZERO for line in lines), ZERO)
     total = computed if charge.manual_total is None else money(charge.manual_total)
-    late = _late_fee(booking, prices, assets, now)
+    late = _late_fee(booking, prices, assets, now, tz)
     due = total
     if late is not None and charge.late_cancelled_at is None:
         due += late.amount
@@ -375,7 +383,7 @@ def figures(
     )
     return Figures(
         lines=lines,
-        days=max(1, started(booking.ends_at - booking.starts_at, DAY)),
+        days=days_of(booking.starts_at, booking.ends_at, tz),
         computed_total=computed,
         total=total,
         late=late,
@@ -396,6 +404,7 @@ def settle(
     charge: RentalCharge,
     booking: RentalBooking,
     assets: dict[UUID, EquipmentAssetDTO],
+    tz: tzinfo,
 ) -> None:
     """Erase the borrower's document number once nothing is left to settle.
 
@@ -406,7 +415,7 @@ def settle(
     holds_deposit = (
         charge.deposit_held is not None and charge.deposit_returned_at is None
     )
-    if not holds_deposit and figures(charge, booking, assets).paid:
+    if not holds_deposit and figures(charge, booking, assets, tz).paid:
         charge.document_number = None
 
 
@@ -417,7 +426,8 @@ async def settle_booking(
 ) -> None:
     charge = await load_charge(db, booking.organization_id, booking.id)
     if charge is not None:
-        settle(charge, booking, assets)
+        tz = await core_api.organizations.timezone_async(db, booking.organization_id)
+        settle(charge, booking, assets, tz)
         await db.flush()
 
 
@@ -441,7 +451,8 @@ async def charges_schema(
     charge: RentalCharge,
     assets: dict[UUID, EquipmentAssetDTO],
 ) -> ChargesSchema:
-    now = figures(charge, booking, assets)
+    tz = await core_api.organizations.timezone_async(db, booking.organization_id)
+    now = figures(charge, booking, assets, tz)
     people = await _names(
         db,
         booking.organization_id,

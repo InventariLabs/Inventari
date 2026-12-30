@@ -31,6 +31,9 @@ import {
   currencySymbol,
   unitLabel,
   useOrganizationCurrency,
+  typedDecimal,
+  typedNumber,
+  typedNumberError,
 } from "@/module-sdk";
 
 import type { AskedOrderLine, Order, OrderLine } from "../api/sales";
@@ -54,7 +57,6 @@ const COLUMNS =
 
 /** A quantity of three decimals at most, the way the API takes it. */
 const quantityOf = (value: number) => String(Math.round(value * 1000) / 1000);
-const typed = (value: string) => value.trim().replace(",", ".");
 
 type Saves = ReturnType<typeof useOrderedSaves>;
 
@@ -238,6 +240,9 @@ function Details({
   const onPhone = useRecordOnPhone();
   const asked = order.asked;
   const [rate, setRate] = useState(order.exchange_rate ?? "");
+  const rateError = typedNumberError(rate);
+  const { holdFor } = saves;
+  useEffect(() => holdFor("rate", rateError), [holdFor, rateError]);
   const day = (value: string | null | undefined) =>
     value ? formatDateInZone(value, undefined) : t("incoming.noDay");
   const priceList = order.lines.find((line) => line.price_source_name);
@@ -282,10 +287,11 @@ function Details({
             label={t("incoming.rate", { currency: order.currency })}
             inputMode="decimal"
             value={rate}
+            error={rateError}
             disabled={!canWrite}
             onChange={(event) => setRate(event.target.value)}
             onBlur={() => {
-              const value = typed(rate);
+              const value = typedDecimal(rate);
               if (Number(value) > 0 && value !== order.exchange_rate) {
                 saveHeader({ exchange_rate: value });
               }
@@ -567,6 +573,8 @@ function Line({
       name={line.name}
       unit={line.unit}
       onSave={saveQuantity}
+      box={line.id}
+      holdFor={saves.holdFor}
     />
   ) : (
     formatQuantityLocalized(t, line.quantity, line.unit)
@@ -700,18 +708,29 @@ function QuantityField({
   name,
   unit,
   onSave,
+  box,
+  holdFor,
 }: {
   quantity: string;
   name: string;
   unit: string | null | undefined;
   onSave: (quantity: string) => void;
+  box: string;
+  holdFor: Saves["holdFor"];
 }) {
   const { t } = useTranslation("sales");
   const [value, setValue] = useState(quantity);
+  const error = typedNumberError(value);
+  useEffect(() => {
+    holdFor(box, error);
+    return () => holdFor(box, undefined);
+  }, [holdFor, box, error]);
   const leave = () => {
-    const next = typed(value);
+    // Unreadable text stays in the box, under the reason.
+    if (error) return;
+    const next = typedDecimal(value);
     if (!(Number(next) > 0)) setValue(quantity);
-    else if (Number(next) !== Number(typed(quantity))) onSave(next);
+    else if (Number(next) !== typedNumber(quantity)) onSave(next);
   };
   return (
     <Input
@@ -719,6 +738,7 @@ function QuantityField({
       inputMode="decimal"
       suffix={unitLabel(t, unit) || undefined}
       value={value}
+      error={error}
       onChange={(event) => setValue(event.target.value)}
       onBlur={leave}
       onKeyDown={(event) => {
@@ -857,7 +877,7 @@ function DeliverySheet({
   const [price, setPrice] = useState("");
   const [tax, setTax] = useState("");
   useFormGuard(price !== "" || tax !== "", t("guardName"));
-  const valid = typed(price) !== "" && Number(typed(price)) >= 0;
+  const valid = typedNumber(price) >= 0 && !typedNumberError(tax);
   const save = () => {
     if (!valid) return;
     add.mutate(
@@ -868,9 +888,9 @@ function DeliverySheet({
           name: t("incoming.deliveryName"),
           is_stock: false,
           quantity: "1",
-          unit_price: typed(price),
+          unit_price: typedDecimal(price),
           discount_percent: "0",
-          ...(typed(tax) ? { tax_rate: typed(tax) } : {}),
+          ...(typedDecimal(tax) ? { tax_rate: typedDecimal(tax) } : {}),
         },
       },
       { onSuccess: onClose },
@@ -896,6 +916,7 @@ function DeliverySheet({
               i18n.language,
             )}
             value={price}
+            error={typedNumberError(price)}
             onChange={(event) => setPrice(event.target.value)}
           />
           <Input
@@ -903,6 +924,7 @@ function DeliverySheet({
             description={t("incoming.deliveryTaxHint")}
             inputMode="decimal"
             value={tax}
+            error={typedNumberError(tax)}
             onChange={(event) => setTax(event.target.value)}
           />
         </SheetBody>

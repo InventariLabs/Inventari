@@ -29,6 +29,7 @@ function route(path: string, lost: { now: boolean } = { now: false }) {
 afterEach(() => {
   forgetLostAnswers();
   vi.useRealTimers();
+  vi.unstubAllGlobals();
 });
 
 describe("writeOnce", () => {
@@ -44,6 +45,17 @@ describe("writeOnce", () => {
     expect(keys).toHaveLength(3);
     expect(keys.every((key) => key && key.length >= 8)).toBe(true);
     expect(new Set(keys).size).toBe(3);
+  });
+
+  it("writes on a page served over plain http, which has no randomUUID", async () => {
+    const keys = route("/scan");
+    vi.stubGlobal("crypto", {
+      getRandomValues: crypto.getRandomValues.bind(crypto),
+    });
+
+    await writeOnce.post("/scan", { code: "A" });
+
+    expect(keys).toEqual([expect.stringMatching(/^[0-9a-f-]{36}$/)]);
   });
 
   it("sends the same request again under the key whose answer was lost", async () => {

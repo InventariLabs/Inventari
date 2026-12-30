@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useId, useState } from "react";
+import { Suspense, useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import {
@@ -6,6 +6,7 @@ import {
   PHONE_QUERY,
   useLocationsById,
   useIsHomeProfile,
+  lazyPart,
 } from "@/module-sdk";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
 import { Sheet, SheetBody } from "@/components/ui/Sheet";
@@ -37,12 +38,12 @@ import type { Item } from "@/types";
 import { itemSku, productCode } from "@/types";
 
 // Setting a low-stock level is an occasional step, asked for by name.
-const ThresholdQuickSetSheet = lazy(
+const ThresholdQuickSetSheet = lazyPart(
   () => import("@/modules/inventory/components/ThresholdQuickSetSheet"),
 );
 
 // Only a home opens it, and the product list is on a phone's loading budget.
-const ProductPacksContent = lazy(
+const ProductPacksContent = lazyPart(
   () => import("@/modules/inventory/components/packs/ProductPacksContent"),
 );
 

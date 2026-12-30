@@ -17,7 +17,7 @@ import {
 } from "@/components/ui/Sheet";
 import { queryKeys } from "@/hooks/queries/keys";
 import { useDocumentCurrency } from "@/hooks/useDocumentCurrency";
-import { stockQuantsApi, useOrganizationCurrency } from "@/module-sdk";
+import { stockQuantsApi, useOrganizationCurrency, newUuid } from "@/module-sdk";
 import { useAppMutation } from "@/lib/api/mutationFactory";
 import { formatQuantityLocalized } from "@/lib/i18nHelpers";
 import type { SlotDataMap } from "@/lib/moduleRegistry";
@@ -27,6 +27,8 @@ import {
   formatDecimalQty,
   formatMoney,
   typedDecimal,
+  typedNumber,
+  typedNumberError,
 } from "@/utils/formatters";
 import { totalAmounts } from "@/utils/money";
 import {
@@ -53,7 +55,7 @@ interface PartnerSettlementSheetProps {
  * 18 digits in all.
  */
 function rateFigure(value: string | undefined): string | null {
-  const text = (value ?? "").trim().replace(",", ".");
+  const text = typedDecimal(value ?? "");
   if (!/^\d{1,18}(\.\d{1,8})?$/.test(text)) return null;
   if (text.replace(".", "").length > 18) return null;
   return Number(text) > 0 ? text : null;
@@ -163,7 +165,7 @@ function pricedSalesTotal(
   const priced = products.flatMap((product) => {
     const quantity = soldQuantity(product, mode, quantities[product.id]);
     const price = (prices[product.id] ?? "").trim();
-    return quantity && price
+    return quantity && !Number.isNaN(typedNumber(price))
       ? [{ quantity, unit_price: typedDecimal(price), tax_rate: null }]
       : [];
   });
@@ -214,7 +216,7 @@ export function PartnerSettlementSheet({
 
   const settle = useAppMutation(
     (body: PartnerSettlementCreate) => {
-      press.current ??= crypto.randomUUID();
+      press.current ??= newUuid();
       return partnerSettlementsApi.settle(body, press.current);
     },
     (queryClient) => {
@@ -241,8 +243,14 @@ export function PartnerSettlementSheet({
         : null,
     }));
 
+  const unreadable = products.some(
+    ({ id }) =>
+      typedNumberError(quantities[id] ?? "") ||
+      typedNumberError(prices[id] ?? ""),
+  );
+
   const submit = () => {
-    if (foreign && typedRate === null) return;
+    if (unreadable || (foreign && typedRate === null)) return;
     settle.mutate(
       {
         partner_id: partnerId,
@@ -337,6 +345,7 @@ export function PartnerSettlementSheet({
                       }
                       inputMode="decimal"
                       value={quantities[product.id] ?? ""}
+                      error={typedNumberError(quantities[product.id] ?? "")}
                       onChange={(event) =>
                         setQuantities({
                           ...quantities,
@@ -352,6 +361,7 @@ export function PartnerSettlementSheet({
                         currencySymbol(currency, i18n.language) || undefined
                       }
                       value={prices[product.id] ?? ""}
+                      error={typedNumberError(prices[product.id] ?? "")}
                       onChange={(event) =>
                         setPrices({
                           ...prices,
@@ -373,6 +383,7 @@ export function PartnerSettlementSheet({
               inputMode="decimal"
               wrapperClassName="w-40"
               value={shownRate}
+              error={typedNumberError(shownRate)}
               onChange={(event) => setRate(event.target.value)}
             />
           ) : null}
@@ -396,6 +407,7 @@ export function PartnerSettlementSheet({
             disabled={
               lines.length === 0 ||
               settle.isPending ||
+              unreadable ||
               (foreign && typedRate === null)
             }
             isLoading={settle.isPending}

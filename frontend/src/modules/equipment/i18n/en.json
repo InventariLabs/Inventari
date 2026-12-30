@@ -54,18 +54,16 @@
     "retired": "Retired",
     "add_asset": "Add Asset",
     "attention": {
-      "heading_one": "{{count}} asset needs attention",
-      "heading_other": "{{count}} assets need attention",
       "quiet": "Fleet under control",
       "unavailable": "Could not check what needs attention.",
-      "return_overdue": "return overdue",
-      "return_overdue_days_one": "return overdue by {{count}} day",
-      "return_overdue_days_other": "return overdue by {{count}} days",
-      "warranty_ends_today": "warranty ends today",
-      "warranty_ends_one": "warranty ends in {{count}} day",
-      "warranty_ends_other": "warranty ends in {{count}} days",
-      "in_service": "in maintenance",
-      "warranty_ended": "warranty ended {{date}}"
+      "chip_overdue_one": "{{count}} return overdue",
+      "chip_overdue_other": "{{count}} returns overdue",
+      "chip_warranty_expired_one": "{{count}} out of warranty",
+      "chip_warranty_expired_other": "{{count}} out of warranty",
+      "chip_warranty_ending_one": "{{count}} warranty ending soon",
+      "chip_warranty_ending_other": "{{count}} warranties ending soon",
+      "chip_in_service_one": "{{count}} in maintenance",
+      "chip_in_service_other": "{{count}} in maintenance"
     },
     "summary": {
       "assets_one": "{{count}} asset",
@@ -104,8 +102,7 @@
       "issued_to": "checked out to {{holder}}",
       "placed_in": "checked out → {{holder}}",
       "loadFailed": "Could not load recent check-outs."
-    },
-    "view_all": "All assets ({{n}})"
+    }
   },
   "assignments": {
     "checkout": "Check Out",
@@ -317,7 +314,15 @@
     "hide_retired": "Hide retired assets",
     "archived_count_one": "{{count}} archived asset",
     "archived_count_other": "{{count}} archived assets",
-    "select": "Select"
+    "select": "Select",
+    "attention": {
+      "any": "Needs attention",
+      "overdue": "Return overdue",
+      "warranty_expired": "Out of warranty",
+      "warranty_ending": "Warranty ending soon",
+      "in_service": "In maintenance"
+    },
+    "clear_attention": "Clear attention filter"
   },
   "table": {
     "columns": {

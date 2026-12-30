@@ -3,6 +3,10 @@ import { useFilteredList } from "@/module-sdk";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { toast } from "sonner";
+import {
+  ATTENTION_FILTERS,
+  type AssetAttention,
+} from "@/modules/equipment/components/attentionFilter";
 import { useEquipmentAssets } from "@/modules/equipment/hooks/useEquipmentAssets";
 import {
   useBulkRetireEquipment,
@@ -71,6 +75,7 @@ const ARCHIVE_IGNORES = [
   "hide_retired",
   "location",
   "category",
+  "attention",
 ] as const;
 
 /**
@@ -89,6 +94,8 @@ function useAssetListAddress() {
       hideRetired: { default: false, urlKey: "hide_retired" },
       location: { default: "" },
       category: { default: "" },
+      // The overview's counts link here with the reason they counted.
+      attention: { default: "" },
       tab: { default: "active", narrows: false },
       sort: { default: "created_at", narrows: false },
       sortDir: { default: "desc", urlKey: "sort_dir", narrows: false },
@@ -99,6 +106,8 @@ function useAssetListAddress() {
 
   const statusFilter =
     ASSET_STATUSES.find((status) => status === list.values.status) ?? "";
+  const attentionFilter: AssetAttention | "" =
+    ATTENTION_FILTERS.find((value) => value === list.values.attention) ?? "";
   const listTab: ListTab =
     list.values.tab === "archived" ? "archived" : "active";
   const sort =
@@ -111,6 +120,7 @@ function useAssetListAddress() {
     setFilter("status", status);
     setFilter("checkedOut", false);
     setFilter("hideRetired", false);
+    setFilter("attention", "");
   };
 
   const clearLocationAndCategory = () => {
@@ -134,7 +144,8 @@ function useAssetListAddress() {
       list.values.checkedOut ||
       list.values.hideRetired ||
       list.values.location ||
-      list.values.category,
+      list.values.category ||
+      list.values.attention,
     );
   useEffect(() => {
     if (!unhonoured) return;
@@ -147,6 +158,8 @@ function useAssetListAddress() {
     list,
     statusFilter,
     handleStatusFilter,
+    attentionFilter,
+    clearAttention: () => setFilter("attention", ""),
     checkedOut: list.values.checkedOut,
     handleCheckedOutChange: (value: boolean) => setFilter("checkedOut", value),
     hideRetired: list.values.hideRetired,
@@ -263,6 +276,7 @@ export function useAssetListActions() {
   const address = useAssetListAddress();
   const {
     statusFilter,
+    attentionFilter,
     checkedOut,
     hideRetired,
     locationFilter,
@@ -299,12 +313,14 @@ export function useAssetListActions() {
       status: statusFilter || undefined,
       checked_out: checkedOut,
       hide_retired: hideRetired,
+      attention: attentionFilter || undefined,
     }),
     [
       search,
       categoryFilter,
       locationFilter,
       statusFilter,
+      attentionFilter,
       checkedOut,
       hideRetired,
     ],
@@ -329,6 +345,7 @@ export function useAssetListActions() {
     categoryFilter,
     locationFilter,
     statusFilter,
+    attentionFilter,
     checkedOut,
     hideRetired,
     sort,

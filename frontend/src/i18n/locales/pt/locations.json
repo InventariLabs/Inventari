@@ -402,6 +402,7 @@
     "includingInside_other": "Incluindo {{count}} locais dentro"
   },
   "settings": {
+    "guardName": "As configurações do local",
     "basic": "Básico",
     "liesIn": "Fica em",
     "productFields": "Campos de produto aqui",

@@ -17,6 +17,9 @@ import {
   unitLabel,
   useFormGuard,
   useOrganizationCurrency,
+  typedDecimal,
+  typedNumber,
+  typedNumberError,
 } from "@/module-sdk";
 
 import type { PriceList, SalesProductHit } from "../api/sales";
@@ -48,10 +51,12 @@ export function PriceLists({ canManage }: { canManage: boolean }) {
   );
 }
 
-const typed = (value: string) => value.trim().replace(",", ".");
-
 /** -100 gives the goods away; anything lower would price them below zero. */
-const belowFree = (percent: string) => Number(typed(percent)) < -100;
+const belowFree = (percent: string) => typedNumber(percent) < -100;
+
+/** Whether a price row has its price and no box holding text that is no number. */
+const rowFilled = (price: string, quantity: string) =>
+  price.trim() !== "" && ![price, quantity].some(typedNumberError);
 
 /** A list's own two fields: its name and its percent over the base price. */
 function ListFields({
@@ -77,7 +82,11 @@ function ListFields({
         label={t("prices.lists.rule")}
         inputMode="decimal"
         value={percent}
-        error={belowFree(percent) ? t("prices.lists.ruleTooLow") : undefined}
+        error={
+          belowFree(percent)
+            ? t("prices.lists.ruleTooLow")
+            : typedNumberError(percent)
+        }
         onChange={(event) => onPercent(event.target.value)}
       />
     </>
@@ -90,6 +99,7 @@ function NewListForm() {
   const [name, setName] = useState("");
   const [percent, setPercent] = useState("");
   const holdsInput = name.trim() !== "" || percent.trim() !== "";
+  const refused = belowFree(percent) || Boolean(typedNumberError(percent));
   useFormGuard(holdsInput, t("prices.guardName"));
   return (
     <form
@@ -97,10 +107,11 @@ function NewListForm() {
       data-holds-input={holdsInput || undefined}
       onSubmit={(event) => {
         event.preventDefault();
+        if (!name.trim() || refused) return;
         create.mutate(
           {
             name: name.trim(),
-            rule_percent: percent.trim() ? typed(percent) : undefined,
+            rule_percent: percent.trim() ? typedDecimal(percent) : undefined,
           },
           {
             onSuccess: () => {
@@ -125,8 +136,8 @@ function NewListForm() {
           type="submit"
           variant="primary"
           // Level with the fields, not the label, once a refusal sits under one.
-          className={belowFree(percent) ? "md:mt-[1.375rem]" : undefined}
-          disabled={!name.trim() || belowFree(percent)}
+          className={refused ? "md:mt-[1.375rem]" : undefined}
+          disabled={!name.trim() || refused}
           isLoading={create.isPending}
         >
           {t("prices.lists.add")}
@@ -156,7 +167,8 @@ function EditListSheet({
     name !== first.name || percent !== first.percent,
     t("prices.guardName"),
   );
-  const valid = name.trim() !== "" && !belowFree(percent);
+  const valid =
+    name.trim() !== "" && !belowFree(percent) && !typedNumberError(percent);
   const submit = () => {
     if (!valid) return;
     update.mutate(
@@ -164,7 +176,7 @@ function EditListSheet({
         id: list.id,
         data: {
           name: name.trim(),
-          rule_percent: percent.trim() ? typed(percent) : null,
+          rule_percent: percent.trim() ? typedDecimal(percent) : null,
           version: first.version,
         },
       },
@@ -381,13 +393,14 @@ function RowForm({
       data-holds-input={holdsInput || undefined}
       onSubmit={(event) => {
         event.preventDefault();
+        if (!productId || !rowFilled(price, quantity)) return;
         add.mutate(
           {
             id: listId,
             data: {
               product_template_id: productId,
-              min_quantity: quantity.replace(",", "."),
-              price: price.replace(",", "."),
+              min_quantity: typedDecimal(quantity),
+              price: typedDecimal(price),
             },
           },
           {
@@ -426,6 +439,7 @@ function RowForm({
         inputMode="decimal"
         suffix={unit || undefined}
         value={quantity}
+        error={typedNumberError(quantity)}
         onChange={(event) => setQuantity(event.target.value)}
       />
       <Input
@@ -433,13 +447,14 @@ function RowForm({
         inputMode="decimal"
         suffix={priceFor || undefined}
         value={price}
+        error={typedNumberError(price)}
         onChange={(event) => setPrice(event.target.value)}
       />
       <Button
         type="submit"
         variant="outline"
         className="col-span-full md:col-span-1"
-        disabled={!productId || !price.trim()}
+        disabled={!productId || !rowFilled(price, quantity)}
         isLoading={add.isPending}
       >
         {t("prices.lists.addRow")}

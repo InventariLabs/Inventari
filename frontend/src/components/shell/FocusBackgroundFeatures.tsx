@@ -8,6 +8,7 @@ import {
 } from "@/components/ui/PageActions";
 import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Sheet";
 import LoadingSpinner from "@/components/LoadingSpinner";
+import ErrorBoundary from "@/components/ErrorBoundary";
 import { useModules } from "@/contexts/ModulesContext";
 import { moduleRegistry } from "@/lib/moduleRegistry";
 import { makeTDynamic } from "@/lib/i18nHelpers";
@@ -74,9 +75,11 @@ export function FocusBackgroundFeatures({
               onClose={() => setOpen(null)}
             />
             <SheetBody className="p-5">
-              <Suspense fallback={<LoadingSpinner />}>
-                <Panel />
-              </Suspense>
+              <ErrorBoundary variant="mini">
+                <Suspense fallback={<LoadingSpinner />}>
+                  <Panel />
+                </Suspense>
+              </ErrorBoundary>
             </SheetBody>
           </>
         )}

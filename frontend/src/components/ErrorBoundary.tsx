@@ -4,7 +4,7 @@ import { logger } from "@/utils/logger";
 import { AlertCircle, RefreshCw } from "lucide-react";
 import { Button } from "./ui/Button";
 import ErrorDetails from "./ErrorDetails";
-import { isStaleChunkError } from "@/lib/staleChunk";
+import { isStaleChunkError, staleChunkCopy } from "@/lib/staleChunk";
 
 interface Props {
   children?: ReactNode;
@@ -59,6 +59,12 @@ class ErrorBoundary extends Component<Props, State> {
       }
 
       const stale = isStaleChunkError(this.state.error);
+      const copy = stale
+        ? staleChunkCopy()
+        : {
+            title: i18next.t("common:errors.somethingWentWrong"),
+            body: i18next.t("common:errors.unexpectedError"),
+          };
 
       return (
         <div
@@ -69,18 +75,10 @@ class ErrorBoundary extends Component<Props, State> {
             <AlertCircle className="w-10 h-10" />
           </div>
           <h1 className="text-lg md:text-2xl font-semibold text-on dark:text-white mb-2">
-            {i18next.t(
-              stale
-                ? "common:errors.newVersionTitle"
-                : "common:errors.somethingWentWrong",
-            )}
+            {copy.title}
           </h1>
           <p className="text-on-secondary dark:text-on-muted mb-5 md:mb-8 max-w-md">
-            {i18next.t(
-              stale
-                ? "common:errors.newVersionBody"
-                : "common:errors.unexpectedError",
-            )}
+            {copy.body}
           </p>
           <div className="flex gap-4">
             <Button

@@ -1,4 +1,8 @@
-import { formatNumberLocale } from "@/utils/formatters";
+import {
+  formatNumberLocale,
+  typedNumber,
+  typedNumberError,
+} from "@/utils/formatters";
 import { useState } from "react";
 import { AlertTriangle, X, Loader2, Save } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -100,12 +104,29 @@ function BulkPriceField({
           aria-label={t("bulkEdit.price")}
           description={t("bulkEdit.priceValueHint")}
           value={value === undefined ? "" : (value ?? "")}
+          error={typedNumberError(String(value ?? ""))}
           onChange={(e) => onChange(e.target.value)}
           placeholder={formatNumberLocale(0, 2)}
         />
       )}
     </div>
   );
+}
+
+/**
+ * What the ticked fields allow. A price that cannot be read holds the whole save,
+ * not only itself.
+ */
+function readiness(
+  enabled: Record<string, boolean>,
+  price: BulkFormData["purchase_price"],
+) {
+  const refused =
+    enabled.purchase_price && Boolean(typedNumberError(String(price ?? "")));
+  return {
+    refused,
+    applicable: !refused && Object.values(enabled).some(Boolean),
+  };
 }
 
 export default function BulkEditModal({
@@ -165,8 +186,14 @@ export default function BulkEditModal({
     };
   })();
 
+  const { refused, applicable } = readiness(
+    enabledFields,
+    formData.purchase_price,
+  );
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (refused) return;
 
     const updateData: Record<string, unknown> = {};
     let hasFields = false;
@@ -176,8 +203,8 @@ export default function BulkEditModal({
         let val = formData[key as keyof BulkFormData];
 
         if (key === "purchase_price" && typeof val === "string") {
-          val = parseFloat(val.replace(",", "."));
-          if (isNaN(val)) val = undefined;
+          val = typedNumber(val);
+          if (Number.isNaN(val)) val = undefined;
         }
 
         if (val !== undefined && val !== "") {
@@ -216,8 +243,6 @@ export default function BulkEditModal({
       },
     );
   };
-
-  const anyFieldTicked = Object.values(enabledFields).some(Boolean);
 
   const toggleField = (field: string) => {
     setEnabledFields((prev) => ({ ...prev, [field]: !prev[field] }));
@@ -396,7 +421,7 @@ export default function BulkEditModal({
               press. */}
           <Button
             onClick={handleSubmit}
-            disabled={bulkMutation.isPending || !anyFieldTicked}
+            disabled={bulkMutation.isPending || !applicable}
           >
             {bulkMutation.isPending ? (
               <Loader2 size={20} className="animate-spin" />

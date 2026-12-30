@@ -122,11 +122,6 @@
         23
       ]
     },
-    "src/modules/equipment/components/ModelEditModal.tsx": {
-      "ModelEditModal": [
-        24
-      ]
-    },
     "src/modules/equipment/components/assetUtils.ts": {
       "getEquipmentMeta": [
         22
@@ -155,11 +150,6 @@
     "src/modules/equipment/pages/AuditCampaignsPage.tsx": {
       "AuditCampaignsPage": [
         25
-      ]
-    },
-    "src/modules/equipment/pages/EquipmentDashboardPage.tsx": {
-      "EquipmentDashboardPage": [
-        23
       ]
     },
     "src/modules/equipment/pages/EquipmentLocationsPage.tsx": {

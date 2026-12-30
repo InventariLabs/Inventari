@@ -8,6 +8,7 @@ from sqlalchemy import Exists, Select, exists, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import lazyload
 
+from app.core.barcode import fold_hyphens
 from app.core.db_utils import in_ids
 from app.core.read_scope import keep_loaded
 from app.core.txn_memo import records_locked
@@ -61,6 +62,7 @@ async def find_by_barcode_async(
     """
     from sqlalchemy.orm import selectinload
 
+    barcode = fold_hyphens(barcode)
     query = (
         select(Item)
         .options(

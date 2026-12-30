@@ -35,6 +35,7 @@ from ._schemas_import import (  # noqa: F401
     ProductSearchResult,
     QuickCreateStub,
     ScannedGoods,
+    TypedProductCode,
 )
 from ._schemas_profile import (  # noqa: F401
     DocumentProfileSchema,
@@ -136,7 +137,7 @@ class DocumentLineCreate(BaseModel):
     product_template_id: UUID | None = None
     name: str | None = Field(default=None, max_length=255)
     brand: str | None = Field(default=None, max_length=255)
-    barcode: str | None = Field(default=None, max_length=50)
+    barcode: TypedProductCode | None = Field(default=None, max_length=50)
     sku: str | None = Field(default=None, max_length=50)
     expected_quantity: Decimal = Field(gt=0)
     uom_id: UUID | None = None

@@ -7,7 +7,7 @@ never decide on the same figures. Nothing here moves money.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, tzinfo
 from decimal import Decimal
 from uuid import UUID
 
@@ -19,6 +19,7 @@ from app.core.module_sdk import (
     ServiceRejectionError,
     get_current_lang,
 )
+from app.core.public_api import core_api
 
 from ._agreement import set_additional_terms
 from ._availability import load_fleet
@@ -37,10 +38,11 @@ class Priced:
     booking: RentalBooking
     charge: RentalCharge
     assets: dict
+    tz: tzinfo
 
     @property
     def now(self) -> Figures:
-        return figures(self.charge, self.booking, self.assets)
+        return figures(self.charge, self.booking, self.assets, self.tz)
 
 
 async def load_priced(
@@ -51,7 +53,12 @@ async def load_priced(
     charge = await load_charge(db, org_id, booking_id)
     if charge is None:
         raise ServiceRejectionError('rental_not_priced')
-    return Priced(booking, charge, (await load_fleet(db, org_id)).named)
+    return Priced(
+        booking,
+        charge,
+        (await load_fleet(db, org_id)).named,
+        await core_api.organizations.timezone_async(db, org_id),
+    )
 
 
 async def finish(
@@ -62,7 +69,7 @@ async def finish(
     **recorded: object,
 ) -> BookingSchema:
     """Erase a settled booking's document number, journal the act and answer it."""
-    settle(priced.charge, priced.booking, priced.assets)
+    settle(priced.charge, priced.booking, priced.assets, priced.tz)
     await db.flush()
     await journal_booking(
         db,

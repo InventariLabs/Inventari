@@ -207,11 +207,11 @@ async def lookup_product_template(
         return None
 
     if barcode:
-        from app.core.barcode import normalize_barcode
+        from app.core.barcode import fold_hyphens, normalize_barcode
 
         normalized = normalize_barcode(barcode) or barcode
 
-        local = await find_template_async(db, org_id, barcode=barcode)
+        local = await find_template_async(db, org_id, barcode=fold_hyphens(barcode))
         if local is not None:
             symbol, uom_name = await _uom_words_async(db, local.uom_id, org_id)
             return _local_lookup_result(

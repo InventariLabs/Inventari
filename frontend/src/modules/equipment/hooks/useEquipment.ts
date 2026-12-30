@@ -35,13 +35,6 @@ export function useActiveAssignments() {
   });
 }
 
-export function useOverdueAssignments() {
-  return useModuleQuery("equipment", {
-    queryKey: [...queryKeys.equipment.assignments.active, "overdue"],
-    queryFn: () => equipmentApi.listOverdueAssignments(),
-  });
-}
-
 export function useItemAssignmentHistory(itemId: string) {
   return useQuery({
     queryKey: queryKeys.equipment.assignments.itemHistory(itemId),

@@ -6,6 +6,7 @@ import { SessionEndedError, isServerRefusal } from "@/lib/errors";
 import { useFormGuardStore } from "@/store/formGuardStore";
 
 import { readFileRefusal } from "./fileRefusal";
+import { REQUEST_TIMEOUT_MS, allowForFiles } from "./timeouts";
 
 declare module "axios" {
   interface AxiosRequestConfig {
@@ -52,6 +53,7 @@ export const api = axios.create({
     "Content-Type": "application/json",
   },
   withCredentials: true,
+  timeout: REQUEST_TIMEOUT_MS,
 });
 
 /**
@@ -81,6 +83,7 @@ export const applyRequestHeaders = <T extends InternalAxiosRequestConfig>(
 
 // Add auth token and language to requests
 api.interceptors.request.use(applyRequestHeaders);
+api.interceptors.request.use(allowForFiles);
 
 // Queue for concurrent requests during refresh
 let isRefreshing = false;
@@ -200,6 +203,8 @@ api.interceptors.response.use(
           {
             withCredentials: true,
             headers: { "Accept-Language": i18next.language || "en" },
+            // Every request that met a 401 waits for this one.
+            timeout: REQUEST_TIMEOUT_MS,
           },
         );
         const access_token = data?.access_token;

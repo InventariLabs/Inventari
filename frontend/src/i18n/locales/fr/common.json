@@ -183,6 +183,7 @@
     "title": "Paramètres",
     "subtitle": "Configuration de l'application et de l'organisation",
     "smtp": {
+      "guardName": "Les paramètres du serveur de messagerie",
       "title": "Serveur de messagerie (SMTP)",
       "subtitle": "Configuration email",
       "host": "Hôte SMTP",
@@ -1520,9 +1521,7 @@
       "unavailable": "Ce qui demande votre attention n'a pas pu être chargé — ce n'est donc pas un feu vert.",
       "summaryInAll": "Au total : {{summary}}",
       "cardShown_one": "{{shown}} sur {{count}} position sur cette carte",
-      "cardShown_other": "{{shown}} sur {{count}} positions sur cette carte",
-      "showAll_one": "Afficher les {{count}}",
-      "showAll_other": "Afficher les {{count}}"
+      "cardShown_other": "{{shown}} sur {{count}} positions sur cette carte"
     },
     "replenishAlreadyListed": "Déjà sur votre liste de courses :"
   },
@@ -1708,7 +1707,9 @@
     "modulesUnavailableTitle": "La liste des modules n'a pas pu être lue",
     "modulesUnavailableBody": "Les modules de votre organisation ne peuvent donc pas être affichés pour le moment. Rien n'est perdu — réessayez dans un instant ; si l'erreur persiste, prévenez l'administrateur de cette installation.",
     "modulesNotLoadedTitle": "Une partie de l'application ne s'est pas chargée",
-    "modulesNotLoadedBody": "Un module utilisé par votre organisation n'a pas pu être chargé, ce qui arrive souvent juste après une mise à jour. Rien n'est perdu — rechargez la page ; si l'erreur persiste, prévenez l'administrateur de cette installation."
+    "partNotLoadedBody": "Rechargez la page quand la connexion fonctionnera. Un rechargement efface ce qui n'est pas enregistré.",
+    "modulesNotLoadedBody": "Un module utilisé par votre organisation n'a pas pu être chargé, ce qui arrive souvent juste après une mise à jour. Rien n'est perdu — rechargez la page ; si l'erreur persiste, prévenez l'administrateur de cette installation.",
+    "unreadableNumber": "Écrivez le nombre sous la forme {{example}}, sans séparateur de milliers."
   },
   "a11y": {
     "skipToContent": "Aller au contenu",

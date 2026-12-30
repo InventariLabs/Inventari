@@ -9,6 +9,7 @@ import { DOCUMENT_HELD_CODES } from "@/modules/warehouse/discrepancyCodes";
 import { getDocumentLineStatus } from "@/modules/warehouse/lineStatus";
 import { formatDecimalQty } from "@/utils/formatters";
 import { unitLabel } from "@/lib/i18nHelpers";
+import { foldHyphens } from "@/module-sdk";
 
 export type ExecutionLine = WarehouseDocument["lines"][number];
 
@@ -328,7 +329,7 @@ export function useDocumentExecution({
   const applyScanCode = useCallback(
     (rawCode: string): boolean => {
       const trimmedCode = rawCode.trim();
-      const normalizedCode = trimmedCode.toLowerCase();
+      const normalizedCode = foldHyphens(trimmedCode).toLowerCase();
       if (!normalizedCode) return true;
 
       return applyScanToLine(

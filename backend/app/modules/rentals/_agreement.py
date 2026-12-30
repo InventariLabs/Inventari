@@ -162,7 +162,8 @@ async def content_now(
 ) -> dict:
     """What the agreement says today, in a form that can be kept."""
     lang = lang or get_current_lang()
-    now = figures(charge, booking, assets)
+    tz = await core_api.organizations.timezone_async(db, booking.organization_id)
+    now = figures(charge, booking, assets, tz)
     terms = await get_terms(db, booking.organization_id, lang)
     return {
         'starts_at': booking.starts_at.isoformat(),

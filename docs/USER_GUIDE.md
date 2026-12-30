@@ -1243,11 +1243,14 @@ and **Complete**. Assignments without an email are left out.
 
 ### 9.5 Needs attention
 
-The Overview lists each asset once, under the first reason that applies: its
-return is overdue; its warranty ends within the warning window (30 days by
-default — the *Equipment & Warehouse* mode starts at 60 — changed in
-**Settings**); it is in maintenance and nobody holds it; its warranty
-has ended.
+The top of the Overview counts the assets that need attention: **in total**,
+then each reason that has any — its return is overdue; its warranty has ended;
+its warranty ends within the warning window (30 days by default — the
+*Equipment & Warehouse* mode starts at 60 — changed in **Settings**); it is in
+maintenance and nobody holds it. An asset with two reasons is counted under
+both and once in the total. A retired asset nobody holds is not counted for its
+warranty. Each count opens **Assets** narrowed to what it counted; the label
+above the list clears the narrowing.
 
 ### 9.6 Rentals
 
@@ -1345,7 +1348,9 @@ a payment marked, a deposit taken or given back.
 show no money. **Add price** sets, for a model or a category, prices by the
 hour, day, further day, week and month, a deposit (an amount per unit or a
 percentage of the price) and a late fee per started day. A model's price wins
-over its category's.
+over its category's. A day runs to the same hour of the next day on the
+organization's clock, also over a change of clocks; hourly prices count the
+hours that pass.
 
 - A new booking shows its price and keeps the prices it was made with.
   **Change price** on its bill sets another total and asks why.

@@ -10,6 +10,7 @@ from app.core.module_sdk import RefusedRowsFile, UnitPrice
 from app.schemas.item import Item
 from app.schemas.pagination import PaginatedResponse
 
+from ._schemas_dashboard import AttentionFilter
 from ._serial import serial_of
 
 # Alias for annotations inside a class that also has a field named ``date``:
@@ -163,6 +164,7 @@ class AssetFilter(BaseModel):
     status: str | None = None
     checked_out: bool = False
     hide_retired: bool = False
+    attention: AttentionFilter | None = None
 
 
 class BulkEditResult(BaseModel):

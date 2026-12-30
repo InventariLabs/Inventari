@@ -22,6 +22,7 @@ import {
   type ReceiptDraftLine,
   type QuickAddLineDraft,
 } from "../components/documentFormShared";
+import { newUuid } from "@/module-sdk";
 
 interface UseDocumentScannerOptions {
   onAddOrIncrementLine: (line: ReceiptDraftLine) => void;
@@ -129,7 +130,7 @@ function byRemovalOrder(strategy: "FIFO" | "FEFO" | undefined) {
 /** A line for a stock record named by its label: the product's own code. */
 function lineFromItem(item: Item): ReceiptDraftLine {
   return {
-    _key: crypto.randomUUID(),
+    _key: newUuid(),
     item_id: item.id,
     name: item.name,
     brand: item.brand ?? undefined,
@@ -250,7 +251,7 @@ export function useDocumentScanner({
           }
 
           onAddOrIncrementLine({
-            _key: crypto.randomUUID(),
+            _key: newUuid(),
             item_id: record.id,
             name: productName,
             brand: template?.brand ?? undefined,

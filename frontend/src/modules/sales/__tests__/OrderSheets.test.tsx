@@ -5,7 +5,8 @@ import { addDays, format } from "date-fns";
 
 import { onePage } from "@/test/mocks/page";
 import { server } from "@/test/mocks/server";
-import { render, screen, waitFor, within } from "@/test/utils";
+import { settle } from "@/test/time";
+import { fireEvent, render, screen, waitFor, within } from "@/test/utils";
 import { formatDate } from "@/utils/formatters";
 
 import type { Order, OrderLine } from "../api/sales";
@@ -276,6 +277,26 @@ describe("the figures typed on the sheets", () => {
     await waitFor(() =>
       expect(sent).toEqual({ amount: "10", paid_on: paidOn, note: "advance" }),
     );
+  });
+
+  it("sends no payment it cannot read when its form is submitted", async () => {
+    const sent = vi.fn();
+    server.use(
+      http.post("/api/v1/sales/orders/:id/payments", () => {
+        sent();
+        return HttpResponse.json({}, { status: 422 });
+      }),
+    );
+    const user = userEvent.setup();
+    render(<PaymentSheet order={order} onClose={vi.fn()} />);
+    const amount = screen.getByLabelText("Amount");
+    await user.type(amount, "1,250");
+
+    // Enter in the amount box submits the form past the disabled button.
+    fireEvent.submit(amount.closest("form")!);
+    await settle();
+
+    expect(sent).not.toHaveBeenCalled();
   });
 
   it("name the currency of a payment", () => {

@@ -1,4 +1,4 @@
-import { decimalForInput } from "@/module-sdk";
+import { decimalForInput, typedDecimal, typedNumberError } from "@/module-sdk";
 
 import type {
   LineInput,
@@ -74,16 +74,29 @@ export function priceInCurrency(
     : product.priceCurrency === (currency ?? "");
 }
 
+/** Why a figure the line would send cannot be read; nothing where all of them can. */
+export function lineNumberError(
+  line: LineDraft,
+  currency?: string,
+): string | undefined {
+  const typesPrice =
+    line.kind === "service" ||
+    (line.product !== null && !priceInCurrency(line.product, currency));
+  return [line.quantity, line.discount, typesPrice ? line.unitPrice : ""]
+    .map(typedNumberError)
+    .find(Boolean);
+}
+
 /** A line ready to send, or null while nothing is chosen on it. */
 export function payloadOf(
   line: LineDraft,
   currency?: string,
 ): LineInput | null {
-  const quantity = line.quantity.trim().replace(",", ".");
+  const quantity = typedDecimal(line.quantity);
   if (!quantity || Number(quantity) <= 0) return null;
-  const discount = line.discount.trim().replace(",", ".") || "0";
+  const discount = typedDecimal(line.discount) || "0";
   if (line.kind === "service") {
-    const price = line.unitPrice.trim().replace(",", ".");
+    const price = typedDecimal(line.unitPrice);
     if (!line.name.trim() || price === "") return null;
     return {
       name: line.name.trim(),
@@ -98,7 +111,7 @@ export function payloadOf(
   // typed price, and empty asks the server to resolve again.
   const price = priceInCurrency(line.product, currency)
     ? ""
-    : line.unitPrice.trim().replace(",", ".");
+    : typedDecimal(line.unitPrice);
   return {
     product_template_id: line.product.id,
     quantity,

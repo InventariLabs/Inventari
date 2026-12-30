@@ -11,6 +11,7 @@ from sqlalchemy import case, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.core.barcode import fold_hyphens
 from app.core.contracts import ProductTemplateCandidateDTO
 from app.core.db_utils import escape_ilike, typed_fragment_pattern
 from app.models.product_template import ProductTemplate
@@ -43,8 +44,12 @@ async def search_ranked_async(
         return []
 
     pattern = typed_fragment_pattern(q)
+    named = names_product(org_id, q)
+    if (saved := fold_hyphens(q)) != q:
+        # A hyphenated ISBN names the product saved under its digits too.
+        named = or_(named, names_product(org_id, saved))
     rank = case(
-        (names_product(org_id, q), 0),
+        (named, 0),
         (ProductTemplate.sku.ilike(pattern), 1),
         (ProductTemplate.name.ilike(pattern), 2),
         else_=3,
@@ -55,7 +60,7 @@ async def search_ranked_async(
         .where(
             ProductTemplate.organization_id == org_id,
             or_(
-                names_product(org_id, q),
+                named,
                 ProductTemplate.sku.ilike(pattern),
                 ProductTemplate.name.ilike(pattern),
             ),

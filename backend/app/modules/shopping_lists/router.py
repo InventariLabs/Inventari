@@ -11,7 +11,11 @@ from app.core.deps import (
     require_org,
     require_read_write,
 )
-from app.core.exceptions import ConflictException, map_service_errors
+from app.core.exceptions import (
+    ConflictException,
+    map_service_errors,
+    refuse_named_nulls,
+)
 from app.core.module_sdk import PaginatedResponse
 from app.core.modules import require_module
 from app.i18n import Language
@@ -164,6 +168,7 @@ async def update_shopping_list(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
 ) -> ShoppingListModel:
+    refuse_named_nulls(data, {'name', 'status'})
     lang = get_current_lang()
     shopping_list = await get_shopping_list_or_404(
         db, list_id, require_org(current_user), lang
@@ -271,6 +276,7 @@ async def update_list_item(
 ) -> ShoppingListItemModel:
     lang = get_current_lang()
     org_id = require_org(current_user)
+    refuse_named_nulls(data, {'name', 'quantity', 'priority'})
     await _require_writable_list(db, list_id, org_id, lang)
     return await update_shopping_list_item(db, list_id, item_id, org_id, data, lang)
 

@@ -183,6 +183,7 @@
     "title": "Einstellungen",
     "subtitle": "App- und Organisationskonfiguration",
     "smtp": {
+      "guardName": "Die Einstellungen des Mailservers",
       "title": "E‑Mail‑Server (SMTP)",
       "subtitle": "E-Mail-Konfiguration",
       "host": "SMTP-Host",
@@ -1520,9 +1521,7 @@
       "unavailable": "Was Aufmerksamkeit braucht, konnte nicht geladen werden — das ist keine Entwarnung.",
       "summaryInAll": "Insgesamt: {{summary}}",
       "cardShown_one": "{{shown}} von {{count}} Position auf dieser Karte",
-      "cardShown_other": "{{shown}} von {{count}} Positionen auf dieser Karte",
-      "showAll_one": "Alle {{count}} anzeigen",
-      "showAll_other": "Alle {{count}} anzeigen"
+      "cardShown_other": "{{shown}} von {{count}} Positionen auf dieser Karte"
     },
     "replenishAlreadyListed": "Schon auf Ihrer Einkaufsliste:"
   },
@@ -1705,7 +1704,9 @@
     "modulesUnavailableTitle": "Die Modulliste konnte nicht gelesen werden",
     "modulesUnavailableBody": "Deshalb lassen sich die Module Ihrer Organisation gerade nicht anzeigen. Nichts ist verloren — versuchen Sie es gleich noch einmal; bleibt der Fehler, wenden Sie sich an die Administration dieser Installation.",
     "modulesNotLoadedTitle": "Ein Teil der Anwendung wurde nicht geladen",
-    "modulesNotLoadedBody": "Ein von Ihrer Organisation genutztes Modul konnte nicht geladen werden, meist direkt nach einem Update. Nichts ist verloren — laden Sie die Seite neu; bleibt der Fehler, wenden Sie sich an die Administration dieser Installation."
+    "partNotLoadedBody": "Laden Sie die Seite neu, sobald die Verbindung wieder steht. Beim Neuladen geht alles Ungespeicherte verloren.",
+    "modulesNotLoadedBody": "Ein von Ihrer Organisation genutztes Modul konnte nicht geladen werden, meist direkt nach einem Update. Nichts ist verloren — laden Sie die Seite neu; bleibt der Fehler, wenden Sie sich an die Administration dieser Installation.",
+    "unreadableNumber": "Schreiben Sie die Zahl wie {{example}}, ohne Tausendertrennzeichen."
   },
   "a11y": {
     "skipToContent": "Zum Inhalt springen",

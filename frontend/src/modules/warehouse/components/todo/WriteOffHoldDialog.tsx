@@ -19,6 +19,7 @@ import {
   type ScrapReasonCode,
 } from "@/modules/warehouse/reasonCodes";
 import type { QuarantineHold } from "@/modules/warehouse/types";
+import { newUuid } from "@/module-sdk";
 
 /**
  * Writes a batchless hold off in one step: the reader says why, the write-off
@@ -42,7 +43,7 @@ export default function WriteOffHoldDialog({
   const [attempted, setAttempted] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // One press, one key: a retry after a lost answer posts once.
-  const key = useRef(crypto.randomUUID());
+  const key = useRef(newUuid());
   const quantity = formatQuantityLocalized(t, hold.quantity, hold.uom_symbol);
   const product = hold.product_name ?? hold.name;
   const incomplete = code === "" || (code === "OTHER" && note.trim() === "");

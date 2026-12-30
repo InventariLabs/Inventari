@@ -17,6 +17,7 @@ import {
   useFormGuard,
   useModulePageHeader,
   usePageSavePart,
+  formatLocale,
 } from "@/module-sdk";
 
 import type { OrderLinkSettings, OrderLinkSettingsOut } from "../api/orderLink";
@@ -159,7 +160,7 @@ function Form({ saved }: { saved: OrderLinkSettingsOut }) {
       return next;
     });
   const days = form.delivery_days ?? WEEK;
-  const day = (value: string) => formatDay(value, i18n.language);
+  const day = (value: string) => formatDay(value, formatLocale());
 
   return (
     <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">

@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from collections import Counter
 from dataclasses import dataclass, field, replace
-from datetime import UTC, date, datetime, time, timedelta, tzinfo
+from datetime import date, datetime, time, timedelta, tzinfo
 from decimal import Decimal
 from uuid import UUID
 
@@ -104,6 +104,7 @@ class _Window:
     prices: PriceList
     starts_at: datetime
     ends_at: datetime
+    tz: tzinfo
     _free: dict[str, int] = field(default_factory=dict)
     _bookings: dict[str, list[RentalBooking]] = field(default_factory=dict)
 
@@ -162,7 +163,7 @@ class _Window:
         self, item_id: UUID | None, model: str | None, quantity: int = 1
     ) -> Decimal | None:
         prices = self.prices.for_line(self.fleet, item_id, model)
-        return quoted_amount(prices, quantity, self.starts_at, self.ends_at)[1]
+        return quoted_amount(prices, quantity, self.starts_at, self.ends_at, self.tz)[1]
 
     def _unit(
         self,
@@ -315,7 +316,8 @@ async def build_catalogue(
         cover_bookings=True,
     )
     prices = await load_price_list(db, org_id)
-    shelf = _Window(world, fleet, prices, starts_at, ends_at)
+    tz = await core_api.organizations.timezone_async(db, org_id)
+    shelf = _Window(world, fleet, prices, starts_at, ends_at, tz)
     entries: list[CatalogueEntry] = []
     for model, units in fleet.by_model.items():
         if model:
@@ -742,8 +744,8 @@ async def judge(db: AsyncSession, shelf: Shelf, data: Selection) -> Asked:
             )
         )
         booked.append(booking_line(units, quantity))
-    starts_at = datetime.combine(data.start_date, time(12), UTC)
     days = max(1, (data.end_date - data.start_date).days)
+    starts_at = datetime.combine(data.start_date, time(12), shelf.tz)
     priced = await preview_prices(
         db,
         shelf.org_id,

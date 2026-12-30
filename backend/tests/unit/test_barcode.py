@@ -60,6 +60,31 @@ class TestNormalizeBarcode:
         assert normalize_barcode('LOT 2026 A') == 'LOT 2026 A'
         assert normalize_barcode('12 34') == '12 34'
 
+    @pytest.mark.parametrize(
+        'typed',
+        [
+            '978-83-7578-063-5',
+            '978-8375780635',
+            '978-83 7578 063 5',
+            ' 978-83-7578-063-5 ',
+        ],
+    )
+    def test_folds_the_hyphens_of_a_printed_isbn(self, typed):
+        assert normalize_barcode(typed) == '9788375780635'
+
+    @pytest.mark.parametrize(
+        'code',
+        [
+            'LOT-2026-A',
+            '12-345-678',
+            '978-83-7578-063-4',  # thirteen digits, wrong check digit
+            '0-306-40615-2',  # the old ten-character ISBN
+            '978-83-7578-063-²',
+        ],
+    )
+    def test_keeps_the_hyphens_of_any_other_code(self, code):
+        assert normalize_barcode(code) == code
+
     def test_non_numeric_passthrough(self):
         # Internal codes like STM-XXXX should not be modified
         assert normalize_barcode('STM-1234') == 'STM-1234'

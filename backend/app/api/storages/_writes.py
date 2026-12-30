@@ -11,6 +11,7 @@ from app.core.exceptions import (
     ConflictRejectionError,
     NotFoundException,
     map_service_errors,
+    refuse_named_nulls,
 )
 from app.core.interceptors import InterceptorError
 from app.core.logging import get_logger
@@ -76,6 +77,7 @@ async def update_storage(
 ) -> Any:
     """Update storage location."""
     org_id = require_org(current_user)
+    refuse_named_nulls(storage_in, {'name', 'context_schema', 'field_definitions'})
     storage_model = await svc_get_storage(db, org_id, location_id)
     if storage_model is None:
         raise NotFoundException('storage', get_current_lang())

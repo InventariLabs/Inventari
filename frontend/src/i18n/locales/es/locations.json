@@ -379,6 +379,7 @@
     "includingInside_other": "Incluyendo {{count}} ubicaciones dentro"
   },
   "settings": {
+    "guardName": "La configuración de la ubicación",
     "basic": "Básico",
     "liesIn": "Se encuentra en",
     "productFields": "Campos de producto aquí",

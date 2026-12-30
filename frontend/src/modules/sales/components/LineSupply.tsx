@@ -6,6 +6,7 @@ import {
   formatDateInZone,
   formatQuantityLocalized,
   useIsHomeProfile,
+  typedNumber,
 } from "@/module-sdk";
 
 import type { PromiseChoice, SupplySource } from "../api/sales";
@@ -55,7 +56,7 @@ export function LineSupply({
 }) {
   const { t } = useTranslation("sales");
   const profile = useIsHomeProfile() ? "home" : "business";
-  const wanted = Number(line.quantity.trim().replace(",", "."));
+  const wanted = typedNumber(line.quantity);
   const supply = useSupply(
     line.product?.id ?? "",
     dispatchLocationId,

@@ -115,15 +115,8 @@ function PlainDefaultInputField({
               .join(" ") || undefined
           }
           onChange={(e) => {
-            let val: string | null = e.target.value;
-            if (field.type === "number") {
-              if (val === "") {
-                val = null;
-              } else {
-                val = val.replace(",", ".");
-              }
-            }
-            onChange(val);
+            const val = e.target.value;
+            onChange(field.type === "number" && val === "" ? null : val);
           }}
           placeholder={getPlaceholder(field, unit, tDyn)}
           className={cn(

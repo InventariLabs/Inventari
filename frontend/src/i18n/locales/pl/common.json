@@ -187,6 +187,7 @@
     "title": "Ustawienia",
     "subtitle": "Konfiguracja aplikacji i organizacji",
     "smtp": {
+      "guardName": "Ustawienia serwera poczty",
       "title": "Serwer E‑mail (SMTP)",
       "subtitle": "Konfiguracja poczty",
       "host": "Serwer SMTP",
@@ -1596,11 +1597,7 @@
       "cardShown_one": "{{shown}} z {{count}} pozycji na karcie",
       "cardShown_few": "{{shown}} z {{count}} pozycji na karcie",
       "cardShown_many": "{{shown}} z {{count}} pozycji na karcie",
-      "cardShown_other": "{{shown}} z {{count}} pozycji na karcie",
-      "showAll_one": "Pokaż wszystkie ({{count}})",
-      "showAll_few": "Pokaż wszystkie ({{count}})",
-      "showAll_many": "Pokaż wszystkie ({{count}})",
-      "showAll_other": "Pokaż wszystkie ({{count}})"
+      "cardShown_other": "{{shown}} z {{count}} pozycji na karcie"
     },
     "replenishAlreadyListed": "Już na liście zakupów:"
   },
@@ -1793,7 +1790,9 @@
     "modulesUnavailableTitle": "Nie udało się odczytać listy modułów",
     "modulesUnavailableBody": "Dlatego nie można teraz pokazać modułów tej organizacji. Nic nie przepadło — spróbuj ponownie za chwilę, a jeśli błąd się powtarza, zgłoś to administratorowi instalacji.",
     "modulesNotLoadedTitle": "Część aplikacji nie załadowała się",
-    "modulesNotLoadedBody": "Nie udało się załadować modułu używanego w tej organizacji — zwykle zdarza się to tuż po aktualizacji. Nic nie przepadło — odśwież stronę; jeśli błąd się powtarza, zgłoś to administratorowi instalacji."
+    "partNotLoadedBody": "Odśwież stronę, gdy połączenie będzie działać. Odświeżenie usuwa to, co nie zostało zapisane.",
+    "modulesNotLoadedBody": "Nie udało się załadować modułu używanego w tej organizacji — zwykle zdarza się to tuż po aktualizacji. Nic nie przepadło — odśwież stronę; jeśli błąd się powtarza, zgłoś to administratorowi instalacji.",
+    "unreadableNumber": "Wpisz liczbę w postaci {{example}}, bez separatora tysięcy."
   },
   "a11y": {
     "skipToContent": "Przejdź do treści",

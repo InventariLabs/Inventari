@@ -2,6 +2,7 @@
 
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
+from zoneinfo import ZoneInfo
 
 import pytest
 
@@ -21,7 +22,7 @@ HEATER = Prices(day=Decimal(45), extra_day=Decimal(30), week=Decimal(190))
 
 
 def _quote(prices: Prices, **window: float):
-    return quote(prices, START, START + timedelta(**window))
+    return quote(prices, START, START + timedelta(**window), UTC)
 
 
 def test_a_started_day_counts_whole_and_further_days_have_their_price():
@@ -123,6 +124,48 @@ def test_a_fixed_deposit_counts_per_unit_and_a_percentage_follows_the_total():
 def test_a_unit_is_late_by_every_started_day():
     end = START
 
-    assert late_days(end, end - timedelta(hours=1)) == 0
-    assert late_days(end, end + timedelta(minutes=1)) == 1
-    assert late_days(end, end + timedelta(days=2, hours=6)) == 3
+    assert late_days(end, end - timedelta(hours=1), UTC) == 0
+    assert late_days(end, end + timedelta(minutes=1), UTC) == 1
+    assert late_days(end, end + timedelta(days=2, hours=6), UTC) == 3
+
+
+WARSAW = ZoneInfo('Europe/Warsaw')
+
+
+def _warsaw(month: int, day: int, hour: int, minute: int = 0, **more: int) -> datetime:
+    return datetime(2027, month, day, hour, minute, tzinfo=WARSAW, **more)
+
+
+@pytest.mark.parametrize(
+    ('starts_at', 'ends_at', 'hours'),
+    [
+        (_warsaw(10, 30, 23), _warsaw(10, 31, 5), 7),
+        (_warsaw(3, 27, 23), _warsaw(3, 28, 5), 5),
+    ],
+    ids=['autumn', 'spring'],
+)
+def test_an_hour_price_counts_the_hours_that_passed(
+    starts_at: datetime, ends_at: datetime, hours: int
+):
+    quoted = quote(Prices(hour=Decimal(10)), starts_at, ends_at, WARSAW)
+
+    assert quoted.counted == Counted(hours=hours)
+
+
+def test_hours_never_cost_more_than_the_day_the_clock_shows():
+    prices = Prices(hour=Decimal(1), day=Decimal(50), extra_day=Decimal(30))
+
+    # 25 hours that are one day, and 24 hours that are a day and an hour.
+    autumn = quote(prices, _warsaw(10, 30, 16), _warsaw(10, 31, 16), WARSAW)
+    spring = quote(prices, _warsaw(3, 27, 16), _warsaw(3, 28, 17), WARSAW)
+
+    assert autumn.counted == Counted(hours=25)
+    assert spring.amount == Decimal(80)
+
+
+def test_a_return_in_the_repeated_hour_is_late():
+    """02:10 the second time round is after 02:30 the first time."""
+    due = _warsaw(10, 31, 2, 30).astimezone(UTC)
+    back = _warsaw(10, 31, 2, 10, fold=1).astimezone(UTC)
+
+    assert late_days(due, back, WARSAW) == 1

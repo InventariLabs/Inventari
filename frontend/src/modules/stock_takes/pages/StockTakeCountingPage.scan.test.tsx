@@ -217,6 +217,21 @@ describe("counting by scanning on the stock take screen", () => {
     expect(input).toHaveValue("");
   });
 
+  it("leaves a count that cannot be read alone when its item is scanned", async () => {
+    vi.mocked(labelsApi.scan).mockResolvedValue(productScan(["milk"]));
+    const input = await renderPage();
+    const box = screen.getByRole("textbox", {
+      name: "Counted quantity of Milk",
+    });
+    fireEvent.change(box, { target: { value: "1,250" } });
+
+    enter(input, "5901234123457");
+
+    await waitFor(() => expect(input).toHaveValue(""));
+    expect(box).toHaveValue("1,250");
+    expect(patches).toEqual([]);
+  });
+
   it("tells the counter when the server refuses the count a scan just made", async () => {
     // A scan that beeps and saves nothing sends the counter to the next bay
     // believing the shelf is done.
@@ -682,6 +697,33 @@ describe("counting by scanning on the stock take screen", () => {
     expect(
       await screen.findByRole("button", { name: /^Cable.*Record 2 of 2/ }),
     ).toBeInTheDocument();
+  });
+
+  it("counts a book picked by its printed ISBN typed with hyphens", async () => {
+    server.use(
+      http.get("/api/v1/items", () =>
+        HttpResponse.json(
+          onePage([
+            {
+              id: "milk",
+              name: "Milk",
+              barcode: "9788375780635",
+              quantity: "2",
+              location_id: "loc-1",
+            },
+          ]),
+        ),
+      ),
+    );
+    const input = await renderPage();
+
+    fireEvent.change(input, { target: { value: "978-83-7578-063-5" } });
+    fireEvent.click(
+      await screen.findByRole("button", { name: /Milk.*9788375780635/ }),
+    );
+
+    // Picked by its code, the row counts one more instead of only scrolling.
+    expect(await screen.findByDisplayValue("3")).toBeInTheDocument();
   });
 
   it("says the search failed instead of showing an empty result", async () => {

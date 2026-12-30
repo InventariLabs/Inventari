@@ -8,6 +8,7 @@ import {
   cn,
   Input,
   SearchableCombobox,
+  typedNumberError,
   unitLabel,
   useHasPermission,
   useOrganizationCurrency,
@@ -205,6 +206,7 @@ export function OrderLinesEditor({
                     inputMode="decimal"
                     suffix={currency}
                     value={line.unitPrice}
+                    error={typedNumberError(line.unitPrice)}
                     onChange={(event) =>
                       update(line.key, { unitPrice: event.target.value })
                     }
@@ -224,6 +226,7 @@ export function OrderLinesEditor({
                     inputMode="decimal"
                     suffix={currency}
                     value={line.unitPrice}
+                    error={typedNumberError(line.unitPrice)}
                     onChange={(event) =>
                       update(line.key, { unitPrice: event.target.value })
                     }
@@ -248,6 +251,7 @@ export function OrderLinesEditor({
                   inputMode="decimal"
                   suffix={unitLabel(t, line.product?.unit) || undefined}
                   value={line.quantity}
+                  error={typedNumberError(line.quantity)}
                   onChange={(event) =>
                     update(line.key, { quantity: event.target.value })
                   }
@@ -265,6 +269,7 @@ export function OrderLinesEditor({
                     label={t("lines.discount")}
                     inputMode="decimal"
                     value={line.discount}
+                    error={typedNumberError(line.discount)}
                     onChange={(event) =>
                       update(line.key, { discount: event.target.value })
                     }

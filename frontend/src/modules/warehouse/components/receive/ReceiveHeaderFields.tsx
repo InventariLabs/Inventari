@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from "react";
+import { Suspense, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
 import { ChoiceGroup } from "@/components/ui/ChoiceGroup";
@@ -10,7 +10,7 @@ import {
 } from "@/hooks/useScannerInput";
 import { NativeSelect } from "@/components/ui/NativeSelect";
 import { SearchableCombobox } from "@/components/ui/SearchableCombobox";
-import { LocationCombobox } from "@/module-sdk";
+import { LocationCombobox, lazyPart } from "@/module-sdk";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import type { PartnerOption } from "@/hooks/usePartnerPicker";
 import type { UnconfirmedPurchaseOrder } from "@/hooks/useOpenPurchaseOrders";
@@ -82,13 +82,15 @@ interface Props {
   unconfirmedOrders: UnconfirmedPurchaseOrder[];
 }
 
-const PartnerCreateLayer = lazy(
+const PartnerCreateLayer = lazyPart(
   () => import("@/modules/warehouse/components/PartnerCreateLayer"),
 );
 
 // Lazy: most deliveries have no draft order behind them, so a phone downloads
 // the notice only when there is one to name.
-const UnconfirmedOrdersNotice = lazy(() => import("./UnconfirmedOrdersNotice"));
+const UnconfirmedOrdersNotice = lazyPart(
+  () => import("./UnconfirmedOrdersNotice"),
+);
 
 function PartnerField({
   source,

@@ -22,8 +22,9 @@ from sqlalchemy import event as sa_event
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import Session, SessionTransaction
+from sqlalchemy.orm import InstrumentedAttribute, Session, SessionTransaction
 
+from app.core.barcode import fold_hyphens
 from app.core.exceptions import NotFoundException
 from app.core.logging import get_logger
 from app.i18n import Language
@@ -62,6 +63,22 @@ def typed_fragment_pattern(text: str) -> str:
     """
     escaped = escape_ilike(text)
     return f'{escaped}%' if len(text) < SUBSTRING_MIN_LENGTH else f'%{escaped}%'
+
+
+def code_ilike(
+    column: InstrumentedAttribute[str] | InstrumentedAttribute[str | None],
+    pattern: str,
+) -> ColumnElement[bool]:
+    """``column.ilike(pattern)`` for a column holding product codes.
+
+    A hyphenated ISBN typed into the search also matches the code as it is
+    saved, without the hyphens. *pattern* is the typed text between ``%``.
+    """
+    typed = pattern.strip('%')
+    saved = fold_hyphens(typed)
+    if saved == typed:
+        return column.ilike(pattern)
+    return or_(column.ilike(pattern), column.ilike(pattern.replace(typed, saved)))
 
 
 def constraint_name_of(exc: IntegrityError) -> str | None:

@@ -487,8 +487,15 @@ under each release's tag:
 
 ### Fixed
 
+- **A book's ISBN typed with hyphens** is now the same code as its scanned
+  barcode, so the book is not entered twice. The update removes the hyphens from
+  the ISBN-13 codes already saved, except where that would give two products one
+  code.
 - **API keys stay refused after a password reset or change.** They began to work
   again after `REFRESH_TOKEN_EXPIRE_DAYS`, 30 days unless set otherwise.
+- A save that fails after you have left the screen, or after you have moved on
+  to the next row, could show no message and look saved. The standard error
+  message now appears; actions with a message of their own behave as before.
 - A mail server named in **Settings → Email** has to have a public address, so
   an organization's administrator cannot use it to probe your network.
 - A webhook receiver that answers with a huge or very slow reply no longer holds
@@ -496,6 +503,11 @@ under each release's tag:
   covers the whole attempt.
 - A used refresh token sent again with a character added is now recognised as
   the same token.
+- With the interface in English, a number typed **with a thousands separator**
+  was saved as another one: a price of `1,250` became 1.25. It is now refused
+  where it is typed, and a comma stands for the decimal point only in the
+  languages that write it so. Prices, quantities and counts saved before the
+  update are not corrected, so check any that look a thousand times too small.
 - A **sales price finer than a cent** was rounded before it was multiplied:
   2000 g at 0.025 came to 60.00 instead of 50.00, and at 0.004 to nothing. A
   percentage discount did the same: 6 × 9.99 less 10% came to 53.94 instead of
@@ -752,7 +764,16 @@ under each release's tag:
 - A CSV file that writes decimals with a comma, imported with the interface in
   English, now reads `1.200` as 1200, not 1.2, also in a column that has no
   comma of its own. Check the quantities and prices of files imported that way.
+- Stock can be received, issued and moved on a page opened over plain http, as
+  by the server's address on a home network. Saving such a change failed there.
 
+- **A weak connection no longer stalls the app.** A request with no answer is
+  given up after 30 seconds, ten minutes for a file or an AI answer, and the
+  scans and counts waiting behind it are sent. A part of the app that fails to
+  load no longer reloads the page over a filled form, or while offline: a notice
+  offers the reload. A screen that crashes keeps the header and the navigation.
+  Module authors: a request long by nature passes `LONG_REQUEST_TIMEOUT_MS` as
+  its `timeout`.
 
 ### Removed
 

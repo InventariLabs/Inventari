@@ -4445,6 +4445,31 @@
             "description": "Leave out retired assets nobody holds - the fleet the dashboard counts"
           },
           {
+            "name": "attention",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "any",
+                    "overdue",
+                    "warranty_expired",
+                    "warranty_ending",
+                    "in_service"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only the assets the dashboard counts as needing attention for this reason",
+              "title": "Attention"
+            },
+            "description": "Only the assets the dashboard counts as needing attention for this reason"
+          },
+          {
             "name": "sort",
             "in": "query",
             "required": false,
@@ -57083,6 +57108,24 @@
             "type": "boolean",
             "title": "Hide Retired",
             "default": false
+          },
+          "attention": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "any",
+                  "overdue",
+                  "warranty_expired",
+                  "warranty_ending",
+                  "in_service"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attention"
           }
         },
         "type": "object",
@@ -72837,6 +72880,9 @@
             "type": "array",
             "title": "Expired Warranty Alerts",
             "default": []
+          },
+          "attention": {
+            "$ref": "#/components/schemas/FleetAttentionCounts"
           }
         },
         "type": "object",
@@ -72848,7 +72894,8 @@
           "by_status",
           "by_category",
           "recent_activity",
-          "warranty_alerts"
+          "warranty_alerts",
+          "attention"
         ],
         "title": "EquipmentDashboard"
       },
@@ -74010,6 +74057,40 @@
         ],
         "title": "FailedEmailSummary",
         "description": "One message the queue gave up on, as the email screen lists it.\n\nWithout the body on purpose: a rendered invitation holds a link that anyone reading\nover the administrator's shoulder could redeem."
+      },
+      "FleetAttentionCounts": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "overdue": {
+            "type": "integer",
+            "title": "Overdue"
+          },
+          "warranty_expired": {
+            "type": "integer",
+            "title": "Warranty Expired"
+          },
+          "warranty_ending": {
+            "type": "integer",
+            "title": "Warranty Ending"
+          },
+          "in_service": {
+            "type": "integer",
+            "title": "In Service"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "overdue",
+          "warranty_expired",
+          "warranty_ending",
+          "in_service"
+        ],
+        "title": "FleetAttentionCounts",
+        "description": "Assets per reason. One asset can have several, and is one in ``total``."
       },
       "FleetValuation": {
         "properties": {
@@ -91184,6 +91265,17 @@
               }
             ],
             "title": "Theme"
+          },
+          "country": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country"
           }
         },
         "type": "object",

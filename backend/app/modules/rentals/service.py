@@ -9,7 +9,7 @@ window cannot both pass the check.
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, timedelta, tzinfo
 from typing import get_args
 from uuid import UUID
 
@@ -1906,6 +1906,7 @@ async def extend_booking(
         assets=fleet.named,
     )
     if charge is not None and hand_price is not None:
+        tz = await core_api.organizations.timezone_async(db, org_id)
         await journal_booking(
             db,
             booking,
@@ -1914,7 +1915,7 @@ async def extend_booking(
             extra={
                 'action': 'PRICE',
                 'previous': str(hand_price),
-                'amount': str(figures(charge, booking, fleet.named).total),
+                'amount': str(figures(charge, booking, fleet.named, tz).total),
             },
             assets=fleet.named,
         )
@@ -1958,8 +1959,9 @@ def _today_money(
     booking: RentalBooking,
     assets: dict[UUID, EquipmentAssetDTO],
     now: datetime,
+    tz: tzinfo,
 ) -> TodayMoney:
-    sums = figures(charge, booking, assets, now)
+    sums = figures(charge, booking, assets, tz, now)
     taken = charge.deposit_held is not None
     held = taken and charge.deposit_returned_at is None
     late = sums.late if charge.late_cancelled_at is None else None
@@ -1980,6 +1982,7 @@ def _today_item(
     charges: dict[UUID, RentalCharge],
     phones: dict[UUID, str | None],
     now: datetime,
+    tz: tzinfo,
 ) -> TodayItem:
     pictures = [
         image
@@ -1998,12 +2001,15 @@ def _today_item(
         phone=phones.get(partner_id) if partner_id is not None else None,
         pictures=pictures[:TODAY_PICTURES],
         units_count=len(pictures),
-        money=None if charge is None else _today_money(charge, booking, assets, now),
+        money=(
+            None if charge is None else _today_money(charge, booking, assets, now, tz)
+        ),
     )
 
 
 async def today_view(db: AsyncSession, org_id: UUID) -> TodayResponse:
     day_start, day_end = await organization_today(db, org_id)
+    tz = await core_api.organizations.timezone_async(db, org_id)
     now = _now()
     bookings = list(
         (
@@ -2097,7 +2103,7 @@ async def today_view(db: AsyncSession, org_id: UUID) -> TodayResponse:
     phones = {partner.id: partner.phone or None for partner in partners}
 
     def cards(listed: list[RentalBooking]) -> list[TodayItem]:
-        return [_today_item(b, assets, charges, phones, now) for b in listed]
+        return [_today_item(b, assets, charges, phones, now, tz) for b in listed]
 
     return TodayResponse(
         date=day_start,

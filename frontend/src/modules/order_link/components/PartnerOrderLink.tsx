@@ -15,6 +15,7 @@ import {
   QueryResult,
   useOrganizationTimezone,
   type SlotDataMap,
+  formatLocale,
 } from "@/module-sdk";
 
 import type { LinkDetail, PartnerLink } from "../api/orderLink";
@@ -263,10 +264,10 @@ function State({
 }
 
 function Facts({ link }: { link: LinkDetail }) {
-  const { t, i18n } = useTranslation("order_link");
+  const { t } = useTranslation("order_link");
   const zone = useOrganizationTimezone();
   const stamp = (instant: string | null) =>
-    instant ? formatStamp(instant, i18n.language) : t("tab.never");
+    instant ? formatStamp(instant, formatLocale()) : t("tab.never");
   const dated = (instant: string | null, by: string | null) =>
     [formatDateInZone(instant, zone), by].filter(Boolean).join(", ");
 
@@ -348,7 +349,7 @@ function Orders({
                 <span className="font-semibold">{order.number}</span>
                 <span className="text-xs tabular-nums text-on-muted">
                   {[
-                    formatStamp(order.sent_at, i18n.language),
+                    formatStamp(order.sent_at, formatLocale()),
                     t("tab.lines", { count: order.line_count }),
                     formatMoney(
                       order.total_gross,
@@ -381,7 +382,7 @@ function Orders({
 }
 
 function History({ history }: { history: PartnerLink["history"] }) {
-  const { t, i18n } = useTranslation("order_link");
+  const { t } = useTranslation("order_link");
 
   return (
     <Card className="flex flex-col gap-2 p-4">
@@ -395,7 +396,7 @@ function History({ history }: { history: PartnerLink["history"] }) {
             className="flex flex-wrap gap-x-3 border-t border-border py-2 text-sm first:border-t-0"
           >
             <span className="tabular-nums text-on-muted">
-              {formatStamp(entry.at, i18n.language)}
+              {formatStamp(entry.at, formatLocale())}
             </span>
             <span className="min-w-0 break-words text-on">
               {t(ACTS[entry.act], {

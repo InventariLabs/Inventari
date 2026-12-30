@@ -107,6 +107,37 @@ class TestShoppingListsCreate:
         suffix_number = int(match.group(1))
         assert suffix_number >= 2, f'Expected suffix number >= 2, got {suffix_number}'
 
+    def test_default_name_numbers_only_the_lists_still_there(
+        self, client: TestClient, auth_headers: dict[str, str]
+    ) -> None:
+        """A deleted list neither keeps its default name nor counts toward one."""
+
+        def create() -> Any:
+            response = client.post(
+                '/api/v1/shopping-lists', headers=auth_headers, json={}
+            )
+            assert response.status_code == status.HTTP_201_CREATED
+            return response.json()
+
+        def delete(list_id: str) -> None:
+            response = client.delete(
+                f'/api/v1/shopping-lists/{list_id}', headers=auth_headers
+            )
+            assert response.status_code == status.HTTP_204_NO_CONTENT
+
+        first = create()
+        delete(first['id'])
+        again = create()
+        second = create()
+
+        assert again['name'] == first['name']
+        assert second['name'] == f'{first["name"]} (2)'
+
+        delete(again['id'])
+
+        assert create()['name'] == first['name']
+        assert create()['name'] == f'{first["name"]} (3)'
+
     def test_create_shopping_list_no_household(
         self,
         client: TestClient,

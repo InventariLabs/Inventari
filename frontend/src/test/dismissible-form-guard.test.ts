@@ -43,7 +43,9 @@ const FIELD =
   /<(Input|Textarea|Select|NativeSelect|Checkbox|DateInput|NumberInput|SearchableCombobox|LocationCombobox|ChoiceGroup|RadioGroup|Switch|EmployeeAutocomplete|input|textarea|select)\b/;
 // A call or a prop, not a mention: the evidence is read from code with
 // comments and string contents blanked.
-const ANSWER = /\buseDiscardGuard\s*\(|\bdismissible=\{false\}/;
+// `useRecordSheetForm` calls the guard for the form it holds.
+const CALL = /\b(useDiscardGuard|useRecordSheetForm)\s*\(/;
+const ANSWER = new RegExp(`${CALL.source}|\\bdismissible=\\{false\\}`);
 
 function stripComments(text: string): string {
   let out = "";
@@ -218,7 +220,7 @@ describe("a sheet or dialog with fields does not close over typed work", () => {
   it("the forms the scan cannot see through still call the guard", () => {
     for (const rel of GUARDED) {
       expect(
-        /\buseDiscardGuard\s*\(/.test(
+        CALL.test(
           stripComments(readFileSync(join(process.cwd(), rel), "utf8")),
         ),
         rel,

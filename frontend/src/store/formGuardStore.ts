@@ -1,12 +1,23 @@
 import { create } from "zustand";
 
+/** Resolves true when work is still unsaved once the saves in flight answer. */
+type Settle = () => Promise<boolean>;
+
+/** One form's unsaved work, under the form that registered it. */
+interface DirtyClaim {
+  owner: string;
+  label: string;
+  settle: Settle | null;
+}
+
 /**
- * Which form is holding unsaved work, by its reader-facing name, already
- * localized. One slot, because the app shows one page at a time.
+ * Which forms are holding unsaved work, by their reader-facing names, already
+ * localized. A sheet opens over a page, so each form holds a claim of its own:
+ * the app is dirty while any of them is, and a form clears only its own.
  *
  * The navigation gate reads it before it lets a link through. So does the end
  * of a session, to say that the work was not kept: the sign-in that follows
- * drops what the form holds.
+ * drops what the forms hold.
  *
  * Registration is opt-in (`useFormGuard(isDirty, label)`), because only the
  * form knows whether it is dirty. Register where a stray click costs real work:
@@ -18,22 +29,50 @@ import { create } from "zustand";
  * neither registers nor states its reason there.
  */
 interface FormGuardState {
+  claims: DirtyClaim[];
+  /** The form the question names; null while nothing is unsaved. */
   dirtyForm: string | null;
   /**
-   * For a form that saves a field as the reader leaves it: the click on an exit
+   * For forms that save a field as the reader leaves it: the click on an exit
    * takes the focus away, so that save is still on its way when the gate reads
-   * the store. Resolves true when work is still unsaved once it has answered.
+   * the store. Null when some form is unsaved whatever the saves answer.
    */
-  settleDirtyForm: (() => Promise<boolean>) | null;
+  settleDirtyForm: Settle | null;
+  /** Registers `owner`'s unsaved work, or clears it with a null `label`. */
   setDirtyForm: (
     label: string | null,
-    settle?: (() => Promise<boolean>) | null,
+    settle?: Settle | null,
+    owner?: string,
   ) => void;
 }
 
+/** What the gate reads, from every registration. */
+function gateFor(
+  claims: DirtyClaim[],
+): Pick<FormGuardState, "dirtyForm" | "settleDirtyForm"> {
+  const certain = claims.filter((claim) => !claim.settle).at(-1);
+  const last = claims.at(-1);
+  if (certain || !last) {
+    return { dirtyForm: certain?.label ?? null, settleDirtyForm: null };
+  }
+  return {
+    dirtyForm: last.label,
+    settleDirtyForm: async () =>
+      (await Promise.all(claims.map((claim) => claim.settle?.()))).some(
+        Boolean,
+      ),
+  };
+}
+
 export const useFormGuardStore = create<FormGuardState>((set) => ({
+  claims: [],
   dirtyForm: null,
   settleDirtyForm: null,
-  setDirtyForm: (label, settle = null) =>
-    set({ dirtyForm: label, settleDirtyForm: settle }),
+  setDirtyForm: (label, settle = null, owner = "") =>
+    set((state) => {
+      const others = state.claims.filter((claim) => claim.owner !== owner);
+      const claims =
+        label === null ? others : [...others, { owner, label, settle }];
+      return { claims, ...gateFor(claims) };
+    }),
 }));

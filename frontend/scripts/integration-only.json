@@ -17,6 +17,11 @@
     "undated one of the other three."
   ],
   "routes": {
+    "/api/v1/equipment/assignments/overdue": {
+      "owner": "maintainers",
+      "verdict": "integration-only",
+      "reason": "Late returns with their days late, for an integration to read; the overview counts them from its dashboard and lists them through the asset list."
+    },
     "/api/v1/auth/provider/start": {
       "owner": "maintainers",
       "verdict": "integration-only",

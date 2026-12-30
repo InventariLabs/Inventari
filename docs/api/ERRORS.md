@@ -1122,6 +1122,7 @@ apart.
 | `USE_PARTIALLY_PACK_HAS_NO_MEASURE` | "{item_name}" is counted in packs and the product does not say how much one holds, so only "opened" or "finished" can be recorded. |
 | `USE_PARTIALLY_SERIALIZED` | The serialized record {serial_number} cannot be opened and split; use it whole. |
 | `VALIDATION_EMAIL` | Not a valid e-mail address |
+| `VALUE_OUT_OF_RANGE` | A value in the request is too large or out of range to be saved or searched for. Correct it and try again. |
 | `VISION_AI_NOT_CONFIGURED` | No AI connection has been chosen for image recognition yet. Choose one in Settings → AI Connections. |
 | `VISION_UNSUPPORTED_IMAGE_TYPE` | The file "{filename}" is not an accepted image type ({content_type}). Accepted: {accepted}. |
 | `WEBHOOK_EVENT_TYPES_UNKNOWN` | This installation does not send these events: {events}. Remove them from the webhook and save again. |
