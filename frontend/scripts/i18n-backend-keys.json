@@ -67,6 +67,8 @@
   "recipes:settings.enableCostCalculationDescription",
   "recipes:settings.registerProductionAsDocument",
   "recipes:settings.registerProductionAsDocumentDescription",
+  "rentals:permissions.manage",
+  "rentals:permissions.manageDesc",
   "rentals:permissions.read",
   "rentals:permissions.readDesc",
   "rentals:permissions.write",

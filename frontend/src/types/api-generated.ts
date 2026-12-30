@@ -4633,6 +4633,9 @@ export interface paths {
          * Record Made Production
          * @description Record a run that already happened: created and completed in one step.
          *
+         *     A repeated ``Idempotency-Key`` gets the first answer back and records
+         *     nothing again.
+         *
          *     ``planned_qty`` is what came out, in the product's unit. An ingredient the
          *     records hold too little of does not refuse the run: what they hold is
          *     consumed, the rest is the line's ``shortfall_qty``, and the ingredient is
@@ -4877,6 +4880,9 @@ export interface paths {
         /**
          * Record Production Portion
          * @description Put a portion of an in-progress run's output on the shelf, on its day.
+         *
+         *     A repeated ``Idempotency-Key`` gets the first answer back and puts nothing
+         *     more on the shelf.
          */
         post: operations["record_production_portion_api_v1_maker_production_orders__order_id__portions_post"];
         delete?: never;
@@ -7658,6 +7664,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/recipes/meal-plans/{plan_id}/entries/{entry_id}/eaten": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Eat Plan Entry */
+        post: operations["eat_plan_entry_api_v1_recipes_meal_plans__plan_id__entries__entry_id__eaten_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/recipes/meal-plans/{plan_id}/generate-shopping-list": {
         parameters: {
             query?: never;
@@ -8594,10 +8617,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get Catalogue Settings Endpoint */
-        get: operations["get_catalogue_settings_endpoint_api_v1_rentals_catalogue_get"];
-        /** Set Catalogue Settings Endpoint */
-        put: operations["set_catalogue_settings_endpoint_api_v1_rentals_catalogue_put"];
+        /** Catalogue Endpoint */
+        get: operations["catalogue_endpoint_api_v1_rentals_catalogue_get"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -8635,6 +8657,24 @@ export interface paths {
         put?: never;
         /** Replace Catalogue Link Endpoint */
         post: operations["replace_catalogue_link_endpoint_api_v1_rentals_catalogue_public_link_replace_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rentals/catalogue/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Catalogue Settings Endpoint */
+        get: operations["get_catalogue_settings_endpoint_api_v1_rentals_catalogue_settings_get"];
+        /** Set Catalogue Settings Endpoint */
+        put: operations["set_catalogue_settings_endpoint_api_v1_rentals_catalogue_settings_put"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -17488,6 +17528,50 @@ export interface components {
             carriers: string[];
         };
         /**
+         * CatalogueEntry
+         * @description A model, a unit that has no model, or a kit.
+         */
+        CatalogueEntry: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "model" | "unit" | "kit";
+            /** Name */
+            name: string;
+            /** Model */
+            model?: string | null;
+            /** Kit Id */
+            kit_id?: string | null;
+            /** Code */
+            code?: string | null;
+            /** Summary */
+            summary?: string | null;
+            /** Category Ids */
+            category_ids: string[];
+            /** Image Url */
+            image_url?: string | null;
+            /** Total */
+            total: number;
+            /** Free */
+            free: number;
+            /** Free From */
+            free_from?: string | null;
+            /** Price */
+            price?: string | null;
+            /** Units */
+            units: components["schemas"]["CatalogueUnit"][];
+        };
+        /** CatalogueResponse */
+        CatalogueResponse: {
+            /** Currency */
+            currency?: string | null;
+            /** Categories */
+            categories: components["schemas"]["CategoryOption"][];
+            /** Entries */
+            entries: components["schemas"]["CatalogueEntry"][];
+        };
+        /**
          * CatalogueRow
          * @description A model, or a unit without one, as the organization chooses it.
          */
@@ -17549,6 +17633,35 @@ export interface components {
             currency?: string | null;
             /** Things */
             things: components["schemas"]["CatalogueRow"][];
+        };
+        /**
+         * CatalogueUnit
+         * @description One unit, as a search or a scanned label finds it.
+         */
+        CatalogueUnit: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Serial Number */
+            serial_number?: string | null;
+            /** Asset Tag */
+            asset_tag?: string | null;
+            /** Barcode */
+            barcode?: string | null;
+            /** Label Code */
+            label_code?: string | null;
+            /** Image Url */
+            image_url?: string | null;
+            /** Free */
+            free: boolean;
+            /** Free From */
+            free_from?: string | null;
+            /** Price */
+            price?: string | null;
         };
         /** Category */
         Category: {
@@ -24553,7 +24666,10 @@ export interface components {
             /** Notes */
             notes?: string | null;
         };
-        /** MealPlanEntryCreate */
+        /**
+         * MealPlanEntryCreate
+         * @description A recipe, a product with its quantity, or neither: a free note.
+         */
         MealPlanEntryCreate: {
             /**
              * Date
@@ -24561,11 +24677,14 @@ export interface components {
              */
             date: string;
             slot: components["schemas"]["MealSlot"];
-            /**
-             * Recipe Id
-             * Format: uuid
-             */
-            recipe_id: string;
+            /** Recipe Id */
+            recipe_id?: string | null;
+            /** Template Id */
+            template_id?: string | null;
+            /** Quantity */
+            quantity?: number | string | null;
+            /** Uom Id */
+            uom_id?: string | null;
             /** Servings */
             servings?: number | null;
             /** Notes */
@@ -24573,6 +24692,11 @@ export interface components {
             /** Order */
             order?: number | null;
         };
+        /**
+         * MealPlanEntryKind
+         * @enum {string}
+         */
+        MealPlanEntryKind: "recipe" | "product" | "note";
         /** MealPlanEntrySchema */
         MealPlanEntrySchema: {
             /**
@@ -24586,17 +24710,31 @@ export interface components {
              */
             date: string;
             slot: components["schemas"]["MealSlot"];
+            kind: components["schemas"]["MealPlanEntryKind"];
+            /** Recipe Id */
+            recipe_id?: string | null;
             /**
-             * Recipe Id
-             * Format: uuid
+             * Recipe Name
+             * @default
              */
-            recipe_id: string;
-            /** Recipe Name */
             recipe_name: string;
             /** Recipe Image Url */
             recipe_image_url?: string | null;
             /** Servings */
-            servings: number;
+            servings?: number | null;
+            /** Template Id */
+            template_id?: string | null;
+            /**
+             * Product Name
+             * @default
+             */
+            product_name: string;
+            /** Quantity */
+            quantity?: string | null;
+            /** Uom Id */
+            uom_id?: string | null;
+            /** Uom Symbol */
+            uom_symbol?: string | null;
             /** Notes */
             notes?: string | null;
             /** Order */
@@ -37823,6 +37961,36 @@ export interface components {
              * @default 0
              */
             late_minutes: number;
+            /** Phone */
+            phone?: string | null;
+            /** Pictures */
+            pictures?: (string | null)[];
+            /**
+             * Units Count
+             * @default 0
+             */
+            units_count: number;
+            money?: components["schemas"]["TodayMoney"] | null;
+        };
+        /**
+         * TodayMoney
+         * @description What a priced booking still asks of the person at the counter.
+         */
+        TodayMoney: {
+            /** Currency */
+            currency?: string | null;
+            /** Due */
+            due: string;
+            /** Paid */
+            paid: boolean;
+            /** Late Fee */
+            late_fee?: string | null;
+            /** Deposit To Take */
+            deposit_to_take?: string | null;
+            /** Deposit Held */
+            deposit_held?: string | null;
+            /** Agreement Confirmed */
+            agreement_confirmed: boolean;
         };
         /** TodayResponse */
         TodayResponse: {
@@ -48698,7 +48866,9 @@ export interface operations {
     record_made_production_api_v1_maker_production_orders_made_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "idempotency-key"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -49133,7 +49303,9 @@ export interface operations {
     record_production_portion_api_v1_maker_production_orders__order_id__portions_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "idempotency-key"?: string | null;
+            };
             path: {
                 order_id: string;
             };
@@ -54904,6 +55076,38 @@ export interface operations {
             };
         };
     };
+    eat_plan_entry_api_v1_recipes_meal_plans__plan_id__entries__entry_id__eaten_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+                entry_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MealPlanEntrySchema"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     generate_plan_shopping_list_api_v1_recipes_meal_plans__plan_id__generate_shopping_list_post: {
         parameters: {
             query?: never;
@@ -57027,9 +57231,12 @@ export interface operations {
             };
         };
     };
-    get_catalogue_settings_endpoint_api_v1_rentals_catalogue_get: {
+    catalogue_endpoint_api_v1_rentals_catalogue_get: {
         parameters: {
-            query?: never;
+            query: {
+                starts_at: string;
+                ends_at: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -57042,31 +57249,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CatalogueSettings"];
-                };
-            };
-        };
-    };
-    set_catalogue_settings_endpoint_api_v1_rentals_catalogue_put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CatalogueSettingsInput"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CatalogueSettings"];
+                    "application/json": components["schemas"]["CatalogueResponse"];
                 };
             };
             /** @description Validation Error */
@@ -57156,6 +57339,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PublicLinkState"];
+                };
+            };
+        };
+    };
+    get_catalogue_settings_endpoint_api_v1_rentals_catalogue_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogueSettings"];
+                };
+            };
+        };
+    };
+    set_catalogue_settings_endpoint_api_v1_rentals_catalogue_settings_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CatalogueSettingsInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogueSettings"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

@@ -15,8 +15,9 @@ estimates read off the ingredients: what a portion roughly contains, what the re
 (from the stock's own cost, then supplier offers, then a price typed on the line), and which EU
 allergens its ingredients carry, guessed from their names and correctable by hand. For an
 ingredient line with no linked product, generic per-ingredient nutrition values — shipped ones,
-and an organization's own overrides. Around the recipes too: meal plans for dated days, whose
-missing ingredients go to a shopping list and whose suggestions come from what is in stock;
+and an organization's own overrides. Around the recipes too: meal plans for dated days, which
+hold recipes, products with a quantity and free notes, whose missing ingredients and products go
+to a shopping list and whose suggestions come from what is in stock;
 collections; recipes imported from a web page, where an AI model reads the page and each import
 counts against the organization's monthly AI budget; and export.
 

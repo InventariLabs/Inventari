@@ -53,6 +53,7 @@ _SOURCE_WORDS = {
     'adjustment': 'Stock take',
     'maker_production': 'Production',
     'recipe_picking': 'Cooking',
+    'meal_plan': 'Meal plan',
     'item_history': 'Historical record',
     'opening_balance': 'Opening balance',
     'location_relocation': 'Moved with location',

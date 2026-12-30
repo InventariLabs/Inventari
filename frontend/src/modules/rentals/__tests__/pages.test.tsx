@@ -43,6 +43,7 @@ import BookingDetailPage from "../pages/BookingDetailPage";
 import BlocksPage from "../pages/BlocksPage";
 import RentalsSettingsPage from "../pages/RentalsSettingsPage";
 import GuidePage from "../pages/GuidePage";
+import { catalogueOf, modelEntry, unit } from "@/test/factories/catalogue";
 
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() },
@@ -230,10 +231,20 @@ const asset = {
   barcode: "PRJ-1",
 };
 
+/** Three free units of one model: what the booking page is stocked with. */
+const catalogue = catalogueOf([
+  modelEntry("Projektor 4K", [
+    unit(ITEM_ID, "Projektor 4K #1", { serial_number: "PRJ-1" }),
+    unit(UNIT_ID, "Projektor 4K #2", { serial_number: "PRJ-2" }),
+    unit(LINE_ID, "Projektor 4K #3", { serial_number: "PRJ-3" }),
+  ]),
+]);
+
 function mockBase() {
   server.use(
     http.get("/api/v1/rentals/today", () => HttpResponse.json(today)),
     http.get("/api/v1/rentals/calendar", () => HttpResponse.json(calendar)),
+    http.get("/api/v1/rentals/catalogue", () => HttpResponse.json(catalogue)),
     http.get("/api/v1/rentals/bookings", () =>
       HttpResponse.json(
         onePage([
@@ -328,10 +339,11 @@ async function choosePartner(user: ReturnType<typeof userEvent.setup>) {
   );
 }
 
-/** Picks the fixture model on the sheet's first line; nothing is picked for the reader. */
+/** Takes one of the fixture model off the shelf; nothing is taken for the reader. */
 async function chooseModel(user: ReturnType<typeof userEvent.setup>) {
-  await screen.findByRole("option", { name: /Projektor 4K · 3 units/ });
-  await user.selectOptions(screen.getByLabelText("Model"), "Projektor 4K");
+  await user.click(
+    await screen.findByRole("button", { name: "Add Projektor 4K" }),
+  );
 }
 
 /** The open block sheet, with the fixture unit picked on it. */
@@ -355,12 +367,9 @@ afterEach(() => {
 });
 
 describe("rentals screens", () => {
-  it("Today shows the day's counts, the late loan and the unit in service", async () => {
+  it("Today shows the late loan and the unit in service", async () => {
     renderPage(<TodayPage />);
-    await screen.findByText("3");
-    expect(screen.getByText("2")).toBeInTheDocument();
-    expect(screen.getByText("1")).toBeInTheDocument();
-    expect(screen.getByText(/Jan Wiśniewski/)).toBeInTheDocument();
+    expect(await screen.findByText(/Jan Wiśniewski/)).toBeInTheDocument();
     expect(screen.getByText(/Aparat A7 #1/)).toBeInTheDocument();
     expect(screen.getByText(/was due/)).toBeInTheDocument();
     expect(screen.getByText("9 minutes late")).toBeInTheDocument();
@@ -376,7 +385,7 @@ describe("rentals screens", () => {
     expect(screen.getByText("In repair, no return date")).toBeInTheDocument();
   });
 
-  it("Today keeps the late tile calm while nothing is late", async () => {
+  it("Today draws nothing above the columns while nothing is late", async () => {
     server.use(
       http.get("/api/v1/rentals/today", () =>
         HttpResponse.json({ ...today, late_count: 0, late: [] }),
@@ -384,8 +393,14 @@ describe("rentals screens", () => {
     );
     renderPage(<TodayPage />);
 
-    const tile = await screen.findByText("Late", { selector: "span" });
-    expect(tile.className).not.toContain("text-on-danger");
+    expect(
+      await screen.findByRole("heading", { name: /^Going out\s*1$/ }),
+    ).toBeVisible();
+    // A desktop keeps the empty column and says what would show there.
+    expect(screen.getByText("No returns today.")).toBeVisible();
+    expect(
+      screen.queryByRole("region", { name: "Late" }),
+    ).not.toBeInTheDocument();
   });
 
   it("Today on a phone says a quiet day once and draws no empty section", async () => {
@@ -411,23 +426,22 @@ describe("rentals screens", () => {
       await screen.findByText("Nothing goes out or comes back today."),
     ).toBeVisible();
     expect(screen.queryByRole("heading")).not.toBeInTheDocument();
-    const late = screen.getByText("Late", { selector: "span" });
-    expect(late.nextElementSibling).not.toHaveClass("text-on-danger");
-    expect(screen.getByText("To hand out")).toBeVisible();
-    expect(screen.getByText("To take back")).toBeVisible();
+    expect(
+      screen.queryByRole("region", { name: "Late" }),
+    ).not.toBeInTheDocument();
   });
 
   it("Today on a phone draws the sections that hold something", async () => {
     mockPhoneViewport();
     renderPage(<TodayPage />);
 
-    expect(await screen.findByRole("heading", { name: "Late" })).toBeVisible();
+    expect(await screen.findByRole("region", { name: "Late" })).toBeVisible();
     expect(
-      screen.getByRole("heading", { name: "To hand out today" }),
+      screen.getByRole("heading", { name: /^Going out\s*1$/ }),
     ).toBeVisible();
     // Nothing comes back today, so there is no section saying so.
     expect(
-      screen.queryByRole("heading", { name: "To take back today" }),
+      screen.queryByRole("heading", { name: /^Coming back/ }),
     ).not.toBeInTheDocument();
     expect(
       screen.getByRole("heading", { name: /^In service\s*2$/ }),
@@ -435,9 +449,6 @@ describe("rentals screens", () => {
     expect(
       screen.queryByText("Nothing goes out or comes back today."),
     ).not.toBeInTheDocument();
-    expect(
-      screen.getByText("Late", { selector: "span" }).nextElementSibling,
-    ).toHaveClass("text-on-danger");
   });
 
   it("Today on a phone keeps the guide in the menu and New beside the title", async () => {
@@ -1105,11 +1116,11 @@ describe("rentals screens", () => {
     expect(label.style.minHeight).toBe("44px");
   });
 
-  it("an empty fleet says there is nothing to book instead of showing an empty picker", async () => {
+  it("an empty fleet says there is nothing to book instead of showing an empty shelf", async () => {
     server.use(
-      http.get("/api/v1/rentals/models", () => HttpResponse.json([])),
-      http.get("/api/v1/rentals/assets", () => HttpResponse.json([])),
-      http.get("/api/v1/rentals/kits", () => HttpResponse.json([])),
+      http.get("/api/v1/rentals/catalogue", () =>
+        HttpResponse.json(catalogueOf([])),
+      ),
     );
     renderPage(<NewBookingPage />);
 
@@ -1120,9 +1131,7 @@ describe("rentals screens", () => {
       "href",
       "/equipment/add",
     );
-    expect(
-      screen.queryByRole("combobox", { name: "Model" }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("search")).not.toBeInTheDocument();
     expect(
       screen.getByText("Add equipment first; there is nothing to book yet."),
     ).toBeInTheDocument();
@@ -1161,8 +1170,8 @@ describe("rentals screens", () => {
     await chooseModel(user);
     const save = await screen.findByRole("button", { name: "Book" });
     await waitFor(() => expect(save).toBeEnabled());
-    // The sheet says how many of the model's units the window leaves free.
-    expect(await screen.findByText("3 of 3 available")).toBeInTheDocument();
+    // The tile says how many of the model's units the window leaves free.
+    expect(screen.getByText("3 of 3 available")).toBeInTheDocument();
     await user.click(save);
     await waitFor(() => expect(posted).not.toBeNull());
     const lines = posted!.lines;
@@ -1240,10 +1249,10 @@ describe("rentals screens", () => {
 
     const note = await screen.findByLabelText("Note (optional)");
     await user.type(note, "Bring the stands");
-    const pickupDate = screen.getByLabelText("Pickup: date");
-    const typedPickup = (pickupDate as HTMLInputElement).value;
+    await user.click(screen.getByRole("button", { name: "Week" }));
     await chooseModel(user);
-    const model = screen.getByLabelText("Model");
+    const period = screen.getByRole("region", { name: "When" });
+    const typedPeriod = period.textContent;
 
     await user.click(screen.getByLabelText("Client"));
     // The register is empty and the create door is the first thing offered.
@@ -1268,8 +1277,10 @@ describe("rentals screens", () => {
     );
     // …and what was already entered is still there.
     expect(note).toHaveValue("Bring the stands");
-    expect((pickupDate as HTMLInputElement).value).toBe(typedPickup);
-    expect(model).toHaveValue("Projektor 4K");
+    expect(period.textContent).toBe(typedPeriod);
+    expect(
+      screen.getByRole("group", { name: "Projektor 4K" }),
+    ).toHaveTextContent("1");
 
     const book = screen.getByRole("button", { name: "Book" });
     await waitFor(() => expect(book).toBeEnabled());
@@ -1327,112 +1338,186 @@ describe("rentals screens", () => {
     cleanup();
   });
 
-  it("the quantity stepper keeps the picker's height and the block's shape on every kind of line", async () => {
-    const kit = {
-      id: LINE_ID,
-      name: "Stage kit with projector and microphone",
-      code: "KIT-0000AB12",
-      member_count: 2,
-      summary: "Projektor 4K ×2",
-    };
+  it("a thing is counted up to what the window leaves free", async () => {
     server.use(
-      http.get("/api/v1/rentals/kits", () => HttpResponse.json([kit])),
-      http.post("/api/v1/rentals/bookings/check", () =>
-        HttpResponse.json({
-          ok: true,
-          lines: [
-            {
-              index: 0,
-              ok: true,
-              label: "Projektor 4K ×1",
-              requested: 1,
-              available: 3,
-              conflicts: [],
-              max_quantity: 3,
-              nearest_window: null,
-            },
-          ],
-        }),
+      http.get("/api/v1/rentals/catalogue", () =>
+        HttpResponse.json(
+          catalogueOf([
+            modelEntry("Projektor 4K", [
+              unit(ITEM_ID, "Projektor 4K #1"),
+              unit(UNIT_ID, "Projektor 4K #2"),
+              unit(LINE_ID, "Projektor 4K #3", { free: false }),
+            ]),
+          ]),
+        ),
       ),
     );
     const user = renderPage(<NewBookingPage />);
-    await choosePartner(user);
     await chooseModel(user);
-    await screen.findByText("3 of 3 available");
+    const count = screen.getByRole("group", { name: "Projektor 4K" });
+    const increase = within(count).getByRole("button", { name: "Increase" });
+    await user.click(increase);
+    expect(count).toHaveTextContent("2");
+    expect(increase).toBeDisabled();
+    const bill = screen.getByRole("region", { name: "Bill" });
+    expect(bill).toHaveTextContent("Projektor 4K × 2");
 
-    const model = screen.getByLabelText("Model");
-    const increase = screen.getByRole("button", { name: "Increase" });
+    // Taking the last one off removes the line.
+    await user.click(within(count).getByRole("button", { name: "Decrease" }));
+    await user.click(within(count).getByRole("button", { name: "Decrease" }));
+    expect(bill).toHaveTextContent("Nothing chosen yet");
     expect(
-      screen.getByRole("button", { name: "Decrease" }),
-    ).toBeInTheDocument();
-    const selectRow = increase.parentElement?.parentElement;
-    const countSlot = increase.parentElement;
-    expect(selectRow).toContainElement(model);
-    expect(model).toHaveClass("h-control", "md:h-10");
-    expect(increase).toHaveClass("h-control", "md:h-10");
-    expect(countSlot).toHaveClass("h-control", "md:h-10");
-    // The stepper takes what it needs, not a fixed 144px that starves the
-    // picker on a phone; the picker keeps the rest of the row.
-    expect(countSlot).not.toHaveClass("w-36");
-    expect(countSlot).toHaveClass(
-      "justify-self-end",
-      "xs:w-[7.5rem]",
-      "xs:justify-self-auto",
-    );
-    expect(selectRow).toHaveClass(
-      "grid-cols-1",
-      "xs:grid-cols-[minmax(0,1fr)_auto]",
-    );
+      screen.getByRole("button", { name: "Add Projektor 4K" }),
+    ).toBeEnabled();
+  });
 
-    // One hint row lives under the picker in every kind, so switching those
-    // kinds never changes the card's height.
-    const card = model.closest("div.rounded-xl");
-    expect(card).not.toBeNull();
-    expect(card!.querySelector(".min-h-4")).not.toBeNull();
-    // The kit explanation belongs to the section, not to the line: it is
-    // present before any kit is chosen and never re-shapes this card.
-    const kitHint = screen.getByText(/A kit is booked as one/);
-    expect(card).not.toContainElement(kitHint);
-
-    // A unit and a kit carry no count, but their picker keeps the count's
-    // place: the row does not re-shape when the kind changes.
-    await user.click(screen.getByRole("button", { name: "Unit" }));
-    const unit = screen.getByLabelText("Unit");
-    expect(selectRow).toContainElement(unit);
-    await user.selectOptions(unit, ITEM_ID);
-    const fits = await screen.findByText("Available", { exact: true });
-    expect(selectRow).toContainElement(fits);
-    expect(fits).toHaveClass("h-control", "md:h-10");
-    expect(countSlot).toHaveClass("h-control", "md:h-10");
-    expect(card!.querySelector(".min-h-4")).not.toBeNull();
-
-    await user.click(screen.getByRole("button", { name: "Kit" }));
-    const kitPicker = screen.getByLabelText("Choose a kit");
-    expect(selectRow).toContainElement(kitPicker);
-    expect(countSlot).toHaveClass("h-control", "md:h-10");
-    // A minimum height, not a fixed one: the chosen name wraps instead of
-    // being clipped the way a native select clipped it.
-    expect(kitPicker).toHaveClass("min-h-control", "md:min-h-10");
-    const kitSlot = card!.querySelector(".min-h-4");
-    expect(kitSlot).not.toBeNull();
-    // The closed picker shows the chosen kit's whole name; the name is the
-    // only place the sheet says which set is booked.
-    await user.click(kitPicker);
-    await user.click(
-      screen.getByRole("button", {
-        name: /Stage kit with projector and microphone · 2 members/,
+  it("another period counts again and marks what is no longer free", async () => {
+    const asked: string[] = [];
+    server.use(
+      http.get("/api/v1/rentals/catalogue", ({ request }) => {
+        const query = new URL(request.url).searchParams;
+        asked.push(query.get("ends_at")!);
+        const length =
+          Date.parse(query.get("ends_at")!) -
+          Date.parse(query.get("starts_at")!);
+        const week = length === 7 * 86_400_000;
+        return HttpResponse.json(
+          catalogueOf([
+            modelEntry(
+              "Projektor 4K",
+              [unit(ITEM_ID, "Projektor 4K #1", { free: !week })],
+              { free_from: week ? daysFromNow(30) : null },
+            ),
+          ]),
+        );
       }),
     );
-    const chosenName = within(kitPicker).getByText(
-      "Stage kit with projector and microphone · 2 members",
+    const user = renderPage(<NewBookingPage />);
+    await chooseModel(user);
+    const tile = screen.getByRole("listitem", { name: "Projektor 4K" });
+    expect(tile).not.toHaveTextContent("Not available for this period");
+
+    await user.click(screen.getByRole("button", { name: "Week" }));
+
+    await waitFor(() =>
+      expect(tile).toHaveTextContent("Not available for this period"),
     );
-    expect(chosenName).toHaveClass("row-name");
-    expect(chosenName.className).not.toContain("truncate");
-    expect(selectRow).toContainElement(
-      await screen.findByText("Available", { exact: true }),
+    expect(new Set(asked).size).toBe(2);
+    expect(screen.getByRole("button", { name: "Week" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
     );
-    // A chosen kit's contents fill that same row instead of adding a new one.
-    expect(kitSlot).toHaveTextContent("Projektor 4K ×2");
+  });
+
+  it("a thing with nothing free says from when it is", async () => {
+    server.use(
+      http.get("/api/v1/rentals/catalogue", () =>
+        HttpResponse.json(
+          catalogueOf([
+            modelEntry(
+              "Projektor 4K",
+              [unit(ITEM_ID, "Projektor 4K #1", { free: false })],
+              { free_from: daysFromNow(9) },
+            ),
+          ]),
+        ),
+      ),
+    );
+    renderPage(<NewBookingPage />);
+    const tile = await screen.findByRole("listitem", { name: "Projektor 4K" });
+
+    expect(tile).toHaveTextContent(/Available from \S/);
+    expect(
+      within(tile).getByRole("button", { name: "Add Projektor 4K" }),
+    ).toBeDisabled();
+  });
+
+  it("finds one unit by its mark and books that unit", async () => {
+    let posted: { lines: unknown[] } | null = null;
+    server.use(
+      http.post("/api/v1/rentals/bookings/check", () =>
+        HttpResponse.json({ ok: true, lines: [] }),
+      ),
+      http.post("/api/v1/rentals/bookings", async ({ request }) => {
+        posted = (await request.json()) as { lines: unknown[] };
+        return HttpResponse.json(booking, { status: 201 });
+      }),
+    );
+    const user = renderPage(<NewBookingPage />);
+    await choosePartner(user);
+    await screen.findByRole("listitem", { name: "Projektor 4K" });
+    const search = screen.getByRole("textbox", {
+      name: "Search equipment or scan a label",
+    });
+
+    // Part of a mark shows the unit; the whole mark and Enter takes it.
+    await user.type(search, "prj-");
+    expect(
+      screen.getByRole("listitem", { name: "Projektor 4K #2" }),
+    ).toBeInTheDocument();
+    await user.type(search, "2{Enter}");
+
+    expect(search).toHaveValue("");
+    expect(screen.getByRole("region", { name: "Bill" })).toHaveTextContent(
+      "Projektor 4K #2 · PRJ-2 × 1",
+    );
+    const book = screen.getByRole("button", { name: "Book" });
+    await waitFor(() => expect(book).toBeEnabled());
+    await user.click(book);
+    await waitFor(() => expect(posted).not.toBeNull());
+    expect(posted!.lines).toEqual([{ item_id: UNIT_ID, quantity: 1 }]);
+  });
+
+  it("takes a unit a hardware scanner reads with no field focused", async () => {
+    renderPage(<NewBookingPage />);
+    await screen.findByRole("listitem", { name: "Projektor 4K" });
+
+    for (const key of [..."PRJ-3", "Enter"]) {
+      fireEvent.keyDown(document.body, { key });
+    }
+
+    expect(screen.getByRole("region", { name: "Bill" })).toHaveTextContent(
+      "Projektor 4K #3 · PRJ-3 × 1",
+    );
+  });
+
+  it("sets the period by pressing two days", async () => {
+    const user = renderPage(<NewBookingPage />);
+    const days = await screen.findByRole("group", { name: "Days" });
+    const buttons = within(days).getAllByRole("button");
+
+    await user.click(buttons[3]);
+    await user.click(buttons[8]);
+
+    expect(screen.getByRole("region", { name: "When" })).toHaveTextContent(
+      // Five nights and the hours from 09:00 to 16:00 start a sixth day.
+      "6 days",
+    );
+    expect(
+      within(days)
+        .getAllByRole("button", { pressed: true })
+        .map((button) => button.textContent),
+    ).toEqual(buttons.slice(3, 9).map((button) => button.textContent));
+  });
+
+  it("asks the two halves one after the other on a phone", async () => {
+    mockPhoneViewport();
+    const user = renderPage(<NewBookingPage />);
+    await chooseModel(user);
+    expect(screen.queryByLabelText("Client")).not.toBeVisible();
+    const bar = screen.getByTestId("action-bar");
+    expect(bar).toHaveTextContent("1 thing");
+
+    await user.click(
+      within(bar).getByRole("button", { name: "Next: who takes it" }),
+    );
+
+    expect(screen.getByLabelText("Client")).toBeVisible();
+    expect(screen.queryByRole("search")).not.toBeInTheDocument();
+    await user.click(
+      screen.getByRole("button", { name: "Back to the things" }),
+    );
+    expect(screen.getByRole("search")).toBeVisible();
   });
 
   it("a line that does not fit says why and keeps Save off", async () => {
@@ -2279,57 +2364,16 @@ describe("rentals screens with nothing in them yet", () => {
 });
 
 describe("what the forms choose for the reader", () => {
-  it("a new booking has no model picked, and says what is missing", async () => {
+  it("a new booking has nothing taken, and says what is missing", async () => {
     const user = renderPage(<NewBookingPage />);
     await choosePartner(user);
-    await screen.findByRole("option", { name: /Projektor 4K · 3 units/ });
+    await screen.findByRole("button", { name: "Add Projektor 4K" });
 
-    expect(screen.getByLabelText("Model")).toHaveValue("");
+    expect(screen.getByRole("region", { name: "Bill" })).toHaveTextContent(
+      "Nothing chosen yet",
+    );
     expect(screen.getByText("Choose what is being lent")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Book" })).toBeDisabled();
-  });
-
-  it("a kit line says nothing about availability before a kit is chosen", async () => {
-    server.use(
-      http.get("/api/v1/rentals/kits", () =>
-        HttpResponse.json([
-          {
-            id: LINE_ID,
-            name: "Loan kit",
-            code: "KIT-0000AB12",
-            member_count: 2,
-            summary: "",
-          },
-        ]),
-      ),
-      http.post("/api/v1/rentals/bookings/check", () =>
-        HttpResponse.json({
-          ok: true,
-          lines: [
-            {
-              index: 0,
-              ok: true,
-              label: "Projektor 4K ×1",
-              requested: 1,
-              available: 3,
-              conflicts: [],
-              max_quantity: 3,
-              nearest_window: null,
-            },
-          ],
-        }),
-      ),
-    );
-    const user = renderPage(<NewBookingPage />);
-    await choosePartner(user);
-    await chooseModel(user);
-    await screen.findByText("3 of 3 available");
-
-    // The answer on screen is about the model line, not about this empty one.
-    await user.click(screen.getByRole("button", { name: "Kit" }));
-    expect(
-      screen.queryByText("Available", { exact: true }),
-    ).not.toBeInTheDocument();
   });
 
   it("a new block picks no unit and starts in the future, and the next one is empty", async () => {

@@ -1,5 +1,6 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useGrowWithText } from "@/module-sdk";
 import { Textarea, type TextareaProps } from "@/components/ui/Textarea";
 import { cn } from "@/lib/utils";
 import { MarkdownToolbar } from "./MarkdownToolbar";
@@ -39,16 +40,8 @@ export function MarkdownEditor({
   const [mdPreview, setMdPreview] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
-  useLayoutEffect(() => {
-    const el = textareaRef.current;
-    if (!el) return;
-    // Back to the height `rows` gives, then out to the text. A field that is
-    // not laid out (a closed tab) measures 0 and keeps its rows.
-    el.style.height = "";
-    if (el.scrollHeight > el.clientHeight) {
-      el.style.height = `${el.scrollHeight + el.offsetHeight - el.clientHeight}px`;
-    }
-  }, [value, mdPreview]);
+  // Grows from the height `rows` gives.
+  useGrowWithText(textareaRef, value, mdPreview);
 
   function applyMarkdown(prefix: string, suffix: string, placeholder: string) {
     const el = textareaRef.current;

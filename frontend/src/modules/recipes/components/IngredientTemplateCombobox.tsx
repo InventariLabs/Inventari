@@ -5,7 +5,7 @@ import { Link2, Loader2, Search, X } from "lucide-react";
 import { productTemplatesApi } from "@/lib/api/productTemplates";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/Button";
-import { useDebounce } from "@/module-sdk";
+import { useDebounce, WRITING_LINE } from "@/module-sdk";
 
 interface TemplateOption {
   id: string;
@@ -24,6 +24,8 @@ interface IngredientTemplateComboboxProps {
   disabled?: boolean;
   error?: boolean;
   className?: string;
+  /** A line to write on, without the search icon and the unlink button. */
+  line?: boolean;
 }
 
 const MIN_QUERY_LENGTH = 2;
@@ -46,6 +48,7 @@ export default function IngredientTemplateCombobox({
   disabled,
   error,
   className,
+  line,
 }: IngredientTemplateComboboxProps) {
   const { t } = useTranslation("recipes");
   const [open, setOpen] = useState(false);
@@ -165,10 +168,12 @@ export default function IngredientTemplateCombobox({
       <PopoverPrimitive.Trigger asChild>
         <div className={cn("relative flex-1 min-w-0", className)}>
           <div className="relative flex items-center">
-            <Search
-              size={13}
-              className="absolute left-2.5 text-on-muted pointer-events-none"
-            />
+            {!line && (
+              <Search
+                size={13}
+                className="absolute left-2.5 text-on-muted pointer-events-none"
+              />
+            )}
             <input
               ref={inputRef}
               type="text"
@@ -190,6 +195,7 @@ export default function IngredientTemplateCombobox({
                 // Input's focus ring, as the recipe's name field has.
                 "w-full pl-8 pr-7 py-1.5 text-sm bg-transparent h-auto rounded-lg border border-transparent",
                 "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/20 focus-visible:border-primary-500",
+                line && [WRITING_LINE, "h-control px-0 py-0.5 md:h-8"],
                 error ? "text-red-600 placeholder:text-red-400" : "",
               )}
             />
@@ -199,7 +205,7 @@ export default function IngredientTemplateCombobox({
                 className="absolute right-2 animate-spin text-on-muted pointer-events-none"
               />
             )}
-            {value && !loading && (
+            {value && !loading && !line && (
               <Button
                 type="button"
                 onClick={clearTemplate}

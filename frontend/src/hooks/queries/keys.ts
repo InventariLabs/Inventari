@@ -53,6 +53,10 @@ export const queryKeys = {
         ? (["items-search", q, storageId] as const)
         : (["items-search", q] as const),
     history: ["items", "history"] as const,
+    /** What is on hand of each of a few products; under the root, so a stock
+     * write asks again. */
+    ofProducts: (templateIds: string) =>
+      ["items", "of-products", templateIds] as const,
     itemHistory: (itemId: string) => ["items", itemId, "history"] as const,
     storageItems: (storageId: string) => ["storage-items", storageId] as const,
     /**
@@ -516,6 +520,8 @@ export const queryKeys = {
     count: ["product-templates", "count"] as const,
     detail: (templateId: string) => ["product-templates", templateId] as const,
     search: (term: string) => ["product-templates", "search", term] as const,
+    /** The plain list of matches, as a picker shows it. */
+    matches: (term: string) => ["product-templates", "matches", term] as const,
     stock: (templateId: string) =>
       ["product-templates", templateId, "stock"] as const,
   },

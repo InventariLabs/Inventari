@@ -961,8 +961,10 @@ Warehouse module is on; lines you did not count are left alone. With no line on
 the list it asks whether there is really nothing in the location. It refuses when:
 
 - the inventory period is closed (chapter 10),
-- stock changed while you were counting — those lines go back to be counted
-  again,
+- stock changed while you were counting, or the goods were moved to another
+  place — those lines go back to be counted again,
+- a line has goods counted, but its record now stands outside the counted
+  places — count the line as 0, or move the record back first,
 - a line is counted below the books while a delivery reserves goods there, and
   nobody has said whether they were counted — the message names those lines,
 - a difference over the tolerance has no reason, or has not been accepted by
@@ -1099,11 +1101,16 @@ slots you use (breakfast, lunch, dinner, snack) and servings per meal.
 
 ![This week's meal plan: breakfast and dinner over seven days, the meal still to cook, from today on, marked Cook Now, and under the week each day's carbohydrates, protein, fat and calories for one serving of each planned meal, with a note on the days whose ingredients have nutrition data only in part](images/meal-plan.webp)
 
-- Click an empty slot to **Pick a recipe**. The **Suggested** tab favours
-  recipes you can cook now, that use up what expires soon, that you have not
-  cooked lately and that are quick.
-- Drag meals between days. **Cook Now** starts taking the ingredients from stock
-  for that meal.
+- Click an empty slot to fill it with one of three things. A **Recipe**: the
+  **Suggested** tab favours recipes you can cook now, that use up what expires
+  soon, that you have not cooked lately and that are quick. A **Product** with a
+  quantity, such as two yoghurts. Or a **Note** ("Eating out"), which counts in
+  neither the shopping list nor the nutrition figures.
+- Drag meals between days; on a phone, use **Move** in a meal's menu. **Cook
+  Now** starts taking the ingredients from stock for a recipe. **Eaten** takes
+  the planned amount of a product out of stock; there is no undo.
+- Under the week are each day's calories: one serving of each recipe and the
+  whole quantity of each product. Open **Nutrition** for protein, fat and carbs.
 - **Copy to another week** makes a new plan with the same meals, shifted.
 - **Generate Shopping List** (with Shopping Lists on) collects what the whole
   plan needs, adds only what you are short of, and leaves out anything marked
@@ -1254,17 +1261,24 @@ Administrator roles book and hand out; a Viewer reads.
 
 ![The Rentals Today tab for 23 December 2026: one thing to hand out, one to take back and one loan late; the late APC Smart-UPS 3000VA with James Walker and its Extend and Take back buttons, an APC reserved for Riverside Primary School to hand out, another due back from Green Garden Foundation, and in service a Cisco Catalyst 9200L until 27 December and a Dell PowerEdge R750 in repair with no return date](images/rentals-today.webp)
 
-- **New booking** asks **Who is taking it** — a **Client** or a **Member**;
-  **New client** in the list adds one with a name, without the right to add
-  partners — the **Pickup** and the **Return**, and the equipment: a model with a number of units, or one
-  specific unit. A line that does not fit says what is in the way and offers
-  fewer units or the nearest window of the same length in which enough are
-  free. **Book** saves it; until the hand-out, **Cancel booking** frees the
-  window and keeps the booking in history.
+- **New booking** asks for the period first: press the pickup day and then the
+  return day on the strip, take **1 day**, **Weekend** or **Week**, or give exact
+  dates and times under **Other dates**. Below stand the things to take, one tile
+  per model and kit with how many are available for that period and, where
+  prices are set, what they cost (see **Charging** below); **Add** takes one and
+  **−** and **+** count them. A tile with nothing available says from when it is again.
+  Search by name, serial number or label, or scan a label, to take one
+  particular unit. Beside the things, or as a second step on a phone, stand
+  **Who is taking it** — a **Client** or a **Member**; **New client** in the list
+  adds one with a name, without the right to add partners — and the bill. A line
+  that does not fit says what is in the way and offers fewer units or the nearest
+  window of the same length in which enough are free. **Book** saves it; until
+  the hand-out, **Cancel booking** frees the window and keeps the booking in
+  history.
 
-![The New booking sheet: Who is taking it with Harper Catering chosen as the Partner, the Pickup and Return dates 24 and 26 December with their times, the Model line Cisco Meraki MR46 with the quantity stepper at 2 and 2 of 2 available, the note collect from the office, and the Book button](images/rentals-new-booking.webp)
+![The New booking page: pickup Wednesday 30 December and return 1 January over a strip of days with 1 day, Weekend, Week and Other dates; tiles of equipment saying how many are available, the chosen Cisco Meraki MR46 with its price and the quantity stepper at 2; beside them the client Harper Catering, the bill with its total and deposit, the note and the Book button with the amount](images/rentals-new-booking.webp)
 
-![The partner field of the New booking sheet with Harbour Street Deli typed and no partner found: the Create a new partner row under the search, over the New booking sheet with its Add equipment button and the note collect from the office, and Book still waiting for who is taking it](images/rentals-new-partner.webp)
+![The client field of the new booking page with Harbour Street Deli typed and no client found: the New client button under the search, beside the equipment tiles with one Cisco Meraki MR46 chosen](images/rentals-new-partner.webp)
 
 - **Hand out** takes a scan (barcode, serial number, asset tag or label code)
   or a choice for every unit, and is confirmed only when every line is
@@ -1359,7 +1373,9 @@ server your customers can reach.
 - On the same screen choose which equipment is **on the page** and describe it
   for customers; add a phone number and opening hours, and decide whether prices
   show and delivery is offered. The name, logo and rental terms come from the
-  settings.
+  settings. The phone, the hours and the two switches are changed by whoever
+  holds the **Manage the customer page** permission: administrators and
+  managers, or a role you give it to.
 - A customer sees each thing's picture, price, deposit and free days, never who
   has it, what it cost you, serial numbers or internal notes. They put several
   things, the days and their contact details into one request. A request books
@@ -1745,7 +1761,8 @@ on which nothing was picked has no destination to confirm.
   codes simply close the gap.
 - **Corrections.** A completed document has **New correction**: per line, the
   change in quantity and a reason. **Apply correction** confirms and completes
-  it at once. Only quantities can be corrected.
+  it at once. Only quantities can be corrected. A transfer's correction is a
+  transfer of its own, worked like any other (10.7, **Corrections**).
 - **Returns.** A completed receipt, delivery or transfer offers **Create
   return**. A receipt's return is a delivery back to the supplier, taken off
   the shelf the goods were received onto.
@@ -2145,6 +2162,14 @@ as any document: one cannot be created in a closed month, and one whose month
 has closed since it was written cannot be confirmed or completed until the
 month is reopened. A correction has no date of its own to change, so the
 period that decides is the day it was written.
+
+A **transfer** is corrected by moving the difference, in a new transfer that
+names the one it corrects and is confirmed and completed like any other. Fewer
+moved than booked go back from the destination to the source; more moved than
+booked are taken from the source again, and the correction is refused when the
+source does not hold them. Raise some lines and lower others in two separate
+corrections. The correcting transfer is not itself corrected, returned or
+undone: correct the original again.
 
 **Closing a period.** **Period closure** closes a calendar month
 (10.8). In a closed month no document can be created, edited, confirmed,
@@ -3128,6 +3153,9 @@ parts can give several. Open each of them and receive its goods when they are
 really back, as any receipt (chapter 10). Each then reads **Returned**: its
 goods are in stock, the order shows that much less shipped and the customer
 owes less. Money already paid is given back as a negative payment (16.6).
+The shipment's record under **Invoice** drops the returned goods too, and goes
+away when nothing is left to invoice, unless it was already sent to your
+invoicing program or invoiced; correct that invoice in the program.
 
 ### 16.8 A customer's terms and standing orders
 

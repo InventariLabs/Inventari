@@ -469,6 +469,14 @@ and under the anchor lock of the group. The records of the rows nobody
 counted are not written. A shelf no row of which was counted is not touched
 at all.
 
+A count writes only records standing in the places it covers. A record moved
+whole keeps its quantity, so the guard also compares places: for a record that
+left the counted tree the row now expects 0, and for one moved within the tree
+the row follows it to its new shelf. Either way a counted row goes back to be
+counted again, and an empty old shelf counted as 0 then changes nothing. Goods
+still counted for a record outside the tree refuse the close
+(`STOCK_TAKE_COUNTED_GOODS_ELSEWHERE`).
+
 Consequence worth knowing: the delta is measured on the records, so a shelf
 whose records and movement ledger had already drifted apart keeps that
 drift — the count's movement carries the record's own delta, not the gap.

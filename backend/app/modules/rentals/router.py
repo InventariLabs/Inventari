@@ -29,7 +29,7 @@ from app.core.module_sdk import (
 from app.core.public_api import core_api
 from app.modules.equipment.equipment_api import EquipmentAssetDTO, equipment_api
 
-from . import _documents, _kits, _requests, service
+from . import _catalogue, _documents, _kits, _requests, service
 from ._availability import (
     check_line,
     load_fleet,
@@ -79,6 +79,7 @@ from .schemas import (
     ReturnRequest,
     TodayResponse,
 )
+from .schemas_catalogue import CatalogueResponse
 
 router = APIRouter(
     dependencies=[
@@ -120,6 +121,17 @@ async def calendar_endpoint(
     return await service.calendar_view(
         db, org_id, starts_at, ends_at, model=model, category_id=category_id
     )
+
+
+@router.get('/catalogue', response_model=CatalogueResponse)
+async def catalogue_endpoint(
+    starts_at: datetime = Query(...),
+    ends_at: datetime = Query(...),
+    current_user: UserContextDTO = Depends(get_current_user_context),
+    db: AsyncSession = Depends(get_async_db, scope='function'),
+    org_id: UUID = Depends(require_org),
+) -> CatalogueResponse:
+    return await _catalogue.build_catalogue(db, org_id, starts_at, ends_at)
 
 
 @router.get('/bookings', response_model=PaginatedResponse[BookingListRow])

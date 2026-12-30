@@ -154,7 +154,8 @@ function ReturnOfReference({
   doc: WarehouseDocument;
   t: (key: string, options?: Record<string, unknown>) => string;
 }) {
-  if (!doc.return_of_id) return null;
+  // A transfer back that corrects its original names it as corrected, once.
+  if (!doc.return_of_id || doc.corrects_document_id) return null;
   return (
     <div>
       <p className="text-xs text-on-muted mb-0.5">
@@ -333,8 +334,9 @@ export function DocumentMetadataGrid({
   // writes reason_code needs a branch here.
   const reason = (() => {
     if (!doc.reason_code) return null;
+    // A correcting transfer carries a correction's reason.
     const ns =
-      doc.type === "CORRECTION"
+      doc.type === "CORRECTION" || doc.corrects_document_id
         ? "correction"
         : doc.type === "SCRAP"
           ? "scrap"
@@ -433,7 +435,7 @@ export function DocumentMetadataGrid({
           )}
         </Fragment>
       ))}
-      {doc.type === "CORRECTION" && doc.corrects_document_id && (
+      {doc.corrects_document_id && (
         <div>
           <p className="text-xs text-on-muted mb-0.5">
             {t("warehouse:fields.externalReference")}

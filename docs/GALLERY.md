@@ -158,16 +158,15 @@ reserved, handed-out and late time beside service blocks and buffer hours.
 **A booking** — who has what and when, its line, and the return form that
 records each unit's condition.
 
-![The New booking sheet: Who is taking it with Harper Catering chosen as the Partner, the Pickup and Return dates 24 and 26 December with their times, the Model line Cisco Meraki MR46 with the quantity stepper at 2 and 2 of 2 available, the note collect from the office, and the Book button](images/rentals-new-booking.webp)
+![The New booking page: pickup Wednesday 30 December and return 1 January over a strip of days with 1 day, Weekend, Week and Other dates; tiles of equipment saying how many are available, the chosen Cisco Meraki MR46 with its price and the quantity stepper at 2; beside them the client Harper Catering, the bill with its total and deposit, the note and the Book button with the amount](images/rentals-new-booking.webp)
 
-**New booking** — who is taking it, the pickup and the return, and the
-equipment as a model with a number of units, a specific unit or a kit.
+**New booking** — the period first, then the equipment taken from tiles of
+models and kits, with the bill beside it.
 
-![The partner field of the New booking sheet with Harbour Street Deli typed and no partner found: the Create a new partner row under the search, over the New booking sheet with its Add equipment button and the note collect from the office, and Book still waiting for who is taking it](images/rentals-new-partner.webp)
+![The client field of the new booking page with Harbour Street Deli typed and no client found: the New client button under the search, beside the equipment tiles with one Cisco Meraki MR46 chosen](images/rentals-new-partner.webp)
 
-**A new borrower** — the partner field searches the directory and, when the
-name is not there yet, offers to create the partner without leaving the
-sheet.
+**A new borrower** — the client field searches the directory and, when the
+name is not there yet, adds the client without leaving the page.
 
 ![The Hand out screen of the Riverside Primary School booking: the banner APC Smart-UPS 3000VA · SN-100083 scanned, the scan field, To hand out · 1 of 1 with the unit marked specific unit · ready, and Confirm the hand-out now enabled](images/rentals-hand-out.webp)
 

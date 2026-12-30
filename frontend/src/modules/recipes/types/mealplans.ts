@@ -4,8 +4,7 @@ import type { WithServerDefaults } from "@/types/request";
 /** The slots a plan's day is divided into. */
 export type MealSlot = components["schemas"]["MealSlot"];
 
-/** One planned meal; the wire types `notes` and `picking_session_id`
- * optional-nullable. */
+/** One planned recipe, product or note; `kind` says which. */
 export type MealPlanEntry = components["schemas"]["MealPlanEntrySchema"];
 
 /** A meal plan, as `GET /meal-plans/:id` answers. */
@@ -24,6 +23,9 @@ export type MealPlanUpdateInput = WithServerDefaults<
 >;
 
 export type MealPlanEntryCreate = components["schemas"]["MealPlanEntryCreate"];
+
+/** What a slot takes: a recipe, a product with its quantity, or a note. */
+export type MealPlanAddition = Omit<MealPlanEntryCreate, "date" | "slot">;
 
 export type MealPlanEntryUpdate = components["schemas"]["MealPlanEntryUpdate"];
 

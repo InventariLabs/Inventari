@@ -16864,17 +16864,45 @@
           "maker"
         ],
         "summary": "Record Made Production",
-        "description": "Record a run that already happened: created and completed in one step.\n\n``planned_qty`` is what came out, in the product's unit. An ingredient the\nrecords hold too little of does not refuse the run: what they hold is\nconsumed, the rest is the line's ``shortfall_qty``, and the ingredient is\nput up for a count in To do. 422 ``insufficient_stock`` only for a line\nwhose measure cannot be compared with its stock, and ``empty_bom`` for a\nrecipe with no ingredients.",
+        "description": "Record a run that already happened: created and completed in one step.\n\nA repeated ``Idempotency-Key`` gets the first answer back and records\nnothing again.\n\n``planned_qty`` is what came out, in the product's unit. An ingredient the\nrecords hold too little of does not refuse the run: what they hold is\nconsumed, the rest is the line's ``shortfall_qty``, and the ingredient is\nput up for a count in To do. 422 ``insufficient_stock`` only for a line\nwhose measure cannot be compared with its stock, and ``empty_bom`` for a\nrecipe with no ingredients.",
         "operationId": "record_made_production_api_v1_maker_production_orders_made_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 8,
+                  "maxLength": 64
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/ProductionMadeCreate"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "201": {
@@ -16897,15 +16925,7 @@
               }
             }
           }
-        },
-        "security": [
-          {
-            "OAuth2PasswordBearer": []
-          },
-          {
-            "ApiKey": []
-          }
-        ]
+        }
       }
     },
     "/api/v1/maker/production/orders/preview": {
@@ -17634,7 +17654,7 @@
           "maker"
         ],
         "summary": "Record Production Portion",
-        "description": "Put a portion of an in-progress run's output on the shelf, on its day.",
+        "description": "Put a portion of an in-progress run's output on the shelf, on its day.\n\nA repeated ``Idempotency-Key`` gets the first answer back and puts nothing\nmore on the shelf.",
         "operationId": "record_production_portion_api_v1_maker_production_orders__order_id__portions_post",
         "security": [
           {
@@ -17653,6 +17673,24 @@
               "type": "string",
               "format": "uuid",
               "title": "Order Id"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 8,
+                  "maxLength": 64
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
             }
           }
         ],
@@ -27998,6 +28036,67 @@
         }
       }
     },
+    "/api/v1/recipes/meal-plans/{plan_id}/entries/{entry_id}/eaten": {
+      "post": {
+        "tags": [
+          "Recipes"
+        ],
+        "summary": "Eat Plan Entry",
+        "operationId": "eat_plan_entry_api_v1_recipes_meal_plans__plan_id__entries__entry_id__eaten_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "plan_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Plan Id"
+            }
+          },
+          {
+            "name": "entry_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Entry Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MealPlanEntrySchema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/recipes/meal-plans/{plan_id}/generate-shopping-list": {
       "post": {
         "tags": [
@@ -32095,20 +32194,8 @@
         "tags": [
           "Rentals"
         ],
-        "summary": "Get Catalogue Settings Endpoint",
-        "operationId": "get_catalogue_settings_endpoint_api_v1_rentals_catalogue_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CatalogueSettings"
-                }
-              }
-            }
-          }
-        },
+        "summary": "Catalogue Endpoint",
+        "operationId": "catalogue_endpoint_api_v1_rentals_catalogue_get",
         "security": [
           {
             "OAuth2PasswordBearer": []
@@ -32116,31 +32203,36 @@
           {
             "ApiKey": []
           }
-        ]
-      },
-      "put": {
-        "tags": [
-          "Rentals"
         ],
-        "summary": "Set Catalogue Settings Endpoint",
-        "operationId": "set_catalogue_settings_endpoint_api_v1_rentals_catalogue_put",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CatalogueSettings"
-              }
+        "parameters": [
+          {
+            "name": "starts_at",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "title": "Starts At"
             }
           },
-          "required": true
-        },
+          {
+            "name": "ends_at",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "title": "Ends At"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CatalogueSettings"
+                  "$ref": "#/components/schemas/CatalogueResponse"
                 }
               }
             }
@@ -32155,15 +32247,7 @@
               }
             }
           }
-        },
-        "security": [
-          {
-            "OAuth2PasswordBearer": []
-          },
-          {
-            "ApiKey": []
-          }
-        ]
+        }
       }
     },
     "/api/v1/rentals/catalogue/public-link": {
@@ -32263,6 +32347,82 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PublicLinkState"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ]
+      }
+    },
+    "/api/v1/rentals/catalogue/settings": {
+      "get": {
+        "tags": [
+          "Rentals"
+        ],
+        "summary": "Get Catalogue Settings Endpoint",
+        "operationId": "get_catalogue_settings_endpoint_api_v1_rentals_catalogue_settings_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogueSettings"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Rentals"
+        ],
+        "summary": "Set Catalogue Settings Endpoint",
+        "operationId": "set_catalogue_settings_endpoint_api_v1_rentals_catalogue_settings_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CatalogueSettings"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogueSettings"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -62892,6 +63052,171 @@
         "type": "object",
         "title": "CarrierSuggestions"
       },
+      "CatalogueEntry": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "model",
+              "unit",
+              "kit"
+            ],
+            "title": "Kind"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "kit_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kit Id"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary"
+          },
+          "category_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Category Ids"
+          },
+          "image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Url"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "free": {
+            "type": "integer",
+            "title": "Free"
+          },
+          "free_from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Free From"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price"
+          },
+          "units": {
+            "items": {
+              "$ref": "#/components/schemas/CatalogueUnit"
+            },
+            "type": "array",
+            "title": "Units"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "name",
+          "category_ids",
+          "total",
+          "free",
+          "units"
+        ],
+        "title": "CatalogueEntry",
+        "description": "A model, a unit that has no model, or a kit."
+      },
+      "CatalogueResponse": {
+        "properties": {
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "categories": {
+            "items": {
+              "$ref": "#/components/schemas/CategoryOption"
+            },
+            "type": "array",
+            "title": "Categories"
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/CatalogueEntry"
+            },
+            "type": "array",
+            "title": "Entries"
+          }
+        },
+        "type": "object",
+        "required": [
+          "categories",
+          "entries"
+        ],
+        "title": "CatalogueResponse"
+      },
       "CatalogueRow": {
         "properties": {
           "key": {
@@ -63084,6 +63409,109 @@
           "things"
         ],
         "title": "CatalogueThings"
+      },
+      "CatalogueUnit": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "serial_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Serial Number"
+          },
+          "asset_tag": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asset Tag"
+          },
+          "barcode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Barcode"
+          },
+          "label_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label Code"
+          },
+          "image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Url"
+          },
+          "free": {
+            "type": "boolean",
+            "title": "Free"
+          },
+          "free_from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Free From"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "free"
+        ],
+        "title": "CatalogueUnit",
+        "description": "One unit, as a search or a scanned label finds it."
       },
       "Category": {
         "properties": {
@@ -84201,9 +84629,56 @@
             "$ref": "#/components/schemas/MealSlot"
           },
           "recipe_id": {
-            "type": "string",
-            "format": "uuid",
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Recipe Id"
+          },
+          "template_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Template Id"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 9999999.999,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantity"
+          },
+          "uom_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uom Id"
           },
           "servings": {
             "anyOf": [
@@ -84242,10 +84717,19 @@
         "type": "object",
         "required": [
           "date",
-          "slot",
-          "recipe_id"
+          "slot"
         ],
-        "title": "MealPlanEntryCreate"
+        "title": "MealPlanEntryCreate",
+        "description": "A recipe, a product with its quantity, or neither: a free note."
+      },
+      "MealPlanEntryKind": {
+        "type": "string",
+        "enum": [
+          "recipe",
+          "product",
+          "note"
+        ],
+        "title": "MealPlanEntryKind"
       },
       "MealPlanEntrySchema": {
         "properties": {
@@ -84262,14 +84746,25 @@
           "slot": {
             "$ref": "#/components/schemas/MealSlot"
           },
+          "kind": {
+            "$ref": "#/components/schemas/MealPlanEntryKind"
+          },
           "recipe_id": {
-            "type": "string",
-            "format": "uuid",
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Recipe Id"
           },
           "recipe_name": {
             "type": "string",
-            "title": "Recipe Name"
+            "title": "Recipe Name",
+            "default": ""
           },
           "recipe_image_url": {
             "anyOf": [
@@ -84283,8 +84778,66 @@
             "title": "Recipe Image Url"
           },
           "servings": {
-            "type": "integer",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Servings"
+          },
+          "template_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Template Id"
+          },
+          "product_name": {
+            "type": "string",
+            "title": "Product Name",
+            "default": ""
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantity"
+          },
+          "uom_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uom Id"
+          },
+          "uom_symbol": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uom Symbol"
           },
           "notes": {
             "anyOf": [
@@ -84329,9 +84882,7 @@
           "id",
           "date",
           "slot",
-          "recipe_id",
-          "recipe_name",
-          "servings",
+          "kind",
           "order"
         ],
         "title": "MealPlanEntrySchema"
@@ -121688,6 +122239,46 @@
             "type": "integer",
             "title": "Late Minutes",
             "default": 0
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "pictures": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Pictures"
+          },
+          "units_count": {
+            "type": "integer",
+            "title": "Units Count",
+            "default": 0
+          },
+          "money": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TodayMoney"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -121698,6 +122289,74 @@
           "at"
         ],
         "title": "TodayItem"
+      },
+      "TodayMoney": {
+        "properties": {
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "due": {
+            "type": "string",
+            "title": "Due"
+          },
+          "paid": {
+            "type": "boolean",
+            "title": "Paid"
+          },
+          "late_fee": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Late Fee"
+          },
+          "deposit_to_take": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deposit To Take"
+          },
+          "deposit_held": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deposit Held"
+          },
+          "agreement_confirmed": {
+            "type": "boolean",
+            "title": "Agreement Confirmed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "due",
+          "paid",
+          "agreement_confirmed"
+        ],
+        "title": "TodayMoney",
+        "description": "What a priced booking still asks of the person at the counter."
       },
       "TodayResponse": {
         "properties": {

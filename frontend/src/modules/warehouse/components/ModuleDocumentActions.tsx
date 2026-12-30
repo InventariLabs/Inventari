@@ -159,6 +159,7 @@ export function DocumentHeaderActions({
         stockAlreadyApplied={doc.stock_already_applied}
         requestedBy={doc.requested_by}
         isReversed={!!doc.reversed_by_id}
+        isItselfACorrection={!!doc.corrects_document_id}
         canStartPicking={canStartPicking}
         pickingDone={picked}
         scanSessionOpen={scanSessionOpen}

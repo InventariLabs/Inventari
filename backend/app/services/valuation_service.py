@@ -11,7 +11,7 @@ A Core service writing a Core model, exposed as ``core_api.valuation``, so the
 
 import uuid
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import Any, cast
@@ -93,11 +93,12 @@ class DeliveryPosting:
     ``cost`` is what the consumed layers were worth, or ``None`` when they could
     not say: they did not cover the move, held unpriced stock, or were not all
     in the organization's currency. A caller pricing what the outflow produced
-    needs to know.
+    needs to know. ``taken`` is how much came off each of ``consumed_layers``.
     """
 
     consumed_layers: list['StockValuationLayer']
     cost: Decimal | None
+    taken: list[Decimal] = field(default_factory=list)
 
 
 async def _organization_currency(db: AsyncSession, organization_id: UUID) -> str | None:
@@ -1198,6 +1199,7 @@ class ValuationService:
 
         remaining_to_deliver = quantity
         consumed_layers = []
+        taken_from_each: list[Decimal] = []
         # Full precision: rounding the parts before summing makes a total miss
         # its lines.
         consumed_value = Decimal('0')
@@ -1241,6 +1243,7 @@ class ValuationService:
             layer.remaining_qty = layer.remaining_qty - taken
             remaining_to_deliver = remaining_to_deliver - taken
             consumed_layers.append(layer)
+            taken_from_each.append(taken)
 
         if batch is None:
             # Inside a posting the changed layers are written by its next read
@@ -1312,4 +1315,6 @@ class ValuationService:
             db.add(outgoing)
             await db.flush()
 
-        return DeliveryPosting(consumed_layers, consumed_value if covered else None)
+        return DeliveryPosting(
+            consumed_layers, consumed_value if covered else None, taken_from_each
+        )

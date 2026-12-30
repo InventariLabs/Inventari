@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { arrayMove } from "@dnd-kit/sortable";
 import type { IngredientDraft } from "@/modules/recipes/components/RecipeIngredientRow";
 
 /** A group of ingredient lines as the form edits it. Rows point at its key, so a
@@ -62,6 +63,16 @@ export function useIngredientRows(
     setIngredients((prev) => prev.filter((i) => i._key !== key));
   };
 
+  /** Puts a line where another one stands. */
+  const moveIngredient = (key: number, over: number) => {
+    setIngredients((prev) => {
+      const from = prev.findIndex((i) => i._key === key);
+      const to = prev.findIndex((i) => i._key === over);
+      if (from === -1 || to === -1) return prev;
+      return arrayMove(prev, from, to);
+    });
+  };
+
   const updateIngredient = (
     key: number,
     field: keyof IngredientDraft,
@@ -104,6 +115,7 @@ export function useIngredientRows(
     setIngredients,
     addIngredient,
     removeIngredient,
+    moveIngredient,
     updateIngredient,
     addSection,
     renameSection,

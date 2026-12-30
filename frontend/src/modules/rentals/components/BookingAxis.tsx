@@ -1,7 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
-import { Package } from "lucide-react";
 
 import {
   ScrollRow,
@@ -26,6 +25,7 @@ import {
 } from "../lib/axis";
 import { countedText, plainAmount, useMoney } from "../lib/money";
 import { DayColumns, NowLine } from "./DayGrid";
+import { Picture } from "./Picture";
 
 type BookedLine = Booking["lines"][number];
 type ChargedLine = Charges["lines"][number];
@@ -188,34 +188,6 @@ const isOneColumn = (bar: PriceBar, step: number) =>
 function barLook(booking: Booking, bar: PriceBar): string {
   if (booking.status === "CANCELLED") return QUIET_BAR;
   return isFurther(bar) ? FURTHER_BAR : SOLID_BAR;
-}
-
-function Picture({
-  url,
-  small = false,
-}: {
-  url?: string | null;
-  small?: boolean;
-}) {
-  return (
-    <div
-      className={cn(
-        "flex shrink-0 items-center justify-center overflow-hidden rounded-lg bg-surface-raised",
-        small ? "h-7 w-7" : "h-10 w-10 md:h-12 md:w-12",
-      )}
-    >
-      {url ? (
-        <img
-          src={url}
-          alt=""
-          loading="lazy"
-          className="h-full w-full object-cover"
-        />
-      ) : (
-        <Package size={small ? 16 : 20} className="text-on-muted" />
-      )}
-    </div>
-  );
 }
 
 function WideAxis({ booking, length }: { booking: Booking; length: string }) {

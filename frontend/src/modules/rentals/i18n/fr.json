@@ -32,19 +32,16 @@
   },
   "today": {
     "newBooking": "Nouvelle réservation",
-    "pickupsCount": "À remettre aujourd’hui",
-    "returnsCount": "À récupérer aujourd’hui",
-    "lateCount": "En retard",
     "lateTitle": "En retard",
     "noLate": "Rien n’est en retard.",
-    "noLateHint": "Un prêt non rendu à temps apparaît ici.",
     "extend": "Prolonger",
     "takeBack": "Récupérer",
-    "pickupsTitle": "À remettre aujourd’hui",
+    "takeBackShort": "Récupérer",
+    "pickupsTitle": "Sorties",
     "noPickups": "Aucune remise aujourd’hui.",
     "noPickupsHint": "Les réservations qui commencent aujourd’hui apparaissent ici.",
     "handOut": "Remettre",
-    "returnsTitle": "À récupérer aujourd’hui",
+    "returnsTitle": "Retours",
     "noReturns": "Aucun retour aujourd’hui.",
     "noReturnsHint": "Les prêts à rendre aujourd’hui apparaissent ici.",
     "inServiceTitle": "En service",
@@ -62,9 +59,22 @@
     "expiredHint": "Elles ne peuvent plus être remises. Prolongez-en une vers une nouvelle période si l'équipement est libre.",
     "repairNoDate": "En réparation, sans date de retour",
     "newShort": "Nouvelle",
-    "pickupsShort": "À remettre",
-    "returnsShort": "À récupérer",
-    "quiet": "Aujourd’hui, rien ne sort et rien ne rentre."
+    "quiet": "Aujourd’hui, rien ne sort et rien ne rentre.",
+    "pickupsSummary_one": "{{count}} sortie",
+    "pickupsSummary_other": "{{count}} sorties",
+    "returnsSummary_one": "{{count}} retour",
+    "returnsSummary_other": "{{count}} retours",
+    "lateSummary_one": "{{count}} en retard",
+    "lateSummary_other": "{{count}} en retard",
+    "call": "Appeler {{phone}}",
+    "callShort": "Appeler",
+    "lateAmount": "{{due}}, dont {{fee}} de pénalité de retard",
+    "toPay": "À payer {{amount}}",
+    "depositTake": "Caution : recevoir {{amount}}",
+    "depositReturn": "Caution : rendre {{amount}}",
+    "depositTaken": "Caution reçue : {{amount}}",
+    "unconfirmed": "Accord non confirmé",
+    "fromDay": "depuis le {{date}}"
   },
   "bookings": {
     "search": "Rechercher",
@@ -140,15 +150,10 @@
     "noEquipmentHint": "Ajoutez d'abord de l'équipement ; il apparaîtra ensuite ici avec ses unités.",
     "addEquipment": "Ajouter de l'équipement",
     "needEquipment": "Ajoutez d'abord de l'équipement ; il n'y a encore rien à réserver.",
-    "modelLine": "Modèle",
-    "assetLine": "Bien",
-    "model": "Modèle",
     "chooseModel": "Choisir un modèle",
     "units_one": "{{count}} bien",
     "units_other": "{{count}} biens",
-    "asset": "Bien",
     "chooseAsset": "Choisir un bien",
-    "fits": "Disponible",
     "freeOf": "{{available}} sur {{total}} disponibles",
     "removeLine": "Retirer la ligne",
     "doesNotFit": "Seuls {{available}} sur {{requested}} sont libres sur cette période",
@@ -160,7 +165,6 @@
     "reduceTo_one": "Réduire à {{count}} bien",
     "reduceTo_other": "Réduire à {{count}} biens",
     "moveTo": "Déplacer au {{from}} – {{to}}, quand assez sont libres",
-    "addLine": "Ajouter du matériel",
     "note": "Note (facultatif)",
     "notePlaceholder": "p. ex. M. Nowak viendra le chercher",
     "needBorrower": "Choisissez qui le prend",
@@ -173,8 +177,6 @@
     "timeOf": "{{label}} : heure",
     "heldBy_one": "Retenu par une réservation de modèle : {{name}} ({{count}} bien)",
     "heldBy_other": "Retenu par une réservation de modèle : {{name}} ({{count}} biens)",
-    "kitLine": "Kit",
-    "chooseKit": "Choisir un kit",
     "kitHint": "Un kit se réserve en une ligne ; un scan à la remise emporte tout le kit.",
     "duplicateUnit": "Cet équipement figure déjà sur une autre ligne. Supprimez l'une des deux.",
     "bookAgainHint": "Copié depuis la réservation de {{name}}. Choisissez de nouvelles dates et vérifiez les lignes avant d'enregistrer.",
@@ -182,7 +184,13 @@
     "openRepairNamed": "Ouvrir la réparation : {{name}}",
     "openInspections": "Ouvrir les contrôles",
     "openInspectionsNamed": "Ouvrir les contrôles : {{name}}",
-    "needLine": "Choisissez ce qui est prêté"
+    "needLine": "Choisissez ce qui est prêté",
+    "saveAmount": "Réserver · {{amount}}",
+    "toBill": "Suite : qui le prend",
+    "back": "Retour au matériel",
+    "things_one": "{{count}} article",
+    "things_many": "{{count}} articles",
+    "things_other": "{{count}} articles"
   },
   "detail": {
     "title": "Réservation",
@@ -362,7 +370,9 @@
     "read": "Voir les locations",
     "readDesc": "Peut ouvrir le module et lire les réservations et blocages",
     "write": "Gérer les locations",
-    "writeDesc": "Peut réserver du matériel, le remettre, le récupérer, prolonger une réservation et bloquer un bien"
+    "writeDesc": "Peut réserver du matériel, le remettre, le récupérer, prolonger une réservation et bloquer un bien",
+    "manage": "Gérer la page clients",
+    "manageDesc": "Peut modifier les réglages de la page clients : prix, livraison, téléphone et horaires d’ouverture"
   },
   "history": {
     "title": "Locations",
@@ -437,7 +447,6 @@
     "hours_other": "{{count}} heures"
   },
   "price": {
-    "title": "Prix",
     "rental": "Location",
     "rentalPrice": "Prix de la location",
     "reason": "Motif du changement",
@@ -449,7 +458,7 @@
     "deposit": "Caution",
     "atPickup": "Au retrait",
     "percentAtPickup": "{{percent}} % du prix, au retrait",
-    "lineCounted": "{{counted}} × {{quantity}} pièces"
+    "total": "Total"
   },
   "prices": {
     "title": "Tarifs",
@@ -856,5 +865,29 @@
     "keep": "La garder",
     "dayCount_one": "{{count}} jour",
     "dayCount_other": "{{count}} jours"
+  },
+  "period": {
+    "oneDay": "1 jour",
+    "weekend": "Week-end",
+    "week": "Semaine",
+    "other": "Autres dates",
+    "days": "Jours"
+  },
+  "shelf": {
+    "all": "Tout",
+    "kits": "Kits",
+    "search": "Chercher du matériel ou scanner une étiquette",
+    "add": "Ajouter",
+    "addNamed": "Ajouter {{name}}",
+    "noMatch": "Aucun résultat",
+    "taken": "Pris sur cette période",
+    "freeFrom": "Libre à partir du {{date}}",
+    "noLongerFree": "Plus libre sur cette période",
+    "unitFree": "Libre"
+  },
+  "bill": {
+    "title": "Note",
+    "empty": "Rien de choisi pour l’instant",
+    "gone": "Ceci ne peut plus être réservé"
   }
 }

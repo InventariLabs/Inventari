@@ -4,31 +4,7 @@ import { useTranslation } from "react-i18next";
 import { formatDateInZone, useOrganizationTimezone } from "@/module-sdk";
 
 import type { RequestDetail } from "../api/customerPage";
-import type { LineDraft } from "./BookingFormSections";
 import { Clashes, thingsText } from "./RequestFacts";
-
-/**
- * A request's lines as drafts. A thing that has left the register has nothing to
- * book and is left out; the hint above the form still names it.
- */
-export function linesAsked(
-  request: RequestDetail,
-  newKey: () => number,
-): LineDraft[] {
-  return request.lines.flatMap((line): LineDraft[] => {
-    if (!line.item_id && !line.model) return [];
-    return [
-      {
-        key: newKey(),
-        kind: line.item_id ? "asset" : "model",
-        model: line.item_id ? "" : (line.model ?? ""),
-        itemId: line.item_id ?? "",
-        kitId: "",
-        quantity: line.item_id ? 1 : line.quantity,
-      },
-    ];
-  });
-}
 
 /** The client a request names, where the register holds nobody like them. */
 export function suggestedBy(request?: RequestDetail) {

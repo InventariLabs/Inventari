@@ -3,13 +3,11 @@ import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { extractApiError, extractApiErrorCode } from "@/lib/errors";
 import { RECIPES_PURPOSE_KEY } from "@/modules/recipes/components/RecipesAiSettings";
-import {
-  useCreateRecipe,
-  usePreviewImport,
-} from "@/modules/recipes/hooks/useRecipes";
+import { useCreateRecipeWithPhoto } from "@/modules/recipes/hooks/useCreateRecipeWithPhoto";
+import { usePreviewImport } from "@/modules/recipes/hooks/useRecipes";
 import { useAiPurposes } from "@/modules/settings/hooks/useAiConnections";
 import { ImportModal } from "./ImportModal";
-import ImportReviewModal from "./ImportReviewModal";
+import ImportReview from "./ImportReview";
 import type { TFunction } from "i18next";
 import type { Recipe, RecipeCreateInput } from "@/modules/recipes/types/core";
 import type { RecipeImportPreview } from "@/modules/recipes/types/nutrition";
@@ -20,10 +18,13 @@ interface RecipeImportManagerProps {
   t: TFunction;
   onClose: () => void;
   onImported: (recipe: Recipe) => void;
+  /** Said as the review opens and closes: it is a page, not a sheet, and the
+   * parent clears its own content out of the way. */
+  onReviewingChange: (reviewing: boolean) => void;
 }
 
 /**
- * Owns the recipe import flow: the URL/JSON preview, then the review modal. The
+ * Owns the recipe import flow: the URL/JSON preview, then the review page. The
  * parent mounts it while the import is open and navigates away via
  * `onImported`.
  */
@@ -31,6 +32,7 @@ export function RecipeImportManager({
   t,
   onClose,
   onImported,
+  onReviewingChange,
 }: RecipeImportManagerProps) {
   // Null until the reader picks a tab or edits a field: until then the
   // registry's answer decides the tab, and a late answer moves the sheet off a
@@ -46,7 +48,7 @@ export function RecipeImportManager({
   const [askReplaceWithExample, setAskReplaceWithExample] = useState(false);
 
   const previewMutation = usePreviewImport();
-  const createMutation = useCreateRecipe();
+  const creation = useCreateRecipeWithPhoto();
 
   // The AI purpose registry knows before any click whether URL import can work.
   // Read `usable`, not the raw binding, which can name a connection the rules
@@ -97,6 +99,7 @@ export function RecipeImportManager({
       }
       setImportPreview(preview);
       setModalOpen(false);
+      onReviewingChange(true);
     } catch (err) {
       if (extractApiErrorCode(err) === "LLM_PURPOSE_UNBOUND") {
         // Race fallback: the binding vanished after the modal opened. The
@@ -118,10 +121,13 @@ export function RecipeImportManager({
     }
   };
 
-  const handleReviewSave = async (data: RecipeCreateInput) => {
+  const handleReviewSave = async (
+    data: RecipeCreateInput,
+    photo: File | null,
+  ) => {
     setSaveError(null);
     try {
-      const recipe = await createMutation.mutateAsync(data);
+      const recipe = await creation.mutateAsync(data, photo);
       toast.success(
         t("recipes:import_export.import_success", { name: recipe.name }),
       );
@@ -237,14 +243,15 @@ export function RecipeImportManager({
       />
 
       {importPreview && (
-        <ImportReviewModal
+        <ImportReview
           preview={importPreview}
           onSave={handleReviewSave}
           onBack={() => {
             setImportPreview(null);
             setModalOpen(true);
+            onReviewingChange(false);
           }}
-          isSaving={createMutation.isPending}
+          isSaving={creation.isPending}
           saveError={saveError}
         />
       )}

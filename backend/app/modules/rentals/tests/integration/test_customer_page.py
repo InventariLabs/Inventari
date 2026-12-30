@@ -187,7 +187,7 @@ class TestThePage:
     def test_hidden_prices_leave_no_sum_behind(
         self, client: TestClient, rental_auth: dict[str, str], shop: str
     ) -> None:
-        _put(client, rental_auth, '/catalogue', {'show_prices': False})
+        _put(client, rental_auth, '/catalogue/settings', {'show_prices': False})
         thing = _thing(client, shop)
 
         estimate = client.post(
@@ -208,6 +208,25 @@ class TestThePage:
         assert (own['total'], own['deposit']) == (None, None)
         # The organization still sees what the request comes to.
         assert _waiting(client, rental_auth)[0]['total'] == '220.00'
+
+    def test_its_settings_are_changed_only_by_who_manages_rentals(
+        self, client: TestClient, rental_org: Organization, shop: str, h
+    ) -> None:
+        clerk = h.create_user(rental_org, email='clerk@example.com', role='user')
+        h.grant_permissions(clerk, ['rentals:read', 'rentals:write'])
+        keeper = h.create_user(rental_org, email='keeper@example.com', role='user')
+        h.grant_permissions(keeper, ['rentals:read', 'rentals:write', 'rentals:manage'])
+        manager = h.create_user(rental_org, email='m@example.com', role='manager')
+        path = f'{RENTALS}/catalogue/settings'
+        body = {'show_prices': False}
+
+        refused = client.put(path, headers=h.get_auth_headers(clerk), json=body)
+        read = client.get(path, headers=h.get_auth_headers(clerk))
+
+        assert refused.status_code == 403, refused.text
+        assert read.json()['show_prices'] is True
+        for allowed in (keeper, manager):
+            _put(client, h.get_auth_headers(allowed), '/catalogue/settings', body)
 
     def test_only_its_own_link_opens_it(
         self,

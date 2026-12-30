@@ -535,7 +535,8 @@ function UndoRefusedNote({ doc }: { doc: WarehouseDocument }) {
   if (
     doc.status !== "COMPLETED" ||
     !UNDOABLE_DOCUMENT_TYPES.has(doc.type) ||
-    doc.reversed_by_id
+    doc.reversed_by_id ||
+    doc.corrects_document_id
   ) {
     return null;
   }

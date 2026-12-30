@@ -547,7 +547,7 @@ test.describe("Phone layout — six visible faults", () => {
       await expectOneLine(code);
       await expect(card.getByText(productName)).toBeVisible();
       await expect(card.getByText(EXPIRY_LABEL)).toBeVisible();
-      await expect(card.getByText("5 pcs")).toBeVisible();
+      await expect(card.getByText("5 pcs.")).toBeVisible();
       expectInsideViewport(
         await card
           .getByRole("button", { name: `Actions for batch ${lotBatch}` })

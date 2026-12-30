@@ -18,10 +18,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.db_utils import acquire_advisory_lock
 from app.core.module_sdk import (
+    PRICE_SCALE,
     ConflictRejectionError,
     EntityNotFoundError,
     ServiceRejectionError,
 )
+from app.core.money import quantise
 from app.core.public_api import core_api
 from app.modules.warehouse.warehouse_api import warehouse_api
 
@@ -39,7 +41,6 @@ from ._pricing import (
     ResolvedPrice,
     customer_currency,
     customer_order_currency,
-    discounted_unit_price,
     price_book,
 )
 from ._promises import first_days
@@ -68,6 +69,7 @@ from .schemas import (
 
 ZERO = Decimal('0')
 ONE = Decimal('1')
+HUNDRED = Decimal('100')
 #: How many earlier orders are searched for the same order sent twice.
 _SAME_ORDER_READ = 20
 
@@ -146,17 +148,17 @@ def _tiers(
     return start, first, breaks
 
 
-def _cents(price: Decimal) -> Decimal:
-    """The price a line of the order carries."""
-
-    return discounted_unit_price(price, ZERO)
-
-
 def _gross_price(net: Decimal | None, rate: Decimal | None) -> Decimal:
-    """The gross unit price for a net price at a tax rate."""
+    """The gross unit price for a net price at a tax rate.
 
-    amounts = warehouse_api.line_amounts(ONE, net, rate)
-    return amounts.gross if amounts.gross is not None else (net or ZERO)
+    To the cent, and unrounded where the net is finer than a cent: a gross of 0.03
+    beside a net of 0.025 would be another price.
+    """
+
+    if net is None:
+        return ZERO
+    places = 2 if net == quantise(net) else PRICE_SCALE
+    return net + quantise(net * (rate or ZERO) / HUNDRED, places)
 
 
 async def customer_offer(
@@ -187,14 +189,14 @@ async def customer_offer(
             name=products[pid].name,
             uom_id=products[pid].uom_id,
             unit=units.get(pid, ('', None))[1],
-            net_price=_cents(first.price),
-            gross_price=_gross_price(_cents(first.price), rate),
+            net_price=first.price,
+            gross_price=_gross_price(first.price, rate),
             min_quantity=start if start > ONE else None,
             breaks=[
                 OfferBreak(
                     min_quantity=step,
-                    net_price=_cents(price),
-                    gross_price=_gross_price(_cents(price), rate),
+                    net_price=price,
+                    gross_price=_gross_price(price, rate),
                 )
                 for step, price in breaks
             ],

@@ -1,7 +1,8 @@
 """The customer page's settings and link, and the requests sent through it.
 
 Included into the module's router, so every route here stands behind the module
-switch and the read and write permissions.
+switch and the read and write permissions; the page's settings ask for
+``rentals:manage`` as well.
 """
 
 from __future__ import annotations
@@ -19,6 +20,7 @@ from app.core.module_sdk import (
     get_current_user_context,
     public_page_owner,
     require_org,
+    require_permission,
 )
 
 from . import _catalogue, _requests
@@ -34,7 +36,7 @@ from .schemas_catalogue import (
 router_catalogue = APIRouter()
 
 
-@router_catalogue.get('/catalogue', response_model=CatalogueSettings)
+@router_catalogue.get('/catalogue/settings', response_model=CatalogueSettings)
 async def get_catalogue_settings_endpoint(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
@@ -43,7 +45,11 @@ async def get_catalogue_settings_endpoint(
     return await _catalogue.settings_of(db, org_id)
 
 
-@router_catalogue.put('/catalogue', response_model=CatalogueSettings)
+@router_catalogue.put(
+    '/catalogue/settings',
+    response_model=CatalogueSettings,
+    dependencies=[require_permission('rentals:manage')],
+)
 async def set_catalogue_settings_endpoint(
     data: CatalogueSettings,
     current_user: UserContextDTO = Depends(get_current_user_context),

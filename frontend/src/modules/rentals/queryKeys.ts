@@ -20,6 +20,8 @@ export const queryKeys = {
         model ?? "",
         category ?? "",
       ] as const,
+    catalogue: (startsAt: string, endsAt: string) =>
+      ["rentals", "catalogue", startsAt, endsAt] as const,
     bookings: (params: Record<string, unknown>) =>
       ["rentals", "bookings", params] as const,
     booking: (id: string) => ["rentals", "booking", id] as const,

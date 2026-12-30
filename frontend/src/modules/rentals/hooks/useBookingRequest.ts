@@ -35,6 +35,9 @@ export function useBookingRequest(requestId: string | null) {
     waiting: request?.status === "WAITING" ? request : undefined,
     toPassOn:
       accepted && answer.data && !answer.data.emailed ? answer.data : null,
+    /** The request the form was filled from; none where it was already closed. */
+    idOf: (prefilledFrom: string | null) =>
+      prefilledFrom && prefilledFrom === requestId ? requestId : undefined,
     accept: setAccepted,
     openBooking,
   };

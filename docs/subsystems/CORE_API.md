@@ -139,6 +139,7 @@ The **CoreAPI** (`core_api`, imported with `from app.core.public_api import core
 | `lock_records_async` | `(db: AsyncSession, organization_id: UUID, item_ids: Iterable[UUID]) -> None` | READ | Take the row locks of *item_ids* in one statement. |
 | `open_to_take_part_async` | `(db: AsyncSession, organization_id: UUID, item_id: UUID, *, user_id: UUID) -> ItemDTO \| None` | WRITE | Open the package a part is about to be taken from (writes the opening). |
 | `post_opening_balance_async` | `(db: AsyncSession, organization_id: UUID, item_id: UUID, *, template_id: UUID, holding: Decimal, user_id: UUID \| None, location_id: UUID \| None=None) -> None` | WRITE | Post what a record held before it had a card as its opening balance. |
+| `posting_shelf_async` | `(db: AsyncSession, record: ItemDTO) -> UUID` | READ | The shelf a change of this record's number is posted on. |
 | `purge_async` | `(db: AsyncSession, organization_id: UUID, item_id: UUID, user: UserContextDTO, reason: str \| None=None) -> bool` | WRITE | — |
 | `search_cursor_paginated_async` | `(db: AsyncSession, organization_id: UUID, *, storage_ids: list[UUID] \| None=None, storage_id: UUID \| None=None, search: str \| None=None, quantity_above: Decimal \| None=None, cursor_ts: datetime \| None=None, cursor_id: UUID \| None=None, limit: int=50, hidden_tags: set[str] \| None=None) -> CursorPaginatedDTO[ItemDTO]` | READ | Cursor-paginated items list using keyset pagination on created_at. |
 | `search_stock_summary_async` | `(db: AsyncSession, organization_id: UUID, *, storage_ids: list[UUID] \| None=None, search: str \| None=None, quantity_above: Decimal \| None=None, limit: int=50, hidden_tags: set[str] \| None=None) -> list[tuple[ItemDTO, Decimal, bool]]` | READ | Stock rows for a picker: distinguishable ones individually, interchangeable ones summed per (product, shelf). |
@@ -505,6 +506,7 @@ The **CoreAPI** (`core_api`, imported with `from app.core.public_api import core
 | `create_async` | `(db: AsyncSession, organization_id: uuid.UUID, data: PartnerCreateDTO, user: UserContextDTO) -> PartnerDTO` | WRITE | Create a partner through the standard service pipeline. |
 | `deactivate_async` | `(db: AsyncSession, organization_id: uuid.UUID, partner_id: uuid.UUID, *, user_id: uuid.UUID \| None=None) -> PartnerDTO \| None` | WRITE | Soft-deactivate a partner (sets is_active=False). Returns None if not found. |
 | `get_async` | `(db: AsyncSession, org_id: uuid.UUID, partner_id: uuid.UUID) -> PartnerDTO \| None` | READ | — |
+| `get_by_ids_async` | `(db: AsyncSession, org_id: uuid.UUID, partner_ids: list[uuid.UUID]) -> list[PartnerDTO]` | READ | The partners these ids name, in one query. |
 | `ids_named_like_async` | `(db: AsyncSession, org_id: uuid.UUID, term: str) -> list[uuid.UUID]` | READ | Ids of the partners whose name contains *term*, case-insensitively. |
 | `list_async` | `(db: AsyncSession, org_id: uuid.UUID, partner_type: str \| None=None, is_active: bool=True, limit: int=1000) -> list[PartnerDTO]` | READ | Async: list partners for *org_id* with optional filters. |
 | `list_by_email_async` | `(db: AsyncSession, org_id: uuid.UUID, email: str) -> list[PartnerDTO]` | READ | — |
@@ -634,9 +636,9 @@ The **CoreAPI** (`core_api`, imported with `from app.core.public_api import core
 
 ## Statistics
 
-- **Total methods:** 351
+- **Total methods:** 353
 - **Namespaces:** 33
-- **Documented methods:** 351 (100%)
-- **READ methods:** 251 (72%)
+- **Documented methods:** 353 (100%)
+- **READ methods:** 253 (72%)
 - **WRITE methods:** 100 (28%)
 

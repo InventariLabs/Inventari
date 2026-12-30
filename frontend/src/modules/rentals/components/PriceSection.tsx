@@ -13,7 +13,14 @@ function depositFor(prices: CheckPrices, total: number): number {
     : Math.round(total * Number(prices.deposit_percent)) / 100;
 }
 
-/** What the booking being made will cost, and the deposit taken at pickup. */
+/** What the client pays and leaves as deposit, a price typed by hand included. */
+export function amountsOf(prices: CheckPrices, manual: ManualPrice | null) {
+  const typed = manual ? typedAmount(manual.total) : null;
+  const total = Number(typed ?? prices.total);
+  return { total, deposit: depositFor(prices, total) };
+}
+
+/** The bill's foot: the total, the deposit taken at pickup and a price by hand. */
 export function PriceSection({
   prices,
   manual,
@@ -28,98 +35,81 @@ export function PriceSection({
   const money = useMoney();
   if (!prices) return null;
   const typed = manual ? typedAmount(manual.total) : null;
-  const total = Number(typed ?? prices.total);
-  const deposit = depositFor(prices, total);
+  const { total, deposit } = amountsOf(prices, manual);
   const days = t("counted.days", { count: prices.days });
   return (
-    <fieldset className="flex flex-col gap-2.5">
-      <legend className="mb-2 text-sm font-semibold">{t("price.title")}</legend>
-      <div className="flex flex-col gap-3 rounded-xl border border-border px-3.5 py-3">
-        {manual ? (
-          <>
-            <div className="field-row grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <Input
-                label={t("price.rentalPrice")}
-                inputMode="decimal"
-                required
-                value={manual.total}
-                onChange={(event) =>
-                  onManual({ ...manual, total: event.target.value })
-                }
-                error={
-                  typed === undefined ? t("prices.notAnAmount") : undefined
-                }
-              />
-              <Input
-                label={t("price.reason")}
-                required
-                value={manual.reason}
-                onChange={(event) =>
-                  onManual({ ...manual, reason: event.target.value })
-                }
-              />
-            </div>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs text-on-muted tabular-nums">
-                {t("price.computed", {
-                  amount: money(prices.total, prices.currency),
-                  days,
-                })}
-              </span>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => onManual(null)}
-              >
-                {t("price.backToComputed")}
-              </Button>
-            </div>
-          </>
-        ) : (
-          <div className="flex items-center justify-between gap-3">
-            <div className="min-w-0">
-              <div className="text-sm font-medium">{t("price.rental")}</div>
-              <div className="text-xs text-on-muted">{days}</div>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="whitespace-nowrap text-sm font-semibold tabular-nums">
-                {money(prices.total, prices.currency)}
-              </span>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() =>
-                  onManual({
-                    total: moneyForInput(prices.total),
-                    reason: "",
-                  })
-                }
-              >
-                {t("price.change")}
-              </Button>
-            </div>
-          </div>
-        )}
-        {deposit > 0 ? (
-          <div className="flex items-center justify-between gap-3 border-t border-border pt-3">
-            <div className="min-w-0">
-              <div className="text-sm font-medium">{t("price.deposit")}</div>
-              <div className="text-xs text-on-muted">
-                {prices.deposit_percent == null
-                  ? t("price.atPickup")
-                  : t("price.percentAtPickup", {
-                      percent: Number(prices.deposit_percent),
-                    })}
-              </div>
-            </div>
-            <span className="whitespace-nowrap text-sm font-semibold tabular-nums">
-              {money(deposit, prices.currency)}
-            </span>
-          </div>
-        ) : null}
+    <div className="flex flex-col gap-3">
+      <div className="flex items-baseline justify-between gap-3 border-t border-current pt-2">
+        <span className="text-base font-semibold">{t("price.total")}</span>
+        <span className="whitespace-nowrap text-xl font-semibold tabular-nums">
+          {money(total, prices.currency)}
+        </span>
       </div>
-    </fieldset>
+      {deposit > 0 ? (
+        <div className="flex items-center justify-between gap-3 rounded-lg border border-dashed border-gray-400 px-3 py-2">
+          <div className="min-w-0">
+            <div className="text-sm font-medium">{t("price.deposit")}</div>
+            <div className="text-xs text-on-muted">
+              {prices.deposit_percent == null
+                ? t("price.atPickup")
+                : t("price.percentAtPickup", {
+                    percent: Number(prices.deposit_percent),
+                  })}
+            </div>
+          </div>
+          <span className="whitespace-nowrap text-sm font-semibold tabular-nums">
+            {money(deposit, prices.currency)}
+          </span>
+        </div>
+      ) : null}
+      {manual ? (
+        <>
+          <Input
+            label={t("price.rentalPrice")}
+            inputMode="decimal"
+            required
+            value={manual.total}
+            onChange={(event) =>
+              onManual({ ...manual, total: event.target.value })
+            }
+            error={typed === undefined ? t("prices.notAnAmount") : undefined}
+          />
+          <Input
+            label={t("price.reason")}
+            required
+            value={manual.reason}
+            onChange={(event) =>
+              onManual({ ...manual, reason: event.target.value })
+            }
+          />
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs text-on-muted tabular-nums">
+              {t("price.computed", {
+                amount: money(prices.total, prices.currency),
+                days,
+              })}
+            </span>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => onManual(null)}
+            >
+              {t("price.backToComputed")}
+            </Button>
+          </div>
+        </>
+      ) : (
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() =>
+            onManual({ total: moneyForInput(prices.total), reason: "" })
+          }
+        >
+          {t("price.change")}
+        </Button>
+      )}
+    </div>
   );
 }

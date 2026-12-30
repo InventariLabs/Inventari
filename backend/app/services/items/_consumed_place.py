@@ -15,8 +15,10 @@ from __future__ import annotations
 from typing import Any
 from uuid import UUID
 
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.contracts import ItemDTO
 from app.core.exceptions import ServiceRejectionError
 from app.models.item import Item
 from app.models.storage_location import LocationUsage, StorageLocation
@@ -90,6 +92,24 @@ async def bring_back_shelf_async(
     ):
         return None
     return shelf
+
+
+async def posting_shelf_async(db: AsyncSession, record: ItemDTO) -> UUID:
+    """The shelf a change of the record's number is posted on.
+
+    Where the record stands. One filed as used up returns to the shelf it left
+    when it gets stock again, so the movement belongs on that shelf.
+    """
+    # Only a record filed as used up stands anywhere else: no read for the rest.
+    if EMPTIED_FROM not in (record.meta_data or {}):
+        return record.location_id
+    item = await db.scalar(
+        select(Item).where(
+            Item.id == record.id, Item.organization_id == record.organization_id
+        )
+    )
+    shelf = await bring_back_shelf_async(db, item) if item is not None else None
+    return shelf.id if shelf is not None else record.location_id
 
 
 async def bring_back_from_consumed_async(db: AsyncSession, item: Item) -> bool:

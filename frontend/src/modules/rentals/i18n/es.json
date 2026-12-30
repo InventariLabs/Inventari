@@ -32,19 +32,16 @@
   },
   "today": {
     "newBooking": "Nueva reserva",
-    "pickupsCount": "Para entregar hoy",
-    "returnsCount": "Para recibir hoy",
-    "lateCount": "Atrasados",
     "lateTitle": "Atrasados",
     "noLate": "Nada está atrasado.",
-    "noLateHint": "Aquí aparece un préstamo que no se devolvió a tiempo.",
     "extend": "Ampliar",
     "takeBack": "Recibir",
-    "pickupsTitle": "Para entregar hoy",
+    "takeBackShort": "Recibir",
+    "pickupsTitle": "Salen",
     "noPickups": "No hay entregas hoy.",
     "noPickupsHint": "Aquí aparecen las reservas que empiezan hoy.",
     "handOut": "Entregar",
-    "returnsTitle": "Para recibir hoy",
+    "returnsTitle": "Vuelven",
     "noReturns": "No hay devoluciones hoy.",
     "noReturnsHint": "Aquí aparecen los préstamos que deben volver hoy.",
     "inServiceTitle": "En servicio",
@@ -62,9 +59,22 @@
     "expiredHint": "Ya no se pueden entregar. Amplía una a un nuevo periodo si el equipo está libre.",
     "repairNoDate": "En reparación, sin fecha de vuelta",
     "newShort": "Nueva",
-    "pickupsShort": "Por entregar",
-    "returnsShort": "Por recibir",
-    "quiet": "Hoy no sale ni vuelve nada."
+    "quiet": "Hoy no sale ni vuelve nada.",
+    "pickupsSummary_one": "{{count}} entrega",
+    "pickupsSummary_other": "{{count}} entregas",
+    "returnsSummary_one": "{{count}} devolución",
+    "returnsSummary_other": "{{count}} devoluciones",
+    "lateSummary_one": "{{count}} atrasado",
+    "lateSummary_other": "{{count}} atrasados",
+    "call": "Llamar {{phone}}",
+    "callShort": "Llamar",
+    "lateAmount": "{{due}}, incluido un recargo por retraso de {{fee}}",
+    "toPay": "A pagar {{amount}}",
+    "depositTake": "Fianza: recibir {{amount}}",
+    "depositReturn": "Fianza: devolver {{amount}}",
+    "depositTaken": "Fianza recibida: {{amount}}",
+    "unconfirmed": "Acuerdo sin confirmar",
+    "fromDay": "desde {{date}}"
   },
   "bookings": {
     "search": "Buscar",
@@ -140,15 +150,10 @@
     "noEquipmentHint": "Añade primero equipos; aparecerán aquí con sus unidades.",
     "addEquipment": "Añadir equipo",
     "needEquipment": "Añade primero equipos; todavía no hay nada que reservar.",
-    "modelLine": "Modelo",
-    "assetLine": "Unidad",
-    "model": "Modelo",
     "chooseModel": "Elegir un modelo",
     "units_one": "{{count}} unidad",
     "units_other": "{{count}} unidades",
-    "asset": "Unidad",
     "chooseAsset": "Elegir una unidad",
-    "fits": "Disponible",
     "freeOf": "{{available}} de {{total}} disponibles",
     "removeLine": "Quitar línea",
     "doesNotFit": "Solo {{available}} de {{requested}} están libres en este periodo",
@@ -160,7 +165,6 @@
     "reduceTo_one": "Reducir a {{count}} unidad",
     "reduceTo_other": "Reducir a {{count}} unidades",
     "moveTo": "Mover a {{from}} – {{to}}, cuando haya suficientes libres",
-    "addLine": "Añadir equipo",
     "note": "Nota (opcional)",
     "notePlaceholder": "p. ej. lo recogerá el Sr. Nowak",
     "needBorrower": "Elige quién lo lleva",
@@ -173,8 +177,6 @@
     "timeOf": "{{label}}: hora",
     "heldBy_one": "Retenido por una reserva de modelo: {{name}} ({{count}} unidad)",
     "heldBy_other": "Retenido por una reserva de modelo: {{name}} ({{count}} unidades)",
-    "kitLine": "Kit",
-    "chooseKit": "Elegir un kit",
     "kitHint": "Un kit se reserva como una línea; un escaneo en la entrega se lleva el conjunto completo.",
     "duplicateUnit": "Este activo ya está en otra línea. Elimina una de las dos.",
     "bookAgainHint": "Copiado de la reserva de {{name}}. Elige nuevas fechas y revisa las líneas antes de guardar.",
@@ -182,7 +184,13 @@
     "openRepairNamed": "Abrir la reparación de {{name}}",
     "openInspections": "Abrir las revisiones",
     "openInspectionsNamed": "Abrir las revisiones de {{name}}",
-    "needLine": "Elige qué se presta"
+    "needLine": "Elige qué se presta",
+    "saveAmount": "Reservar · {{amount}}",
+    "toBill": "Siguiente: quién lo lleva",
+    "back": "Volver al equipo",
+    "things_one": "{{count}} artículo",
+    "things_many": "{{count}} artículos",
+    "things_other": "{{count}} artículos"
   },
   "detail": {
     "title": "Reserva",
@@ -362,7 +370,9 @@
     "read": "Ver alquileres",
     "readDesc": "Puede abrir el módulo y leer reservas y bloqueos",
     "write": "Gestionar alquileres",
-    "writeDesc": "Puede reservar equipos, entregarlos, recibirlos, ampliar reservas y bloquear unidades"
+    "writeDesc": "Puede reservar equipos, entregarlos, recibirlos, ampliar reservas y bloquear unidades",
+    "manage": "Gestionar la página para clientes",
+    "manageDesc": "Puede cambiar los ajustes de la página para clientes: precios, entrega, teléfono y horario de apertura"
   },
   "history": {
     "title": "Alquileres",
@@ -437,7 +447,6 @@
     "hours_other": "{{count}} horas"
   },
   "price": {
-    "title": "Precio",
     "rental": "Alquiler",
     "rentalPrice": "Precio del alquiler",
     "reason": "Motivo del cambio",
@@ -449,7 +458,7 @@
     "deposit": "Fianza",
     "atPickup": "En la entrega",
     "percentAtPickup": "{{percent}} % del precio, en la entrega",
-    "lineCounted": "{{counted}} × {{quantity}} uds."
+    "total": "Total"
   },
   "prices": {
     "title": "Tarifas",
@@ -856,5 +865,29 @@
     "keep": "Mantenerla",
     "dayCount_one": "{{count}} día",
     "dayCount_other": "{{count}} días"
+  },
+  "period": {
+    "oneDay": "1 día",
+    "weekend": "Fin de semana",
+    "week": "Semana",
+    "other": "Otras fechas",
+    "days": "Días"
+  },
+  "shelf": {
+    "all": "Todo",
+    "kits": "Kits",
+    "search": "Buscar equipo o escanear una etiqueta",
+    "add": "Añadir",
+    "addNamed": "Añadir {{name}}",
+    "noMatch": "No hay coincidencias",
+    "taken": "Ocupado en este periodo",
+    "freeFrom": "Libre desde {{date}}",
+    "noLongerFree": "Ya no está libre en este periodo",
+    "unitFree": "Libre"
+  },
+  "bill": {
+    "title": "Cuenta",
+    "empty": "Todavía no hay nada elegido",
+    "gone": "Esto ya no se puede reservar"
   }
 }

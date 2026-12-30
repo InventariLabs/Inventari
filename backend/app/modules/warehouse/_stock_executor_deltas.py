@@ -28,7 +28,7 @@ from ._stock_executor_helpers import (
     _post_opening_balance_async,
     _price_per_stock_unit,
     _resolve_lot,
-    line_source_shelf,
+    posted_quantity_async,
 )
 from .models import Document, DocumentLine
 
@@ -47,11 +47,9 @@ async def _move_delta_at(
 ) -> None:
     """Apply a signed delta to one location's stock, and record the move.
 
-    The sign is read once, so movement and records agree on direction on both sides of a
-    transfer correction too. The movement takes exactly the named grain, batchless
-    included; a removal strategy could correct a batch the original never touched. The
-    first call of a transfer correction carries the record posts, so the record is
-    stated once, inside the stock's locks.
+    The sign is read once, so movement and records agree on direction. The movement
+    takes exactly the named grain, batchless included; a removal strategy could correct
+    a batch the original never touched.
     """
     await core_api.stock.post_movement_async(
         db,
@@ -68,34 +66,6 @@ async def _move_delta_at(
         created_by=user_id,
         records=record_posts,
     )
-    # The record posts ride the first pass only: the record is stated once,
-    # whatever number of grains the correction restates.
-    record_posts.clear()
-
-
-def _correction_landing_location(
-    original_type: str,
-    doc: Document,
-    item_location: UUID | None,
-    *,
-    original_line: DocumentLine | None = None,
-) -> UUID | None:
-    """Where a correction of *original_type* lands its delta.
-
-    Where the original happened (``executed_location_id``), not where the record now
-    stands or the document's location: a receipt may top up a record elsewhere, and a
-    delta landed on another shelf drifts the reconciliation report. Lines with no
-    executed place (unpinned dispatch or write-off, transfer, older documents) fall back
-    to the document's location.
-    """
-    landed = original_line.executed_location_id if original_line else None
-    if dt.is_receipt(original_type):
-        return landed or doc.target_location_id or item_location
-    if dt.is_dispatch(original_type) or dt.is_scrap(original_type):
-        # A write-off leaves by its recorded shelf, else the document's: an emptied
-        # record filed under Consumed is the wrong place.
-        return landed or doc.source_location_id or item_location
-    return landed or item_location
 
 
 async def _lock_what_the_lines_change(
@@ -110,17 +80,15 @@ async def _lock_what_the_lines_change(
     await core_api.items.lock_records_async(
         db, doc.organization_id, [line.item_id for line in changing if line.item_id]
     )
-    if not dt.is_transfer(original.type):
-        # A transfer correction leaves the cost basis alone.
-        await core_api.valuation.lock_open_layers_async(
-            db,
-            doc.organization_id,
-            [
-                line.product_template_id
-                for line in changing
-                if line.product_template_id and sign * line.done_quantity < 0
-            ],
-        )
+    await core_api.valuation.lock_open_layers_async(
+        db,
+        doc.organization_id,
+        [
+            line.product_template_id
+            for line in changing
+            if line.product_template_id and sign * line.done_quantity < 0
+        ],
+    )
 
 
 def _refuse_a_record_left_below_zero(
@@ -138,6 +106,17 @@ def _refuse_a_record_left_below_zero(
         delta=stated_quantity(change),
         result=stated_quantity(held + change),
     )
+
+
+def _refuse_a_correction_of_a_transfer(original: Document) -> None:
+    """Refuse a signed correction of a transfer: goods move only as a transfer.
+
+    Such a draft can be left over from before transfers were corrected by transfers.
+    """
+    if dt.is_transfer(original.type):
+        raise ServiceRejectionError(
+            'document_correction_of_a_transfer', number=original.number
+        )
 
 
 async def require_correction_fits_records(db: AsyncSession, doc: Document) -> None:
@@ -163,6 +142,7 @@ async def require_correction_fits_records(db: AsyncSession, doc: Document) -> No
     )
     if original is None:
         return
+    _refuse_a_correction_of_a_transfer(original)
     sign = dt.correction_sign(original.type)
     held_by_record: dict[UUID, Decimal] = {}
     for line in doc.lines:
@@ -171,7 +151,7 @@ async def require_correction_fits_records(db: AsyncSession, doc: Document) -> No
         record = await core_api.items.get_async(db, doc.organization_id, line.item_id)
         if record is None or record.quantity is None:
             continue
-        change = sign * await core_api.uoms.to_stock_uom_async(
+        change = sign * await posted_quantity_async(
             db,
             doc.organization_id,
             line.product_template_id or record.template_id,
@@ -231,13 +211,10 @@ async def execute_correction(
             document=doc.corrects_document_id,
         )
 
-    # Corrections of receipts/transfers apply delta directly; corrections of
-    # dispatches invert it. A single sign multiplier collapses all branches.
+    _refuse_a_correction_of_a_transfer(original)
+    # Corrections of receipts apply delta directly; corrections of dispatches invert
+    # it. A single sign multiplier collapses all branches.
     sign = dt.correction_sign(original.type)
-
-    # The line each corrected line restates, by id: a correction lands where
-    # that line landed, and a document's target is not the same thing.
-    original_lines_by_id = {line.id: line for line in original.lines}
 
     history_base, returned = await _correction_history_async(db, doc, original)
 
@@ -257,11 +234,6 @@ async def execute_correction(
         # name the product in the failure instead of echoing the raw
         # item UUID — the message reaches the user through the API error toast.
         item = await _get_correction_item_or_raise(db, doc.organization_id, line)
-        original_line = (
-            original_lines_by_id.get(line.corrects_line_id)
-            if line.corrects_line_id
-            else None
-        )
 
         stock_template_id = line.product_template_id or item.template_id
         # A record that predates its card holds stock outside the ledger: adopt the card
@@ -287,16 +259,10 @@ async def execute_correction(
                 user_id=user_id,
                 item=item,
                 template_id=stock_template_id,
-                location_id=item.location_id
-                or _correction_landing_location(
-                    original.type,
-                    doc,
-                    item.location_id,
-                    original_line=original_line,
-                ),
+                location_id=item.location_id,
             )
         # Convert to the stock unit, or 500 g of a kilogram product takes back 500 kg.
-        delta = await core_api.uoms.to_stock_uom_async(
+        delta = await posted_quantity_async(
             db, doc.organization_id, stock_template_id, delta, line.uom_id
         )
         effective_delta = sign * delta
@@ -318,100 +284,60 @@ async def execute_correction(
                 history=history_base,
                 source_document_id=doc.id,
                 # Undoing a receipt, or restating an issue upwards, uses the
-                # record up like any other door. A transfer only moves it.
-                file_when_emptied=effective_delta < 0
-                and not dt.is_transfer(original.type),
+                # record up like any other door.
+                file_when_emptied=effective_delta < 0,
             )
         ]
 
         if stock_template_id:
-            is_int = dt.is_transfer(original.type)
-            if is_int:
-                # INT corrections rebalance both the source and the target.
-                if doc.target_location_id:
-                    await _move_delta_at(
-                        db,
-                        doc,
-                        user_id,
-                        template_id=stock_template_id,
-                        location_id=doc.target_location_id,
-                        delta=effective_delta,
-                        lot_id=lot_id,
-                        owner_id=item.owner_id,
-                        record_posts=record_posts,
-                    )
-                # The shelf the original transfer took from: a line pinned from
-                # a zone reversed where it was pinned.
-                source_shelf = line_source_shelf(original_line or line, doc, item)
-                if source_shelf is not None:
-                    await _move_delta_at(
-                        db,
-                        doc,
-                        user_id,
-                        template_id=stock_template_id,
-                        location_id=source_shelf,
-                        delta=-effective_delta,
-                        lot_id=lot_id,
-                        owner_id=item.owner_id,
-                        record_posts=record_posts,
-                    )
-            else:
-                correction_location = _correction_landing_location(
-                    original.type,
-                    doc,
-                    item.location_id,
-                    original_line=original_line,
-                )
-                if correction_location:
-                    await _move_delta_at(
-                        db,
-                        doc,
-                        user_id,
-                        template_id=stock_template_id,
-                        location_id=correction_location,
-                        delta=effective_delta,
-                        lot_id=lot_id,
-                        owner_id=item.owner_id,
-                        record_posts=record_posts,
-                    )
+            # The movement goes where the record stands, not where the original
+            # line landed: the goods may have been moved since, and a movement
+            # on another shelf than the record leaves both shelves wrong.
+            await _move_delta_at(
+                db,
+                doc,
+                user_id,
+                template_id=stock_template_id,
+                location_id=await core_api.items.posting_shelf_async(db, item),
+                delta=effective_delta,
+                lot_id=lot_id,
+                owner_id=item.owner_id,
+                record_posts=record_posts,
+            )
 
-            # SVL is per-template. Skip for INT — transfers don't touch cost basis
-            # (a transfer correction moves stock between locations, net zero).
-            if not is_int:
-                if effective_delta > 0:
-                    # Goods returning from an overstated dispatch come back at their
-                    # outflow cost, which the reversal reads. The line carries the sales
-                    # price, so a dispatch-like original states none; with no outflow
-                    # (no card at dispatch) the layer uses the organization's rate. A
-                    # receipt corrected upwards keeps its line's price, per stock unit.
-                    unit_cost = (
-                        _price_per_stock_unit(line, effective_delta)
-                        if sign > 0
-                        else None
-                    )
-                    await core_api.valuation.record_receipt_async(
-                        db,
-                        doc.organization_id,
-                        stock_template_id,
-                        effective_delta,
-                        unit_cost,
-                        document_line_id=line.id,
-                        currency=line.currency or doc.currency,
-                        reverses_line_id=line.corrects_line_id,
-                        internal=returned,
-                        item_id=item.id,
-                    )
-                else:
-                    await core_api.valuation.record_delivery_async(
-                        db,
-                        doc.organization_id,
-                        stock_template_id,
-                        abs(effective_delta),
-                        document_line_id=line.id,
-                        # Back off the delivery they came in on, at its price, not the
-                        # oldest layer.
-                        reverses_line_id=line.corrects_line_id,
-                    )
+            # SVL is per-template.
+            if effective_delta > 0:
+                # Goods returning from an overstated dispatch come back at their
+                # outflow cost, which the reversal reads. The line carries the sales
+                # price, so a dispatch-like original states none; with no outflow
+                # (no card at dispatch) the layer uses the organization's rate. A
+                # receipt corrected upwards keeps its line's price, per stock unit.
+                unit_cost = (
+                    _price_per_stock_unit(line, effective_delta) if sign > 0 else None
+                )
+                await core_api.valuation.record_receipt_async(
+                    db,
+                    doc.organization_id,
+                    stock_template_id,
+                    effective_delta,
+                    unit_cost,
+                    document_line_id=line.id,
+                    currency=line.currency or doc.currency,
+                    reverses_line_id=line.corrects_line_id,
+                    internal=returned,
+                    item_id=item.id,
+                )
+            else:
+                await core_api.valuation.record_delivery_async(
+                    db,
+                    doc.organization_id,
+                    stock_template_id,
+                    abs(effective_delta),
+                    document_line_id=line.id,
+                    # Back off the delivery they came in on, at its price, not the
+                    # oldest layer.
+                    reverses_line_id=line.corrects_line_id,
+                )
 
 
 async def execute_adjustment(
@@ -461,7 +387,7 @@ async def execute_adjustment(
             )
         # The shelf is kept in the product's unit; the line may be written in
         # whatever the person counting had to hand.
-        delta = await core_api.uoms.to_stock_uom_async(
+        delta = await posted_quantity_async(
             db, doc.organization_id, stock_template_id, delta, line.uom_id
         )
         old_qty = await _locked_quantity(db, doc, item.id)
@@ -490,8 +416,8 @@ async def execute_adjustment(
             )
         ]
 
-        adjust_location = item.location_id
-        if stock_template_id and adjust_location:
+        adjust_location = await core_api.items.posting_shelf_async(db, item)
+        if stock_template_id:
             # StockMove for the adjustment (sign-dependent), written by
             # the same pass that states the record.
             await _move_delta_at(

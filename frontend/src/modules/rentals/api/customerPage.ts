@@ -47,13 +47,15 @@ export const customerPageApi = {
   },
 
   settings: async (): Promise<CatalogueSettings> => {
-    const response = await api.get<CatalogueSettings>("/rentals/catalogue");
+    const response = await api.get<CatalogueSettings>(
+      "/rentals/catalogue/settings",
+    );
     return response.data;
   },
 
   saveSettings: async (data: CatalogueSettings): Promise<CatalogueSettings> => {
     const response = await api.put<CatalogueSettings>(
-      "/rentals/catalogue",
+      "/rentals/catalogue/settings",
       data,
     );
     return response.data;

@@ -167,6 +167,7 @@ function announceCompletion(
       completed.status === "COMPLETED" &&
       UNDOABLE_DOCUMENT_TYPES.has(completed.type) &&
       !completed.reversed_by_id &&
+      !completed.corrects_document_id &&
       !holdsGoodsBack(completed.lines) &&
       !postedNothing(completed.lines);
     if (canUndo && completed) {

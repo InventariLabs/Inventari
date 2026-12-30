@@ -14,7 +14,7 @@
     },
     "src/components/ModuleShell.tsx": {
       "ModuleShell": [
-        22
+        21
       ]
     },
     "src/components/import/ImportWizardSheet.tsx": {
@@ -440,29 +440,14 @@
         21
       ]
     },
-    "src/modules/recipes/components/MealPlanEntryCard.tsx": {
-      "MealPlanEntryCard": [
-        24
-      ]
-    },
     "src/modules/recipes/components/RecipeCard.tsx": {
       "RecipeCard": [
         24
       ]
     },
-    "src/modules/recipes/components/RecipeForm.tsx": {
-      "RecipeFormContent": [
-        33
-      ]
-    },
     "src/modules/recipes/components/RecipeIngredientPrice.tsx": {
       "RecipeIngredientPrice": [
         22
-      ]
-    },
-    "src/modules/recipes/components/RecipeIngredientRow.tsx": {
-      "RecipeIngredientRow": [
-        25
       ]
     },
     "src/modules/recipes/components/RecipePrintView.tsx": {
@@ -485,29 +470,14 @@
         24
       ]
     },
-    "src/modules/recipes/pages/RecipeDetailPage.tsx": {
-      "RecipeDetailPage": [
-        22
-      ]
-    },
     "src/modules/recipes/pages/RecipesPage.tsx": {
       "RecipesPage": [
-        24
-      ]
-    },
-    "src/modules/rentals/components/BookingFormSections.tsx": {
-      "Arrow function": [
-        22
+        23
       ]
     },
     "src/modules/rentals/pages/KitsPage.tsx": {
       "KitSheet": [
         21
-      ]
-    },
-    "src/modules/rentals/pages/NewBookingPage.tsx": {
-      "NewBookingPage": [
-        25
       ]
     },
     "src/modules/sales/components/GoodsAtPartner.tsx": {

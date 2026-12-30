@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Trash2,
@@ -6,8 +6,8 @@ import {
   Pencil,
   Check,
   Link2,
-  ChevronDown,
-  ChevronUp,
+  MoreHorizontal,
+  X,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -22,6 +22,8 @@ import {
 import type { IngredientStockUnit } from "@/modules/recipes/hooks/useIngredientStockUnits";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { formatQuantityLocale } from "@/utils/formatters";
+import { cn } from "@/lib/utils";
+import { willBeSpice } from "./importReviewUtils";
 import IngredientTemplateCombobox from "./IngredientTemplateCombobox";
 import { AllergenPicker } from "./AllergenPicker";
 import { ExclusionToggle } from "./ExclusionToggle";
@@ -63,6 +65,20 @@ export interface IngredientDraft extends Omit<
   /** The linked product's name, kept beside a line the cook renamed over it. */
   template_name?: string | null;
   allergens: string[];
+  /** How an imported line stood in its source; absent on any other line. */
+  imported?: ImportedLine;
+}
+
+export interface ImportedLine {
+  /** The source's own words for the line. */
+  sourceText: string | null;
+  /** The source's unit, where the import matched it to none. */
+  unreadUnit: string | null;
+  /** The unit and amount as imported: the source's figures follow them. */
+  uomId: string | null;
+  quantity: number;
+  originalQuantity: number | null;
+  unitDisplay: string | null;
 }
 
 /**
@@ -130,6 +146,14 @@ interface RecipeIngredientRowProps {
   conversions?: UnitConversion[];
   /** The recipe's groups; with none, the row offers no choice of group. */
   sections?: SectionDraft[];
+  /** The line is waiting for its unit before the recipe can be saved. */
+  missing?: boolean;
+  /** What makes the line one that can be dragged to another place. */
+  drag?: {
+    ref: (node: HTMLElement | null) => void;
+    style: CSSProperties;
+    handle: ReactNode;
+  };
 }
 
 /** Moves a row between the recipe's groups; a recipe without any shows nothing. */
@@ -154,7 +178,7 @@ function SectionSelect({
         // The row moves to its group, which drops the focus on the way.
         requestAnimationFrame(() => select.focus());
       }}
-      wrapperClassName="w-40 ml-auto"
+      wrapperClassName="w-40"
     >
       <option value="">{t("form.ingredient_group_none")}</option>
       {sections.map((section) => (
@@ -163,6 +187,378 @@ function SectionSelect({
         </option>
       ))}
     </NativeSelect>
+  );
+}
+
+/** What stands under a line's name. */
+function RowNotes({
+  ing,
+  converted,
+  errors,
+  open,
+}: {
+  ing: IngredientDraft;
+  converted: string | null;
+  /** The line's options are open, and name the linked product themselves. */
+  open: boolean;
+  errors: (string | undefined)[];
+}) {
+  const { t } = useTranslation("recipes");
+  const { imported, template_id: linked, template_name: product } = ing;
+  return (
+    <>
+      {/* The household measure restated in the ingredient's own unit: "2
+          łyżki" beside "≈ 19 g". The quantity field keeps what the cook
+          wrote. */}
+      {converted && (
+        <span
+          className="block text-xs text-on-muted tabular-nums"
+          data-testid="line-conversion"
+          title={t("form.household_conversion_hint")}
+        >
+          {converted}
+        </span>
+      )}
+      {/* A name written over the link: stock and cost still read the product. */}
+      {!open && linked && product && product !== ing.name && (
+        <span className="mt-0.5 flex items-center gap-1 text-xs text-on-success">
+          <Link2 size={10} className="shrink-0" />
+          {t("availability.linked_product", { name: product })}
+        </span>
+      )}
+      {imported?.sourceText && (
+        <span className="block break-words text-xs text-on-muted">
+          {t("import_export.source_line", { text: imported.sourceText })}
+        </span>
+      )}
+      {!ing.uom_id && imported?.unreadUnit && (
+        <p
+          role="alert"
+          className="text-xs font-medium text-on-danger"
+          data-testid="unit-unread"
+        >
+          {t("import_export.review_unit_unread", { unit: imported.unreadUnit })}
+        </p>
+      )}
+      {errors.map(
+        (error) =>
+          error && (
+            <p key={error} data-field-note className="text-xs text-on-danger">
+              {error}
+            </p>
+          ),
+      )}
+    </>
+  );
+}
+
+/** Which product a line reads its stock and cost from. */
+function ProductLink({
+  ing,
+  onUpdate,
+}: Pick<RecipeIngredientRowProps, "ing" | "onUpdate">) {
+  const { t } = useTranslation("recipes");
+  if (!ing.template_id) {
+    return (
+      <span
+        className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-surface-raised px-2 py-0.5 text-xs text-on-secondary"
+        title={t("form.ingredient_unlinked_tooltip")}
+      >
+        <Link2 size={10} className="opacity-50" />
+        {t("form.ingredient_unlinked")}
+      </span>
+    );
+  }
+  return (
+    <span className="inline-flex items-center gap-1">
+      <span
+        className="inline-flex items-center gap-1 rounded-xl bg-success-50 px-2 py-0.5 text-xs text-on-success"
+        title={t("form.ingredient_linked_tooltip")}
+      >
+        <Link2 size={10} className="shrink-0" />
+        {ing.template_name
+          ? t("availability.linked_product", { name: ing.template_name })
+          : t("form.ingredient_linked")}
+      </span>
+      <Button
+        type="button"
+        variant="ghost"
+        size="iconSm"
+        onClick={() => {
+          onUpdate(ing._key, "template_id", null);
+          onUpdate(ing._key, "template_name", null);
+        }}
+        className="text-on-muted"
+        aria-label={t("form.ingredient_unlink")}
+        title={t("form.ingredient_unlink")}
+      >
+        <X size={16} />
+      </Button>
+    </span>
+  );
+}
+
+/**
+ * The spice mark of an imported line. A small amount is a spice whatever the
+ * stored mark says, so there the box is ticked and locked, and says why.
+ */
+function SpiceMark({
+  ing,
+  byAmount,
+  onUpdate,
+}: Pick<RecipeIngredientRowProps, "ing" | "onUpdate"> & { byAmount: boolean }) {
+  const { t } = useTranslation("recipes");
+  const hintId = `import-spice-hint-${ing._key}`;
+  return (
+    <span className="flex flex-wrap items-center gap-2">
+      <Checkbox
+        checked={byAmount || !!ing.is_spice}
+        disabled={byAmount}
+        aria-describedby={byAmount ? hintId : undefined}
+        onChange={(e) => onUpdate(ing._key, "is_spice", e.target.checked)}
+        label={
+          <span className="text-xs text-on-secondary">
+            {t("import_export.review_spice_label")}
+          </span>
+        }
+      />
+      {byAmount && (
+        <span id={hintId} className="text-xs text-on-muted">
+          {t("import_export.review_spice_hint")}
+        </span>
+      )}
+    </span>
+  );
+}
+
+/** The amount and its unit: the amounts make one column, as on the recipe page. */
+function LineAmount({
+  ing,
+  quantityError,
+  unitError,
+  onUpdate,
+  convertibleTo,
+  convertibleHint,
+  alsoOffer,
+}: Pick<RecipeIngredientRowProps, "ing" | "onUpdate"> & {
+  quantityError: boolean;
+  unitError: boolean;
+  convertibleTo: string[] | undefined;
+  convertibleHint: string | undefined;
+  alsoOffer: string[];
+}) {
+  const { t } = useTranslation("recipes");
+  return (
+    <div className="flex w-24 shrink-0 items-start justify-end gap-1 md:w-28">
+      <Input
+        line
+        type="number"
+        min={0.01}
+        // An imported amount has three places; a typed one is held to two.
+        step={ing.imported ? "any" : 0.01}
+        // No visible label in the row: the column position tells the eye, the
+        // aria-label tells the tree.
+        aria-label={t("form.ingredient_quantity")}
+        value={ing.quantity}
+        onChange={(e) => onUpdate(ing._key, "quantity", e.target.value)}
+        wrapperClassName="w-10 shrink-0 md:w-12"
+        className={cn(
+          "text-right font-semibold tabular-nums",
+          quantityError && "border-red-500 text-on-danger",
+        )}
+      />
+      <div className="min-w-0">
+        <UomSelect
+          compact
+          inline
+          line
+          amount={ing.quantity}
+          value={ing.uom_id ?? null}
+          onChange={(id, uom) => {
+            onUpdate(ing._key, "uom_id", id);
+            onUpdate(ing._key, "uom_symbol", uom.symbol);
+          }}
+          className={unitError ? "border-red-500" : ""}
+          convertibleTo={convertibleTo}
+          convertibleHint={convertibleHint}
+          alsoOffer={alsoOffer}
+        />
+      </div>
+    </div>
+  );
+}
+
+/** The calories of a line: read as text until they are edited. */
+function LineCalories({
+  ing,
+  onUpdate,
+}: Pick<RecipeIngredientRowProps, "ing" | "onUpdate">) {
+  const { t } = useTranslation(["recipes", "common"]);
+  const [editing, setEditing] = useState(false);
+  return (
+    <div className="flex items-center gap-1 shrink-0">
+      <Flame size={11} className="text-amber-500 shrink-0" />
+      {ing.calories_kcal_per_100g !== "" && !editing ? (
+        <>
+          <span className="text-xs text-on-secondary tabular-nums">
+            {formatQuantityLocale(ing.calories_kcal_per_100g)}{" "}
+            {t("form.kcal_per_100g")}
+          </span>
+          <Button
+            type="button"
+            variant="ghost"
+            size="inline"
+            onClick={() => setEditing(true)}
+            className="p-0.5 rounded text-on-muted hover:text-primary-500"
+            aria-label={t("form.edit_kcal", { name: ing.name })}
+          >
+            <Pencil size={16} />
+          </Button>
+        </>
+      ) : (
+        <div className="flex items-center gap-1">
+          <Input
+            type="number"
+            min={0}
+            step={1}
+            autoFocus={editing}
+            aria-label={t("form.kcal_per_100g")}
+            value={ing.calories_kcal_per_100g}
+            onFocus={() => setEditing(true)}
+            onChange={(e) =>
+              onUpdate(ing._key, "calories_kcal_per_100g", e.target.value)
+            }
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === "Escape") setEditing(false);
+            }}
+            placeholder={t("form.kcal_placeholder")}
+            wrapperClassName="w-24 shrink-0"
+            className="w-full px-2 py-1.5 text-xs"
+          />
+          <span className="text-xs text-on-muted shrink-0">
+            {t("form.kcal_per_100g")}
+          </span>
+          {editing && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setEditing(false)}
+              leftIcon={<Check size={16} />}
+              aria-label={t("form.confirm_named", { name: ing.name })}
+            >
+              {t("common:actions.confirm")}
+            </Button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** What the three dots of a line open. */
+function LineOptions({
+  ing,
+  uoms,
+  sections,
+  onUpdate,
+  measureUomId,
+}: Pick<RecipeIngredientRowProps, "ing" | "onUpdate" | "sections"> & {
+  uoms: Uom[];
+  measureUomId: ReturnType<typeof metricUomIdForRow>;
+}) {
+  const { t } = useTranslation("recipes");
+  return (
+    <div className="flex flex-wrap items-center gap-3 py-2 pl-2">
+      <SectionSelect
+        value={ing._section}
+        sections={sections}
+        onChange={(section) => onUpdate(ing._key, "_section", section)}
+      />
+      <ProductLink ing={ing} onUpdate={onUpdate} />
+      <Checkbox
+        checked={ing.is_optional}
+        onChange={(e) => onUpdate(ing._key, "is_optional", e.target.checked)}
+        label={
+          <span className="text-xs text-on-secondary">
+            {t("form.ingredient_optional")}
+          </span>
+        }
+      />
+      {ing.imported && (
+        <SpiceMark
+          ing={ing}
+          byAmount={willBeSpice(ing.quantity, ing.uom_id ?? null, uoms)}
+          onUpdate={onUpdate}
+        />
+      )}
+
+      <LineCalories ing={ing} onUpdate={onUpdate} />
+
+      <RecipeIngredientPrice
+        ing={ing}
+        onUpdate={onUpdate}
+        measureUomId={measureUomId}
+      />
+
+      <ExclusionToggle name={ing.name} templateId={ing.template_id} />
+
+      <AllergenPicker
+        value={ing.allergens ?? []}
+        onChange={(allergens) => onUpdate(ing._key, "allergens", allergens)}
+      />
+      {ing.ingredient_group_name && (
+        <span className="rounded-full bg-surface-raised px-2 py-0.5 text-xs text-on-secondary">
+          {ing.ingredient_group_name}
+        </span>
+      )}
+    </div>
+  );
+}
+
+/** The three dots and the bin of a line, each saying which line it acts on. */
+function LineActions({
+  name,
+  open,
+  onToggle,
+  onRemove,
+}: {
+  name: string;
+  open: boolean;
+  onToggle: () => void;
+  onRemove: () => void;
+}) {
+  const { t } = useTranslation("recipes");
+  const rowName = name || t("form.ingredient_name");
+  const more = t("form.ingredient_more_options", { name: rowName });
+  const remove = t("form.remove_ingredient", { name: rowName });
+  return (
+    <div className="flex shrink-0 md:gap-2">
+      <Button
+        type="button"
+        variant="ghost"
+        size="iconSm"
+        onClick={onToggle}
+        // 44x44 below `md`, so a thumb beside it does not open the row.
+        className="min-h-touch min-w-touch shrink-0 text-on-muted md:min-h-0 md:min-w-0"
+        aria-expanded={open}
+        aria-label={more}
+        title={more}
+      >
+        <MoreHorizontal size={16} />
+      </Button>
+      <Button
+        type="button"
+        variant="ghost"
+        size="iconSm"
+        onClick={onRemove}
+        className="min-h-touch min-w-touch shrink-0 text-on-muted hover:text-on-danger md:min-h-0 md:min-w-0"
+        aria-label={remove}
+        title={remove}
+      >
+        <Trash2 size={16} />
+      </Button>
+    </div>
   );
 }
 
@@ -176,6 +572,8 @@ export default function RecipeIngredientRow({
   stockUnit,
   conversions = [],
   sections,
+  missing,
+  drag,
 }: RecipeIngredientRowProps) {
   const { t } = useTranslation(["recipes", "common"]);
   const { data: uoms = [], isError: uomsFailed } = useFlatUoms();
@@ -189,8 +587,8 @@ export default function RecipeIngredientRow({
     uomCategories,
     uomsFailed || categoriesFailed,
   );
-  const [kcalEditing, setKcalEditing] = useState<Set<number>>(new Set());
   const [moreOptions, setMoreOptions] = useState<Set<number>>(new Set());
+  const open = moreOptions.has(ing._key);
 
   // By id: the draft's stored symbol is a convenience, the catalogue is the
   // truth.
@@ -235,246 +633,81 @@ export default function RecipeIngredientRow({
       return next;
     });
 
-  const startKcalEdit = (key: number) =>
-    setKcalEditing((prev) => new Set(prev).add(key));
-
-  const stopKcalEdit = (key: number) =>
-    setKcalEditing((prev) => {
-      const next = new Set(prev);
-      next.delete(key);
-      return next;
-    });
-
   return (
-    <div className="rounded-xl border border-border bg-surface-card overflow-hidden">
-      {/* A grid, so the actions never drop to a line of their own, however long
-          the linked product's name is. On a phone the name has the whole first
-          line and the chip and the actions the second: in one line they leave
-          the name 72px at 390. */}
-      <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 px-3 pt-2.5 pb-1.5 border-b border-border sm:grid-cols-[auto_minmax(0,1fr)_auto_auto]">
-        <span className="w-5 h-5 rounded-full bg-surface-raised text-on-secondary text-xs font-medium flex items-center justify-center shrink-0">
-          {idx + 1}
-        </span>
-        <IngredientTemplateCombobox
-          query={ing.name}
-          value={ing.template_id ?? null}
-          onChange={(templateId, templateName) => {
-            onUpdate(ing._key, "template_id", templateId);
-            onUpdate(
-              ing._key,
-              "template_name",
-              templateId ? templateName : null,
-            );
-            // The name is a read key downstream: nutrition defaults, the
-            // shopping list and the shortage modal match on it. Linking
-            // therefore takes the product's name.
-            if (templateId) onUpdate(ing._key, "name", templateName);
-          }}
-          onQueryChange={(name) => onUpdate(ing._key, "name", name)}
-          onBlur={() => onNameBlur(ing)}
-          error={Boolean(errors[`ing_name_${idx}`])}
-          className="col-span-2 min-w-0 sm:col-span-1"
-        />
-        {ing.template_id ? (
-          <span
-            className="col-start-2 inline-flex items-center gap-1 justify-self-start text-xs text-on-success bg-success-50 rounded-xl px-2 py-0.5 sm:col-start-3 sm:max-w-[16rem]"
-            title={t("form.ingredient_linked_tooltip")}
-          >
-            <Link2 size={10} className="shrink-0" />
-            {ing.template_name
-              ? t("availability.linked_product", { name: ing.template_name })
-              : t("form.ingredient_linked")}
-          </span>
-        ) : (
-          <span
-            className="col-start-2 inline-flex items-center gap-1 justify-self-start text-xs text-on-secondary bg-surface-raised rounded-full px-2 py-0.5 whitespace-nowrap sm:col-start-3"
-            title={t("form.ingredient_unlinked_tooltip")}
-          >
-            <Link2 size={10} className="opacity-50" />
-            {t("form.ingredient_unlinked")}
-          </span>
-        )}
-        <div className="col-start-3 flex items-center gap-2 sm:col-start-4">
-          <Button
-            size="content"
-            type="button"
-            variant="ghost"
-            onClick={() => toggleMoreOptions(ing._key)}
-            // 44x44 below `md`: a thumb landing next to a 16px chevron would
-            // open the row instead. Above `md` the height is the content's own
-            // and the width goes to the label beside the glyph.
-            className="p-1 min-h-touch md:min-h-0 min-w-touch md:min-w-0 rounded-md text-xs gap-1 shrink-0 text-on-muted hover:text-on-secondary"
-            aria-expanded={moreOptions.has(ing._key)}
-            aria-label={t("form.ingredient_more_options")}
-          >
-            {moreOptions.has(ing._key) ? (
-              <ChevronUp size={16} />
-            ) : (
-              <ChevronDown size={16} />
-            )}
-            <span className="hidden sm:inline">
-              {t("form.ingredient_more_options")}
-            </span>
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="iconSm"
-            onClick={() => onRemove(ing._key)}
-            // 44x44 below `md`, like the chevron beside it.
-            className="rounded-md text-on-muted hover:text-red-500 shrink-0 min-h-touch min-w-touch md:min-h-0 md:min-w-0"
-            aria-label={t("form.remove_ingredient")}
-          >
-            <Trash2 size={16} />
-          </Button>
-        </div>
-      </div>
-
-      <div className="flex items-center gap-2 px-3 py-2 flex-wrap">
-        <Input
-          type="number"
-          min={0.01}
-          step={0.01}
-          // No visible label in the row: the column position tells the eye, the
-          // aria-label tells the tree.
-          aria-label={t("form.ingredient_quantity")}
-          value={ing.quantity}
-          onChange={(e) => onUpdate(ing._key, "quantity", e.target.value)}
-          // The shared Input's wrapper is w-full by default; without pinning
-          // it, not just the inner field, the flex row wraps each control onto
-          // its own line.
-          wrapperClassName="w-16 shrink-0"
-          className={`w-full text-center py-1.5 px-1 ${errors[`ing_qty_${idx}`] ? "border-red-400 bg-red-50 text-on-danger" : ""}`}
-        />
-        <div className="w-28">
-          <UomSelect
-            compact
-            inline
-            amount={ing.quantity}
-            value={ing.uom_id ?? null}
-            onChange={(id, uom) => {
-              onUpdate(ing._key, "uom_id", id);
-              onUpdate(ing._key, "uom_symbol", uom.symbol);
-            }}
-            error={errors[`ing_uom_${idx}`]}
-            convertibleTo={pickerUnitIds(stockUnit, uomCategories)}
-            convertibleHint={convertibleHint}
-            alsoOffer={householdIds}
-          />
-        </div>
-        {/* The household measure restated in the ingredient's own unit: "2
-            łyżki" beside "≈ 19 g". The quantity field keeps what the cook
-            wrote. */}
-        {convertedText && (
-          <span
-            className="text-xs text-on-muted whitespace-nowrap tabular-nums"
-            data-testid="line-conversion"
-            title={t("form.household_conversion_hint")}
-          >
-            {convertedText}
-          </span>
-        )}
-        <SectionSelect
-          value={ing._section}
-          sections={sections}
-          onChange={(section) => onUpdate(ing._key, "_section", section)}
-        />
-      </div>
-
-      {moreOptions.has(ing._key) && (
-        <div className="flex items-center gap-3 px-3 pb-2.5 flex-wrap border-t border-border pt-2 mt-0">
-          <Checkbox
-            checked={ing.is_optional}
-            onChange={(e) =>
-              onUpdate(ing._key, "is_optional", e.target.checked)
-            }
-            label={
-              <span className="text-xs text-on-secondary">
-                {t("form.ingredient_optional")}
-              </span>
-            }
-          />
-
-          <div className="flex items-center gap-1 shrink-0">
-            <Flame size={11} className="text-amber-500 shrink-0" />
-            {ing.calories_kcal_per_100g !== "" && !kcalEditing.has(ing._key) ? (
-              <>
-                <span className="text-xs text-on-secondary tabular-nums">
-                  {formatQuantityLocale(ing.calories_kcal_per_100g)}{" "}
-                  {t("form.kcal_per_100g")}
-                </span>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="inline"
-                  onClick={() => startKcalEdit(ing._key)}
-                  className="p-0.5 rounded text-on-muted hover:text-primary-500"
-                  aria-label={t("form.edit_kcal")}
-                >
-                  <Pencil size={16} />
-                </Button>
-              </>
-            ) : (
-              <div className="flex items-center gap-1">
-                <Input
-                  type="number"
-                  min={0}
-                  step={1}
-                  autoFocus={kcalEditing.has(ing._key)}
-                  aria-label={t("form.kcal_per_100g")}
-                  value={ing.calories_kcal_per_100g}
-                  onFocus={() => startKcalEdit(ing._key)}
-                  onChange={(e) =>
-                    onUpdate(ing._key, "calories_kcal_per_100g", e.target.value)
-                  }
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === "Escape")
-                      stopKcalEdit(ing._key);
-                  }}
-                  placeholder={t("form.kcal_placeholder")}
-                  wrapperClassName="w-24 shrink-0"
-                  className="w-full px-2 py-1.5 text-xs"
-                />
-                <span className="text-xs text-on-muted shrink-0">
-                  {t("form.kcal_per_100g")}
-                </span>
-                {kcalEditing.has(ing._key) && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => stopKcalEdit(ing._key)}
-                    leftIcon={<Check size={16} />}
-                    aria-label={t("form.confirm_named", { name: ing.name })}
-                  >
-                    {t("common:actions.confirm")}
-                  </Button>
-                )}
-              </div>
-            )}
-          </div>
-
-          <RecipeIngredientPrice
-            ing={ing}
-            onUpdate={onUpdate}
-            measureUomId={householdMeasureUomId}
-          />
-
-          <span className="ml-auto">
-            <ExclusionToggle name={ing.name} templateId={ing.template_id} />
-          </span>
-
-          <AllergenPicker
-            value={ing.allergens ?? []}
-            onChange={(allergens) => onUpdate(ing._key, "allergens", allergens)}
-          />
-        </div>
+    <div
+      ref={drag?.ref}
+      style={drag?.style}
+      data-testid="recipe-ingredient"
+      // The line being written in stands out from the column around it.
+      className={cn(
+        "border-l-2 py-1 md:pr-1",
+        missing
+          ? "border-amber-500 bg-amber-50"
+          : "border-transparent focus-within:border-primary-600 focus-within:bg-surface-card",
       )}
+    >
+      <div className="flex items-start gap-0.5 md:gap-2">
+        {drag?.handle}
+        <LineAmount
+          ing={ing}
+          quantityError={!!errors[`ing_qty_${idx}`]}
+          unitError={!!errors[`ing_uom_${idx}`]}
+          onUpdate={onUpdate}
+          convertibleTo={pickerUnitIds(stockUnit, uomCategories)}
+          convertibleHint={convertibleHint}
+          alsoOffer={householdIds}
+        />
+        <div className="min-w-0 flex-1">
+          <IngredientTemplateCombobox
+            line
+            query={ing.name}
+            value={ing.template_id ?? null}
+            onChange={(templateId, templateName) => {
+              onUpdate(ing._key, "template_id", templateId);
+              onUpdate(
+                ing._key,
+                "template_name",
+                templateId ? templateName : null,
+              );
+              // The name is a read key downstream: nutrition defaults, the
+              // shopping list and the shortage modal match on it. Linking
+              // therefore takes the product's name.
+              if (templateId) onUpdate(ing._key, "name", templateName);
+            }}
+            onQueryChange={(name) => onUpdate(ing._key, "name", name)}
+            onBlur={() => onNameBlur(ing)}
+            error={Boolean(errors[`ing_name_${idx}`])}
+          />
+          <RowNotes
+            ing={ing}
+            converted={convertedText}
+            open={open}
+            errors={[
+              errors[`ing_name_${idx}`],
+              errors[`ing_qty_${idx}`],
+              errors[`ing_uom_${idx}`] ??
+                (missing
+                  ? t("form.errors.ingredient_unit_required")
+                  : undefined),
+            ]}
+          />
+        </div>
+        <LineActions
+          name={ing.name}
+          open={open}
+          onToggle={() => toggleMoreOptions(ing._key)}
+          onRemove={() => onRemove(ing._key)}
+        />
+      </div>
 
-      {errors[`ing_name_${idx}`] && (
-        <p className="text-xs text-red-500 px-3 pb-2">
-          {errors[`ing_name_${idx}`]}
-        </p>
+      {open && (
+        <LineOptions
+          ing={ing}
+          uoms={uoms}
+          sections={sections}
+          onUpdate={onUpdate}
+          measureUomId={householdMeasureUomId}
+        />
       )}
     </div>
   );

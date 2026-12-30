@@ -9,6 +9,8 @@ import { server } from "@/test/mocks/server";
 import { signInWith, signOut } from "@/test/auth";
 import { onePage } from "@/test/mocks/page";
 import { withModules } from "@/test/moduleList";
+import { useFormGuardStore } from "@/store/formGuardStore";
+import { catalogueOf, modelEntry, unit } from "@/test/factories/catalogue";
 import { renderRouted, renderWithProviders } from "@/test/utils";
 
 import CataloguePublicPage from "../pages/CataloguePublicPage";
@@ -340,6 +342,37 @@ describe("the page of a sent request", () => {
   });
 });
 
+const stored: Schemas["CatalogueSettings"] = {
+  show_prices: true,
+  delivery_offered: false,
+  phone: null,
+  opening_hours: null,
+};
+const rows: Schemas["CatalogueThings"] = {
+  currency: "PLN",
+  things: [
+    {
+      key: "m:wiertarka",
+      name: "Wiertarka",
+      category_code: null,
+      category_name: null,
+      units: 3,
+      price_from: "60.00",
+      description: null,
+      image_url: null,
+      shown: true,
+    },
+  ],
+};
+
+/** What the booking form finds to book. */
+const offered = catalogueOf([
+  modelEntry("Wiertarka", [
+    unit("55555555-5555-4555-8555-555555555551", "Wiertarka #1"),
+    unit("55555555-5555-4555-8555-555555555552", "Wiertarka #2"),
+  ]),
+]);
+
 describe("the organization's side", () => {
   beforeEach(() => {
     signInWith(["rentals:read", "rentals:write"], { role: "admin" });
@@ -386,31 +419,11 @@ describe("the organization's side", () => {
   it("saves what the page offers and switches a thing off", async () => {
     let settings: unknown;
     let update: unknown;
-    const stored: Schemas["CatalogueSettings"] = {
-      show_prices: true,
-      delivery_offered: false,
-      phone: null,
-      opening_hours: null,
-    };
-    const rows: Schemas["CatalogueThings"] = {
-      currency: "PLN",
-      things: [
-        {
-          key: "m:wiertarka",
-          name: "Wiertarka",
-          category_code: null,
-          category_name: null,
-          units: 3,
-          price_from: "60.00",
-          description: null,
-          image_url: null,
-          shown: true,
-        },
-      ],
-    };
     server.use(
-      http.get("/api/v1/rentals/catalogue", () => HttpResponse.json(stored)),
-      http.put("/api/v1/rentals/catalogue", async ({ request }) => {
+      http.get("/api/v1/rentals/catalogue/settings", () =>
+        HttpResponse.json(stored),
+      ),
+      http.put("/api/v1/rentals/catalogue/settings", async ({ request }) => {
         settings = await request.json();
         return HttpResponse.json(settings as object);
       }),
@@ -451,6 +464,77 @@ describe("the organization's side", () => {
     );
   });
 
+  it("shows the settings to who may not change them, without Save", async () => {
+    signInWith(["rentals:read", "rentals:write"]);
+    server.use(
+      http.get("/api/v1/rentals/catalogue/settings", () =>
+        HttpResponse.json(stored),
+      ),
+      http.get("/api/v1/rentals/catalogue/things", () =>
+        HttpResponse.json(rows),
+      ),
+      http.get("/api/v1/rentals/catalogue/public-link", () =>
+        HttpResponse.json({ state: "none", url: null }),
+      ),
+    );
+    renderWithProviders(<CustomerPagePage />);
+
+    expect(await screen.findByLabelText("Phone for customers")).toBeDisabled();
+    expect(screen.getByLabelText("Show prices")).toBeDisabled();
+    expect(
+      screen.queryByRole("button", { name: "Save" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByText("You can use this, not reconfigure it"),
+    ).toBeVisible();
+    // What is on the page is everyday work, open to who writes in Rentals.
+    expect(
+      await screen.findByRole("switch", { name: "Show Wiertarka on the page" }),
+    ).toBeEnabled();
+  });
+
+  it("offers a client the register lacks, filled in from the request", async () => {
+    server.use(
+      http.get("/api/v1/rentals/requests/:id", () =>
+        HttpResponse.json({
+          ...waiting,
+          client_id: null,
+          delivery: true,
+          delivery_address: "Długa 5",
+          note: "Call first",
+        }),
+      ),
+      http.get("/api/v1/rentals/catalogue", () => HttpResponse.json(offered)),
+      http.get("/api/v1/partners", () => HttpResponse.json(onePage([]))),
+      http.get("/api/v1/users/org-members", () =>
+        HttpResponse.json(onePage([])),
+      ),
+      http.get("/api/v1/rentals/buffer-rules", () => HttpResponse.json([])),
+      http.post("/api/v1/rentals/bookings/check", () =>
+        HttpResponse.json({ ok: true, lines: [], prices: null }),
+      ),
+    );
+    renderRouted(<NewBookingPage />, {
+      address: `/rentals/bookings/new?request=${REQUEST_ID}`,
+    });
+    const user = userEvent.setup();
+
+    const box = within(
+      await screen.findByRole("group", { name: "New client" }),
+    );
+    expect(box.getByLabelText(/^Name/)).toHaveValue("Jan Kowalski");
+    expect(box.getByLabelText("Phone")).toHaveValue("501 502 503");
+    expect(screen.getByLabelText("Note (optional)")).toHaveValue(
+      "Delivery: Długa 5. Call first",
+    );
+    expect(useFormGuardStore.getState().dirtyForm).toBeNull();
+
+    await user.click(box.getByRole("button", { name: "Cancel" }));
+    expect(
+      screen.queryByRole("group", { name: "New client" }),
+    ).not.toBeInTheDocument();
+  });
+
   it.each([false, true])(
     "accepts a request by saving the booking it filled (e-mailed: %s)",
     async (emailed) => {
@@ -468,11 +552,7 @@ describe("the organization's side", () => {
             message: "It is yours on those days.",
           }),
         ),
-        http.get("/api/v1/rentals/models", () =>
-          HttpResponse.json([{ model: "Wiertarka", total_units: 3 }]),
-        ),
-        http.get("/api/v1/rentals/assets", () => HttpResponse.json([])),
-        http.get("/api/v1/rentals/kits", () => HttpResponse.json([])),
+        http.get("/api/v1/rentals/catalogue", () => HttpResponse.json(offered)),
         http.get("/api/v1/rentals/buffer-rules", () => HttpResponse.json([])),
         http.get("/api/v1/partners", () =>
           HttpResponse.json(onePage([{ id: CLIENT_ID, name: "Jan Kowalski" }])),
@@ -517,6 +597,8 @@ describe("the organization's side", () => {
         request_id: REQUEST_ID,
         borrower_partner_id: CLIENT_ID,
         lines: [{ model: "Wiertarka", quantity: 2 }],
+        starts_at: expect.stringMatching(/^2026-03-03T/),
+        ends_at: expect.stringMatching(/^2026-03-04T/),
       });
     },
   );

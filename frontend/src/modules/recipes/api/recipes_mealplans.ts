@@ -70,6 +70,16 @@ export const recipesMealPlansApi = {
     await api.delete(`/recipes/meal-plans/${planId}/entries/${entryId}`);
   },
 
+  eatMealPlanEntry: async (
+    planId: string,
+    entryId: string,
+  ): Promise<MealPlanEntry> => {
+    const response = await api.post<MealPlanEntry>(
+      `/recipes/meal-plans/${planId}/entries/${entryId}/eaten`,
+    );
+    return response.data;
+  },
+
   updateMealPlanEntry: async (
     planId: string,
     entryId: string,

@@ -284,6 +284,8 @@ class StockMoveReferenceType(StrEnum):
       - ``recipe_picking``  — ingredients taken for cooking, and put back when
         a pick is undone or the cooking called off (``reference_id`` is the
         picking session)
+      - ``meal_plan``       — a planned product marked as eaten (``reference_id`` is
+        the meal plan entry)
       - ``item_history``    — one-time backfill from ItemHistory rows
       - ``opening_balance`` — the stock a shelf held before the register knew
         it: posted once by a migration, and since by every door that adopts a
@@ -309,6 +311,7 @@ class StockMoveReferenceType(StrEnum):
     ADJUSTMENT = 'adjustment'
     MAKER_PRODUCTION = 'maker_production'
     RECIPE_PICKING = 'recipe_picking'
+    MEAL_PLAN = 'meal_plan'
     ITEM_HISTORY = 'item_history'
     OPENING_BALANCE = 'opening_balance'
     IMPORT = 'import'

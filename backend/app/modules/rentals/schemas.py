@@ -499,6 +499,22 @@ class NearestWindowResponse(BaseModel):
     ends_at: datetime | None = None
 
 
+class TodayMoney(BaseModel):
+    """What a priced booking still asks of the person at the counter."""
+
+    currency: str | None = None
+    #: The rental, plus the late fee unless it was cancelled.
+    due: Decimal
+    paid: bool
+    #: The part of ``due`` that is the late fee; absent where there is none to pay.
+    late_fee: Decimal | None = None
+    #: Asked for and not taken yet.
+    deposit_to_take: Decimal | None = None
+    #: Taken and not given back yet.
+    deposit_held: Decimal | None = None
+    agreement_confirmed: bool
+
+
 class TodayItem(BaseModel):
     booking_id: UUID
     borrower_name: str
@@ -506,6 +522,13 @@ class TodayItem(BaseModel):
     at: datetime
     until: datetime | None = None
     late_minutes: int = 0
+    #: From the client's own card, for a late return only.
+    phone: str | None = None
+    #: One per unit, ``None`` for a thing without a photo; only the first few.
+    pictures: list[str | None] = Field(default_factory=list)
+    units_count: int = 0
+    #: Absent on a booking without prices.
+    money: TodayMoney | None = None
 
 
 class InRepairItem(BaseModel):

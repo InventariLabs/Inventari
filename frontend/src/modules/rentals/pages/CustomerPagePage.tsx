@@ -29,6 +29,7 @@ import {
   Th,
   useCanWrite,
   useFormGuard,
+  useHasPermission,
   useModulePageHeader,
 } from "@/module-sdk";
 
@@ -49,6 +50,7 @@ export default function CustomerPagePage() {
   const { t } = useTranslation("rentals");
   const { setHeader } = useModulePageHeader();
   const canWrite = useCanWrite("rentals");
+  const canManage = useHasPermission("rentals:manage");
   const settings = useCatalogueSettings();
 
   useEffect(() => {
@@ -60,12 +62,12 @@ export default function CustomerPagePage() {
 
   return (
     <div className="space-y-4 md:space-y-6">
-      <ReadOnlyNotice module="rentals" />
+      <ReadOnlyNotice module="rentals" right="manage" />
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[22rem_minmax(0,1fr)]">
         <div className="flex flex-col gap-4">
           <PublicLinkCard endpoint={LINK} canWrite={canWrite} />
           <QueryResult query={settings}>
-            {(saved) => <SettingsForm saved={saved} canWrite={canWrite} />}
+            {(saved) => <SettingsForm saved={saved} canManage={canManage} />}
           </QueryResult>
         </div>
         <Things canWrite={canWrite} />
@@ -86,10 +88,10 @@ function written(settings: CatalogueSettings): string {
 
 function SettingsForm({
   saved,
-  canWrite,
+  canManage,
 }: {
   saved: CatalogueSettings;
-  canWrite: boolean;
+  canManage: boolean;
 }) {
   const { t } = useTranslation("rentals");
   const save = useSaveCatalogueSettings();
@@ -114,27 +116,27 @@ function SettingsForm({
         <Checkbox
           label={t("customerPage.showPrices")}
           checked={form.show_prices}
-          disabled={!canWrite}
+          disabled={!canManage}
           onChange={(event) => set({ show_prices: event.target.checked })}
         />
         <Checkbox
           label={t("customerPage.delivery")}
           checked={form.delivery_offered}
-          disabled={!canWrite}
+          disabled={!canManage}
           onChange={(event) => set({ delivery_offered: event.target.checked })}
         />
         <Input
           label={t("customerPage.phone")}
           type="tel"
           maxLength={50}
-          disabled={!canWrite}
+          disabled={!canManage}
           value={form.phone ?? ""}
           onChange={(event) => set({ phone: event.target.value })}
         />
         <Input
           label={t("customerPage.hours")}
           maxLength={200}
-          disabled={!canWrite}
+          disabled={!canManage}
           value={form.opening_hours ?? ""}
           onChange={(event) => set({ opening_hours: event.target.value })}
         />
@@ -144,7 +146,7 @@ function SettingsForm({
             {t("customerPage.sourcesLink")}
           </Link>
         </p>
-        {canWrite ? (
+        {canManage ? (
           <div className="flex justify-end">
             <Button type="submit" variant="primary" isLoading={save.isPending}>
               {t("customerPage.save")}

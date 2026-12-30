@@ -165,10 +165,12 @@ const ALLOWED_BARE: Record<string, string> = {
     "FIELDS: step content of StorageWizard, which renders the dialog and is the arming site.",
   "src/modules/spaces/components/storages/StorageEditFields.tsx":
     "FIELDS: fields of the storage edit dialog; the dialog is the arming site.",
+  "src/modules/recipes/components/RecipeFacts.tsx":
+    "FIELDS: photo, time, servings and tags of the recipe page; RecipeForm arms the guard.",
+  "src/modules/recipes/components/RecipeIngredientRow.tsx":
+    "FIELDS: one ingredient line of the recipe page; RecipeForm arms the guard.",
   "src/modules/webhooks/components/WebhookForm.tsx":
     "FIELDS: form inside the webhook sheet on WebhooksPage; the sheet is the arming site.",
-  "src/modules/recipes/components/ImportIngredientRow.tsx":
-    "FIELDS: one parsed ingredient inside ImportReviewModal's review; a controlled view holding no draft of its own. The modal owns the state and is recorded bare below.",
   "src/modules/equipment/components/DynamicFieldsCard.tsx":
     "FIELDS: a controlled view — values and onChange come from the asset form, whose page arms the guard (AddEquipmentPage); this file holds no state of its own.",
   "src/modules/equipment/components/PurchaseNotesSection.tsx":
@@ -196,8 +198,6 @@ const ALLOWED_BARE: Record<string, string> = {
     "BARE: a controlled view — the form state lives in the parent page's `form` prop, so the arming site is that composition root, not this file. Recorded bare, not exempt — the palette reaches the gate over this sheet.",
   "src/modules/purchase_orders/components/ReorderRuleFormModal.tsx":
     "BARE: a controlled view — the form state lives in the parent page's `form` prop, so the arming site is that composition root, not this file. Recorded bare, not exempt — the palette reaches the gate over this sheet.",
-  "src/modules/recipes/components/ImportReviewModal.tsx":
-    "BARE: review of rows parsed from a file; the reader's decisions are accept/reject per row and the dirty shape is its own decision. Recorded bare, not exempt — the palette reaches the gate over this dialog.",
   "src/modules/stock_takes/components/StockTakeCreateModal.tsx":
     "BARE: create form on local state with no dirty tracking; arming needs its comparator. Recorded bare, not exempt — the palette reaches the gate over this dialog.",
   // ── Page class, reasoned ───────────────────────────────────────────────
@@ -346,9 +346,9 @@ describe("the nav-leave guard covers the multi-field forms", () => {
       // wires it itself.
       "src/modules/inventory/hooks/useQuickAdd.ts",
       "src/modules/recipes/components/RecipeForm.tsx",
-      // Its fields sit in BookingFormSections, built from the select and the
-      // date-time field, which the scan does not count.
-      "src/modules/rentals/pages/NewBookingPage.tsx",
+      // NewBookingPage arms through useDraftGuard, which lives in this hook.
+      // The booking's fields are spread over components the scan passes over.
+      "src/modules/rentals/hooks/useBookingDraft.ts",
       "src/modules/stock_takes/hooks/useStockTakeCounting.ts",
       // Two dirty cards on one screen; their flags meet one useFormGuard at
       // the page, or the first card going clean disarms the second's question.

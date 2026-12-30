@@ -12,6 +12,7 @@ import {
   registerOverlaySheet,
   useFocusTrap,
   writeJson,
+  WRITING_LINE,
 } from "@/module-sdk";
 import { UomChoicePanel } from "./UomChoicePanel";
 import { cn } from "@/lib/utils";
@@ -26,6 +27,8 @@ interface UomSelectProps {
   compact?: boolean;
   /** Render the picker as an inline popover under the trigger instead of a modal sheet. */
   inline?: boolean;
+  /** With `compact`: a line to write on in place of the boxed trigger. */
+  line?: boolean;
   /**
    * Restrict the choices to these UoM categories (e.g. ["Weight"] for a weight
    * field).
@@ -148,6 +151,7 @@ type TriggerProps = Omit<
   value: string | null;
   selectedUom: Uom | undefined;
   compact?: boolean;
+  line?: boolean;
   error?: string;
   className?: string;
   disabled?: boolean;
@@ -181,6 +185,7 @@ const UomTrigger = React.forwardRef<HTMLButtonElement, TriggerProps>(
       value,
       selectedUom,
       compact,
+      line,
       error,
       className,
       disabled,
@@ -210,7 +215,8 @@ const UomTrigger = React.forwardRef<HTMLButtonElement, TriggerProps>(
             "w-full justify-between py-0",
             shownSymbol ? "gap-1.5 px-3" : "gap-0.5 px-2",
             "border rounded-lg outline-none",
-            error ? "border-red-300" : "border-border",
+            line && [WRITING_LINE, "justify-end gap-1 px-0 md:h-8"],
+            error ? "border-red-300" : !line && "border-border",
             className,
           )}
         >
@@ -224,7 +230,13 @@ const UomTrigger = React.forwardRef<HTMLButtonElement, TriggerProps>(
           {shownSymbol ? (
             <>
               <span className="sr-only">{t("items:form.unitLabel")}</span>{" "}
-              <span className="text-xs font-medium text-on">
+              <span
+                className={
+                  line
+                    ? "text-sm font-semibold text-on"
+                    : "text-xs font-medium text-on"
+                }
+              >
                 {unitLabel(t, shownSymbol, countOf(amount))}
               </span>
             </>
@@ -293,6 +305,7 @@ export const UomSelect: React.FC<UomSelectProps> = ({
   disabled,
   compact,
   inline,
+  line,
   categoryFilter,
   convertibleTo,
   convertibleHint,
@@ -376,6 +389,7 @@ export const UomSelect: React.FC<UomSelectProps> = ({
       value={value}
       selectedUom={selectedUom}
       compact={compact}
+      line={line}
       error={error}
       className={className}
       disabled={disabled}

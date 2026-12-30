@@ -34,6 +34,8 @@ export { writeOnce } from "@/lib/api/idempotency";
 // What lies where: the stock list, paged and searchable by product or batch.
 export { stockQuantsApi } from "@/lib/api/stockQuants";
 export type { StockQuantRow } from "@/lib/api/stockQuants";
+// The same summed per product, for a few products a screen has just found.
+export { useOnHandOfProducts } from "@/hooks/queries/useOnHandOfProducts";
 // The QR label pool: generating, assigning, freeing and exporting labels.
 export { labelsApi } from "@/lib/api/labels";
 // Products as definitions: searching, reading and creating them, and editing
@@ -105,6 +107,8 @@ export { useMediaQuery } from "@/hooks/useMediaQuery";
 export { useRecordOnPhone } from "@/hooks/useRecordOnPhone";
 // The first field of a sheet takes the focus, not the header's Close.
 export { useFocusOnMount } from "@/hooks/useFocusOnMount";
+// A textarea as tall as its text.
+export { useGrowWithText } from "@/hooks/useGrowWithText";
 // A single permission key, for a right another module's manifest declares (an
 // approval screen asks `approvals:approve`). `signedInHolds` answers the same
 // outside a component, so a `searchProvider` can skip a request the API would
@@ -152,6 +156,7 @@ export {
   SCANNER_KEEP_ATTRIBUTE,
   useScannerInput,
 } from "@/hooks/useScannerInput";
+export { scannedCode } from "@/lib/scan/scannedCode";
 export { hasModalLayerOpen } from "@/components/ui/overlayStack";
 export { placeListPanel, type ListPanelPlace } from "@/lib/listPanelPlacement";
 // The product profile the organization runs, for wording that follows it.
@@ -259,6 +264,8 @@ export { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 export { CardLink } from "@/components/ui/CardLink";
 export { CompositionBar } from "@/components/ui/CompositionBar";
 export { Textarea } from "@/components/ui/Textarea";
+// The dashed rule of a text written straight onto a page.
+export { WRITING_LINE } from "@/components/ui/writingLine";
 // A quantity field, and the step a unit's precision allows: the same floor the
 // store rounds to, said before the server refuses it.
 export { QuantityInput } from "@/components/ui/QuantityInput";

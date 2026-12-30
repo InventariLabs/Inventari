@@ -72,16 +72,14 @@ class TestTheSplitFollowsTheBasisItWasGiven:
         assert shares[many.id] == Decimal('90.00')
 
     def test_by_weight_it_follows_what_the_haulier_bills_for(self) -> None:
-        feathers = uuid4()
-        lead = uuid4()
-        light = _Line('10', '5.00', feathers)
-        heavy = _Line('10', '5.00', lead)
+        light = _Line('10', '5.00')
+        heavy = _Line('10', '5.00')
 
         shares, method = allocate(
             Decimal('100.00'),
             [light, heavy],
             ExtraCostAllocation.WEIGHT,
-            {feathers: Decimal('0.1'), lead: Decimal('0.9')},
+            {light.id: Decimal('1'), heavy.id: Decimal('9')},
         )
 
         assert method == ExtraCostAllocation.WEIGHT

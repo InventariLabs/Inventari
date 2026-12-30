@@ -1,4 +1,4 @@
-import { extractApiError, followUpError } from "@/lib/errors";
+import { extractApiError } from "@/lib/errors";
 import { useDndA11y, useDndSensors } from "@/lib/dndA11y";
 import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
@@ -12,8 +12,6 @@ import { toast } from "sonner";
 import {
   useRecipes,
   useAvailableRecipes,
-  useCreateRecipe,
-  useUpdateRecipe,
   useDeleteRecipe,
   useDuplicateRecipe,
   useBulkDeleteRecipes,
@@ -22,11 +20,8 @@ import {
   useToggleRecipeFavorite,
   useRecipeCollections,
   useAddRecipeToCollection,
-  useUploadRecipeImage,
   type RecipeTagFilters,
 } from "../hooks/useRecipes";
-import RecipeEditForm from "../components/RecipeEditForm";
-import RecipeForm from "../components/RecipeForm";
 import { RecipeDeleteConfirm } from "../components/RecipeDeleteConfirm";
 import { TagFilterChips } from "../components/TagFilterChips";
 import { InlineQueryError } from "@/components/ui/QueryResult";
@@ -50,7 +45,6 @@ import { RecipesPageHeaderActions } from "../components/RecipesPageHeaderActions
 import type {
   RecipeList,
   RecipeCollection,
-  RecipeCreate,
 } from "@/modules/recipes/types/core";
 import type { RecipeTagItem } from "@/modules/recipes/types/nutrition";
 import type { TFunction } from "i18next";
@@ -316,10 +310,6 @@ function CollectionAddRecipesOverlay({
   );
 }
 
-/** A photo that failed after its recipe was saved: only the photo failed. */
-const photoFailed = (error: unknown, fallback: string) =>
-  toast.error(followUpError(error, fallback));
-
 export default function RecipesPage() {
   const { t } = useTranslation(["recipes", "common"]);
   const navigate = useNavigate();
@@ -333,12 +323,10 @@ export default function RecipesPage() {
   const [sort, setSort] = useState<RecipeSort>("newest");
   const [cookScope, setCookScope] = useState<CookScope>("ready");
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
-  const [showForm, setShowForm] = useState(false);
-  // The grid hands over a list row, which has the ingredient count but no
-  // ingredients; RecipeEditForm reads the detail before opening.
-  const [editRecipe, setEditRecipe] = useState<RecipeList | null>(null);
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
   const [showImport, setShowImport] = useState(false);
+  // An imported recipe being looked over takes the list's place.
+  const [reviewing, setReviewing] = useState(false);
   const [showTags, setShowTags] = useState(false);
   const [page, setPage] = useState(0);
   const PAGE_SIZE = 50;
@@ -364,9 +352,9 @@ export default function RecipesPage() {
     // cannot tell a reader from a writer, so it waits rather than spending the
     // link on a guess.
     if (!userLoaded) return;
-    if (canWrite) setShowForm(true);
-    writeParams((next) => next.delete("new"));
-  }, [searchParams, writeParams, canWrite, userLoaded]);
+    if (canWrite) navigate("/recipes/new", { replace: true });
+    else writeParams((next) => next.delete("new"));
+  }, [searchParams, writeParams, navigate, canWrite, userLoaded]);
 
   const collectionsQuery = useRecipeCollections();
   const collections = collectionsQuery.data ?? [];
@@ -403,9 +391,6 @@ export default function RecipesPage() {
     min_match: ALMOST_THRESHOLD,
   });
 
-  const createMutation = useCreateRecipe();
-  const uploadImageMutation = useUploadRecipeImage();
-  const updateMutation = useUpdateRecipe();
   const deleteMutation = useDeleteRecipe();
   const duplicateMutation = useDuplicateRecipe();
   const bulkDeleteMutation = useBulkDeleteRecipes();
@@ -476,6 +461,8 @@ export default function RecipesPage() {
   });
 
   useEffect(() => {
+    // The import's review names the page while it stands in for the list.
+    if (reviewing) return;
     setHeader({
       actions: (
         <RecipesPageHeaderActions
@@ -488,7 +475,7 @@ export default function RecipesPage() {
           onToggleTags={() => setShowTags((v) => !v)}
           onToggleImport={() => setShowImport((v) => !v)}
           onNewCollection={collectionManager.openCreate}
-          onNewRecipe={() => setShowForm(true)}
+          onNewRecipe={() => navigate("/recipes/new")}
         />
       ),
     });
@@ -504,44 +491,13 @@ export default function RecipesPage() {
     tagsQuery.isError,
     collectionManager.openCreate,
     canWrite,
+    reviewing,
   ]);
 
   const hasLinkedIngredients = hasAnyLinkedIngredients(
     tab,
     allRecipesQuery.data as { items?: RecipeList[] } | undefined,
   );
-
-  const handleCreate = async (
-    data: Parameters<typeof createMutation.mutateAsync>[0],
-    imageFile?: File | null,
-  ) => {
-    try {
-      const created = await createMutation.mutateAsync(data);
-      // The image endpoint needs a recipe id, so the photo is uploaded right
-      // after creation. The recipe exists by now: a refused photo must not read
-      // as "not saved".
-      if (imageFile) {
-        await uploadImageMutation
-          .mutateAsync({ id: created.id, file: imageFile })
-          .catch((e: unknown) => photoFailed(e, t("errors.image_failed")));
-      }
-      toast.success(t("toasts.created"));
-      setShowForm(false);
-    } catch (error) {
-      toast.error(extractApiError(error, t("errors.save_failed")));
-    }
-  };
-
-  const handleUpdate = async (data: RecipeCreate) => {
-    if (!editRecipe) return;
-    try {
-      await updateMutation.mutateAsync({ id: editRecipe.id!, data });
-      toast.success(t("toasts.saved"));
-      setEditRecipe(null);
-    } catch (error) {
-      toast.error(extractApiError(error, t("errors.save_failed")));
-    }
-  };
 
   const handleDelete = async (id: string) => {
     try {
@@ -756,156 +712,158 @@ export default function RecipesPage() {
       accessibility={dndA11y}
     >
       <div className="animate-in fade-in duration-300 motion-reduce:animate-none">
-        <CollectionsLoadFailed
-          failed={collectionsQuery.isError}
-          error={collectionsQuery.error}
-          onRetry={() => void collectionsQuery.refetch()}
-        />
-        <div className="flex gap-4 md:gap-6 items-start">
-          <CollectionsSidebar
-            collections={collections}
-            activeCollectionId={activeCollectionId}
-            onSelect={selectCollection}
-            isOverCollection={draggingRecipeId !== null}
-            manager={collectionManager}
-            canWrite={canWrite}
-            t={t}
-          />
-
-          <div
-            className="flex-1 min-w-0 space-y-2 md:space-y-6"
-            data-testid="recipes-content"
-          >
-            <ReadOnlyNotice module="recipes" />
-            {isPhone
-              ? phoneTop
-              : controlsVisible && (
-                  <>
-                    <ListControlBar
-                      search={searchField}
-                      primaryTabs={{
-                        value: tab,
-                        onChange: (v) => {
-                          setTab(v as FilterTab);
-                          setPage(0);
-                        },
-                        options: [
-                          { value: "all", label: t("filters.all") },
-                          { value: "available", label: t("filters.available") },
-                          { value: "favorites", label: t("filters.favorites") },
-                        ],
-                      }}
-                      secondaryFilters={secondaryChips(
-                        t,
-                        { tab, cookScope, sort, failed: isError },
-                        [readyRecipes.length, almostRecipes.length],
-                        { setCookScope, setSort, setPage },
-                      )}
-                      resultCount={count}
-                      resultCountLabel={t("filters.results", { count: total })}
-                    />
-                    {tagFilter}
-                  </>
-                )}
-
-            <RecipeGrid
-              canWrite={canWrite}
-              recipes={recipes}
-              isLoading={isLoading}
-              isError={isError}
-              error={queryError}
-              page={page}
-              pageSize={PAGE_SIZE}
-              total={total}
-              tab={tab}
-              search={search}
-              selectedTags={selectedTags}
-              tagColorMap={tagColorMap}
-              selectionMode={selectionMode}
-              selectedIds={selectedIds}
-              dragEnabled={collections.length > 0 && !selectionMode}
-              onToggleSelect={toggleSelect}
-              onRetry={() => activeQuery.refetch()}
-              onToggleFavorite={toggleFavorite}
-              onEdit={setEditRecipe}
-              onDelete={setDeleteConfirmId}
-              onDuplicate={handleDuplicate}
-              onTagClick={toggleTag}
-              onPageChange={setPage}
-              hasLinkedIngredients={hasLinkedIngredients}
-              almostRecipes={almostRecipes}
-              onGoToAllRecipes={() => setTab("all")}
-              onCreateRecipe={() => setShowForm(true)}
-              activeCollection={activeCollection}
-              onAddExistingRecipes={() =>
-                setAddingToCollection(activeCollection)
-              }
-              t={t}
+        {!reviewing && (
+          <>
+            <CollectionsLoadFailed
+              failed={collectionsQuery.isError}
+              error={collectionsQuery.error}
+              onRetry={() => void collectionsQuery.refetch()}
             />
-
-            {/* Room for the floating bar below, so the last card is not hidden
-                behind it. */}
-            {selectionMode && <div aria-hidden="true" className="h-36" />}
-
-            <RecipeBulkBar
-              open={selectionMode}
-              selectedCount={selectedIds.size}
-              allSelected={allSelected}
-              isBusy={bulkTagMutation.isPending || bulkDeleteMutation.isPending}
-              collections={collections}
-              onSelectAll={toggleSelectAll}
-              onTag={handleBulkTag}
-              onDelete={handleBulkDelete}
-              onAddToCollection={handleBulkAddToCollection}
-              onClear={toggleSelectionMode}
-              t={t}
-            />
-
-            {showForm && (
-              <RecipeForm
-                onSubmit={handleCreate}
-                onCancel={() => setShowForm(false)}
-                isLoading={createMutation.isPending}
-              />
-            )}
-
-            {editRecipe && (
-              <RecipeEditForm
-                recipe={editRecipe}
-                onSubmit={handleUpdate}
-                onCancel={() => setEditRecipe(null)}
-                isLoading={updateMutation.isPending}
-              />
-            )}
-
-            <RecipeDeleteConfirm
-              recipeId={deleteConfirmId}
-              name={recipes.find((r) => r.id === deleteConfirmId)?.name ?? ""}
-              onConfirm={() => deleteConfirmId && handleDelete(deleteConfirmId)}
-              onCancel={() => setDeleteConfirmId(null)}
-            />
-
-            {showImport && (
-              <RecipeImportManager
+            <div className="flex gap-4 md:gap-6 items-start">
+              <CollectionsSidebar
+                collections={collections}
+                activeCollectionId={activeCollectionId}
+                onSelect={selectCollection}
+                isOverCollection={draggingRecipeId !== null}
+                manager={collectionManager}
+                canWrite={canWrite}
                 t={t}
-                onClose={() => setShowImport(false)}
-                onImported={(recipe) => navigate(`/recipes/${recipe.id}`)}
               />
-            )}
 
-            <TagsPanel
-              isOpen={showTags}
-              onClose={() => setShowTags(false)}
-              onTagClick={(name) => {
-                setSelectedTags((prev) =>
-                  prev.includes(name) ? prev : [...prev, name],
-                );
-                setPage(0);
-              }}
-              titleText={t("tags_manager.title")}
-            />
-          </div>
-        </div>
+              <div
+                className="flex-1 min-w-0 space-y-2 md:space-y-6"
+                data-testid="recipes-content"
+              >
+                <ReadOnlyNotice module="recipes" />
+                {isPhone
+                  ? phoneTop
+                  : controlsVisible && (
+                      <>
+                        <ListControlBar
+                          search={searchField}
+                          primaryTabs={{
+                            value: tab,
+                            onChange: (v) => {
+                              setTab(v as FilterTab);
+                              setPage(0);
+                            },
+                            options: [
+                              { value: "all", label: t("filters.all") },
+                              {
+                                value: "available",
+                                label: t("filters.available"),
+                              },
+                              {
+                                value: "favorites",
+                                label: t("filters.favorites"),
+                              },
+                            ],
+                          }}
+                          secondaryFilters={secondaryChips(
+                            t,
+                            { tab, cookScope, sort, failed: isError },
+                            [readyRecipes.length, almostRecipes.length],
+                            { setCookScope, setSort, setPage },
+                          )}
+                          resultCount={count}
+                          resultCountLabel={t("filters.results", {
+                            count: total,
+                          })}
+                        />
+                        {tagFilter}
+                      </>
+                    )}
+
+                <RecipeGrid
+                  canWrite={canWrite}
+                  recipes={recipes}
+                  isLoading={isLoading}
+                  isError={isError}
+                  error={queryError}
+                  page={page}
+                  pageSize={PAGE_SIZE}
+                  total={total}
+                  tab={tab}
+                  search={search}
+                  selectedTags={selectedTags}
+                  tagColorMap={tagColorMap}
+                  selectionMode={selectionMode}
+                  selectedIds={selectedIds}
+                  dragEnabled={collections.length > 0 && !selectionMode}
+                  onToggleSelect={toggleSelect}
+                  onRetry={() => activeQuery.refetch()}
+                  onToggleFavorite={toggleFavorite}
+                  onEdit={(recipe) => navigate(`/recipes/${recipe.id}/edit`)}
+                  onDelete={setDeleteConfirmId}
+                  onDuplicate={handleDuplicate}
+                  onTagClick={toggleTag}
+                  onPageChange={setPage}
+                  hasLinkedIngredients={hasLinkedIngredients}
+                  almostRecipes={almostRecipes}
+                  onGoToAllRecipes={() => setTab("all")}
+                  onCreateRecipe={() => navigate("/recipes/new")}
+                  activeCollection={activeCollection}
+                  onAddExistingRecipes={() =>
+                    setAddingToCollection(activeCollection)
+                  }
+                  t={t}
+                />
+
+                {/* Room for the floating bar below, so the last card is not hidden
+                  behind it. */}
+                {selectionMode && <div aria-hidden="true" className="h-36" />}
+
+                <RecipeBulkBar
+                  open={selectionMode}
+                  selectedCount={selectedIds.size}
+                  allSelected={allSelected}
+                  isBusy={
+                    bulkTagMutation.isPending || bulkDeleteMutation.isPending
+                  }
+                  collections={collections}
+                  onSelectAll={toggleSelectAll}
+                  onTag={handleBulkTag}
+                  onDelete={handleBulkDelete}
+                  onAddToCollection={handleBulkAddToCollection}
+                  onClear={toggleSelectionMode}
+                  t={t}
+                />
+
+                <RecipeDeleteConfirm
+                  recipeId={deleteConfirmId}
+                  name={
+                    recipes.find((r) => r.id === deleteConfirmId)?.name ?? ""
+                  }
+                  onConfirm={() =>
+                    deleteConfirmId && handleDelete(deleteConfirmId)
+                  }
+                  onCancel={() => setDeleteConfirmId(null)}
+                />
+
+                <TagsPanel
+                  isOpen={showTags}
+                  onClose={() => setShowTags(false)}
+                  onTagClick={(name) => {
+                    setSelectedTags((prev) =>
+                      prev.includes(name) ? prev : [...prev, name],
+                    );
+                    setPage(0);
+                  }}
+                  titleText={t("tags_manager.title")}
+                />
+              </div>
+            </div>
+          </>
+        )}
+
+        {showImport && (
+          <RecipeImportManager
+            t={t}
+            onClose={() => setShowImport(false)}
+            onReviewingChange={setReviewing}
+            onImported={(recipe) => navigate(`/recipes/${recipe.id}`)}
+          />
+        )}
       </div>
 
       {/* One instance for the sheet and the sidebar. */}

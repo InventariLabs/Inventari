@@ -427,7 +427,8 @@ async def update_line(
             'typed',
             None,
         )
-    apply_money(line)
+    # Only a new price or discount moves the unit price: the WZ carries it.
+    apply_money(line, reprice=bool(sent & {'unit_price', 'discount_percent'}))
     touch(order)
     await db.flush()
     if confirmed:
