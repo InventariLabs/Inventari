@@ -18,6 +18,7 @@ _LOCK_PATTERNS = (
     'with_for_update',
     'pg_advisory_xact_lock',
     'acquire_advisory_lock',
+    'lock_list_lines',
 )
 _TOCTOU_ADMIN_PATTERNS = (
     'seed_',

@@ -4,6 +4,7 @@ from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import UserContextDTO
+from app.core.db_utils import acquire_advisory_lock
 from app.core.exceptions import ConflictRejectionError, ServiceRejectionError
 from app.core.logging import get_logger
 from app.i18n import Language
@@ -13,6 +14,13 @@ from app.models.storage_type import STORAGE_TYPE_ORDER, StorageType
 from app.schemas.storage_type import StorageTypeCreate, StorageTypeUpdate
 
 logger = get_logger(__name__)
+
+
+async def _lock_code_async(
+    db: AsyncSession, organization_id: UUID | None, type_code: str
+) -> None:
+    """Held to the commit: no index keeps a code to one type, so the check does."""
+    await acquire_advisory_lock(db, f'storage_type:{organization_id}:{type_code}')
 
 
 class StorageTypeService:
@@ -69,6 +77,7 @@ class StorageTypeService:
         else:
             filters.append(StorageType.organization_id.is_(None))
 
+        await _lock_code_async(db, organization_id, storage_type_in.type_code.upper())
         if await db.scalar(select(StorageType).where(*filters)):
             raise ConflictRejectionError('storage_type_exists')
 
@@ -100,6 +109,7 @@ class StorageTypeService:
         seeders never rewrite a changed name. Only deletion is refused.
         """
         if storage_type.organization_id is None:
+            await _lock_code_async(db, user.organization_id, storage_type.type_code)
             existing_fork = await db.scalar(
                 select(StorageType)
                 .where(

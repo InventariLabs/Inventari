@@ -147,6 +147,11 @@ the same on every route. All the classes are in
 | `PeriodClosedError(sentence)` | 409 | `PERIOD_CLOSED` |
 | `LimitReachedError(refusal)` — a spent limit, checked before the work | the refusal's own (429) | the refusal's own |
 
+A request that lost a unique key to another one is replayed
+([ADR-023](../adr/ADR-023-retry-the-whole-request-when-the-database-aborts-it.md))
+and then answers as the second of two calls does. Where no replay gives an
+answer, it is a 409 `ALREADY_SAVED`.
+
 Code under `backend/app/services` raises these only: it imports no HTTP
 exception, and the architecture lint refuses one that does.
 

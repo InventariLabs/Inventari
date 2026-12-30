@@ -5,7 +5,7 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.db_utils import get_org_owned_or_404_async
+from app.core.db_utils import acquire_advisory_lock, get_org_owned_or_404_async
 from app.core.exceptions import NotFoundException
 from app.i18n import Language
 
@@ -18,6 +18,15 @@ async def get_shopping_list_or_404(
     return await get_org_owned_or_404_async(
         db, ShoppingList, list_id, organization_id, lang=lang
     )
+
+
+async def lock_list_lines(db: AsyncSession, list_id: UUID) -> None:
+    """Held to the commit by a write that first reads the list's lines.
+
+    The one behind it then reads what this one left, so the same request sent
+    twice adds or orders the lines once.
+    """
+    await acquire_advisory_lock(db, f'shopping_list:lines:{list_id}')
 
 
 async def get_shopping_list_item_or_404(

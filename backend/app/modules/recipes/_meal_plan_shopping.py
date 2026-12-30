@@ -19,6 +19,7 @@ from app.core.contracts import (
 )
 from app.core.contracts.events import RecipeMealPlanGeneratedPayload
 from app.core.datetimes import format_date_for
+from app.core.db_utils import acquire_advisory_lock
 from app.core.exceptions import ServiceRejectionError
 from app.core.public_api import core_api
 from app.core.utils import isoformat_or_none
@@ -499,6 +500,9 @@ async def generate_shopping_list_async(
     lang: Language = 'en',
 ) -> ShoppingListGenerationResult:
     """Write on the plan's shopping list what its meals need and the shelf lacks."""
+    # Held to the commit, and taken before the plan is read: a second request then
+    # sees the list this one made and tops it up, which adds nothing.
+    await acquire_advisory_lock(db, f'recipes.plan_list:{org_id}:{plan_id}')
     plan = await _require_plan_async(db, plan_id, org_id)
 
     if not plan.entries:
