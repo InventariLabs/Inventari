@@ -5741,7 +5741,14 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Update Organization */
+        /**
+         * Update Organization
+         * @description Change the organization; what the request leaves out stays as stored.
+         *
+         *     `settings` is merged by its top-level keys: a key that is sent replaces its value
+         *     whole, `null` removes it, a key left out stays. A password or API key left out of a
+         *     block that is sent is kept.
+         */
         put: operations["update_organization_api_v1_organizations_put"];
         /** Create Organization */
         post: operations["create_organization_api_v1_organizations_post"];

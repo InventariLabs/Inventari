@@ -235,9 +235,24 @@ function ModuleSettingsFields({
     }
   }
 
+  const isEdited = (path: string) =>
+    secretEdited.has(path) ||
+    JSON.stringify(values[path]) !== JSON.stringify(baseline[path]);
+
+  /**
+   * The edited settings only: the server keeps what a save leaves out, so an
+   * untouched field never writes back what somebody else has changed since. It
+   * replaces a group whole, so a group with one edit is sent whole.
+   */
   function buildPayload(): FormState {
+    const topKey = (path: string) => path.split(".")[0];
+    const sent = new Set([
+      ...(schema.required ?? []),
+      ...fields.filter(({ path }) => isEdited(path)).map((f) => topKey(f.path)),
+    ]);
     const payload: FormState = {};
     for (const { path, field } of fields) {
+      if (!sent.has(topKey(path))) continue;
       const raw = values[path];
       const edited = secretEdited.has(path);
       if (edited && (raw === "" || raw === undefined || raw === null)) {
@@ -260,12 +275,7 @@ function ModuleSettingsFields({
     e.preventDefault();
   }
 
-  const dirty =
-    secretEdited.size > 0 ||
-    fields.some(
-      ({ path }) =>
-        JSON.stringify(values[path]) !== JSON.stringify(baseline[path]),
-    );
+  const dirty = fields.some(({ path }) => isEdited(path));
   usePageSavePart(`moduleSettings:${moduleName}`, dirty, async () => {
     if (hasOutOfRange) {
       throw new Error(t("settings.moduleSettings.outOfRangeSave"));

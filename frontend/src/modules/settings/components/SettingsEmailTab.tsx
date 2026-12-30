@@ -154,14 +154,8 @@ export default function SettingsEmailTab() {
 
   const handleSave = () => {
     if (!validate()) return;
-    const currentSettings = organization?.settings || {};
     updateSettingsMutation.mutate(
-      {
-        settings: {
-          ...(currentSettings as Record<string, unknown>),
-          smtp: smtpSettings,
-        },
-      },
+      { settings: { smtp: smtpSettings } },
       {
         onSuccess: () => toast.success(t("settings.smtp.saved")),
         onError: (err: unknown) =>

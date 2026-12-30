@@ -140,9 +140,9 @@ class ModuleService:
         Returns before/after of the changed top-level keys, secrets masked, or None
         when nothing changed. The caller, which knows the actor, journals it.
         """
-        from app.services._org_reads import get_by_id_async
+        from app.services._org_reads import get_for_settings_write_async
 
-        org = await get_by_id_async(db, organization_id)
+        org = await get_for_settings_write_async(db, organization_id)
         if not org:
             raise ServiceRejectionError('organization_not_found')
 

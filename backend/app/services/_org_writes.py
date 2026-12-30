@@ -19,7 +19,7 @@ from app.models.organization import Organization
 from app.models.user import User
 from app.schemas._smtp import SmtpConfig
 from app.schemas.organization import OrganizationCreate, OrganizationUpdate
-from app.services._org_reads import get_by_id_async
+from app.services._org_reads import get_by_id_async, get_for_settings_write_async
 from app.services.audit_service import log_action_async
 from app.services.crypto_service import mask_settings, merge_incoming_settings
 
@@ -106,7 +106,7 @@ def _keep_the_ai_bindings(
 ) -> dict[str, Any]:
     """*incoming* with the AI purpose bindings put back as *stored* has them.
 
-    This route takes the settings block whole under ``admin:access``, but the
+    This route writes any settings key under ``admin:access``, but the
     bindings belong to ``PUT /ai-connections/bindings`` (``org:settings:write``),
     and a stale save must not roll one back. Both their homes are restored:
     ``ai`` and the legacy ``modules.<owner>.ai_default_connection_id``.
@@ -221,7 +221,8 @@ async def update_organization_audited(
     and the journal entry share the caller's transaction.
     """
     refuse_smtp_settings_in_demo(org_in.settings)
-    if org_in.settings and 'smtp' in org_in.settings:
+    # A null ``smtp`` removes the block: there is nothing to validate
+    if org_in.settings and org_in.settings.get('smtp') is not None:
         try:
             SmtpConfig(**org_in.settings['smtp'])
         except PydanticValidationError as exc:
@@ -229,7 +230,7 @@ async def update_organization_audited(
                 'smtp_config_invalid', reason=exc.errors()[0]['msg']
             ) from exc
 
-    organization = await get_by_id_async(db, organization_id)
+    organization = await get_for_settings_write_async(db, organization_id)
     if not organization:
         raise EntityNotFoundError('organization')
 

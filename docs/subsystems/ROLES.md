@@ -113,8 +113,8 @@ is for administrators, one keyed to a narrower permission names that
 permission, because a custom role holding `admin:access` is an administrator
 and still does not open it.
 
-The organization write (`PUT /organizations`, `admin:access`) takes the
-settings block whole, and the block carries the AI purpose bindings, which
+The organization write (`PUT /organizations`, `admin:access`) merges the
+settings keys it is sent, and two of them carry the AI purpose bindings, which
 have their own door under `org:settings:write`. That write keeps the bindings
 as stored, so each choice has one door and one key.
 

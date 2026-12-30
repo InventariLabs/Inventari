@@ -29,6 +29,8 @@ class SkuService:
         org = db.scalar(select(Organization).where(Organization.id == org_id))
         if not org:
             raise ContractViolationError(f'Organization {org_id} not found')
+        # Another writer of the column goes first or waits (get_for_settings_write_async)
+        db.refresh(org, ['settings'], with_for_update={'key_share': True})
 
         settings = dict(org.settings or {})
         settings['sku_schema'] = schema
@@ -39,14 +41,12 @@ class SkuService:
     @staticmethod
     async def generate_next_async(db: AsyncSession, org_id: UUID) -> str | None:
         """Next SKU by the organization's schema; ``None`` when numbering is off."""
-        from app.models.organization import Organization
         from app.models.product_template import ProductTemplate
+        from app.services._org_reads import get_for_settings_write_async
 
-        # Lock the organization row, until commit or rollback, so two concurrent
-        # calls cannot read the same next_number.
-        org = await db.scalar(
-            select(Organization).where(Organization.id == org_id).with_for_update()
-        )
+        # Locked until commit or rollback, so two concurrent calls cannot read
+        # the same next_number.
+        org = await get_for_settings_write_async(db, org_id)
         if not org or not org.settings:
             return None
         schema = org.settings.get('sku_schema')
@@ -97,12 +97,10 @@ class SkuService:
         """
         from app.core.barcode import INTERNAL_EAN_PREFIX, gtin_check_digit
         from app.models.item import Item
-        from app.models.organization import Organization
+        from app.services._org_reads import get_for_settings_write_async
         from app.services._product_template_reads import get_template_by_barcode_async
 
-        org = await db.scalar(
-            select(Organization).where(Organization.id == org_id).with_for_update()
-        )
+        org = await get_for_settings_write_async(db, org_id)
         if org is None:
             raise ContractViolationError(f'Organization {org_id} not found')
         settings = dict(org.settings or {})

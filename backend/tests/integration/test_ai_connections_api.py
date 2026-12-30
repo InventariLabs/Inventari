@@ -963,7 +963,7 @@ def _custom_admin_headers(db_session, organization, perms: list[str]) -> dict:
 class TestTheOrganizationWriteIsNotADoorToTheBindings:
     """The bindings answer to one key, through one door.
 
-    ``PUT /organizations`` takes the settings block whole and asks for
+    ``PUT /organizations`` writes any settings key and asks for
     ``admin:access``; the bindings door asks for ``org:settings:write``.
     Measured: an account with the narrower key rebinds a purpose and is
     refused the organization write — and the reverse held too, through the

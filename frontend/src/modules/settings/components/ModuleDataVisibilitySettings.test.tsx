@@ -88,7 +88,7 @@ describe("ModuleDataVisibilitySettings", () => {
     await waitFor(() => expect(toggle).toBeChecked());
   });
 
-  it("writes the flag without dropping the other settings", async () => {
+  it("writes the flag and no other setting", async () => {
     mockOrg({ allow_permanent_delete: true });
 
     let body: Record<string, unknown> | null = null;
@@ -107,10 +107,7 @@ describe("ModuleDataVisibilitySettings", () => {
     await userEvent.click(toggle);
 
     await waitFor(() => expect(body).not.toBeNull());
-    expect(body!.settings).toEqual({
-      allow_permanent_delete: true,
-      show_module_data: true,
-    });
+    expect(body!.settings).toEqual({ show_module_data: true });
   });
   it("says it saves by itself, and says so when it has", async () => {
     mockOrg({});

@@ -439,7 +439,7 @@ class TestSetBindingAsync:
         # binding) and _persist_org_settings (captures arg).
         with (
             patch(
-                'app.core.public_api.ai_connections._get_settings_async',
+                'app.core.public_api.ai_connections._get_settings_for_write_async',
                 AsyncMock(return_value={}),
             ),
             patch(
@@ -479,7 +479,7 @@ class TestSetBindingAsync:
 
         with (
             patch(
-                'app.core.public_api.ai_connections._get_settings_async',
+                'app.core.public_api.ai_connections._get_settings_for_write_async',
                 AsyncMock(return_value={}),
             ),
             patch(

@@ -17,7 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.exceptions import ServiceRejectionError
 from app.core.logging import get_logger
 from app.core.settings_validator import SCHEMA_VERSION_KEY, settings_schema_version
-from app.services._org_reads import get_by_id_async
+from app.services._org_reads import get_by_id_async, get_for_settings_write_async
 
 logger = get_logger(__name__)
 
@@ -77,7 +77,7 @@ async def write_module_settings_async(
     against, so a later shape change can tell what each organization saved. The
     caller owns the transaction.
     """
-    org = await get_by_id_async(db, organization_id)
+    org = await get_for_settings_write_async(db, organization_id)
     if not org:
         raise ServiceRejectionError('organization_not_found')
 

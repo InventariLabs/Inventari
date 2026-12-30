@@ -247,7 +247,7 @@ class CoreAIConnectionsAPI:
         ):
             raise EntityNotFoundError('ai_connection')
 
-        settings = copy.deepcopy(await _get_settings_async(db, org_id) or {})
+        settings = copy.deepcopy(await _get_settings_for_write_async(db, org_id) or {})
         from app.core.llm import registry
 
         bound_before = registry.binding_from_settings(
@@ -368,6 +368,16 @@ async def _get_settings_async(
     from app.core.public_api import core_api
 
     return await core_api.organizations.get_settings_async(db, org_id)
+
+
+async def _get_settings_for_write_async(
+    db: AsyncSession, org_id: uuid.UUID
+) -> dict[str, Any] | None:
+    """The settings as stored, secrets still sealed, locked until commit."""
+    from app.services._org_reads import get_for_settings_write_async
+
+    org = await get_for_settings_write_async(db, org_id)
+    return org.settings if org else None
 
 
 async def _persist_org_settings(

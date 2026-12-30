@@ -20656,6 +20656,7 @@
           "Organizations"
         ],
         "summary": "Update Organization",
+        "description": "Change the organization; what the request leaves out stays as stored.\n\n`settings` is merged by its top-level keys: a key that is sent replaces its value\nwhole, `null` removes it, a key left out stays. A password or API key left out of a\nblock that is sent is kept.",
         "operationId": "update_organization_api_v1_organizations_put",
         "requestBody": {
           "content": {

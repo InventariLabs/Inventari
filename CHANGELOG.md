@@ -483,6 +483,9 @@ under each release's tag:
 
 ### Fixed
 
+- **Saving one setting no longer undoes another.** Two switches clicked
+  together, or a save from a tab opened before a colleague's change, could put
+  the earlier values back without a message.
 - **API keys stay refused after a password reset or change.** They began to work
   again after `REFRESH_TOKEN_EXPIRE_DAYS`, 30 days unless set otherwise.
 - A mail server named in **Settings → Email** has to have a public address, so
@@ -796,6 +799,10 @@ under each release's tag:
 
 **If you use the REST API or scripts of your own**
 
+- **Breaking.** `PUT /organizations` now merges `settings` into the stored ones
+  by their top-level keys: a key left out stays, and so does a password left out
+  of a block you send. A client that removed a key by leaving it out sends
+  `null` for it.
 - Sales and Order link give a unit price finer than a cent with up to six
   decimals (`"0.025"`), where it was rounded to two. An invoice record not yet
   sent or invoiced changes when goods are returned, and is deleted when nothing

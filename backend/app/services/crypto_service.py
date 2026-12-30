@@ -454,20 +454,45 @@ def mask_settings(org_settings: dict[str, Any]) -> dict[str, Any]:
     return _transform_sensitive(org_settings, lambda v: MASKED_VALUE if v else v)
 
 
+def _speaks_of(data: dict[str, Any], path: tuple[str, ...]) -> bool:
+    """Whether *data* says anything about the leaf at *path*: the leaf itself, or a
+    null or a scalar above it. Leaving it out says nothing."""
+    cur: Any = data
+    for segment in path:
+        if not isinstance(cur, dict):
+            return True
+        if segment not in cur:
+            return False
+        cur = cur[segment]
+    return True
+
+
 def merge_incoming_settings(
     incoming: dict[str, Any],
     existing_encrypted: dict[str, Any] | None,
 ) -> dict[str, Any]:
-    """Merge the settings of a PUT request with the stored encrypted ones.
+    """The stored settings with the keys of one write laid over them.
 
-    Per ``SENSITIVE_PATHS`` path: ``MASKED_VALUE`` keeps the stored value; an
-    empty string, None or a missing path clears it; anything else is encrypted.
-    Other fields are taken from *incoming* unchanged.
+    A top-level key the write does not name stays as stored, one named ``None``
+    is removed, and any other value replaces the stored one whole. Per
+    ``SENSITIVE_PATHS`` path: leaving the secret out or sending ``MASKED_VALUE``
+    keeps the stored one; an empty string or ``None`` clears it; anything else is
+    encrypted.
     """
     existing = existing_encrypted or {}
-    result: dict[str, Any] = {**incoming}
+    result: dict[str, Any] = {**existing, **incoming}
+    for key, value in incoming.items():
+        if value is None:
+            del result[key]
 
     for path in SENSITIVE_PATHS:
+        stored = _read_leaf(existing, path)
+        if not _speaks_of(incoming, path):
+            # A block replaced whole takes its unnamed secret with it
+            if stored:
+                result = _set_leaf(result, path, stored)
+            continue
+
         incoming_val = _read_leaf(incoming, path)
 
         if incoming_val is None or incoming_val == '':
@@ -475,8 +500,7 @@ def merge_incoming_settings(
 
         if incoming_val == MASKED_VALUE:
             # Untouched: restore the stored encrypted value
-            existing_val = _read_leaf(existing, path) or ''
-            result = _set_leaf(result, path, existing_val)
+            result = _set_leaf(result, path, stored or '')
         else:
             # A new value
             result = _set_leaf(result, path, encrypt_value(incoming_val))
