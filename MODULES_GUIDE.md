@@ -469,6 +469,8 @@ REQUESTS = PublicRequests('warranty_tracker')
 - Check that the record takes requests before you add one, limit the rate of the
   public route, and write the name nowhere else.
 
+`backend/app/modules/example_widgets/router_public.py` has a route for each.
+
 A stored file is served to signed-in users only. For the pictures a public page
 lists, `visit.picture_url(reference)` gives an address that works for 15 minutes
 and only while the link does, and `await visit.page_owner(db)` names the

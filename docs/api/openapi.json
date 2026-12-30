@@ -8786,6 +8786,263 @@
         }
       }
     },
+    "/api/v1/example-widgets/{widget_id}/requests": {
+      "get": {
+        "tags": [
+          "Example Widgets"
+        ],
+        "summary": "List Widget Requests",
+        "operationId": "list_widget_requests_api_v1_example_widgets__widget_id__requests_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "widget_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Widget Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WidgetRequestsSchema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Example Widgets"
+        ],
+        "summary": "Drop Widget Requests",
+        "description": "The thing asked for is gone, and every request for it with it.",
+        "operationId": "drop_widget_requests_api_v1_example_widgets__widget_id__requests_delete",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "widget_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Widget Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/example-widgets/{widget_id}/requests/arrived": {
+      "post": {
+        "tags": [
+          "Example Widgets"
+        ],
+        "summary": "Take Arrived Off Widget Requests",
+        "operationId": "take_arrived_off_widget_requests_api_v1_example_widgets__widget_id__requests_arrived_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "widget_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Widget Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WidgetArrival"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/example-widgets/{widget_id}/requests/kept": {
+      "put": {
+        "tags": [
+          "Example Widgets"
+        ],
+        "summary": "Keep Widget Requests",
+        "description": "Move the day after which the widget's requests are deleted.",
+        "operationId": "keep_widget_requests_api_v1_example_widgets__widget_id__requests_kept_put",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "widget_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Widget Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WidgetRequestsKept"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/example-widgets/{widget_id}/requests/{request_id}": {
+      "delete": {
+        "tags": [
+          "Example Widgets"
+        ],
+        "summary": "Remove Widget Request",
+        "operationId": "remove_widget_request_api_v1_example_widgets__widget_id__requests__request_id__delete",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Request Id"
+            }
+          },
+          {
+            "name": "widget_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Widget Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/items": {
       "get": {
         "tags": [
@@ -53069,6 +53326,188 @@
         }
       }
     },
+    "/public/example-widgets/widget/requests": {
+      "post": {
+        "tags": [
+          "Example Widgets",
+          "Example Widgets (Public)"
+        ],
+        "summary": "Send Widget Request",
+        "description": "Null where the widget holds as many open requests as it takes.",
+        "operationId": "send_widget_request_public_example_widgets_widget_requests_post",
+        "parameters": [
+          {
+            "name": "X-Public-Link",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Public-Link"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WidgetRequestSend"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/WidgetRequestSchema"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Send Widget Request Public Example Widgets Widget Requests Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/public/example-widgets/widget/requests/mine": {
+      "post": {
+        "tags": [
+          "Example Widgets",
+          "Example Widgets (Public)"
+        ],
+        "summary": "Find My Widget Requests",
+        "operationId": "find_my_widget_requests_public_example_widgets_widget_requests_mine_post",
+        "parameters": [
+          {
+            "name": "X-Public-Link",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Public-Link"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WidgetRequestSecrets"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedResponse_WidgetRequestSchema_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/public/example-widgets/widget/requests/withdraw": {
+      "post": {
+        "tags": [
+          "Example Widgets",
+          "Example Widgets (Public)"
+        ],
+        "summary": "Withdraw Widget Request",
+        "operationId": "withdraw_widget_request_public_example_widgets_widget_requests_withdraw_post",
+        "parameters": [
+          {
+            "name": "X-Public-Link",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Public-Link"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WidgetRequestSecret"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/public/invitation/{code}": {
       "get": {
         "tags": [
@@ -94445,6 +94884,47 @@
         ],
         "title": "PaginatedResponse[WhereUsedItem]"
       },
+      "PaginatedResponse_WidgetRequestSchema_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/WidgetRequestSchema"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          },
+          "has_more": {
+            "type": "boolean",
+            "title": "Has More"
+          },
+          "total_capped": {
+            "type": "boolean",
+            "title": "Total Capped",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset",
+          "has_more"
+        ],
+        "title": "PaginatedResponse[WidgetRequestSchema]"
+      },
       "PaginatedResponse_WidgetSchema_": {
         "properties": {
           "items": {
@@ -124778,6 +125258,20 @@
         "title": "WhereUsedItem",
         "description": "One recipe whose BOM consumes a given child template."
       },
+      "WidgetArrival": {
+        "properties": {
+          "quantity": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Quantity"
+          }
+        },
+        "type": "object",
+        "required": [
+          "quantity"
+        ],
+        "title": "WidgetArrival"
+      },
       "WidgetCreate": {
         "properties": {
           "name": {
@@ -124811,6 +125305,141 @@
           "name"
         ],
         "title": "WidgetCreate"
+      },
+      "WidgetRequestSchema": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "asked": {
+            "type": "string",
+            "title": "Asked"
+          },
+          "quantity": {
+            "type": "string",
+            "title": "Quantity"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "asked",
+          "quantity",
+          "expires_at"
+        ],
+        "title": "WidgetRequestSchema"
+      },
+      "WidgetRequestSecret": {
+        "properties": {
+          "secret": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 32,
+            "title": "Secret"
+          }
+        },
+        "type": "object",
+        "required": [
+          "secret"
+        ],
+        "title": "WidgetRequestSecret"
+      },
+      "WidgetRequestSecrets": {
+        "properties": {
+          "secrets": {
+            "items": {
+              "type": "string",
+              "maxLength": 128,
+              "minLength": 32
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Secrets"
+          }
+        },
+        "type": "object",
+        "required": [
+          "secrets"
+        ],
+        "title": "WidgetRequestSecrets"
+      },
+      "WidgetRequestSend": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "quantity": {
+            "type": "integer",
+            "maximum": 1000.0,
+            "minimum": 1.0,
+            "title": "Quantity"
+          },
+          "secret": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 32,
+            "title": "Secret"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "quantity",
+          "secret"
+        ],
+        "title": "WidgetRequestSend"
+      },
+      "WidgetRequestsKept": {
+        "properties": {
+          "days": {
+            "type": "integer",
+            "maximum": 365.0,
+            "minimum": 0.0,
+            "title": "Days"
+          }
+        },
+        "type": "object",
+        "required": [
+          "days"
+        ],
+        "title": "WidgetRequestsKept"
+      },
+      "WidgetRequestsSchema": {
+        "properties": {
+          "requests": {
+            "items": {
+              "$ref": "#/components/schemas/WidgetRequestSchema"
+            },
+            "type": "array",
+            "title": "Requests"
+          },
+          "total": {
+            "type": "string",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "requests",
+          "total"
+        ],
+        "title": "WidgetRequestsSchema",
+        "description": "The requests that still count, and what they ask together."
       },
       "WidgetSchema": {
         "properties": {

@@ -2588,6 +2588,81 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/example-widgets/{widget_id}/requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Widget Requests */
+        get: operations["list_widget_requests_api_v1_example_widgets__widget_id__requests_get"];
+        put?: never;
+        post?: never;
+        /**
+         * Drop Widget Requests
+         * @description The thing asked for is gone, and every request for it with it.
+         */
+        delete: operations["drop_widget_requests_api_v1_example_widgets__widget_id__requests_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/example-widgets/{widget_id}/requests/arrived": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Take Arrived Off Widget Requests */
+        post: operations["take_arrived_off_widget_requests_api_v1_example_widgets__widget_id__requests_arrived_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/example-widgets/{widget_id}/requests/kept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Keep Widget Requests
+         * @description Move the day after which the widget's requests are deleted.
+         */
+        put: operations["keep_widget_requests_api_v1_example_widgets__widget_id__requests_kept_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/example-widgets/{widget_id}/requests/{request_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove Widget Request */
+        delete: operations["remove_widget_request_api_v1_example_widgets__widget_id__requests__request_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/items": {
         parameters: {
             query?: never;
@@ -14008,6 +14083,60 @@ export interface paths {
         get: operations["get_public_widget_public_example_widgets_widget_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/example-widgets/widget/requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send Widget Request
+         * @description Null where the widget holds as many open requests as it takes.
+         */
+        post: operations["send_widget_request_public_example_widgets_widget_requests_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/example-widgets/widget/requests/mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Find My Widget Requests */
+        post: operations["find_my_widget_requests_public_example_widgets_widget_requests_mine_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/example-widgets/widget/requests/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Withdraw Widget Request */
+        post: operations["withdraw_widget_request_public_example_widgets_widget_requests_withdraw_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -28316,6 +28445,24 @@ export interface components {
              */
             total_capped: boolean;
         };
+        /** PaginatedResponse[WidgetRequestSchema] */
+        PaginatedResponse_WidgetRequestSchema_: {
+            /** Items */
+            items: components["schemas"]["WidgetRequestSchema"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /** Has More */
+            has_more: boolean;
+            /**
+             * Total Capped
+             * @default false
+             */
+            total_capped: boolean;
+        };
         /** PaginatedResponse[WidgetSchema] */
         PaginatedResponse_WidgetSchema_: {
             /** Items */
@@ -38917,6 +39064,11 @@ export interface components {
             /** Unit */
             unit: string;
         };
+        /** WidgetArrival */
+        WidgetArrival: {
+            /** Quantity */
+            quantity: number;
+        };
         /** WidgetCreate */
         WidgetCreate: {
             /** Name */
@@ -38928,6 +39080,59 @@ export interface components {
             color?: "blue" | "green" | "amber" | "red" | "violet" | "slate";
             /** Quantity */
             quantity?: number;
+        };
+        /** WidgetRequestSchema */
+        WidgetRequestSchema: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Asked */
+            asked: string;
+            /** Quantity */
+            quantity: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+        };
+        /** WidgetRequestSecret */
+        WidgetRequestSecret: {
+            /** Secret */
+            secret: string;
+        };
+        /** WidgetRequestSecrets */
+        WidgetRequestSecrets: {
+            /** Secrets */
+            secrets: string[];
+        };
+        /** WidgetRequestSend */
+        WidgetRequestSend: {
+            /** Name */
+            name: string;
+            /** Quantity */
+            quantity: number;
+            /** Secret */
+            secret: string;
+        };
+        /** WidgetRequestsKept */
+        WidgetRequestsKept: {
+            /** Days */
+            days: number;
+        };
+        /**
+         * WidgetRequestsSchema
+         * @description The requests that still count, and what they ask together.
+         */
+        WidgetRequestsSchema: {
+            /** Requests */
+            requests: components["schemas"]["WidgetRequestSchema"][];
+            /** Total */
+            total: string;
         };
         /** WidgetSchema */
         WidgetSchema: {
@@ -45174,6 +45379,162 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["PublicLinkState"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_widget_requests_api_v1_example_widgets__widget_id__requests_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                widget_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WidgetRequestsSchema"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    drop_widget_requests_api_v1_example_widgets__widget_id__requests_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                widget_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    take_arrived_off_widget_requests_api_v1_example_widgets__widget_id__requests_arrived_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                widget_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WidgetArrival"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    keep_widget_requests_api_v1_example_widgets__widget_id__requests_kept_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                widget_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WidgetRequestsKept"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_widget_request_api_v1_example_widgets__widget_id__requests__request_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+                widget_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -68041,6 +68402,109 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["PublicWidgetSchema"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    send_widget_request_public_example_widgets_widget_requests_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Public-Link"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WidgetRequestSend"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WidgetRequestSchema"] | null;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    find_my_widget_requests_public_example_widgets_widget_requests_mine_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Public-Link"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WidgetRequestSecrets"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedResponse_WidgetRequestSchema_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    withdraw_widget_request_public_example_widgets_widget_requests_withdraw_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Public-Link"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WidgetRequestSecret"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
