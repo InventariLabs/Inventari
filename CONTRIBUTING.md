@@ -96,7 +96,8 @@ public; the second is simply how it already works:
 The full [Contributor License Agreement](CLA.md) is short and worth reading
 before you decide anything. Signing happens once per GitHub account — one
 comment on your first pull request — and every later PR is recognized
-automatically.
+automatically. Every author of a commit in a pull request has to have signed,
+so commit with an email address your GitHub account knows.
 
 ---
 
