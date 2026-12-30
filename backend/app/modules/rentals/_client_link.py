@@ -150,7 +150,8 @@ async def visited(
     if charge is None:
         raise unknown_public_link()
     fleet = await load_fleet(db, visit.organization_id)
-    return Priced(booking, charge, fleet.named)
+    tz = await core_api.organizations.timezone_async(db, visit.organization_id)
+    return Priced(booking, charge, fleet.named, tz)
 
 
 async def agreement_page(db: AsyncSession, priced: Priced) -> AgreementPage:

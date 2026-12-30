@@ -13,7 +13,7 @@ import {
 import { useBookingDates } from "../hooks/useBookingDates";
 import { useBufferRules } from "../hooks/useRentals";
 import { DAY_MS } from "../lib/axis";
-import { addDays, daysBetween, isoDate } from "../lib/datetime";
+import { addDays, clockLength, daysBetween, isoDate } from "../lib/datetime";
 import { PRESETS, pickDay, samePeriod, type Period } from "../lib/period";
 import { DateTimeField } from "./DateTimeField";
 
@@ -138,6 +138,7 @@ export function PeriodCard({
   onChange: (period: Period) => void;
 }) {
   const { t } = useTranslation("rentals");
+  const timezone = useOrganizationTimezone();
   const [exact, setExact] = useState(false);
   const [picking, setPicking] = useState(false);
   const presetLabels = {
@@ -145,8 +146,8 @@ export function PeriodCard({
     weekend: t("period.weekend"),
     week: t("period.week"),
   };
-  const length = Date.parse(endsAt) - Date.parse(startsAt);
-  const inOrder = length > 0;
+  const inOrder = Date.parse(endsAt) > Date.parse(startsAt);
+  const length = clockLength(startsAt, endsAt, timezone);
   // A window the wrong way round is put right in the fields, so they stay.
   const fields = exact || !inOrder;
   const set = (patch: Partial<Period>) => onChange({ ...period, ...patch });
@@ -161,7 +162,9 @@ export function PeriodCard({
         {inOrder ? (
           <span className="pb-1 text-sm text-on-muted">
             <span className="max-md:hidden">→ </span>
-            {t("counted.days", { count: Math.ceil(length / DAY_MS) })}
+            {t("counted.days", {
+              count: Math.max(1, Math.ceil(length / DAY_MS)),
+            })}
             <span className="max-md:hidden"> →</span>
           </span>
         ) : null}

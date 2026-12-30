@@ -1,15 +1,17 @@
 """What a booking costs: pure arithmetic over a price and a window.
 
-A day is every started 24 hours. ``day`` is the first day and ``extra_day`` each further
-one (the same as ``day`` where unset); a week is 7 days and a month 30. Days never cost
-more than the next full week or month, so the cheapest way to cover the window wins.
+A day runs to the same hour of the next day on the organization's clock, so it lasts 23
+or 25 hours where that clock changes; an hour is an hour that passed. ``day`` is the
+first day and ``extra_day`` each further one (the same as ``day`` where unset); a week is
+7 days and a month 30. Days never cost more than the next full week or month, so the
+cheapest way to cover the window wins.
 """
 
 from __future__ import annotations
 
 import math
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta, tzinfo
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Literal
 
@@ -83,6 +85,12 @@ def started(window: timedelta, unit: timedelta) -> int:
     return max(0, math.ceil(window / unit))
 
 
+def days_of(starts_at: datetime, ends_at: datetime, tz: tzinfo) -> int:
+    """The started days of a window on the clock of *tz*, one at the least."""
+    start, end = (at.astimezone(tz).replace(tzinfo=None) for at in (starts_at, ends_at))
+    return max(1, started(end - start, DAY))
+
+
 def _periods(period: Decimal | None, length: int, days: int) -> range:
     return range(math.ceil(days / length) + 1) if period is not None else range(1)
 
@@ -116,12 +124,14 @@ def _by_days(prices: Prices, days: int) -> Quote:
     return min(options, key=lambda option: option[:3])[3]
 
 
-def quote(prices: Prices, starts_at: datetime, ends_at: datetime) -> Quote:
+def quote(prices: Prices, starts_at: datetime, ends_at: datetime, tz: tzinfo) -> Quote:
     """One unit's price for the window."""
-    window = ends_at - starts_at
-    best = _by_days(prices, max(1, started(window, DAY)))
-    if prices.hour is not None and (window <= DAY or best.amount is None):
-        hours = max(1, started(window, HOUR))
+    days = days_of(starts_at, ends_at, tz)
+    best = _by_days(prices, days)
+    if prices.hour is not None and (days == 1 or best.amount is None):
+        # Between two times of one zone Python subtracts what the clock reads.
+        passed = ends_at.astimezone(UTC) - starts_at.astimezone(UTC)
+        hours = max(1, started(passed, HOUR))
         amount = hours * prices.hour
         if best.amount is None or amount < best.amount:
             best = Quote(amount, Counted(hours=hours))
@@ -190,6 +200,6 @@ def deposit(lines: list[DepositLine], total: Decimal) -> Decimal:
     return money(result)
 
 
-def late_days(ends_at: datetime, back_at: datetime) -> int:
+def late_days(ends_at: datetime, back_at: datetime, tz: tzinfo) -> int:
     """Started days past the end; nothing for a unit back in time."""
-    return started(back_at - ends_at, DAY)
+    return days_of(ends_at, back_at, tz) if back_at > ends_at else 0

@@ -28,5 +28,21 @@ export function isoDate(iso: string, timeZone?: string): string {
   return isoToWall(iso, timeZone).date;
 }
 
+/**
+ * How long a window is by that clock, in milliseconds: the same hour of the next day
+ * is 24 hours on, also where the clock changed in between. Days are counted by this.
+ */
+export function clockLength(
+  startsAt: string,
+  endsAt: string,
+  timeZone?: string,
+): number {
+  const read = (iso: string) => {
+    const { date, time } = isoToWall(iso, timeZone);
+    return Date.parse(`${date}T${time}Z`);
+  };
+  return read(endsAt) - read(startsAt);
+}
+
 // Plain day arithmetic, in the file the public page can import too.
 export { addDays, daysBetween, startOfWeek } from "./days";
