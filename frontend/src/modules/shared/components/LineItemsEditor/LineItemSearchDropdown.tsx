@@ -84,6 +84,61 @@ function twinHint(product: LineItemProduct): string | null {
   return product.brand ? `${product.brand} · ${tail}` : tail;
 }
 
+interface CreateOfferProps {
+  /** Without a label or a handler there is no offer. */
+  label?: string;
+  onCreate?: () => void;
+  onRequestClose?: () => void;
+  /** Set when the offer ends a list of matches, as its last option. */
+  option?: { id?: string; highlighted: boolean };
+}
+
+/** The same offer `ProductQuickCreateSearch` makes elsewhere. */
+function CreateOffer({
+  label,
+  onCreate,
+  onRequestClose,
+  option,
+}: CreateOfferProps) {
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const highlighted = option?.highlighted ?? false;
+
+  // The offer ends a list that may be taller than the panel.
+  useEffect(() => {
+    if (highlighted) buttonRef.current?.scrollIntoView?.({ block: "nearest" });
+  }, [highlighted]);
+
+  if (!onCreate || !label) return null;
+  return (
+    <div role="presentation" className="border-t border-border p-2">
+      <Button
+        ref={buttonRef}
+        size="content"
+        type="button"
+        variant="ghost"
+        {...(option && {
+          id: option.id,
+          role: "option",
+          "aria-selected": highlighted,
+        })}
+        // Keeps the focus: a press outlasting the grace window after a blur must land.
+        onMouseDown={(e) => e.preventDefault()}
+        onClick={() => {
+          onCreate();
+          onRequestClose?.();
+        }}
+        leftIcon={<Plus size={16} className="shrink-0" />}
+        className="min-h-control w-full justify-start rounded-lg border border-dashed border-accent/40 bg-accent/10 px-3 py-2.5 text-left text-sm text-accent-700 hover:bg-accent/20 aria-selected:border-solid aria-selected:border-accent aria-selected:bg-accent/20 md:min-h-10 dark:text-accent-300"
+        data-testid="line-item-create-product"
+      >
+        <span className="min-w-0 whitespace-normal [overflow-wrap:anywhere]">
+          {label}
+        </span>
+      </Button>
+    </div>
+  );
+}
+
 export function LineItemSearchDropdown({
   results,
   isLoading,
@@ -100,7 +155,7 @@ export function LineItemSearchDropdown({
   scope,
   createLabel,
   onCreate,
-  offersBesideMatches = false,
+  offersBesideMatches,
   onSelect,
   anchorId,
   onRequestClose,
@@ -109,7 +164,6 @@ export function LineItemSearchDropdown({
 }: LineItemSearchDropdownProps) {
   const { t } = useTranslation("common");
   const dropdownRef = useRef<HTMLDivElement>(null);
-  const offerRef = useRef<HTMLButtonElement>(null);
   // Where the input stood when the panel was last placed against it.
   const placedAt = useRef<{ top: number; left: number } | null>(null);
   const [pos, setPos] = useState<ListPanelPlace | null>(null);
@@ -174,14 +228,6 @@ export function LineItemSearchDropdown({
     return () => window.removeEventListener("scroll", onScroll, true);
   }, [showDropdown, anchor, onRequestClose]);
 
-  // The offer ends a list that may be taller than the panel.
-  const offerHighlighted =
-    offersBesideMatches && selectedIndex === results.length;
-  useEffect(() => {
-    if (offerHighlighted)
-      offerRef.current?.scrollIntoView?.({ block: "nearest" });
-  }, [offerHighlighted]);
-
   if (results.length === 0 && isLoading) {
     return (
       <div className="absolute right-3 top-1/2 -translate-y-1/2">
@@ -206,38 +252,7 @@ export function LineItemSearchDropdown({
     <p className="px-3 pt-2 text-xs text-on-muted">{scope.hint}</p>
   );
 
-  const createOffer = onCreate && createLabel && (
-    <div role="presentation" className="border-t border-border p-2">
-      <Button
-        ref={offerRef}
-        size="content"
-        type="button"
-        variant="ghost"
-        {...(hasList && {
-          id: optionId?.(results.length),
-          role: "option",
-          "aria-selected": offerHighlighted,
-        })}
-        // A press longer than the blur's grace window must still land.
-        onMouseDown={(e) => e.preventDefault()}
-        onClick={() => {
-          onCreate();
-          onRequestClose?.();
-        }}
-        leftIcon={<Plus size={16} className="shrink-0" />}
-        // The same offer `ProductQuickCreateSearch` makes elsewhere.
-        className={cn(
-          "w-full justify-start rounded-lg border border-dashed border-accent/40 bg-accent/10 px-3 py-2.5 text-left text-sm text-accent-700 hover:bg-accent/20 dark:text-accent-300",
-          offerHighlighted && "border-solid border-accent bg-accent/20",
-        )}
-        data-testid="line-item-create-product"
-      >
-        <span className="min-w-0 whitespace-normal [overflow-wrap:anywhere]">
-          {createLabel}
-        </span>
-      </Button>
-    </div>
-  );
+  const offer = { label: createLabel, onCreate, onRequestClose };
 
   const listContent = hasList ? (
     <>
@@ -325,7 +340,15 @@ export function LineItemSearchDropdown({
           </div>
         </Button>
       ))}
-      {offersBesideMatches && createOffer}
+      {offersBesideMatches && (
+        <CreateOffer
+          {...offer}
+          option={{
+            id: optionId?.(results.length),
+            highlighted: selectedIndex === results.length,
+          }}
+        />
+      )}
     </>
   ) : error ? (
     // Pressing Retry must not blur the input: the panel closes with the focus.
@@ -347,7 +370,7 @@ export function LineItemSearchDropdown({
           </span>
         )}
       </p>
-      {createOffer}
+      <CreateOffer {...offer} />
       {scope && elsewhere.length > 0 && (
         <div className="border-t border-border px-3 py-2">
           {/* Information, not options: a line for a product the source location

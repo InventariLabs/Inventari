@@ -1,4 +1,5 @@
 import { useAuthStore } from "@/store/authStore";
+import type { User } from "@/types";
 import "@/modules/shopping_lists/module";
 import "@/modules/nutrition/module";
 import "@/modules/announcements/module";
@@ -1691,7 +1692,7 @@ describe("DocumentFormModal validation accessibility", () => {
   });
 
   it("asks before closing an existing draft with the new-product panel open", async () => {
-    useAuthStore.setState({ user: { role: "admin" } as never });
+    useAuthStore.setState({ user: { role: "admin" } as User });
     const onClose = vi.fn();
     const existing = warehouseDocument({
       type: "IN",
