@@ -392,6 +392,7 @@ ERRORS_DE: ErrorMessages = {
     'document_correction_both_directions': 'Eine Umlagerung geht in eine Richtung. Korrigieren Sie erhöhte und verringerte Positionen getrennt.',
     'document_is_a_correction': 'Dieses Dokument ist eine Korrektur von {number}. Um das Ergebnis zu ändern, korrigieren Sie {number} erneut.',
     'document_correction_of_a_transfer': 'Eine Umlagerung wird jetzt durch eine weitere Umlagerung korrigiert. Löschen oder stornieren Sie diese Korrektur und korrigieren Sie {number} erneut.',
+    'stock_quantity_below_precision': '{product}: Die Menge ist zu klein, um sie zu erfassen. Der Bestand wird mit drei Nachkommastellen seiner Einheit geführt: Erhöhen Sie die Menge oder führen Sie dieses Produkt in einer kleineren Einheit.',
     'document_adjustment_would_go_negative': 'Die Bestandskorrektur würde {item} unter null bringen: aktuell {current}, Änderung {delta}, Ergebnis {result}.',
     'document_line_needs_identity': 'Die Position des Dokuments muss einen Datensatz, ein Produkt oder einen Namen nennen.',
     'document_rework_wrong_status': 'Ein Dokument im Status „{status}“ kann nicht in den Entwurf zurückgeführt werden; nur ein bestätigtes oder ein auf Genehmigung wartendes Dokument kann das.',

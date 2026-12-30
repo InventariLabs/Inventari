@@ -23,7 +23,7 @@ from app.core.exceptions import ServiceRejectionError
 from app.core.money import quantise
 from app.core.public_api import core_api
 
-from . import bom_service
+from . import bom_service, stock_consumption
 from ._schemas_batches import (
     IngredientBatchDraw,
     IngredientBatchOption,
@@ -98,7 +98,7 @@ async def plan_ingredient_batches(
         formula=formula,
         whole=True,
     )
-    needs = needs_per_ingredient(flat)
+    needs = needs_per_ingredient(stock_consumption.as_stock_keeps_it(flat))
     names, units, orders = await _names_units_and_orders(
         db, organization_id, list(needs)
     )
@@ -247,8 +247,12 @@ async def resolve_choices(
                 chosen=_shown(chosen),
                 needed=_shown(need),
             )
-        last_lot, last_qty = queue.pop()
-        queue.append((last_lot, last_qty + need - chosen))
+        # Each part at the precision stock is kept in; the last takes the rest.
+        left = need
+        for index, (lot_id, qty) in enumerate(queue):
+            part = min(core_api.uoms.quantize(qty, None), left)
+            queue[index] = (lot_id, left if index == len(queue) - 1 else part)
+            left -= part
         if not record_shortfall:
             await _refuse_a_short_batch(
                 db, organization_id, template_id, queue, location_id, named

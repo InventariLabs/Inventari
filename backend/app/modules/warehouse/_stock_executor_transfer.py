@@ -24,6 +24,7 @@ from ._stock_executor_helpers import (
     _release_the_quarantine_hold_async,
     _resolve_lot,
     line_source_shelf,
+    posted_quantity_async,
     stands_on_a_module_place,
 )
 from .models import Document, DocumentLine
@@ -203,7 +204,7 @@ async def transfer_item(
             location_id=item.location_id or doc.source_location_id,
         )
     # Line unit to stock unit, once, so record and movement agree.
-    executed_quantity = await core_api.uoms.to_stock_uom_async(
+    executed_quantity = await posted_quantity_async(
         db, doc.organization_id, stock_template_id, executed_quantity, line.uom_id
     )
     lot_id = await _resolve_lot(db, doc, line, create_if_missing=False)

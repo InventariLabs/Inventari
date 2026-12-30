@@ -825,3 +825,28 @@ async def _write_off_takes_async(
     if item.lot_id is not None:
         return [_WriteOffTake(item.lot_id, quantity, require_active_lot=False)]
     return [_WriteOffTake(None, quantity, batchless=True)]
+
+
+async def posted_quantity_async(
+    db: AsyncSession,
+    organization_id: UUID,
+    template_id: UUID | None,
+    quantity: Decimal,
+    uom_id: UUID | None,
+) -> Decimal:
+    """A line's *quantity* in the product's stock unit, as it is posted.
+
+    Refused when the line names a quantity and stock would keep none of it.
+    """
+    stored = await core_api.uoms.to_stock_uom_async(
+        db, organization_id, template_id, quantity, uom_id
+    )
+    if quantity and not stored and template_id is not None:
+        template = await core_api.product_templates.get_async(
+            db, organization_id, template_id
+        )
+        raise ServiceRejectionError(
+            'stock_quantity_below_precision',
+            product=template.name if template else template_id,
+        )
+    return stored

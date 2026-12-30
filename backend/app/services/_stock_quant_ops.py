@@ -40,6 +40,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import RecordPostDTO
 from app.core.exceptions import ServiceRejectionError, StockUnavailableError
+from app.core.money import quantise
 from app.core.txn_memo import transaction_memo
 from app.i18n.service import (
     get_current_lang,
@@ -60,6 +61,7 @@ from app.services._stock_draw import (
 )
 from app.services._stock_quant_query import assert_lot_consumable_async
 from app.services.stock_strategy import resolve_removal_strategy
+from app.services.uom_service import STOCK_PLACES
 
 
 async def _as_read(
@@ -570,6 +572,10 @@ async def take_from_the_records_async(
     """
     if storage_location_id is None and quantity <= 0:
         return []
+    # One number for the records and their movement. Left finer than stock keeps,
+    # each is rounded by its own column, and half a step takes them apart. What
+    # rounds to nothing stays as it is, for the movement to refuse.
+    quantity = quantise(quantity, STOCK_PLACES) or quantity
     template = await db.scalar(
         select(ProductTemplate).where(ProductTemplate.id == product_template_id)
     )

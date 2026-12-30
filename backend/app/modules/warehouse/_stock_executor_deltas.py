@@ -28,6 +28,7 @@ from ._stock_executor_helpers import (
     _post_opening_balance_async,
     _price_per_stock_unit,
     _resolve_lot,
+    posted_quantity_async,
 )
 from .models import Document, DocumentLine
 
@@ -150,7 +151,7 @@ async def require_correction_fits_records(db: AsyncSession, doc: Document) -> No
         record = await core_api.items.get_async(db, doc.organization_id, line.item_id)
         if record is None or record.quantity is None:
             continue
-        change = sign * await core_api.uoms.to_stock_uom_async(
+        change = sign * await posted_quantity_async(
             db,
             doc.organization_id,
             line.product_template_id or record.template_id,
@@ -261,7 +262,7 @@ async def execute_correction(
                 location_id=item.location_id,
             )
         # Convert to the stock unit, or 500 g of a kilogram product takes back 500 kg.
-        delta = await core_api.uoms.to_stock_uom_async(
+        delta = await posted_quantity_async(
             db, doc.organization_id, stock_template_id, delta, line.uom_id
         )
         effective_delta = sign * delta
@@ -386,7 +387,7 @@ async def execute_adjustment(
             )
         # The shelf is kept in the product's unit; the line may be written in
         # whatever the person counting had to hand.
-        delta = await core_api.uoms.to_stock_uom_async(
+        delta = await posted_quantity_async(
             db, doc.organization_id, stock_template_id, delta, line.uom_id
         )
         old_qty = await _locked_quantity(db, doc, item.id)

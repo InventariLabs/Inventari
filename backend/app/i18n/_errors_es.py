@@ -389,6 +389,7 @@ ERRORS_ES: ErrorMessages = {
     'document_correction_both_directions': 'Un traslado va en un solo sentido. Corrige por separado las líneas que suben y las que bajan.',
     'document_is_a_correction': 'Este documento es una corrección de {number}. Para cambiar el resultado, corrige de nuevo {number}.',
     'document_correction_of_a_transfer': 'Un traslado se corrige ahora con otro traslado. Elimina o cancela esta corrección y corrige de nuevo {number}.',
+    'stock_quantity_below_precision': '{product}: la cantidad es demasiado pequeña para registrarla. Las existencias se llevan con tres decimales de su unidad: aumenta la cantidad o gestiona este producto en una unidad más pequeña.',
     'document_adjustment_would_go_negative': 'El ajuste dejaría {item} por debajo de cero: actual {current}, cambio {delta}, resultado {result}.',
     'document_line_needs_identity': 'La línea del documento debe indicar un registro, un producto o un nombre.',
     'document_rework_wrong_status': 'Un documento en estado «{status}» no se puede devolver a borrador; solo uno confirmado o pendiente de aprobación puede.',

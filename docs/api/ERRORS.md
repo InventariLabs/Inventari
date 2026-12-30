@@ -1011,6 +1011,7 @@ apart.
 | `STOCK_LOT_NOT_FOUND` | Stock lot not found |
 | `STOCK_MOVES_EXPORT_TOO_MANY` | {total} movements match — more than the {limit} one sheet carries. Narrow the dates, the place or the product and export again. |
 | `STOCK_PRODUCT_NOT_FOUND` | The product {product} was not found. |
+| `STOCK_QUANTITY_BELOW_PRECISION` | {product}: the quantity is too small to record. Stock is kept to three decimal places of its unit, so raise the amount or keep this product in a smaller unit. |
 | `STOCK_RECORD_NOT_FOUND` | The record {item} was not found. |
 | `STOCK_RESERVED_OVER_QUANTITY` | That would hold more of these goods than are on the shelf. Release a reservation, or count the shelf again. |
 | `STOCK_TAKE_ACTIVE_FOR_LOCATION` | An active stock take already exists for this storage location |

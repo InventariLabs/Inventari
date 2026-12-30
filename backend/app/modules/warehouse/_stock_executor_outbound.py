@@ -34,6 +34,7 @@ from ._stock_executor_helpers import (
     _write_off_takes_async,
     _WriteOffTake,
     line_source_shelf,
+    posted_quantity_async,
 )
 from .document_line_split import date_line_by_goods_taken_async
 from .line_shelf_life import line_expires_from
@@ -200,7 +201,7 @@ async def dispatch_item(
             location_id=item.location_id or doc.source_location_id,
         )
     # Line unit to stock unit, once, so record and movement agree.
-    executed_quantity = await core_api.uoms.to_stock_uom_async(
+    executed_quantity = await posted_quantity_async(
         db, doc.organization_id, stock_template_id, executed_quantity, line.uom_id
     )
     # The source first (where the door takes from), the reverse of the opening balance;
@@ -342,7 +343,7 @@ async def scrap_item(
             location_id=item.location_id or doc.source_location_id,
         )
     # Line unit to stock unit, once, so record and movement agree.
-    executed_quantity = await core_api.uoms.to_stock_uom_async(
+    executed_quantity = await posted_quantity_async(
         db, doc.organization_id, stock_template_id, executed_quantity, line.uom_id
     )
     # The source first; confirmation refuses a document where this and the opening's
