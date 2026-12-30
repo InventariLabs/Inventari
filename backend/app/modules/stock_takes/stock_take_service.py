@@ -161,7 +161,7 @@ async def _rows_whose_stock_moved(
     items: list[StockTakeItem],
     standing: dict[UUID, ItemDTO],
 ) -> list[dict[str, Any]]:
-    """Counted rows whose snapshot no longer says what their place holds.
+    """Counted rows whose snapshot differs from what their place holds.
 
     The posting writes an absolute quantity, so it would overwrite any movement
     made since the snapshot. Such a row is marked for a recount against today's
@@ -170,7 +170,7 @@ async def _rows_whose_stock_moved(
 
     A record moved whole keeps its quantity and still makes the row stale. Out
     of the counted tree, its place holds none of it. Within the tree the row
-    follows it, because the number was counted where the record no longer is.
+    follows it, because the number was counted on a shelf the record has left.
     """
     _tree_ids, _family_ids, paths = await get_storage_tree(
         db, organization_id, stock_take.storage_location_id

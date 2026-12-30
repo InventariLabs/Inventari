@@ -33,6 +33,9 @@ from tests.integration._shelf import put_on_shelf
 
 pytestmark = [pytest.mark.integration, pytest.mark.asyncio]
 
+#: An expiry date of its own puts a receipt on a second record.
+_DATED = date(2020, 6, 1)
+
 
 class _Books:
     """One product of one organization, and what its books say about it."""
@@ -218,7 +221,7 @@ async def test_beside_another_record_at_another_price(books: _Open) -> None:
     """What comes back is what left, not the average of what stayed."""
     shelf = await books()
     item = await shelf.receive('5', '2.00')
-    await shelf.receive('5', '10.00', expires=date(2027, 6, 1))
+    await shelf.receive('5', '10.00', expires=_DATED)
     await shelf.hold('10', '60')
 
     await shelf.delete(item)
@@ -233,7 +236,7 @@ async def test_goods_that_cost_nothing_come_back_free(books: _Open) -> None:
     item = await shelf.receive('5', '2.00')
     [free] = await shelf.layers()
     free.unit_cost = free.total_value = Decimal('0')
-    await shelf.receive('5', '10.00', expires=date(2027, 6, 1))
+    await shelf.receive('5', '10.00', expires=_DATED)
 
     await shelf.delete_and_restore(item)
 
@@ -286,7 +289,7 @@ async def test_a_cost_that_arrived_after_the_deletion_stays_with_what_was_left(
     """The layer kept a part, and a later cost went on that part alone."""
     shelf = await books()
     item = await shelf.receive('5', '2.00')
-    other = await shelf.receive('5', expires=date(2027, 6, 1))
+    other = await shelf.receive('5', expires=_DATED)
     first, second = await shelf.layers()
     first.remaining_qty = Decimal('3')
     second.unit_cost, second.cost_basis = Decimal('0'), CostBasis.UNKNOWN
@@ -333,7 +336,7 @@ async def test_a_deletion_that_kept_no_layers_is_restored_at_the_going_rate(
     shelf = await books()
     item = await shelf.receive('5', '2.00')
     await shelf.add(item, '3', None)
-    await shelf.receive('5', '10.00', expires=date(2027, 6, 1))
+    await shelf.receive('5', '10.00', expires=_DATED)
     await shelf.delete(item)
     entry = await shelf.db.scalar(
         select(ItemHistory).where(

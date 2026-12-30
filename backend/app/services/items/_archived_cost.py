@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from datetime import datetime
 from decimal import Decimal
-from typing import Any, cast
+from typing import cast
 from uuid import UUID
 
 from sqlalchemy import select
@@ -156,7 +156,7 @@ async def _layers_of_async(
 
 def _cost_when_deleted(
     layer: StockValuationLayer, deleted_at: datetime | None
-) -> tuple[Decimal | None, Any]:
+) -> tuple[Decimal | None, str | None]:
     """What a unit of *layer* cost at the deletion, and where that came from.
 
     A cost that arrived later belongs to the stock that was left.

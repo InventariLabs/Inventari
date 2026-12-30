@@ -431,7 +431,7 @@ class TestTheShelfIsSettledOnTheCountedNumber:
 
         One record stands on the counted shelf, is counted, and is moved to
         another shelf before anybody finalizes. Its quantity never changed,
-        but the counted shelf no longer holds any of it, so the row is sent
+        but the counted shelf now holds none of it, so the row is sent
         back to be counted again. The empty shelf is then right as it is: the
         record keeps its number where it went, and so does the shelf there.
         """
