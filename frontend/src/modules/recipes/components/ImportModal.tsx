@@ -36,6 +36,8 @@ interface ImportModalProps {
   jsonLabel: string;
   urlPlaceholder: string;
   jsonPlaceholder: string;
+  /** What the URL import does to the recipe, said under the address. */
+  urlDescription?: string;
   showExampleText: string;
   cancelText: string;
   submitText: string;
@@ -71,6 +73,7 @@ export function ImportModal({
   jsonLabel,
   urlPlaceholder,
   jsonPlaceholder,
+  urlDescription,
   showExampleText,
   cancelText,
   submitText,
@@ -125,6 +128,7 @@ export function ImportModal({
                   onChange={(e) => onUrlChange(e.target.value)}
                   label={urlLabel}
                   placeholder={urlPlaceholder}
+                  description={urlDescription}
                   autoFocus
                 />
               )}

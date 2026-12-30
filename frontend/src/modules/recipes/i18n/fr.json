@@ -474,6 +474,7 @@
     "import_from_url": "Importer depuis une URL",
     "import_url_label": "URL de la recette",
     "import_url_placeholder": "https://example.com/recipe",
+    "import_url_translation": "Une recette dans une autre langue est traduite dans la langue de l’application.",
     "import_from_json": "Importer depuis JSON",
     "import_json_label": "JSON de la recette",
     "import_json_placeholder": "Collez le JSON de la recette ici…",

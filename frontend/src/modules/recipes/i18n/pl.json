@@ -529,6 +529,7 @@
     "import_from_url": "Importuj z URL",
     "import_url_label": "Adres przepisu",
     "import_url_placeholder": "https://example.com/recipe",
+    "import_url_translation": "Przepis w innym języku zostanie przetłumaczony na język aplikacji.",
     "import_from_json": "Importuj z JSON",
     "import_json_label": "JSON przepisu",
     "import_json_placeholder": "Wklej JSON przepisu tutaj…",

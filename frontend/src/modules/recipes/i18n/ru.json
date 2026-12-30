@@ -457,6 +457,7 @@
     "import_from_url": "Импортировать по ссылке",
     "import_url_label": "Ссылка на рецепт",
     "import_url_placeholder": "https://example.com/recipe",
+    "import_url_translation": "Рецепт на другом языке будет переведён на язык приложения.",
     "import_from_json": "Импортировать из JSON",
     "import_json_label": "JSON рецепта",
     "import_json_placeholder": "Вставьте сюда JSON рецепта…",
