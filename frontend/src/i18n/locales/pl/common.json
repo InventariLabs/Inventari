@@ -1777,6 +1777,7 @@
     "reloadPage": "Odśwież stronę",
     "newVersionTitle": "Dostępna jest nowa wersja",
     "newVersionBody": "Aplikacja została zaktualizowana, gdy ta strona była otwarta. Odśwież stronę, aby kontynuować w nowej wersji.",
+    "newVersionNoticeBody": "Odśwież stronę, aby kontynuować w nowej wersji. Odświeżenie usuwa to, co nie zostało zapisane.",
     "generic": "Coś poszło nie tak",
     "actionFailed": "Nie udało się wykonać tej operacji.",
     "staleRecord": "Nie udało się odświeżyć. Pokazane dane mogą być nieaktualne.",

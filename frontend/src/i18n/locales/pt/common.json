@@ -1695,6 +1695,7 @@
     "reloadPage": "Recarregar página",
     "newVersionTitle": "Uma nova versão está pronta",
     "newVersionBody": "O aplicativo foi atualizado enquanto esta página estava aberta. Recarregue a página para continuar com a nova versão.",
+    "newVersionNoticeBody": "Recarregue a página para continuar com a nova versão. Ao recarregar, o que não foi salvo se perde.",
     "generic": "Algo deu errado",
     "actionFailed": "Não foi possível concluir a ação.",
     "staleRecord": "Não foi possível atualizar. Os dados apresentados podem estar desatualizados.",

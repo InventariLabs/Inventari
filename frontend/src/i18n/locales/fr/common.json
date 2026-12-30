@@ -1694,6 +1694,7 @@
     "reloadPage": "Recharger la page",
     "newVersionTitle": "Une nouvelle version est disponible",
     "newVersionBody": "L'application a été mise à jour pendant que cette page était ouverte. Rechargez la page pour continuer avec la nouvelle version.",
+    "newVersionNoticeBody": "Rechargez la page pour continuer avec la nouvelle version. Un rechargement efface ce qui n'est pas enregistré.",
     "generic": "Une erreur est survenue",
     "actionFailed": "L'action n'a pas pu être effectuée.",
     "staleRecord": "L’actualisation a échoué. Les données affichées peuvent être obsolètes.",

@@ -9,6 +9,7 @@ import {
 } from "./staleChunk";
 
 type Notice = {
+  description: string;
   duration: number;
   action: { onClick: (event: { preventDefault: () => void }) => void };
 };
@@ -124,8 +125,12 @@ describe("installStaleChunkRecovery", () => {
 
     expect(reload).not.toHaveBeenCalled();
     expect(warning).toHaveBeenCalledWith(
-      "Part of the application did not load",
-      expect.objectContaining({ duration: Infinity }),
+      "A new version is ready",
+      expect.objectContaining({
+        description:
+          "Reload the page to continue with the new version. A reload drops what is not saved.",
+        duration: Infinity,
+      }),
     );
     // The notice stays up, for a reader who answers "stay" to the browser.
     expect(pressReload()).toHaveBeenCalled();
@@ -163,7 +168,13 @@ describe("installStaleChunkRecovery", () => {
     window.dispatchEvent(lostChunk());
 
     expect(reload).not.toHaveBeenCalled();
-    expect(warning).toHaveBeenCalledTimes(1);
+    expect(warning).toHaveBeenCalledExactlyOnceWith(
+      "Part of the application did not load",
+      expect.objectContaining({
+        description:
+          "Reload the page once the connection works. A reload drops what is not saved.",
+      }),
+    );
     // The one reload of the window is not spent on it.
     expect(sessionStorage.getItem(RELOAD_GUARD_KEY)).toBeNull();
   });

@@ -1691,6 +1691,7 @@
     "reloadPage": "Seite neu laden",
     "newVersionTitle": "Eine neue Version ist verfügbar",
     "newVersionBody": "Die Anwendung wurde aktualisiert, während diese Seite geöffnet war. Laden Sie die Seite neu, um mit der neuen Version fortzufahren.",
+    "newVersionNoticeBody": "Laden Sie die Seite neu, um mit der neuen Version fortzufahren. Beim Neuladen geht alles Ungespeicherte verloren.",
     "generic": "Etwas ist schiefgelaufen",
     "actionFailed": "Die Aktion konnte nicht ausgeführt werden.",
     "staleRecord": "Die Aktualisierung ist fehlgeschlagen. Die angezeigten Daten sind möglicherweise veraltet.",
