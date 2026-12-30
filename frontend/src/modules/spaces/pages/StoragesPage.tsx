@@ -18,13 +18,19 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { Button } from "@/components/ui/Button";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { EmptyState, EmptyStateAction } from "@/components/ui/EmptyState";
 import { QueryError, StaleRecordNotice } from "@/components/ui/QueryResult";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
 import { HiddenRecordsNotice } from "@/modules/shared/components/HiddenRecordsNotice";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import { useCanWrite } from "@/hooks/useCanWrite";
-import { storageModuleName, useMediaQuery, PageActions } from "@/module-sdk";
+import {
+  storageModuleName,
+  useMediaQuery,
+  useNavLeaveGuard,
+  PageActions,
+} from "@/module-sdk";
 import { useShowModuleData } from "@/modules/settings/hooks/useOrganization";
 import {
   useStorage,
@@ -117,7 +123,9 @@ export default function StoragesPage() {
     chosenId.current = selectedId;
   }, [selectedId]);
 
-  const select = useCallback(
+  // Shows a location without asking, for one just deleted or archived: what was
+  // typed about it has nowhere left to go.
+  const show = useCallback(
     (nextId: string) => {
       chosenId.current = nextId || undefined;
       navigate(
@@ -125,6 +133,19 @@ export default function StoragesPage() {
       );
     },
     [navigate],
+  );
+
+  // The reader's own choice, and the links of this screen, ask before they leave
+  // typed work behind.
+  const { guardNavigate, guardClick, confirmDialogProps } = useNavLeaveGuard();
+  const select = useCallback(
+    (nextId: string) => {
+      // The location on screen is no other place to go. Its bare address would
+      // also turn a settings tab, opened by the address, back to Contents.
+      if ((nextId || undefined) === chosenId.current) return;
+      guardNavigate(() => show(nextId));
+    },
+    [guardNavigate, show],
   );
 
   useEffect(() => {
@@ -268,8 +289,9 @@ export default function StoragesPage() {
         }}
         onDeleted={() => {
           const parentId = node.parent_id;
-          select(parentId ?? "");
+          show(parentId ?? "");
         }}
+        onLeave={guardNavigate}
         initialTab={
           searchParams.get("configure") === "true"
             ? "settings"
@@ -284,7 +306,10 @@ export default function StoragesPage() {
   })();
 
   return (
-    <div className="space-y-4 md:space-y-6 animate-in fade-in duration-500">
+    <div
+      onClickCapture={guardClick}
+      className="space-y-4 md:space-y-6 animate-in fade-in duration-500"
+    >
       <ReadOnlyNotice module="locations" />
       {/* A pane that never loaded says so itself, below. */}
       <StaleRecordNotice
@@ -353,7 +378,7 @@ export default function StoragesPage() {
             const archivedId = archiveTarget.id;
             const parentId = archiveTarget.parent_id;
             setArchiveTarget(null);
-            if (selectedId === archivedId) select(parentId ?? "");
+            if (selectedId === archivedId) show(parentId ?? "");
           }}
         />
       )}
@@ -373,6 +398,8 @@ export default function StoragesPage() {
           }}
         />
       )}
+
+      <ConfirmDialog {...confirmDialogProps} />
     </div>
   );
 }

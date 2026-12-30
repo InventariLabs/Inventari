@@ -773,6 +773,8 @@ under each release's tag:
   comma of its own. Check the quantities and prices of files imported that way.
 - Stock can be received, issued and moved on a page opened over plain http, as
   by the server's address on a home network. Saving such a change failed there.
+- On the locations screen, choosing another location or following a link no
+  longer drops what you typed under **Settings** without asking.
 
 - **A weak connection no longer stalls the app.** A request with no answer is
   given up after 30 seconds, ten minutes for a file or an AI answer, and the
