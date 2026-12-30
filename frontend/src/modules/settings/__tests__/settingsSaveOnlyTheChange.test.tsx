@@ -148,6 +148,7 @@ describe("every settings save", () => {
 
   it("the mail server form sends the mail server", async () => {
     show(<SettingsEmailTab />);
+    // not-an-i18n-key: a mail server address, rendered as data.
     const host = await screen.findByDisplayValue("smtp.example.com");
     await userEvent.type(host, ".pl");
     await userEvent.click(
