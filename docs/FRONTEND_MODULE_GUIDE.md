@@ -270,6 +270,7 @@ const { data, isLoading } = useQuery<MyItem[]>({
 | `useStatusBadge` | `() => { count: number; labelKey: string; failed?: boolean } \| null` | No | Hook returning a badge count or read failure for the launcher tile; the tile translates `labelKey` with `{ count }`. |
 | `statusBadgePermission` | `string` | No | The read the badge's endpoint asks for; the launcher calls `useStatusBadge` only for a role holding it. Omitted, every role is asked. |
 | `searchProvider` | `SearchProvider` | No | Supplies command-palette results while the module is enabled. |
+| `staleAfter` | `{ stock?: QueryKey[]; purchaseOrders?: QueryKey[] }` | No | The module's queries a write made elsewhere leaves out of date — see [Query Keys](#query-keys). |
 
 ---
 
@@ -633,6 +634,36 @@ Start every key with your module's name, so a prefix invalidation
 nobody else's. Do not add a namespace to `hooks/queries/keys.ts`: it is Core's
 file, every module PR would edit it, and a test fails on a new top-level
 namespace there.
+
+### What a write leaves out of date
+
+An answer stays fresh for five minutes, so a write has to say what it changed.
+
+- **Your queries, other people's writes.** List them in `staleAfter`. `stock`
+  covers every write that changes quantities, places or assets (documents,
+  hand-outs, counts, product edits); `purchaseOrders` covers what is on order.
+
+  ```typescript
+  moduleRegistry.register({
+    name: "warranty_tracker",
+    staleAfter: { stock: [warrantyKeys.all] },
+    // ...
+  });
+  ```
+
+- **Your writes, other screens.** When your endpoint posts a warehouse document,
+  hands out an asset or drafts a purchase order, say which after it succeeds.
+  Core's screens and every module's `staleAfter` follow:
+
+  ```typescript
+  useAppMutation(warrantyApi.sendBack, (queryClient) => {
+    invalidateAfterWrite(queryClient, "documents"); // or "equipment", "purchaseOrders"
+  });
+  ```
+
+A list another person can change while it stays open also sets
+`refetchOnWindowFocus: "always"`, so it is read again when the reader comes back
+to the tab or window. Leave it off a record a form is filled from.
 
 ---
 

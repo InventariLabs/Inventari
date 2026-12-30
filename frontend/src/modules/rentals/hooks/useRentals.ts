@@ -1,7 +1,7 @@
 import { keepPreviousData, useMutation } from "@tanstack/react-query";
 
 import { useModuleQuery } from "@/module-sdk";
-import { useAppMutation } from "@/module-sdk";
+import { useAppMutation, invalidateAfterWrite } from "@/module-sdk";
 import type { QueryClient } from "@tanstack/react-query";
 
 import {
@@ -20,6 +20,13 @@ const MODULE = "rentals";
 
 function invalidateRentals(qc: QueryClient) {
   void qc.invalidateQueries({ queryKey: queryKeys.rentals.all });
+}
+
+/** A pickup or a return: the units change hands, which the equipment screens
+ * show. */
+export function invalidateHandOut(qc: QueryClient) {
+  invalidateRentals(qc);
+  invalidateAfterWrite(qc, "equipment");
 }
 
 export function useToday() {
@@ -171,7 +178,7 @@ export function usePickupBooking() {
   return useAppMutation(
     ({ id, data }: { id: string; data: PickupRequest }) =>
       rentalsApi.pickup(id, data),
-    invalidateRentals,
+    invalidateHandOut,
   );
 }
 

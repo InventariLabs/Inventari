@@ -148,5 +148,6 @@ export function useStorageItems(
     enabled: !!storageId,
     // Ticking the box keeps the list on screen until the wider one arrives.
     placeholderData: keepPreviousData,
+    refetchOnWindowFocus: "always",
   });
 }

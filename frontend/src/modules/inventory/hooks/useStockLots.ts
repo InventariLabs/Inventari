@@ -13,6 +13,7 @@ export function useStockLots(filters: StockLotFilters = {}) {
     queryKey: queryKeys.stockLots.list(filters),
     queryFn: () => stockLotsApi.list(filters),
     staleTime: 30_000,
+    refetchOnWindowFocus: "always",
     placeholderData: keepPreviousData,
   });
 }

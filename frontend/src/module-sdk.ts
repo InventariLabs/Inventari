@@ -185,6 +185,7 @@ export { useAsksBeforeClosing } from "@/hooks/useAsksBeforeClosing";
 // A list read that stays quiet while its module is switched off, or while the
 // organization's module set is still loading.
 export { useModuleQuery } from "@/hooks/queries/useModuleQuery";
+export { invalidateAfterWrite } from "@/lib/api/invalidation";
 // The organization's enabled modules, for guarding a call into another
 // module's API with `enabledModules.includes(...)`.
 export { useModules } from "@/contexts/ModulesContext";

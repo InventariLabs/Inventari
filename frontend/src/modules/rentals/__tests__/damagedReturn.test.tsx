@@ -15,6 +15,8 @@ import {
   type PageHeaderData,
 } from "@/hooks/useModulePageHeader";
 
+import { queryKeys } from "@/hooks/queries/keys";
+
 import BookingDetailPage from "../pages/BookingDetailPage";
 
 vi.mock("sonner", () => ({
@@ -121,10 +123,13 @@ function HeaderHost({ children }: { children: React.ReactNode }) {
   );
 }
 
-function renderDetail() {
-  const queryClient = new QueryClient({
+function newClient() {
+  return new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
+}
+
+function renderDetail(queryClient = newClient()) {
   render(
     <QueryClientProvider client={queryClient}>
       <ModulesProvider>
@@ -228,5 +233,31 @@ describe("a damaged return that reaches a later booking", () => {
     );
     await waitFor(() => expect(posted).toHaveLength(2));
     expect(posted[1].leave_later_bookings).toBeFalsy();
+  });
+});
+
+describe("a return", () => {
+  it("leaves the equipment screens to be read again", async () => {
+    server.use(
+      http.post("/api/v1/rentals/bookings/:id/return", () =>
+        HttpResponse.json({ ...pickedBooking, status: "RETURNED" }),
+      ),
+    );
+    const client = newClient();
+    // The test setup drops an entry nobody watches at once.
+    client.setDefaultOptions({ queries: { retry: false, gcTime: Infinity } });
+    client.setQueryData(queryKeys.equipment.dashboard, {});
+    const user = renderDetail(client);
+    await screen.findByText("Take the return");
+
+    await user.click(
+      screen.getByRole("button", { name: "Confirm the return" }),
+    );
+
+    await waitFor(() =>
+      expect(
+        client.getQueryState(queryKeys.equipment.dashboard)?.isInvalidated,
+      ).toBe(true),
+    );
   });
 });

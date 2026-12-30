@@ -65,6 +65,7 @@ export function useDocumentsTodo({
         done_since: doneSince,
       }),
     refetchInterval,
+    refetchOnWindowFocus: "always",
     // Switching filter or asking for more keeps the list on screen meanwhile.
     placeholderData: keepPreviousData,
   });

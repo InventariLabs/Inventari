@@ -1494,6 +1494,34 @@
           }
         }
       },
+      "staleAfter": {
+        "optional": true,
+        "type": {
+          "args": [
+            {
+              "args": [
+                {
+                  "union": [
+                    {
+                      "literal": "purchaseOrders"
+                    },
+                    {
+                      "literal": "stock"
+                    }
+                  ]
+                },
+                {
+                  "array": {
+                    "array": "unknown"
+                  }
+                }
+              ],
+              "ext": "Record"
+            }
+          ],
+          "ext": "Partial"
+        }
+      },
       "standalone": {
         "optional": true,
         "type": {

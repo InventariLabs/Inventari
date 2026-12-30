@@ -1,6 +1,15 @@
 import { describe, it, expect, vi, type Mock } from "vitest";
-import { QueryClient, QueryObserver } from "@tanstack/react-query";
-import { invalidation } from "./invalidation";
+import {
+  QueryClient,
+  QueryObserver,
+  type QueryKey,
+} from "@tanstack/react-query";
+import { invalidateAfterWrite, invalidation } from "./invalidation";
+import { moduleRegistry } from "@/module-sdk";
+import "@/modules/maker/module";
+import "@/modules/rentals/module";
+import "@/modules/sales/module";
+import { queryKeys as rentalsQueryKeys } from "@/modules/rentals/queryKeys";
 import { queryKeys } from "@/hooks/queries/keys";
 import { queryKeys as salesQueryKeys } from "@/modules/sales/queryKeys";
 import { attentionCountsQuery } from "@/modules/shared/hooks/useAttentionCounts";
@@ -12,6 +21,90 @@ const makeClient = () => {
   vi.spyOn(client, "invalidateQueries");
   return client;
 };
+
+/**
+ * Core answers a document write does not change, or that are refreshed another
+ * way. A new query key belongs either under what `invalidation.documents`
+ * marks or in this list.
+ */
+const UNCHANGED: string[] = [
+  // Settings, accounts and definitions that stock does not enter.
+  "about",
+  "admin",
+  "aiConnections",
+  "announcements",
+  "apiKeys",
+  "attestation",
+  "documents.periods",
+  "documents.pickOrderStrategies",
+  "documents.presets",
+  "documents.profile",
+  "documents.putawayCapacity",
+  "documents.putawayCapacityAll",
+  "documents.putawayCapacitySetting",
+  "documents.putawayCapacitySettings",
+  "documents.putawayHomeSilenced",
+  "documents.putawayReceivingModes",
+  "documents.putawayRules",
+  "documents.taxRateOfProduct",
+  "documents.taxRates",
+  "documents.taxRatesCategories",
+  "documents.taxRatesCountry",
+  "documents.typeConfigs",
+  "inventory",
+  "items.attachments",
+  "labels",
+  "mealPlans.all",
+  "mealPlans.detail",
+  "mealPlans.exclusions",
+  "modules",
+  "onboarding",
+  "organization",
+  "printing",
+  "productTemplates.matches",
+  "productTemplates.search",
+  "publicLinks",
+  "publicPage",
+  "recipes.collections",
+  "recipes.detail",
+  "recipes.history",
+  "recipes.ingredientDefaults",
+  "recipes.ingredientDefaultsList",
+  "recipes.ingredientDefaultsLookup",
+  "recipes.ingredientStockUnits",
+  "recipes.nutrition",
+  "recipes.planned",
+  "recipes.tags",
+  "recipes.tagsFor",
+  "recipes.unitConversions",
+  "recipes.unitConversionsList",
+  "recipes.unlinkedIngredients",
+  "roles",
+  "settings",
+  "shoppingLists.active",
+  "shoppingLists.all",
+  "shoppingLists.detail",
+  "storages.breadcrumb",
+  "storages.types",
+  "templatePreview",
+  "templates",
+  "uoms",
+  "users",
+  "webhooks",
+  // Refreshed another way: an approval write calls `invalidation.approvals`, a
+  // document's own approval is marked by the write that names it, the bell has
+  // its own socket, a write that founds or edits a category calls
+  // `invalidation.categories`, the audit log is read again after its short
+  // staleTime, and a command palette search is asked anew as it is typed.
+  "approvals",
+  "auditLog",
+  "categories",
+  "commandPalette",
+  "documents.approval",
+  "documents.approvalAll",
+  "documents.approvalRequirement",
+  "notifications",
+];
 
 describe("invalidation helpers", () => {
   describe("items()", () => {
@@ -764,55 +857,149 @@ describe("invalidation helpers", () => {
     });
   });
 
-  describe("sales freshness after goods move", () => {
-    // An order or the Start screen answers from its own cache entry: the
-    // shelf, what is on its way and what a WZ holds. A receipt, a run change
-    // or a purchase-order change moves those figures, and under the global
-    // five-minute staleTime — with no refetch on focus — the entry kept the
-    // figures from before the event until a reload. Each event helper has to
-    // mark the sales entries stale.
-    const salesKeys = () => [
+  describe("every Core answer after a document write", () => {
+    // The key of each factory, by its path in the registry.
+    const everyKey = (node: object, path = ""): [string, QueryKey][] =>
+      Object.entries(node).flatMap(([name, entry]): [string, QueryKey][] => {
+        const at = path ? `${path}.${name}` : name;
+        if (Array.isArray(entry)) return [[at, entry]];
+        if (typeof entry === "function") {
+          // An empty list stands for an id and for a filter object alike.
+          const build = entry as (...args: never[][]) => QueryKey;
+          return [[at, build([], [], [], [])]];
+        }
+        return everyKey(entry as object, at);
+      });
+
+    it("is marked stale, or listed here as one a document does not change", () => {
+      const qc = new QueryClient();
+      const keys = everyKey(queryKeys);
+      for (const [, key] of keys) qc.setQueryData(key, {});
+
+      invalidation.documents(qc, "x");
+
+      const left = keys
+        .filter(([, key]) => !qc.getQueryState(key)?.isInvalidated)
+        .map(([at]) => at);
+      // A group with nothing marked is named once.
+      const names = left.map((at) => {
+        const group = at.slice(0, at.indexOf("."));
+        const whole = keys
+          .filter(([other]) => other.startsWith(`${group}.`))
+          .every(([other]) => left.includes(other));
+        return whole ? group : at;
+      });
+      expect([...new Set(names)].sort()).toEqual([...UNCHANGED].sort());
+    });
+  });
+
+  describe("what a write leaves out of date in the modules", () => {
+    // A module's screen answers from its own cache entry: an open sales order,
+    // Maker's needs, the rental calendar. A receipt or a hand-out moves those
+    // figures, so each event helper has to mark the entries stale.
+    const staleClient = (keys: QueryKey[]) => {
+      const qc = new QueryClient({
+        defaultOptions: { queries: { retry: false, staleTime: 300_000 } },
+      });
+      for (const key of keys) qc.setQueryData(key, {});
+      return qc;
+    };
+    const stale = (qc: QueryClient, key: QueryKey) =>
+      qc.getQueryState(key)?.isInvalidated;
+
+    const salesKeys: QueryKey[] = [
       salesQueryKeys.sales.start(),
       salesQueryKeys.sales.orders({ status: "CONFIRMED" }),
       salesQueryKeys.sales.order("order-1"),
       salesQueryKeys.sales.supply("product-1", "storage-1"),
     ];
+    const makerKeys: QueryKey[] = [
+      queryKeys.maker.needs({ date_from: "2020-01-01" }),
+      queryKeys.maker.recipeAvailability("recipe-1", "4", undefined),
+    ];
+    const rentalKeys: QueryKey[] = [rentalsQueryKeys.rentals.today()];
 
-    it.each([
-      ["documents", (qc: QueryClient) => invalidation.documents(qc, "doc-1")],
-      ["maker", (qc: QueryClient) => invalidation.maker(qc, "run-1")],
-      [
-        "purchaseOrders",
-        (qc: QueryClient) => invalidation.purchaseOrders(qc, "po-1"),
-      ],
-    ])("%s marks an open order and Start stale", (_name, write) => {
-      const qc = new QueryClient({
-        defaultOptions: { queries: { retry: false, staleTime: 300_000 } },
-      });
-      const keys = salesKeys();
-      for (const key of keys) qc.setQueryData(key, {});
-      expect(qc.getQueryState(keys[0])?.isInvalidated).toBe(false);
+    const stockWrites: [string, (qc: QueryClient) => void][] = [
+      ["documents", (qc) => invalidation.documents(qc, "doc-1")],
+      ["items", (qc) => invalidation.items(qc)],
+      ["equipment", (qc) => invalidation.equipment(qc)],
+      ["stockTakes", (qc) => invalidation.stockTakes(qc)],
+    ];
 
-      write(qc);
+    it.each(stockWrites)(
+      "%s reaches Sales, Maker and Rentals",
+      (_name, write) => {
+        const keys = [...salesKeys, ...makerKeys, ...rentalKeys];
+        const qc = staleClient(keys);
 
-      for (const key of keys) {
-        expect(qc.getQueryState(key)?.isInvalidated).toBe(true);
+        write(qc);
+
+        for (const key of keys) expect(stale(qc, key)).toBe(true);
+      },
+    );
+
+    it("a purchase order reaches what counts goods on their way", () => {
+      const qc = staleClient([...salesKeys, ...makerKeys, ...rentalKeys]);
+
+      invalidation.purchaseOrders(qc, "po-1");
+
+      for (const key of [...salesKeys, ...makerKeys]) {
+        expect(stale(qc, key)).toBe(true);
       }
+      // A rental shop lends what it has, not what it has ordered.
+      for (const key of rentalKeys) expect(stale(qc, key)).toBe(false);
     });
 
-    it("sales() reaches the module's root and leaves another module alone", () => {
-      const qc = new QueryClient({
-        defaultOptions: { queries: { retry: false, staleTime: 300_000 } },
+    it("takes what a module registers, and nothing it did not name", () => {
+      moduleRegistry.register({
+        name: "probe",
+        routes: [],
+        staleAfter: { stock: [["probe", "shelf"]] },
       });
-      const salesKey = salesQueryKeys.sales.order("order-1");
-      const itemKey = queryKeys.items.detail("item-1");
-      qc.setQueryData(salesKey, {});
-      qc.setQueryData(itemKey, {});
+      const qc = staleClient([
+        ["probe", "shelf"],
+        ["probe", "settings"],
+      ]);
 
-      invalidation.sales(qc);
+      invalidation.stockMoves(qc);
 
-      expect(qc.getQueryState(salesKey)?.isInvalidated).toBe(true);
-      expect(qc.getQueryState(itemKey)?.isInvalidated).toBe(false);
+      expect(stale(qc, ["probe", "shelf"])).toBe(true);
+      expect(stale(qc, ["probe", "settings"])).toBe(false);
     });
+
+    it("a document a module posted reaches the register, the reports and the partners", () => {
+      const keys: QueryKey[] = [
+        queryKeys.documents.register({ group_by: "type" }),
+        queryKeys.documents.registerRows({ group: "WZ" }),
+        queryKeys.stockAsOf.report({ date: "2020-01-31" }),
+        queryKeys.stockAsOf.movement({ date_to: "2020-01-31" }),
+        [...queryKeys.partners.all, { is_active: true }],
+        queryKeys.partners.detail("partner-1"),
+        queryKeys.productTemplates.detail("product-1"),
+        queryKeys.recipes.cost("recipe-1", 4),
+      ];
+      const qc = staleClient(keys);
+
+      invalidateAfterWrite(qc, "documents");
+
+      for (const key of keys) expect(stale(qc, key)).toBe(true);
+    });
+
+    it.each(["documents", "equipment", "purchaseOrders"] as const)(
+      "a module that says it wrote %s refreshes what Core does",
+      (wrote) => {
+        const coreKey = {
+          documents: queryKeys.documents.all,
+          equipment: queryKeys.equipment.all,
+          purchaseOrders: queryKeys.purchaseOrders.all,
+        }[wrote];
+        const qc = staleClient([coreKey, ...salesKeys]);
+
+        invalidateAfterWrite(qc, wrote);
+
+        expect(stale(qc, coreKey)).toBe(true);
+        expect(stale(qc, salesKeys[0])).toBe(true);
+      },
+    );
   });
 });

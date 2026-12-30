@@ -6,6 +6,7 @@ import { AssetRentalHistory } from "./components/AssetRentalHistory";
 import { PartnerRentalHistory } from "./components/PartnerRentalHistory";
 import { RequestsBadge } from "./components/RequestsBadge";
 import { RENTALS_VIEWS } from "./lib/views";
+import { queryKeys } from "./queryKeys";
 
 const TodayPage = lazy(() => import("./pages/TodayPage"));
 const CalendarPage = lazy(() => import("./pages/CalendarPage"));
@@ -22,6 +23,9 @@ const GuidePage = lazy(() => import("./pages/GuidePage"));
 
 moduleRegistry.register({
   name: "rentals",
+  // What can be lent, and when, is read off the assets: an edit or a hand-out
+  // made on the equipment screens changes it.
+  staleAfter: { stock: [queryKeys.rentals.all] },
   launcher: {
     displayName: "rentals:navigation.title",
     mobileDisplayName: "rentals:navigation.titleShort",

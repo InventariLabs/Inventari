@@ -5,6 +5,7 @@ import { moduleRegistry, signedInHolds, slotComponent } from "@/module-sdk";
 import { salesApi } from "./api/sales";
 import { PartnerSales } from "./components/PartnerSales";
 import { SALES_VIEWS } from "./lib/views";
+import { queryKeys } from "./queryKeys";
 
 const StartPage = lazy(() => import("./pages/StartPage"));
 const OrdersPage = lazy(() => import("./pages/OrdersPage"));
@@ -17,6 +18,12 @@ const GuidePage = lazy(() => import("./pages/GuidePage"));
 
 moduleRegistry.register({
   name: "sales",
+  // An order, the Start screen and a line's supply count the shelf and what is
+  // on its way to it.
+  staleAfter: {
+    stock: [queryKeys.sales.all],
+    purchaseOrders: [queryKeys.sales.all],
+  },
   launcher: {
     displayName: "sales:navigation.title",
     description: "sales:description",

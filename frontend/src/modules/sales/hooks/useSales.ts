@@ -3,6 +3,7 @@ import { keepPreviousData, type QueryClient } from "@tanstack/react-query";
 import {
   downloadBlob,
   prepareImageUpload,
+  invalidateAfterWrite,
   useAppMutation,
   useModuleQuery,
 } from "@/module-sdk";
@@ -99,8 +100,11 @@ export function useHandoverOrder() {
   return useAppMutation(
     ({ id, version }: { id: string; version?: number }) =>
       salesApi.handover(id, version),
-    // The goods left stock and completed their WZ, which other screens show too.
-    (qc) => qc.invalidateQueries(),
+    // The goods left stock and completed their WZ.
+    (qc) => {
+      invalidateSales(qc);
+      invalidateAfterWrite(qc, "documents");
+    },
   );
 }
 
@@ -220,8 +224,11 @@ export function useOrderFromSupplier() {
       lineId: string;
       version: number;
     }) => salesApi.orderFromSupplier(id, lineId, version),
-    // The purchase order it drafts shows on the purchasing screens too.
-    (qc) => qc.invalidateQueries(),
+    // It drafts a purchase order.
+    (qc) => {
+      invalidateSales(qc);
+      invalidateAfterWrite(qc, "purchaseOrders");
+    },
   );
 }
 
@@ -229,8 +236,11 @@ export function useReturnGoods() {
   return useAppMutation(
     ({ id, data }: { id: string; data: SalesReturnRequest }) =>
       salesApi.returnGoods(id, data),
-    // The return waits in the warehouse's work, which its screens show too.
-    (qc) => qc.invalidateQueries(),
+    // The return waits in the warehouse's work.
+    (qc) => {
+      invalidateSales(qc);
+      invalidateAfterWrite(qc, "documents");
+    },
   );
 }
 
@@ -475,8 +485,11 @@ export function useSettle() {
   return useAppMutation(
     ({ data, press }: { data: SettlementCreate; press: string }) =>
       salesApi.settle(data, press),
-    // The goods left the partner's shelf, which the warehouse's screens show too.
-    (qc) => qc.invalidateQueries(),
+    // The goods left the partner's shelf by a warehouse document.
+    (qc) => {
+      invalidateSales(qc);
+      invalidateAfterWrite(qc, "documents");
+    },
   );
 }
 

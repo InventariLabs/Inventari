@@ -46,6 +46,7 @@ export function useItems(
     queryKey: params ? [...queryKeys.items.all, params] : queryKeys.items.all,
     queryFn: () => itemsApi.getAll(params),
     placeholderData: paginated ? keepPreviousData : undefined,
+    refetchOnWindowFocus: "always",
     enabled: options?.enabled ?? true,
   });
 }
@@ -66,6 +67,7 @@ export function useItemAggregates(
   return useQuery<ItemAggregates>({
     queryKey: [...queryKeys.items.all, "aggregates", params ?? {}],
     queryFn: () => itemsApi.getAggregates(params),
+    refetchOnWindowFocus: "always",
     placeholderData: keepPreviousData,
     enabled: options?.enabled ?? true,
   });
@@ -170,6 +172,7 @@ export function useArchivedItems(params?: {
       ? [...queryKeys.items.archived, params]
       : queryKeys.items.archived,
     queryFn: () => itemsApi.getArchived(params),
+    refetchOnWindowFocus: "always",
     placeholderData: params ? keepPreviousData : undefined,
   });
 }

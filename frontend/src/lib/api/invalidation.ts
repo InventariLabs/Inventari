@@ -1,5 +1,11 @@
-import type { Query, QueryClient } from "@tanstack/react-query";
+import {
+  partialMatchKey,
+  type Query,
+  type QueryClient,
+} from "@tanstack/react-query";
 import { queryKeys } from "@/hooks/queries/keys";
+import { moduleRegistry } from "@/lib/moduleRegistry/registry";
+import type { DataChange } from "@/lib/moduleRegistry/moduleInterfaces";
 
 /**
  * Centralised cache invalidation helpers; use these instead of scattering raw
@@ -13,13 +19,32 @@ import { queryKeys } from "@/hooks/queries/keys";
  * hold a local registry are listed, with an owner and an expiry, in
  * `invalidation-keys-baseline.json`.
  *
+ * A module's queries are not named here: each module lists in `staleAfter` the
+ * ones a kind of write leaves out of date, and `tellModules` marks them.
+ *
  * Every statistics answer sits under the `["stats"]` prefix, so a stock write
  * invalidates `queryKeys.stats.all` and reaches all of them.
  */
 
-/** The order lists, the named detail and the sales answers promised from an
- * order. A document write uses this beside its own list, so that
- * `documents.all` is not invalidated a second time. */
+/** Mark what the registered modules declared for this kind of write. An entry
+ * already invalidated is left alone: one write can be of both kinds, and the
+ * second must not cancel and restart the fetch the first one started. */
+function tellModules(queryClient: QueryClient, change: DataChange) {
+  const declared = moduleRegistry
+    .getAllRegisteredModules()
+    .flatMap(
+      (name) => moduleRegistry.getModule(name)?.staleAfter?.[change] ?? [],
+    );
+  queryClient.invalidateQueries({
+    predicate: (query) =>
+      !query.state.isInvalidated &&
+      declared.some((key) => partialMatchKey(query.queryKey, key)),
+  });
+}
+
+/** The order lists, the named detail and what the modules count from an order.
+ * A document write uses this beside its own list, so that `documents.all` is
+ * not invalidated a second time. */
 function invalidateOrderCaches(queryClient: QueryClient, poId?: string) {
   queryClient.invalidateQueries({ queryKey: queryKeys.purchaseOrders.all });
   if (poId) {
@@ -27,9 +52,7 @@ function invalidateOrderCaches(queryClient: QueryClient, poId?: string) {
       queryKey: queryKeys.purchaseOrders.detail(poId),
     });
   }
-  // A sales line is promised from an order, so one that is cancelled, closed,
-  // moved or received short changes the sales answers.
-  invalidation.sales(queryClient);
+  tellModules(queryClient, "purchaseOrders");
 }
 
 export const invalidation = {
@@ -41,36 +64,35 @@ export const invalidation = {
     queryClient.invalidateQueries({ queryKey: queryKeys.stockMoves.all });
     // The recipe answers measured on the shelf: the filtered lists carry stock
     // counts (their second key part is the params object), "what can I cook"
-    // is `["recipes", "available", ...]`, and an open card's availability is
-    // `["recipes", "detail", id, "availability", ...]`. The rest of the detail
-    // family (history, cost, nutrition) does not depend on stock and is left
-    // alone.
+    // is `["recipes", "available", ...]`, and an open card's availability and
+    // cost are `["recipes", "detail", id, "availability" | "cost", ...]`.
+    // History and nutrition do not depend on stock and are left alone.
     queryClient.invalidateQueries({
       queryKey: queryKeys.recipes.all(),
       predicate: (query) =>
         typeof query.queryKey[1] !== "string" ||
         query.queryKey[1] === "available" ||
-        query.queryKey[3] === "availability",
+        query.queryKey[3] === "availability" ||
+        query.queryKey[3] === "cost",
     });
-    // A sales order and the Start screen count the same shelf and what is on
-    // its way to it. Nothing else would refresh an open order: the global
-    // staleTime is five minutes and there is no refetch on focus.
-    this.sales(queryClient);
-  },
-
-  /** Invalidate the sales module's answers: orders, the Start screen, the
-   * shelf and what is on its way to a line.
-   *
-   * The module keeps its keys beside its hooks (`modules/sales/queryKeys.ts`),
-   * so Core cannot name them from `queryKeys`; the module guide fixes every
-   * key's first part as the module name. An entry already invalidated is left
-   * alone: a document write also names a purchase order, and the second helper
-   * must not cancel and restart the fetch the first one started. */
-  sales(queryClient: QueryClient) {
+    // Reports read off the ledger, and what is proposed or offered from what
+    // stands on the shelves.
     queryClient.invalidateQueries({
-      predicate: (query) =>
-        query.queryKey[0] === "sales" && !query.state.isInvalidated,
+      queryKey: queryKeys.stockAsOf.allReports,
     });
+    queryClient.invalidateQueries({
+      queryKey: queryKeys.stockAsOf.allMovements,
+    });
+    queryClient.invalidateQueries({
+      queryKey: queryKeys.documents.putawayOccupancyAll,
+    });
+    queryClient.invalidateQueries({
+      queryKey: queryKeys.shoppingLists.suggestionsAll,
+    });
+    queryClient.invalidateQueries({
+      queryKey: queryKeys.mealPlans.suggestionsAll,
+    });
+    tellModules(queryClient, "stock");
   },
 
   /** Invalidate item-related caches, optionally scoped to storage or detail. */
@@ -82,17 +104,15 @@ export const invalidation = {
     queryClient.invalidateQueries({ queryKey: queryKeys.storages.all });
     queryClient.invalidateQueries({ queryKey: queryKeys.storages.tree });
     this.stockMoves(queryClient);
-    // A created template changes "is the catalog empty", which the pricelist
-    // and reorder-rule CTAs are disabled on.
-    queryClient.invalidateQueries({
-      queryKey: queryKeys.productTemplates.count,
-    });
-    // The product page's "In all locations" total
-    // (`["product-templates", id, "stock"]`). The mutation cannot say which
-    // template it touched, so all of them.
+    queryClient.invalidateQueries({ queryKey: queryKeys.items.allSearches });
+    // Under the template root: "is the catalog empty", each product's
+    // definition (its valuation rate) and its "In all locations" total,
+    // `["product-templates", id, "stock"]`. The mutation cannot say which
+    // product it touched, so all of them. Searches carry no stock figure.
     queryClient.invalidateQueries({
       queryKey: queryKeys.productTemplates.all,
-      predicate: (query) => query.queryKey[2] === "stock",
+      predicate: (query) =>
+        query.queryKey.length <= 2 || query.queryKey[2] === "stock",
     });
     // A location's products list is a separate key. Without a `storageId` all
     // of them go: an edit may have moved the product between two shelves. A
@@ -279,6 +299,11 @@ export const invalidation = {
     this.items(queryClient);
     queryClient.invalidateQueries({ queryKey: queryKeys.stockQuants.all });
     queryClient.invalidateQueries({ queryKey: queryKeys.stockLots.all });
+    // A partner's turnover, document count and held goods are counted from
+    // documents; a document moves the assets and counted records it names.
+    queryClient.invalidateQueries({ queryKey: queryKeys.partners.all });
+    queryClient.invalidateQueries({ queryKey: queryKeys.equipment.all });
+    queryClient.invalidateQueries({ queryKey: queryKeys.stockTakes.all });
     // A receipt that names order lines moves what the order has received, and
     // an undone one moves it back.
     invalidateOrderCaches(queryClient);
@@ -447,3 +472,15 @@ export const invalidation = {
     }
   },
 };
+
+/**
+ * For a module's own write whose effect reaches screens it does not own: name
+ * what it wrote, and Core's screens and every module's are refreshed as after
+ * the same write made in Core.
+ */
+export function invalidateAfterWrite(
+  queryClient: QueryClient,
+  wrote: "documents" | "equipment" | "purchaseOrders",
+) {
+  invalidation[wrote](queryClient);
+}

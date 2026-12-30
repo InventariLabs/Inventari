@@ -23,6 +23,10 @@ export const queryKeys = {
     list: (filters: unknown) => ["stock-quants", filters] as const,
   },
   stockAsOf: {
+    /** Every on-a-date report, and every value statement: both are read off
+     * the ledger, so a stock move marks them. */
+    allReports: ["stock-as-of"] as const,
+    allMovements: ["stock-value-movement"] as const,
     report: (query: unknown) => ["stock-as-of", query] as const,
     /** The value statement of a period: the on-a-date report's sibling. */
     movement: (query: unknown) => ["stock-value-movement", query] as const,
@@ -48,6 +52,8 @@ export const queryKeys = {
       overwrite: string,
     ) =>
       ["items", "import-check", file, mapping, countAsOne, overwrite] as const,
+    /** Every product search: the matches carry quantities. */
+    allSearches: ["items-search"] as const,
     search: (q: string, storageId?: string) =>
       storageId
         ? (["items-search", q, storageId] as const)
@@ -255,6 +261,7 @@ export const queryKeys = {
     /** Under the namespace root for the same reason as the recipe detail:
      * the delete flow invalidates the namespace without the id in hand. */
     detail: (id: string) => ["meal-plans", "detail", id] as const,
+    suggestionsAll: ["meal-plan-suggestions"] as const,
     suggestions: (params: unknown) =>
       ["meal-plan-suggestions", params] as const,
     exclusions: ["shopping-exclusions"] as const,
@@ -336,9 +343,9 @@ export const queryKeys = {
     /** The registered pick orders the profile's choice is made from. */
     pickOrderStrategies: ["document-profile", "pick-order-strategies"] as const,
     periods: ["inventory-periods"] as const,
-    register: (params: unknown) => ["documents-register", params] as const,
+    register: (params: unknown) => ["documents", "register", params] as const,
     registerRows: (params: unknown) =>
-      ["documents-register-rows", params] as const,
+      ["documents", "register-rows", params] as const,
     putawayRules: ["putaway-rules"] as const,
     /** The organization's tax rates, and what goods name one of them. */
     taxRates: ["tax-rates"] as const,

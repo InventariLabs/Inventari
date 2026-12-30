@@ -487,6 +487,10 @@ under each release's tag:
   barcode, so the book is not entered twice. The update removes the hyphens from
   the ISBN-13 codes already saved, except where that would give two products one
   code.
+- **A list left open showed old figures.** Products, stock levels, batches,
+  movements and documents are now read again when you come back to the tab or
+  window. In the same way, without a reload, the equipment screens show a rental
+  handed out or returned, and Maker's needs show goods just received.
 - **API keys stay refused after a password reset or change.** They began to work
   again after `REFRESH_TOKEN_EXPIRE_DAYS`, 30 days unless set otherwise.
 - A save that fails after you have left the screen, or after you have moved on
@@ -838,6 +842,10 @@ under each release's tag:
   recipe without ingredients.
 
 **Module authors, and instances that run a community module**
+
+- A module lists in `staleAfter` the queries a write made elsewhere leaves out
+  of date, and calls `invalidateAfterWrite` after its own write that reaches
+  other screens ([guide](docs/FRONTEND_MODULE_GUIDE.md#what-a-write-leaves-out-of-date)).
 
 - A module with a control that appears on hover hides it with
   `hoverable:md:opacity-0` instead of `md:opacity-0`, or a tablet never shows it.

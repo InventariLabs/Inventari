@@ -26,6 +26,7 @@ export function useDocuments(params?: DocumentsListParams) {
   return useModuleQuery("warehouse", {
     queryKey: [...queryKeys.documents.all, params],
     queryFn: () => documentsApi.list(params),
+    refetchOnWindowFocus: "always",
   });
 }
 
@@ -236,6 +237,7 @@ export function useDocumentRegister(params: RegisterParams) {
   return useModuleQuery("warehouse", {
     queryKey: queryKeys.documents.register(params),
     queryFn: () => documentsApi.getRegisterSummary(params),
+    refetchOnWindowFocus: "always",
     extraEnabled: !!params.date_from && !!params.date_to,
   });
 }
@@ -249,6 +251,7 @@ export function useDocumentRegisterRows(
   return useModuleQuery<RegisterRowsResponse>("warehouse", {
     queryKey: queryKeys.documents.registerRows(params),
     queryFn: () => documentsApi.getRegisterRows(params),
+    refetchOnWindowFocus: "always",
     extraEnabled: !!params.date_from && !!params.date_to && enabled,
   });
 }

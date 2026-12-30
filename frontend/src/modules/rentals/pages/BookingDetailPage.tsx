@@ -33,7 +33,11 @@ import { BookingStages } from "../components/BookingStages";
 import { BookingStateBadge } from "../components/BookingStateBadge";
 import { ExtendSheet } from "../components/ExtendSheet";
 import { useMoneySteps } from "../hooks/useMoneySteps";
-import { useBooking, useCancelBooking } from "../hooks/useRentals";
+import {
+  invalidateHandOut,
+  useBooking,
+  useCancelBooking,
+} from "../hooks/useRentals";
 import { queryKeys } from "../queryKeys";
 
 const BOOKINGS = "/rentals/bookings";
@@ -119,7 +123,7 @@ function BookingRecord({ booking }: { booking: Booking }) {
           canWrite={canWrite}
           money={money}
           onExtend={extend}
-          onReturned={() => void refresh()}
+          onReturned={() => invalidateHandOut(qc)}
           pickList={{
             print: () => void print("pick"),
             printing: printing === "pick",

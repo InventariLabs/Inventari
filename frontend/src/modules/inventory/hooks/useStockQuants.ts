@@ -8,6 +8,7 @@ export function useStockQuants(filters: StockQuantFilters = {}) {
     queryKey: queryKeys.stockQuants.list(filters),
     queryFn: () => stockQuantsApi.list(filters),
     staleTime: 30_000,
+    refetchOnWindowFocus: "always",
     placeholderData: keepPreviousData,
   });
 }

@@ -11,6 +11,7 @@ export function useStockMoves(filters: StockMoveFilters = {}) {
     queryKey: queryKeys.stockMoves.list(filters),
     queryFn: () => stockMovesApi.list(filters),
     staleTime: 30_000,
+    refetchOnWindowFocus: "always",
     placeholderData: keepPreviousData,
   });
 }
