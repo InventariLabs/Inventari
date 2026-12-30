@@ -6,9 +6,11 @@
  *
  *   1. `text-[Npx]` is allowed only at 10px, the micro-label token; every other
  *      size is a Tailwind step.
- *   2. `font-semibold` marks a title, so it may not sit on `text-xs` or
+ *   2. No step above `text-xl` (20px), with or without a prefix. `EXCEPTIONS`
+ *      names the few places that need one, each with its reason.
+ *   3. `font-semibold` marks a title, so it may not sit on `text-xs` or
  *      `text-[10px]`, which are label roles.
- *   3. `font-bold` is retired, except on monospace: on a serial number only
+ *   4. `font-bold` is retired, except on monospace: on a serial number only
  *      weight separates a code from prose.
  *
  * Baseline: type-scale-baseline.json.
@@ -31,6 +33,19 @@ const BASELINE = resolve(ROOT, "scripts", "type-scale-baseline.json");
 
 /** The one bracketed size the product is allowed to write by hand. */
 const ALLOWED_PX = new Set([10]);
+/** A Tailwind step above `text-xl`; a prefix or a `/8` line height is no excuse. */
+const LARGE_STEP = /(?<![\w-])text-([2-9]xl)(?![\w-])/g;
+/** Files that may write a larger step: which ones, and why. */
+export const EXCEPTIONS = {
+  "modules/recipes/components/StepCard.tsx": {
+    steps: ["2xl", "3xl"],
+    reason: "the active step and its timer are read across the kitchen",
+  },
+  "pages/AuthLayout.tsx": {
+    steps: ["5xl"],
+    reason: "the product's name on the brand panel is a logo, not a title",
+  },
+};
 /** Sizes below `text-sm`, where a title weight has no business. */
 const LABEL_SIZES = /text-\[10px\]|text-xs(?![a-z-])/;
 
@@ -67,6 +82,13 @@ export function findingsIn(rel, text) {
       }
     }
 
+    // Before the monospace exemption, which is about weight and not size.
+    for (const m of line.matchAll(LARGE_STEP)) {
+      if (!EXCEPTIONS[rel]?.steps.includes(m[1])) {
+        out.push({ ...at, rule: "size-large", text: `text-${m[1]}` });
+      }
+    }
+
     // A monospace code is exempt from both weight rules.
     if (line.includes("font-mono")) return;
 
@@ -86,6 +108,8 @@ export function findingsIn(rel, text) {
 
 const HINTS = {
   size: "Only text-[10px] may be written by hand; use a Tailwind step (§1.2).",
+  "size-large":
+    "The scale ends at text-xl; a row of headline figures is a StatStrip (§1.2).",
   "weight-small":
     "font-semibold marks a title; a label at text-xs or 10px takes font-medium (§1.2).",
   "weight-bold":

@@ -121,7 +121,7 @@ export function MakerResultWidget() {
             {monthLabel(latest.month)}
           </div>
           <div
-            className={`text-2xl font-semibold mt-0.5 ${resultTone(latest.result)}`}
+            className={`text-xl font-semibold mt-0.5 ${resultTone(latest.result)}`}
             data-testid="maker-result-headline"
           >
             {figureOf(latest)}

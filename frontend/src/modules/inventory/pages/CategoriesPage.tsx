@@ -462,7 +462,7 @@ export default function CategoriesPage() {
                       canWrite && "pt-12 lg:pt-4",
                     )}
                   >
-                    <div className="text-2xl transition-transform group-hover:scale-110">
+                    <div className="transition-transform group-hover:scale-110">
                       <CategoryAvatar
                         category={{
                           ...category,

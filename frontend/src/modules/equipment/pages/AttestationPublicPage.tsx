@@ -81,7 +81,7 @@ function LoadFailedCard({
       <Card className="w-full max-w-md p-8 text-center">
         <XCircle size={48} className="mx-auto mb-4 text-on-muted" />
         {/* eslint-disable-next-line no-restricted-syntax -- standalone public page outside ModuleShell: <h1> is the document title of the attestation link, not a shell page heading */}
-        <h1 className="text-xl font-semibold text-on mb-2">
+        <h1 className="text-lg md:text-xl font-semibold text-on mb-2">
           {t("attestation.public.loadFailed")}
         </h1>
         <p className="text-on-secondary mb-4">{description}</p>
@@ -135,7 +135,7 @@ function PageTitle({
   return (
     <div className="text-center mb-4 md:mb-6">
       {/* eslint-disable-next-line no-restricted-syntax -- standalone public page outside ModuleShell: <h1> is the document title of the attestation link, not a shell page heading */}
-      <h1 className="text-2xl font-semibold text-on">
+      <h1 className="text-lg md:text-xl font-semibold text-on">
         {t("attestation.public.pageTitle")}
       </h1>
       <p className="text-on-muted text-sm mt-1">
@@ -250,7 +250,7 @@ export default function AttestationPublicPage() {
         <Card className="w-full max-w-md p-8 text-center">
           <XCircle size={48} className="mx-auto mb-4 text-on-muted" />
           {/* eslint-disable-next-line no-restricted-syntax -- standalone public page outside ModuleShell: <h1> is the document title of the attestation link, not a shell page heading */}
-          <h1 className="text-xl font-semibold text-on mb-2">
+          <h1 className="text-lg md:text-xl font-semibold text-on mb-2">
             {t("attestation.public.linkNotFound")}
           </h1>
           <p className="text-on-secondary">

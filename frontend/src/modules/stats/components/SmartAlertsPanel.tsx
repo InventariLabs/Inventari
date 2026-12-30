@@ -1,8 +1,8 @@
 import { Link } from "react-router-dom";
 import { AlertTriangle, Clock, ShoppingCart } from "lucide-react";
 import type { SmartAlert, SmartAlerts } from "@/modules/stats/types/analytics";
-import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
+import { StatStrip } from "@/module-sdk";
 import { cn } from "@/lib/utils";
 import { formatDate } from "@/utils/formatters";
 
@@ -118,45 +118,23 @@ function AlertWhere({ alert, t }: { alert: SmartAlert; t: Translate }) {
 export default function SmartAlertsPanel({ alerts, t }: SmartAlertsPanelProps) {
   return (
     <div className="space-y-4 md:space-y-6">
-      {/* Summary */}
-      <div className="grid grid-cols-2 gap-4">
-        <Card className="p-5 border border-amber-200 bg-amber-50 dark:bg-amber-500/10 dark:border-amber-500/20">
-          <div className="flex flex-col items-center text-center gap-2">
-            <AlertTriangle className="w-6 h-6 text-on-warning" />
-            <div>
-              <p className="text-2xl font-semibold text-on">
-                {alerts.total_alerts}
-              </p>
-              <p className="text-[10px] font-medium text-on-muted uppercase tracking-widest">
-                {t("stats:analytics.alerts.total")}
-              </p>
-              <p className="mt-1 text-xs text-on-muted">
-                {t("stats:analytics.alerts.totalHint")}
-              </p>
-            </div>
-          </div>
-        </Card>
-
-        <Card className="p-5 border border-primary-200 bg-primary-50 dark:bg-primary-500/10 dark:border-primary-500/20">
-          <div className="flex flex-col items-center text-center gap-2">
-            <ShoppingCart className="w-6 h-6 text-primary-700 dark:text-primary-500" />
-            <div>
-              <p className="text-2xl font-semibold text-on">
-                {
-                  alerts.alerts.filter((a) => a.type === "FORGOTTEN_ITEM")
-                    .length
-                }
-              </p>
-              <p className="text-[10px] font-medium text-on-muted uppercase tracking-widest">
-                {t("stats:analytics.alerts.types.forgotten")}
-              </p>
-              <p className="mt-1 text-xs text-on-muted">
-                {t("stats:analytics.alerts.types.forgottenHint")}
-              </p>
-            </div>
-          </div>
-        </Card>
-      </div>
+      <StatStrip
+        items={[
+          {
+            key: "total",
+            label: t("stats:analytics.alerts.total"),
+            value: alerts.total_alerts,
+            note: t("stats:analytics.alerts.totalHint"),
+          },
+          {
+            key: "forgotten",
+            label: t("stats:analytics.alerts.types.forgotten"),
+            value: alerts.alerts.filter((a) => a.type === "FORGOTTEN_ITEM")
+              .length,
+            note: t("stats:analytics.alerts.types.forgottenHint"),
+          },
+        ]}
+      />
 
       {/* Alerts List */}
       <div className="space-y-3">

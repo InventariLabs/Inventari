@@ -473,7 +473,7 @@ export default function StockActionSheet({
               <span className="text-xs font-medium text-on-muted uppercase tracking-widest">
                 {t("stockActions.inStock")}
               </span>
-              <span className="text-2xl font-semibold text-primary-600">
+              <span className="text-xl font-semibold text-primary-600">
                 {formatQuantityValue(realTotal)}{" "}
                 <span className="text-sm font-medium text-on-muted">
                   {unitLabel(t, unit, realTotal)}

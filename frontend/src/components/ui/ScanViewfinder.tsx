@@ -134,7 +134,7 @@ export function ScanCameraError({
       <div className="w-20 h-20 bg-red-50 text-red-500 rounded-xl flex items-center justify-center mb-4 md:mb-6 shadow-sm">
         <X size={40} />
       </div>
-      <h3 className="text-on font-semibold text-lg md:text-2xl mb-3 leading-tight md:leading-tight">
+      <h3 className="text-on font-semibold text-base md:text-lg mb-3 leading-tight md:leading-tight">
         {t("errorCamera")}
       </h3>
       <p className="text-on-secondary text-sm font-medium max-w-xs mb-3 leading-relaxed md:text-base md:leading-relaxed">

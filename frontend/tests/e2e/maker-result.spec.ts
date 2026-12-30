@@ -119,6 +119,8 @@ test.describe("Maker — financial result (Phase C)", () => {
     // The headline is a currency value aggregated from order snapshots
     // (exact value depends on org history — unit tests pin the math).
     // Assert digits, not a symbol: the currency follows the org setting.
-    await expect(widget.locator(".text-2xl")).toContainText(/[\d.,]+/);
+    await expect(widget.getByTestId("maker-result-headline")).toContainText(
+      /[\d.,]+/,
+    );
   });
 });

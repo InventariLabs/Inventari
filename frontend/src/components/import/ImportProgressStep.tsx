@@ -57,7 +57,7 @@ export function ImportProgressStep({
           </div>
         </div>
         <div className="text-center">
-          <h3 className="text-xl font-semibold text-on">
+          <h3 className="text-base md:text-lg font-semibold text-on">
             {t("common:import.importing")}
           </h3>
           <p className="text-on-secondary text-sm mt-1">{waitText}</p>
@@ -141,7 +141,7 @@ export function ImportProgressStep({
 
       {/* Title & description */}
       <div>
-        <h3 className="text-base md:text-2xl font-semibold text-on">
+        <h3 className="text-base md:text-lg font-semibold text-on">
           {t("common:import.complete")}
         </h3>
         <p className="text-on-secondary font-medium">

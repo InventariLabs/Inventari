@@ -61,10 +61,10 @@ export function StatsCostAnalysis({
   return (
     <div className="space-y-6 md:space-y-10 pt-10 border-t border-border">
       <div className="px-1">
-        <h2 className="text-2xl font-semibold text-on leading-none mb-2">
+        <h2 className="text-lg md:text-xl font-semibold text-on">
           {t("stats:costAnalysis.title")}
         </h2>
-        <p className="text-lg font-semibold text-on-muted">
+        <p className="text-sm text-on-muted">
           {t("stats:costAnalysis.subtitle")}
         </p>
       </div>

@@ -84,8 +84,7 @@ describe("RotationAnalysisCard", () => {
     // and the "days" suffix in one text run, hence the regex.
     for (const tile of ["avgRotation", "medianRotation"] as const) {
       expect(
-        screen.getByText(enStats.analytics.rotation[tile])
-          .previousElementSibling,
+        screen.getByText(enStats.analytics.rotation[tile]).nextElementSibling,
       ).toHaveTextContent(/^0 days$/);
     }
     expect(screen.getByText("0 days")).toBeInTheDocument();

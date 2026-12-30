@@ -68,7 +68,7 @@ class ErrorBoundary extends Component<Props, State> {
           <div className="w-16 h-16 bg-red-100 text-on-danger dark:bg-red-900/30 dark:text-red-300 rounded-full flex items-center justify-center mb-4 md:mb-6">
             <AlertCircle className="w-10 h-10" />
           </div>
-          <h1 className="text-lg md:text-2xl font-semibold text-on dark:text-white mb-2">
+          <h1 className="text-lg md:text-xl font-semibold text-on dark:text-white mb-2">
             {i18next.t(
               stale
                 ? "common:errors.newVersionTitle"

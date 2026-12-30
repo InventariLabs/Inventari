@@ -384,7 +384,7 @@ export function PricingCalculator({
                 <Coins size={12} />
                 {t("pricing.suggestedPrice")}
               </span>
-              <span className="text-2xl font-semibold text-accent-700 tabular-nums">
+              <span className="text-xl font-semibold text-accent-700 tabular-nums">
                 <CostFigure
                   value={result.unit_sale_price}
                   priced={priced}

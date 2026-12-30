@@ -2,9 +2,12 @@
  * The gate has to fail on the things that got past everyone for a year, and
  * stay quiet on the two roles that legitimately look like violations.
  */
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
 import { describe, expect, it } from "vitest";
 
-import { findingsIn, isScanned } from "./check-type-scale.mjs";
+import { EXCEPTIONS, findingsIn, isScanned } from "./check-type-scale.mjs";
 
 const rules = (text) => findingsIn("x.tsx", text).map((f) => f.rule);
 
@@ -30,6 +33,47 @@ describe("check-type-scale — sizes", () => {
     expect(
       rules('<h1 className="text-xl font-semibold">Products</h1>'),
     ).toEqual([]);
+  });
+});
+
+describe("check-type-scale — steps above text-xl", () => {
+  it.each([
+    "text-2xl",
+    "text-3xl",
+    "text-9xl",
+    "md:text-2xl",
+    "max-md:text-2xl",
+    "!text-2xl",
+    "text-2xl/8",
+  ])("rejects %s", (step) => {
+    expect(rules(`<p className="${step} text-on">12</p>`)).toEqual([
+      "size-large",
+    ]);
+  });
+
+  it("rejects one inside a template literal and on a monospace code", () => {
+    expect(rules("className={`text-2xl ${tone}`}")).toEqual(["size-large"]);
+    expect(rules('<p className="font-mono text-2xl">WH-01</p>')).toEqual([
+      "size-large",
+    ]);
+  });
+
+  it("allows a named exception its own steps and no other", () => {
+    const file = "pages/AuthLayout.tsx";
+    expect(findingsIn(file, '<p className="text-5xl">')).toEqual([]);
+    expect(
+      findingsIn(file, '<p className="text-2xl">').map((f) => f.rule),
+    ).toEqual(["size-large"]);
+  });
+
+  it("keeps no exception its file has stopped using", () => {
+    for (const [file, { steps }] of Object.entries(EXCEPTIONS)) {
+      const source = readFileSync(
+        resolve(import.meta.dirname, "../src", file),
+        "utf8",
+      );
+      for (const step of steps) expect(source).toContain(`text-${step}`);
+    }
   });
 });
 
