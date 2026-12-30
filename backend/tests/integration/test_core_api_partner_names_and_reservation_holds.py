@@ -125,6 +125,16 @@ class TestPartnerDisplayNames:
             retired.id: 'Retired Vendor',
         }
 
+        partners = await core_api.partners.get_by_ids_async(
+            db,
+            async_test_household.id,
+            [active.id, active.id, retired.id, stranger.id, uuid.uuid4()],
+        )
+        assert sorted(partner.name for partner in partners) == [
+            'Northwind Trading',
+            'Retired Vendor',
+        ]
+
     async def test_no_ids_asked_is_no_query_and_no_answer(
         self,
         real_async_db_session: AsyncSession,

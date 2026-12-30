@@ -52,6 +52,10 @@ under each release's tag:
   are available, what it costs and, when none is, from when one is again. The
   bill with the total and the deposit stands beside, or as a second step on a
   phone.
+- **A new Today screen in Rentals**: what goes out beside what comes back, each
+  booking with its pictures, what is still to pay and the deposit. Late returns
+  stand on top with the amount and a number to ring, and **Scan** opens the
+  scanner.
 - **Your own view**: under **My profile** any member can show just one module,
   such as Equipment, without changing what colleagues see. Nothing is switched
   off, and **Show all** in the header leads back.
