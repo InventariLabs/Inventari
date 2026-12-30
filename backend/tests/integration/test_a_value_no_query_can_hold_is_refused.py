@@ -47,6 +47,7 @@ def _assert_refused(response: Any) -> None:
     assert all(codes), response.text
 
 
+@pytest.mark.usefixtures('frozen_clock')
 @pytest.mark.parametrize(('path', 'name'), _paged_reads())
 def test_an_offset_past_the_database_is_never_a_server_error(
     client: TestClient,

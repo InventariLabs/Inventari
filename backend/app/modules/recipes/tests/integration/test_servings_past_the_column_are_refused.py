@@ -39,6 +39,7 @@ def test_a_recipe_cannot_serve_more_than_the_column_holds(
     )
 
 
+@pytest.mark.usefixtures('frozen_clock')
 def test_a_meal_plan_refuses_the_same_on_its_four_doors(
     client: TestClient, auth_headers: dict[str, str]
 ) -> None:
