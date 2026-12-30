@@ -21559,6 +21559,8 @@ export interface components {
             original_quantity?: number | null;
             /** Original Unit Text */
             original_unit_text?: string | null;
+            /** Original Unit Symbol */
+            original_unit_symbol?: string | null;
             /** Status */
             status: string;
             /** Match Type */

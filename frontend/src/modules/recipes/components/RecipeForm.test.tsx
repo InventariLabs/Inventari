@@ -286,6 +286,70 @@ describe("RecipeForm — the ingredient amounts", () => {
   });
 });
 
+describe("RecipeForm — a saved line's source measure", () => {
+  const imported = {
+    id: "ing-1",
+    recipe_id: "r1",
+    name: "parsley",
+    template_id: null,
+    ingredient_group_name: null,
+    quantity: "30.000",
+    uom_id: "uom-ml",
+    uom_symbol: "ml",
+    is_optional: false,
+    is_spice: false,
+    picking_skip: null,
+    sort_order: 0,
+    calories_kcal_per_100g: null,
+    display_text: "parsley - 2 tbsp",
+    original_quantity: "2.000",
+    original_unit_text: "tbsp",
+    price: null,
+    price_uom_id: null,
+    price_currency: null,
+    allergens: [],
+  };
+
+  function saved(amount?: string) {
+    const onSubmit = vi.fn();
+    renderForm({
+      initial: {
+        id: "r1",
+        name: "Rice",
+        servings: 4,
+        ingredients: [imported],
+      },
+      onSubmit,
+      onCancel: vi.fn(),
+    });
+    if (amount)
+      fireEvent.change(screen.getByRole("spinbutton", { name: "Quantity" }), {
+        target: { value: amount },
+      });
+    else rename();
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    return onSubmit.mock.calls[0][0].ingredients[0];
+  }
+
+  it("follows the amount typed over it", () => {
+    expect(saved("45")).toMatchObject({
+      quantity: 45,
+      original_quantity: 3,
+      original_unit_text: "tbsp",
+      display_text: null,
+    });
+  });
+
+  it("stays as it was on a line nobody touched", () => {
+    const line = saved();
+    expect(line).toMatchObject({
+      original_quantity: 2,
+      original_unit_text: "tbsp",
+    });
+    expect(line).not.toHaveProperty("measuredAs");
+  });
+});
+
 describe("RecipeForm — scaling", () => {
   it("scales the amounts once the servings change, on request", () => {
     renderForm({ onSubmit: vi.fn(), onCancel: vi.fn() });

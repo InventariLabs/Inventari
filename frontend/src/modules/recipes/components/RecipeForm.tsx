@@ -88,6 +88,7 @@ function wireRow({
   _section: _ignoredSection,
   template_name: _ignoredTemplateName,
   imported: _ignoredImported,
+  measuredAs: _ignoredMeasuredAs,
   ...rest
 }: IngredientDraft) {
   return rest;
@@ -122,6 +123,14 @@ function draftRow(ing: RecipeIngredient, i: number): IngredientDraft {
       ing.calories_kcal_per_100g != null
         ? String(ing.calories_kcal_per_100g)
         : "",
+    ...(ing.original_unit_text && {
+      measuredAs: {
+        uomId: ing.uom_id ?? null,
+        quantity: Number(ing.quantity),
+        originalQuantity:
+          ing.original_quantity != null ? Number(ing.original_quantity) : null,
+      },
+    }),
   };
 }
 
@@ -140,10 +149,11 @@ function wireIngredients(rows: IngredientDraft[]) {
     .map((row, idx) => {
       const { quantity, calories_kcal_per_100g, price, ...rest } = wireRow(row);
       const amount = Number(quantity) || 0;
+      const measuredAs = row.imported ?? row.measuredAs;
       return {
         ...rest,
-        ...(row.imported &&
-          importedMeasure(row.imported, { ...rest, quantity: amount })),
+        ...(measuredAs &&
+          importedMeasure(measuredAs, { ...rest, quantity: amount })),
         quantity: amount,
         // The recipe page reads the order of lines and groups from these.
         sort_order: idx,

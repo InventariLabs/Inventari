@@ -67,18 +67,22 @@ export interface IngredientDraft extends Omit<
   allergens: string[];
   /** How an imported line stood in its source; absent on any other line. */
   imported?: ImportedLine;
+  /** The same figures for a saved line that keeps its source's measure. */
+  measuredAs?: MeasuredAs;
 }
 
-export interface ImportedLine {
+/** The unit and amount a source's measure was read against: it follows them. */
+export interface MeasuredAs {
+  uomId: string | null;
+  quantity: number;
+  originalQuantity: number | null;
+}
+
+export interface ImportedLine extends MeasuredAs {
   /** The source's own words for the line. */
   sourceText: string | null;
   /** The source's unit, where the import matched it to none. */
   unreadUnit: string | null;
-  /** The unit and amount as imported: the source's figures follow them. */
-  uomId: string | null;
-  quantity: number;
-  originalQuantity: number | null;
-  unitDisplay: string | null;
 }
 
 /**

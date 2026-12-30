@@ -291,7 +291,7 @@ describe("ImportReview — the source's own measure", () => {
       quantity: 360,
       original_quantity: 3,
       original_unit_text: "cups",
-      display_text: "Flour - 3 cups",
+      display_text: null,
     });
   });
 });

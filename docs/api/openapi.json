@@ -75402,6 +75402,17 @@
             ],
             "title": "Original Unit Text"
           },
+          "original_unit_symbol": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Original Unit Symbol"
+          },
           "status": {
             "type": "string",
             "title": "Status"

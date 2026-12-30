@@ -40,6 +40,9 @@ class IngredientAvailability(BaseModel):
     required_uom_id: UUID | None = None
     original_quantity: float | None = None
     original_unit_text: str | None = None
+    #: ``original_unit_text`` as a unit symbol ("cups" is ``cup``), so a screen can
+    #: word the original amount in the reader's language.
+    original_unit_symbol: str | None = None
     # available | available_approx | incomparable | insufficient | missing | unknown
     # available_approx = matched by name (fuzzy), not by an exact template_id
     # incomparable = found on the shelf, but the two measures cannot meet;

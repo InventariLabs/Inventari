@@ -2,7 +2,6 @@ import { describe, it, expect } from "vitest";
 import {
   previewToRow,
   importedMeasure,
-  composeDisplayText,
   willBeSpice,
 } from "./importReviewUtils";
 import type { Uom } from "@/types";
@@ -55,19 +54,16 @@ describe("previewToRow", () => {
     );
     expect(row.quantity).toBe("0.5");
     expect(row.original_unit_text).toBe("szczypta");
-    expect(row.imported).toMatchObject({
-      originalQuantity: 1,
-      unitDisplay: "pinch",
-    });
+    expect(row.imported).toMatchObject({ originalQuantity: 1 });
   });
 
   it("keeps no source measure for metric-only ingredients", () => {
     const row = previewToRow(
-      { name: "parsley root", quantity: 150, unit_display: "g" },
+      { name: "parsley root", quantity: 150, original_quantity: 150 },
       0,
     );
     expect(row.original_unit_text).toBeNull();
-    expect(row.imported?.unitDisplay).toBeNull();
+    expect(row.imported?.originalQuantity).toBeNull();
   });
 });
 
@@ -79,12 +75,10 @@ describe("importedMeasure", () => {
       uom_id: "uom-g",
       original_quantity: 1,
       original_unit_text: "szczypta",
-      unit_display: "pinch",
     },
     0,
   );
   const line = {
-    name: "black pepper",
     quantity: 0.5,
     uom_id: "uom-g",
     original_unit_text: "szczypta",
@@ -95,25 +89,18 @@ describe("importedMeasure", () => {
     original_unit_text: null,
   };
 
-  it("words the line with the translated unit", () => {
+  it("saves the figures and leaves their wording to the page", () => {
     expect(importedMeasure(pepper.imported!, line)).toEqual({
-      display_text: "black pepper - 1 pinch",
+      display_text: null,
       original_quantity: 1,
       original_unit_text: "szczypta",
     });
   });
 
-  it("follows the amount and the name as edited", () => {
+  it("follows the amount as edited", () => {
     expect(
-      importedMeasure(pepper.imported!, {
-        ...line,
-        name: "  ground cumin ",
-        quantity: 1,
-      }),
-    ).toMatchObject({
-      display_text: "ground cumin - 2 pinch",
-      original_quantity: 2,
-    });
+      importedMeasure(pepper.imported!, { ...line, quantity: 1 }),
+    ).toMatchObject({ original_quantity: 2 });
   });
 
   it("drops the source's measure once the unit read from it is changed", () => {
@@ -135,25 +122,18 @@ describe("importedMeasure", () => {
     );
     expect(
       importedMeasure(unread.imported!, {
-        name: "Soy sauce",
         quantity: 2,
         uom_id: "uom-ml",
         original_unit_text: "tbsp",
       }),
-    ).toMatchObject({ display_text: "Soy sauce - 2 tbsp" });
+    ).toMatchObject({ original_quantity: 2, original_unit_text: "tbsp" });
   });
 
   it("has nothing to say for a metric-only line", () => {
     const flour = previewToRow({ name: "Flour", quantity: 300 }, 0);
-    expect(
-      importedMeasure(flour.imported!, { name: "Flour", quantity: 300 }),
-    ).toEqual(dropped);
-  });
-});
-
-describe("composeDisplayText", () => {
-  it("returns null when name is empty", () => {
-    expect(composeDisplayText("   ", 1, "pinch")).toBeNull();
+    expect(importedMeasure(flour.imported!, { quantity: 300 })).toEqual(
+      dropped,
+    );
   });
 });
 

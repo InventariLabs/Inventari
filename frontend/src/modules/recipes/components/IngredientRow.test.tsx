@@ -1,6 +1,13 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
 import IngredientRow from "./IngredientRow";
+import i18n from "@/i18n/config";
 import { signInWith, signOut } from "@/test/auth";
 import { renderWithProviders } from "@/test/utils";
 import type { IngredientAvailability } from "@/modules/recipes/types/core";
@@ -765,5 +772,60 @@ describe("IngredientRow — the exclusions did not load", () => {
     ).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /try again/i }));
     expect(exclusionsRead.refetch).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("IngredientRow — the source's own measure", () => {
+  const line: IngredientAvailability = {
+    ...base,
+    name: "natka",
+    // What an earlier import stored: never pluralised, and a dot.
+    display_text: "natka - 2.5 łyżka",
+    original_quantity: 2.5,
+    original_unit_text: "tbsp",
+    original_unit_symbol: "tbsp",
+    required_quantity: 37,
+    required_uom: "ml",
+  };
+  const shown = () => screen.getByTestId("ingredient-name").textContent;
+
+  afterEach(async () => {
+    cleanup();
+    await i18n.changeLanguage("en");
+  });
+
+  it.each([
+    ["pl", 1, "natka - 1 łyżka"],
+    ["pl", 2.5, "natka - 2,5 łyżki"],
+    ["pl", 5, "natka - 5 łyżek"],
+    ["de", 0.75, "natka - 0,75 EL"],
+    ["en", 2.5, "natka - 2.5 tbsp"],
+  ])("is worded in %s for %s", async (language, amount, expected) => {
+    await i18n.changeLanguage(language);
+    render(
+      <IngredientRow ingredient={{ ...line, original_quantity: amount }} />,
+    );
+    expect(shown()).toBe(expected);
+  });
+
+  it("follows the figure a change of servings sends", () => {
+    const { rerender } = render(<IngredientRow ingredient={line} />);
+    expect(shown()).toBe("natka - 2.5 tbsp");
+    rerender(<IngredientRow ingredient={{ ...line, original_quantity: 5 }} />);
+    expect(shown()).toBe("natka - 5 tbsp");
+  });
+
+  it("is left out where the unit has no name", () => {
+    render(
+      <IngredientRow
+        ingredient={{
+          ...line,
+          display_text: "natka - 2 łodyga",
+          original_unit_text: "stalks",
+          original_unit_symbol: "stalks",
+        }}
+      />,
+    );
+    expect(shown()).toBe("natka");
   });
 });
