@@ -44,7 +44,10 @@ from app.services.audit_service import (
     log_action_async,
     quantity_unit_of,
 )
-from app.services.product_barcodes import set_extra_barcodes_async
+from app.services.product_barcodes import (
+    set_extra_barcodes_async,
+    stays_hyphenated_async,
+)
 from app.services.valuation_service import ValuationService
 
 from ._consumed_place import (
@@ -109,6 +112,7 @@ async def update_item(
         raise await _stale_edit_refusal_async(db, item)
     update_data = keyed_by_column(item_in.model_dump(exclude_unset=True))
 
+    await _leave_a_hyphenated_code_async(db, item, update_data, user)
     await _validate_uniqueness(db, item, update_data, user)
     # The guards create applies: a foreign id would leak another
     # organization's category or unit through the response, and a foreign
@@ -238,6 +242,31 @@ async def _stale_edit_refusal_async(db: AsyncSession, item: Item) -> Exception:
         updated_at=item.updated_at,
         changed_by=last[0].user_id if last else None,
     )
+
+
+async def _leave_a_hyphenated_code_async(
+    db: AsyncSession, item: Item, update_data: dict[str, Any], user: UserContextDTO
+) -> None:
+    """Drop a code the form only sent back without the hyphens it is stored with.
+
+    The form shows the record's code, or the product's when the record has none.
+    """
+    code = update_data.get('barcode')
+    if not code or user.organization_id is None:
+        return
+    held = item.barcode
+    if not held and item.template_id is not None:
+        template = await db.get(ProductTemplate, item.template_id)
+        held = template.barcode if template else None
+    if held and await stays_hyphenated_async(
+        db,
+        user.organization_id,
+        held,
+        code,
+        template_id=item.template_id,
+        item_id=item.id,
+    ):
+        del update_data['barcode']
 
 
 async def _validate_uniqueness(

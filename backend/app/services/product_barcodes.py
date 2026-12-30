@@ -17,7 +17,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm.attributes import set_committed_value
 
-from app.core.barcode import is_carton_gtin, normalize_barcode
+from app.core.barcode import fold_hyphens, is_carton_gtin, normalize_barcode
 from app.core.exceptions import ConflictRejectionError, ServiceRejectionError
 from app.models.item import Item
 from app.models.product_barcode import ProductBarcode
@@ -54,6 +54,38 @@ async def another_product_carries_async(
     if template_id is not None:
         stmt = stmt.where(ProductTemplate.id != template_id)
     return await db.scalar(stmt.limit(1)) is not None
+
+
+async def stays_hyphenated_async(
+    db: AsyncSession,
+    org_id: UUID,
+    held: str,
+    sent: str,
+    *,
+    template_id: UUID | None,
+    item_id: UUID | None = None,
+) -> bool:
+    """Whether *sent* is the *held* code without its hyphens, and is taken.
+
+    A stored ISBN kept its hyphens when its digits already name something else.
+    A form sends it back folded, which is no change to the code, so the rest of
+    that save must not be refused over it.
+    """
+    if sent == held or fold_hyphens(held) != sent:
+        return False
+    worn = await db.scalar(
+        select(Item.id)
+        .where(
+            Item.organization_id == org_id,
+            Item.barcode == sent,
+            Item.is_deleted.is_(False),
+            Item.id.is_distinct_from(item_id),
+        )
+        .limit(1)
+    )
+    return worn is not None or await another_product_carries_async(
+        db, org_id, sent, template_id
+    )
 
 
 async def _refuse_a_code_not_for_this_product_async(
@@ -95,6 +127,12 @@ async def set_extra_barcodes_async(
             if (code := normalize_barcode(raw)) and code != template.barcode
         )
     )
+    held = {fold_hyphens(code): code for code in before}
+    for index, code in enumerate(wanted):
+        if code in held and await stays_hyphenated_async(
+            db, org_id, held[code], code, template_id=template.id
+        ):
+            wanted[index] = held[code]
     if set(wanted) == set(before):
         return {}
     if template.organization_id != org_id:

@@ -334,7 +334,6 @@ async def _lines_from_rows(
             # The row is one savepoint: a refusal met late, while its product
             # is being founded, takes the line and the product with it.
             async with db.begin_nested():
-                barcode_value = _extract_string(row, column_mapping.get('barcode'))
                 sku_value = _extract_string(row, column_mapping.get('sku'))
                 line, was_matched = await _build_document_line(
                     db,
@@ -360,7 +359,7 @@ async def _lines_from_rows(
                         db,
                         org_id,
                         line,
-                        barcode_value,
+                        line.barcode,
                         user_id,
                         sku=sku_value,
                         need_barcode=stubs_need_barcode,

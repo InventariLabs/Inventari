@@ -156,7 +156,7 @@ export {
   SCANNER_KEEP_ATTRIBUTE,
   useScannerInput,
 } from "@/hooks/useScannerInput";
-export { scannedCode } from "@/lib/scan/scannedCode";
+export { foldHyphens, scannedCode } from "@/lib/scan/scannedCode";
 export { hasModalLayerOpen } from "@/components/ui/overlayStack";
 export { placeListPanel, type ListPanelPlace } from "@/lib/listPanelPlacement";
 // The product profile the organization runs, for wording that follows it.

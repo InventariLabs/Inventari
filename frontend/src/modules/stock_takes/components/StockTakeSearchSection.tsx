@@ -1,6 +1,7 @@
 import { useRef, useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { categoryLabel } from "@/lib/i18nHelpers";
+import { foldHyphens } from "@/module-sdk";
 import { ChevronRight, Search, Plus } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -123,7 +124,8 @@ export default function StockTakeSearchSection({
       ...recordMarks(t, item, line, twinOf.get(item.id)),
     ].filter(Boolean);
     // A listed row is only scrolled to, unless the query is its exact code.
-    const adds = !line || item.barcode?.trim() === searchQuery.trim();
+    const adds =
+      !line || item.barcode?.trim() === foldHyphens(searchQuery.trim());
     const Icon = adds ? Plus : ChevronRight;
     return (
       <Button

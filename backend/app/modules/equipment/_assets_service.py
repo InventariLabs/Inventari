@@ -17,7 +17,7 @@ from sqlalchemy.orm import selectinload
 from sqlalchemy.sql.elements import ColumnElement
 
 from app.core.contracts import ItemDTO
-from app.core.db_utils import escape_ilike, paginate_async
+from app.core.db_utils import code_ilike, escape_ilike, paginate_async
 from app.core.module_ownership import claimed_by_module, standing_location
 from app.core.module_scope import get_context_tags_of
 from app.core.public_api import core_api
@@ -107,7 +107,7 @@ def _asset_filters(
         clauses.append(
             Item.name.ilike(pattern)
             | Item.brand.ilike(pattern)
-            | Item.barcode.ilike(pattern)
+            | code_ilike(Item.barcode, pattern)
             | Item.label_code.ilike(pattern)
             # Older rows keep the serial in the namespace; the asset tag lives
             # only there.

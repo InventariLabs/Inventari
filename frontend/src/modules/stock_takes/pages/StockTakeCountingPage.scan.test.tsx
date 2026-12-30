@@ -684,6 +684,33 @@ describe("counting by scanning on the stock take screen", () => {
     ).toBeInTheDocument();
   });
 
+  it("counts a book picked by its printed ISBN typed with hyphens", async () => {
+    server.use(
+      http.get("/api/v1/items", () =>
+        HttpResponse.json(
+          onePage([
+            {
+              id: "milk",
+              name: "Milk",
+              barcode: "9788375780635",
+              quantity: "2",
+              location_id: "loc-1",
+            },
+          ]),
+        ),
+      ),
+    );
+    const input = await renderPage();
+
+    fireEvent.change(input, { target: { value: "978-83-7578-063-5" } });
+    fireEvent.click(
+      await screen.findByRole("button", { name: /Milk.*9788375780635/ }),
+    );
+
+    // Picked by its code, the row counts one more instead of only scrolling.
+    expect(await screen.findByDisplayValue("3")).toBeInTheDocument();
+  });
+
   it("says the search failed instead of showing an empty result", async () => {
     server.use(
       http.get("/api/v1/items", () =>

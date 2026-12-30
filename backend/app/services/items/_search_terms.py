@@ -15,7 +15,11 @@ from sqlalchemy import ColumnElement, any_, func, or_, select
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import aliased
 
-from app.core.db_utils import SUBSTRING_MIN_LENGTH, typed_fragment_pattern
+from app.core.db_utils import (
+    SUBSTRING_MIN_LENGTH,
+    code_ilike,
+    typed_fragment_pattern,
+)
 from app.models.item import Item
 from app.models.product_barcode import ProductBarcode
 from app.models.product_template import ProductTemplate
@@ -25,7 +29,7 @@ def _own_fields_match(record: type[Item], pattern: str) -> ColumnElement[bool]:
     return or_(
         record.name.ilike(pattern),
         record.brand.ilike(pattern),
-        record.barcode.ilike(pattern),
+        code_ilike(record.barcode, pattern),
         record.label_code.ilike(pattern),
         # Assets are identified by the number on the sticker.
         record.serial_number.ilike(pattern),
@@ -53,7 +57,7 @@ def item_matches_text(
     record = aliased(Item)
     own_fields = select(record.id).where(_own_fields_match(record, pattern))
     further_codes = select(ProductBarcode.template_id).where(
-        ProductBarcode.barcode.ilike(pattern)
+        code_ilike(ProductBarcode.barcode, pattern)
     )
     if organization_id is not None:
         further_codes = further_codes.where(
@@ -62,7 +66,7 @@ def item_matches_text(
     by_product_code = select(record.id).where(
         record.template_id.in_(
             select(ProductTemplate.id)
-            .where(ProductTemplate.barcode.ilike(pattern))
+            .where(code_ilike(ProductTemplate.barcode, pattern))
             .union(further_codes)
         )
     )
