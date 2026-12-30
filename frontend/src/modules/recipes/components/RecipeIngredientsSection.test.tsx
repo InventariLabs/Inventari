@@ -142,7 +142,7 @@ describe("RecipeIngredientsSection — simple by default, advanced on demand", (
     renderSection([draft()]);
     expect(screen.getByLabelText("ingredient name")).toBeInTheDocument();
     expect(screen.getByLabelText("unit select")).toBeInTheDocument();
-    expect(screen.getByLabelText("Remove")).toBeInTheDocument();
+    expect(screen.getByLabelText("Remove Tomato")).toBeInTheDocument();
     // Advanced fields hidden until "More options"
     expect(screen.queryByText(/optional/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/kcal\/100g/i)).not.toBeInTheDocument();

@@ -45,7 +45,7 @@ export default function RecipeEditorPage() {
       if (id) {
         await updateMutation.mutateAsync({ id, data });
       } else {
-        await creation.create(data, photo);
+        await creation.mutateAsync(data, photo);
       }
       toast.success(t(id ? "toasts.saved" : "toasts.created"));
       leave();

@@ -76,8 +76,8 @@ export function previewToRow(
 
 /**
  * The source's own measure of an imported line as it is saved. It follows the
- * amount in proportion, and is dropped once the unit the import had read is
- * changed, when the two would no longer say the same.
+ * amount in proportion. A unit other than the one the import read drops it: the
+ * two would disagree.
  */
 export function importedMeasure(
   imported: ImportedLine,

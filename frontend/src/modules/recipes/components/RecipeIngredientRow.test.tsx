@@ -181,7 +181,7 @@ describe("RecipeIngredientRow — the line's actions on a phone", () => {
   it("keeps the delete button at a 44px touch target below md", () => {
     renderRow();
 
-    expect(screen.getByRole("button", { name: /^remove$/i })).toHaveClass(
+    expect(screen.getByRole("button", { name: "Remove ryż" })).toHaveClass(
       "min-h-touch",
       "min-w-touch",
       "md:min-h-0",

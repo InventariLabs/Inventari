@@ -4,7 +4,7 @@ import { isMarkedInvalid } from "./isMarkedInvalid";
 import { FIELD_LABEL_CLASS, RequiredStar } from "./fieldLabel";
 import { LengthLimitNote } from "./LengthLimitNote";
 import { useLengthLimit } from "./useLengthLimit";
-import { WRITING_LINE } from "./writingLine";
+import { writingLineClasses } from "./writingLine";
 
 export interface TextareaProps extends React.TextareaHTMLAttributes<HTMLTextAreaElement> {
   label?: string;
@@ -81,7 +81,10 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
             "disabled:opacity-50 disabled:cursor-not-allowed",
             "min-h-24 resize-y",
             // One line tall until the text asks for more.
-            line && [WRITING_LINE, "min-h-control resize-none py-1 md:min-h-8"],
+            writingLineClasses(
+              line,
+              "min-h-control resize-none py-1 md:min-h-8",
+            ),
             invalid &&
               "border-red-500 focus:ring-red-500/20 focus:border-red-500",
             className,

@@ -127,7 +127,7 @@ export function RecipeImportManager({
   ) => {
     setSaveError(null);
     try {
-      const recipe = await creation.create(data, photo);
+      const recipe = await creation.mutateAsync(data, photo);
       toast.success(
         t("recipes:import_export.import_success", { name: recipe.name }),
       );

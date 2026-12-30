@@ -17,7 +17,7 @@ export function useCreateRecipeWithPhoto() {
   const uploadMutation = useUploadRecipeImage();
   return {
     isPending: createMutation.isPending || uploadMutation.isPending,
-    create: async (data: RecipeCreateInput, photo: File | null) => {
+    mutateAsync: async (data: RecipeCreateInput, photo: File | null) => {
       const recipe = await createMutation.mutateAsync(data);
       if (photo) {
         await uploadMutation

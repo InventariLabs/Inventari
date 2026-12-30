@@ -61,7 +61,7 @@ const render = (ui: ReactElement) =>
 /** Opens the options behind a line's three dots. */
 const openOptions = (line: number) =>
   fireEvent.click(
-    screen.getAllByRole("button", { name: "More options" })[line],
+    screen.getAllByRole("button", { name: /^More options:/ })[line],
   );
 
 const save = () =>

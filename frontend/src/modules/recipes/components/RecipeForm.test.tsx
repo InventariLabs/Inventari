@@ -99,7 +99,7 @@ const rename = () =>
 
 const openOptions = (line = 0) =>
   fireEvent.click(
-    screen.getAllByRole("button", { name: "More options" })[line],
+    screen.getAllByRole("button", { name: /^More options:/ })[line],
   );
 
 const cancel = () =>
@@ -558,7 +558,7 @@ describe("RecipeForm — zero is a value", () => {
       { seedUoms: true },
     );
 
-    await user.click(screen.getByRole("button", { name: "More options" }));
+    await user.click(screen.getByRole("button", { name: /^More options:/ }));
     await user.type(screen.getByLabelText("kcal/100g"), "0");
     await user.type(screen.getByLabelText("Price"), "0");
     await user.click(screen.getByRole("button", { name: "Save" }));
@@ -621,7 +621,7 @@ describe("RecipeForm — an ingredient's price names its unit", () => {
     const user = userEvent.setup();
     const onSubmit = await saved(curingSalt());
 
-    await user.click(screen.getByRole("button", { name: "More options" }));
+    await user.click(screen.getByRole("button", { name: /^More options:/ }));
     await user.type(screen.getByLabelText("Price"), "4");
     await user.click(screen.getByRole("button", { name: "Save" }));
 
@@ -754,7 +754,7 @@ describe("RecipeForm — ingredient defaults are looked up once", () => {
         { strict: true },
       );
 
-      fireEvent.click(screen.getByRole("button", { name: "More options" }));
+      fireEvent.click(screen.getByRole("button", { name: /^More options:/ }));
       expect(await screen.findByText("700 kcal/100g")).toBeInTheDocument();
       expect(screen.getByText("1 allergen")).toBeInTheDocument();
 
@@ -789,10 +789,10 @@ describe("RecipeForm — ingredient defaults are looked up once", () => {
         onCancel,
       });
 
-      fireEvent.click(screen.getByRole("button", { name: "More options" }));
+      fireEvent.click(screen.getByRole("button", { name: /^More options:/ }));
       expect(await screen.findByText("700 kcal/100g")).toBeInTheDocument();
 
-      fireEvent.click(screen.getByRole("button", { name: "Edit kcal" }));
+      fireEvent.click(screen.getByRole("button", { name: /^Edit kcal:/ }));
       fireEvent.change(screen.getByLabelText("kcal/100g"), {
         target: { value: "900" },
       });
@@ -844,10 +844,10 @@ describe("RecipeForm — ingredient defaults are looked up once", () => {
       await waitFor(() => expect(calls).toEqual(["Flour", "Butter"]));
 
       fireEvent.click(
-        screen.getAllByRole("button", { name: "More options" })[0],
+        screen.getAllByRole("button", { name: /^More options:/ })[0],
       );
       fireEvent.click(
-        screen.getAllByRole("button", { name: "More options" })[1],
+        screen.getAllByRole("button", { name: /^More options:/ })[1],
       );
 
       // Both answers landed: allergens-but-no-kcal on the first row, kcal on

@@ -143,19 +143,19 @@
     "ingredient_name": "Nome do ingrediente",
     "ingredient_quantity": "Quantidade",
     "ingredient_optional": "Opcional",
-    "ingredient_more_options": "Mais opções",
+    "ingredient_more_options": "Mais opções: {{name}}",
     "ingredient_linked": "Vinculado",
     "ingredient_unlinked": "Não vinculado",
     "ingredient_linked_tooltip": "Vinculado ao estoque — disponibilidade e custo disponíveis",
     "ingredient_unlinked_tooltip": "Não vinculado ao estoque — disponibilidade e custo indisponíveis",
     "ingredient_link": "Vincular",
     "ingredient_unlink": "Desvincular do estoque",
-    "remove_ingredient": "Remover",
+    "remove_ingredient": "Remover {{name}}",
     "ingredient_price_label": "Preço",
     "confirm_named": "Confirmar: {{name}}",
     "ingredient_price_currency_hint": "O preço guardado está em {{stored}}. Um preço introduzido aqui é guardado em {{current}} — os valores não são convertidos.",
     "kcal_placeholder": "0",
-    "edit_kcal": "Editar kcal",
+    "edit_kcal": "Editar kcal: {{name}}",
     "creating": "Salvando…",
     "errors": {
       "name_required": "O nome da receita é obrigatório",
@@ -416,8 +416,7 @@
     "history_failed": "Não foi possível salvar a anotação",
     "image_failed": "Não foi possível processar a imagem",
     "add_to_plan_failed": "Não foi possível adicionar a receita ao plano de refeições",
-    "export_failed": "Não foi possível exportar a receita",
-    "load_failed": "Não foi possível abrir a receita"
+    "export_failed": "Não foi possível exportar a receita"
   },
   "cost": {
     "title": "Custo estimado",

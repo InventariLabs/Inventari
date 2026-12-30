@@ -90,7 +90,7 @@ function SectionHeader({
         placeholder={t("form.ingredient_group_placeholder")}
         onChange={(e) => onRename(section.key, e.target.value)}
         wrapperClassName="min-w-0 flex-1"
-        className="text-xs font-semibold uppercase tracking-wider text-on-primary"
+        className="text-xs font-medium uppercase tracking-wider text-on-primary"
       />
       <Button
         type="button"

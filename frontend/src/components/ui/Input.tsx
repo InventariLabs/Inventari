@@ -5,7 +5,7 @@ import { FIELD_LABEL_CLASS, RequiredStar } from "./fieldLabel";
 import { LengthLimitNote } from "./LengthLimitNote";
 import { useLengthLimit } from "./useLengthLimit";
 import { useSuffixRoom } from "./useSuffixRoom";
-import { WRITING_LINE } from "./writingLine";
+import { writingLineClasses } from "./writingLine";
 
 export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   label?: React.ReactNode;
@@ -136,7 +136,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
                 "[appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none",
               leftIcon && "pl-10",
               rightIcon && "pr-10",
-              line && [WRITING_LINE, "py-0.5 md:h-8"],
+              writingLineClasses(line, "py-0.5 md:h-8"),
               invalid &&
                 "border-red-500 focus-visible:ring-red-500/20 focus-visible:border-red-500",
               className,

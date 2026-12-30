@@ -23,7 +23,10 @@ import {
   useUploadRecipeImage,
   useDeleteRecipeImage,
 } from "@/modules/recipes/hooks/useRecipes";
-import { useIngredientRows } from "@/modules/recipes/hooks/useIngredientRows";
+import {
+  useIngredientRows,
+  type SectionDraft,
+} from "@/modules/recipes/hooks/useIngredientRows";
 import { recipesApi } from "@/modules/recipes/api/recipes";
 import {
   addStep,
@@ -42,7 +45,7 @@ import type {
   RecipeIngredient,
 } from "@/modules/recipes/types/core";
 import type { IngredientDefaultLookupResponse } from "@/modules/recipes/types/nutrition-defaults";
-import { InstructionsAsText } from "./RecipeSteps";
+import { InstructionsAsText } from "./InstructionsAsText";
 import RecipeIngredientsSection, {
   type IngredientDraft,
 } from "./RecipeIngredientsSection";
@@ -337,11 +340,13 @@ function Banner({
   const { t } = useTranslation("recipes");
   const isPhone = useMediaQuery(PHONE_QUERY);
   if (!review) {
-    const editing = isPhone ? "form.edit_banner_phone" : "form.edit_banner";
+    const editing = isPhone
+      ? t("form.edit_banner_phone")
+      : t("form.edit_banner");
     return (
       <p className="flex items-center gap-2 rounded-xl border border-primary-200 bg-primary-50 px-4 py-2.5 text-sm text-on-primary">
         <Pencil size={16} className="shrink-0" aria-hidden="true" />
-        {t(isNew ? "form.new_banner" : editing)}
+        {isNew ? t("form.new_banner") : editing}
       </p>
     );
   }
@@ -459,6 +464,238 @@ function pageWords(
   };
 }
 
+/** The recipe's own fields as the page holds them: the figures as text. */
+function useRecipeFields(initial: Partial<Recipe> | undefined) {
+  const [name, setName] = useState(initial?.name ?? "");
+  const [description, setDescription] = useState(initial?.description ?? "");
+  const [servings, setServings] = useState(String(initial?.servings ?? 1));
+  // The servings the amounts on the page are written for.
+  const [baseServings, setBaseServings] = useState(initial?.servings ?? 1);
+  const [prepTime, setPrepTime] = useState(
+    initial?.prep_time_minutes != null ? String(initial.prep_time_minutes) : "",
+  );
+  const [tags, setTags] = useState<string[]>(initial?.tags ?? []);
+  const [isFavorite, setIsFavorite] = useState(initial?.is_favorite ?? false);
+  return {
+    name,
+    setName,
+    description,
+    setDescription,
+    servings,
+    setServings,
+    baseServings,
+    setBaseServings,
+    prepTime,
+    setPrepTime,
+    tags,
+    setTags,
+    isFavorite,
+    setIsFavorite,
+  };
+}
+
+/** The instructions stay one text; the page edits it step by step. */
+function useRecipeSteps(
+  initial: Partial<Recipe> | undefined,
+  sections: SectionDraft[],
+) {
+  const [loadedText] = useState(initial?.instructions ?? "");
+  const [chunks, setChunks] = useState(() =>
+    initial ? readSteps(loadedText, sections) : addStep([], [], null),
+  );
+  const [unheaded] = useState(() => unheadedGroups(chunks, sections));
+  return {
+    chunks,
+    setChunks,
+    unheaded,
+    composed: composeSteps(chunks, sections),
+  };
+}
+
+/** Whether anything on the page differs from what it opened with: the "is there
+ * anything to lose" of the way out. */
+function useUnsavedChanges(
+  fields: Record<string, unknown>,
+  ingredients: IngredientDraft[],
+) {
+  const written = useMemo(
+    () => formSnapshot(fields, ingredients),
+    [fields, ingredients],
+  );
+  const pristineRef = useRef({ fields, ingredients });
+  // The autofill lands after the page is open. What it writes goes into the
+  // yardstick, so a value nobody chose is not a change to ask about; what the
+  // reader writes never does.
+  const recordDefaults = useCallback(
+    (patch: (rows: IngredientDraft[]) => IngredientDraft[]) => {
+      const baseline = pristineRef.current;
+      pristineRef.current = {
+        fields: baseline.fields,
+        ingredients: patch(baseline.ingredients),
+      };
+    },
+    [],
+  );
+  const isDirty =
+    written !==
+    formSnapshot(pristineRef.current.fields, pristineRef.current.ingredients);
+  return { isDirty, recordDefaults };
+}
+
+/** What Save refuses, keyed the way the fields and rows read it. */
+function formErrors(
+  { name, servings, prepTime }: ReturnType<typeof useRecipeFields>,
+  ingredients: IngredientDraft[],
+  t: (key: string) => string,
+): Record<string, string> {
+  const errs: Record<string, string> = {};
+  if (!name.trim()) errs["name"] = t("form.errors.name_required");
+  if (!servings || Number(servings) < 1)
+    errs["servings"] = t("form.errors.servings_min");
+  // HTML min=0 only blocks the spinner, not a typed negative.
+  if (prepTime !== "" && Number(prepTime) < 0)
+    errs["prep_time_minutes"] = t("form.errors.prep_time_min");
+  return { ...errs, ...ingredientErrors(ingredients, t) };
+}
+
+/** The page as the recipe it saves. `loaded` is the saved recipe being edited. */
+function recipePayload(
+  fields: ReturnType<typeof useRecipeFields>,
+  instructions: string,
+  ingredients: IngredientDraft[],
+  loaded: Partial<Recipe> | undefined,
+): RecipeCreate {
+  const { name, description, servings, prepTime, tags, isFavorite } = fields;
+  return {
+    name: name === loaded?.name ? name : name.trim(),
+    // Explicit null, never undefined: the server keeps the old value of an
+    // absent field (exclude_unset), so a cleared description would come back.
+    description: savedText(description, loaded?.description),
+    instructions: savedText(instructions, loaded?.instructions),
+    servings: Number(servings) || 1,
+    prep_time_minutes: prepTime === "" ? null : Number(prepTime),
+    tags: tags.length ? tags : null,
+    is_favorite: isFavorite,
+    ingredients: wireIngredients(ingredients),
+  };
+}
+
+/** Looks a typed ingredient name up, to fill what is known about it. */
+function useIngredientNameLookup(
+  lang: string,
+  updateIngredient: ReturnType<typeof useIngredientRows>["updateIngredient"],
+) {
+  const lookupDefault = useDebouncedIngredientLookup(lang);
+  return (ing: IngredientDraft) => {
+    lookupDefault(ing.name, (result) => {
+      if (result.found && result.calories_kcal != null) {
+        updateIngredient(
+          ing._key,
+          "calories_kcal_per_100g",
+          String(result.calories_kcal),
+        );
+      }
+      // Inferred allergens never replace ones the user set.
+      if (result.allergens?.length && !ing.allergens?.length) {
+        updateIngredient(ing._key, "allergens", result.allergens);
+      }
+    });
+  };
+}
+
+/** A phone's header bar names the page; from `md` the page speaks for itself. */
+function useEditorHeader(title: string, inReview: boolean, isPhone: boolean) {
+  const { setHeader } = useModulePageHeader();
+  useDocumentTitle(title);
+  useEffect(() => {
+    // A review stands on the list's address, whose title is not its own.
+    if (!isPhone && !inReview) return;
+    setHeader(isPhone ? { title } : { untitled: true });
+    return () => setHeader({});
+  }, [isPhone, inReview, title, setHeader]);
+}
+
+/** The name and description over the recipe, with the way out and Save beside
+ * them; a phone has those in its bottom bar. */
+function Heading({
+  fields,
+  errors,
+  setErrors,
+  nameRef,
+  words,
+  onLeave,
+  isLoading,
+  blocked,
+  saveError,
+}: {
+  fields: ReturnType<typeof useRecipeFields>;
+  errors: Record<string, string>;
+  setErrors: React.Dispatch<React.SetStateAction<Record<string, string>>>;
+  nameRef: React.RefObject<HTMLInputElement>;
+  words: ReturnType<typeof pageWords>;
+  onLeave: () => void;
+  isLoading?: boolean;
+  blocked: boolean;
+  saveError?: string | null;
+}) {
+  const { t } = useTranslation(["recipes", "common"]);
+  const isPhone = useMediaQuery(PHONE_QUERY);
+  return (
+    <Card className="space-y-3 p-3 shadow-sm md:px-5 md:py-4 lg:col-start-2 lg:row-start-1 lg:rounded-b-none">
+      <div className="flex items-start gap-3">
+        {!isPhone && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            onClick={onLeave}
+            aria-label={t("common:actions.back")}
+            title={t("common:actions.back")}
+            className="shrink-0"
+          >
+            <ArrowLeft size={16} />
+          </Button>
+        )}
+        <div className="min-w-0 flex-1 space-y-1">
+          <Input
+            ref={nameRef}
+            line
+            aria-label={t("form.name")}
+            value={fields.name}
+            maxLength={255}
+            placeholder={t("form.name_placeholder")}
+            error={errors["name"]}
+            onChange={(e) =>
+              onField(fields.setName, setErrors, "name")(e.target.value)
+            }
+            className="text-xl font-semibold"
+          />
+          <DescriptionLine
+            value={fields.description}
+            onChange={fields.setDescription}
+          />
+        </div>
+        {!isPhone && (
+          <div className="flex shrink-0 gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={onLeave}
+              disabled={isLoading}
+            >
+              {words.cancel}
+            </Button>
+            <Button type="submit" isLoading={isLoading} disabled={blocked}>
+              {words.save}
+            </Button>
+          </div>
+        )}
+      </div>
+      {!isPhone && <SaveError error={saveError} />}
+    </Card>
+  );
+}
+
 /**
  * A recipe being written, laid out as the recipe's own page: every text that
  * can be changed stands on a line to write on. It edits a saved recipe, writes
@@ -474,33 +711,14 @@ export default function RecipeForm({
 }: Props) {
   const { t, i18n } = useTranslation(["recipes", "common"]);
   const lang = resolveLang(i18n.language);
-  const lookupDefault = useDebouncedIngredientLookup(lang);
   const isPhone = useMediaQuery(PHONE_QUERY);
   const recipeId = initial?.id ?? null;
   const isNew = !recipeId;
   const words = pageWords(t, !!review, isNew, isPhone, isLoading);
+  useEditorHeader(words.title, !!review, isPhone);
 
-  // A phone's header bar names the page; from `md` the page speaks for itself.
-  const { setHeader } = useModulePageHeader();
-  const inReview = !!review;
-  useDocumentTitle(words.title);
-  useEffect(() => {
-    // A review stands on the list's address, whose title is not its own.
-    if (!isPhone && !inReview) return;
-    setHeader(isPhone ? { title: words.title } : { untitled: true });
-    return () => setHeader({});
-  }, [isPhone, inReview, words.title, setHeader]);
-
-  const [name, setName] = useState(initial?.name ?? "");
-  const [description, setDescription] = useState(initial?.description ?? "");
-  const [servings, setServings] = useState(String(initial?.servings ?? 1));
-  // The servings the amounts on the page are written for.
-  const [baseServings, setBaseServings] = useState(initial?.servings ?? 1);
-  const [prepTime, setPrepTime] = useState(
-    initial?.prep_time_minutes != null ? String(initial.prep_time_minutes) : "",
-  );
-  const [tags, setTags] = useState<string[]>(initial?.tags ?? []);
-  const [isFavorite, setIsFavorite] = useState(initial?.is_favorite ?? false);
+  const fields = useRecipeFields(initial);
+  const { servings, baseServings, prepTime, tags, isFavorite } = fields;
   const photo = useRecipePhoto(
     recipeId,
     initial?.image_url,
@@ -525,13 +743,10 @@ export default function RecipeForm({
       : [emptyIngredient(0)];
   }, emptyIngredient);
 
-  // The instructions stay one text; the page edits it step by step.
-  const [loadedText] = useState(initial?.instructions ?? "");
-  const [chunks, setChunks] = useState(() =>
-    initial ? readSteps(loadedText, sections) : addStep([], [], null),
+  const { chunks, setChunks, unheaded, composed } = useRecipeSteps(
+    initial,
+    sections,
   );
-  const [unheaded] = useState(() => unheadedGroups(chunks, sections));
-  const composed = composeSteps(chunks, sections);
   const rows = editorRows(
     chunks,
     sections,
@@ -542,9 +757,8 @@ export default function RecipeForm({
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [discardConfirmOpen, setDiscardConfirmOpen] = useState(false);
 
-  // The form as it stood when it opened, the yardstick for "is there anything
-  // to lose" on the way out.
-  const fields = useMemo(
+  const { name, description } = fields;
+  const values = useMemo(
     () => ({
       name,
       description,
@@ -568,27 +782,7 @@ export default function RecipeForm({
       photo.removed,
     ],
   );
-  const written = useMemo(
-    () => formSnapshot(fields, ingredients),
-    [fields, ingredients],
-  );
-  const pristineRef = useRef({ fields, ingredients });
-  // The autofill lands after the page is open. What it writes goes into the
-  // yardstick, so a value nobody chose is not a change to ask about; what the
-  // reader writes never does.
-  const recordDefaults = useCallback(
-    (patch: (rows: IngredientDraft[]) => IngredientDraft[]) => {
-      const baseline = pristineRef.current;
-      pristineRef.current = {
-        fields: baseline.fields,
-        ingredients: patch(baseline.ingredients),
-      };
-    },
-    [],
-  );
-  const isDirty =
-    written !==
-    formSnapshot(pristineRef.current.fields, pristineRef.current.ingredients);
+  const { isDirty, recordDefaults } = useUnsavedChanges(values, ingredients);
 
   // Each loaded ingredient is looked up at most once per form; the
   // StrictMode-safe loop is in the hook.
@@ -625,42 +819,18 @@ export default function RecipeForm({
         return { ...ing, quantity: String(parseFloat(scaled.toFixed(3))) };
       }),
     );
-    setBaseServings(Number(servings));
+    fields.setBaseServings(Number(servings));
   };
 
-  const handleIngredientNameBlur = (ing: IngredientDraft) => {
-    lookupDefault(ing.name, (result) => {
-      if (result.found && result.calories_kcal != null) {
-        updateIngredient(
-          ing._key,
-          "calories_kcal_per_100g",
-          String(result.calories_kcal),
-        );
-      }
-      // Inferred allergens never replace ones the user set.
-      if (result.allergens?.length && !ing.allergens?.length) {
-        updateIngredient(ing._key, "allergens", result.allergens);
-      }
-    });
-  };
+  const handleIngredientNameBlur = useIngredientNameLookup(
+    lang,
+    updateIngredient,
+  );
 
   const missing = review
     ? ingredients.filter(lacksUnit).map((ing) => ing.name)
     : [];
   const blocked = !!review && (!name.trim() || missing.length > 0);
-
-  const validate = (): boolean => {
-    const errs: Record<string, string> = {};
-    if (!name.trim()) errs["name"] = t("form.errors.name_required");
-    if (!servings || Number(servings) < 1)
-      errs["servings"] = t("form.errors.servings_min");
-    // HTML min=0 only blocks the spinner, not a typed negative.
-    if (prepTime !== "" && Number(prepTime) < 0)
-      errs["prep_time_minutes"] = t("form.errors.prep_time_min");
-    Object.assign(errs, ingredientErrors(ingredients, t));
-    setErrors(errs);
-    return Object.keys(errs).length === 0;
-  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -670,23 +840,17 @@ export default function RecipeForm({
       onCancel();
       return;
     }
-    if (!validate()) return;
+    const errs = formErrors(fields, ingredients, t);
+    setErrors(errs);
+    if (Object.keys(errs).length > 0) return;
 
-    const loaded = isNew ? undefined : initial;
     onSubmit(
-      {
-        name: name === loaded?.name ? name : name.trim(),
-        // Explicit null, never undefined: the server keeps the old value of an
-        // absent field (exclude_unset), so a cleared description would come
-        // back.
-        description: savedText(description, loaded?.description),
-        instructions: savedText(composed.text, loaded?.instructions),
-        servings: Number(servings) || 1,
-        prep_time_minutes: prepTime === "" ? null : Number(prepTime),
-        tags: tags.length ? tags : null,
-        is_favorite: isFavorite,
-        ingredients: wireIngredients(ingredients),
-      },
+      recipePayload(
+        fields,
+        composed.text,
+        ingredients,
+        isNew ? undefined : initial,
+      ),
       photo.file,
       photo.removed,
     );
@@ -703,71 +867,30 @@ export default function RecipeForm({
         <Banner review={review} isNew={isNew} missing={missing} />
 
         <div className="grid gap-3 lg:grid-cols-[20rem_minmax(0,1fr)] lg:grid-rows-[auto_auto_minmax(0,1fr)] lg:items-start lg:gap-x-6 lg:gap-y-0 2xl:grid-cols-[25rem_minmax(0,1fr)]">
-          <Card className="space-y-3 p-3 shadow-sm md:px-5 md:py-4 lg:col-start-2 lg:row-start-1 lg:rounded-b-none">
-            <div className="flex items-start gap-3">
-              {!isPhone && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  onClick={requestLeave}
-                  aria-label={t("common:actions.back")}
-                  title={t("common:actions.back")}
-                  className="shrink-0"
-                >
-                  <ArrowLeft size={16} />
-                </Button>
-              )}
-              <div className="min-w-0 flex-1 space-y-1">
-                <Input
-                  ref={nameRef}
-                  line
-                  aria-label={t("form.name")}
-                  value={name}
-                  maxLength={255}
-                  placeholder={t("form.name_placeholder")}
-                  error={errors["name"]}
-                  onChange={(e) =>
-                    onField(setName, setErrors, "name")(e.target.value)
-                  }
-                  className="text-xl font-semibold"
-                />
-                <DescriptionLine
-                  value={description}
-                  onChange={setDescription}
-                />
-              </div>
-              {!isPhone && (
-                <div className="flex shrink-0 gap-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={requestLeave}
-                    disabled={isLoading}
-                  >
-                    {words.cancel}
-                  </Button>
-                  <Button
-                    type="submit"
-                    isLoading={isLoading}
-                    disabled={blocked}
-                  >
-                    {words.save}
-                  </Button>
-                </div>
-              )}
-            </div>
-            {!isPhone && <SaveError error={review?.saveError} />}
-          </Card>
+          <Heading
+            fields={fields}
+            errors={errors}
+            setErrors={setErrors}
+            nameRef={nameRef}
+            words={words}
+            onLeave={requestLeave}
+            isLoading={isLoading}
+            blocked={blocked}
+            saveError={review?.saveError}
+          />
 
           <RecipeFacts
             className="lg:col-start-1 lg:row-span-3 lg:row-start-1"
             photo={photo.facts}
             prepTime={prepTime}
-            onPrepTime={onField(setPrepTime, setErrors, "prep_time_minutes")}
+            onPrepTime={onField(
+              fields.setPrepTime,
+              setErrors,
+              "prep_time_minutes",
+            )}
             prepTimeError={errors["prep_time_minutes"]}
             servings={servings}
-            onServings={onField(setServings, setErrors, "servings")}
+            onServings={onField(fields.setServings, setErrors, "servings")}
             servingsError={errors["servings"]}
             onScale={
               Number(servings) > 0 && Number(servings) !== baseServings
@@ -775,9 +898,9 @@ export default function RecipeForm({
                 : undefined
             }
             tags={tags}
-            onTags={setTags}
+            onTags={fields.setTags}
             isFavorite={isFavorite}
-            onFavorite={setIsFavorite}
+            onFavorite={fields.setIsFavorite}
             source={
               review?.sourceUrl
                 ? { url: review.sourceUrl, converted: review.converted }
