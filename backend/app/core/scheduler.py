@@ -70,6 +70,8 @@ class TaskScheduler:
 
     async def connect(self, redis_url: str) -> None:
         """Connect to Redis for persistent tasks; on failure they run locally."""
+        # Per worker, as in EventBus.connect.
+        self._node_id = str(uuid.uuid4())
         try:
             import redis.asyncio as redis
 

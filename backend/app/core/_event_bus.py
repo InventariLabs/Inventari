@@ -187,6 +187,9 @@ class EventBus:
 
     async def connect(self, redis_url: str) -> None:
         """Connect to Redis and ensure stream group exists."""
+        # Chosen here, not only at import: the workers are forked from one
+        # process that imported this bus, and each needs its own consumer name.
+        self._node_id = str(uuid.uuid4())
         try:
             self._redis = redis.from_url(redis_url, decode_responses=True)
             logger.info('[EventBus] Connected to Redis (Node: %s)', self._node_id)

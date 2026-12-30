@@ -1262,6 +1262,10 @@ If a module defines `navOverrides`, `i18nOverrides` or `theme`, its card on the 
    > `require_org` — dependency that injects `current_user.organization_id` and raises `HTTPException(403)` if the user has no org. Import from `app.core.module_sdk`. Prefer this over a custom `_require_org()` helper.
 
 3. **Lazy load everything** on the frontend to keep the initial bundle small.
+4. **Make at startup, not at import, what a process must own.** The production
+   server imports every module once and starts its workers as copies of that
+   process, so a connection, a thread or a random per-process identifier made at
+   import is missing or the same in all of them. Make it in `on_startup`.
 
 ---
 

@@ -1,10 +1,10 @@
 # Logging configuration for the SERVER processes.
 #
-# Why this file exists: app/core/logging.py can only fix processes that import
-# the app.  Two do not — the uvicorn `--reload` supervisor (which prints
-# "Will watch for changes…" before any app code runs) and the gunicorn arbiter
-# (which boots workers).  Their lines land in the same `docker compose logs`
-# stream, so they need the same clock.
+# Why this file exists: app/core/logging.py can only fix a process once it has
+# imported the app.  Two log without it — the uvicorn `--reload` supervisor
+# (which prints "Will watch for changes…" before any app code runs) and the
+# gunicorn arbiter, before it loads the app.  Their lines land in the same
+# `docker compose logs` stream, so they need the same clock.
 #
 # Used by:
 #   dev   uvicorn --log-config log_config.yaml          (docker-compose.yml)
