@@ -26,7 +26,12 @@ import {
   useSaveStanding,
   useStandingOrders,
 } from "../hooks/useSales";
-import { emptyLine, payloadOf, type LineDraft } from "../lib/lines";
+import {
+  emptyLine,
+  lineNumberError,
+  payloadOf,
+  type LineDraft,
+} from "../lib/lines";
 import { formatQty } from "../lib/money";
 import { OrderLinesEditor } from "./OrderLinesEditor";
 
@@ -194,10 +199,10 @@ function draftsOf(order: StandingOrder | null): LineDraft[] {
   }));
 }
 
-/** What a standing order keeps of a typed line, or null while it lacks something. */
+/** What a standing order keeps of a typed line, or null while it cannot be sent. */
 function standingLine(line: LineDraft) {
   const payload = payloadOf(line);
-  if (!payload) return null;
+  if (!payload || lineNumberError(line)) return null;
   const { product_template_id, name, quantity, unit_price } = payload;
   return product_template_id
     ? { product_template_id, quantity }

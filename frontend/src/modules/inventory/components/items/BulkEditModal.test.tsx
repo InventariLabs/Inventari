@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { toast } from "sonner";
 import { render } from "@/test/utils";
 import { signInWith, signOut } from "@/test/auth";
+import { withLanguage } from "@/test/mocks/i18n";
 import { useScopedCategories } from "@/modules/shared/hooks/useCategories";
 import BulkEditModal from "./BulkEditModal";
 import { buildCategory } from "@/test/factories/category";
@@ -151,7 +152,7 @@ describe("BulkEditModal — what the apply sends", () => {
     expect(mocks.mutate).not.toHaveBeenCalled();
   });
 
-  it("sends exactly the ticked fields, the price as a number read with either mark", async () => {
+  it("sends exactly the ticked fields, the price as a number", async () => {
     const user = userEvent.setup();
     open();
 
@@ -163,7 +164,7 @@ describe("BulkEditModal — what the apply sends", () => {
       "cat-pantry",
     );
     await user.click(screen.getByRole("checkbox", { name: /Price \(PLN\)/ }));
-    await user.type(screen.getByRole("textbox", { name: "Price" }), "12,50");
+    await user.type(screen.getByRole("textbox", { name: "Price" }), "12.50");
     expect(
       screen.getByRole("textbox", { name: "Price" }),
     ).toHaveAccessibleDescription(/stock on hand and its value change/);
@@ -222,6 +223,37 @@ describe("BulkEditModal — what the apply sends", () => {
     ).toBeNull();
   });
 
+  it("sends nothing while the price has a thousands separator", async () => {
+    const user = userEvent.setup();
+    open();
+
+    await user.click(screen.getByRole("checkbox", { name: /Price \(PLN\)/ }));
+    const price = screen.getByRole("textbox", { name: "Price" });
+    await user.type(price, "1,250");
+
+    expect(price).toHaveAccessibleDescription(
+      /Write the number like 1200\.5, without a thousands separator\./,
+    );
+    const apply = screen.getByRole("button", { name: "Apply changes" });
+    expect(apply).toBeDisabled();
+    // Enter in the box submits the form past the disabled button.
+    await user.type(price, "{Enter}");
+    expect(mocks.mutate).not.toHaveBeenCalled();
+  });
+
+  it("reads a price with a decimal comma in Polish", async () => {
+    await withLanguage("pl", async () => {
+      const user = userEvent.setup();
+      open();
+
+      await user.click(screen.getByRole("checkbox", { name: /\(PLN\)/ }));
+      await user.type(screen.getByRole("textbox", { name: "Cena" }), "1,25");
+      await user.click(screen.getByRole("button", { name: "Zastosuj zmiany" }));
+
+      expect(lastPayload().update_data.purchase_price).toBe(1.25);
+    });
+  });
+
   it("drops a price that is not a number, and a field ticked off again", async () => {
     const user = userEvent.setup();
     open();
@@ -232,10 +264,17 @@ describe("BulkEditModal — what the apply sends", () => {
     await user.type(screen.getByRole("textbox", { name: "Brand" }), "Acme");
     await user.click(screen.getByRole("checkbox", { name: /Brand/ }));
 
-    await user.click(screen.getByRole("button", { name: "Apply changes" }));
+    // An unreadable price holds the save while it is ticked, not after.
+    const apply = screen.getByRole("button", { name: "Apply changes" });
+    expect(apply).toBeDisabled();
+    await user.click(screen.getByRole("checkbox", { name: /Price \(PLN\)/ }));
+    await user.click(screen.getByRole("checkbox", { name: /Brand/ }));
+    await user.click(apply);
 
-    expect(mocks.mutate).not.toHaveBeenCalled();
-    expect(toast.error).toHaveBeenCalledTimes(1);
+    expect(lastPayload().update_data).toEqual({
+      brand: "Acme",
+      unit_confirmed_over_template: false,
+    });
   });
 
   it("sets an expiry date from a preset", async () => {

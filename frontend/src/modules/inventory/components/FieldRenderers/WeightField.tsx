@@ -84,8 +84,7 @@ export function WeightField({
             aria-label={getLabel(field, tDyn)}
             aria-describedby={showTotal ? `${hintId} ${totalId}` : hintId}
             onChange={(e) => {
-              const raw = e.target.value;
-              onChange(raw === "" ? null : raw.replace(",", "."));
+              onChange(e.target.value || null);
             }}
             placeholder={getPlaceholder(field, undefined, tDyn)}
             className={error ? "border-red-300 bg-red-50" : ""}

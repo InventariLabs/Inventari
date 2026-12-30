@@ -1708,7 +1708,8 @@
     "modulesUnavailableTitle": "La liste des modules n'a pas pu être lue",
     "modulesUnavailableBody": "Les modules de votre organisation ne peuvent donc pas être affichés pour le moment. Rien n'est perdu — réessayez dans un instant ; si l'erreur persiste, prévenez l'administrateur de cette installation.",
     "modulesNotLoadedTitle": "Une partie de l'application ne s'est pas chargée",
-    "modulesNotLoadedBody": "Un module utilisé par votre organisation n'a pas pu être chargé, ce qui arrive souvent juste après une mise à jour. Rien n'est perdu — rechargez la page ; si l'erreur persiste, prévenez l'administrateur de cette installation."
+    "modulesNotLoadedBody": "Un module utilisé par votre organisation n'a pas pu être chargé, ce qui arrive souvent juste après une mise à jour. Rien n'est perdu — rechargez la page ; si l'erreur persiste, prévenez l'administrateur de cette installation.",
+    "unreadableNumber": "Écrivez le nombre sous la forme {{example}}, sans séparateur de milliers."
   },
   "a11y": {
     "skipToContent": "Aller au contenu",

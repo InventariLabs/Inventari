@@ -297,6 +297,7 @@ FRONTEND_CHECKS := \
 	"Checking every mutateAsync refusal reaches the reader (baseline)...|docker compose exec frontend npm run check:mutate-async" \
 	"Checking no unit symbol reaches the screen unresolved (baseline)...|docker compose exec frontend npm run check:quantity-render" \
 	"Checking the form's quantity bounds match the store's constants...|docker compose exec frontend npm run check:quantity-bounds" \
+	"Checking a typed comma is read by the reader's language only...|docker compose exec frontend npm run check:typed-decimal" \
 	"Checking for raw machine values in reader text (baseline)...|docker compose exec frontend npm run check:raw-machine-values" \
 	"Checking the type scale and one job per weight...|docker compose exec frontend npm run check:type-scale" \
 	"Checking every page empty state carries a description...|docker compose exec frontend npm run check:empty-state" \

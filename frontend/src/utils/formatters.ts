@@ -629,6 +629,22 @@ export function typedDecimal(text: string): string {
   return readsDecimalComma() ? written.replace(",", ".") : written;
 }
 
+/** `typedDecimal` for a caller that needs the number; `NaN` where there is none. */
+export function typedNumber(text: string): number {
+  const written = typedDecimal(text);
+  if (written === "") return Number.NaN;
+  const value = Number(written);
+  return Number.isFinite(value) ? value : Number.NaN;
+}
+
+/** What a box says under text that is no number; nothing while it is empty. */
+export function typedNumberError(text: string): string | undefined {
+  if (text.trim() === "" || !Number.isNaN(typedNumber(text))) return undefined;
+  return i18next.t("common:errors.unreadableNumber", {
+    example: decimalForInput(1200.5),
+  });
+}
+
 /**
  * A stored decimal as it opens in a text box: no padding zeros and the reader's
  * decimal mark, so `typedDecimal` reads it back. No thousands separator, which

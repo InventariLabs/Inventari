@@ -27,6 +27,7 @@ import {
   formatDecimalQty,
   formatMoney,
   typedDecimal,
+  typedNumberError,
 } from "@/utils/formatters";
 import { totalAmounts } from "@/utils/money";
 import {
@@ -53,7 +54,7 @@ interface PartnerSettlementSheetProps {
  * 18 digits in all.
  */
 function rateFigure(value: string | undefined): string | null {
-  const text = (value ?? "").trim().replace(",", ".");
+  const text = typedDecimal(value ?? "");
   if (!/^\d{1,18}(\.\d{1,8})?$/.test(text)) return null;
   if (text.replace(".", "").length > 18) return null;
   return Number(text) > 0 ? text : null;
@@ -373,6 +374,7 @@ export function PartnerSettlementSheet({
               inputMode="decimal"
               wrapperClassName="w-40"
               value={shownRate}
+              error={typedNumberError(shownRate)}
               onChange={(event) => setRate(event.target.value)}
             />
           ) : null}

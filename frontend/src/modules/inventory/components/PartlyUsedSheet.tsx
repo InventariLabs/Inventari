@@ -76,7 +76,7 @@ export default function PartlyUsedSheet({
     }
   };
 
-  const typedValue = Number(typed.replace(",", "."));
+  const typedValue = Number(typed);
   const typedValid =
     measure !== null &&
     typed.trim() !== "" &&

@@ -1793,7 +1793,8 @@
     "modulesUnavailableTitle": "Nie udało się odczytać listy modułów",
     "modulesUnavailableBody": "Dlatego nie można teraz pokazać modułów tej organizacji. Nic nie przepadło — spróbuj ponownie za chwilę, a jeśli błąd się powtarza, zgłoś to administratorowi instalacji.",
     "modulesNotLoadedTitle": "Część aplikacji nie załadowała się",
-    "modulesNotLoadedBody": "Nie udało się załadować modułu używanego w tej organizacji — zwykle zdarza się to tuż po aktualizacji. Nic nie przepadło — odśwież stronę; jeśli błąd się powtarza, zgłoś to administratorowi instalacji."
+    "modulesNotLoadedBody": "Nie udało się załadować modułu używanego w tej organizacji — zwykle zdarza się to tuż po aktualizacji. Nic nie przepadło — odśwież stronę; jeśli błąd się powtarza, zgłoś to administratorowi instalacji.",
+    "unreadableNumber": "Wpisz liczbę w postaci {{example}}, bez separatora tysięcy."
   },
   "a11y": {
     "skipToContent": "Przejdź do treści",

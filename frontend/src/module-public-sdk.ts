@@ -68,7 +68,11 @@ export { SUPPORTED_LANGUAGES, type Language } from "@/i18n/languages";
 export { formatDate } from "@/utils/formatters";
 // A stored instant on the clock of whoever's page it is, not the visitor's.
 export { formatDateInZone } from "@/utils/formatters";
-export { decimalForInput, formatQuantityLocale } from "@/utils/formatters";
+export {
+  decimalForInput,
+  formatQuantityLocale,
+  typedDecimal,
+} from "@/utils/formatters";
 export { downloadBlob } from "@/utils/downloadBlob";
 // Copy, or show the text to select by hand where the browser refuses.
 export { copyTextOrExplain } from "@/lib/clipboard";

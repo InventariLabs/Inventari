@@ -1387,6 +1387,54 @@ describe("a new order", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("saves no line whose quantity has a thousands separator", async () => {
+    server.use(
+      http.get("/api/v1/partners", () =>
+        HttpResponse.json(onePage([DELIKATESY])),
+      ),
+      http.get("/api/v1/partners/:id", () => HttpResponse.json(DELIKATESY)),
+      http.get("/api/v1/sales/partners/:id/terms", () =>
+        HttpResponse.json(null),
+      ),
+      http.get("/api/v1/sales/products/search", () =>
+        HttpResponse.json(onePage([HIT])),
+      ),
+      http.get("/api/v1/sales/supply", () =>
+        HttpResponse.json({
+          available: "40.000",
+          sources: [],
+          can_plan_run: false,
+        }),
+      ),
+    );
+    const user = renderPage(
+      <NewOrderPage />,
+      "/sales/orders/new",
+      "/sales/orders/new",
+    );
+
+    await user.click(await screen.findByRole("combobox", { name: "Customer" }));
+    await user.click(
+      await screen.findByRole("button", { name: /Delikatesy Pod Zegarem/ }),
+    );
+    await user.click(screen.getByRole("combobox", { name: "Product" }));
+    await user.type(
+      screen.getByRole("textbox", { name: "Name, code or barcode" }),
+      "SYR-1",
+    );
+    await user.click(await screen.findByRole("button", { name: /Raspberry/ }));
+    const quantity = screen.getByRole("textbox", { name: "Quantity" });
+    await user.clear(quantity);
+    await user.type(quantity, "1,250");
+
+    expect(quantity).toHaveAccessibleDescription(
+      "Write the number like 1200.5, without a thousands separator.",
+    );
+    expect(
+      screen.getByRole("button", { name: "Save and confirm" }),
+    ).toBeDisabled();
+  });
+
   it("links a missing customer tax ID refusal when saving and confirming", async () => {
     const message =
       "Add the tax id of Kowalska or mark the customer as a private person before confirming — the warehouse document needs one of them";
@@ -2257,7 +2305,7 @@ describe("the prices screen", () => {
         const field = await screen.findByLabelText("Price of Raspberry syrup");
         await waitFor(() => expect(field).toHaveValue("PLN\u00a011.50"));
 
-        for (const text of ["1 200", "abc", "1,200.50"]) {
+        for (const text of ["1 200", "abc", "1,200.50", "1,250"]) {
           await retypePrice(user, text);
           await waitFor(() =>
             expect(toast.error).toHaveBeenLastCalledWith(

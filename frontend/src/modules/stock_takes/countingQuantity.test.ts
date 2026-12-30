@@ -6,14 +6,22 @@ import {
   decimalsAllowedBy,
   fitsUnitStep,
 } from "./countingQuantity";
+import { withLanguage } from "@/test/mocks/i18n";
 
 describe("countedAmount", () => {
   it("reads a decimal the way it was typed", () => {
     expect(countedAmount("2.1")).toBe(2.1);
   });
 
-  it("accepts the comma a European keyboard puts there", () => {
-    expect(countedAmount("2,1")).toBe(2.1);
+  it("accepts the comma a European keyboard puts there", async () => {
+    await withLanguage("pl", async () => {
+      expect(countedAmount("2,1")).toBe(2.1);
+      expect(countedAmount("1,25")).toBe(1.25);
+    });
+  });
+
+  it("reads no count from a comma that may separate thousands", () => {
+    expect(countedAmount("1,250")).toBeNull();
   });
 
   it("reads a number still being typed as the part already there", () => {

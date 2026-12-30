@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
+import { toast } from "sonner";
 
 import { server } from "@/test/mocks/server";
 import { signInWith, signOut } from "@/test/auth";
@@ -419,6 +420,29 @@ describe("a customer's waiting order", () => {
     expect(sent).toEqual([]);
   });
 
+  it("does not confirm while a quantity cannot be read", async () => {
+    const sent = serve();
+    const user = renderOrder();
+    const field = await screen.findByLabelText("You confirm: Cherry jam");
+    const confirm = screen.getByRole("button", { name: "Confirm and reserve" });
+    await user.clear(field);
+    await user.type(field, "1,250");
+    await user.click(confirm);
+    await settle();
+
+    expect(field).toHaveValue("1,250");
+    expect(sent).toEqual([]);
+    expect(toast.error).toHaveBeenCalledWith(
+      "Write the number like 1200.5, without a thousands separator.",
+    );
+
+    await user.clear(field);
+    await user.type(field, "1250");
+    await user.click(confirm);
+    await waitFor(() => expect(sent).toHaveLength(2));
+    expect(sent[0]).toMatchObject({ body: { quantity: "1250" } });
+  });
+
   it("promises to reserve only once it is known where the goods ship from", async () => {
     serve();
     renderOrder();
@@ -465,7 +489,7 @@ describe("a customer's waiting order", () => {
     const dialog = screen.getByRole("dialog");
     await user.type(
       within(dialog).getByLabelText("Delivery price before tax"),
-      "15,50",
+      "15.50",
     );
     await user.click(
       within(dialog).getByRole("button", { name: "Add delivery" }),

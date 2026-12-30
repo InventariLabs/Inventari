@@ -356,12 +356,9 @@ export default function UnifiedFieldRenderer({
                     step="any"
                     // `??`, not `||`: a quantity of 0 must not blank the field.
                     value={fdQuantity ?? ""}
-                    onChange={(e) => {
-                      let val: string | null = e.target.value;
-                      if (val === "") val = null;
-                      else val = val.replace(",", ".");
-                      onChange("quantity", val, false);
-                    }}
+                    onChange={(e) =>
+                      onChange("quantity", e.target.value || null, false)
+                    }
                     placeholder={getPlaceholder(field, undefined, tDyn)}
                     {...refusedControl(
                       errors.quantity,

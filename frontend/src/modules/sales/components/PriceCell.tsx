@@ -2,7 +2,12 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
-import { Input, extractApiError, moneyForInput } from "@/module-sdk";
+import {
+  Input,
+  extractApiError,
+  moneyForInput,
+  typedDecimal,
+} from "@/module-sdk";
 
 import type { PriceLine } from "../api/sales";
 import {
@@ -73,7 +78,7 @@ export function PriceCell({
   // callbacks of the call, which would be dropped if leaving the field also leaves the
   // screen.
   const save = async (text: string) => {
-    const price = text.trim().replace(",", ".");
+    const price = typedDecimal(text);
     const productId = line.product_template_id;
     try {
       if (price === "") {

@@ -18,6 +18,8 @@ import {
   SheetHeader,
   Textarea,
   useFormGuard,
+  typedDecimal,
+  typedNumberError,
 } from "@/module-sdk";
 
 import type { Order, OrderLine } from "../api/sales";
@@ -33,6 +35,7 @@ import {
 import {
   emptyLine,
   needsRunDay,
+  lineNumberError,
   payloadOf,
   type LineDraft,
 } from "../lib/lines";
@@ -93,7 +96,7 @@ export function PaymentSheet({
   const [amount, setAmount] = useState("");
   const [paidOn, setPaidOn] = useState("");
   const [note, setNote] = useState("");
-  const value = amount.trim().replace(",", ".");
+  const value = typedDecimal(amount);
   useFormGuard(Boolean(amount || paidOn || note), t("guardName"));
   const valid =
     value !== "" && Number(value) !== 0 && Number.isFinite(Number(value));
@@ -132,6 +135,7 @@ export function PaymentSheet({
             inputMode="decimal"
             suffix={currency}
             value={amount}
+            error={typedNumberError(amount)}
             onChange={(event) => setAmount(event.target.value)}
           />
           <DateInput
@@ -329,19 +333,24 @@ export function LineSheet({
       note !== (line.note ?? ""),
     t("guardName"),
   );
+  // What went out keeps its price and discount, so those boxes are not read.
+  const unreadable = (shipped ? [quantity] : [quantity, price, discount]).some(
+    typedNumberError,
+  );
   const save = () => {
+    if (unreadable) return;
     const data: Parameters<typeof update.mutate>[0]["data"] = {
       version: order.version,
     };
-    const typed = quantity.trim().replace(",", ".");
+    const typed = typedDecimal(quantity);
     if (typed && Number(typed) !== Number(line.quantity)) data.quantity = typed;
     if (!shipped) {
-      const off = discount.trim().replace(",", ".") || "0";
+      const off = typedDecimal(discount) || "0";
       if (Number(off) !== Number(line.discount_percent)) {
         data.discount_percent = off;
       }
       if (price !== storedPrice && price.trim() !== "") {
-        data.unit_price = price.trim().replace(",", ".");
+        data.unit_price = typedDecimal(price);
       }
     }
     if (note !== (line.note ?? "")) data.note = note;
@@ -377,6 +386,7 @@ export function LineSheet({
             inputMode="decimal"
             suffix={unit}
             value={quantity}
+            error={typedNumberError(quantity)}
             onChange={(event) => setQuantity(event.target.value)}
           />
           <Input
@@ -386,6 +396,7 @@ export function LineSheet({
             suffix={currency}
             disabled={shipped}
             value={price}
+            error={shipped ? undefined : typedNumberError(price)}
             onChange={(event) => setPrice(event.target.value)}
           />
           <Input
@@ -393,6 +404,7 @@ export function LineSheet({
             inputMode="decimal"
             disabled={shipped}
             value={discount}
+            error={shipped ? undefined : typedNumberError(discount)}
             onChange={(event) => setDiscount(event.target.value)}
           />
           <Textarea
@@ -406,6 +418,7 @@ export function LineSheet({
           lineCount={0}
           cancelText={t("common.cancel")}
           submitText={t("common.save")}
+          submitDisabled={unreadable}
           onCancel={onClose}
           onSubmit={save}
         />
@@ -488,7 +501,13 @@ export function AddLinesSheet({
         lineCount={0}
         cancelText={t("common.cancel")}
         submitText={t("detail.addLines")}
-        submitDisabled={payloads.length === 0 || needsRunDay(lines)}
+        submitDisabled={
+          payloads.length === 0 ||
+          needsRunDay(lines) ||
+          lines.some((line) =>
+            lineNumberError(line, order.currency || undefined),
+          )
+        }
         onCancel={onClose}
         onSubmit={(event) => {
           event.preventDefault();
