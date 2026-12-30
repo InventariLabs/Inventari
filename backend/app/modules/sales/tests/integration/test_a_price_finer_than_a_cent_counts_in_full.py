@@ -31,7 +31,7 @@ def screws(
     shelf: StorageLocation,
     priced: dict[str, Any],
 ) -> ProductTemplate:
-    template = h.create_template(sales_org, name='Screw 4x40', sku='SCR-440')
+    template = h.create_template(sales_org, name='Screw 4x40', sku='SCREW-4X40')
     stock_of(async_engine_fixture, db_session, sales_org, template, shelf, '20000')
     return template
 

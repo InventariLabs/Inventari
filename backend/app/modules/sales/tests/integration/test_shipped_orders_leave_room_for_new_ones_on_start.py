@@ -14,7 +14,7 @@ from app.modules.sales import _queries
 
 from ._scene import API, order_of, ship, stock_line
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 
 class TestShippedOrdersLeaveRoomForNewOnes:
