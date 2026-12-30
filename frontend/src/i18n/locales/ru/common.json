@@ -633,11 +633,7 @@
       "partial": "Требует внимания",
       "quiet": "Всё в порядке",
       "unavailable": "Не удалось загрузить сведения о проблемах, поэтому нельзя подтвердить, что всё в порядке.",
-      "summaryInAll": "Всего: {{summary}}",
-      "showAll_one": "Показать все: {{count}}",
-      "showAll_few": "Показать все: {{count}}",
-      "showAll_many": "Показать все: {{count}}",
-      "showAll_other": "Показать все: {{count}}"
+      "summaryInAll": "Всего: {{summary}}"
     }
   },
   "units": {

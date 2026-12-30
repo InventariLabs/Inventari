@@ -1521,9 +1521,7 @@
       "unavailable": "What needs attention could not be loaded, so this is not an all-clear.",
       "summaryInAll": "In all: {{summary}}",
       "cardShown_one": "{{shown}} of {{count}} position on this card",
-      "cardShown_other": "{{shown}} of {{count}} positions on this card",
-      "showAll_one": "Show all {{count}}",
-      "showAll_other": "Show all {{count}}"
+      "cardShown_other": "{{shown}} of {{count}} positions on this card"
     },
     "replenishAlreadyListed": "Already on your shopping list:"
   },

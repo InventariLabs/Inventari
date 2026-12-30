@@ -44,6 +44,22 @@ class WarrantyAlert(BaseModel):
     assigned_to: str | None
 
 
+AttentionFilter = Literal[
+    'any', 'overdue', 'warranty_expired', 'warranty_ending', 'in_service'
+]
+"""Why an asset needs attention; ``any`` is every reason together."""
+
+
+class FleetAttentionCounts(BaseModel):
+    """Assets per reason. One asset can have several, and is one in ``total``."""
+
+    total: int
+    overdue: int
+    warranty_expired: int
+    warranty_ending: int
+    in_service: int
+
+
 class EquipmentDashboard(BaseModel):
     total_assets: int
     active_assignments: int
@@ -55,6 +71,7 @@ class EquipmentDashboard(BaseModel):
     warranty_alerts: list[WarrantyAlert]
     # Warranties that already lapsed, oldest expiry first.
     expired_warranty_alerts: list[WarrantyAlert] = []
+    attention: FleetAttentionCounts
 
 
 class DocumentTemplateCreate(_CoreDocumentTemplateCreate):

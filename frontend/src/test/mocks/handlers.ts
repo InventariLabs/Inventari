@@ -1486,6 +1486,13 @@ export const handlers = [
       recent_activity: [],
       warranty_alerts: [],
       expired_warranty_alerts: [],
+      attention: {
+        total: 0,
+        overdue: 0,
+        warranty_expired: 0,
+        warranty_ending: 0,
+        in_service: 0,
+      },
     } satisfies components["schemas"]["EquipmentDashboard"]);
   }),
   http.get("/api/v1/equipment/assignments", () => {

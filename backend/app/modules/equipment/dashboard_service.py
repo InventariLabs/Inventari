@@ -3,7 +3,7 @@
 # architecture: allow_direct_db_access
 # reason: open-assignment counts joined against Core items need is_deleted and category filters CoreAPI cannot express
 
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 from uuid import UUID
 
 from sqlalchemy import func, or_, select
@@ -22,8 +22,10 @@ from ._assets_service import present_clause
 from ._holder import holder_of_assignment
 from .models import EquipmentAssignment
 from .schemas import (
+    AttentionFilter,
     ByCategory,
     EquipmentDashboard,
+    FleetAttentionCounts,
     RecentActivityItem,
     WarrantyAlert,
 )
@@ -71,6 +73,76 @@ async def _get_equipment_items_and_categories_async(
     return [item for item in equipment_items if item.id in present], cat_by_id
 
 
+async def _open_assignments(
+    db: AsyncSession, org_id: UUID
+) -> dict[UUID, datetime | None]:
+    """Each held asset's planned return."""
+    result = await db.execute(
+        select(
+            EquipmentAssignment.item_id, EquipmentAssignment.expected_return_at
+        ).where(
+            EquipmentAssignment.organization_id == org_id,
+            EquipmentAssignment.checked_in_at.is_(None),
+        )
+    )
+    return {row.item_id: row.expected_return_at for row in result.all()}
+
+
+def _attention_groups(
+    *,
+    items: list[ItemDTO],
+    held: dict[UUID, datetime | None],
+    warranty_ending: list[WarrantyAlert],
+    warranty_expired: list[WarrantyAlert],
+) -> dict[str, set[UUID]]:
+    """The assets behind each reason, keyed as ``AttentionFilter`` names them.
+
+    The overview counts these sets and the asset list narrows to them, so a
+    count and the list it opens cannot disagree.
+    """
+    now = datetime.now(UTC)
+    late = {item_id for item_id, due in held.items() if due and due < now}
+
+    status = {
+        item.id: (item.meta_data or {}).get('equipment', {}).get('equipment_status')
+        for item in items
+    }
+    # A retired asset nobody holds is out of the fleet: nothing to act on.
+    out_of_fleet = {i for i, s in status.items() if s == 'RETIRED' and i not in held}
+    return {
+        'overdue': late & status.keys(),
+        'warranty_expired': {a.item_id for a in warranty_expired} - out_of_fleet,
+        'warranty_ending': {a.item_id for a in warranty_ending} - out_of_fleet,
+        'in_service': {
+            i for i, s in status.items() if s == 'MAINTENANCE' and i not in held
+        },
+    }
+
+
+async def attention_asset_ids(
+    db: AsyncSession, org_id: UUID, attention: AttentionFilter
+) -> set[UUID]:
+    """The assets the list narrows to for one reason, or for ``any`` of them."""
+    items, cat_by_id = await _get_equipment_items_and_categories_async(db, org_id)
+    groups = _attention_groups(
+        items=items,
+        held=await _open_assignments(db, org_id),
+        warranty_ending=await get_warranty_alerts(
+            db,
+            org_id,
+            days=await warranty_horizon_days(db, org_id),
+            items=items,
+            cat_by_id=cat_by_id,
+        ),
+        warranty_expired=await get_expired_warranty_alerts(
+            db, org_id, items=items, cat_by_id=cat_by_id
+        ),
+    )
+    if attention == 'any':
+        return set().union(*groups.values())
+    return groups[attention]
+
+
 async def get_dashboard(db: AsyncSession, org_id: UUID) -> EquipmentDashboard:
     eq_items, cat_by_id = await _get_equipment_items_and_categories_async(db, org_id)
 
@@ -95,24 +167,13 @@ async def get_dashboard(db: AsyncSession, org_id: UUID) -> EquipmentDashboard:
 
     # An asset with an open assignment counts once, as issued, so the tiles do
     # not overlap.
-    open_item_ids = set(
-        (
-            await db.execute(
-                select(EquipmentAssignment.item_id).where(
-                    EquipmentAssignment.organization_id == org_id,
-                    EquipmentAssignment.checked_in_at.is_(None),
-                )
-            )
-        )
-        .scalars()
-        .all()
-    )
+    held = await _open_assignments(db, org_id)
 
     for item in eq_items:
         eq_ns = (item.meta_data or {}).get('equipment', {})
         status_val = eq_ns.get('equipment_status', 'UNKNOWN')
         # A held asset cannot be retired, but older rows may say both.
-        if status_val in ('MAINTENANCE', 'RETIRED') and item.id in open_item_ids:
+        if status_val in ('MAINTENANCE', 'RETIRED') and item.id in held:
             status_val = 'DEPLOYED'
         by_status[status_val] = by_status.get(status_val, 0) + 1
 
@@ -146,6 +207,13 @@ async def get_dashboard(db: AsyncSession, org_id: UUID) -> EquipmentDashboard:
     )
     expired_warranty_alerts = await get_expired_warranty_alerts(
         db, org_id, items=eq_items, cat_by_id=cat_by_id
+    )
+
+    attention = _attention_groups(
+        items=eq_items,
+        held=held,
+        warranty_ending=warranty_alerts,
+        warranty_expired=expired_warranty_alerts,
     )
 
     recent_result = await db.execute(
@@ -185,6 +253,10 @@ async def get_dashboard(db: AsyncSession, org_id: UUID) -> EquipmentDashboard:
         ],
         warranty_alerts=warranty_alerts,
         expired_warranty_alerts=expired_warranty_alerts,
+        attention=FleetAttentionCounts(
+            total=len(set().union(*attention.values())),
+            **{reason: len(ids) for reason, ids in attention.items()},
+        ),
     )
 
 

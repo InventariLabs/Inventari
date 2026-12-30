@@ -54,18 +54,16 @@
     "retired": "Baixados",
     "add_asset": "Adicionar equipamento",
     "attention": {
-      "heading_one": "{{count}} equipamento precisa de atenção",
-      "heading_other": "{{count}} equipamentos precisam de atenção",
       "quiet": "Frota sob controle",
       "unavailable": "Não foi possível verificar o que precisa de atenção.",
-      "return_overdue": "devolução atrasada",
-      "return_overdue_days_one": "devolução atrasada há {{count}} dia",
-      "return_overdue_days_other": "devolução atrasada há {{count}} dias",
-      "warranty_ends_today": "a garantia termina hoje",
-      "warranty_ends_one": "a garantia termina em {{count}} dia",
-      "warranty_ends_other": "a garantia termina em {{count}} dias",
-      "in_service": "em manutenção",
-      "warranty_ended": "garantia encerrada em {{date}}"
+      "chip_overdue_one": "{{count}} devolução em atraso",
+      "chip_overdue_other": "{{count}} devoluções em atraso",
+      "chip_warranty_expired_one": "{{count}} sem garantia",
+      "chip_warranty_expired_other": "{{count}} sem garantia",
+      "chip_warranty_ending_one": "{{count}} garantia a terminar",
+      "chip_warranty_ending_other": "{{count}} garantias a terminar",
+      "chip_in_service_one": "{{count}} em manutenção",
+      "chip_in_service_other": "{{count}} em manutenção"
     },
     "summary": {
       "assets_one": "{{count}} equipamento",
@@ -104,8 +102,7 @@
       "issued_to": "entregue a {{holder}}",
       "placed_in": "alocado → {{holder}}",
       "loadFailed": "Não foi possível carregar as últimas saídas."
-    },
-    "view_all": "Todos os equipamentos ({{n}})"
+    }
   },
   "assignments": {
     "checkout": "Entregar",
@@ -317,7 +314,15 @@
     "hide_retired": "Ocultar equipamentos baixados",
     "archived_count_one": "{{count}} equipamento arquivado",
     "archived_count_other": "{{count}} equipamentos arquivados",
-    "select": "Selecionar"
+    "select": "Selecionar",
+    "attention": {
+      "any": "Requer atenção",
+      "overdue": "Devolução em atraso",
+      "warranty_expired": "Sem garantia",
+      "warranty_ending": "Garantia a terminar",
+      "in_service": "Em manutenção"
+    },
+    "clear_attention": "Limpar o filtro de atenção"
   },
   "table": {
     "columns": {

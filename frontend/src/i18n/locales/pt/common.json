@@ -1523,9 +1523,7 @@
       "unavailable": "Não foi possível carregar o que precisa de atenção, então isto não é um sinal de que está tudo bem.",
       "summaryInAll": "No total: {{summary}}",
       "cardShown_one": "{{shown}} de {{count}} posição neste cartão",
-      "cardShown_other": "{{shown}} de {{count}} posições neste cartão",
-      "showAll_one": "Mostrar todos os {{count}}",
-      "showAll_other": "Mostrar todos os {{count}}"
+      "cardShown_other": "{{shown}} de {{count}} posições neste cartão"
     },
     "productCount_other": "{{count}} produtos",
     "productCount_one": "{{count}} produto",

@@ -56,24 +56,24 @@
     "retired": "Wycofane",
     "add_asset": "Dodaj zasób",
     "attention": {
-      "heading_one": "{{count}} zasób wymaga uwagi",
-      "heading_few": "{{count}} zasoby wymagają uwagi",
-      "heading_many": "{{count}} zasobów wymaga uwagi",
-      "heading_other": "{{count}} zasobu wymaga uwagi",
       "quiet": "Flota pod kontrolą",
       "unavailable": "Nie udało się sprawdzić, co wymaga uwagi.",
-      "return_overdue": "zwrot po terminie",
-      "return_overdue_days_one": "zwrot spóźniony o {{count}} dzień",
-      "return_overdue_days_few": "zwrot spóźniony o {{count}} dni",
-      "return_overdue_days_many": "zwrot spóźniony o {{count}} dni",
-      "return_overdue_days_other": "zwrot spóźniony o {{count}} dnia",
-      "warranty_ends_today": "gwarancja kończy się dziś",
-      "warranty_ends_one": "gwarancja kończy się za {{count}} dzień",
-      "warranty_ends_few": "gwarancja kończy się za {{count}} dni",
-      "warranty_ends_many": "gwarancja kończy się za {{count}} dni",
-      "warranty_ends_other": "gwarancja kończy się za {{count}} dnia",
-      "in_service": "w serwisie",
-      "warranty_ended": "gwarancja skończyła się {{date}}"
+      "chip_overdue_one": "{{count}} po terminie zwrotu",
+      "chip_overdue_few": "{{count}} po terminie zwrotu",
+      "chip_overdue_many": "{{count}} po terminie zwrotu",
+      "chip_overdue_other": "{{count}} po terminie zwrotu",
+      "chip_warranty_expired_one": "{{count}} po gwarancji",
+      "chip_warranty_expired_few": "{{count}} po gwarancji",
+      "chip_warranty_expired_many": "{{count}} po gwarancji",
+      "chip_warranty_expired_other": "{{count}} po gwarancji",
+      "chip_warranty_ending_one": "{{count}} z kończącą się gwarancją",
+      "chip_warranty_ending_few": "{{count}} z kończącą się gwarancją",
+      "chip_warranty_ending_many": "{{count}} z kończącą się gwarancją",
+      "chip_warranty_ending_other": "{{count}} z kończącą się gwarancją",
+      "chip_in_service_one": "{{count}} w serwisie",
+      "chip_in_service_few": "{{count}} w serwisie",
+      "chip_in_service_many": "{{count}} w serwisie",
+      "chip_in_service_other": "{{count}} w serwisie"
     },
     "summary": {
       "assets_one": "{{count}} zasób",
@@ -124,8 +124,7 @@
       "issued_to": "wydanie → {{holder}}",
       "placed_in": "rozstawienie → {{holder}}",
       "loadFailed": "Nie udało się wczytać ostatnich wydań."
-    },
-    "view_all": "Wszystkie zasoby ({{n}})"
+    }
   },
   "assignments": {
     "checkout": "Wydaj",
@@ -375,7 +374,15 @@
     "archived_count_few": "{{count}} zarchiwizowane zasoby",
     "archived_count_many": "{{count}} zarchiwizowanych zasobów",
     "archived_count_other": "{{count}} zarchiwizowanych zasobów",
-    "select": "Zaznacz"
+    "select": "Zaznacz",
+    "attention": {
+      "any": "Wymaga uwagi",
+      "overdue": "Po terminie zwrotu",
+      "warranty_expired": "Po gwarancji",
+      "warranty_ending": "Kończy się gwarancja",
+      "in_service": "W serwisie"
+    },
+    "clear_attention": "Wyczyść filtr „wymaga uwagi”"
   },
   "table": {
     "columns": {

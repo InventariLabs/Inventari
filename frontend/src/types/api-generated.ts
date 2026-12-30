@@ -15259,6 +15259,8 @@ export interface components {
             checked_out?: boolean;
             /** Hide Retired */
             hide_retired?: boolean;
+            /** Attention */
+            attention?: ("any" | "overdue" | "warranty_expired" | "warranty_ending" | "in_service") | null;
         };
         /** AssetOption */
         AssetOption: {
@@ -20429,6 +20431,7 @@ export interface components {
              * @default []
              */
             expired_warranty_alerts: components["schemas"]["WarrantyAlert"][];
+            attention: components["schemas"]["FleetAttentionCounts"];
         };
         /**
          * EquipmentDeparture
@@ -20849,6 +20852,22 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /**
+         * FleetAttentionCounts
+         * @description Assets per reason. One asset can have several, and is one in ``total``.
+         */
+        FleetAttentionCounts: {
+            /** Total */
+            total: number;
+            /** Overdue */
+            overdue: number;
+            /** Warranty Expired */
+            warranty_expired: number;
+            /** Warranty Ending */
+            warranty_ending: number;
+            /** In Service */
+            in_service: number;
         };
         /** FleetValuation */
         FleetValuation: {
@@ -42769,6 +42788,8 @@ export interface operations {
                 checked_out?: boolean;
                 /** @description Leave out retired assets nobody holds - the fleet the dashboard counts */
                 hide_retired?: boolean;
+                /** @description Only the assets the dashboard counts as needing attention for this reason */
+                attention?: ("any" | "overdue" | "warranty_expired" | "warranty_ending" | "in_service") | null;
                 /** @description Sort key for the asset list */
                 sort?: ("name" | "created_at" | "purchase_price" | "warranty_until" | "location") | null;
                 /** @description Sort direction */

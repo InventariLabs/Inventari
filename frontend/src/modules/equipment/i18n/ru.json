@@ -55,24 +55,24 @@
     "retired": "Выведено из эксплуатации",
     "add_asset": "Добавить актив",
     "attention": {
-      "heading_one": "Требует внимания актив: {{count}}",
-      "heading_few": "Требуют внимания активы: {{count}}",
-      "heading_many": "Требуют внимания активы: {{count}}",
-      "heading_other": "Требуют внимания активы: {{count}}",
       "quiet": "Всё оборудование под контролем",
       "unavailable": "Не удалось проверить, что требует внимания.",
-      "return_overdue": "просрочен возврат",
-      "return_overdue_days_one": "просрочка возврата: {{count}} день",
-      "return_overdue_days_few": "просрочка возврата: {{count}} дня",
-      "return_overdue_days_many": "просрочка возврата: {{count}} дней",
-      "return_overdue_days_other": "просрочка возврата: {{count}} дня",
-      "warranty_ends_today": "гарантия истекает сегодня",
-      "warranty_ends_one": "до истечения гарантии {{count}} день",
-      "warranty_ends_few": "до истечения гарантии {{count}} дня",
-      "warranty_ends_many": "до истечения гарантии {{count}} дней",
-      "warranty_ends_other": "до истечения гарантии {{count}} дня",
-      "in_service": "на обслуживании",
-      "warranty_ended": "гарантия истекла {{date}}"
+      "chip_overdue_one": "Просрочен возврат: {{count}}",
+      "chip_overdue_few": "Просрочен возврат: {{count}}",
+      "chip_overdue_many": "Просрочен возврат: {{count}}",
+      "chip_overdue_other": "Просрочен возврат: {{count}}",
+      "chip_warranty_expired_one": "Гарантия истекла: {{count}}",
+      "chip_warranty_expired_few": "Гарантия истекла: {{count}}",
+      "chip_warranty_expired_many": "Гарантия истекла: {{count}}",
+      "chip_warranty_expired_other": "Гарантия истекла: {{count}}",
+      "chip_warranty_ending_one": "Гарантия скоро истекает: {{count}}",
+      "chip_warranty_ending_few": "Гарантия скоро истекает: {{count}}",
+      "chip_warranty_ending_many": "Гарантия скоро истекает: {{count}}",
+      "chip_warranty_ending_other": "Гарантия скоро истекает: {{count}}",
+      "chip_in_service_one": "На обслуживании: {{count}}",
+      "chip_in_service_few": "На обслуживании: {{count}}",
+      "chip_in_service_many": "На обслуживании: {{count}}",
+      "chip_in_service_other": "На обслуживании: {{count}}"
     },
     "summary": {
       "assets_one": "Актив: {{count}}",
@@ -114,8 +114,7 @@
       "issued_to": "выдано: {{holder}}",
       "placed_in": "выдано → {{holder}}",
       "loadFailed": "Не удалось загрузить последние выдачи."
-    },
-    "view_all": "Все активы ({{n}})"
+    }
   },
   "assignments": {
     "checkout": "Выдать",
@@ -347,7 +346,15 @@
     "selection_all_matching_many": "Выбраны все активы по фильтрам ({{count}} активов) — действия «Вывести из эксплуатации» и «Архивировать» затронут их все.",
     "selection_all_matching_other": "Выбраны все активы по фильтрам ({{count}} актива) — действия «Вывести из эксплуатации» и «Архивировать» затронут их все.",
     "narrowed_to_location": "Фильтр по месту хранения: {{name}}",
-    "clear_narrowed": "Сбросить фильтр по этому месту хранения"
+    "clear_narrowed": "Сбросить фильтр по этому месту хранения",
+    "attention": {
+      "any": "Требует внимания",
+      "overdue": "Просрочен возврат",
+      "warranty_expired": "Гарантия истекла",
+      "warranty_ending": "Гарантия скоро истекает",
+      "in_service": "На обслуживании"
+    },
+    "clear_attention": "Сбросить фильтр «Требует внимания»"
   },
   "table": {
     "columns": {

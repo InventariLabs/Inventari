@@ -22,10 +22,12 @@ from ._schemas_attestation import (
     ScopePreview,
 )
 from ._schemas_dashboard import (
+    AttentionFilter,
     ByCategory,
     DocumentTemplateCreate,
     DocumentTemplateUpdate,
     EquipmentDashboard,
+    FleetAttentionCounts,
     RecentActivityItem,
     WarrantyAlert,
 )
@@ -65,6 +67,8 @@ from ._schemas_maintenance import (
 )
 
 __all__ = [
+    'FleetAttentionCounts',
+    'AttentionFilter',
     'ApprovalActionResponse',
     'AssetFilter',
     'AssetValuation',

@@ -1597,11 +1597,7 @@
       "cardShown_one": "{{shown}} z {{count}} pozycji na karcie",
       "cardShown_few": "{{shown}} z {{count}} pozycji na karcie",
       "cardShown_many": "{{shown}} z {{count}} pozycji na karcie",
-      "cardShown_other": "{{shown}} z {{count}} pozycji na karcie",
-      "showAll_one": "Pokaż wszystkie ({{count}})",
-      "showAll_few": "Pokaż wszystkie ({{count}})",
-      "showAll_many": "Pokaż wszystkie ({{count}})",
-      "showAll_other": "Pokaż wszystkie ({{count}})"
+      "cardShown_other": "{{shown}} z {{count}} pozycji na karcie"
     },
     "replenishAlreadyListed": "Już na liście zakupów:"
   },
