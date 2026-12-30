@@ -601,7 +601,8 @@ services:
       interval: 30s
       timeout: 10s
       retries: 3
-      start_period: 30s
+      # The first start sets up the database: about 150 seconds on four old cores.
+      start_period: 5m
 
   frontend:
     build:
