@@ -9,21 +9,33 @@ import { renderRouted, screen } from "@/test/utils";
 
 import { BookingAxis } from "../components/BookingAxis";
 import { PeriodCard } from "../components/PeriodCard";
+import { addDays } from "../lib/days";
 
 type Booking = components["schemas"]["BookingSchema"];
 
-/** Friday to Sunday in Warsaw, over each change of clocks. */
+/** Next year's day Europe changes its clocks, for month "03" or "10". */
+function lastSunday(month: string): string {
+  const last = `${new Date().getUTCFullYear() + 1}-${month}-31`;
+  return addDays(last, -new Date(last).getUTCDay());
+}
+
+const autumn = lastSunday("10");
+const spring = lastSunday("03");
+
+/** Friday 16:00 to Sunday in Warsaw, over each change of clocks. */
 const WEEKENDS = [
   {
     name: "autumn, 49 hours",
-    startsAt: "2027-10-29T14:00:00Z", // Friday 16:00
-    endsAt: "2027-10-31T15:00:00Z", // Sunday 16:00
+    startsAt: `${addDays(autumn, -2)}T14:00:00Z`,
+    endsAt: `${autumn}T15:00:00Z`,
+    endTime: "16:00",
     days: "2 days",
   },
   {
     name: "spring an hour over, 48 hours",
-    startsAt: "2027-03-26T15:00:00Z", // Friday 16:00
-    endsAt: "2027-03-28T15:00:00Z", // Sunday 17:00
+    startsAt: `${addDays(spring, -2)}T15:00:00Z`,
+    endsAt: `${spring}T15:00:00Z`,
+    endTime: "17:00",
     days: "3 days",
   },
 ];
@@ -55,7 +67,7 @@ afterEach(() => {
   signOut();
 });
 
-describe.each(WEEKENDS)("$name", ({ startsAt, endsAt, days }) => {
+describe.each(WEEKENDS)("$name", ({ startsAt, endsAt, endTime, days }) => {
   it("the new booking page counts the days the clock shows", async () => {
     renderRouted(
       <PeriodCard
@@ -63,7 +75,7 @@ describe.each(WEEKENDS)("$name", ({ startsAt, endsAt, days }) => {
           startDate: startsAt.slice(0, 10),
           startTime: "16:00",
           endDate: endsAt.slice(0, 10),
-          endTime: "16:00",
+          endTime,
         }}
         startsAt={startsAt}
         endsAt={endsAt}
