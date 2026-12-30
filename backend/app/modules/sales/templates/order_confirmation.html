@@ -53,7 +53,7 @@
     {% for row in lines %}
     <tr>
       <td>{{ row.number }}</td><td>{{ row.name }}</td><td class="right">{{ row.quantity }}</td>
-      <td class="right">{{ row.unit_price|format_decimal }}</td><td class="right">{{ row.discount|format_decimal }}</td><td class="right">{{ row.tax|format_decimal }}</td>
+      <td class="right">{{ row.unit_price|format_unit_price }}</td><td class="right">{{ row.discount|format_decimal }}</td><td class="right">{{ row.tax|format_decimal }}</td>
       <td class="right">{{ row.net|format_decimal }}</td><td class="right">{{ row.gross|format_decimal }}</td>
     </tr>
     {% endfor %}

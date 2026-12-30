@@ -53,6 +53,19 @@ outbox where the event must agree with the transaction.
 | Wrap each route's handler | FastAPI ≥ 0.141 parks `include_router` behind lazy `_IncludedRouter` wrappers that materialise their own route copies at match time, so wrapping the original route objects covers nothing that was included — measured: 4 direct routes wrapped, 569 reachable, included requests bypassing the guard |
 | Retry only routes that opt in | An opt-in list and a safety ledger solve the same problem from opposite ends; the ledger is checkable (a choke point either marks or it does not), an opt-in list rots silently |
 
+### A lost unique key
+
+A request that lost a unique key (`23505`) to another one is replayed on the
+same terms. Two presses of one button both find no record and both insert; on
+the replay the loser finds the winner's row and the service answers as it does
+to the second of two presses. One shared replay gives that answer on every
+route, where catching the violation locally would repeat each service's own
+rule. A violation that is still there after the attempts, or that may not be
+replayed, is answered with `409 ALREADY_SAVED` and logged as an error.
+
+It settles a race only where a unique key stands behind the check. An operation
+that reads, decides and writes rows no key forbids takes a lock first.
+
 ## Consequences
 
 **Positive**

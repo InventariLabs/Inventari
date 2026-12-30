@@ -1,8 +1,14 @@
-"""Central retry for serialization failures and deadlocks.
+"""Central retry for deadlocks, serialization failures and lost unique keys.
 
 The database kills a transaction on a deadlock (``40P01``) or serialization
 conflict (``40001``). Locks (ADR-020 and siblings) cannot exclude every two
 paths locking the same rows in opposite orders, so the request is replayed.
+
+So is a request that lost a unique key (``23505``) to another one. Two requests
+for one thing both find nothing and both insert; the second insert waits for the
+first to commit and is then refused. Replayed, it finds the row and answers as
+the second of two presses does: the service's own refusal, or the write over
+what is there.
 
 A pure ASGI middleware, not a route wrapper: from FastAPI 0.141,
 ``include_router`` materialises route copies at match time, so wrapping the
@@ -37,9 +43,12 @@ if TYPE_CHECKING:
 
 logger = get_logger(__name__)
 
+#: ``unique_violation``: the key was taken while this transaction was writing it.
+UNIQUE_VIOLATION = '23505'
+
 #: The only codes worth a retry; anything else cannot succeed a second time or
 #: must not be papered over.
-RETRYABLE_SQLSTATES = frozenset({'40001', '40P01'})
+RETRYABLE_SQLSTATES = frozenset({'40001', '40P01', UNIQUE_VIOLATION})
 
 #: How a stale write is logged and retried. Not a SQLSTATE: the ORM raises
 #: ``StaleDataError`` when a versioned row changed after it was read
@@ -195,7 +204,8 @@ class _RequestBody:
 
 
 class TransactionRetryMiddleware:
-    """Replays a request the database aborted with 40001/40P01, or a stale write.
+    """Replays a request the database aborted with one of ``RETRYABLE_SQLSTATES``,
+    or a stale write.
 
     Registered in ``app.main`` right outside the body-size gate, and inside CORS,
     security headers and the performance log on purpose: a request keeps one

@@ -17,10 +17,13 @@ from dataclasses import dataclass
 from decimal import Decimal
 from uuid import UUID
 
-from sqlalchemy import and_, case, func, or_, select
+from sqlalchemy import and_, case, exists, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import InstrumentedAttribute, aliased
+from sqlalchemy.sql.elements import ColumnElement
 
 from app.core.contracts import StockMoveReferenceType
+from app.core.exceptions import ServiceRejectionError
 from app.core.public_api import core_api
 
 from . import document_types as dt
@@ -33,6 +36,59 @@ from .models import (
 )
 
 
+def _restated_by(column: InstrumentedAttribute[Decimal]) -> ColumnElement[Decimal]:
+    """What a restating line's *column* adds to the line it restates, in SQL.
+
+    A correction's line is signed. A transfer that corrects a transfer adds what it
+    moves again; a return, one that corrects included, takes back what it moves.
+    """
+    # Aliased: a caller's own query may join the relations too.
+    relation = aliased(DocumentRelation)
+    a_return = exists().where(
+        relation.target_document_id == Document.id,
+        relation.relation_type == 'returns',
+    )
+    return case(
+        (Document.type == DocumentType.CORRECTION.value, column),
+        (and_(Document.corrects_document_id.is_not(None), ~a_return), func.abs(column)),
+        else_=-func.abs(column),
+    )
+
+
+async def refuse_a_transfer_correction_async(
+    db: AsyncSession, organization_id: UUID, document: Document
+) -> None:
+    """Refuse to correct, return or undo a transfer that is itself a correction.
+
+    It restates the original's lines, so a change to it would leave the original stating
+    a quantity nothing moved: the original is corrected again instead.
+    """
+    if not document.corrects_document_id or not dt.is_transfer(document.type):
+        return
+    number = await db.scalar(
+        select(Document.number).where(
+            Document.id == document.corrects_document_id,
+            Document.organization_id == organization_id,
+        )
+    )
+    raise ServiceRejectionError('document_is_a_correction', number=number)
+
+
+async def returns_among_async(
+    db: AsyncSession, document_ids: Sequence[UUID]
+) -> set[UUID]:
+    """Which of these documents are returns."""
+    if not document_ids:
+        return set()
+    rows = await db.execute(
+        select(DocumentRelation.target_document_id).where(
+            DocumentRelation.target_document_id.in_(document_ids),
+            DocumentRelation.relation_type == 'returns',
+        )
+    )
+    return set(rows.scalars())
+
+
 async def reversible_quantities_async(
     db: AsyncSession, organization_id: UUID, original_lines: Sequence[DocumentLine]
 ) -> dict[UUID, Decimal]:
@@ -43,18 +99,7 @@ async def reversible_quantities_async(
         rows = await db.execute(
             select(
                 DocumentLine.corrects_line_id,
-                func.coalesce(
-                    func.sum(
-                        case(
-                            (
-                                Document.type == DocumentType.CORRECTION.value,
-                                DocumentLine.quantity,
-                            ),
-                            else_=-func.abs(DocumentLine.quantity),
-                        )
-                    ),
-                    0,
-                ),
+                func.coalesce(func.sum(_restated_by(DocumentLine.quantity)), 0),
             )
             .join(Document, Document.id == DocumentLine.document_id)
             .where(
@@ -77,9 +122,10 @@ async def applied_corrections_async(
     """The completed corrections that restated each line, and their changes.
 
     Only a completed correction related by ``corrects`` restates a line: drafts, pending
-    approvals, cancelled ones, returns and Undo reversals (``reverses``) stay out.
-    Returns the signed change per original line and the correction documents, in the
-    order written.
+    approvals, cancelled ones, plain returns and Undo reversals (``reverses``) stay out.
+    A transfer is corrected by further transfers, which carry that relation too. Returns
+    the signed change per original line and the correction documents, in the order
+    written.
     """
     ids = [line.id for line in original_lines]
     deltas: dict[UUID, Decimal] = {}
@@ -89,7 +135,7 @@ async def applied_corrections_async(
             await db.execute(
                 select(
                     DocumentLine.corrects_line_id,
-                    DocumentLine.done_quantity,
+                    _restated_by(DocumentLine.done_quantity),
                     Document,
                 )
                 .join(Document, Document.id == DocumentLine.document_id)
@@ -105,7 +151,6 @@ async def applied_corrections_async(
                 .where(
                     DocumentLine.corrects_line_id.in_(ids[start : start + 5000]),
                     Document.organization_id == organization_id,
-                    Document.type == DocumentType.CORRECTION.value,
                     Document.status == DocumentStatus.COMPLETED.value,
                 )
                 .order_by(Document.created_at, Document.id)

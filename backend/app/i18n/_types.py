@@ -379,6 +379,7 @@ class ErrorMessages(TypedDict):
     not_found: str
     conflict: str
     internal_error: str
+    already_saved: str
     text_has_a_null_character: str
     text_too_long_to_store: str
     rate_limit_exceeded: str
@@ -433,6 +434,8 @@ class ErrorMessages(TypedDict):
     stock_take_close_held_unanswered_one: NotRequired[str]
     stock_take_stock_moved: str
     stock_take_stock_moved_one: NotRequired[str]
+    stock_take_counted_goods_elsewhere: str
+    stock_take_counted_goods_elsewhere_one: NotRequired[str]
     stock_take_records_outside_list: str
     stock_take_records_outside_list_one: NotRequired[str]
     storage_archived: str
@@ -1092,6 +1095,11 @@ class ErrorMessages(TypedDict):
     document_correction_missing_original: str
     document_correction_original_not_found: str
     document_correction_would_go_negative: str
+    document_correction_source_lacks: str
+    document_correction_both_directions: str
+    document_is_a_correction: str
+    document_correction_of_a_transfer: str
+    stock_quantity_below_precision: str
     document_adjustment_would_go_negative: str
     document_line_needs_identity: str
     document_rework_wrong_status: str

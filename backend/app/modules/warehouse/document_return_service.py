@@ -17,7 +17,12 @@ from app.i18n.service import get_unit_label, stated_quantity
 
 from . import document_types as dt
 from ._document_status_history import record_status_change
-from ._line_reversals import reversible_quantities_async, reversible_quantity_async
+from ._line_reversals import (
+    refuse_a_transfer_correction_async,
+    reversible_quantities_async,
+    reversible_quantity_async,
+)
+from ._stock_executor_helpers import same_goods_on_async
 from ._types import ReturnedLine
 from .document_numbering_service import temporary_number
 from .document_query_service import get_document
@@ -69,17 +74,10 @@ async def _record_the_goods_stand_in(
     item = await core_api.items.get_async(db, org_id, orig_line.item_id)
     if item is None or item.template_id is None or item.location_id == shelf:
         return orig_line.item_id
-    on_shelf = await core_api.items.list_async(
-        db, org_id, storage_location_id=shelf, template_id=item.template_id
-    )
     holding = [
         candidate
-        for candidate in on_shelf
-        if candidate.lot_id == item.lot_id
-        and candidate.owner_id == item.owner_id
-        and candidate.expiry_date == item.expiry_date
-        and not candidate.serial_number
-        and (candidate.quantity or Decimal('0')) >= quantity
+        for candidate in await same_goods_on_async(db, org_id, shelf, item, item.lot_id)
+        if (candidate.quantity or Decimal('0')) >= quantity
     ]
     if not holding:
         return orig_line.item_id
@@ -128,6 +126,8 @@ async def create_return(
     # nothing itself; its return would move goods the original never did.
     if original.stock_already_applied:
         raise ServiceRejectionError('document_return_posts_nothing')
+
+    await refuse_a_transfer_correction_async(db, org_id, original)
 
     if not lines:
         raise ServiceRejectionError('document_return_no_lines')

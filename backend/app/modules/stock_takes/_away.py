@@ -272,8 +272,13 @@ class _View:
     ) -> tuple[RowAway, Decimal] | None:
         """The row's ``away`` and ``away_quantity``; None with nothing to say."""
         record = self._records.get(row.item_id) if row.item_id else None
-        # A row moved to where its unit was found is not short of anything.
-        if record is None or row.expected_location_id is not None:
+        # A row moved to where its unit was found is not short of anything, and
+        # what is away from another shelf explains no shortage on this one.
+        if (
+            record is None
+            or row.expected_location_id is not None
+            or row.storage_location_id not in (None, record.location_id)
+        ):
             return None
         goods = self._goods_of(record)
         stored = (

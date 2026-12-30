@@ -321,6 +321,7 @@ ERRORS_ES: ErrorMessages = {
     'not_found': 'Recurso no encontrado',
     'conflict': 'Conflicto de recursos',
     'internal_error': 'Ocurrió un error interno',
+    'already_saved': 'Esto coincide con algo ya guardado. Vuelve a cargar y revísalo.',
     'text_too_long_to_store': 'Un texto es demasiado largo para guardarse. Acórtelo e inténtelo de nuevo.',
     'text_has_a_null_character': (
         'El texto enviado contiene un carácter nulo (U+0000), que no se puede guardar ni buscar. Elimínelo e inténtelo de nuevo.'
@@ -387,6 +388,11 @@ ERRORS_ES: ErrorMessages = {
     'document_correction_missing_original': 'Esta corrección no indica el documento que corrige.',
     'document_correction_original_not_found': 'No se encontró el documento corregido {document}.',
     'document_correction_would_go_negative': 'La corrección dejaría {item} por debajo de cero: actual {current}, cambio {delta}, resultado {result}.',
+    'document_correction_source_lacks': 'En «{place}» hay {held} de {item}, así que no se pueden mover {quantity} más desde allí.',
+    'document_correction_both_directions': 'Un traslado va en un solo sentido. Corrige por separado las líneas que suben y las que bajan.',
+    'document_is_a_correction': 'Este documento es una corrección de {number}. Para cambiar el resultado, corrige de nuevo {number}.',
+    'document_correction_of_a_transfer': 'Un traslado se corrige ahora con otro traslado. Elimina o cancela esta corrección y corrige de nuevo {number}.',
+    'stock_quantity_below_precision': '{product}: la cantidad es demasiado pequeña para registrarla. Las existencias se llevan con tres decimales de su unidad: aumenta la cantidad o gestiona este producto en una unidad más pequeña.',
     'document_adjustment_would_go_negative': 'El ajuste dejaría {item} por debajo de cero: actual {current}, cambio {delta}, resultado {result}.',
     'document_line_needs_identity': 'La línea del documento debe indicar un registro, un producto o un nombre.',
     'document_rework_wrong_status': 'Un documento en estado «{status}» no se puede devolver a borrador; solo uno confirmado o pendiente de aprobación puede.',
@@ -427,6 +433,7 @@ ERRORS_ES: ErrorMessages = {
     'stock_take_held_unanswered': 'En {count} artículo(s) se contó menos de lo registrado y hay documentos que reservan mercancía allí: {lines}. Indica en cada uno si la mercancía reservada estaba entre lo contado y luego finaliza el inventario.',
     'stock_take_close_held_unanswered': 'En {count} artículo(s) de esta ubicación hay menos de lo registrado y hay documentos que reservan mercancía allí: {lines}. Indica si la mercancía reservada se contó y luego cierra la ubicación.',
     'stock_take_stock_moved': '{count} línea(s) se contaron contra una cantidad que las existencias ya no tienen. Se han devuelto para volver a contarlas.',
+    'stock_take_counted_goods_elsewhere': '{count} línea(s) se contaron aquí, pero su registro ya no está en los lugares contados: {names}. Cuéntalas como 0 o devuelve antes el registro a un lugar contado.',
     'stock_take_records_outside_list': 'Hay {count} registros en los lugares contados que no están en la lista del inventario. Añádelos al inventario antes de finalizarlo.',
     'stock_take_records_outside_list_one': 'Hay un registro en un lugar contado que no está en la lista del inventario. Añádelo al inventario antes de finalizarlo.',
     'document_not_found': 'Documento no encontrado',

@@ -139,6 +139,7 @@ The **CoreAPI** (`core_api`, imported with `from app.core.public_api import core
 | `lock_records_async` | `(db: AsyncSession, organization_id: UUID, item_ids: Iterable[UUID]) -> None` | READ | Take the row locks of *item_ids* in one statement. |
 | `open_to_take_part_async` | `(db: AsyncSession, organization_id: UUID, item_id: UUID, *, user_id: UUID) -> ItemDTO \| None` | WRITE | Open the package a part is about to be taken from (writes the opening). |
 | `post_opening_balance_async` | `(db: AsyncSession, organization_id: UUID, item_id: UUID, *, template_id: UUID, holding: Decimal, user_id: UUID \| None, location_id: UUID \| None=None) -> None` | WRITE | Post what a record held before it had a card as its opening balance. |
+| `posting_shelf_async` | `(db: AsyncSession, record: ItemDTO) -> UUID` | READ | The shelf a change of this record's number is posted on. |
 | `purge_async` | `(db: AsyncSession, organization_id: UUID, item_id: UUID, user: UserContextDTO, reason: str \| None=None) -> bool` | WRITE | — |
 | `search_cursor_paginated_async` | `(db: AsyncSession, organization_id: UUID, *, storage_ids: list[UUID] \| None=None, storage_id: UUID \| None=None, search: str \| None=None, quantity_above: Decimal \| None=None, cursor_ts: datetime \| None=None, cursor_id: UUID \| None=None, limit: int=50, hidden_tags: set[str] \| None=None) -> CursorPaginatedDTO[ItemDTO]` | READ | Cursor-paginated items list using keyset pagination on created_at. |
 | `search_stock_summary_async` | `(db: AsyncSession, organization_id: UUID, *, storage_ids: list[UUID] \| None=None, search: str \| None=None, quantity_above: Decimal \| None=None, limit: int=50, hidden_tags: set[str] \| None=None) -> list[tuple[ItemDTO, Decimal, bool]]` | READ | Stock rows for a picker: distinguishable ones individually, interchangeable ones summed per (product, shelf). |
@@ -635,9 +636,9 @@ The **CoreAPI** (`core_api`, imported with `from app.core.public_api import core
 
 ## Statistics
 
-- **Total methods:** 352
+- **Total methods:** 353
 - **Namespaces:** 33
-- **Documented methods:** 352 (100%)
-- **READ methods:** 252 (72%)
+- **Documented methods:** 353 (100%)
+- **READ methods:** 253 (72%)
 - **WRITE methods:** 100 (28%)
 

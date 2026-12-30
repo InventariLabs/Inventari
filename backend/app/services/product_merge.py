@@ -16,6 +16,7 @@ from sqlalchemy import delete, func, select, union, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import AuditAction
+from app.core.db_utils import acquire_advisory_lock
 from app.core.exceptions import EntityNotFoundError, ServiceRejectionError
 from app.core.product_merge import ProductMerge, settle_product_merge_async
 from app.i18n.service import get_unit_label
@@ -199,7 +200,11 @@ async def _lock_both_async(
             ],
         )
 
-    # Asked before the lock too: an unknown product has no anchor to create.
+    # One merge at a time: a second one would create anchors for a product the
+    # first is deleting. Taken before the products are looked for, so that it
+    # finds the merged one gone.
+    await acquire_advisory_lock(db, f'product_merge:{org_id}')
+    # Asked before the stock lock too: an unknown product has no anchor to create.
     await _own_products_async(db, org_id, kept_id, merged_id)
     await lock_shelves()
     found = await _own_products_async(db, org_id, kept_id, merged_id, lock=True)

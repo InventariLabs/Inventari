@@ -324,6 +324,7 @@ ERRORS_DE: ErrorMessages = {
     'not_found': 'Ressource nicht gefunden',
     'conflict': 'Ressourcenkonflikt',
     'internal_error': 'Ein interner Fehler ist aufgetreten',
+    'already_saved': 'Das überschneidet sich mit etwas bereits Gespeichertem. Neu laden und prüfen.',
     'text_too_long_to_store': 'Ein Text ist länger, als gespeichert werden kann. Bitte kürzen und erneut versuchen.',
     'text_has_a_null_character': (
         'Der gesendete Text enthält ein Nullzeichen (U+0000), das sich weder speichern noch suchen lässt. Entfernen Sie es und versuchen Sie es erneut.'
@@ -390,6 +391,11 @@ ERRORS_DE: ErrorMessages = {
     'document_correction_missing_original': 'Diese Korrektur nennt nicht das Dokument, das sie korrigiert.',
     'document_correction_original_not_found': 'Das korrigierte Dokument {document} wurde nicht gefunden.',
     'document_correction_would_go_negative': 'Die Korrektur würde {item} unter null bringen: aktuell {current}, Änderung {delta}, Ergebnis {result}.',
+    'document_correction_source_lacks': 'In „{place}“ liegen {held} von {item}, daher können von dort nicht weitere {quantity} umgelagert werden.',
+    'document_correction_both_directions': 'Eine Umlagerung geht in eine Richtung. Korrigieren Sie erhöhte und verringerte Positionen getrennt.',
+    'document_is_a_correction': 'Dieses Dokument ist eine Korrektur von {number}. Um das Ergebnis zu ändern, korrigieren Sie {number} erneut.',
+    'document_correction_of_a_transfer': 'Eine Umlagerung wird jetzt durch eine weitere Umlagerung korrigiert. Löschen oder stornieren Sie diese Korrektur und korrigieren Sie {number} erneut.',
+    'stock_quantity_below_precision': '{product}: Die Menge ist zu klein, um sie zu erfassen. Der Bestand wird mit drei Nachkommastellen seiner Einheit geführt: Erhöhen Sie die Menge oder führen Sie dieses Produkt in einer kleineren Einheit.',
     'document_adjustment_would_go_negative': 'Die Bestandskorrektur würde {item} unter null bringen: aktuell {current}, Änderung {delta}, Ergebnis {result}.',
     'document_line_needs_identity': 'Die Position des Dokuments muss einen Datensatz, ein Produkt oder einen Namen nennen.',
     'document_rework_wrong_status': 'Ein Dokument im Status „{status}“ kann nicht in den Entwurf zurückgeführt werden; nur ein bestätigtes oder ein auf Genehmigung wartendes Dokument kann das.',
@@ -430,6 +436,7 @@ ERRORS_DE: ErrorMessages = {
     'stock_take_held_unanswered': 'Bei {count} Position(en) wurde weniger gezählt als gebucht, während Belege dort Ware reservieren: {lines}. Geben Sie für jede an, ob die reservierte Ware mitgezählt wurde, und schließen Sie die Inventur dann ab.',
     'stock_take_close_held_unanswered': 'Bei {count} Position(en) an diesem Lagerort ist weniger da als gebucht, während Belege dort Ware reservieren: {lines}. Geben Sie an, ob die reservierte Ware mitgezählt wurde, und schließen Sie den Lagerort dann ab.',
     'stock_take_stock_moved': '{count} Position(en) wurden gegen einen Bestand gezählt, den das Lager nicht mehr hat. Sie wurden zur erneuten Zählung zurückgeschickt.',
+    'stock_take_counted_goods_elsewhere': '{count} Position(en) wurden hier gezählt, ihr Datensatz steht aber nicht mehr an den gezählten Orten: {names}. Zählen Sie sie als 0 oder holen Sie den Datensatz zuerst an einen gezählten Ort zurück.',
     'stock_take_records_outside_list': '{count} Datensätze stehen an den gezählten Orten, sind aber nicht auf der Liste der Inventur. Fügen Sie sie vor dem Abschluss zur Inventur hinzu.',
     'stock_take_records_outside_list_one': 'Ein Datensatz steht an einem gezählten Ort, ist aber nicht auf der Liste der Inventur. Fügen Sie ihn vor dem Abschluss zur Inventur hinzu.',
     'document_not_found': 'Dokument nicht gefunden',

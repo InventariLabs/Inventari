@@ -205,6 +205,10 @@ under each release's tag:
   entry of its navigation. For a module:
   `approvals_api.register_target_lines_provider` puts a target's lines beside
   the decision.
+- **A recipe is written on its own page**, laid out like the recipe itself:
+  every text you can change has a dashed line, and each group's steps stand
+  beside its ingredients. Adding, editing and checking an imported recipe all
+  use it, in place of the former windows.
 - The screens are laid out anew for a phone: lists show rows instead of tall
   cards, the step that is due stands in a bar at the bottom, and the other
   actions are behind the three dots.
@@ -481,6 +485,46 @@ under each release's tag:
   covers the whole attempt.
 - A used refresh token sent again with a character added is now recognised as
   the same token.
+- A **sales price finer than a cent** was rounded before it was multiplied:
+  2000 g at 0.025 came to 60.00 instead of 50.00, and at 0.004 to nothing. A
+  percentage discount did the same: 6 × 9.99 less 10% came to 53.94 instead of
+  53.95. Only a line's amounts are rounded now, on the order, its goods issue
+  and its invoice record. Lines written before keep their price and amounts.
+- **Delivery costs split by weight** ignored the unit of the weight, so a
+  product weighing 1 kg took hardly any of the cost beside one of 500 g. Cartons
+  and goods received by weight now count in full too. The cost of goods already
+  received is not recalculated.
+- Goods **returned before invoicing** stayed on the shipment's invoice record,
+  which asked for more than the order said was owed. A return now takes them off
+  a record not yet sent or invoiced. A record of a return made before the
+  update is corrected when its order's deliveries next change, so check such
+  records before you invoice them.
+- **Sales Start** and the warehouse **To do** stopped showing new orders once
+  about 500 shipped orders had not been closed.
+- Correcting a completed internal transfer could lose stock or invent it. The
+  difference now moves as a transfer of its own, back to the source or on to
+  the destination, with a change on both shelves. It is refused when the shelf
+  it would take from no longer holds the goods, and lines that go up and down
+  are corrected separately.
+- Correcting a receipt or an issue whose goods had since been moved wrote the
+  movement on another shelf than the quantity.
+- A production run whose recipe used a smaller unit than the stock is kept in,
+  such as grams of a product kept in kilograms, could leave the stock and its
+  movement history 0.001 apart, or end in a server error. A quantity too small
+  to record is now refused with a message that says so.
+- Sending **Record a run already made** or a portion twice with the same
+  `Idempotency-Key` recorded it twice.
+- A stock take no longer writes off goods that were moved to another place while
+  it was open: it used to set them to the number counted on the shelf they had
+  left. Such a line is now sent back to be counted again, and the goods keep
+  their quantity where they stand.
+- A deleted product that is restored gets back the value it had. It used to
+  come back at the average of what was left, often zero.
+- **The same button pressed twice at once** (a double click, a retry, two people)
+  did the work twice: several draft purchase orders from low stock or from one
+  shopping list, a week's ingredients or suggested products listed again, two
+  location types of one name. Other actions saved one record and answered
+  "internal error" to the rest; they now answer as a second press does.
 - **Stock on a date** showed quantity by the day a document was typed in and
   value by the date on it, so one report contradicted itself. Both now follow
   the date on the document, on the screen and in print: a delivery entered later
@@ -707,6 +751,14 @@ under each release's tag:
 
 **Every installation**
 
+- The update changes no stored quantity, so a difference that a correction or a
+  run has already caused stays.
+  **Inventory → Statistics → Reconciliation** shows whether you have one. Look
+  at the products on your corrections of transfers, receipts and issues, and
+  at ingredients that recipes state in a smaller unit. Check their shelves and
+  set each quantity to what is there, in a stock take or on the item, and add
+  again goods that have no record left. The movement history and the cost
+  history keep the earlier difference, so the report goes on showing it.
 - If you use Order link: the printed order confirmation now carries the
   customer's link as a QR code. Whoever holds the paper can order in the
   customer's name, so give it to nobody else.
@@ -727,6 +779,10 @@ under each release's tag:
 
 **If you use the REST API or scripts of your own**
 
+- Sales and Order link give a unit price finer than a cent with up to six
+  decimals (`"0.025"`), where it was rounded to two. An invoice record not yet
+  sent or invoiced changes when goods are returned, and is deleted when nothing
+  is left on it.
 - A script that reads a CSV export meant for a spreadsheet sends
   `Accept-Language: en` to keep the former layout. Such files now use semicolons
   and a decimal comma where the language writes one, such as German or Polish.

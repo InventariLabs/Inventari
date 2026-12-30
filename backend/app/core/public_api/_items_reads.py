@@ -25,6 +25,7 @@ from app.services.items import (
     search_cursor_paginated_async,
     search_stock_summary_async,
 )
+from app.services.items._consumed_place import posting_shelf_async
 from app.services.items._query_get import (
     get_by_id_for_update_async,
     lock_records_async,
@@ -53,6 +54,15 @@ class CoreItemsReadMixin:
         if item is None:
             return None
         return ItemDTO.model_validate(item)
+
+    @reads
+    async def posting_shelf_async(self, db: AsyncSession, record: ItemDTO) -> UUID:
+        """The shelf a change of this record's number is posted on.
+
+        Where the record stands; for one filed as used up, the shelf it returns to
+        when it gets stock again.
+        """
+        return await posting_shelf_async(db, record)
 
     @reads
     async def get_many_async(

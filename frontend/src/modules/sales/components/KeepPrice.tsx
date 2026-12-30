@@ -4,7 +4,7 @@ import { Button } from "@/module-sdk";
 
 import { useProductSearch, useSetBasePrice } from "../hooks/useSales";
 import type { LineDraft } from "../lib/lines";
-import { useMoney } from "../lib/money";
+import { useUnitMoney } from "../lib/money";
 
 /** A typed price as the API takes it, or null while it is not a price. */
 function priceOf(typed: string): string | null {
@@ -36,7 +36,7 @@ export function KeepPrice({
   onKept: (productId: string, price: string) => void;
 }) {
   const { t } = useTranslation("sales");
-  const money = useMoney();
+  const money = useUnitMoney();
   const save = useSetBasePrice();
   const price = priceOf(typed);
   const found = useProductSearch(

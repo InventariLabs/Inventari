@@ -7,6 +7,7 @@ import type { RecipeList } from "./types/core";
 
 const RecipesPage = lazy(() => import("./pages/RecipesPage"));
 const RecipeDetailPage = lazy(() => import("./pages/RecipeDetailPage"));
+const RecipeEditorPage = lazy(() => import("./pages/RecipeEditorPage"));
 const RecipeSettingsPage = lazy(() => import("./pages/RecipeSettingsPage"));
 const RecipesModuleSettingsPage = lazy(
   () => import("./pages/RecipesModuleSettingsPage"),
@@ -97,7 +98,9 @@ moduleRegistry.register({
       path: "/recipes/unlinked-ingredients",
       component: UnlinkedIngredientsPage,
     },
+    { path: "/recipes/new", component: RecipeEditorPage },
     { path: "/recipes/:id", component: RecipeDetailPage },
+    { path: "/recipes/:id/edit", component: RecipeEditorPage },
     { path: "/recipes/meal-planner", component: MealPlannerPage },
     { path: "/recipes/meal-planner/:id", component: MealPlanDetailPage },
   ],

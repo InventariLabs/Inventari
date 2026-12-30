@@ -38,25 +38,25 @@ test.describe("Recipes — exploratory: recipe form with ingredients", () => {
     await expect(newBtn).toBeVisible({ timeout: 10000 });
     await newBtn.click();
 
-    const dialog = page.getByRole("dialog", { name: "New Recipe" });
-    await expect(dialog).toBeVisible({ timeout: 10000 });
+    const editor = page.getByRole("form", { name: "New Recipe" });
+    await expect(editor).toBeVisible({ timeout: 10000 });
 
     const uniqueName = `E2E-Full-${Date.now()}`;
-    const nameInput = dialog.getByPlaceholder("e.g. Pasta Bolognese");
+    const nameInput = editor.getByPlaceholder("e.g. Pasta Bolognese");
     await nameInput.fill(uniqueName);
 
-    const servingsInput = dialog.getByRole("spinbutton").first();
+    const servingsInput = editor.getByRole("spinbutton").first();
     await servingsInput.fill("4");
 
-    const addIngBtn = dialog.getByRole("button", { name: /add ingredient/i });
+    const addIngBtn = editor.getByRole("button", { name: /add ingredient/i });
     await addIngBtn.click();
 
-    const firstIngNameInput = dialog
+    const firstIngNameInput = editor
       .getByPlaceholder("Ingredient name")
       .first();
     await expect(firstIngNameInput).toBeVisible({ timeout: 3000 });
     // A name no catalogue product matches: a matching one opens the
-    // suggestion popover (a second role=dialog) over the unit picker and
+    // suggestion popover (a role=dialog) over the unit picker and
     // links the line to a product whose units may not include grams. A
     // phrase that matches nothing whole is retried word by word on each
     // word's first four characters, so "E2E", "ingr" or a timestamp's "1793"
@@ -65,18 +65,18 @@ test.describe("Recipes — exploratory: recipe form with ingredients", () => {
     await firstIngNameInput.fill(`Qzxv${Date.now()}`);
 
     // A line with an amount names its unit; the picker opens inline under
-    // its trigger, outside the dialog's own subtree.
-    await dialog.getByRole("button", { name: /unit/i }).first().click();
+    // its trigger, outside the form's own subtree.
+    await editor.getByRole("button", { name: /unit/i }).first().click();
     await page
       .locator("[data-radix-popper-content-wrapper]")
       .getByRole("button", { name: /^g\b/ })
       .first()
       .click();
 
-    const submitBtn = dialog.getByRole("button", { name: /save/i });
+    const submitBtn = editor.getByRole("button", { name: /save/i });
     await submitBtn.click();
 
-    await expect(dialog).toBeHidden({ timeout: 10000 });
+    await expect(editor).toBeHidden({ timeout: 10000 });
 
     await expect(page.getByText(uniqueName)).toBeVisible({ timeout: 10000 });
 
@@ -98,17 +98,17 @@ test.describe("Recipes — exploratory: recipe form with ingredients", () => {
       .first()
       .click();
 
-    const dialog = page.locator('[role="dialog"]');
-    await expect(dialog).toBeVisible({ timeout: 10000 });
+    const editor = page.getByRole("form", { name: "New Recipe" });
+    await expect(editor).toBeVisible({ timeout: 10000 });
 
     const uniqueName = `E2E-NoUnit-${Date.now()}`;
-    await dialog.getByPlaceholder("e.g. Pasta Bolognese").fill(uniqueName);
-    await dialog.getByRole("button", { name: /add ingredient/i }).click();
-    await dialog.getByPlaceholder("Ingredient name").first().fill("Flour");
-    await dialog.getByRole("button", { name: /save/i }).click();
+    await editor.getByPlaceholder("e.g. Pasta Bolognese").fill(uniqueName);
+    await editor.getByRole("button", { name: /add ingredient/i }).click();
+    await editor.getByPlaceholder("Ingredient name").first().fill("Flour");
+    await editor.getByRole("button", { name: /save/i }).click();
 
-    await expect(dialog.getByText("Choose a unit")).toBeVisible();
-    await expect(dialog).toBeVisible();
+    await expect(editor.getByText("Choose a unit")).toBeVisible();
+    await expect(editor).toBeVisible();
 
     const recipes = await api.listRecipes(token);
     expect(recipes.some((r) => r.name === uniqueName)).toBe(false);
@@ -129,13 +129,13 @@ test.describe("Recipes — exploratory: recipe form with ingredients", () => {
     await expect(newBtn).toBeVisible({ timeout: 10000 });
     await newBtn.click();
 
-    const dialog = page.locator('[role="dialog"]');
-    await expect(dialog).toBeVisible({ timeout: 10000 });
+    const editor = page.getByRole("form", { name: "New Recipe" });
+    await expect(editor).toBeVisible({ timeout: 10000 });
 
-    const nameInput = dialog.getByPlaceholder("e.g. Pasta Bolognese");
+    const nameInput = editor.getByPlaceholder("e.g. Pasta Bolognese");
     await nameInput.clear();
 
-    const submitBtn = dialog.getByRole("button", { name: /^save$/i });
+    const submitBtn = editor.getByRole("button", { name: /^save$/i });
     await submitBtn.click();
 
     await expect(page.getByText(/required/i).first()).toBeVisible({
@@ -158,23 +158,23 @@ test.describe("Recipes — exploratory: recipe form with ingredients", () => {
     await expect(newBtn).toBeVisible({ timeout: 10000 });
     await newBtn.click();
 
-    const dialog = page.locator('[role="dialog"]');
-    await expect(dialog).toBeVisible({ timeout: 10000 });
+    const editor = page.getByRole("form", { name: "New Recipe" });
+    await expect(editor).toBeVisible({ timeout: 10000 });
 
     const cancelName = `E2E-Cancel-${Date.now()}`;
-    const nameInput = dialog.locator("input").first();
+    const nameInput = editor.getByPlaceholder("e.g. Pasta Bolognese");
     await nameInput.fill(cancelName);
 
-    const cancelBtn = dialog.getByRole("button", { name: /cancel/i });
+    const cancelBtn = editor.getByRole("button", { name: /cancel/i });
     await cancelBtn.click();
 
     // A dirty form asks before it is thrown away: Cancel opens a
-    // discard confirmation, and only "Discard" closes the sheet.
+    // discard confirmation, and only "Discard" leaves the page.
     const discardBtn = page.getByRole("button", { name: /^discard$/i });
     await expect(discardBtn).toBeVisible({ timeout: 5000 });
     await discardBtn.click();
 
-    await expect(page.getByRole("dialog")).toHaveCount(0, { timeout: 10000 });
+    await expect(page).toHaveURL(/\/recipes$/, { timeout: 10000 });
     await expect(page.getByText(cancelName)).toHaveCount(0, { timeout: 10000 });
   });
 });
@@ -272,7 +272,7 @@ test.describe("Recipes — exploratory: recipe detail page", () => {
     await expect(page.getByText(/per serving/i).first()).toBeVisible();
   });
 
-  test("detail page edit button opens form pre-filled", async ({
+  test("detail page edit button opens the recipe to write in", async ({
     page,
     authenticatedPage,
   }) => {
@@ -286,13 +286,13 @@ test.describe("Recipes — exploratory: recipe detail page", () => {
 
     await page.getByRole("button", { name: "Edit", exact: true }).click();
 
-    const dialog = page.getByRole("dialog");
-    await expect(dialog).toBeVisible({ timeout: 3000 });
-    const nameInput = dialog.getByPlaceholder("e.g. Pasta Bolognese");
+    await expect(page).toHaveURL(/\/edit$/);
+    const editor = page.getByRole("form", { name: "Edit Recipe" });
+    const nameInput = editor.getByPlaceholder("e.g. Pasta Bolognese");
     await expect(nameInput).toHaveValue(recipeName, { timeout: 3000 });
 
-    await dialog.getByRole("button", { name: /cancel/i }).click();
-    await expect(dialog).toBeHidden();
+    await editor.getByRole("button", { name: /cancel/i }).click();
+    await expect(page).toHaveURL(new RegExp(`/recipes/${recipeId}$`));
   });
 });
 
@@ -929,7 +929,7 @@ test.describe("Recipes — follow-ups", () => {
 
     // Review step: the unit selectors are pre-filled with the imported units
     await expect(
-      page.getByRole("heading", { name: /review imported ingredients/i }),
+      page.getByRole("form", { name: /review imported ingredients/i }),
     ).toBeVisible({ timeout: 15000 });
     await expect(page.getByText("kg", { exact: true })).toBeVisible();
     // The unit renders as its abbreviation, "pcs." with the full stop.
@@ -1039,18 +1039,15 @@ test.describe("Recipes — follow-ups", () => {
       .first()
       .click();
 
-    // Name the sheet: the unit picker below is a dialog too, and it stays in
-    // the page, closed, while it animates out — a bare `[role="dialog"]`
-    // then matches both and the hidden check fails on a strict-mode error.
-    const dialog = page.getByRole("dialog", { name: /new recipe/i });
-    await expect(dialog).toBeVisible({ timeout: 10000 });
-    await dialog.getByPlaceholder("e.g. Pasta Bolognese").fill(recipeName);
-    await dialog.getByRole("button", { name: /add ingredient/i }).click();
+    const editor = page.getByRole("form", { name: /new recipe/i });
+    await expect(editor).toBeVisible({ timeout: 10000 });
+    await editor.getByPlaceholder("e.g. Pasta Bolognese").fill(recipeName);
+    await editor.getByRole("button", { name: /add ingredient/i }).click();
 
     // Type the full unique name so leftover templates from previous runs
     // (search is capped at limit=10) can never push ours out of the list
-    await dialog.getByPlaceholder("Ingredient name").first().fill(templateName);
-    // The suggestion list is portalled out of the sheet, so look on the page.
+    await editor.getByPlaceholder("Ingredient name").first().fill(templateName);
+    // The suggestion list is portalled out of the form, so look on the page.
     const suggestion = page.getByText(templateName, { exact: true });
     await expect(suggestion).toBeVisible({ timeout: 10000 });
     await suggestion.click();
@@ -1058,15 +1055,15 @@ test.describe("Recipes — follow-ups", () => {
     // The shelf holds pieces, and a unitless line cannot be read against it
     // ("Cannot compare (recipe needs 1 against 10 pcs. in stock)") — give it the unit.
     // The linked ingredient is the first row; the one under it is the blank
-    // row the dialog opens with.
-    await dialog
+    // row the page opens with.
+    await editor
       .getByRole("button", { name: /^Unit\b/ })
       .first()
       .click();
     await page.getByRole("button", { name: /^pcs\./ }).click();
 
-    await dialog.getByRole("button", { name: /^save$/i }).click();
-    await expect(dialog).toBeHidden({ timeout: 10000 });
+    await editor.getByRole("button", { name: /^save$/i }).click();
+    await expect(editor).toBeHidden({ timeout: 10000 });
 
     const recipes = await api.listRecipes(token);
     const created = recipes.find((r) => r.name === recipeName);

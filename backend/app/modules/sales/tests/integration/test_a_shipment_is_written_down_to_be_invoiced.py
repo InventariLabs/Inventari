@@ -157,18 +157,18 @@ class TestEachShipmentIsOneFrozenRecord:
         assert goods['product_code'] == 'SYR-1'
         assert goods['name'] == 'Raspberry syrup'
         assert goods['quantity'] == '12.000'
-        assert goods['unit_price_net'] == '10.70'
+        assert goods['unit_price_net'] == '10.695'
         assert goods['tax_rate_percent'] == '23.00'
         assert goods['tax_zero_reason'] is None
         assert (goods['net'], goods['tax'], goods['gross']) == (
-            '128.40',
-            '29.53',
-            '157.93',
+            '128.34',
+            '29.52',
+            '157.86',
         )
         assert fee['is_service'] is True
         assert fee['tax_rate_percent'] == '0.00'
         assert fee['tax_zero_reason'] == 'zero_rate'
-        assert record['total_gross'] == '172.93'
+        assert record['total_gross'] == '172.86'
 
         customer.name = 'Renamed later'
         db_session.commit()

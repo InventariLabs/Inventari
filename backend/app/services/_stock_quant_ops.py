@@ -40,6 +40,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import RecordPostDTO
 from app.core.exceptions import ServiceRejectionError, StockUnavailableError
+from app.core.money import quantise
 from app.core.txn_memo import transaction_memo
 from app.i18n.service import (
     get_current_lang,
@@ -60,6 +61,7 @@ from app.services._stock_draw import (
 )
 from app.services._stock_quant_query import assert_lot_consumable_async
 from app.services.stock_strategy import resolve_removal_strategy
+from app.services.uom_service import STOCK_PLACES
 
 
 async def _as_read(
@@ -570,6 +572,10 @@ async def take_from_the_records_async(
     """
     if storage_location_id is None and quantity <= 0:
         return []
+    # One number for the records and their movement. Left finer than stock keeps,
+    # each is rounded by its own column, and half a step takes them apart. What
+    # rounds to nothing stays as it is, for the movement to refuse.
+    quantity = quantise(quantity, STOCK_PLACES) or quantity
     template = await db.scalar(
         select(ProductTemplate).where(ProductTemplate.id == product_template_id)
     )
@@ -867,6 +873,14 @@ async def post_movement_async(
     named batch only: a held batch may be carried into quarantine, not
     consumed. *owner_id* is whose goods move, at both ends; None is the
     organization's own.
+
+    *records* are not summed against *quantity* shelf by shelf, because the
+    call does not see every record a movement stands for: a door that opens a
+    record (a receipt, what a run makes) or carries a whole one to another
+    shelf writes it itself and passes no post for it. Such a sum would refuse
+    those postings and say nothing about the write made outside. The equality
+    is held over generated sequences of operations instead, in
+    ``tests/integration/test_the_stock_posting_invariants_hold.py``.
 
     Valuation is the caller's: what a movement costs depends on who moves it.
     Returns what was posted.

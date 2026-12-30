@@ -29,7 +29,7 @@ import {
   useRemovePriceRow,
   useUpdatePriceList,
 } from "../hooks/useSales";
-import { useMoney } from "../lib/money";
+import { useUnitMoney } from "../lib/money";
 
 /** The price lists: named sets of prices and quantity breaks, or a percent over the base. */
 export function PriceLists({ canManage }: { canManage: boolean }) {
@@ -212,7 +212,7 @@ function ListBlock({
   canManage: boolean;
 }) {
   const { t } = useTranslation("sales");
-  const money = useMoney();
+  const money = useUnitMoney();
   const remove = useDeletePriceList();
   const removeRow = useRemovePriceRow();
   const [editing, setEditing] = useState(false);

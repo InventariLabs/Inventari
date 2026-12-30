@@ -175,10 +175,12 @@ export function canCorrectDocument(doc: {
   status: string;
   type: string;
   stock_already_applied?: boolean;
+  corrects_document_id?: string | null;
 }): boolean {
   return (
     doc.status === "COMPLETED" &&
     doc.type !== "CORRECTION" &&
+    !doc.corrects_document_id &&
     doc.type !== "ADJUSTMENT" &&
     !doc.stock_already_applied
   );

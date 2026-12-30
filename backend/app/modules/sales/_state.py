@@ -7,10 +7,11 @@ closes an order.
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from datetime import date, timedelta
 from decimal import Decimal
+from uuid import UUID
 
 from app.core.money import quantise
 from app.modules.warehouse.warehouse_api import warehouse_api
@@ -214,8 +215,8 @@ def shipped_value(order: SalesOrder) -> Decimal:
 
     It sums the shipments' invoice records, rounded as an invoice rounds a line, so what
     is owed equals what was invoiced. Billed services follow the order's current lines,
-    so a fee changed after billing is owed at its new value. Returned goods come off at
-    the value of the shipments they came back from.
+    so a fee changed after billing is owed at its new value. A return still on a record,
+    one that was invoiced or is being invoiced, comes off at that shipment's value.
     """
 
     total = ZERO
@@ -228,20 +229,34 @@ def shipped_value(order: SalesOrder) -> Decimal:
                 total += Decimal(str(gross))
     if services_billed(order):
         total += _sum(line.line_gross for line in order.lines if not line.is_stock)
-    return quantise(total - returned_value(order))
+    on_records = _record_lines(order)
+    still_billed = {
+        line.id: sum((q for q, _, _ in on_records.get(str(line.id), [])), ZERO)
+        - line.quantity_shipped
+        for line in stock_lines(order)
+    }
+    return quantise(total - _value_of(order, still_billed))
 
 
 def returned_value(order: SalesOrder) -> Decimal:
-    """The gross value of the goods that came back, rounded as shipped.
+    """The gross value of the goods that came back, rounded as shipped."""
 
-    Returned quantities come off the shipments' invoice lines, latest first, each share
-    valued the way its invoice line rounds.
+    return _value_of(
+        order, {line.id: line.quantity_returned for line in stock_lines(order)}
+    )
+
+
+def _value_of(order: SalesOrder, quantities: Mapping[UUID, Decimal]) -> Decimal:
+    """The gross value of so many of each stock line's goods.
+
+    They are taken off the shipments' invoice lines, latest first, each share valued the
+    way its invoice line rounds; what no record holds is valued at the line's price.
     """
 
     shipments = _record_lines(order)
     total = ZERO
     for line in stock_lines(order):
-        remaining = line.quantity_returned
+        remaining = quantities.get(line.id, ZERO)
         if remaining <= ZERO:
             continue
         for quantity, price, rate in reversed(shipments.get(str(line.id), [])):

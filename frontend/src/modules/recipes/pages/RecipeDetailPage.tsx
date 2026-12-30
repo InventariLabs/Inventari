@@ -15,7 +15,6 @@ import {
   useRecipeNutrition,
   useRecipeCost,
 } from "../hooks/useRecipes";
-import RecipeForm from "../components/RecipeForm";
 import { RecipeDeleteConfirm } from "../components/RecipeDeleteConfirm";
 import {
   RecipeCookButtons,
@@ -40,7 +39,6 @@ import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
 import { useOrganizationCurrency } from "@/hooks/useOrganizationCurrency";
 import { RecordFrame, useRecordOnPhone, useRecordVisit } from "@/module-sdk";
 import { RecipeHeroCard } from "./RecipeHeroCard";
-import type { RecipeUpdate } from "@/modules/recipes/types/core";
 import LoadingSpinner from "@/components/LoadingSpinner";
 
 const UUID_RE =
@@ -71,7 +69,6 @@ export default function RecipeDetailPage() {
   const recipeId = id && UUID_RE.test(id) ? id : undefined;
 
   const [servings, setServings] = useState<number | null>(null);
-  const [showEdit, setShowEdit] = useState(false);
   const [showPicking, setShowPicking] = useState(false);
   const [showCooking, setShowCooking] = useState(false);
   const [justCompleted, setJustCompleted] = useState(false);
@@ -160,7 +157,7 @@ export default function RecipeDetailPage() {
           onSheetChange={setSheet}
           onToggleFavorite={toggleFavorite}
           onDuplicate={handleDuplicate}
-          onEdit={() => setShowEdit(true)}
+          onEdit={() => navigate(`/recipes/${recipe.id}/edit`)}
           onDelete={() => setShowDeleteConfirm(true)}
           onStartPicking={() => setShowPicking(true)}
           onStartCooking={() => setShowCooking(true)}
@@ -180,18 +177,8 @@ export default function RecipeDetailPage() {
     canConsume,
     activeServings,
     sheet,
+    navigate,
   ]);
-
-  const handleUpdate = async (data: RecipeUpdate) => {
-    if (!id) return;
-    try {
-      await updateMutation.mutateAsync({ id, data });
-      toast.success(t("toasts.saved"));
-      setShowEdit(false);
-    } catch (error) {
-      toast.error(extractApiError(error, t("errors.save_failed")));
-    }
-  };
 
   const handleDelete = async () => {
     if (!id) return;
@@ -264,7 +251,8 @@ export default function RecipeDetailPage() {
     );
   }
 
-  const openEditor = canWrite ? () => setShowEdit(true) : undefined;
+  const editRecipe = () => navigate(`/recipes/${recipe.id}/edit`);
+  const openEditor = canWrite ? editRecipe : undefined;
 
   return (
     <>
@@ -295,7 +283,7 @@ export default function RecipeDetailPage() {
             deleteImageMutation={deleteImageMutation}
             onImageUpload={handleImageUpload}
             onDeleteImage={handleDeleteImage}
-            onEditRequest={() => setShowEdit(true)}
+            onEditRequest={editRecipe}
             tagInput={tagInput}
             onTagInputChange={setTagInput}
             onAddTag={addTag}
@@ -346,15 +334,6 @@ export default function RecipeDetailPage() {
             )}
           </div>
         </div>
-
-        {showEdit && recipe && (
-          <RecipeForm
-            initial={recipe}
-            onSubmit={handleUpdate}
-            onCancel={() => setShowEdit(false)}
-            isLoading={updateMutation.isPending}
-          />
-        )}
 
         <RecipeCookingFlow
           recipeId={recipe.id}

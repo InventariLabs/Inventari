@@ -1,10 +1,11 @@
 """The invoice record: what a shipment makes ready to invoice, and what became of it.
 
 Inventari issues no invoice; the person's invoicing program does. Each completed WZ of
-an order gets a record, frozen once written, from the order's own lines and prices; only
-the shipped quantities come from the WZ, whose lines lack the services. The record
-leaves as a copy, CSV or JSON, through the ``sales.invoice_ready`` event or the API, and
-every route reports back through ``report_outcome``.
+an order gets a record from the order's own lines and prices; only the shipped
+quantities come from the WZ, whose lines lack the services. The record is frozen, but
+for goods that come back while nobody has invoiced it. It leaves as a copy, CSV or
+JSON, through the ``sales.invoice_ready`` event or the API, and every route reports
+back through ``report_outcome``.
 """
 
 from __future__ import annotations
@@ -46,6 +47,9 @@ from .schemas import (
 ZERO = Decimal('0')
 #: States a person's typed number settles: nothing has answered for them yet.
 OPEN_STATES = ('ready', 'sent', 'failed')
+#: States in which no invoicing program holds the record and no invoice stands for it:
+#: there it still follows what comes back of its shipment.
+FOLLOWS_RETURNS = ('ready', 'failed')
 #: States that carry an invoice's number; only reopening lets another replace it.
 INVOICED_STATES = ('invoiced', 'settled')
 
@@ -276,32 +280,123 @@ async def _write(
         await _announce(db, record)
 
 
+def _order_line_key(row: DocumentLineStateDTO) -> str:
+    return str((row.meta_data.get('sales') or {}).get('order_line_id'))
+
+
+def _kept_by_shipment(
+    rows: Sequence[DocumentLineStateDTO],
+) -> dict[UUID, dict[str, Decimal]]:
+    """What the customer keeps of each completed WZ, by order line.
+
+    What it shipped, less what completed returns brought back from it.
+    """
+
+    shipped_on = {row.id: row.document_id for row in rows}
+    kept: dict[UUID, dict[str, Decimal]] = {}
+    for row in rows:
+        if row.document_status != 'COMPLETED':
+            continue
+        if row.returns_line_id is None:
+            document_id, quantity = row.document_id, row.done_quantity
+        elif row.returns_line_id in shipped_on:
+            document_id = shipped_on[row.returns_line_id]
+            quantity = -row.done_quantity
+        else:
+            continue
+        lines = kept.setdefault(document_id, {})
+        key = _order_line_key(row)
+        lines[key] = lines.get(key, ZERO) + quantity
+    return kept
+
+
+def _with_quantities(
+    data: InvoiceRecordData, kept: Mapping[str, Decimal]
+) -> InvoiceRecordData:
+    """The record with the kept quantities of its goods, at its own prices."""
+
+    lines: list[InvoiceLine] = []
+    for line in data.lines:
+        quantity = kept.get(str(line.order_line_id))
+        if line.is_service or quantity is None or quantity == line.quantity:
+            lines.append(line)
+        elif quantity > ZERO:
+            amounts = warehouse_api.line_amounts(
+                quantity, line.unit_price_net, line.tax_rate_percent
+            )
+            lines.append(
+                line.model_copy(
+                    update={
+                        'quantity': quantity,
+                        'net': amounts.net or ZERO,
+                        'tax': amounts.tax or ZERO,
+                        'gross': amounts.gross or ZERO,
+                    }
+                )
+            )
+    return data.model_copy(
+        update={
+            'lines': lines,
+            'total_net': sum((ln.net for ln in lines), ZERO),
+            'total_tax': sum((ln.tax for ln in lines), ZERO),
+            'total_gross': sum((ln.gross for ln in lines), ZERO),
+        }
+    )
+
+
+async def follow_returns(
+    db: AsyncSession, order: SalesOrder, rows: Sequence[DocumentLineStateDTO]
+) -> None:
+    """Take returned goods off the records nobody has invoiced.
+
+    Called under the order's lock with the lines of its documents. A record left with
+    nothing to invoice is removed.
+    """
+
+    kept = _kept_by_shipment(rows)
+    for record in await order_records(db, order, for_update=True):
+        if record.state not in FOLLOWS_RETURNS or record.document_id not in kept:
+            continue
+        data = InvoiceRecordData.model_validate(record.data)
+        now = _with_quantities(data, kept[record.document_id])
+        if now == data:
+            continue
+        record.data = now.model_dump(mode='json')
+        if not now.lines:
+            if record in order.invoice_records:
+                order.invoice_records.remove(record)
+            await db.delete(record)
+    await db.flush()
+
+
 async def write_shipment_records(
     db: AsyncSession, order: SalesOrder, rows: Sequence[DocumentLineStateDTO]
 ) -> None:
     """A record for every completed WZ of the order that has none yet.
 
-    Called under the order's lock with the lines of its WZs. Services not billed yet go
-    with the first record written after they were added.
+    Called under the order's lock with the lines of its WZs. A WZ whose goods all came
+    back gets none. Services not billed yet go with the first record written after they
+    were added.
     """
 
     records = await order_records(db, order)
     recorded = {record.document_id for record in records}
     lines = {str(line.id): line for line in order.lines}
+    kept = _kept_by_shipment(rows)
     shipped: dict[tuple[datetime, UUID], dict[str, Decimal]] = {}
     for row in rows:
-        key = str((row.meta_data.get('sales') or {}).get('order_line_id'))
+        key = _order_line_key(row)
         if (
             row.document_status != 'COMPLETED'
             or row.returns_line_id is not None
             or row.document_completed_at is None
             or row.document_id in recorded
             or key not in lines
-            or row.done_quantity <= ZERO
+            or kept[row.document_id][key] <= ZERO
         ):
             continue
         document = shipped.setdefault((row.document_completed_at, row.document_id), {})
-        document[key] = document.get(key, ZERO) + row.done_quantity
+        document[key] = kept[row.document_id][key]
     if not shipped:
         return
     zone = await core_api.organizations.timezone_async(db, order.organization_id)

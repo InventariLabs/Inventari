@@ -15,6 +15,7 @@ const previewMock = vi.fn();
 vi.mock("@/modules/recipes/hooks/useRecipes", () => ({
   usePreviewImport: () => ({ mutateAsync: previewMock, isPending: false }),
   useCreateRecipe: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useUploadRecipeImage: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));
 
 const purposes: AiPurpose[] = [];
@@ -97,7 +98,12 @@ function purposeBound(
 function managerTree() {
   return (
     <MemoryRouter>
-      <RecipeImportManager t={t} onClose={vi.fn()} onImported={vi.fn()} />
+      <RecipeImportManager
+        t={t}
+        onClose={vi.fn()}
+        onImported={vi.fn()}
+        onReviewingChange={vi.fn()}
+      />
     </MemoryRouter>
   );
 }

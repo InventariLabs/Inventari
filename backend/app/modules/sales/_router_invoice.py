@@ -23,15 +23,36 @@ from app.core.module_sdk import (
     require_org,
     require_permission,
 )
+from app.modules.warehouse.warehouse_api import warehouse_api
 
 from . import _invoice
 from ._journal import journal_order
 from ._orders import load_order
-from .models import SalesInvoiceRecord
+from .models import SalesInvoiceRecord, SalesOrder
 from .schemas import InvoiceOutcomeIn, InvoiceRecordOut
 
 _READS = require_any_permission('sales:invoicing', 'sales:read')
 _REPORTS = require_any_permission('sales:invoicing', 'sales:write')
+
+
+async def _lock_order(db: AsyncSession, org_id: UUID, record_id: UUID) -> SalesOrder:
+    """Lock the record's order, before the record: the order a completed WZ takes."""
+
+    record = await _invoice.load_record(db, org_id, record_id)
+    return await load_order(db, org_id, record.order_id, for_update=True)
+
+
+async def _follow_returns(
+    db: AsyncSession, order: SalesOrder, record: SalesInvoiceRecord
+) -> None:
+    """A record that came back from an invoicing program catches up with its returns."""
+
+    if record.state not in _invoice.FOLLOWS_RETURNS:
+        return
+    rows = await warehouse_api.list_document_lines_async(
+        db, order.organization_id, [link.document_id for link in order.documents]
+    )
+    await _invoice.follow_returns(db, order, rows)
 
 
 async def _journal(
@@ -135,8 +156,10 @@ def register_invoice_routes(router: APIRouter) -> None:
         db: AsyncSession = Depends(get_async_db, scope='function'),
         org_id: UUID = Depends(require_org),
     ) -> InvoiceRecordOut:
+        order = await _lock_order(db, org_id, record_id)
         record, changed = await _invoice.report_outcome(db, org_id, record_id, data)
         if changed:
+            await _follow_returns(db, order, record)
             await _journal(db, org_id, current_user.id, 'invoice_outcome', record)
         return _invoice.record_out(record)
 
@@ -151,7 +174,9 @@ def register_invoice_routes(router: APIRouter) -> None:
         db: AsyncSession = Depends(get_async_db, scope='function'),
         org_id: UUID = Depends(require_org),
     ) -> InvoiceRecordOut:
+        order = await _lock_order(db, org_id, record_id)
         record, changed = await _invoice.reopen(db, org_id, record_id)
         if changed:
+            await _follow_returns(db, order, record)
             await _journal(db, org_id, current_user.id, 'invoice_reopen', record)
         return _invoice.record_out(record)

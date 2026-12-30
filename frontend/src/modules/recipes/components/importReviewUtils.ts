@@ -1,6 +1,7 @@
 import type { Uom } from "@/types";
 import type { PreviewIngredient } from "@/modules/recipes/types/nutrition";
 import { isSpiceQuantity } from "../utils";
+import type { IngredientDraft, ImportedLine } from "./RecipeIngredientRow";
 
 export function willBeSpice(
   quantity: string,
@@ -14,70 +15,97 @@ export function willBeSpice(
   return isSpiceQuantity(qty, sym);
 }
 
-export interface IngredientDraft {
-  _key: number;
-  name: string;
-  quantity: string;
-  uom_id: string | null;
-  original_text: string | null;
-  group_name: string | null;
-  section_name?: string | null;
-  template_id: string | null;
-  template_name: string | null;
-  is_optional: boolean;
-  is_spice_forced: boolean;
-  allergens: string[];
-  original_unit_text: string | null;
-  /** The unit text the import could not match to a unit; null when it matched or named none. */
-  unread_unit: string | null;
-  unit_display: string | null;
-  metric_quantity: string;
-  conversion_ratio: number;
+/** A named line with no unit: its amount could not be weighed or shopped for. */
+export function lacksUnit(ing: { name: string; uom_id?: string | null }) {
+  return ing.name.trim() !== "" && !ing.uom_id;
 }
 
-/** What the review's edit callbacks carry for one draft field. */
-export type DraftValue = string | boolean | string[] | null;
+export function composeDisplayText(
+  name: string,
+  quantity: number,
+  unit: string,
+): string | null {
+  const named = name.trim();
+  if (!named) return null;
+  const measure = unit.trim();
+  return measure
+    ? `${named} - ${quantity} ${measure}`
+    : `${named} - ${quantity}`;
+}
 
-export function previewToDraft(
+const places = (value: number) => parseFloat(value.toFixed(3));
+
+/** A parsed ingredient as the recipe page edits it, in the converted amount. */
+export function previewToRow(
   ing: Pick<PreviewIngredient, "name" | "quantity"> &
     Partial<PreviewIngredient>,
   key: number,
 ): IngredientDraft {
   const hasOriginal =
     ing.original_quantity != null && ing.original_unit_text != null;
-  const displayQty = hasOriginal ? ing.original_quantity! : ing.quantity;
-  const metricQty = ing.quantity;
-  const ratio = hasOriginal && displayQty !== 0 ? metricQty / displayQty : 1;
+  const uomId = ing.uom_id ?? null;
   return {
     _key: key,
     name: ing.name,
-    quantity: String(parseFloat(displayQty.toFixed(3))),
-    uom_id: ing.uom_id ?? null,
-    original_text: ing.original_text ?? null,
-    group_name: ing.group_name ?? null,
-    section_name: ing.section_name ?? null,
+    quantity: String(places(ing.quantity)),
+    uom_id: uomId,
+    uom_symbol: null,
     template_id: ing.template_id ?? null,
     template_name: ing.template_name ?? null,
+    ingredient_group_name: ing.group_name ?? null,
+    section_name: ing.section_name ?? null,
     is_optional: ing.is_optional ?? false,
-    is_spice_forced: ing.is_spice ?? false,
+    is_spice: ing.is_spice ?? false,
     allergens: ing.allergens ?? [],
-    original_unit_text: hasOriginal ? (ing.original_unit_text ?? null) : null,
-    unread_unit: ing.uom_id ? null : (ing.original_unit_text ?? null),
-    unit_display: hasOriginal ? (ing.unit_display ?? null) : null,
-    metric_quantity: String(parseFloat(metricQty.toFixed(3))),
-    conversion_ratio: ratio,
+    original_unit_text: hasOriginal ? ing.original_unit_text : null,
+    picking_skip: null,
+    sort_order: key,
+    calories_kcal_per_100g: "",
+    price: "",
+    price_uom_id: null,
+    imported: {
+      sourceText: ing.original_text ?? null,
+      unreadUnit: uomId ? null : (ing.original_unit_text ?? null),
+      uomId,
+      quantity: places(ing.quantity),
+      originalQuantity: hasOriginal ? (ing.original_quantity ?? null) : null,
+      unitDisplay: hasOriginal ? (ing.unit_display ?? null) : null,
+    },
   };
 }
 
-/** A named line with no unit: its amount could not be weighed or shopped for. */
-export function lacksUnit(ing: Pick<IngredientDraft, "name" | "uom_id">) {
-  return ing.name.trim() !== "" && !ing.uom_id;
-}
-
-export function composeDisplayText(ing: IngredientDraft): string | null {
-  const name = ing.name.trim();
-  if (!name || !ing.original_unit_text) return null;
-  const unit = (ing.unit_display ?? ing.original_unit_text).trim();
-  const qty = ing.quantity.trim() || "1";
-  return unit ? `${name} - ${qty} ${unit}` : `${name} - ${qty}`;
+/**
+ * The source's own measure of an imported line as it is saved. It follows the
+ * amount in proportion. A unit other than the one the import read drops it: the
+ * two would disagree.
+ */
+export function importedMeasure(
+  imported: ImportedLine,
+  line: {
+    name: string;
+    quantity: number;
+    uom_id?: string | null;
+    original_unit_text?: string | null;
+  },
+) {
+  const { originalQuantity, uomId } = imported;
+  const text = line.original_unit_text;
+  if (!text || originalQuantity == null || (uomId && line.uom_id !== uomId)) {
+    return {
+      display_text: null,
+      original_quantity: null,
+      original_unit_text: null,
+    };
+  }
+  const ratio = imported.quantity ? line.quantity / imported.quantity : 1;
+  const quantity = places(originalQuantity * ratio);
+  return {
+    display_text: composeDisplayText(
+      line.name,
+      quantity,
+      imported.unitDisplay ?? text,
+    ),
+    original_quantity: quantity || null,
+    original_unit_text: text,
+  };
 }

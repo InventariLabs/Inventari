@@ -59,7 +59,11 @@ from app.api.users import router as users_router
 from app.api.websocket import router as websocket_router
 from app.config import settings
 from app.core.audit_actor import audit_actor_scope
-from app.core.db_retry import TransactionRetryMiddleware, sqlstate_of
+from app.core.db_retry import (
+    UNIQUE_VIOLATION,
+    TransactionRetryMiddleware,
+    sqlstate_of,
+)
 from app.core.exceptions import (
     EntityNotFoundError,
     LimitReachedError,
@@ -165,6 +169,27 @@ async def global_exception_handler(request: Request, exc: Exception):
                 'detail': {
                     'code': EDIT_CONFLICT,
                     'message': get_error_message('edit_conflict', lang),
+                }
+            },
+        )
+    if sqlstate_of(exc) == UNIQUE_VIOLATION:
+        # A taken key the replay could not turn into an answer of the service's
+        # own (``app.core.db_retry``). Nothing was written, and the reader can
+        # act on that; the traceback says which key, for a missing check.
+        logger.error(
+            'Unique key taken on %s %s: %s',
+            request.method,
+            redact_path_secrets(request.url.path),
+            exc,
+            exc_info=exc,
+        )
+        return JSONResponse(
+            status_code=409,
+            content={
+                'detail': {
+                    'code': 'ALREADY_SAVED',
+                    'message': get_error_message('already_saved', lang),
+                    'lang': lang,
                 }
             },
         )
@@ -318,9 +343,11 @@ async def integrity_error_handler(request: Request, exc: IntegrityError):
     shelf holding less than nothing. Handled here because a violation can come from any
     write path.
 
-    Only the guards the dictionary names: a unique-key clash is a different bug and
-    stays a 500.
+    A taken unique key is raised on, for the retry around the request. Otherwise only
+    the guards the dictionary names: any other violation is a bug and stays a 500.
     """
+    if sqlstate_of(exc) == UNIQUE_VIOLATION:
+        raise exc
     from app.i18n.service import get_current_lang, get_error_message
 
     detail = str(getattr(exc, 'orig', exc))

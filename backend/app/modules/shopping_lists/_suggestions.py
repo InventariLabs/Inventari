@@ -6,9 +6,10 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.db_utils import acquire_advisory_lock, get_org_owned_or_404_async
+from app.core.db_utils import get_org_owned_or_404_async
 from app.i18n.service import get_current_lang
 
+from ._helpers import lock_list_lines
 from .models import ShoppingList, ShoppingListItem, ShoppingListStatus
 from .shopping_suggestions_service import (
     ShoppingSuggestion,
@@ -40,12 +41,14 @@ async def get_suggestions_for_list(
 
 
 async def add_suggestions_to_list(
-    list_id: UUID,
-    unique_suggestions: list[ShoppingSuggestion],
-    existing_items_data: list[dict[str, Any]],
-    db: AsyncSession,
+    list_id: UUID, org_id: UUID, db: AsyncSession
 ) -> tuple[int, list[ShoppingListItem]]:
-    await acquire_advisory_lock(db, f'shopping_list:suggestions:{list_id}')
+    """Write every suggestion the list does not carry yet; how many, and which."""
+    # Before the list is read, not before it is written.
+    await lock_list_lines(db, list_id)
+    existing_items_data, unique_suggestions = await get_suggestions_for_list(
+        list_id, org_id, db
+    )
     added_count = 0
     for suggestion in unique_suggestions:
         already_on_list = any(

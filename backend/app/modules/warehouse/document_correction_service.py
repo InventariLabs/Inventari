@@ -22,11 +22,14 @@ from ._line_reversals import (
     applied_corrections_async,
     correctable_quantities_async,
     line_holdings_async,
+    refuse_a_transfer_correction_async,
+    returns_among_async,
     reversible_quantities_async,
     stock_the_document_posted_was_used_async,
 )
 from ._over_receipt import assert_over_receipt_allowed_async
 from ._po_receipt_guard import order_line_remaining_async
+from ._transfer_correction import create_transfer_correction
 from ._types import CorrectionDelta
 from .document_numbering_service import (
     generate_number,
@@ -133,6 +136,7 @@ async def create_correction(
         raise ServiceRejectionError('document_not_found')
     if original.status != DocumentStatus.COMPLETED.value:
         raise ServiceRejectionError('document_correction_requires_completed')
+    await refuse_a_transfer_correction_async(db, org_id, original)
     # A type with no direction (adjustment) is refused now, not at completion after it
     # was saved and confirmed.
     dt.correction_sign(original.type)
@@ -225,6 +229,19 @@ async def create_correction(
                     basis=original_line.expected_quantity,
                     may_exceed=may_exceed_over_receipt,
                 )
+
+    if dt.is_transfer(original.type):
+        transfer = await create_transfer_correction(
+            db,
+            original,
+            correction_lines,
+            org_id,
+            user_id,
+            notes,
+            reason_code,
+            created_by_module,
+        )
+        return await _read_correction_back(db, transfer.id)
 
     # A correction is a draft like any other: it carries an identifier until
     # confirmation draws its number (see document_numbering_service).
@@ -376,6 +393,7 @@ async def _attach_correction_line_summaries(
         originals = {line.id: line for line in rows.scalars()}
     # The same answer the original's lines are restated by.
     _, restating = await applied_corrections_async(db, org_id, list(originals.values()))
+    taking_back = await returns_among_async(db, [doc.id for doc in corrections])
 
     running: dict[UUID, Decimal] = {}
     for correction in sorted(
@@ -390,18 +408,20 @@ async def _attach_correction_line_summaries(
                 original.line_number if original is not None else line.line_number
             )
             booked = original.done_quantity if original is not None else Decimal('0')
+            # A return states what it moves back as a positive quantity.
+            change = -line.quantity if correction.id in taking_back else line.quantity
             resulting: Decimal | None = None
             if correction.id in restating:
                 running[line.corrects_line_id] = (
-                    running.get(line.corrects_line_id, Decimal('0')) + line.quantity
+                    running.get(line.corrects_line_id, Decimal('0')) + change
                 )
                 resulting = booked + running[line.corrects_line_id]
             summaries.append(
                 {
                     'line_number': line_number,
                     'name': line.name,
-                    'quantity': line.quantity,
-                    'quantity_delta': line.quantity,
+                    'quantity': change,
+                    'quantity_delta': change,
                     'resulting_quantity': resulting,
                     'uom_symbol': line.uom.symbol if line.uom is not None else None,
                     'uom': line.uom,
@@ -419,9 +439,8 @@ async def _create_reversing_return(
 ) -> Document:
     """Write the transfer's reversal through the return service.
 
-    A transfer correction's two movements state no record at the destination shelf, so
-    the ledger would count stock the records miss. The return door moves the record
-    itself; the ``reverses`` relation is stored beside ``returns``.
+    The return moves the record itself; the ``reverses`` relation is stored beside
+    ``returns``.
     """
     from .document_return_service import create_return
     from .models import ReturnReasonCode
@@ -556,10 +575,10 @@ async def _undo_document(
     # A record of another step's movement posted nothing; reversing it would add stock.
     if original.stock_already_applied:
         raise ServiceRejectionError('document_undo_posts_nothing')
+    await refuse_a_transfer_correction_async(db, org_id, original)
     _refuse_an_undo_of_held_goods(original)
 
-    # A transfer is reversed by a return: the record itself has to move back (see
-    # ``execute_correction``).
+    # A transfer is reversed by a return: the record itself has to move back.
     if dt.is_transfer(original.type):
         await acquire_advisory_lock(db, f'document_return:{doc_id}')
 
