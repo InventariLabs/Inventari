@@ -150,12 +150,18 @@ def test_two_products_that_would_share_a_code_are_left_alone(revision, catalogue
 def test_one_product_holding_both_forms_breaks_no_unique_code(revision, catalogue):
     product = catalogue.product('9788375780635')
     second_main = catalogue.further(product, '978-83-7578-063-5')
+    typed_main = catalogue.product('978-3-16-148410-0')
+    scanned_further = catalogue.further(typed_main, '9783161484100')
     kept = catalogue.record('9780306406157', product)
     repeat = catalogue.record('978-0-306-40615-7', product)
 
     catalogue.upgrade(revision)
 
     assert catalogue.code(second_main) == '978-83-7578-063-5'
+    assert (catalogue.code(typed_main), catalogue.code(scanned_further)) == (
+        '978-3-16-148410-0',
+        '9783161484100',
+    )
     assert (catalogue.code(kept), catalogue.code(repeat)) == (
         '9780306406157',
         '978-0-306-40615-7',
