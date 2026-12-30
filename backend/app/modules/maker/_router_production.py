@@ -6,12 +6,15 @@ from datetime import date as date_type
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query
+from fastapi.responses import JSONResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import SystemPermission, UserContextDTO
 from app.core.deps import (
+    Idempotency,
     get_async_db,
     get_current_user_context,
+    idempotency,
     require_org,
     require_permission,
 )
@@ -478,8 +481,12 @@ async def record_made_production(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
-) -> ProductionOrderRead:
+    once: Idempotency = Depends(idempotency),
+) -> ProductionOrderRead | JSONResponse:
     """Record a run that already happened: created and completed in one step.
+
+    A repeated ``Idempotency-Key`` gets the first answer back and records
+    nothing again.
 
     ``planned_qty`` is what came out, in the product's unit. An ingredient the
     records hold too little of does not refuse the run: what they hold is
@@ -488,23 +495,23 @@ async def record_made_production(
     whose measure cannot be compared with its stock, and ``empty_bom`` for a
     recipe with no ingredients.
     """
-    try:
-        order = await production_service.record_made(db, org_id, data, current_user)
-    except InsufficientStockError as exc:
-        # The same shape as completion's refusal, so the same dialog reads it.
-        raise _shortage_refusal(
-            'insufficient_stock',
-            exc,
-            message_key='production_ingredient_unmeasurable',
-            short_at_create=exc.short_at_create,
-        ) from exc
-    except EmptyBillOfMaterialsError as exc:
-        raise _empty_bom_refusal(exc) from exc
-    await db.refresh(order)
-    lines = await production_service.list_lines(db, org_id, order.id)
-    await _attach_child_names(db, org_id, lines)
-    await _attach_source_location_names(db, org_id, lines)
-    return await _read_with_uom(db, org_id, order, lines=lines)
+
+    async def record() -> ProductionOrderRead:
+        try:
+            order = await production_service.record_made(db, org_id, data, current_user)
+        except InsufficientStockError as exc:
+            # The same shape as completion's refusal, so the same dialog reads it.
+            raise _shortage_refusal(
+                'insufficient_stock',
+                exc,
+                message_key='production_ingredient_unmeasurable',
+                short_at_create=exc.short_at_create,
+            ) from exc
+        except EmptyBillOfMaterialsError as exc:
+            raise _empty_bom_refusal(exc) from exc
+        return await _read_after(db, org_id, order)
+
+    return await once.run(record)
 
 
 @router.post(
@@ -660,22 +667,31 @@ async def record_production_portion(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
-) -> ProductionOrderRead:
-    """Put a portion of an in-progress run's output on the shelf, on its day."""
-    await production_service.record_portion(
-        db,
-        org_id,
-        order_id,
-        current_user,
-        qty=data.qty,
-        made_on=data.made_on,
-        lot_name=data.output_lot_name,
-        best_before=data.best_before,
-    )
-    order = await production_service.get_order(db, org_id, order_id)
-    if order is None:
-        raise NotFoundException('production_order', get_current_lang())
-    return await _read_after(db, org_id, order)
+    once: Idempotency = Depends(idempotency),
+) -> ProductionOrderRead | JSONResponse:
+    """Put a portion of an in-progress run's output on the shelf, on its day.
+
+    A repeated ``Idempotency-Key`` gets the first answer back and puts nothing
+    more on the shelf.
+    """
+
+    async def record() -> ProductionOrderRead:
+        await production_service.record_portion(
+            db,
+            org_id,
+            order_id,
+            current_user,
+            qty=data.qty,
+            made_on=data.made_on,
+            lot_name=data.output_lot_name,
+            best_before=data.best_before,
+        )
+        order = await production_service.get_order(db, org_id, order_id)
+        if order is None:
+            raise NotFoundException('production_order', get_current_lang())
+        return await _read_after(db, org_id, order)
+
+    return await once.run(record)
 
 
 @router.post(

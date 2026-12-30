@@ -1731,7 +1731,8 @@ on which nothing was picked has no destination to confirm.
   codes simply close the gap.
 - **Corrections.** A completed document has **New correction**: per line, the
   change in quantity and a reason. **Apply correction** confirms and completes
-  it at once. Only quantities can be corrected.
+  it at once. Only quantities can be corrected. A transfer's correction is a
+  transfer of its own, worked like any other (10.7, **Corrections**).
 - **Returns.** A completed receipt, delivery or transfer offers **Create
   return**. A receipt's return is a delivery back to the supplier, taken off
   the shelf the goods were received onto.
@@ -2131,6 +2132,14 @@ as any document: one cannot be created in a closed month, and one whose month
 has closed since it was written cannot be confirmed or completed until the
 month is reopened. A correction has no date of its own to change, so the
 period that decides is the day it was written.
+
+A **transfer** is corrected by moving the difference, in a new transfer that
+names the one it corrects and is confirmed and completed like any other. Fewer
+moved than booked go back from the destination to the source; more moved than
+booked are taken from the source again, and the correction is refused when the
+source does not hold them. Raise some lines and lower others in two separate
+corrections. The correcting transfer is not itself corrected, returned or
+undone: correct the original again.
 
 **Closing a period.** **Period closure** closes a calendar month
 (10.8). In a closed month no document can be created, edited, confirmed,
