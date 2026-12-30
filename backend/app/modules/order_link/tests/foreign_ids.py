@@ -5,17 +5,11 @@ The page asks with no account: the link's token says whose customer it is.
 
 from __future__ import annotations
 
-from datetime import date, timedelta
-
-from tests.integration._foreign_ids import Case, Org, R, record
+from tests.integration._foreign_ids import Case, Day, Org, R, record
 
 _PUBLIC = '/public/order-link'
 
 _HEADERS = {'X-Order-Link': 'order_link_token'}
-
-
-def _wanted_date() -> str:
-    return (date.today() + timedelta(days=7)).isoformat()
 
 
 @record('order_link_token')
@@ -34,7 +28,7 @@ async def _link_order(org: Org):
         {
             'lines': [{'product_id': await org.get('sold_sugar'), 'quantity': 1}],
             'key': 'already-waiting',
-            'wanted_date': _wanted_date(),
+            'wanted_date': org.day(7),
         },
         headers={**org.headers, 'X-Order-Link': await org.get('order_link_token')},
     )
@@ -50,7 +44,7 @@ CASES = [
         {
             'lines': _LINES,
             'key': 'sent-by-the-case',
-            'wanted_date': _wanted_date(),
+            'wanted_date': Day(7),
             'replaces': R('link_order'),
         },
         headers=_HEADERS,

@@ -2,9 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import date
-
-from tests.integration._foreign_ids import Case, Org, Own, R, record
+from tests.integration._foreign_ids import Case, Day, Org, Own, R, record
 
 _API = '/api/v1/sales'
 
@@ -117,7 +115,7 @@ async def _standing_order(org: Org):
         f'{_API}/partners/{await org.get("customer")}/standing-orders',
         {
             'every_days': 7,
-            'next_date': date.today().isoformat(),
+            'next_date': org.day(),
             'lines': [
                 {'product_template_id': await org.get('product2'), 'quantity': 1}
             ],
@@ -139,7 +137,7 @@ async def _standing_order_version(org: Org):
 
 _STANDING = {
     'every_days': 14,
-    'next_date': date.today().isoformat(),
+    'next_date': Day(),
     'lines': [{'product_template_id': R('product'), 'quantity': 1}],
 }
 

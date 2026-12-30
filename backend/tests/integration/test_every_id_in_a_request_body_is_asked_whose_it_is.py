@@ -19,6 +19,7 @@ import importlib
 import importlib.util
 import uuid
 from collections.abc import Iterator
+from datetime import UTC, datetime
 from functools import cache
 from types import ModuleType
 from typing import Annotated, get_args, get_origin
@@ -35,7 +36,8 @@ from app.main import app
 from tests.integration._foreign_ids import Case, Org, World, tried
 from tests.integration._served_routes import served_routes
 
-pytestmark = pytest.mark.integration
+# Held for the dates the cases send, which count from one moment.
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 _Fields = dict[tuple[str, str], tuple[str, str]]
 
@@ -196,7 +198,8 @@ async def test_another_organizations_id_is_answered_as_an_unknown_one(
 
     transport = httpx.ASGITransport(app=app, raise_app_exceptions=False)
     async with httpx.AsyncClient(transport=transport, base_url='http://test') as client:
-        async with World(client, async_engine_fixture, sessions).serving() as world:
+        world = World(client, async_engine_fixture, sessions, datetime.now(UTC))
+        async with world.serving():
             ours, theirs = (Org(world, *each) for each in made)
             wrong = []
             for case in _files()[owner].CASES:

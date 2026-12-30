@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import random
 import uuid
+from collections.abc import Mapping
 from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Any
@@ -27,7 +28,7 @@ from .stock_take_service import claim_location_for_counting, records_on
 
 
 async def _refuse_a_scope_outside_the_organization(
-    db: AsyncSession, org_id: UUID, scope_filter: dict[str, Any] | None
+    db: AsyncSession, org_id: UUID, scope_filter: Mapping[str, object] | None
 ) -> None:
     """The place and the category a schedule names are the organization's own."""
     for key, resource, find in (

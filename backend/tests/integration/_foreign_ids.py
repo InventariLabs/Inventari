@@ -18,6 +18,7 @@ import uuid
 from collections.abc import Awaitable, Callable, Iterator
 from contextlib import asynccontextmanager, contextmanager
 from dataclasses import dataclass, field
+from datetime import datetime, timedelta
 from typing import Any
 from unittest.mock import patch
 
@@ -62,6 +63,20 @@ class Own:
     """In a body: the organization's own value, not an id under test."""
 
     kind: str
+
+
+@dataclass(frozen=True)
+class Day:
+    """In a body: the date ``ahead`` days from today."""
+
+    ahead: int = 0
+
+
+@dataclass(frozen=True)
+class Moment:
+    """In a body: the moment ``ahead`` days from now."""
+
+    ahead: int
 
 
 @dataclass(frozen=True)
@@ -126,8 +141,10 @@ def _marks(value: Any, path: str = '') -> Iterator[tuple[str, R | Own]]:
             yield from _marks(inner, path)
 
 
-def _fill(value: Any, pick: Callable[[str, R | Own], Any], path: str = '') -> Any:
-    if isinstance(value, R | Own):
+def _fill(
+    value: Any, pick: Callable[[str, R | Own | Day | Moment], Any], path: str = ''
+) -> Any:
+    if isinstance(value, R | Own | Day | Moment):
         return pick(path, value)
     if isinstance(value, Text):
         return value.template.format(**_fill(value.ids, pick, path))
@@ -156,6 +173,12 @@ class Org:
         self.user_id = user_id
         self.headers = headers
         self._records: dict[str, Any] = {}
+
+    def day(self, ahead: int = 0) -> str:
+        return (self.world.now + timedelta(days=ahead)).date().isoformat()
+
+    def moment(self, ahead: int) -> str:
+        return (self.world.now + timedelta(days=ahead)).isoformat()
 
     async def get(self, kind: str) -> Any:
         if kind not in self._records:
@@ -209,7 +232,15 @@ class Answer:
 class World:
     """The application's requests, run so that they stay or are rolled back."""
 
-    def __init__(self, client: httpx.AsyncClient, engine: Any, sessions: Any) -> None:
+    def __init__(
+        self,
+        client: httpx.AsyncClient,
+        engine: Any,
+        sessions: Any,
+        now: datetime,
+    ) -> None:
+        #: The test's held clock: what every date in a case counts from.
+        self.now = now
         self.client = client
         self.engine = engine
         self.sessions = sessions
@@ -350,7 +381,11 @@ def _request(case: Case, values: dict[str, Any], swap: dict[str, str], org: Org)
         template,
     )
 
-    def pick(path: str, mark: R | Own) -> Any:
+    def pick(path: str, mark: R | Own | Day | Moment) -> Any:
+        if isinstance(mark, Day):
+            return org.day(mark.ahead)
+        if isinstance(mark, Moment):
+            return org.moment(mark.ahead)
         if isinstance(mark, R) and path in swap:
             return swap[path]
         return values[mark.kind]

@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from decimal import Decimal
-from typing import Any
+from typing import TYPE_CHECKING, Any
 from uuid import UUID, uuid4
 
 from sqlalchemy import func, select, update
@@ -42,6 +42,9 @@ from .models import (
     ProductionOrder,
     ProductionOrderLine,
 )
+
+if TYPE_CHECKING:
+    from app.modules.recipes.recipes_api import RecipeSnapshot
 
 # ---------------------------------------------------------------------------
 # The journal
@@ -213,6 +216,19 @@ def _normalise_process_steps(steps: list[Any] | None) -> list[dict[str, Any]] | 
     return normalised
 
 
+async def _culinary_source(
+    db: AsyncSession, organization_id: UUID, recipe_id: UUID
+) -> RecipeSnapshot:
+    """The culinary recipe a formula is a snapshot of, the organization's own."""
+    # Imported here so the maker module loads without the recipes module.
+    from app.modules.recipes.recipes_api import recipes_api
+
+    source = await recipes_api.get_recipe_snapshot_async(db, organization_id, recipe_id)
+    if source is None:
+        raise EntityNotFoundError('maker_recipe', 'Source recipe not found')
+    return source
+
+
 async def create_recipe(
     db: AsyncSession,
     organization_id: UUID,
@@ -232,14 +248,7 @@ async def create_recipe(
     ):
         raise EntityNotFoundError('uom')
     if data.source_recipe_id is not None:
-        # Imported here so the maker module loads without the recipes module.
-        from app.modules.recipes.recipes_api import recipes_api
-
-        source = await recipes_api.get_recipe_snapshot_async(
-            db, organization_id, data.source_recipe_id
-        )
-        if source is None:
-            raise EntityNotFoundError('maker_recipe', 'Source recipe not found')
+        await _culinary_source(db, organization_id, data.source_recipe_id)
     await acquire_advisory_lock(
         db, bom_service.first_default_lock_key(organization_id, data.output_template_id)
     )
@@ -370,9 +379,6 @@ async def create_recipe_from_culinary(
     Raises ``EntityNotFoundError`` when the culinary recipe is not in the
     organization or its module is disabled.
     """
-    # Imported here so the maker module loads without the recipes module.
-    from app.modules.recipes.recipes_api import recipes_api
-
     # The lock of create_recipe: serializes the idempotency select and insert.
     await acquire_advisory_lock(
         db, bom_service.first_default_lock_key(organization_id, data.output_template_id)
@@ -407,11 +413,7 @@ async def create_recipe_from_culinary(
             )
         return recipe, False
 
-    snapshot = await recipes_api.get_recipe_snapshot_async(
-        db, organization_id, data.source_recipe_id
-    )
-    if snapshot is None:
-        raise EntityNotFoundError('maker_recipe', 'Source recipe not found')
+    snapshot = await _culinary_source(db, organization_id, data.source_recipe_id)
     if (
         data.batch_yield_uom_id is not None
         and await core_api.uoms.get_async(db, data.batch_yield_uom_id, organization_id)

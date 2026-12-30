@@ -2,13 +2,11 @@
 
 from __future__ import annotations
 
-from datetime import date, timedelta
 from typing import Any
 
-from tests.integration._foreign_ids import Case, Org, R, record
+from tests.integration._foreign_ids import Case, Day, Org, R, record
 
 _API = '/api/v1/recipes'
-_TODAY = date.today().isoformat()
 
 
 async def _recipe(org: Org, name: str) -> Any:
@@ -59,8 +57,8 @@ async def _meal_plan(org: Org) -> Any:
     made = await org.post(
         f'{_API}/meal-plans',
         {
-            'start_date': _TODAY,
-            'end_date': (date.today() + timedelta(days=6)).isoformat(),
+            'start_date': org.day(),
+            'end_date': org.day(6),
         },
     )
     return made['id']
@@ -70,7 +68,11 @@ async def _meal_plan(org: Org) -> Any:
 async def _meal_plan_entry(org: Org) -> Any:
     made = await org.post(
         f'{_API}/meal-plans/{await org.get("meal_plan")}/entries',
-        {'date': _TODAY, 'slot': 'LUNCH', 'recipe_id': await org.get('kitchen_recipe')},
+        {
+            'date': org.day(),
+            'slot': 'LUNCH',
+            'recipe_id': await org.get('kitchen_recipe'),
+        },
     )
     return made['id']
 
@@ -133,7 +135,7 @@ _INGREDIENT = {
 
 
 def _entries(**what: Any) -> list[dict[str, Any]]:
-    return [{'date': _TODAY, 'slot': 'DINNER', **what}]
+    return [{'date': Day(), 'slot': 'DINNER', **what}]
 
 
 _PRODUCT_MEAL = {'template_id': R('product'), 'uom_id': R('mass_unit'), 'quantity': 1}
@@ -187,12 +189,12 @@ CASES = [
     ),
     Case(
         f'POST {_API}/meal-plans/{{plan_id}}/entries',
-        {'date': _TODAY, 'slot': 'DINNER', 'recipe_id': R('kitchen_recipe')},
+        {'date': Day(), 'slot': 'DINNER', 'recipe_id': R('kitchen_recipe')},
         at={'plan_id': 'meal_plan'},
     ),
     Case(
         f'POST {_API}/meal-plans/{{plan_id}}/entries',
-        {'date': _TODAY, 'slot': 'DINNER', **_PRODUCT_MEAL},
+        {'date': Day(), 'slot': 'DINNER', **_PRODUCT_MEAL},
         at={'plan_id': 'meal_plan'},
     ),
     Case(

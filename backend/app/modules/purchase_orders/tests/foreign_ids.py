@@ -2,10 +2,9 @@
 
 from __future__ import annotations
 
-from datetime import date, timedelta
 from typing import Any
 
-from tests.integration._foreign_ids import Case, Org, Own, R, record
+from tests.integration._foreign_ids import Case, Day, Org, Own, R, record
 
 _API = '/api/v1/purchase-orders'
 
@@ -15,7 +14,7 @@ async def _order(org: Org) -> Any:
         _API,
         {
             'partner_id': await org.get('partner'),
-            'scheduled_date': (date.today() + timedelta(days=7)).isoformat(),
+            'scheduled_date': org.day(7),
             'lines': [
                 {
                     'product_template_id': await org.get('product'),
@@ -89,7 +88,7 @@ async def _price_entry(org: Org) -> Any:
             'partner_id': await org.get('partner'),
             'product_template_id': await org.get('product'),
             'unit_price': 2,
-            'valid_from': date.today().isoformat(),
+            'valid_from': org.day(),
         },
     )
     return made['id']
@@ -116,7 +115,7 @@ CASES = [
             'product_template_id': R('product2'),
             'unit_price': 3,
             'uom_id': R('mass_unit'),
-            'valid_from': date.today().isoformat(),
+            'valid_from': Day(),
         },
     ),
     Case(

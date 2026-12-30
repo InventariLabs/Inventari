@@ -4,13 +4,12 @@ from __future__ import annotations
 
 import json
 import uuid
-from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
 from sqlalchemy import select
 
 from app.modules.equipment.models import AuditResponse
-from tests.integration._foreign_ids import Case, Org, R, Text, record
+from tests.integration._foreign_ids import Case, Day, Moment, Org, R, Text, record
 
 _API = '/api/v1/equipment'
 
@@ -99,7 +98,7 @@ async def _maintenance_log(org: Org) -> Any:
             'item_id': await org.get('asset'),
             'maintenance_type': 'REPAIR',
             'title': 'New battery',
-            'performed_at': date.today().isoformat(),
+            'performed_at': org.day(),
         },
     )
     return made['id']
@@ -114,7 +113,11 @@ async def _planned_asset(org: Org) -> Any:
 async def _inspection_plan(org: Org) -> Any:
     made = await org.post(
         f'{_API}/inspections/plans',
-        {**_PLAN, 'item_id': await org.get('planned_asset')},
+        {
+            **_PLAN,
+            'first_due_date': org.day(),
+            'item_id': await org.get('planned_asset'),
+        },
     )
     return made['id']
 
@@ -132,7 +135,7 @@ async def _attestation(org: Org) -> Any:
         f'{_API}/campaigns',
         {
             'name': 'Yearly check',
-            'deadline': (datetime.now(UTC) + timedelta(days=30)).isoformat(),
+            'deadline': org.moment(30),
         },
     )
     await org.post(f'{_API}/campaigns/{campaign["id"]}/launch')
@@ -148,7 +151,7 @@ async def _attestation(org: Org) -> Any:
 _PLAN = {
     'name': 'Electrical safety',
     'interval_months': 12,
-    'first_due_date': date.today().isoformat(),
+    'first_due_date': Day(),
 }
 
 _PASSED_OVER = 'a bulk action passes over an asset it does not find'
@@ -230,7 +233,7 @@ CASES = [
             'name': 'Spring check',
             'scope_type': 'STORAGE',
             'scope_filter_id': R('location'),
-            'deadline': (datetime.now(UTC) + timedelta(days=30)).isoformat(),
+            'deadline': Moment(30),
         },
     ),
     Case(
@@ -239,7 +242,7 @@ CASES = [
             'name': 'Spring check',
             'scope_type': 'CATEGORY',
             'scope_filter_id': R('category'),
-            'deadline': (datetime.now(UTC) + timedelta(days=30)).isoformat(),
+            'deadline': Moment(30),
         },
     ),
     _import_form(default_location_id=R('location'), default_category_id=R('category')),
@@ -294,7 +297,7 @@ CASES = [
             'item_id': R('asset'),
             'maintenance_type': 'REPAIR',
             'title': 'New screen',
-            'performed_at': date.today().isoformat(),
+            'performed_at': Day(),
             'service_partner_id': R('partner'),
         },
     ),
@@ -328,7 +331,7 @@ CASES = [
                 )
             ],
             'result': 'PASSED',
-            'performed_at': date.today().isoformat(),
+            'performed_at': Day(),
             'record_key': str(uuid.uuid4()),
         },
         form=True,

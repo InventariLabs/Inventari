@@ -7,22 +7,13 @@ shows.
 from __future__ import annotations
 
 import uuid
-from datetime import UTC, datetime, timedelta
 
 from app.models.item import Item
-from tests.integration._foreign_ids import Case, Org, Own, R, record
+from tests.integration._foreign_ids import Case, Day, Moment, Org, Own, R, record
 
 _API = '/api/v1/rentals'
 _PAGE = '/public/rentals/catalogue'
 _HEADERS = {'X-Public-Link': 'catalogue_token'}
-
-
-def _moment(days: int) -> str:
-    return (datetime.now(UTC) + timedelta(days=days)).isoformat()
-
-
-def _day(days: int) -> str:
-    return (datetime.now(UTC) + timedelta(days=days)).date().isoformat()
 
 
 async def _unit(org: Org, model: str, serial: str) -> str:
@@ -49,8 +40,8 @@ async def _booking(org: Org, item_id: str, first: int, last: int) -> dict:
         f'{_API}/bookings',
         {
             'borrower_name': 'Borrower',
-            'starts_at': _moment(first),
-            'ends_at': _moment(last),
+            'starts_at': org.moment(first),
+            'ends_at': org.moment(last),
             'lines': [{'item_id': item_id}],
         },
     )
@@ -154,8 +145,8 @@ async def _rental_request(org: Org):
         {
             'submission_id': str(uuid.uuid4()),
             'lines': [{'thing_id': await org.get('catalogue_thing'), 'quantity': 1}],
-            'start_date': _day(20),
-            'end_date': _day(21),
+            'start_date': org.day(20),
+            'end_date': org.day(21),
             'name': 'Customer',
             'phone': '600 100 200',
         },
@@ -165,8 +156,7 @@ async def _rental_request(org: Org):
     return waiting['items'][0]['id']
 
 
-def _window() -> dict:
-    return {'starts_at': _moment(30), 'ends_at': _moment(31)}
+_WINDOW = {'starts_at': Moment(30), 'ends_at': Moment(31)}
 
 
 _KIT = {'name': 'Stage', 'members': [{'item_id': R('kit_unit')}]}
@@ -177,7 +167,7 @@ _RETURN = {
             'unit_id': R('lent_booking_unit'),
             'condition': 'NEEDS_REPAIR',
             'service_reason': 'Cracked lens',
-            'service_until': _moment(40),
+            'service_until': Moment(40),
         }
     ],
     'moves': [
@@ -191,14 +181,14 @@ _RETURN = {
 
 _SELECTION = {
     'lines': [{'thing_id': R('catalogue_thing'), 'quantity': 1}],
-    'start_date': _day(5),
-    'end_date': _day(6),
+    'start_date': Day(5),
+    'end_date': Day(6),
 }
 
 CASES = [
     Case(
         f'POST {_API}/blocks',
-        {'item_id': R('rental_unit'), 'reason': 'Service', **_window()},
+        {'item_id': R('rental_unit'), 'reason': 'Service', **_WINDOW},
     ),
     Case(
         f'POST {_API}/bookings',
@@ -206,7 +196,7 @@ CASES = [
             'borrower_partner_id': R('customer'),
             'request_id': R('rental_request'),
             'lines': [{'item_id': R('rental_unit')}],
-            **_window(),
+            **_WINDOW,
         },
     ),
     Case(
@@ -214,24 +204,24 @@ CASES = [
         {
             'borrower_user_id': R('member'),
             'lines': [{'kit_id': R('rental_kit')}],
-            **_window(),
+            **_WINDOW,
         },
     ),
     Case(
         f'POST {_API}/bookings/check',
-        {'lines': [{'item_id': R('rental_unit')}], **_window()},
+        {'lines': [{'item_id': R('rental_unit')}], **_WINDOW},
     ),
     Case(
         f'POST {_API}/bookings/check',
-        {'lines': [{'kit_id': R('rental_kit')}], **_window()},
+        {'lines': [{'kit_id': R('rental_kit')}], **_WINDOW},
     ),
     Case(
         f'POST {_API}/bookings/check',
         {
             'booking_id': R('unit_booking'),
             'lines': [{'item_id': Own('reserved_unit')}],
-            'starts_at': _moment(1),
-            'ends_at': _moment(2),
+            'starts_at': Moment(1),
+            'ends_at': Moment(2),
         },
         quiet='the booking being edited is only left out of what takes the units',
     ),

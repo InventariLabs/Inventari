@@ -9,6 +9,10 @@ from typing import Any
 from sqlalchemy import select
 
 from app.modules.warehouse.models import WmsPickLine
+from app.modules.warehouse.tests.integration._documents import (
+    send_confirmation,
+    send_draft,
+)
 from tests.integration._foreign_ids import Case, Org, Own, R, record
 
 _API = '/api/v1/warehouse'
@@ -46,13 +50,9 @@ async def _issue(org: Org) -> dict[str, Any]:
     }
 
 
-async def _drafted(org: Org, body: dict[str, Any]) -> Any:
-    return (await org.post(_DOCS, body))['id']
-
-
-async def _confirmed(org: Org, body: dict[str, Any]) -> Any:
-    document = await _drafted(org, body)
-    await org.call('PATCH', f'{_DOCS}/{document}/confirm')
+async def _confirmed(org: Org, body: dict[str, Any]) -> str:
+    document = await send_draft(org, body)
+    await send_confirmation(org, document)
     return document
 
 
@@ -75,7 +75,7 @@ def _with_line(kind: str, make: Callable[[Org], Awaitable[Any]]) -> None:
 
 
 async def _draft_receipt(org: Org) -> Any:
-    return await _drafted(org, await _receipt(org))
+    return await send_draft(org, await _receipt(org))
 
 
 async def _confirmed_receipt(org: Org) -> Any:
@@ -96,7 +96,7 @@ _with_line('picked_issue', _confirmed_issue)
 
 @record('draft_transfer')
 async def _draft_transfer(org: Org) -> Any:
-    return await _drafted(
+    return await send_draft(
         org,
         {
             'type': 'INT',
