@@ -54,7 +54,7 @@ def _product(db_session, record) -> ProductTemplate:
 
 
 def _kept_its_hyphens(db_session, record, code: str) -> ProductTemplate:
-    """Put *code* on the product as an earlier version stored it: as typed."""
+    """Put *code* on the product as given, past the form that would fold it."""
     product = _product(db_session, record)
     product.barcode = code
     db_session.commit()

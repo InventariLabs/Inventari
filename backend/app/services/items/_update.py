@@ -245,14 +245,14 @@ async def _stale_edit_refusal_async(db: AsyncSession, item: Item) -> Exception:
 
 
 async def _leave_a_hyphenated_code_async(
-    db: AsyncSession, item: Item, update_data: dict[str, Any], user: UserContextDTO
+    db: AsyncSession, item: Item, update_data: dict[str, object], user: UserContextDTO
 ) -> None:
     """Drop a code the form only sent back without the hyphens it is stored with.
 
     The form shows the record's code, or the product's when the record has none.
     """
     code = update_data.get('barcode')
-    if not code or user.organization_id is None:
+    if not code or not isinstance(code, str) or user.organization_id is None:
         return
     held = item.barcode
     if not held and item.template_id is not None:

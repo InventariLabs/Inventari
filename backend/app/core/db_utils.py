@@ -66,7 +66,8 @@ def typed_fragment_pattern(text: str) -> str:
 
 
 def code_ilike(
-    column: ColumnElement[Any] | InstrumentedAttribute[Any], pattern: str
+    column: InstrumentedAttribute[str] | InstrumentedAttribute[str | None],
+    pattern: str,
 ) -> ColumnElement[bool]:
     """``column.ilike(pattern)`` for a column holding product codes.
 

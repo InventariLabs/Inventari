@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import importlib.util
 import uuid
+from contextlib import nullcontext
 from pathlib import Path
 
 import pytest
@@ -75,7 +76,10 @@ class _Catalogue:
         return row
 
     def upgrade(self, revision) -> None:
-        with Operations.context(MigrationContext.configure(self.db.connection())):
+        context = MigrationContext.configure(self.db.connection())
+        # The test's own transaction stands in for the commit after each row.
+        context.autocommit_block = nullcontext
+        with Operations.context(context):
             revision.upgrade()
 
     def code(self, row) -> str | None:
@@ -104,6 +108,20 @@ def test_a_code_naming_one_product_loses_its_hyphens_wherever_it_is(
         '9780306406157',
         '9783161484100',
         '9781861978769',
+    ]
+
+
+def test_every_page_of_codes_is_read(revision, catalogue, monkeypatch):
+    monkeypatch.setattr(revision, '_PAGE', 1)
+    codes = ['978-83-7578-063-5', 'LOT-2026-A', '978-0-306-40615-7']
+    rows = [catalogue.product(code) for code in codes]
+
+    catalogue.upgrade(revision)
+
+    assert [catalogue.code(row) for row in rows] == [
+        '9788375780635',
+        'LOT-2026-A',
+        '9780306406157',
     ]
 
 
