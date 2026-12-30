@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from decimal import Decimal
-from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query
@@ -429,7 +428,7 @@ def _line_price(
     }
 
 
-def _product_units(product: ProductTemplateDTO | None) -> dict[str, Any]:
+def _product_units(product: ProductTemplateDTO | None) -> dict[str, object]:
     """The units an ingredient's line can be read in, from its product's card."""
     if product is None:
         return {}
