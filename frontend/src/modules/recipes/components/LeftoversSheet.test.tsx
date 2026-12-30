@@ -151,6 +151,36 @@ describe("putting leftovers away", () => {
   });
 });
 
+describe("naming the dish", () => {
+  it("offers the typed name as new beside products whose names hold it", async () => {
+    const saved = serveDish("uom-pcs");
+    server.use(
+      http.get("*/items/product-templates", () =>
+        HttpResponse.json([
+          { id: "tpl-stew", name: "Stew portions", uom_id: "uom-pcs" },
+        ]),
+      ),
+    );
+    const user = userEvent.setup();
+    renderSheet();
+    await screen.findByDisplayValue("Stew portions");
+    await user.click(screen.getByRole("button", { name: "Clear" }));
+    await user.type(screen.getByTestId("leftovers-product-input"), "Stew");
+
+    await user.click(
+      await screen.findByRole("button", { name: /Stew.*new product/i }),
+    );
+    await chooseTheFridge();
+    await user.click(screen.getByRole("button", { name: "Put away" }));
+
+    await waitFor(() => expect(saved).toHaveLength(1));
+    expect(saved[0]).toMatchObject({
+      product_template_id: null,
+      new_product_name: "Stew",
+    });
+  });
+});
+
 describe("the leftovers sheet guards the way out", () => {
   beforeEach(() => useFormGuardStore.getState().setDirtyForm(null));
   afterEach(() => useFormGuardStore.getState().setDirtyForm(null));

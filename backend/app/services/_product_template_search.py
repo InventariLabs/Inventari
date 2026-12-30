@@ -79,6 +79,9 @@ async def search_fuzzy_async(
 ) -> list[ProductTemplate]:
     """Name-only search over the organization's and global templates, ordered by name.
 
+    A product named exactly as typed comes first, so ``limit`` cannot cut it off
+    behind longer names that contain it.
+
     A phrase matching nothing as one substring is retried word by word: every word
     of at least ``_MIN_FALLBACK_WORD_LENGTH`` characters must appear, compared by
     its opening characters ("Ciecierzyca z puszki" finds "Ciecierzyca w puszce").
@@ -97,7 +100,10 @@ async def search_fuzzy_async(
         result = await db.scalars(
             select(ProductTemplate)
             .where(*conditions, visible)
-            .order_by(ProductTemplate.name)
+            .order_by(
+                ProductTemplate.name.ilike(escape_ilike(q)).desc(),
+                ProductTemplate.name,
+            )
             .limit(limit)
         )
         return list(result.all())

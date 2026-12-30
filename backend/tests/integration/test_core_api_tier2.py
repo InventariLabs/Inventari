@@ -587,6 +587,24 @@ class TestCoreProductTemplatesSearchFuzzy:
         )
         assert [t.name for t in result] == ['Cukier bialy 1kg', 'Cukier waniliowy']
 
+    async def test_the_very_name_comes_before_the_limit_cuts(
+        self,
+        real_async_db_session: AsyncSession,
+        async_test_storage_location,
+    ):
+        """A name typed in full is found however many longer names sort first."""
+        db = real_async_db_session
+        org_id = async_test_storage_location.organization_id
+        await _make_template(db, org_id, name='Bryndza z solą morską')
+        await _make_template(db, org_id, name='Czekolada z solą')
+        await _make_template(db, org_id, name='Sol')
+        await db.commit()
+
+        result = await core_api.product_templates.search_fuzzy_async(
+            db, org_id, 'sol', limit=2
+        )
+        assert [t.name for t in result] == ['Sol', 'Bryndza z solą morską']
+
 
 @pytest.mark.asyncio
 class TestCoreProductTemplatesSearchFuzzyMany:

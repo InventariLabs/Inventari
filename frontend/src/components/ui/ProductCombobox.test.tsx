@@ -524,6 +524,22 @@ describe("ProductCombobox", () => {
     expect(screen.getAllByRole("option")).toHaveLength(1);
   });
 
+  it("keeps a panel that creates nothing off a list of matches", async () => {
+    const user = userEvent.setup();
+    search.mockResolvedValue([stub("Peklosól")]);
+    render(
+      <ProductCombobox
+        {...baseProps}
+        renderNoResults={() => <div>Nothing found</div>}
+      />,
+    );
+
+    await user.type(screen.getByRole("combobox"), "Sól");
+    await screen.findByRole("option");
+
+    expect(screen.queryByText("Nothing found")).not.toBeInTheDocument();
+  });
+
   it("offers no create panel under results when the long text is exactly a listed product", async () => {
     const name = "a".repeat(120);
     search.mockResolvedValue([stub(name)]);

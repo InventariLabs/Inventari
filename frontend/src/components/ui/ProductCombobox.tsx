@@ -23,6 +23,13 @@ export interface ProductComboboxOption {
   is_stub?: boolean;
 }
 
+type RenderNoResults<T> = (
+  query: string,
+  select: (product: T) => void,
+  /** The panel stands under matches, so it must not say nothing matched. */
+  besideMatches?: boolean,
+) => React.ReactNode;
+
 /** The endpoint counts a query in code points, so one emoji is one character
  *  to it though `String.length` says two. */
 function characterCount(text: string): number {
@@ -34,36 +41,32 @@ function samePlace(a: DOMRect, b: DOMRect): boolean {
 }
 
 /**
- * A name past the search limit is searched by its opening, so results sharing
- * only that opening must not hide "add as new"; it stays unless a result has that
- * very name.
+ * A name can be part of another ("Salt" of "Curing salt"), and one past the
+ * search limit is searched by its opening only. Matches must not hide "add as
+ * new" then: it stays unless a result has that very name.
  */
 function createPanelBelow<T extends ProductComboboxOption>({
   query,
   results,
   settled,
   renderNoResults,
+  createsFromQuery,
   select,
 }: {
   query: string;
   results: T[];
   settled: boolean;
-  renderNoResults?: (
-    query: string,
-    select: (product: T) => void,
-  ) => React.ReactNode;
+  renderNoResults?: RenderNoResults<T>;
+  createsFromQuery?: boolean;
   select: (product: T) => void;
 }): React.ReactNode {
-  if (
-    !renderNoResults ||
-    !settled ||
-    characterCount(query) <= SEARCH_MAX_LENGTH
-  ) {
+  if (!renderNoResults || !settled || results.length === 0) return null;
+  if (!createsFromQuery && characterCount(query) <= SEARCH_MAX_LENGTH) {
     return null;
   }
   const wanted = query.toLowerCase();
   if (results.some((r) => r.name.trim().toLowerCase() === wanted)) return null;
-  return renderNoResults(query, select);
+  return renderNoResults(query, select, true);
 }
 
 /**
@@ -124,10 +127,12 @@ interface ProductComboboxProps<T extends ProductComboboxOption> {
    * to search, or it is past the search limit and no result is that name.
    * `select` picks the new record. Without it, an empty search closes.
    */
-  renderNoResults?: (
-    query: string,
-    select: (product: T) => void,
-  ) => React.ReactNode;
+  renderNoResults?: RenderNoResults<T>;
+  /**
+   * `renderNoResults` makes a product of the typed text, so it also ends a list
+   * of matches none of which has that name.
+   */
+  createsFromQuery?: boolean;
   /** Extra content at the end of a result row; the caller decides what it marks. */
   renderOptionMeta?: (product: T) => React.ReactNode;
   /** Takes the focus as it mounts: the first field of a sheet. */
@@ -179,10 +184,7 @@ function ProductComboboxMessage<T extends ProductComboboxOption>({
   /** Asks again with the text that failed. */
   onRetry: () => void;
   query: string;
-  renderNoResults?: (
-    query: string,
-    select: (product: T) => void,
-  ) => React.ReactNode;
+  renderNoResults?: RenderNoResults<T>;
   onSelect: (product: T) => void;
   t: TFunction;
 }) {
@@ -333,7 +335,7 @@ function ProductComboboxList<T extends ProductComboboxOption>({
           />
         ))}
       </div>
-      {footer}
+      {footer && <div className="border-t border-border">{footer}</div>}
     </>
   );
 }
@@ -388,6 +390,7 @@ function usePanelPlacement({
   resultCount,
   searching,
   empty,
+  footer,
   reset,
 }: {
   open: boolean;
@@ -396,6 +399,8 @@ function usePanelPlacement({
   /** The panel holds a one-line message (searching, nothing found), not rows. */
   searching: boolean;
   empty: boolean;
+  /** An "add as new" panel stands under the rows. */
+  footer: boolean;
   reset: () => void;
 }): ListPanelPlace | null {
   const loadingOrEmpty = searching || empty;
@@ -415,7 +420,7 @@ function usePanelPlacement({
       if (!rect) return;
       const estimatedHeight = loadingOrEmpty
         ? 120
-        : Math.min(240, Math.max(56, resultCount * 48));
+        : Math.min(240, Math.max(56, resultCount * 48 + (footer ? 160 : 0)));
       setPanelPos(
         placeListPanel(
           rect,
@@ -428,7 +433,7 @@ function usePanelPlacement({
     update();
     window.addEventListener("resize", update);
     return () => window.removeEventListener("resize", update);
-  }, [open, inputRef, resultCount, loadingOrEmpty, inputMoves]);
+  }, [open, inputRef, resultCount, loadingOrEmpty, footer, inputMoves]);
 
   // Closes the list when the form scrolls, but only if the input really moved and
   // was at rest:
@@ -467,6 +472,19 @@ function usePanelPlacement({
     };
   }, [open, inputRef]);
   return panelPos;
+}
+
+/**
+ * Arrow Down past the last row moves the focus to what stands under the rows:
+ * the button that adds, or the unit it waits for. False when nothing does.
+ */
+function focusPanelAction(panel: HTMLElement | null): boolean {
+  const action =
+    panel?.querySelector<HTMLElement>(
+      'button:not(:disabled):not([role="option"])',
+    ) ?? panel?.querySelector<HTMLElement>("select:not(:disabled)");
+  action?.focus();
+  return !!action;
 }
 
 /**
@@ -533,6 +551,7 @@ export function ProductCombobox<T extends ProductComboboxOption>({
   onClear,
   search,
   renderNoResults,
+  createsFromQuery,
   renderOptionMeta,
   label,
   labelClassName,
@@ -667,17 +686,35 @@ export function ProductCombobox<T extends ProductComboboxOption>({
 
   useDismissOnOutside(dropdownOpen, inputRef, panelRef, setDismissed);
   usePanelTabbing(dropdownOpen, inputRef, panelRef, closeForTab);
+  // Only a finished, successful search for this very text has a say.
+  const footer = createPanelBelow({
+    query: trimmedQuery,
+    results,
+    settled: trimmedQuery === searchedQuery && !searchFailed,
+    renderNoResults,
+    createsFromQuery,
+    select,
+  });
+
   const panelPos = usePanelPlacement({
     open: dropdownOpen,
     inputRef,
     resultCount: results.length,
     searching: showLoading,
     empty: showEmpty,
+    footer: !!footer,
     reset,
   });
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "ArrowDown" && showResults) {
+    if (
+      e.key === "ArrowDown" &&
+      selectedIndex >= results.length - 1 &&
+      focusPanelAction(panelRef.current)
+    ) {
+      e.preventDefault();
+      setSelectedIndex(-1);
+    } else if (e.key === "ArrowDown" && showResults) {
       e.preventDefault();
       setSelectedIndex((prev) => (prev < results.length - 1 ? prev + 1 : prev));
     } else if (e.key === "ArrowUp" && showResults) {
@@ -692,6 +729,18 @@ export function ProductCombobox<T extends ProductComboboxOption>({
       setSelectedIndex(-1);
       setDismissed(true);
     }
+  };
+
+  // The way back from the controls under the rows. A unit select keeps its own
+  // arrows, so only a button answers Arrow Up.
+  const handlePanelKeyDown = (e: React.KeyboardEvent) => {
+    const up = e.key === "ArrowUp" && e.target instanceof HTMLButtonElement;
+    if (!up && e.key !== "Escape") return;
+    e.preventDefault();
+    setSelectedIndex(up ? results.length - 1 : -1);
+    inputRef.current?.focus();
+    // After the focus, which opens the panel.
+    if (!up) setDismissed(true);
   };
 
   return (
@@ -773,6 +822,9 @@ export function ProductCombobox<T extends ProductComboboxOption>({
         createPortal(
           <div
             ref={panelRef}
+            // Only hears the keys of the controls it holds.
+            role="presentation"
+            onKeyDown={handlePanelKeyDown}
             style={{
               position: "fixed",
               top: panelPos.top,
@@ -815,15 +867,7 @@ export function ProductCombobox<T extends ProductComboboxOption>({
                 onPick={select}
                 testId={testId}
                 renderOptionMeta={renderOptionMeta}
-                footer={createPanelBelow({
-                  query: trimmedQuery,
-                  results,
-                  // Only a finished, successful search for this very text
-                  // has a say.
-                  settled: trimmedQuery === searchedQuery && !searchFailed,
-                  renderNoResults,
-                  select,
-                })}
+                footer={footer}
               />
             )}
           </div>,

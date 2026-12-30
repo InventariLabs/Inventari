@@ -162,14 +162,16 @@ export function QuickCreateUnitField({
 }
 
 interface ProductQuickCreatePanelProps<T> extends QuickCreateOptions<T> {
-  /** The typed name that matched nothing, which the product is made from. */
+  /** The typed name, which no product carries and the product is made from. */
   query: string;
+  /** Other products matched the name, so it must not read "nothing matched". */
+  besideMatches?: boolean;
   /** Prefix for `data-testid` on the panel's controls. */
   testId: string;
 }
 
 /**
- * The way out of a search that matched nothing: make the typed name a product
+ * The way out of a search that did not find the typed name: make it a product
  * in a chosen unit.
  *
  * Rendered by the combobox and by the receive screen's scan field, which keeps
@@ -177,6 +179,7 @@ interface ProductQuickCreatePanelProps<T> extends QuickCreateOptions<T> {
  */
 export function ProductQuickCreatePanel<T>({
   query,
+  besideMatches,
   testId,
   ...options
 }: ProductQuickCreatePanelProps<T>) {
@@ -185,10 +188,18 @@ export function ProductQuickCreatePanel<T>({
     useProductQuickCreate(options);
 
   return (
-    <div className="p-3 space-y-2">
-      <p className="text-xs text-on-muted [overflow-wrap:anywhere]">
-        {t("productQuickCreate.noMatch", { query })}
-      </p>
+    // Named, so that a screen reader says what the unit is asked for when the
+    // focus lands on it first.
+    <div
+      role="group"
+      aria-label={t("productQuickCreate.addAsNew", { name: query })}
+      className="p-3 space-y-2"
+    >
+      {!besideMatches && (
+        <p className="text-xs text-on-muted [overflow-wrap:anywhere]">
+          {t("productQuickCreate.noMatch", { query })}
+        </p>
+      )}
       {/* The unit is asked beside the button it unlocks: the reason for a
           disabled button is not found in another field. */}
       <QuickCreateUnitField
@@ -223,8 +234,8 @@ export function ProductQuickCreatePanel<T>({
 }
 
 /**
- * `ProductCombobox` that also offers to create the product when nothing
- * matches; the app has no "new product" screen. It asks for a unit too, because
+ * `ProductCombobox` that also offers to create the product when no match has
+ * the typed name; the app has no "new product" screen. It asks for a unit too, because
  * a product without one gives a module no measure for its quantities.
  *
  * A module passes its own search and create call. Portal, debounce, keyboard
@@ -255,9 +266,11 @@ export function ProductQuickCreateSearch<T extends ProductComboboxOption>({
       maxLength={PRODUCT_NAME_MAX_LENGTH}
       renderOptionMeta={renderOptionMeta}
       onQueryChange={onQueryChange}
-      renderNoResults={(query, select) => (
+      createsFromQuery
+      renderNoResults={(query, select, besideMatches) => (
         <ProductQuickCreatePanel
           query={query}
+          besideMatches={besideMatches}
           createProduct={createProduct}
           onSelect={select}
           testId={testId}

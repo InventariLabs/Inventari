@@ -204,6 +204,7 @@ export function LeftoversSheet({
             search={searchProducts}
             initialQuery={product ? undefined : recipeName}
             maxLength={255}
+            createsFromQuery
             renderNoResults={(query, select) => (
               <div className="p-2">
                 <Button

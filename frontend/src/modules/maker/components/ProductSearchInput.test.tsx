@@ -5,6 +5,7 @@ import {
   fireEvent,
   waitFor,
   act,
+  within,
 } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ProductSearchInput } from "./ProductSearchInput";
@@ -30,9 +31,12 @@ const reads = vi.hoisted(() => ({
   refetch: vi.fn(),
 }));
 
+/** The products that have a recipe. */
+const recipes = vi.hoisted(() => ({ ids: ["tpl-with-formula"] }));
+
 vi.mock("@/modules/maker/hooks/useBom", () => ({
   useTemplateIdsWithBom: () => ({
-    data: reads.formulasFailed ? undefined : ["tpl-with-formula"],
+    data: reads.formulasFailed ? undefined : recipes.ids,
     isError: reads.formulasFailed,
     refetch: reads.refetch,
   }),
@@ -436,5 +440,119 @@ describe("ProductSearchInput", () => {
     expect(
       screen.queryByTestId("maker-product-search-has-formula"),
     ).not.toBeInTheDocument();
+  });
+});
+
+describe("ProductSearchInput beside products whose names hold the typed one", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    reads.formulasFailed = false;
+    reads.unitsFailed = false;
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+  });
+
+  async function search(value: string) {
+    type(value);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(400);
+    });
+    await screen.findAllByTestId("maker-product-search-result");
+  }
+
+  it("ends the list with the typed name as a new product, unit asked", async () => {
+    productSearch.mockResolvedValue([stub("Peklosól")]);
+    createProduct.mockResolvedValue(stub("Sól"));
+    render(<ProductSearchInput onSelect={vi.fn()} />);
+
+    await search(" Sól ");
+
+    const add = screen.getByRole("button", {
+      name: 'Add "Sól" as a new product',
+    });
+    expect(add).toBeDisabled();
+    expect(screen.queryByText(/No product matches/)).not.toBeInTheDocument();
+    fireEvent.change(screen.getByTestId("maker-product-search-uom"), {
+      target: { value: "uom-kg" },
+    });
+    fireEvent.click(add);
+
+    await waitFor(() =>
+      expect(createProduct).toHaveBeenCalledWith("Sól", "uom-kg"),
+    );
+  });
+
+  it("offers nothing when a match is exactly the typed name", async () => {
+    productSearch.mockResolvedValue([
+      stub("Peklosól"),
+      { ...stub(" SÓL "), product_template_id: "tpl-salt" },
+    ]);
+    render(<ProductSearchInput onSelect={vi.fn()} />);
+
+    await search("sól");
+
+    expect(
+      screen.queryByTestId("maker-product-search-create"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("takes Arrow Down past the last match to the unit, named for the new product", async () => {
+    productSearch.mockResolvedValue([stub("Peklosól")]);
+    render(<ProductSearchInput onSelect={vi.fn()} />);
+    await search("Sól");
+    const box = screen.getByTestId("maker-product-search-input");
+
+    fireEvent.keyDown(box, { key: "ArrowDown" });
+    expect(box).toHaveAttribute("aria-activedescendant");
+    fireEvent.keyDown(box, { key: "ArrowDown" });
+
+    const unit = screen.getByTestId("maker-product-search-uom");
+    expect(unit).toHaveFocus();
+    expect(box).not.toHaveAttribute("aria-activedescendant");
+    expect(
+      screen.getByRole("group", { name: 'Add "Sól" as a new product' }),
+    ).toContainElement(unit);
+    // Escape leads back to the box and closes the list.
+    fireEvent.keyDown(unit, { key: "Escape" });
+    expect(box).toHaveFocus();
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+  });
+
+  it("takes Arrow Down to the add button when the unit is known, and Arrow Up back", async () => {
+    productSearch.mockResolvedValue([stub("Peklosól")]);
+    render(<ProductSearchInput onSelect={vi.fn()} defaultUomSymbol="kg" />);
+    await search("Sól");
+    const box = screen.getByTestId("maker-product-search-input");
+
+    fireEvent.keyDown(box, { key: "ArrowDown" });
+    fireEvent.keyDown(box, { key: "ArrowDown" });
+    const add = screen.getByTestId("maker-product-search-create");
+    expect(add).toHaveFocus();
+
+    fireEvent.keyDown(add, { key: "ArrowUp" });
+    expect(box).toHaveFocus();
+    expect(screen.getByTestId("maker-product-search-result")).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+  });
+
+  it("lists the very name before the products with a recipe", async () => {
+    // Ten names with a recipe, which would otherwise fill the whole list.
+    const withRecipe = Array.from({ length: 10 }, (_, index) => ({
+      ...stub(`Sól ${index}`),
+      product_template_id: `tpl-recipe-${index}`,
+    }));
+    recipes.ids = withRecipe.map((p) => p.product_template_id);
+    productSearch.mockResolvedValue([
+      ...withRecipe,
+      { ...stub("Sól"), product_template_id: "tpl-plain" },
+    ]);
+    render(<ProductSearchInput onSelect={vi.fn()} formulaBadge />);
+
+    await search("sól");
+
+    const rows = screen.getAllByTestId("maker-product-search-result");
+    expect(rows).toHaveLength(10);
+    expect(within(rows[0]).getByText("Sól")).toBeInTheDocument();
   });
 });
