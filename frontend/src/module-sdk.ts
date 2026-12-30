@@ -107,6 +107,8 @@ export { useMediaQuery } from "@/hooks/useMediaQuery";
 export { useRecordOnPhone } from "@/hooks/useRecordOnPhone";
 // The first field of a sheet takes the focus, not the header's Close.
 export { useFocusOnMount } from "@/hooks/useFocusOnMount";
+// A textarea as tall as its text.
+export { useGrowWithText } from "@/hooks/useGrowWithText";
 // A single permission key, for a right another module's manifest declares (an
 // approval screen asks `approvals:approve`). `signedInHolds` answers the same
 // outside a component, so a `searchProvider` can skip a request the API would
@@ -262,6 +264,8 @@ export { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 export { CardLink } from "@/components/ui/CardLink";
 export { CompositionBar } from "@/components/ui/CompositionBar";
 export { Textarea } from "@/components/ui/Textarea";
+// The dashed rule of a text written straight onto a page.
+export { WRITING_LINE } from "@/components/ui/writingLine";
 // A quantity field, and the step a unit's precision allows: the same floor the
 // store rounds to, said before the server refuses it.
 export { QuantityInput } from "@/components/ui/QuantityInput";

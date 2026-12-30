@@ -2,6 +2,9 @@ import { createContext, useContext, useEffect, type ReactNode } from "react";
 
 interface PageHeaderData {
   title?: string;
+  /** The page draws its own heading: the shell names none, not even the
+   *  section's. */
+  untitled?: boolean;
   subtitle?: string;
   /** A phone leaves the subtitle out. Set this where it carries a fact the
    *  page says nowhere else. */

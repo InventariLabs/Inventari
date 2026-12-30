@@ -205,6 +205,10 @@ under each release's tag:
   entry of its navigation. For a module:
   `approvals_api.register_target_lines_provider` puts a target's lines beside
   the decision.
+- **A recipe is written on its own page**, laid out like the recipe itself:
+  every text you can change has a dashed line, and each group's steps stand
+  beside its ingredients. Adding, editing and checking an imported recipe all
+  use it, in place of the former windows.
 - The screens are laid out anew for a phone: lists show rows instead of tall
   cards, the step that is due stands in a bar at the bottom, and the other
   actions are behind the three dots.
