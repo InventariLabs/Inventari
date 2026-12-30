@@ -103,8 +103,8 @@ describe("buildSteps — inline numbered steps", () => {
     const steps = buildSteps("## Przygotowanie\n1. Krok\n2. Krok");
     expect(steps).toHaveLength(2);
     expect(steps.map((s) => s.stepNumber)).toEqual([1, 2]);
-    expect(steps[0].title).toBe("Krok");
-    expect(steps[1].title).toBe("Krok");
+    expect(steps[0].body).toBe("Krok");
+    expect(steps[1].body).toBe("Krok");
   });
 
   it("skips a heading between numbered steps", () => {
@@ -271,8 +271,8 @@ describe("CookingMode dialog semantics", () => {
 describe("CookingMode kitchen ergonomics", () => {
   it("renders the active step heading large enough to read from a distance", () => {
     renderCookingMode("1. Boil water\n2. Fry onions");
-    const activeHeading = screen.getByText("Boil water");
-    expect(activeHeading).toHaveClass("text-2xl");
+    // A Markdown step's paragraph takes its size from the block around it.
+    expect(screen.getByText("Boil water").closest(".text-2xl")).not.toBeNull();
   });
 
   it("renders inline-numbered step bodies large in the active step", () => {
@@ -320,5 +320,176 @@ describe("CookingMode — ingredient groups", () => {
     expect(
       Array.from(list.children, (item) => item.firstElementChild?.textContent),
     ).toEqual(["Salt", "Dough", "Flour"]);
+  });
+});
+
+describe("CookingMode — Markdown recipes", () => {
+  /** The dialog's text is all that is read on screen, markup included. */
+  const shown = () => screen.getByRole("dialog").textContent ?? "";
+  const cards = () => screen.getAllByRole("button", { name: /^Step \d+$/ });
+
+  it("renders a step as the recipe page does, with no raw markup", () => {
+    renderCookingMode(
+      "## Method\n\n1. **Fry the sausage:** Heat *oil* in a [pan](https://example.com/pan).\n   - slice it\n   - brown it\n2. Serve\n\n   ### On the side\n\n   Bread.",
+    );
+    expect(shown()).not.toMatch(/[*#]|\]\(|- /);
+    expect(screen.getByText("Fry the sausage:").tagName).toBe("STRONG");
+    expect(screen.getByRole("link", { name: "pan" })).toHaveAttribute(
+      "href",
+      "https://example.com/pan",
+    );
+    expect(screen.getByText("brown it").tagName).toBe("LI");
+    expect(screen.getByRole("heading", { name: "Method" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "On the side" }),
+    ).toBeInTheDocument();
+    expect(cards()).toHaveLength(2);
+  });
+
+  it("keeps the sections after the steps out of the steps", () => {
+    renderCookingMode(
+      "## Sposób przygotowania\n\n1. Ugotuj ryż.\n2. Podawaj.\n\n## Wskazówki\n\n- Ryż opłucz.\n\n## Przechowywanie\n\nDo 3 dni w lodówce.",
+    );
+    expect(cards()).toHaveLength(2);
+    expect(cards()[1]).not.toHaveTextContent(/Ryż opłucz|lodówce/);
+    for (const name of ["Wskazówki", "Przechowywanie"]) {
+      expect(screen.getByRole("heading", { name })).toBeInTheDocument();
+    }
+    expect(screen.getByText("Do 3 dni w lodówce.")).toBeInTheDocument();
+  });
+
+  it("keeps the notes of a recipe without numbers out of the steps", () => {
+    renderCookingMode(
+      "## Przygotowanie\n\nPodgrzej **olej**.\n\nDodaj cebulę.\n\n## Wskazówki\n\n- Ryż opłucz.\n\n### Na ostro\n\nDodaj chili.\n\n## Przechowywanie\n\nDo 3 dni w lodówce.",
+    );
+    expect(cards()).toHaveLength(2);
+    for (const name of ["Wskazówki", "Na ostro", "Przechowywanie"]) {
+      const heading = screen.getByRole("heading", { name });
+      expect(heading.closest('[role="button"]')).toBeNull();
+    }
+    expect(screen.getByText("Ryż opłucz.").tagName).toBe("LI");
+  });
+
+  it.each([
+    [
+      "sections that are all cooked",
+      "## Dough\nKnead.\n## Filling\nMash.\n## Serving\nSlice.",
+      ["Knead.", "Mash.", "Slice."],
+      undefined,
+    ],
+    [
+      "notes between two cooked sections",
+      "## Dough\n\nKnead.\n\n## Tips & variations\n\nRest it.\n\n## Filling\n\nMash.",
+      ["Knead.", "Mash."],
+      "## Tips & variations\n\nRest it.",
+    ],
+    [
+      "numbered notes under steps without numbers",
+      "## Method\n\nHeat oil.\n\nAdd onions.\n\n## Tips\n\n1. Salt late.",
+      ["Heat oil.", "Add onions."],
+      "## Tips\n\n1. Salt late.",
+    ],
+    [
+      "numbered notes under numbered steps",
+      "1. Boil.\n2. Fry.\n\n## Tips\n\n1. Salt late.",
+      ["Boil.", "Fry."],
+      "## Tips\n\n1. Salt late.",
+    ],
+    [
+      "one step per line above the notes",
+      "Heat oil\nAdd onions\n\n## Chef’s notes:\n\nSalt late.",
+      ["Heat oil", "Add onions"],
+      "## Chef’s notes:\n\nSalt late.",
+    ],
+    [
+      "notes titled in bold, or with a colon",
+      "1. Boil.\n2. Fry.\n\n**Tips**\n\n- Salt late.\n\nStorage:\n\nThree days.",
+      ["Boil.", "Fry."],
+      "**Tips**\n\n- Salt late.\n\nStorage:\n\nThree days.",
+    ],
+    [
+      "a cooked section after notes titled in bold",
+      "Knead.\n\n**Tips:**\n\nRest it.\n\n## Filling\n\nMash.",
+      ["Knead.", "Mash."],
+      "**Tips:**\n\nRest it.",
+    ],
+    [
+      "a step that opens with a word of the notes",
+      "## Tip the dough out\n\nFold it.\n\nNote the colour.",
+      ["Fold it.", "Note the colour."],
+      undefined,
+    ],
+    [
+      "nothing but notes",
+      "## Notes\n\nMix.\n\nBake.",
+      ["Mix.", "Bake."],
+      undefined,
+    ],
+  ])("tells steps from notes: %s", (_case, text, bodies, notes) => {
+    const blocks = buildSteps(text);
+    const steps = blocks.filter((b) => b.type === "step");
+    expect(steps.map((s) => s.body)).toEqual(bodies);
+    expect(blocks.find((b) => b.type === "text")?.body).toBe(notes);
+  });
+
+  it("puts a heading above the step it opens, and keeps loose text with its step", () => {
+    const steps = buildSteps(
+      "Serves four.\n\n1. Mix.\n\nUse a big bowl.\n\n## Baking\n\n2. Bake.",
+    );
+    expect(steps.map((s) => [s.lead, s.body])).toEqual([
+      ["Serves four.", "Mix.\n\nUse a big bowl."],
+      ["## Baking", "Bake."],
+    ]);
+  });
+
+  it("splits a recipe without numbers into its paragraphs and bullets", () => {
+    const steps = buildSteps(
+      "## Method\n\nHeat **oil** in a wide pan and wait.\n\n- Add onions\n- Serve",
+    );
+    expect(steps.map((s) => s.body)).toEqual([
+      "Heat **oil** in a wide pan and wait.",
+      "Add onions",
+      "Serve",
+    ]);
+  });
+
+  it("keeps one step per line when a line carries emphasis", () => {
+    const steps = buildSteps("Heat **oil**\nAdd onions\nServe");
+    expect(steps.map((s) => s.body)).toEqual([
+      "Heat **oil**",
+      "Add onions",
+      "Serve",
+    ]);
+  });
+
+  it("does not let sentences ending before a number swallow the sections", () => {
+    const steps = buildSteps("1. Boil.\n2. Fry.\n\n## Tips\n\n- Salt late.");
+    expect(steps.map((s) => [s.type, s.body])).toEqual([
+      ["step", "Boil."],
+      ["step", "Fry."],
+      ["text", "## Tips\n\n- Salt late."],
+    ]);
+  });
+
+  it("keeps a reference link whole in the step that uses it", () => {
+    renderCookingMode(
+      "1. Read [the guide][g].\n2. Serve.\n\n[g]: https://example.com/g",
+    );
+    expect(screen.getByRole("link", { name: "the guide" })).toHaveAttribute(
+      "href",
+      "https://example.com/g",
+    );
+  });
+
+  it("offers the timer when emphasis parts the number from its unit", () => {
+    renderCookingMode("1. Simmer for **20** minutes.\n2. Serve.");
+    expect(screen.getByRole("button", { name: /20:00/ })).toBeInTheDocument();
+  });
+
+  it("leaves Enter on a control inside a card to that control", () => {
+    renderCookingMode("1. Simmer for 2 minutes.\n2. Serve.");
+    const timer = screen.getByRole("button", { name: /2:00/ });
+    // fireEvent returns false when the default action was cancelled.
+    expect(fireEvent.keyDown(timer, { key: "Enter" })).toBe(true);
   });
 });
