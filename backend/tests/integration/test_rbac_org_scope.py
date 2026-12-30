@@ -250,7 +250,7 @@ class TestRoleLinksFollowMembership:
         org_b = await self._org(db)
         theirs = await self._role(db, [SystemPermission.ORG_READ.value], org_b.id)
 
-        with pytest.raises(ValueError, match='different organization'):
+        with pytest.raises(ValueError, match='Role not found'):
             await update_role_permissions_async(
                 db,
                 organization_id=org_a.id,
