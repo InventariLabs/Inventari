@@ -1,18 +1,16 @@
 """The sizes production ships, and the ones the guide tells a host to set, fit.
 
-``DEPLOYMENT.md`` ("Sizing the services to the host") states what one backend
-worker needs and which variables to set for a host. Two of its promises were
-broken by the compose file itself: the shipped memory limit held fewer
-workers than the shipped worker count, so the workers were killed for
-outgrowing it, and PgBouncer's client limit was fixed in the compose file at
-exactly what the guide's largest row opens, with no way to raise it from
-``.env``.
+``DEPLOYMENT.md`` ("Sizing the services to the host") states what the backend
+workers need and which variables to set for a host. The shipped memory limit
+and every row of its table hold their workers at start-up size plus the growth
+allowed, and PgBouncer accepts the connections they open.
 """
 
 from __future__ import annotations
 
 import os
 import re
+import runpy
 from pathlib import Path
 
 import pytest
@@ -50,11 +48,22 @@ def _megabytes(size: str) -> int:
     return int(number) * (1024 if unit == 'g' else 1)
 
 
-def _worker_megabytes() -> int:
-    """What the guide says one worker needs, start-up size plus allowed growth."""
-    found = re.search(r'about (\d+) MB each', _guide())
-    assert found, 'the guide no longer states what a worker needs'
+def _stated_megabytes(pattern: str) -> int:
+    found = re.search(pattern, _guide())
+    assert found, f'the guide no longer states {pattern!r}'
     return int(found.group(1))
+
+
+def _needed_megabytes(workers: int) -> int:
+    """The shared application, and each worker's own memory at start-up plus
+    the growth it is allowed before it is replaced."""
+    shared = _stated_megabytes(r'about (\d+) MB\s+shared')
+    own = _stated_megabytes(r'about (\d+) MB\s+of its own')
+    growth = _default(
+        _services()['backend']['environment']['BACKEND_WORKER_MAX_GROWTH_MB'],
+        'BACKEND_WORKER_MAX_GROWTH_MB',
+    )
+    return shared + workers * (own + int(growth))
 
 
 def _sizing_rows() -> list[dict[str, str]]:
@@ -84,11 +93,19 @@ def _shipped() -> dict[str, str]:
     }
 
 
+def test_the_workers_share_one_loaded_application() -> None:
+    """The guide's figures count the application once; without preloading,
+    every worker holds a copy and the shipped limit is too small."""
+    config = runpy.run_path(str(_REPO_ROOT / 'backend' / 'gunicorn.conf.py'))
+
+    assert config['preload_app'] is True
+
+
 def test_the_shipped_memory_holds_the_shipped_workers() -> None:
     shipped = _shipped()
 
     workers = int(shipped['WEB_CONCURRENCY'])
-    assert _megabytes(shipped['BACKEND_MEM_LIMIT']) >= workers * _worker_megabytes()
+    assert _megabytes(shipped['BACKEND_MEM_LIMIT']) >= _needed_megabytes(workers)
 
 
 def test_the_shipped_workers_stay_below_the_client_limit() -> None:
@@ -107,7 +124,7 @@ def test_every_host_the_guide_sizes_fits_its_memory_and_the_client_limit() -> No
         workers = int(row['WEB_CONCURRENCY'])
         memory = _megabytes(row['BACKEND_MEM_LIMIT'])
         client_limit = int(row.get('PGBOUNCER_MAX_CLIENT_CONN') or shipped_limit)
-        assert memory >= workers * _worker_megabytes(), row
+        assert memory >= _needed_megabytes(workers), row
         assert workers * _CONNECTIONS_PER_WORKER < client_limit, row
 
 

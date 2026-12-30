@@ -20,6 +20,10 @@ under each release's tag:
 
 ### Added
 
+- **Requests from a public page**, for modules: visitors without an account say
+  how much of something they will bring or want, withdraw it from the same
+  browser, and their names are deleted after the day the module sets
+  (`PublicRequests`, [the guide](MODULES_GUIDE.md#endpoints-without-an-account)).
 - **Products and notes in the meal plan**: a meal takes a recipe, a product with
   a quantity, or a few words. A planned product counts in the shopping list and
   the nutrition figures, and **Eaten** takes its amount out of stock; a note
@@ -769,7 +773,13 @@ under each release's tag:
   comma of its own. Check the quantities and prices of files imported that way.
 - Stock can be received, issued and moved on a page opened over plain http, as
   by the server's address on a home network. Saving such a change failed there.
+- On the locations screen, choosing another location or following a link no
+  longer drops what you typed under **Settings** without asking.
 
+- **The backend no longer runs out of memory with its default settings.** Four
+  workers each loaded the whole application and filled the 2 GiB the backend is
+  given, so the server killed one, along with the requests it was answering.
+  They now share one copy and start at about 1 GiB.
 - **A weak connection no longer stalls the app.** A request with no answer is
   given up after 30 seconds, ten minutes for a file or an AI answer, and the
   scans and counts waiting behind it are sent. A part of the app that fails to
@@ -806,6 +816,8 @@ under each release's tag:
 - If you use Order link: the customer's page says **Paid** once an order is paid
   in full, and no longer shows the amount owed or the day it is due. There is
   nothing to do.
+- If `.env` sets `BACKEND_MEM_LIMIT=1g`, as DEPLOYMENT.md said for a 4 GB
+  server: set it to `1536m`, which two workers need.
 - If the mail server in **Settings → Email** is on your own network or the
   machine itself: set `SMTP_ALLOW_PRIVATE_NETWORKS=true` in `.env` and recreate
   the backend, or its mail is no longer sent
@@ -858,6 +870,10 @@ under each release's tag:
 
 - A module with a control that appears on hover hides it with
   `hoverable:md:opacity-0` instead of `md:opacity-0`, or a tablet never shows it.
+- **Breaking.** The production server now imports a module once and starts its
+  workers as copies of that process. A module that opens a connection, starts a
+  thread or picks a per-process identifier when it is imported does that in
+  `on_startup` instead.
 
 ## v0.15.0 - 2026-12-24
 

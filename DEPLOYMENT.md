@@ -296,7 +296,7 @@ frontend) and the system taking about 1.5 GB:
 
 | Host | `BACKEND_MEM_LIMIT` | `WEB_CONCURRENCY` | `PGBOUNCER_MAX_CLIENT_CONN` | `DB_MEM_LIMIT` | `DB_SHARED_BUFFERS` | `DB_EFFECTIVE_CACHE_SIZE` |
 |---|---|---|---|---|---|---|
-| 4 GB | `1g` | `2` | `300` | `1g` | `256MB` | `1GB` |
+| 4 GB | `1536m` | `2` | `300` | `1g` | `256MB` | `1GB` |
 | 8 GB | `3g` | `4` | `300` | `3g` | `768MB` | `3GB` |
 | 16 GB | `6g` | `6` | `400` | `7g` | `1792MB` | `7GB` |
 
@@ -307,17 +307,21 @@ shipped limit of 300 would leave no room above. What PgBouncer opens to the
 database stays its own pool (`DEFAULT_POOL_SIZE: 30` in
 `docker-compose.prod.yml`), so the client limit costs the database nothing.
 
+The backend loads the application once and starts its workers from that copy,
+so they share most of it. `BACKEND_MEM_LIMIT` has to hold about 450 MB shared
+by all of them and, for each worker, about 150 MB of its own at start-up plus
+the growth allowed below. With the defaults that is about 1.9 GB for four
+workers, which the shipped `2g` holds, and 1.2 GB for two. An export of
+thousands of rows to a spreadsheet is written by a process of its own, which
+loads the application again: about 370 MB more while it runs.
+
 Python does not give the memory of a large answer back to the system, so a
 worker replaces itself instead: between requests, once it has grown
 `BACKEND_WORKER_MAX_GROWTH_MB` (default `200`) over the size it started at,
 and when it has sat idle for `BACKEND_WORKER_IDLE_RECYCLE_SECONDS` (default
 `120`; `0` turns this rule off) more than a quarter over that size. The
 worker finishes the request it is answering, the arbiter starts a fresh one,
-and the log says why: `Replacing worker (pid:…)`. The limit
-`BACKEND_MEM_LIMIT` then has to hold `WEB_CONCURRENCY` workers each at their
-start-up size plus the growth allowed — about 450 MB each with the defaults —
-which is what the shipped `2g` for four workers and the table's numbers leave
-room for.
+and the log says why: `Replacing worker (pid:…)`.
 
 ## Optional: the Open Food Facts database
 

@@ -42,6 +42,26 @@
       "verdict": "integration-only",
       "reason": "PublicLinkCard calls it, at the path the widgets screen hands it, so no call names the route."
     },
+    "/api/v1/example-widgets/{widget_id}/requests": {
+      "owner": "maintainers",
+      "verdict": "integration-only",
+      "reason": "The reference module shows a module author how an organization works on the requests its public page takes; the widgets screen has no list of them."
+    },
+    "/api/v1/example-widgets/{widget_id}/requests/{request_id}": {
+      "owner": "maintainers",
+      "verdict": "integration-only",
+      "reason": "The reference module shows a module author how an organization works on the requests its public page takes; the widgets screen has no list of them."
+    },
+    "/api/v1/example-widgets/{widget_id}/requests/arrived": {
+      "owner": "maintainers",
+      "verdict": "integration-only",
+      "reason": "The reference module shows a module author how an organization works on the requests its public page takes; the widgets screen has no list of them."
+    },
+    "/api/v1/example-widgets/{widget_id}/requests/kept": {
+      "owner": "maintainers",
+      "verdict": "integration-only",
+      "reason": "The reference module shows a module author how an organization works on the requests its public page takes; the widgets screen has no list of them."
+    },
     "/api/v1/rentals/catalogue/public-link": {
       "owner": "maintainers",
       "verdict": "integration-only",

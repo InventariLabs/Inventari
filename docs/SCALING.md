@@ -256,6 +256,7 @@ the first three set in the environment (`.env.example`).
 | `organization_export_jobs` | A day after the copy was asked for, with the ZIP it stored, or as soon as a newer copy is ready: the archive holds everything the organization has | The latest copy, younger than a day |
 | `item_import_jobs` | A week after the import last reported, with its answer and the list of refused rows | Jobs that moved within the week |
 | `idempotency_keys` | A day after the write whose answer it keeps: a retry after a lost answer comes within minutes, and an older key is read as absent anyway | Answers younger than a day |
+| `public_requests` | The day after the one the module that took the request named; a request holds a name | Requests within their module's time, at most 1000 open per record |
 | `webhook_delivery_logs` | After each organization's `log_retention_days` (30 by default), by the webhooks module's own job | |
 | `items` (archived) | After an organization's `archive_retention_days`, only if it set one | Everything otherwise |
 

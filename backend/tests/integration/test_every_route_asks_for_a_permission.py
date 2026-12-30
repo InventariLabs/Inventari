@@ -98,6 +98,11 @@ _OPEN = {
     'GET /public/pictures': 'the signature in the address is the authority',
     # The reference module's shared link: the token, in a header.
     'GET /public/example-widgets/widget': 'the token is the authority',
+    'POST /public/example-widgets/widget/requests': 'the token is the authority',
+    'POST /public/example-widgets/widget/requests/mine': 'the token is the authority',
+    'POST /public/example-widgets/widget/requests/withdraw': (
+        'the token is the authority'
+    ),
     'POST /api/v1/auth/password-reset/_dev_token': 'only under TESTING, for E2E',
     'POST /api/v1/demo/sandbox': 'a demo visitor opening their own sandbox',
     # The equipment attestation page: the holder confirms from an e-mailed

@@ -297,6 +297,22 @@ def _public_link_group(db, name: str) -> OrphanGroup | None:
     )
 
 
+def _public_request_group(db, name: str) -> OrphanGroup | None:
+    if not _table_exists(db, 'public_requests'):
+        return None
+    count = _scalar_count(
+        db, 'SELECT count(*) FROM public_requests WHERE module = :n', {'n': name}
+    )
+    if not count:
+        return None
+    return OrphanGroup(
+        label="requests from the public pages of this module's records",
+        singular="request from a public page of this module's records",
+        count=count,
+        where='public_requests — each is deleted after the day the module set',
+    )
+
+
 def _webhook_group(db, name: str) -> OrphanGroup | None:
     if not _table_exists(db, 'webhook_endpoints'):
         return None
@@ -382,6 +398,7 @@ def collect_orphans(name: str) -> OrphanReport:
                 lambda: _own_tables_group(db, module_tables),
                 lambda: _enabled_group(db, name),
                 lambda: _public_link_group(db, name),
+                lambda: _public_request_group(db, name),
                 lambda: _webhook_group(db, name),
                 lambda: _notification_group(db, name),
                 lambda: _prefixed_group(
