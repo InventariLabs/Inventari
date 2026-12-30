@@ -448,6 +448,19 @@ under each release's tag:
 
 ### Fixed
 
+- Correcting a completed internal transfer could lose stock or invent it. The
+  difference now moves as a transfer of its own, back to the source or on to
+  the destination, with a change on both shelves. It is refused when the shelf
+  it would take from no longer holds the goods, and lines that go up and down
+  are corrected separately.
+- Correcting a receipt or an issue whose goods had since been moved wrote the
+  movement on another shelf than the quantity.
+- A production run whose recipe used a smaller unit than the stock is kept in,
+  such as grams of a product kept in kilograms, could leave the stock and its
+  movement history 0.001 apart, or end in a server error. A quantity too small
+  to record is now refused with a message that says so.
+- Sending **Record a run already made** or a portion twice with the same
+  `Idempotency-Key` recorded it twice.
 - **Stock on a date** showed quantity by the day a document was typed in and
   value by the date on it, so one report contradicted itself. Both now follow
   the date on the document, on the screen and in print: a delivery entered later
@@ -674,6 +687,14 @@ under each release's tag:
 
 **Every installation**
 
+- The update changes no stored quantity, so a difference that a correction or a
+  run has already caused stays.
+  **Inventory → Statistics → Reconciliation** shows whether you have one. Look
+  at the products on your corrections of transfers, receipts and issues, and
+  at ingredients that recipes state in a smaller unit. Check their shelves and
+  set each quantity to what is there, in a stock take or on the item, and add
+  again goods that have no record left. The movement history and the cost
+  history keep the earlier difference, so the report goes on showing it.
 - If you use Order link: the printed order confirmation now carries the
   customer's link as a QR code. Whoever holds the paper can order in the
   customer's name, so give it to nobody else.
