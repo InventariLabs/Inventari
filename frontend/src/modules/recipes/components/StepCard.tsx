@@ -1,10 +1,12 @@
 import { Timer, Pause, Play, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import type { TFunction } from "i18next";
-import type { ParsedBlock } from "./InstructionsView";
+import { MarkdownView } from "@/modules/shared/components/MarkdownView";
+import { cn } from "@/lib/utils";
+import type { CookingBlock } from "../markdownSteps";
 
 interface StepCardProps {
-  step: ParsedBlock;
+  step: CookingBlock;
   isActive: boolean;
   timerForStep: number | null;
   timerSeconds: number | null;
@@ -39,7 +41,7 @@ export function StepCard({
           {step.stepNumber}
         </span>
       </div>
-      <div className="flex-1 min-w-0">
+      <div className="flex-1 min-w-0 break-words">
         {step.title && (
           <h3
             className={`font-semibold transition-all duration-200 ${
@@ -49,15 +51,21 @@ export function StepCard({
             {step.title}
           </h3>
         )}
-        {step.body.trim() && (
-          <p
-            className={`whitespace-pre-wrap leading-relaxed transition-all duration-200 ${
-              isActive ? "text-2xl text-on-secondary" : "text-sm text-on-muted"
-            }`}
-          >
-            {step.body.trim()}
-          </p>
-        )}
+        {[step.lead, step.body].map((text, i) => (
+          <MarkdownView
+            key={i}
+            text={text?.trim() ?? ""}
+            markdown={step.markdown}
+            className={cn(
+              "leading-relaxed transition-all duration-200",
+              // Headings and quotes grow with the step they belong to.
+              isActive
+                ? "text-2xl text-on-secondary [&_h1]:text-2xl [&_h2]:text-2xl [&_h3]:text-2xl [&_blockquote]:text-xl"
+                : "text-sm text-on-muted",
+              i === 0 && "mb-2",
+            )}
+          />
+        ))}
 
         {isActive && timerForStep && timerSeconds === null && (
           <Button
