@@ -85,16 +85,14 @@ export function ProductSearchInput({
           ).filter(
             (product) => product.product_template_id !== excludeTemplateId,
           );
-          return formulaBadge
-            ? [
-                ...products.filter((p) =>
-                  formulaIds.has(p.product_template_id),
-                ),
-                ...products.filter(
-                  (p) => !formulaIds.has(p.product_template_id),
-                ),
-              ].slice(0, SHOWN)
-            : products;
+          if (!formulaBadge) return products;
+          // The very name typed stays first: cut from the list, it would be
+          // offered as a new product again.
+          const rank = (p: ProductOption) => {
+            if (p.name.trim().toLowerCase() === query.toLowerCase()) return 0;
+            return formulaIds.has(p.product_template_id) ? 1 : 2;
+          };
+          return products.sort((a, b) => rank(a) - rank(b)).slice(0, SHOWN);
         }}
         createProduct={createProduct}
         label={label}

@@ -483,6 +483,10 @@ under each release's tag:
 
 ### Fixed
 
+- **A new product whose name is part of another one** can be added from the
+  product search. With *Curing salt* in the catalogue, typing *Salt* listed it
+  and offered nothing else; the list now ends with the typed name as a new
+  product.
 - **A book's ISBN typed with hyphens** is now the same code as its scanned
   barcode, so the book is not entered twice. The update removes the hyphens from
   the ISBN-13 codes already saved, except where that would give two products one
