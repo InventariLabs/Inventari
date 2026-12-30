@@ -3,7 +3,7 @@
 from datetime import UTC, datetime
 from uuid import UUID
 
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -27,6 +27,31 @@ from .models import (
 from .schemas import ShoppingListUpdate
 
 
+async def _free_default_name(
+    db: AsyncSession, org_id: UUID, lang: Language | None
+) -> str:
+    """Today's name, numbered only while a list still on screen has it."""
+    now = datetime.now(UTC)
+    base_name = get_shopping_label('default_name_template', lang).format(
+        day=now.day, month=get_shopping_label(f'month_{now.month}', lang)
+    )
+    taken = set(
+        await db.scalars(
+            select(ShoppingList.name).where(
+                ShoppingList.organization_id == org_id,
+                # A deleted list is an archived one.
+                ShoppingList.status != ShoppingListStatus.ARCHIVED.value,
+                ShoppingList.name.startswith(base_name, autoescape=True),
+            )
+        )
+    )
+    list_name, number = base_name, 1
+    while list_name in taken:
+        number += 1
+        list_name = f'{base_name} ({number})'
+    return list_name
+
+
 async def create_shopping_list(
     db: AsyncSession,
     org_id: UUID,
@@ -35,23 +60,7 @@ async def create_shopping_list(
     lang: Language | None,
 ) -> ShoppingList:
     await acquire_advisory_lock(db, f'shopping_list:create:{org_id}')
-    list_name = name
-    if not list_name:
-        now = datetime.now(UTC)
-        today_start = datetime.combine(now.date(), datetime.min.time()).replace(
-            tzinfo=UTC
-        )
-        count_result = await db.execute(
-            select(func.count(ShoppingList.id)).where(
-                ShoppingList.organization_id == org_id,
-                ShoppingList.created_at >= today_start,
-            )
-        )
-        count_today = count_result.scalar() or 0
-        month_label = get_shopping_label(f'month_{now.month}', lang)
-        template = get_shopping_label('default_name_template', lang)
-        base_name = template.format(day=now.day, month=month_label)
-        list_name = f'{base_name} ({count_today + 1})' if count_today > 0 else base_name
+    list_name = name or await _free_default_name(db, org_id, lang)
 
     shopping_list = ShoppingList(
         organization_id=org_id,
