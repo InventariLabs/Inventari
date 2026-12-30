@@ -643,6 +643,9 @@ function Heading({
   return (
     <Card className="space-y-3 p-3 shadow-sm md:px-5 md:py-4 lg:col-start-2 lg:row-start-1 lg:rounded-b-none">
       <div className="flex items-start gap-3">
+        {/* The name is a field here, so the page's heading is said apart. In
+            this row it takes no room: a phone's header bar says it instead. */}
+        {!isPhone && <h2 className="sr-only">{words.title}</h2>}
         {!isPhone && (
           <Button
             type="button"

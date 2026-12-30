@@ -130,6 +130,15 @@ describe("RecipeEditorPage", () => {
     expect(saved).toHaveLength(0);
   });
 
+  it.each([
+    ["/recipes/new", "New Recipe"],
+    [`/recipes/${ID}/edit`, "Edit Recipe"],
+  ])("names the page at %s with a heading", async (address, name) => {
+    open(address);
+
+    expect(await screen.findByRole("heading", { name })).toBeInTheDocument();
+  });
+
   it("sends a reader back to the recipe", async () => {
     signInWith(["recipes:read"]);
     open(`/recipes/${ID}/edit`);
