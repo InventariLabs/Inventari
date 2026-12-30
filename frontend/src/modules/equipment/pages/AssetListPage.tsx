@@ -45,6 +45,7 @@ export default function AssetListPage() {
   const list = useAssetListActions();
   const {
     search,
+    searchSettling,
     listTab,
     selectedIds,
     selectedCount,
@@ -112,6 +113,7 @@ export default function AssetListPage() {
     isLoading,
     error,
     search,
+    searchSettling,
     hasListFilters,
   );
   // The archive's bulk bar holds the one action that needs the purge right.
@@ -151,7 +153,7 @@ export default function AssetListPage() {
   return (
     <div className="space-y-2 md:space-y-6">
       <ReadOnlyNotice module="equipment" />
-      <AssetListTop list={list} />
+      <AssetListTop list={list} registerEmpty={registerEmpty} />
 
       {hasSelection && canWrite && (
         <AssetBulkActionsBar
@@ -182,7 +184,7 @@ export default function AssetListPage() {
           isPhone={isPhone}
           selecting={selecting}
           hasListFilters={hasListFilters}
-          onImport={() => setShowImport(true)}
+          registerEmpty={registerEmpty}
         />
       )}
 

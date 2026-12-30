@@ -326,7 +326,9 @@ export function useAssetListActions() {
     ],
   );
 
-  const { data, isLoading, error, refetch } = useEquipmentAssets({
+  // Pending also covers the wait for the module list: a list not read yet is not
+  // an empty one.
+  const { data, isPending, error, refetch } = useEquipmentAssets({
     ...scope,
     checked_out: checkedOut || undefined,
     sort,
@@ -660,6 +662,8 @@ export function useAssetListActions() {
     ...address,
     search: list.searchInput,
     setSearch: list.setSearchInput,
+    // The rows still answer the phrase before this one.
+    searchSettling: list.searchInput !== list.search,
     setListTab: (v: string) => {
       const tab = v as ListTab;
       writeListTab(tab);
@@ -692,7 +696,7 @@ export function useAssetListActions() {
     setPurgeTarget,
     bulkEditAction,
     setBulkEditAction,
-    isLoading,
+    isLoading: isPending,
     error,
     refetch,
     archivedLoading,

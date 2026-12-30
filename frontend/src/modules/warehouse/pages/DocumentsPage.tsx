@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { SearchX, X } from "lucide-react";
+import { FileCheck, SearchX, X } from "lucide-react";
 import { toast } from "sonner";
 import { documentTitle } from "@/modules/warehouse/lib/documentTitle";
 import { extractApiError } from "@/lib/errors";
@@ -17,13 +17,11 @@ import { BulkActionBar } from "@/modules/warehouse/components/BulkActionBar";
 import { DocumentRows } from "@/modules/warehouse/components/DocumentRows";
 import { useDocumentsHeader } from "@/modules/warehouse/hooks/useDocumentsHeader";
 import { useStorageLocationLabels } from "@/modules/shared/hooks/useStorageLocationLabels";
-import { DocumentsGettingStarted } from "@/modules/warehouse/components/DocumentsGettingStarted";
 import { DocumentsFilters } from "@/modules/warehouse/components/DocumentsFilters";
 import { allWithoutCarrier } from "@/modules/warehouse/components/shipping/shipmentDraft";
 import { ListPickingSheet } from "@/modules/warehouse/components/picking/ListPickingSheet";
 import { useDocumentBulkActions } from "@/modules/warehouse/hooks/useDocumentBulkActions";
 import { useDocumentsList } from "@/modules/warehouse/hooks/useDocumentsList";
-import { useDocumentProfile } from "@/modules/warehouse/hooks/useDocumentProfile";
 import {
   useDocument,
   useDocumentWorkflow,
@@ -74,7 +72,6 @@ export default function DocumentsPage() {
   const [cancelReason, setCancelReason] = useState("");
 
   const list = useDocumentsList();
-  const { data: documentProfile } = useDocumentProfile();
   const {
     documents,
     isLoading,
@@ -234,11 +231,12 @@ export default function DocumentsPage() {
           onRetry={() => void refetch()}
         />
       ) : documents.length === 0 && !isNarrowed ? (
-        // A viewer can do none of the steps, so the notice above is the answer.
+        // A viewer can do neither, so the notice above is the answer.
         canWrite ? (
-          <DocumentsGettingStarted
-            onCreateFirst={() => setNewDocType("IN")}
-            receiptLabel={documentProfile?.type_labels?.IN}
+          <EmptyState
+            icon={FileCheck}
+            title={t("empty.title")}
+            description={t("empty.description")}
           />
         ) : null
       ) : documents.length === 0 ? (

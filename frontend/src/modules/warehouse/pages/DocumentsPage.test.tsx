@@ -2,7 +2,6 @@ import React, { act, useState } from "react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi, afterEach } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@/test/utils";
-import { withLanguage } from "@/test/mocks/i18n";
 import { toast } from "sonner";
 import { documentsApi } from "@/modules/warehouse/api/documents";
 import {
@@ -263,63 +262,37 @@ describe("DocumentsPage", () => {
     expect(
       screen.getByRole("menuitem", { name: "Transfer" }),
     ).toBeInTheDocument();
-    expect(screen.getByText("Get started with documents")).toBeInTheDocument();
   });
 
-  it("names the receipt by the code its menu and numbers use (pl)", async () => {
-    await withLanguage("pl", async () => {
-      await renderWithHeader(<DocumentsPage />);
-
-      // The menu and the register call the type "Przyjęcie (PZ)"; the step
-      // must not name the raw enum code "IN" the reader never sees.
-      expect(
-        screen.getByText(
-          "Zacznij od przyjęcia (PZ), aby zarejestrować towary przychodzące od partnera.",
-        ),
-      ).toBeInTheDocument();
-    });
-  });
-
-  it("opens the create modal from the empty-state CTA", async () => {
-    const user = userEvent.setup();
-
+  it("says an empty list in the ordinary empty state, its actions left to the header", async () => {
     await renderWithHeader(<DocumentsPage />);
 
-    const cta = screen.getByTestId("getting-started-cta");
-    expect(cta).toHaveTextContent("Create your first document");
-
-    await act(async () => {
-      await user.click(cta);
-    });
-
-    await waitFor(() => {
-      expect(screen.getByTestId("document-form-modal")).toHaveTextContent(
-        "new-IN",
-      );
-    });
+    const empty = within(screen.getByTestId("empty-state"));
+    expect(empty.getByText("No documents yet")).toBeInTheDocument();
+    expect(
+      empty.getByText("Start by receiving goods, or enter your opening stock."),
+    ).toBeInTheDocument();
+    expect(empty.queryByRole("listitem")).not.toBeInTheDocument();
+    expect(empty.queryByRole("button")).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Opening stock" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "New document" }),
+    ).toBeInTheDocument();
   });
 
-  it("shows a reader the read-only notice instead of steps they cannot take", async () => {
+  it("shows a reader the read-only notice instead of what they cannot do", async () => {
     signInWith(["warehouse:read"]);
 
     await renderWithHeader(<DocumentsPage />);
 
-    // The three steps name buttons this account does not have; the notice
-    // above is the whole answer for an empty organization it may only read.
-    expect(
-      screen.queryByText("Get started with documents"),
-    ).not.toBeInTheDocument();
+    // The notice above is the whole answer for an empty organization this
+    // account may only read.
+    expect(screen.queryByTestId("empty-state")).not.toBeInTheDocument();
     expect(
       screen.getByText("You can view this, not change it"),
     ).toBeInTheDocument();
-  });
-
-  it("leaves settings to the module bar instead of repeating it in the start tile", async () => {
-    await renderWithHeader(<DocumentsPage />);
-
-    expect(
-      screen.queryByRole("link", { name: "Open documents settings" }),
-    ).not.toBeInTheDocument();
   });
 
   it("opens create modal from header action", async () => {

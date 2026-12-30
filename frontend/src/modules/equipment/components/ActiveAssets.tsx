@@ -3,10 +3,9 @@ import type { TFunction } from "i18next";
 import { Monitor, X } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
-import { GettingStarted } from "@/components/ui/GettingStarted";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { QueryError } from "@/components/ui/QueryResult";
-import { Pagination, PhoneList, TableOrCards } from "@/module-sdk";
+import { EmptyState, Pagination, PhoneList, TableOrCards } from "@/module-sdk";
 import { AssetPhoneRow } from "@/modules/equipment/components/AssetPhoneRow";
 import { AssetTable } from "@/modules/equipment/components/AssetTable";
 import { attentionLabel } from "@/modules/equipment/components/attentionFilter";
@@ -15,7 +14,7 @@ import { useAssetImage } from "@/modules/equipment/hooks/useAssetImage";
 import { useLocationLabel } from "@/modules/equipment/hooks/useLocationLabel";
 import type { useAssetListActions } from "@/modules/equipment/hooks/useAssetListActions";
 
-/** Names what emptied the list, most specific first; first-run has its own screen. */
+/** Names what emptied the list, most specific first; an empty register has its own screen. */
 function emptyHeading(
   t: TFunction,
   f: {
@@ -99,7 +98,8 @@ interface ActiveAssetsProps {
   selecting: boolean;
   /** The list is narrowed beyond the search. */
   hasListFilters: boolean;
-  onImport: () => void;
+  /** Nothing is registered, as opposed to nothing matching. */
+  registerEmpty: boolean;
 }
 
 /** The register's live tab: its rows, or why there are none. */
@@ -109,7 +109,7 @@ export function ActiveAssets({
   isPhone,
   selecting,
   hasListFilters,
-  onImport,
+  registerEmpty,
 }: ActiveAssetsProps) {
   const { t } = useTranslation("equipment");
   const {
@@ -155,34 +155,16 @@ export function ActiveAssets({
   if (error) return <QueryError error={error} onRetry={() => refetch()} />;
   if (isLoading) return <LoadingSpinner />;
 
-  if (items.length === 0 && !search && !hasListFilters) {
+  if (registerEmpty) {
     return (
-      <GettingStarted
-        moduleName="equipment"
+      <EmptyState
         icon={Monitor}
-        description={t("list.gettingStarted.description")}
-        steps={[
-          {
-            title: t("list.gettingStarted.step1.title"),
-            description: t("list.gettingStarted.step1.description"),
-            ctaLabel: t("list.gettingStarted.step1.cta"),
-            ctaTo: "/equipment/add",
-          },
-          {
-            title: t("list.gettingStarted.stepImport.title"),
-            description: t("list.gettingStarted.stepImport.description"),
-            ctaLabel: t("list.gettingStarted.stepImport.cta"),
-            onCta: onImport,
-          },
-          {
-            title: t("list.gettingStarted.step2.title"),
-            description: t("list.gettingStarted.step2.description"),
-          },
-          {
-            title: t("list.gettingStarted.step3.title"),
-            description: t("list.gettingStarted.step3.description"),
-          },
-        ]}
+        title={t("list.empty_title")}
+        description={
+          canWrite
+            ? t("list.empty_description")
+            : t("list.empty_description_viewer")
+        }
       />
     );
   }

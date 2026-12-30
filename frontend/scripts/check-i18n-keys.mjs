@@ -390,7 +390,6 @@ const DYNAMIC_ALLOWLIST = [
   { ns: "locations", prefix: "wizard.fields" },
   { ns: "locations", prefix: "suggestions" }, // StorageWizard: t(`suggestions.${kind}`) + profiles.<profile>.<kind>
   { ns: "locations", prefix: "usage" }, // STORAGE_USAGE_OPTIONS: t(`usage.${value}`)
-  { ns: "*", prefix: "gettingStarted" }, // GettingStarted: t(`${mod}:gettingStarted.*`)
   // Module-registry labelKeys / displayName consumed via tDyn (module.ts):
   { ns: "*", prefix: "launcher" }, // displayName/description: "<mod>:launcher.*"
   { ns: "*", prefix: "nav" }, // nav item labelKey: "<mod>:nav.*"

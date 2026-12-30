@@ -144,11 +144,9 @@
     "list.bulk_return_failed": true,
     "list.bulk_edit_failed": true,
     "list.print_no_labels": true,
-    "list.gettingStarted.step1.title": true,
-    "list.gettingStarted.step1.description": true,
-    "list.gettingStarted.step1.cta": true,
-    "list.gettingStarted.stepImport.description": true,
-    "list.gettingStarted.step2.description": true,
+    "list.empty_title": true,
+    "list.empty_description": false,
+    "list.empty_description_viewer": false,
     "detail.confirm_retire_msg": true,
     "detail.confirm_restore_msg": true,
     "detail.confirm_archive": true,
@@ -222,7 +220,7 @@
   ],
   "recordExempt": {},
   "exempt": {
-    "kindNames": ["categories.codes.*", "list.gettingStarted.description"],
+    "kindNames": ["categories.codes.*"],
     "frozenFeatureNames": ["my_assets.title", "nav.my_assets"],
     "mixedByDesign": [
       "my_assets.who_returns",

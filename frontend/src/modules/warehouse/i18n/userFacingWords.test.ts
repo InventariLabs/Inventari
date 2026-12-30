@@ -123,8 +123,6 @@ const GENERIC_KEYS = [
   "errors.partnerRequired",
   "bulk.csv.partner",
   "empty.noResultsSubtitle",
-  "gettingStarted.step1.description",
-  "gettingStarted.step1.descriptionWithoutCode",
   "register.groupBy_partner",
   "register.noPartnerGroup",
   "register.colPartner",

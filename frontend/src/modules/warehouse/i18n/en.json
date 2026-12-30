@@ -357,27 +357,11 @@
     "rowsRead": "Rows read"
   },
   "empty": {
+    "title": "No documents yet",
+    "description": "Start by receiving goods, or enter your opening stock.",
     "noResultsTitle": "No documents match the filter",
     "noResultsSubtitle": "Try a different number, partner or date range, or clear the filters to see them all.",
     "clearFilters": "Clear filters"
-  },
-  "gettingStarted": {
-    "title": "Get started with documents",
-    "description": "Receive, issue, move and count stock — the numbered documents follow by themselves.",
-    "step1": {
-      "title": "Create your first document",
-      "description": "Start with a receipt ({{code}}) to register incoming goods from a partner.",
-      "descriptionWithoutCode": "Start with a receipt to register incoming goods from a partner.",
-      "cta": "Create your first document"
-    },
-    "step2": {
-      "title": "Confirm and execute",
-      "description": "Review the lines, confirm the document, and execute the stock movement."
-    },
-    "step3": {
-      "title": "Adjust it to how you work",
-      "description": "Under Warehouse → Configuration you can start from a ready-made set of settings, for instance the one for your country."
-    }
   },
   "errors": {
     "partnerRequired": "Partner is required for this document type",

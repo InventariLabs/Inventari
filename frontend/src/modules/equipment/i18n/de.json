@@ -259,27 +259,9 @@
       "location": "Lagerort A–Z",
       "price": "Preis (höchster zuerst)"
     },
-    "gettingStarted": {
-      "description": "Verfolgen Sie IT-Assets, Ausrüstung und andere physische Gegenstände in Ihrer gesamten Organisation.",
-      "step1": {
-        "title": "Fügen Sie Ihr erstes Gerät hinzu",
-        "description": "Verwenden Sie das Formular, um ein Gerät mit Kategorie und Lagerort zu registrieren.",
-        "cta": "Erstes Gerät hinzufügen"
-      },
-      "stepImport": {
-        "title": "Aus einer Tabelle importieren",
-        "description": "Übernehmen Sie vorhandene Geräte aus einer CSV- oder XLSX-Datei.",
-        "cta": "Aus Datei importieren"
-      },
-      "step2": {
-        "title": "Weisen Sie es einer Person oder einem Ort zu",
-        "description": "Checken Sie das Gerät aus, um zu verfolgen, wer dafür verantwortlich ist."
-      },
-      "step3": {
-        "title": "Wartungshinweise konfigurieren",
-        "description": "Legen Sie fest, wie weit im Voraus vor Garantie und Wartung gewarnt wird, sowie die standardmäßige Nutzungsdauer für Kategorien."
-      }
-    },
+    "empty_title": "Noch keine Geräte",
+    "empty_description": "Fügen Sie das erste von Hand hinzu oder importieren Sie eine Liste aus einer CSV- oder XLSX-Datei.",
+    "empty_description_viewer": "Sie erscheinen hier, sobald jemand mit Schreibrechten sie hinzufügt.",
     "confirm_bulk_archive_one": "{{count}} ausgewähltes Gerät archivieren?",
     "confirm_bulk_archive_other": "{{count}} ausgewählte Geräte archivieren?",
     "confirm_bulk_archive_msg_one": "Das Gerät wird ins Archiv verschoben und aus der Liste ausgeblendet. Sie können es später wiederherstellen.",
@@ -1021,9 +1003,6 @@
     "download_failed": "Das Protokoll konnte nicht heruntergeladen werden",
     "preview_hint": "Zum Drucken oder Versenden das PDF herunterladen.",
     "preview_failed": "Vorschau fehlgeschlagen"
-  },
-  "gettingStarted": {
-    "title": "Los geht's"
   },
   "settings": {
     "module_title": "Geräte-Einstellungen",

@@ -357,27 +357,11 @@
     "rowsRead": "Filas leídas"
   },
   "empty": {
+    "title": "Aún no hay documentos",
+    "description": "Empiece por recibir mercancía o introduzca el stock inicial.",
     "noResultsTitle": "Ningún documento coincide con el filtro",
     "noResultsSubtitle": "Pruebe otro número, socio o intervalo de fechas, o borre los filtros para verlos todos.",
     "clearFilters": "Borrar filtros"
-  },
-  "gettingStarted": {
-    "title": "Primeros pasos con documentos",
-    "description": "Recibe, entrega, mueve y cuenta existencias: los documentos numerados se crean solos.",
-    "step1": {
-      "title": "Cree su primer documento",
-      "description": "Comience con una recepción ({{code}}) para registrar mercancías entrantes de un socio.",
-      "descriptionWithoutCode": "Comience con una recepción para registrar mercancías entrantes de un socio.",
-      "cta": "Crear su primer documento"
-    },
-    "step2": {
-      "title": "Confirmar y ejecutar",
-      "description": "Revise las líneas, confirme el documento y ejecute el movimiento de stock."
-    },
-    "step3": {
-      "title": "Ajústalo a tu forma de trabajar",
-      "description": "En Almacén → Configuración puedes partir de unos ajustes ya preparados, por ejemplo los de tu país."
-    }
   },
   "errors": {
     "partnerRequired": "El socio es obligatorio para este tipo de documento",

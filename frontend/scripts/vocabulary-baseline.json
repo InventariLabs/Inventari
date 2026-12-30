@@ -19,8 +19,6 @@
   "src/modules/equipment/i18n/en.json::bulk_return.only_out_other::shelf": "{{count}} of the {{selected}} selected assets are on a shelf; the return covers the rest.",
   "src/modules/equipment/i18n/en.json::import.location_path_hint::place": "A location may be written as a path — \"Garage › Rack A › Shelf 1\" — as much of it as it takes to name one place. A name that fits several places is refused rather than guessed at.",
   "src/modules/equipment/i18n/en.json::import.location_path_hint::shelf": "A location may be written as a path — \"Garage › Rack A › Shelf 1\" — as much of it as it takes to name one place. A name that fits several places is refused rather than guessed at.",
-  "src/modules/equipment/i18n/en.json::list.gettingStarted.description::product-item": "Track IT assets, equipment, and other physical items across your organization.",
-  "src/modules/equipment/i18n/en.json::list.gettingStarted.step2.title::place": "Assign it to a person or place",
   "src/modules/inventory/i18n/en.json::asOf.caption::held": "Stock held by {{organization}} on {{date}}",
   "src/modules/inventory/i18n/en.json::asOf.empty.title::shelf": "Nothing was on the shelf",
   "src/modules/inventory/i18n/en.json::lot.nothingLeft::shelf": "None of this batch is left on any shelf. Its trail below is the whole story.",

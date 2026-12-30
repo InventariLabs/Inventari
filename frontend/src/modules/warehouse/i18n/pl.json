@@ -407,27 +407,11 @@
     "rowsRead": "Odczytane wiersze"
   },
   "empty": {
+    "title": "Nie ma jeszcze dokumentów",
+    "description": "Zacznij od przyjęcia towaru albo wpisz stan początkowy.",
     "noResultsTitle": "Brak dokumentów dla tego filtra",
     "noResultsSubtitle": "Spróbuj innego numeru, partnera albo zakresu dat, lub wyczyść filtry, żeby zobaczyć wszystkie.",
     "clearFilters": "Wyczyść filtry"
-  },
-  "gettingStarted": {
-    "title": "Zacznij pracę z dokumentami",
-    "description": "Przyjmuj, wydawaj, przenoś i licz towar — numerowane dokumenty powstają same.",
-    "step1": {
-      "title": "Utwórz pierwszy dokument",
-      "description": "Zacznij od przyjęcia ({{code}}), aby zarejestrować towary przychodzące od partnera.",
-      "descriptionWithoutCode": "Zacznij od przyjęcia, aby zarejestrować towary przychodzące od partnera.",
-      "cta": "Utwórz pierwszy dokument"
-    },
-    "step2": {
-      "title": "Zatwierdź i wykonaj",
-      "description": "Sprawdź pozycje, zatwierdź dokument i wykonaj ruch magazynowy."
-    },
-    "step3": {
-      "title": "Dostosuj magazyn do swojej pracy",
-      "description": "W Magazyn → Konfiguracja możesz zacząć od gotowych ustawień, np. dla swojego kraju."
-    }
   },
   "errors": {
     "partnerRequired": "Partner jest wymagany dla tego typu dokumentu",

@@ -2,7 +2,10 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { MapPin } from "lucide-react";
 import { Button } from "@/components/ui/Button";
-import { ListControlBar } from "@/components/ui/ListControlBar";
+import {
+  ListControlBar,
+  type ListControlBarPrimaryTabsProps,
+} from "@/components/ui/ListControlBar";
 import { NativeSelect } from "@/components/ui/NativeSelect";
 import { cn } from "@/lib/utils";
 import { PHONE_QUERY, useLocationsById, useMediaQuery } from "@/module-sdk";
@@ -21,6 +24,8 @@ import type {
   EquipmentSortDir,
   EquipmentSortKey,
 } from "@/modules/equipment/api/equipment_assets";
+
+type AssetList = ReturnType<typeof useAssetListActions>;
 
 /**
  * In the archive the select is held (from sm up unseen and out of reach), so
@@ -62,14 +67,57 @@ function AssetSortSelect({
   );
 }
 
-/**
- * The archive drops location and category from the address, so the active
- * list's count is kept: the held filter button keeps its width.
- */
-function useHeldFilterCount(active: boolean, count: number) {
-  const [kept, setKept] = useState(count);
-  if (active && kept !== count) setKept(count);
-  return active ? count : kept;
+/** The active list's value, kept while the archive is open. */
+function useHeldInArchive<T extends number | boolean>(
+  active: boolean,
+  value: T,
+): T {
+  const [kept, setKept] = useState(value);
+  if (active && kept !== value) setKept(value);
+  return active ? value : kept;
+}
+
+/** "Active" means non-archived, so it does not read like the "All" status chip. */
+function useRegisterTabs({
+  listTab,
+  setListTab,
+}: AssetList): ListControlBarPrimaryTabsProps {
+  const { t } = useTranslation("equipment");
+  return {
+    value: listTab,
+    onChange: setListTab,
+    options: [
+      { value: "active", label: t("list.active_tab") },
+      { value: "archived", label: t("list.archived_tab") },
+    ],
+  };
+}
+
+/** The tabs alone, standing where the whole control bar has them. */
+function ArchiveSwitch({
+  list,
+  isPhone,
+}: {
+  list: AssetList;
+  isPhone: boolean;
+}) {
+  const primaryTabs = useRegisterTabs(list);
+  return (
+    <div className="flex md:justify-end">
+      <ListControlBar
+        primaryTabs={primaryTabs}
+        primaryAction={
+          isPhone ? undefined : (
+            <AssetSortSelect
+              held
+              value={`${list.sort}:${list.sortDir}`}
+              onChange={list.applySort}
+            />
+          )
+        }
+      />
+    </div>
+  );
 }
 
 /**
@@ -94,19 +142,48 @@ const STATUS_LABEL_KEYS = {
   RETIRED: "status.retired",
 } as const satisfies Record<(typeof ASSET_STATUSES)[number], string>;
 
-/** One top with one sheet on a phone; control bar and filter panel from `md:` up. */
 export function AssetListTop({
   list,
+  registerEmpty,
 }: {
-  list: ReturnType<typeof useAssetListActions>;
+  list: AssetList;
+  /** Nothing to search, filter or sort: only the way to the archive is left. */
+  registerEmpty: boolean;
+}) {
+  const isPhone = useMediaQuery(PHONE_QUERY);
+  const active = list.listTab === "active";
+  const cameBySwitch = useHeldInArchive(active, registerEmpty);
+
+  if (active && registerEmpty) {
+    // An archive that could not be read may hold something.
+    return list.archivedPagination.total > 0 || list.archiveError ? (
+      <ArchiveSwitch list={list} isPhone={isPhone} />
+    ) : null;
+  }
+  return (
+    <>
+      {/* A phone has the tabs in its filter sheet; whoever came by the switch
+          finds the way back where it was. */}
+      {isPhone && cameBySwitch && <ArchiveSwitch list={list} isPhone />}
+      <AssetListControls list={list} isPhone={isPhone} />
+    </>
+  );
+}
+
+/** One top with one sheet on a phone; control bar and filter panel from `md:` up. */
+function AssetListControls({
+  list,
+  isPhone,
+}: {
+  list: AssetList;
+  isPhone: boolean;
 }) {
   const { t } = useTranslation("equipment");
-  const isPhone = useMediaQuery(PHONE_QUERY);
+  const primaryTabs = useRegisterTabs(list);
   const {
     search,
     setSearch,
     listTab,
-    setListTab,
     statusFilter,
     handleStatusFilter,
     attentionFilter,
@@ -133,7 +210,9 @@ export function AssetListTop({
   const { byId: narrowedTo } = useLocationsById([locationFilter]);
   const placeName = narrowedTo.get(locationFilter)?.name ?? locationFilter;
 
-  const filterCount = useHeldFilterCount(
+  // The archive drops location and category from the address: the held filter
+  // button keeps the count, and with it its width.
+  const filterCount = useHeldInArchive(
     listTab === "active",
     (locationFilter ? 1 : 0) + (categoryFilter ? 1 : 0),
   );
@@ -197,15 +276,7 @@ export function AssetListTop({
           onChange: setSearch,
           placeholder: t("list.search", "Search assets…"),
         }}
-        primaryTabs={{
-          value: listTab,
-          onChange: setListTab,
-          options: [
-            // "Active" means non-archived, so it does not read like the "All" status chip.
-            { value: "active", label: t("list.active_tab") },
-            { value: "archived", label: t("list.archived_tab") },
-          ],
-        }}
+        primaryTabs={primaryTabs}
         secondaryFilters={listTab === "active" ? statusChips : undefined}
         filterButton={{
           // Held in the archive, showing the active list's count, so the Active /

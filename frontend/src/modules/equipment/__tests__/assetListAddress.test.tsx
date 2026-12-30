@@ -25,6 +25,21 @@ const emptyPage = {
   has_more: false,
 };
 
+/** A register that holds something: an empty one shows no chips at all. */
+const oneAsset = {
+  ...emptyPage,
+  items: [
+    {
+      id: "a-1",
+      name: "Drill",
+      context_tag: "equipment",
+      status: "ACTIVE",
+      metadata: { equipment: { equipment_status: "AVAILABLE" } },
+    },
+  ],
+  total: 1,
+};
+
 function Address() {
   const { search } = useLocation();
   return <output data-testid="address">{search}</output>;
@@ -64,7 +79,11 @@ describe("AssetListPage — what the address says is what the controls show", ()
   it("'All' drops the checked-out flag from the address", async () => {
     const user = userEvent.setup();
     server.use(
-      http.get("/api/v1/equipment/assets", () => HttpResponse.json(emptyPage)),
+      http.get("/api/v1/equipment/assets", ({ request }) =>
+        HttpResponse.json(
+          request.url.includes("checked_out") ? emptyPage : oneAsset,
+        ),
+      ),
     );
     renderList("/equipment/assets?checked_out=1");
 
@@ -105,7 +124,7 @@ describe("AssetListPage — the filters name what the register holds", () => {
     server.use(
       http.get("/api/v1/equipment/assets", ({ request }) => {
         requested = new URL(request.url).search;
-        return HttpResponse.json(emptyPage);
+        return HttpResponse.json(oneAsset);
       }),
     );
     const { unmount } = renderList("/equipment/assets");
@@ -162,9 +181,7 @@ describe("AssetListPage — a search that matches nothing", () => {
         name: "No assets match your search",
       }),
     ).toBeInTheDocument();
-    expect(
-      screen.queryByText("No assets yet. Add your first asset."),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByText("No assets yet")).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Clear" }));
     await waitFor(() =>

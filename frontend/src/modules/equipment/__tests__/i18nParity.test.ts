@@ -89,20 +89,17 @@ describe("equipment i18n parity", () => {
   });
 
   it.each(maintainedCatalogs)(
-    "%s exposes 38 top-level namespaces",
+    "%s exposes 37 top-level namespaces",
     (_lang, catalog) => {
-      // `gettingStarted` moved to a top-level namespace so
-      // GettingStarted resolves `equipment:gettingStarted.title`
-      // (mirrors the warehouse module). added `settings` for the
-      // module-settings schema keys. added `table` for the desktop
-      // asset table; added `bulk_return` for the batch checkin.
+      // `settings` carries the module-settings schema keys, `table` the
+      // desktop asset table, `bulk_return` for the batch checkin.
       // `permissions` carries the labels the roles matrix renders for the
       // module's own keys, which is why it is a catalog namespace and not
       // shell copy.
       // removed `_vocabulary` — dev-only SSOT notes, not UI strings.
       // `inspections` carries the inspection plans and their due list.
       // `departure` says what took an asset that has no stock left.
-      expect(Object.keys(catalog).length).toBe(38);
+      expect(Object.keys(catalog).length).toBe(37);
     },
   );
 

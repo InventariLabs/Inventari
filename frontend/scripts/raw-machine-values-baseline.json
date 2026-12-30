@@ -6,8 +6,6 @@
     "components/ui/ColorSwatchPicker.tsx::modal.colors.${key}": 1,
     "components/ui/DateInput.tsx::common:datePresets.${preset}": 1,
     "components/ui/FieldBuilderFieldRow.tsx::items:fields.${field.key}": 1,
-    "components/ui/GettingStarted.tsx::${moduleName}:gettingStarted.description": 1,
-    "components/ui/GettingStarted.tsx::${moduleName}:gettingStarted.title": 1,
     "hooks/useModuleLabels.ts::modules.${mod.name}.description": 1,
     "hooks/useModuleLabels.ts::modules.${mod.name}.name": 1,
     "modules/announcements/components/AnnouncementBanner.tsx::types.${a.type}": 1,

@@ -78,27 +78,16 @@ describe("AssetListPage — filter feedback", () => {
         HttpResponse.json(emptyPageMock),
       ),
     );
-    render(<AssetListPage />, { wrapper: createWrapper() });
+    render(<AssetListPage />, {
+      wrapper: createWrapper(["/equipment/assets?status=DEPLOYED"]),
+    });
 
-    // No filters → onboarding state.
-    expect(
-      await screen.findByText(
-        "Track IT assets, equipment, and other physical items across your organization.",
-      ),
-    ).toBeInTheDocument();
-
-    // Activate the status filter chip → named empty state with clear action.
-    await user.click(screen.getByRole("button", { name: "Checked Out" }));
     expect(
       await screen.findByText("No assets with status Checked Out"),
     ).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Clear" }));
-    expect(
-      await screen.findByText(
-        "Track IT assets, equipment, and other physical items across your organization.",
-      ),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("No assets yet")).toBeInTheDocument();
   });
 
   it("shows a clearable status badge in the list header while the filter is active", async () => {

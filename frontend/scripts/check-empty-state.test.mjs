@@ -82,7 +82,7 @@ describe("check-empty-state", () => {
         text: `<EmptyState title={t("history.empty")} />`,
       },
       {
-        path: "components/ui/GettingStarted.tsx",
+        path: "components/ui/Panel.tsx",
         text: `<EmptyState title={t("start.title")} />`,
       },
     ]);

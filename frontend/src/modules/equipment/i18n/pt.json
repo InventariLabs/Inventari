@@ -259,27 +259,9 @@
       "location": "Local A–Z",
       "price": "Preço (maior primeiro)"
     },
-    "gettingStarted": {
-      "description": "Acompanhe equipamentos de TI e outros itens físicos em toda a sua organização.",
-      "step1": {
-        "title": "Adicione seu primeiro equipamento",
-        "description": "Use o formulário para cadastrar um equipamento com sua categoria e seu local.",
-        "cta": "Adicionar seu primeiro equipamento"
-      },
-      "stepImport": {
-        "title": "Importe de uma planilha",
-        "description": "Traga equipamentos existentes de um arquivo CSV ou XLSX.",
-        "cta": "Importar de arquivo"
-      },
-      "step2": {
-        "title": "Atribua a uma pessoa ou local",
-        "description": "Entregue o equipamento para acompanhar quem é o responsável por ele."
-      },
-      "step3": {
-        "title": "Configure os alertas de manutenção",
-        "description": "Defina com quanta antecedência os alertas de garantia e manutenção disparam e a vida útil padrão das categorias."
-      }
-    },
+    "empty_title": "Ainda não há equipamentos",
+    "empty_description": "Adicione o primeiro manualmente ou importe uma lista de um arquivo CSV ou XLSX.",
+    "empty_description_viewer": "Eles aparecerão aqui quando alguém com direito de edição os adicionar.",
     "confirm_bulk_archive_one": "Arquivar {{count}} equipamento selecionado?",
     "confirm_bulk_archive_other": "Arquivar {{count}} equipamentos selecionados?",
     "confirm_bulk_archive_msg_one": "O equipamento será movido para o arquivo e ocultado da lista. Você pode restaurá-lo depois.",
@@ -1026,9 +1008,6 @@
     "download_failed": "Não foi possível baixar o termo",
     "preview_hint": "Use o download em PDF para ter uma cópia para imprimir ou enviar.",
     "preview_failed": "Falha na visualização"
-  },
-  "gettingStarted": {
-    "title": "Primeiros passos"
   },
   "settings": {
     "module_title": "Configurações de equipamentos",
