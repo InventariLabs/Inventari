@@ -7,7 +7,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import UserContextDTO
 from app.core.deps import get_async_db, get_current_user_context, require_org
-from app.core.exceptions import catalogue_status_refusal, map_service_errors
+from app.core.exceptions import (
+    catalogue_status_refusal,
+    map_service_errors,
+    refuse_named_nulls,
+)
 from app.core.module_sdk import PaginatedResponse
 
 from ._collections import (
@@ -77,6 +81,7 @@ def register_collection_routes(router: APIRouter) -> None:
         db: AsyncSession = Depends(get_async_db, scope='function'),
         org_id: UUID = Depends(require_org),
     ) -> RecipeCollectionSchema:
+        refuse_named_nulls(data, {'name'})
         collection = await update_collection_async(db, org_id, collection_id, data)
         if collection is None:
             raise catalogue_status_refusal(

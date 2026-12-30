@@ -276,6 +276,7 @@ async def update_list_item(
 ) -> ShoppingListItemModel:
     lang = get_current_lang()
     org_id = require_org(current_user)
+    refuse_named_nulls(data, {'name', 'quantity', 'priority'})
     await _require_writable_list(db, list_id, org_id, lang)
     return await update_shopping_list_item(db, list_id, item_id, org_id, data, lang)
 

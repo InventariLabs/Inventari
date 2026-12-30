@@ -10,7 +10,7 @@ from app.core.deps import (
     require_org,
     require_read_write,
 )
-from app.core.exceptions import catalogue_status_refusal
+from app.core.exceptions import catalogue_status_refusal, refuse_named_nulls
 from app.core.module_sdk import PaginatedResponse
 from app.core.modules import require_module
 
@@ -222,6 +222,7 @@ async def update_recipe_endpoint(
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
 ) -> RecipeSchema:
+    refuse_named_nulls(data, {'name', 'servings', 'is_favorite'})
     recipe = await get_recipe(db, recipe_id, org_id)
     if not recipe:
         raise catalogue_status_refusal('recipe_not_found', status.HTTP_404_NOT_FOUND)
