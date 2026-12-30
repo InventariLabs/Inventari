@@ -29,7 +29,7 @@ from app.modules.maker.models import ProductionOrder, ProductionOrderLine
 from app.modules.purchase_orders.models import PurchaseOrder
 from app.modules.warehouse.models import Document
 from app.services.token_service import get_password_hash
-from seed_demo_data import MAKER_PLANNED_RUNS, seed_organization
+from seed_demo_data import MAKER_PLANNED_RUNS, PANTRY_STAPLES, seed_organization
 
 pytestmark = pytest.mark.integration
 
@@ -209,3 +209,18 @@ class TestTheSeedFollowsTheModules:
 
         assert second['items_added'] == 0
         assert second['items_total'] == 3
+
+    def test_a_second_run_stocks_the_pantry_no_second_time(
+        self, db_session: Session, seed_org: tuple[uuid.UUID, uuid.UUID]
+    ) -> None:
+        org_id, user_id = seed_org
+
+        first = seed_organization(
+            db_session, org_id, user_id, items=3, modules={'recipes'}
+        )
+        second = seed_organization(
+            db_session, org_id, user_id, items=3, modules={'recipes'}
+        )
+
+        assert first['items_added'] == len(PANTRY_STAPLES) + 3
+        assert second['items_added'] == 0

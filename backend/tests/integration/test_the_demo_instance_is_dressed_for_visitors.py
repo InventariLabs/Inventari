@@ -548,7 +548,7 @@ class TestTheRecipesScaleWithServings:
     every ingredient read "1 pcs." at two, three and four servings alike.
     """
 
-    UNCATALOGUED = {'Coconut Milk', 'Parmesan', 'Onion', 'Fresh Basil'}
+    UNCATALOGUED = {'Coconut Milk', 'Parmesan', 'Feta', 'Fresh Basil'}
 
     @staticmethod
     def _availability(client, admin_id, recipe_id, servings):
@@ -608,7 +608,7 @@ class TestTheRecipesScaleWithServings:
             'Spaghetti 500g',
             'Extra Virgin Olive Oil',
             'Granulated Garlic',
-            'Iodised Salt',
+            'Salt',
         ):
             amounts = [answer[ingredient]['required_quantity'] for answer in answers]
             assert amounts == sorted(set(amounts)), (ingredient, amounts)
