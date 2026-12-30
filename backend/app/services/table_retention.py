@@ -28,6 +28,7 @@ from app.models.item_export_job import ItemExportJob
 from app.models.item_import_job import ItemImportJob
 from app.models.notification import Notification
 from app.models.organization_export_job import OrganizationExportJob
+from app.models.public_request import PublicRequest
 from app.services.email_jobs import _STATUS_FAILED, _STATUS_SENT
 from app.services.items._export_job import KEEP_FOR as EXPORT_KEPT_FOR
 from app.services.items._import_job import KEEP_FOR as IMPORT_KEPT_FOR
@@ -112,6 +113,14 @@ async def purge_old_notifications(db: AsyncSession) -> int:
     )
 
 
+async def purge_due_public_requests(db: AsyncSession) -> int:
+    """Delete requests from public pages, names included, after their module's day."""
+    today = datetime.now(UTC).date()
+    return await _delete_in_batches(
+        db, PublicRequest, PublicRequest.delete_after < today
+    )
+
+
 async def purge_old_export_jobs(db: AsyncSession) -> int:
     """Delete export jobs a day after they started, each with its workbook.
 
@@ -186,6 +195,7 @@ _PURGES: tuple[tuple[str, Callable[[AsyncSession], Awaitable[int]]], ...] = (
     ('organization_export_jobs', purge_old_organization_exports),
     ('item_import_jobs', purge_old_import_jobs),
     ('idempotency_keys', purge_expired_idempotency_keys),
+    ('public_requests', purge_due_public_requests),
 )
 
 

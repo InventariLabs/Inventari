@@ -5,6 +5,7 @@ import { HelpCircle, MapPin, type LucideIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
 import { Card, CardTitle } from "@/components/ui/Card";
+import { cn } from "@/lib/utils";
 
 /**
  * The parts of a page behind a public link: the token, the frame, and what is
@@ -63,6 +64,7 @@ function useOwnerColours(theme: Theme) {
 export function PublicPageFrame({
   owner,
   title,
+  heading = "owner",
   aside,
   footer,
   children,
@@ -79,12 +81,18 @@ export function PublicPageFrame({
   };
   /** The page's heading. */
   title: ReactNode;
+  /**
+   * Which of the two names is set large: whose page it is, or its title, where a
+   * reader of a poster's QR code came for one thing the owner runs.
+   */
+  heading?: "owner" | "title";
   /** Beside the names in the header: how to reach the owner. */
   aside?: ReactNode;
   footer: ReactNode;
   children: ReactNode;
 }) {
   useOwnerColours(owner.theme);
+  const titleLeads = heading === "title";
 
   return (
     <div className="min-h-dvh bg-surface">
@@ -102,12 +110,24 @@ export function PublicPageFrame({
                 />
               ) : null}
               <div className="min-w-0">
-                <p className="m-0 break-words text-base md:text-lg font-semibold text-on">
+                <p
+                  className={cn(
+                    "m-0 break-words font-semibold",
+                    titleLeads
+                      ? "text-sm text-primary-700 dark:text-primary-400"
+                      : "text-base md:text-lg text-on",
+                  )}
+                >
                   {owner.name}
                 </p>
                 <CardTitle
                   as="h1"
-                  className="break-words text-sm font-normal text-on-secondary"
+                  className={cn(
+                    "break-words",
+                    titleLeads
+                      ? "text-xl max-md:text-lg"
+                      : "text-sm font-normal text-on-secondary",
+                  )}
                 >
                   {title}
                 </CardTitle>

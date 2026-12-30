@@ -50,6 +50,7 @@ from app.core.module_manifest_schema import ManifestCapability, ModuleManifest
 from app.core.period_guard import clear_period_guard
 from app.core.product_profiles import ProductProfile
 from app.core.public_api import core_api
+from app.core.public_requests import PublicRequests
 from app.core.template_ranking import clear_template_ranker
 from app.i18n.service import get_module_error_message
 from app.models.email_job import EmailJob
@@ -261,6 +262,13 @@ core_api.queries.get_reservations_held_by_documents_async  # noqa: B018  # owner
 core_api.scheduler.unregister_task  # noqa: B018  # owner=core expires=2027-02-28 CoreAPI contract method; no in-repo caller and none in the cloud module either.
 core_api.settings.get_schema_version_async  # noqa: B018  # owner=core expires=2027-04-30 Reads the settings shape stamp for a module's per-organization migration pass (MODULE_ADVANCED_GUIDE.md); the caller is module code outside this tree.
 ModuleContext.migrate_settings  # noqa: B018  # owner=core expires=2027-04-30 The upgrade context's per-organization settings pass (MODULE_ADVANCED_GUIDE.md); called from a module's on_upgrade_async, so no in-repo caller until a module changes its settings shape.
+PublicRequests.find_async  # noqa: B018  # owner=core expires=2027-04-30 Module SDK surface (MODULES_GUIDE.md, Endpoints without an account); its callers are modules outside this tree.
+PublicRequests.open_async  # noqa: B018  # owner=core expires=2027-04-30 As find_async above.
+PublicRequests.totals_async  # noqa: B018  # owner=core expires=2027-04-30 As find_async above.
+PublicRequests.withdraw_async  # noqa: B018  # owner=core expires=2027-04-30 As find_async above.
+PublicRequests.lower_async  # noqa: B018  # owner=core expires=2027-04-30 As find_async above.
+PublicRequests.move_item_async  # noqa: B018  # owner=core expires=2027-04-30 As find_async above.
+PublicRequests.keep_until_async  # noqa: B018  # owner=core expires=2027-04-30 As find_async above.
 # --- end reserved surface ---------------------------------------------------
 
 # --- Module classes: auto-discovered by the registry scan --------------------
