@@ -20709,6 +20709,8 @@ export interface components {
          *     ``planned_qty`` (on the output unit's step) and ``batches`` are null when
          *     ``problem`` says why no estimate can be given; ``unweighed``,
          *     ``mismatched`` and ``fractional`` name the ingredients behind it.
+         *     On the weight method ``unweighed`` also names, beside an estimate, the
+         *     ingredients nothing weighs, which the two weights leave out.
          *     ``weight_in_g`` and ``batch_weight_g`` are set on the weight method,
          *     ``limiting_*`` on the other. ``skipped`` names the ingredients put in as
          *     0, which the limiting method ignores.

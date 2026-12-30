@@ -96,9 +96,13 @@ whole ones) is refused too, since the run could not take it.
 `batch_yield_qty × batches_put_in`, on the output unit's step (the nearest one,
 at least one).
 
-- `WEIGHT` — the weight put in over the weight one batch takes (every line
+- `WEIGHT` — the weight put in over the weight one batch takes (each line
   weighed with its yield loss, as the label weighs it). A line nothing weighs
-  makes the estimate impossible, and the answer names it.
+  (garlic counted in pieces, a casing by the metre) is left out of both weights,
+  as the recipe's own figure leaves it out, and named in `unweighed`; so is a
+  class line filled with a product nothing weighs. The estimate is refused when
+  no line can be weighed, and when a line cannot and neither can the output: a
+  counted recipe's yield is stated, not read off what its batch weighs.
 - `LIMITING` — the line with the fewest batches' worth, put in over taken per
   batch; a line put in as `0` is left out of the count.
 

@@ -499,6 +499,10 @@ under each release's tag:
   barcode, so the book is not entered twice. The update removes the hyphens from
   the ISBN-13 codes already saved, except where that would give two products one
   code.
+- **A recipe with an ingredient that has no weight** (garlic counted in pieces,
+  a casing by the metre) can now be made from its ingredients by weight. That
+  ingredient is named and left out of the weight, as on the recipe page. A
+  recipe that makes something with no weight, such as jars, still asks for it.
 - **A list left open showed old figures.** Products, stock levels, batches,
   movements and documents are now read again when you come back to the tab or
   window. In the same way, without a reload, the equipment screens show a rental

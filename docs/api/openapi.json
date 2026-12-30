@@ -73529,7 +73529,7 @@
           "batch_yield_qty"
         ],
         "title": "EstimateRead",
-        "description": "The estimated output of a run and how it was reached.\n\n``planned_qty`` (on the output unit's step) and ``batches`` are null when\n``problem`` says why no estimate can be given; ``unweighed``,\n``mismatched`` and ``fractional`` name the ingredients behind it.\n``weight_in_g`` and ``batch_weight_g`` are set on the weight method,\n``limiting_*`` on the other. ``skipped`` names the ingredients put in as\n0, which the limiting method ignores."
+        "description": "The estimated output of a run and how it was reached.\n\n``planned_qty`` (on the output unit's step) and ``batches`` are null when\n``problem`` says why no estimate can be given; ``unweighed``,\n``mismatched`` and ``fractional`` name the ingredients behind it.\nOn the weight method ``unweighed`` also names, beside an estimate, the\ningredients nothing weighs, which the two weights leave out.\n``weight_in_g`` and ``batch_weight_g`` are set on the weight method,\n``limiting_*`` on the other. ``skipped`` names the ingredients put in as\n0, which the limiting method ignores."
       },
       "EstimateRequest": {
         "properties": {
