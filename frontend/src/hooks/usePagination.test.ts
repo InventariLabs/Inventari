@@ -4,7 +4,7 @@ import { usePagination } from "./usePagination";
 
 describe("usePagination", () => {
   it("steps forward and back by one page, and never past either end", () => {
-    const { result } = renderHook(() => usePagination(25, 10));
+    const { result } = renderHook(() => usePagination(25, 10, ""));
 
     act(() => result.current.onPrev());
     expect(result.current.skip).toBe(0);
@@ -22,7 +22,7 @@ describe("usePagination", () => {
   });
 
   it("returns to the first page on reset", () => {
-    const { result } = renderHook(() => usePagination(25, 10));
+    const { result } = renderHook(() => usePagination(25, 10, ""));
     act(() => result.current.onNext());
 
     act(() => result.current.reset());
@@ -31,7 +31,7 @@ describe("usePagination", () => {
   });
 
   it("jumps to a zero-based page and refuses a negative one", () => {
-    const { result } = renderHook(() => usePagination(100, 10));
+    const { result } = renderHook(() => usePagination(100, 10, ""));
 
     act(() => result.current.setPage(3));
     expect(result.current.skip).toBe(30);
@@ -40,16 +40,37 @@ describe("usePagination", () => {
     expect(result.current.skip).toBe(0);
   });
 
-  it("goes back to the first page when the total changes under a filter", () => {
-    const { result, rerender } = renderHook(
-      ({ total }) => usePagination(total, 10),
-      { initialProps: { total: 50 } },
-    );
-    act(() => result.current.onNext());
-    expect(result.current.skip).toBe(10);
+  const rendered = () =>
+    renderHook(({ total, filters }) => usePagination(total, 10, filters), {
+      initialProps: { total: 50, filters: "" },
+    });
 
-    rerender({ total: 12 });
+  it("goes back to the first page when the filters change", () => {
+    const { result, rerender } = rendered();
+    act(() => result.current.onNext());
+
+    rerender({ total: 50, filters: "bolt" });
 
     expect(result.current.skip).toBe(0);
+  });
+
+  it("stays on the page when a record is added or removed", () => {
+    const { result, rerender } = rendered();
+    act(() => result.current.setPage(2));
+
+    rerender({ total: 51, filters: "" });
+    expect(result.current.skip).toBe(20);
+
+    rerender({ total: 49, filters: "" });
+    expect(result.current.skip).toBe(20);
+  });
+
+  it("falls back to the last page when the list gets shorter than the one shown", () => {
+    const { result, rerender } = rendered();
+    act(() => result.current.setPage(4));
+
+    rerender({ total: 40, filters: "" });
+
+    expect(result.current.skip).toBe(30);
   });
 });

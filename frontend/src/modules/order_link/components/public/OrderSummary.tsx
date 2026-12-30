@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 
-import { Button, Card } from "@/module-public-sdk";
+import { Button, Card, formatLocale } from "@/module-public-sdk";
 
 import type { PageBasket, PageOrder } from "../../api/publicOrder";
 import { useRefusalText } from "../../hooks/usePublicOrder";
@@ -40,7 +40,7 @@ export function OrderSummary({
   const named = waiting.map((order) => {
     const day = order.promised_date ?? order.wanted_date;
     return day
-      ? `${order.number} (${formatDay(day, i18n.language)})`
+      ? `${order.number} (${formatDay(day, formatLocale())})`
       : order.number;
   });
 

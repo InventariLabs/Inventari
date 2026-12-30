@@ -314,6 +314,7 @@ export default function CategoriesPage() {
   const { skip, limit, onPrev, onNext, setPage } = usePagination(
     filteredCategories?.length ?? 0,
     pageSize,
+    JSON.stringify([search, groupFilter]),
   );
   const visibleCategories = filteredCategories?.slice(skip, skip + limit);
   const totalCategories = filteredCategories?.length ?? 0;

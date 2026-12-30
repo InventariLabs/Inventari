@@ -2,7 +2,7 @@ import type { Ref } from "react";
 import { useTranslation } from "react-i18next";
 import { Clock } from "lucide-react";
 
-import { Button, Card } from "@/module-public-sdk";
+import { Button, Card, formatLocale } from "@/module-public-sdk";
 
 import { formatDay, oneFullStop } from "../../lib/format";
 
@@ -66,7 +66,7 @@ export function DayNotice({
   /** Nothing was pressed yet, so there is no unsent order to speak of. */
   unsent: boolean;
 }) {
-  const { t, i18n } = useTranslation("order_link");
+  const { t } = useTranslation("order_link");
 
   return (
     <div
@@ -78,7 +78,7 @@ export function DayNotice({
         {unsent ? (
           <p className="m-0">
             {t("public.changeDayPassed", {
-              day: formatDay(day, i18n.language),
+              day: formatDay(day, formatLocale()),
             })}
           </p>
         ) : (
@@ -87,7 +87,7 @@ export function DayNotice({
             <p className="m-0">
               {oneFullStop(
                 t("public.dayPassedBody", {
-                  day: formatDay(earliest, i18n.language),
+                  day: formatDay(earliest, formatLocale()),
                 }),
               )}
             </p>

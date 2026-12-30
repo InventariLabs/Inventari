@@ -19,6 +19,7 @@ import type {
   WmsReceiveTracking,
 } from "@/modules/warehouse/api/documents_receiving";
 import { ScanToFill } from "../ScanToFill";
+import { newUuid } from "@/module-sdk";
 
 interface Props {
   line: WmsReceiveLine;
@@ -48,7 +49,7 @@ interface LotRow {
 
 function blankRow(quantity: number | null = null): LotRow {
   return {
-    key: crypto.randomUUID(),
+    key: newUuid(),
     lot: "",
     expiry: "",
     quantity,
@@ -71,7 +72,7 @@ function withLot(rows: LotRow[], read: WmsReceiveTracking): LotRow[] {
 /** The lots the line already holds, and one more to fill in. */
 function startingRows(line: WmsReceiveLine, quantity: number): LotRow[] {
   const held = (line.parts ?? []).map((part) => ({
-    key: crypto.randomUUID(),
+    key: newUuid(),
     lot: part.batch_number ?? "",
     expiry: part.expiry_date ?? "",
     quantity: Number(part.quantity),

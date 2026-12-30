@@ -1,5 +1,6 @@
 import { api } from "@/lib/api/client";
 import { isUnreachableError } from "@/lib/errors";
+import { newUuid } from "@/lib/uuid";
 
 /**
  * How long a key whose answer was lost waits for the same request again. It
@@ -33,7 +34,7 @@ async function send<T>(
   const key =
     waiting && Date.now() - waiting.since < PARKED_FOR_MS
       ? waiting.key
-      : crypto.randomUUID();
+      : newUuid();
   try {
     const response = await api.request<T>({
       method,

@@ -8,6 +8,7 @@ import {
   Card,
   cn,
   formatQuantityLocalized,
+  formatLocale,
 } from "@/module-public-sdk";
 
 import type { PageOrder } from "../../api/publicOrder";
@@ -97,8 +98,8 @@ function Changes({ order }: { order: PageOrder }) {
         <p className="m-0">
           {t("orders.day")}:{" "}
           <Answered
-            value={formatDay(order.promised_date, i18n.language)}
-            asked={formatDay(order.wanted_date, i18n.language)}
+            value={formatDay(order.promised_date, formatLocale())}
+            asked={formatDay(order.wanted_date, formatLocale())}
           />
         </p>
       ) : null}
@@ -229,7 +230,7 @@ export function OrderLines({ order }: { order: PageOrder }) {
               {line.expected_on ? (
                 <span className="block text-xs text-on-warning">
                   {t("orders.waitingForGoods", {
-                    day: formatDay(line.expected_on, i18n.language),
+                    day: formatDay(line.expected_on, formatLocale()),
                   })}
                 </span>
               ) : null}
@@ -244,7 +245,7 @@ export function OrderLines({ order }: { order: PageOrder }) {
         {day ? (
           <>
             <dt className="text-on-muted">{t("orders.day")}</dt>
-            <dd className="m-0">{formatDay(day, i18n.language)}</dd>
+            <dd className="m-0">{formatDay(day, formatLocale())}</dd>
           </>
         ) : null}
         {order.customer_reference ? (
@@ -447,7 +448,7 @@ export function OrderHistory({
       </div>
       <ul className="m-0 list-none p-0">
         {orders.map((order) => {
-          const stamp = when(order, i18n.language);
+          const stamp = when(order, formatLocale());
           const day = order.promised_date ?? order.wanted_date;
           const value = formatMoney(
             order.total_gross,
@@ -456,7 +457,7 @@ export function OrderHistory({
           );
           const dates = [
             day
-              ? t("orders.forDay", { day: formatDay(day, i18n.language) })
+              ? t("orders.forDay", { day: formatDay(day, formatLocale()) })
               : null,
             stamp.at ? t(stamp.labelKey, { at: stamp.at }) : null,
           ];

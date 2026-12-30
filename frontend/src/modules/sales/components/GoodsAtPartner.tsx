@@ -20,6 +20,7 @@ import {
   useDebounce,
   useHasPermission,
   useOrganizationCurrency,
+  newUuid,
 } from "@/module-sdk";
 
 import type { Held, HeldLine } from "../api/sales";
@@ -155,7 +156,7 @@ function HeldCard({
   const submit = () => {
     if (!data.location_id) return;
     if (foreign && typedRate === null) return;
-    press.current ??= crypto.randomUUID();
+    press.current ??= newUuid();
     settle.mutate(
       {
         press: press.current,

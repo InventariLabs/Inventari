@@ -172,6 +172,8 @@ class PageSeller(BaseModel):
     email: str | None
     #: The seller's profile palette, so the page matches the app's colours.
     theme: dict[str, str] | None = None
+    #: ISO code of the seller's country: it orders a date written in English.
+    country: str | None = None
 
 
 class PageBreak(BaseModel):

@@ -26,6 +26,8 @@
  *      English in pl.json fails when de, fr, es and pt all translated it.
  *   9. Every key in en exists in pl, de, fr, es and pt (plurals compare by
  *      family); a missing catalogue or a key en lacks is a finding.
+ *  10. A key fills in the same `{{name}}` set in pl, de, fr, es and pt as in en
+ *      (a plural family counts as one key).
  *
  * Modes:
  *   node check-i18n-keys.mjs                 # full report, exit 1 on violations
@@ -1437,11 +1439,28 @@ function sweepPluralLanguages() {
 sweepPluralFamilyForms();
 sweepPluralLanguages();
 
+// The names a sentence fills in: `{{name}}`, `{{- name}}`, `{{name, format}}`.
+const PLACEHOLDER_NAME = /\{\{-?\s*([^},\s]+)[^}]*\}\}/g;
+
+/** Plural base -> the names filled in by any of its forms. */
+function placeholdersByBase(values, baseOf) {
+  const out = new Map();
+  for (const [key, value] of values ?? []) {
+    const base = baseOf(key);
+    const names = out.get(base) ?? new Set();
+    for (const [, name] of String(value).matchAll(PLACEHOLDER_NAME))
+      names.add(name);
+    out.set(base, names);
+  }
+  return out;
+}
+
 /**
  * Every English key exists in every maintained language, which also covers
  * keys reached dynamically or not named by any code yet. Plurals compare by
  * family. A key without English is reported too, except a plural form whose
- * base English holds.
+ * base English holds. A translation fills in the names English does: a dropped
+ * one loses the value, an unknown one renders raw.
  */
 function sweepCatalogParity() {
   const familiesByNs = collectPluralFamilies();
@@ -1451,6 +1470,7 @@ function sweepCatalogParity() {
     const families = familiesByNs.get(ns) ?? new Map();
     const baseOf = (key) => collapseToPluralBase(families, key);
     const enBases = new Set([...enKeys].map(baseOf));
+    const source = placeholdersByBase(catalogValues.get(ns)?.get("en"), baseOf);
 
     for (const lang of LANGUAGES) {
       if (lang === "en") continue;
@@ -1468,6 +1488,16 @@ function sweepCatalogParity() {
       for (const base of bases) {
         if (!enBases.has(base))
           parityFindings.push({ ns, key: base, lang, kind: "extra", file });
+      }
+      const own = placeholdersByBase(catalogValues.get(ns)?.get(lang), baseOf);
+      for (const [base, names] of source) {
+        const filled = own.get(base);
+        if (!filled) continue;
+        const lost = [...names].filter((name) => !filled.has(name));
+        const unknown = [...filled].filter((name) => !names.has(name));
+        if (lost.length === 0 && unknown.length === 0) continue;
+        const kind = "placeholder";
+        parityFindings.push({ ns, key: base, lang, kind, file, lost, unknown });
       }
     }
   }
@@ -2073,6 +2103,15 @@ if (!quiet) {
       console.error(
         `PARITY ${p.ns}  (${p.file})  no ${p.lang} catalogue — every maintained language carries one`,
       );
+    } else if (p.kind === "placeholder") {
+      const braced = (names) => names.map((name) => `{{${name}}}`).join(", ");
+      const faults = [
+        p.lost.length ? `drops ${braced(p.lost)}` : "",
+        p.unknown.length ? `adds ${braced(p.unknown)}` : "",
+      ].filter(Boolean);
+      console.error(
+        `PARITY ${p.ns}:${p.key}  (${p.file})  ${faults.join(" and ")} — fill in the names en does`,
+      );
     } else if (p.kind === "extra") {
       console.error(
         `PARITY ${p.ns}:${p.key}  (${p.file})  not in en — remove it or add it to every catalogue`,
@@ -2138,7 +2177,8 @@ if (effectiveUnitNouns.length > 0) {
 if (parityFindings.length > 0) {
   console.error(
     `\n✗ ${parityFindings.length} catalogue parity findings — a key added to en is added to ` +
-      `pl, de, fr, es and pt in the same change, and a key no language reads is removed from all of them.`,
+      `pl, de, fr, es and pt in the same change, a key no language reads is removed from all of them, ` +
+      `and a translation fills in the same {{names}} as en.`,
   );
   process.exit(1);
 }

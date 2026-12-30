@@ -128,6 +128,24 @@ describe("useQuickAddToShoppingList", () => {
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
   });
 
+  it("leaves a new list's name to the server, which knows the reader's language", async () => {
+    let created: Record<string, unknown> | undefined;
+    server.use(
+      http.get("/api/v1/shopping-lists", () => HttpResponse.json(onePage([]))),
+      http.post("/api/v1/shopping-lists", async ({ request }) => {
+        created = (await request.json()) as Record<string, unknown>;
+        return HttpResponse.json(mockList, { status: 201 });
+      }),
+    );
+    const { result } = renderHook(() => useQuickAddToShoppingList(), {
+      wrapper: createWrapper(),
+    });
+    act(() => result.current.mutate({ name: "Milk" }));
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(created).toBeDefined();
+    expect(created).not.toHaveProperty("name");
+  });
+
   it("picks its list among active ones, so a completed newest list is not the target", async () => {
     let asked: URLSearchParams | undefined;
     server.use(
