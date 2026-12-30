@@ -4,9 +4,10 @@ Centralised logging: obtain loggers with ``get_logger(__name__)``, never call
 
 stdout and ``LOG_DIR/app.log`` (rotating at 10 MB, 5 backups) share one
 format with UTC timestamps. Server loggers are adopted too
-(:func:`adopt_server_loggers`); processes that never import the app (the
-``--reload`` supervisor, the gunicorn arbiter) use ``backend/log_config.yaml``,
-which builds its formatter from :func:`build_formatter`.
+(:func:`adopt_server_loggers`); what logs without having imported the app (the
+``--reload`` supervisor, the gunicorn arbiter before it loads it) uses
+``backend/log_config.yaml``, which builds its formatter from
+:func:`build_formatter`.
 """
 
 from __future__ import annotations

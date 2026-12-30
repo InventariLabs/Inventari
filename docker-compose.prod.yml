@@ -421,7 +421,7 @@ services:
     # BACKEND_WORKER_IDLE_RECYCLE_SECONDS more than a quarter over it, is
     # replaced (backend/app/core/worker_recycle.py). The limits follow the
     # host (DEPLOYMENT.md, "Sizing the services to the host"); the default
-    # holds the default four workers at the size that section gives one.
+    # holds the default four workers, which share the loaded application.
     mem_limit: ${BACKEND_MEM_LIMIT:-2g}
     # --forwarded-allow-ips: trust X-Forwarded-For from Caddy (the only hop;
     # the backend port is not published outside app-network) so
