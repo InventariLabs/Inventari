@@ -154,7 +154,7 @@ export function RecipeIngredientPrice({
           setOpened(null);
           onUpdate(ing._key, "price", rate ?? "");
           onUpdate(ing._key, "price_uom_id", uomId);
-          if (typedDecimal(paid) !== typedDecimal(openedWith.current ?? "")) {
+          if (paid !== typedDecimal(openedWith.current ?? "")) {
             onUpdate(ing._key, "price_currency", currentCurrency ?? null);
           }
         }}

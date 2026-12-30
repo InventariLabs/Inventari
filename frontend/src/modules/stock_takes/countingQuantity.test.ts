@@ -24,6 +24,19 @@ describe("countedAmount", () => {
     expect(countedAmount("1,250")).toBeNull();
   });
 
+  it("reads the finished count of one typed with a thousands separator", async () => {
+    await withLanguage("de", () => {
+      expect(["1.2", "1.25", "1.250"].map(countedAmount)).toEqual([
+        1.2, 1.25, 1250,
+      ]);
+      expect(countedAmount(countedText("1.125"))).toBe(1.125);
+    });
+    await withLanguage("pl", () => {
+      expect(countedAmount("1 250,5")).toBe(1250.5);
+      expect(countedAmount("1.250")).toBe(1.25);
+    });
+  });
+
   it("reads a number still being typed as the part already there", () => {
     // "2." is one keystroke inside "2.1"; answering null here would blank the
     // box under the typist's finger.

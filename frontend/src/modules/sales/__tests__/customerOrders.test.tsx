@@ -420,6 +420,29 @@ describe("a customer's waiting order", () => {
     expect(sent).toEqual([]);
   });
 
+  it("keeps a rate of three decimals when German leaves its box unchanged", async () => {
+    await withLanguage("de", async () => {
+      const sent = serve({
+        ...waiting,
+        currency: "EUR",
+        exchange_rate: "4.125",
+      });
+      const user = renderOrder();
+      const rate = await screen.findByLabelText(/EUR/);
+      expect(rate).toHaveValue("4,125");
+      await user.click(rate);
+      await user.tab();
+      await settle();
+      expect(sent).toEqual([]);
+
+      await user.clear(rate);
+      await user.type(rate, "4,5");
+      await user.tab();
+      await waitFor(() => expect(sent).toHaveLength(1));
+      expect(sent[0]).toMatchObject({ body: { exchange_rate: "4.5" } });
+    });
+  });
+
   it("does not confirm while a quantity cannot be read", async () => {
     const sent = serve();
     const user = renderOrder();

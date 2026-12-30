@@ -46,7 +46,7 @@ export function plainAmount(
  * that is no amount.
  */
 export function typedAmount(text: string): string | null | undefined {
-  const written = typedDecimal(text.replace(/\s/g, ""));
+  const written = typedDecimal(text);
   if (!written) return null;
   return /^\d{1,10}(\.\d{1,2})?$/.test(written) ? written : undefined;
 }

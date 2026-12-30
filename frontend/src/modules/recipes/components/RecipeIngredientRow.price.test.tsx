@@ -2,6 +2,7 @@ import { useState } from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { withLanguage } from "@/test/mocks/i18n";
 import RecipeIngredientRow, {
   type IngredientDraft,
 } from "./RecipeIngredientRow";
@@ -273,6 +274,25 @@ describe("RecipeIngredientRow — the price of an ingredient", () => {
     expect(screen.getByTestId("price-for-amount-rate")).toHaveTextContent(
       "= €2.00 / kg",
     );
+  });
+
+  it("keeps the currency of a three-decimal figure in German too", async () => {
+    await withLanguage("de", async () => {
+      const onUpdate = await renderRow({
+        price: "1.125",
+        price_uom_id: "u-kg",
+        price_currency: "EUR",
+      });
+
+      await userEvent.click(screen.getByRole("button", { name: "Preis" }));
+      await userEvent.clear(screen.getByLabelText("Gekaufte Menge"));
+      await userEvent.type(screen.getByLabelText("Gekaufte Menge"), "2");
+
+      expect(last(onUpdate, "price")).toBe("0.5625");
+      expect(
+        onUpdate.mock.calls.filter(([field]) => field === "price_currency"),
+      ).toHaveLength(0);
+    });
   });
 
   it("keeps a saved figure in its own currency when only the unit changes", async () => {

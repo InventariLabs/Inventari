@@ -2381,11 +2381,11 @@ describe("the prices screen", () => {
         const user = renderPage(<PricesPage />, "/sales/prices");
         const field = await screen.findByLabelText("Cena: Raspberry syrup");
         await user.clear(field);
-        await user.type(field, "1 200");
+        await user.type(field, "1 25");
         await user.tab();
         await waitFor(() =>
           expect(toast.error).toHaveBeenCalledWith(
-            "Nie zapisano ceny: Raspberry syrup. Nie udało się odczytać „1 200”. Wpisz ją tak: 1200,50.",
+            "Nie zapisano ceny: Raspberry syrup. Nie udało się odczytać „1 25”. Wpisz ją tak: 1200,50.",
           ),
         );
       });

@@ -239,7 +239,7 @@ function Details({
   const { t } = useTranslation("sales");
   const onPhone = useRecordOnPhone();
   const asked = order.asked;
-  const [rate, setRate] = useState(order.exchange_rate ?? "");
+  const [rate, setRate] = useState(decimalForInput(order.exchange_rate, 8));
   const rateError = typedNumberError(rate);
   const { holdFor } = saves;
   useEffect(() => holdFor("rate", rateError), [holdFor, rateError]);
@@ -292,7 +292,10 @@ function Details({
             onChange={(event) => setRate(event.target.value)}
             onBlur={() => {
               const value = typedDecimal(rate);
-              if (Number(value) > 0 && value !== order.exchange_rate) {
+              if (
+                Number(value) > 0 &&
+                Number(value) !== Number(order.exchange_rate)
+              ) {
                 saveHeader({ exchange_rate: value });
               }
             }}
