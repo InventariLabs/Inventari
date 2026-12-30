@@ -107,11 +107,15 @@ def test_the_line_is_saved_and_read_as_the_stock(
     mk_org: Organization,
     db_session: Session,
 ) -> None:
-    recipe, _water = _bread_of_water(client, mk_auth_headers, db_session, mk_org)
+    recipe, water = _bread_of_water(client, mk_auth_headers, db_session, mk_org)
 
     detail = client.get(f'{RECIPES}/{recipe.id}', headers=mk_auth_headers).json()
 
-    assert detail['lines'][0]['unit_mismatch'] is False
+    (line,) = detail['lines']
+    assert line['unit_mismatch'] is False
+    # What the line's editor may offer: litres, and the weight the card states.
+    assert line['stock_uom_id'] == str(water.uom_id)
+    assert line['measure_uom_ids'] == [str(water.weight_uom_id)]
 
 
 def test_what_is_missing_is_bought_in_litres(
