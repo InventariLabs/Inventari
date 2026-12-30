@@ -2312,12 +2312,38 @@ describe("the prices screen", () => {
               `Price of Raspberry syrup not saved: could not read “${text}”. Type it like this: 1200.50.`,
             ),
           );
-          expect(field).toHaveValue("PLN\u00a011.50");
+          // The typed text stays, under the field's own reason.
+          expect(field).toHaveValue(text);
+          expect(field).toHaveAccessibleDescription(
+            "Write the number like 1200.5, without a thousands separator.",
+          );
         }
         expect(sent).toEqual([]);
         expect(toast.success).not.toHaveBeenCalled();
       },
     );
+
+    it("keeps an unreadable price to be corrected, and sends the corrected one", async () => {
+      const sent: unknown[] = [];
+      server.use(
+        http.put("/api/v1/sales/prices/base/:id", async ({ request }) => {
+          sent.push(await request.json());
+          return HttpResponse.json({});
+        }),
+      );
+      const user = renderPage(<PricesPage />, "/sales/prices");
+      await retypePrice(user, "1,250");
+      const field = screen.getByLabelText("Price of Raspberry syrup");
+
+      await user.click(field);
+      expect(field).toHaveValue("1,250");
+      await user.type(field, "{Backspace>4}250{Enter}");
+
+      await waitFor(() =>
+        expect(sent).toEqual([{ price: "1250", version: 1 }]),
+      );
+      expect(field).not.toHaveAccessibleDescription();
+    });
 
     it("shows how to type a price in the reader's own decimal mark", async () => {
       await withLanguage("pl", async () => {
@@ -2927,6 +2953,27 @@ describe("the prices screen", () => {
     expect(price).toHaveValue("11.50");
     await user.click(price);
     expect(price).not.toHaveAccessibleDescription();
+  });
+
+  it("keeps a phone's unreadable price in its box and says why once, at the row", async () => {
+    signInWith(["sales:read", "sales:write", "sales:manage"]);
+    server.use(
+      http.get("/api/v1/sales/prices", () => HttpResponse.json(prices)),
+    );
+    mockPhoneViewport();
+    const user = renderPage(<PricesPage />, "/sales/prices");
+    const price = await screen.findByLabelText("Price of Raspberry syrup");
+    const said =
+      "Price of Raspberry syrup not saved: could not read “1,250”. Type it like this: 1200.50.";
+
+    await user.clear(price);
+    await user.type(price, "1,250{Enter}");
+
+    expect(price).toHaveValue("1,250");
+    expect(price).toHaveAccessibleDescription(said);
+    expect(
+      within(screen.getByTestId("price-card")).queryByRole("alert"),
+    ).not.toBeInTheDocument();
   });
 
   it("offers the customer on a phone's page when the filter sheet closed without one", async () => {

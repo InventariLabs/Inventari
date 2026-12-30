@@ -163,9 +163,10 @@ function HeldCard({
     rate ??
     (data.exchange_rate == null ? "" : decimalForInput(data.exchange_rate, 8));
   const typedRate = foreign ? rateFigure(shownRate) : null;
+  const unreadable = holdsBack(data.lines, left, prices);
 
   const submit = () => {
-    if (!data.location_id) return;
+    if (!data.location_id || unreadable) return;
     if (foreign && typedRate === null) return;
     press.current ??= crypto.randomUUID();
     settle.mutate(
@@ -336,7 +337,7 @@ function HeldCard({
                   disabled={
                     !upToDate ||
                     sold.length === 0 ||
-                    holdsBack(data.lines, left, prices) ||
+                    unreadable ||
                     (foreign && typedRate === null)
                   }
                   isLoading={settle.isPending}

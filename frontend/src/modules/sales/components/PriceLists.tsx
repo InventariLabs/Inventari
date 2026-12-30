@@ -107,6 +107,7 @@ function NewListForm() {
       data-holds-input={holdsInput || undefined}
       onSubmit={(event) => {
         event.preventDefault();
+        if (!name.trim() || refused) return;
         create.mutate(
           {
             name: name.trim(),
@@ -392,6 +393,7 @@ function RowForm({
       data-holds-input={holdsInput || undefined}
       onSubmit={(event) => {
         event.preventDefault();
+        if (!productId || !rowFilled(price, quantity)) return;
         add.mutate(
           {
             id: listId,

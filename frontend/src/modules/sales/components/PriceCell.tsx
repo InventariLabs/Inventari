@@ -7,6 +7,7 @@ import {
   extractApiError,
   moneyForInput,
   typedDecimal,
+  typedNumberError,
 } from "@/module-sdk";
 
 import type { PriceLine } from "../api/sales";
@@ -52,8 +53,8 @@ export function PriceCell({
   const setCustomer = useSetCustomerPrice();
   const removeBase = useRemoveBasePrice();
   const removeCustomer = useRemoveCustomerPrice();
-  // The plain decimal while being typed in; otherwise the stored price in the reader's
-  // money format.
+  // The plain decimal while being typed in, and left there while it is no number;
+  // otherwise the stored price in the reader's money format.
   const [draft, setDraft] = useState<string | null>(null);
   const shown =
     line.price === null || line.price === undefined || line.price === ""
@@ -69,9 +70,11 @@ export function PriceCell({
   const startEditing = () => {
     onProblem?.(null);
     setDraft(
-      line.price === null || line.price === undefined || line.price === ""
-        ? ""
-        : moneyForInput(line.price),
+      (typed) =>
+        typed ??
+        (line.price === null || line.price === undefined || line.price === ""
+          ? ""
+          : moneyForInput(line.price)),
     );
   };
   // Saves on blur with no button, so it reports the result itself. Awaited rather than
@@ -96,16 +99,6 @@ export function PriceCell({
         line.price === null || line.price === undefined || line.price === ""
           ? null
           : Number(line.price);
-      if (Number.isNaN(Number(price))) {
-        refuse(
-          t("prices.unreadable", {
-            name: line.name,
-            typed: text.trim(),
-            example: moneyForInput(1200.5),
-          }),
-        );
-        return;
-      }
       if (stored !== null && Number(price) === stored) return;
       if (scope === "base") {
         await setBase.mutateAsync({
@@ -131,9 +124,18 @@ export function PriceCell({
   };
   const commit = () => {
     if (draft === null) return;
-    const text = draft;
+    if (typedNumberError(draft)) {
+      refuse(
+        t("prices.unreadable", {
+          name: line.name,
+          typed: draft.trim(),
+          example: moneyForInput(1200.5),
+        }),
+      );
+      return;
+    }
     setDraft(null);
-    void save(text);
+    void save(draft);
   };
   return (
     <Input
@@ -144,6 +146,8 @@ export function PriceCell({
       wrapperClassName={className ?? "w-28 md:ml-auto"}
       className="text-right"
       value={value}
+      // A row that says why in a place of its own has no room under the box.
+      error={onProblem || draft === null ? undefined : typedNumberError(draft)}
       {...input}
       onFocus={startEditing}
       onChange={(event) => setDraft(event.target.value)}

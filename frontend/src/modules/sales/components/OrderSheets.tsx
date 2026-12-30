@@ -101,6 +101,7 @@ export function PaymentSheet({
   const valid =
     value !== "" && Number(value) !== 0 && Number.isFinite(Number(value));
   const save = () => {
+    if (!valid) return;
     add.mutate(
       {
         id: order.id,
@@ -456,7 +457,12 @@ export function AddLinesSheet({
 
   // One line at a time, each on the version the last one left; a refusal is toasted by
   // the mutation and stops the rest.
+  const blocked =
+    payloads.length === 0 ||
+    needsRunDay(lines) ||
+    lines.some((line) => lineNumberError(line, order.currency || undefined));
   const save = () => {
+    if (blocked) return;
     const queue = [...payloads];
     const next = (version: number) => {
       const line = queue.shift();
@@ -501,13 +507,7 @@ export function AddLinesSheet({
         lineCount={0}
         cancelText={t("common.cancel")}
         submitText={t("detail.addLines")}
-        submitDisabled={
-          payloads.length === 0 ||
-          needsRunDay(lines) ||
-          lines.some((line) =>
-            lineNumberError(line, order.currency || undefined),
-          )
-        }
+        submitDisabled={blocked}
         onCancel={onClose}
         onSubmit={(event) => {
           event.preventDefault();
