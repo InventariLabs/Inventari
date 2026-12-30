@@ -446,6 +446,31 @@ LINKS = PublicLinks('warranty_tracker', page='/public/warranty-tracker')
 A signed-in user who may read a record can also read its link; what changes a
 link is a `POST` or a `DELETE`, so it needs your module's write permission.
 
+A page that takes requests ("I will bring 2 kg") keeps them with
+`PublicRequests` from the same SDK:
+
+```python
+REQUESTS = PublicRequests('warranty_tracker')
+```
+
+- **Send**: the visitor's browser makes a secret of 32 characters or more and
+  sends it with the name and the quantity to your public router, which calls
+  `add_async` with the thing asked for, when the request stops counting and the
+  day after which it is deleted. The same secret sent twice is one request.
+  `None` means the record holds as many open requests as it takes.
+- **Read**: `open_async` for a person of the organization, `totals_async` for
+  quantities by thing, `find_async` for what one browser's secrets sent.
+- **End**: `withdraw_async` by the secret, `remove_async` by id, `lower_async`
+  as the goods arrive, oldest request first, and `keep_until_async` when the
+  record's last day moves. A request with nothing left no longer counts, and its
+  sender still reads what they asked (`asked`, against `quantity`).
+- **A thing that goes**: `move_item_async` moves its requests to the thing it
+  was merged into, or deletes them with `into=None`.
+- Check that the record takes requests before you add one, limit the rate of the
+  public route, and write the name nowhere else.
+
+`backend/app/modules/example_widgets/router_public.py` has a route for each.
+
 A stored file is served to signed-in users only. For the pictures a public page
 lists, `visit.picture_url(reference)` gives an address that works for 15 minutes
 and only while the link does, and `await visit.page_owner(db)` names the

@@ -149,6 +149,7 @@ from app.core.public_links import (
     public_token_hash,
     unknown_public_link,
 )
+from app.core.public_requests import PublicRequests, PublicRequestState
 from app.core.refused_rows import RefusedRowsFile, refused_rows_file
 from app.core.scan_registry import ScanProvider, scan_registry
 from app.core.settings_diff import journal_config_change, record_settings
@@ -251,6 +252,8 @@ __all__ = [
     'PublicLinks',
     'PublicLinkState',
     'PublicLinkVisit',
+    'PublicRequestState',
+    'PublicRequests',
     'PublicPageOwner',
     'QuotaExceededError',
     'QuotaProvider',

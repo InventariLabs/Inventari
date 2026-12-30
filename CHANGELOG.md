@@ -20,6 +20,10 @@ under each release's tag:
 
 ### Added
 
+- **Requests from a public page**, for modules: visitors without an account say
+  how much of something they will bring or want, withdraw it from the same
+  browser, and their names are deleted after the day the module sets
+  (`PublicRequests`, [the guide](MODULES_GUIDE.md#endpoints-without-an-account)).
 - **Products and notes in the meal plan**: a meal takes a recipe, a product with
   a quantity, or a few words. A planned product counts in the shopping list and
   the nutrition figures, and **Eaten** takes its amount out of stock; a note

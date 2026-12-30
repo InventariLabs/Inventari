@@ -11,6 +11,7 @@ import pytest
 import time_machine
 from fastapi import status
 from fastapi.testclient import TestClient
+from httpx2 import Response
 from PIL import Image
 from sqlalchemy.ext.asyncio import AsyncEngine
 from sqlalchemy.orm import Session
@@ -522,3 +523,118 @@ class TestWidgetPublicPictures:
         )
 
         assert refused.status_code == status.HTTP_415_UNSUPPORTED_MEDIA_TYPE
+
+
+def _send(client: TestClient, token: str, name: str, quantity: int) -> Response:
+    return client.post(
+        f'{PAGE}/requests',
+        headers={'X-Public-Link': token},
+        json={'name': name, 'quantity': quantity, 'secret': name.ljust(32, '-')},
+    )
+
+
+def _mine(client: TestClient, token: str, name: str) -> list[tuple[str, str]]:
+    """What the browser that sent *name*'s request reads of it."""
+    answer = client.post(
+        f'{PAGE}/requests/mine',
+        headers={'X-Public-Link': token},
+        json={'secrets': [name.ljust(32, '-')]},
+    )
+    assert answer.status_code == status.HTTP_200_OK, answer.text
+    return [(one['asked'], one['quantity']) for one in answer.json()['items']]
+
+
+def _counting(
+    client: TestClient, headers: dict[str, str], widget_id: str
+) -> tuple[str, list[str]]:
+    answer = client.get(f'{BASE}/{widget_id}/requests', headers=headers)
+    assert answer.status_code == status.HTTP_200_OK, answer.text
+    return answer.json()['total'], [one['name'] for one in answer.json()['requests']]
+
+
+@pytest.mark.integration
+class TestWidgetPublicRequests:
+    def test_a_stranger_asks_reads_it_back_and_withdraws_it(
+        self,
+        client: TestClient,
+        db_session: Session,
+        widget_org: Organization,
+        widget_auth: dict[str, str],
+        widget_id: str,
+    ) -> None:
+        token = _token(_link(client, widget_auth, widget_id))
+
+        assert _send(client, token, 'Ann', 2).status_code == status.HTTP_200_OK
+        _send(client, token, 'Ben', 3)
+
+        assert _mine(client, token, 'Ann') == [('2.000', '2.000')]
+        assert _counting(client, widget_auth, widget_id) == ('5.000', ['Ann', 'Ben'])
+        withdrawn = client.post(
+            f'{PAGE}/requests/withdraw',
+            headers={'X-Public-Link': token},
+            json={'secret': 'Ann'.ljust(32, '-')},
+        )
+        assert withdrawn.status_code == status.HTTP_204_NO_CONTENT, withdrawn.text
+        assert _counting(client, widget_auth, widget_id) == ('3.000', ['Ben'])
+        db_session.expire_all()
+        journal = str(
+            [
+                entry.snapshot
+                for entry in db_session.query(AuditLog).filter(
+                    AuditLog.organization_id == widget_org.id
+                )
+            ]
+        )
+        assert 'Ann' not in journal
+        assert 'Ben' not in journal
+
+    def test_the_organization_lowers_removes_and_drops_them(
+        self, client: TestClient, widget_auth: dict[str, str], widget_id: str
+    ) -> None:
+        token = _token(_link(client, widget_auth, widget_id))
+        path = f'{BASE}/{widget_id}/requests'
+        _send(client, token, 'Ann', 2)
+        ben = _send(client, token, 'Ben', 3).json()['id']
+
+        client.post(f'{path}/arrived', headers=widget_auth, json={'quantity': 3})
+
+        assert _mine(client, token, 'Ann') == [('2.000', '0.000')]
+        assert _counting(client, widget_auth, widget_id) == ('2.000', ['Ben'])
+        assert client.delete(f'{path}/{ben}', headers=widget_auth).status_code == 204
+        assert _counting(client, widget_auth, widget_id) == ('0', [])
+        kept = client.put(f'{path}/kept', headers=widget_auth, json={'days': 0})
+        assert kept.status_code == status.HTTP_204_NO_CONTENT, kept.text
+        assert client.delete(path, headers=widget_auth).status_code == 204
+        assert _mine(client, token, 'Ann') == []
+
+    def test_no_link_and_no_widget_take_nothing(
+        self, client: TestClient, widget_auth: dict[str, str], widget_id: str
+    ) -> None:
+        token = _token(_link(client, widget_auth, widget_id))
+        assert _send(client, 'not-a-token', 'Ann', 1).status_code == 404
+
+        client.delete(f'{BASE}/{widget_id}', headers=widget_auth)
+
+        assert _send(client, token, 'Ann', 1).status_code == 404
+
+    def test_another_organization_reaches_none_of_them(
+        self,
+        client: TestClient,
+        widget_auth: dict[str, str],
+        widget_auth_b: dict[str, str],
+        widget_id: str,
+    ) -> None:
+        token = _token(_link(client, widget_auth, widget_id))
+        sent = _send(client, token, 'Ann', 2).json()['id']
+        path = f'{BASE}/{widget_id}/requests'
+
+        for method, address, body in (
+            ('GET', path, None),
+            ('DELETE', path, None),
+            ('DELETE', f'{path}/{sent}', None),
+            ('POST', f'{path}/arrived', {'quantity': 1}),
+            ('PUT', f'{path}/kept', {'days': 0}),
+        ):
+            refused = client.request(method, address, headers=widget_auth_b, json=body)
+            assert refused.status_code == status.HTTP_404_NOT_FOUND, method
+        assert _counting(client, widget_auth, widget_id) == ('2.000', ['Ann'])

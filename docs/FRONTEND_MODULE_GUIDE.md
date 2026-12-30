@@ -761,6 +761,8 @@ export default function PublicWarrantyPage() {
   and your footer. `owner` is what `visit.page_owner(db)` answers: the frame
   then shows the organization's logo and address too, each where it has one.
   With `public_page_owner(db, organization_id)` it shows the name alone.
+  `heading="title"` sets your title large and the owner's name above it, for a
+  page whose reader came for that one thing.
 - **`UnknownPublicLink`** is the page of every link that opens nothing;
   `PublicPageNotice` is the same page with your own words.
 
