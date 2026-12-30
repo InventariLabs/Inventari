@@ -36,6 +36,8 @@ export const MOVE_SOURCE_DESTINATIONS: Record<string, Destination> = {
   }),
   // No screen opens one picking session.
   recipe_picking: null,
+  // The id is a meal's, and no screen opens one.
+  meal_plan: null,
   // ItemHistory backfill ids; nothing renders them.
   item_history: null,
   // Posted by a migration, so nothing to open.

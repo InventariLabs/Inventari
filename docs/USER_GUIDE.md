@@ -1099,11 +1099,16 @@ slots you use (breakfast, lunch, dinner, snack) and servings per meal.
 
 ![This week's meal plan: breakfast and dinner over seven days, the meal still to cook, from today on, marked Cook Now, and under the week each day's carbohydrates, protein, fat and calories for one serving of each planned meal, with a note on the days whose ingredients have nutrition data only in part](images/meal-plan.webp)
 
-- Click an empty slot to **Pick a recipe**. The **Suggested** tab favours
-  recipes you can cook now, that use up what expires soon, that you have not
-  cooked lately and that are quick.
-- Drag meals between days. **Cook Now** starts taking the ingredients from stock
-  for that meal.
+- Click an empty slot to fill it with one of three things. A **Recipe**: the
+  **Suggested** tab favours recipes you can cook now, that use up what expires
+  soon, that you have not cooked lately and that are quick. A **Product** with a
+  quantity, such as two yoghurts. Or a **Note** ("Eating out"), which counts in
+  neither the shopping list nor the nutrition figures.
+- Drag meals between days; on a phone, use **Move** in a meal's menu. **Cook
+  Now** starts taking the ingredients from stock for a recipe. **Eaten** takes
+  the planned amount of a product out of stock; there is no undo.
+- Under the week are each day's calories: one serving of each recipe and the
+  whole quantity of each product. Open **Nutrition** for protein, fat and carbs.
 - **Copy to another week** makes a new plan with the same meals, shifted.
 - **Generate Shopping List** (with Shopping Lists on) collects what the whole
   plan needs, adds only what you are short of, and leaves out anything marked
@@ -1254,17 +1259,24 @@ Administrator roles book and hand out; a Viewer reads.
 
 ![The Rentals Today tab for 23 December 2026: one thing to hand out, one to take back and one loan late; the late APC Smart-UPS 3000VA with James Walker and its Extend and Take back buttons, an APC reserved for Riverside Primary School to hand out, another due back from Green Garden Foundation, and in service a Cisco Catalyst 9200L until 27 December and a Dell PowerEdge R750 in repair with no return date](images/rentals-today.webp)
 
-- **New booking** asks **Who is taking it** — a **Client** or a **Member**;
-  **New client** in the list adds one with a name, without the right to add
-  partners — the **Pickup** and the **Return**, and the equipment: a model with a number of units, or one
-  specific unit. A line that does not fit says what is in the way and offers
-  fewer units or the nearest window of the same length in which enough are
-  free. **Book** saves it; until the hand-out, **Cancel booking** frees the
-  window and keeps the booking in history.
+- **New booking** asks for the period first: press the pickup day and then the
+  return day on the strip, take **1 day**, **Weekend** or **Week**, or give exact
+  dates and times under **Other dates**. Below stand the things to take, one tile
+  per model and kit with how many are available for that period and, where
+  prices are set, what they cost (see **Charging** below); **Add** takes one and
+  **−** and **+** count them. A tile with nothing available says from when it is again.
+  Search by name, serial number or label, or scan a label, to take one
+  particular unit. Beside the things, or as a second step on a phone, stand
+  **Who is taking it** — a **Client** or a **Member**; **New client** in the list
+  adds one with a name, without the right to add partners — and the bill. A line
+  that does not fit says what is in the way and offers fewer units or the nearest
+  window of the same length in which enough are free. **Book** saves it; until
+  the hand-out, **Cancel booking** frees the window and keeps the booking in
+  history.
 
-![The New booking sheet: Who is taking it with Harper Catering chosen as the Partner, the Pickup and Return dates 24 and 26 December with their times, the Model line Cisco Meraki MR46 with the quantity stepper at 2 and 2 of 2 available, the note collect from the office, and the Book button](images/rentals-new-booking.webp)
+![The New booking page: pickup Wednesday 30 December and return 1 January over a strip of days with 1 day, Weekend, Week and Other dates; tiles of equipment saying how many are available, the chosen Cisco Meraki MR46 with its price and the quantity stepper at 2; beside them the client Harper Catering, the bill with its total and deposit, the note and the Book button with the amount](images/rentals-new-booking.webp)
 
-![The partner field of the New booking sheet with Harbour Street Deli typed and no partner found: the Create a new partner row under the search, over the New booking sheet with its Add equipment button and the note collect from the office, and Book still waiting for who is taking it](images/rentals-new-partner.webp)
+![The client field of the new booking page with Harbour Street Deli typed and no client found: the New client button under the search, beside the equipment tiles with one Cisco Meraki MR46 chosen](images/rentals-new-partner.webp)
 
 - **Hand out** takes a scan (barcode, serial number, asset tag or label code)
   or a choice for every unit, and is confirmed only when every line is

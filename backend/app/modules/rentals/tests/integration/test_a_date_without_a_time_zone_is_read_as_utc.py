@@ -85,6 +85,7 @@ def test_a_booking_is_checked_made_and_extended_without_a_zone(
         '/api/v1/rentals/calendar',
         '/api/v1/rentals/availability',
         '/api/v1/rentals/availability/nearest',
+        '/api/v1/rentals/catalogue',
     ],
 )
 @pytest.mark.parametrize('zoned', ['starts_at', 'ends_at'])

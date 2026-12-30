@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
+from typing import cast
 from uuid import UUID
 
 from sqlalchemy import select
@@ -35,7 +36,12 @@ from ._availability import (
 from ._constants import localized
 from ._helpers import _round_shopping_qty
 from ._meal_plan_async_schema import _require_plan_async
-from ._meal_plan_helpers import _get_effective_servings, listed_meals_of
+from ._meal_plan_helpers import (
+    PlannedProductLine,
+    _get_effective_servings,
+    listed_meals_of,
+    planned_products_async,
+)
 from ._name_matching import match_key
 from ._scaling import resolve_multiplier
 from ._shopping_overlap import lines_listed_elsewhere
@@ -322,7 +328,7 @@ def _lines_kept(
 
 async def _recipes_of(db: AsyncSession, plan: MealPlan) -> dict[UUID, Recipe]:
     """The recipes the plan's meals cook, with their ingredients."""
-    recipe_ids = {entry.recipe_id for entry in plan.entries}
+    recipe_ids = {e.recipe_id for e in plan.entries if e.recipe_id is not None}
     rows = await db.scalars(
         select(Recipe)
         .options(joinedload(Recipe.ingredients).joinedload(RecipeIngredient.uom))
@@ -354,16 +360,21 @@ async def _needs_of(
     db: AsyncSession,
     plan: MealPlan,
     recipes: dict[UUID, Recipe],
+    products: list[PlannedProductLine],
     stock: StockContext,
     uoms_by_id: dict[UUID, UomDTO],
 ) -> dict[tuple[str, str], _Need]:
-    """Add up what the plan's meals take, one row per product and measure."""
+    """Add up what the plan's meals take, one row per product and measure.
+
+    The recipes come first, so a product a recipe also asks for stays on the line
+    worded as the recipe words it.
+    """
     needs: dict[tuple[str, str], _Need] = {}
     #: One of each unit in its category's reference measure.
     canonical: dict[UUID | None, tuple[Decimal, str] | None] = {}
 
     for entry in plan.entries:
-        recipe = recipes.get(entry.recipe_id)
+        recipe = recipes.get(entry.recipe_id) if entry.recipe_id else None
         if recipe is None:
             continue
         multiplier = resolve_multiplier(
@@ -384,38 +395,71 @@ async def _needs_of(
             # the same goods share one line, but only within one measure: "500 g" and
             # "2 pcs" added together are a number in no unit at all.
             resolved = resolve_template(ing, stock)
-            product_key = str(resolved.id) if resolved else match_key(ing.name)
-            key = (product_key, await _measure_key(db, ing_uom, canonical))
-
-            existing = needs.get(key)
-            if existing is not None:
-                target_uom = (
-                    uoms_by_id.get(existing.uom_id) if existing.uom_id else None
-                )
-                converted, mergeable = _restate(scaled_qty, ing_uom, target_uom)
-                if mergeable:
-                    existing.needed_qty = core_api.uoms.round_up(
-                        existing.needed_qty + converted, target_uom
-                    )
-                    existing.needed_by = min(existing.needed_by, entry.date)
-                    continue
-                # A shared measure means the units convert, so today's catalogue does
-                # not produce this pair. Falling through would overwrite the row under
-                # this key, and a line would leave the list silently.
-                key = (product_key, f'unconvertible:{ing.uom_id}')
-                if key in needs:
-                    needs[key].needed_qty += scaled_qty
-                    continue
-
-            needs[key] = _Need(
-                name=ing.name,
-                needed_qty=scaled_qty,
-                uom_id=ing.uom_id,
-                template_id=ing.template_id,
-                product=resolved,
-                needed_by=entry.date,
+            await _add_need(
+                db,
+                needs,
+                _Need(
+                    name=ing.name,
+                    needed_qty=scaled_qty,
+                    uom_id=ing.uom_id,
+                    template_id=ing.template_id,
+                    product=resolved,
+                    needed_by=entry.date,
+                ),
+                uoms_by_id,
+                canonical,
             )
+
+    for line in products:
+        await _add_need(
+            db,
+            needs,
+            _Need(
+                name=line.name,
+                needed_qty=core_api.uoms.round_up(line.quantity, line.uom),
+                uom_id=line.uom_id,
+                template_id=line.template_id,
+                product=stock.templates_by_id.get(line.template_id),
+                needed_by=line.date,
+            ),
+            uoms_by_id,
+            canonical,
+        )
     return needs
+
+
+async def _add_need(
+    db: AsyncSession,
+    needs: dict[tuple[str, str], _Need],
+    need: _Need,
+    uoms_by_id: dict[UUID, UomDTO],
+    canonical: dict[UUID | None, tuple[Decimal, str] | None],
+) -> None:
+    """Put one meal's requirement on the line of its product and measure."""
+    uom = uoms_by_id.get(need.uom_id) if need.uom_id else None
+    product_key = str(need.product.id) if need.product else match_key(need.name)
+    key = (product_key, await _measure_key(db, uom, canonical))
+
+    existing = needs.get(key)
+    if existing is None:
+        needs[key] = need
+        return
+    target_uom = uoms_by_id.get(existing.uom_id) if existing.uom_id else None
+    converted, mergeable = _restate(need.needed_qty, uom, target_uom)
+    if mergeable:
+        existing.needed_qty = core_api.uoms.round_up(
+            existing.needed_qty + converted, target_uom
+        )
+        existing.needed_by = min(existing.needed_by, need.needed_by)
+        return
+    # A shared measure means the units convert, so today's catalogue does not
+    # produce this pair. Falling through would overwrite the row under this key,
+    # and a line would leave the list silently.
+    key = (product_key, f'unconvertible:{need.uom_id}')
+    if key in needs:
+        needs[key].needed_qty += need.needed_qty
+    else:
+        needs[key] = need
 
 
 def _what_is_short(
@@ -498,10 +542,13 @@ async def generate_shopping_list_async(
     user_id: UUID,
     lang: Language = 'en',
 ) -> ShoppingListGenerationResult:
-    """Write on the plan's shopping list what its meals need and the shelf lacks."""
+    """Write on the plan's shopping list what its meals need and the shelf lacks.
+
+    A note needs nothing, and an eaten product has already been had.
+    """
     plan = await _require_plan_async(db, plan_id, org_id)
 
-    if not plan.entries:
+    if not any(e.recipe_id or e.template_id for e in plan.entries):
         raise ServiceRejectionError('meal_plan_empty')
 
     # A plan that already has a list goes on: entries may have been added since, so
@@ -513,23 +560,26 @@ async def generate_shopping_list_async(
         )
 
     recipes = await _recipes_of(db, plan)
-    stock = await build_stock_context(
-        db,
-        [
-            ing
-            for recipe in recipes.values()
-            for ing in recipe.ingredients
-            if not ing.is_optional
-        ],
-        org_id,
-    )
     uoms_by_id = {
         uom.id: uom for uom in await core_api.uoms.list_for_org_async(db, org_id)
     }
+    products = await planned_products_async(
+        db, [e for e in plan.entries if e.eaten_at is None], org_id, uoms_by_id
+    )
+    lines: list[RecipeIngredient | PlannedProductLine] = [
+        ing
+        for recipe in recipes.values()
+        for ing in recipe.ingredients
+        if not ing.is_optional
+    ]
+    lines.extend(products)
+    stock = await build_stock_context(db, cast('list[RecipeIngredient]', lines), org_id)
     exclusions = await load_exclusions(db, org_id)
     needs = {
         key: need
-        for key, need in (await _needs_of(db, plan, recipes, stock, uoms_by_id)).items()
+        for key, need in (
+            await _needs_of(db, plan, recipes, products, stock, uoms_by_id)
+        ).items()
         if not exclusions.excludes(need.name, need.template_id)
     }
 

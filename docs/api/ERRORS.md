@@ -607,9 +607,14 @@ apart.
 | `LOCATION_NOT_INTERNAL` | '{name}' is a virtual location — goods can only be put away in real storage locations |
 | `MARGIN_NEGATIVE` | The margin must be 0% or more |
 | `MARGIN_TOO_HIGH` | The margin must be below 100% to give a finite price |
+| `MEAL_PLAN_ALREADY_EATEN` | This product is already marked as eaten |
 | `MEAL_PLAN_EMPTY` | Cannot generate a shopping list from an empty plan |
 | `MEAL_PLAN_END_BEFORE_START` | The end date must not be before the start date |
+| `MEAL_PLAN_ENTRY_KIND_FIXED` | A recipe cannot replace a product or a note; remove it and add the recipe |
+| `MEAL_PLAN_ENTRY_ONE_THING` | A meal takes a recipe, a product with its quantity, or a note |
 | `MEAL_PLAN_NO_SLOTS` | Enable at least one meal slot |
+| `MEAL_PLAN_ONLY_A_PRODUCT_IS_EATEN` | Only a planned product can be marked as eaten |
+| `MEAL_PLAN_PRODUCT_WITHOUT_QUANTITY` | Say how much of the product the meal takes |
 | `MEAL_PLAN_START_IN_PAST` | Target start date must not be in the past |
 | `MEAL_PLAN_TOO_LONG` | Plan cannot exceed {days} days |
 | `MEMBER_ROLE_EXACTLY_ONE` | Provide exactly one of role or role_id |

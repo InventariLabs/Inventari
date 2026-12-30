@@ -2,16 +2,18 @@ from __future__ import annotations
 
 import datetime
 from decimal import Decimal
+from enum import StrEnum
+from typing import Self
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.core.module_sdk import ServiceRejectionError
 from app.modules.recipes.models import MealSlot
 
 from ._name_matching import match_key, shows_a_character
 from ._schemas_io import ListedElsewhere
-from ._schemas_recipe import INTEGER_COLUMN_MAX
+from ._schemas_recipe import INGREDIENT_QUANTITY_MAX, INTEGER_COLUMN_MAX
 
 # === MealPlanner ===
 
@@ -42,15 +44,44 @@ class MealPlanUpdate(BaseModel):
     notes: str | None = None
 
 
+class MealPlanEntryKind(StrEnum):
+    RECIPE = 'recipe'
+    PRODUCT = 'product'
+    NOTE = 'note'
+
+
 class MealPlanEntryCreate(BaseModel):
+    """A recipe, a product with its quantity, or neither: a free note."""
+
     date: datetime.date
     slot: MealSlot
-    recipe_id: UUID
+    recipe_id: UUID | None = None
+    template_id: UUID | None = None
+    #: How much of the product, in ``uom_id``; without a unit, in the product's own.
+    quantity: Decimal | None = Field(
+        default=None, gt=0, le=INGREDIENT_QUANTITY_MAX, decimal_places=3
+    )
+    uom_id: UUID | None = None
     servings: int | None = Field(default=None, le=INTEGER_COLUMN_MAX)
+    #: The words of a note, or a remark beside a recipe or a product.
     notes: str | None = None
     # Omitted means the end of that meal. A default of 0 would collide with the dish
     # already there and the unique constraint.
     order: int | None = None
+
+    @model_validator(mode='after')
+    def one_thing(self) -> Self:
+        self.notes = (self.notes or '').strip() or None
+        if self.template_id is None:
+            if self.quantity is not None or self.uom_id is not None:
+                raise ServiceRejectionError('meal_plan_entry_one_thing')
+            if self.recipe_id is None and self.notes is None:
+                raise ServiceRejectionError('meal_plan_entry_one_thing')
+        elif self.recipe_id is not None:
+            raise ServiceRejectionError('meal_plan_entry_one_thing')
+        elif self.quantity is None:
+            raise ServiceRejectionError('meal_plan_product_without_quantity')
+        return self
 
 
 class MealPlanEntryUpdate(BaseModel):
@@ -69,12 +100,20 @@ class MealPlanEntrySchema(BaseModel):
     id: UUID
     date: datetime.date
     slot: MealSlot
-    recipe_id: UUID
-    recipe_name: str
+    kind: MealPlanEntryKind
+    recipe_id: UUID | None = None
+    recipe_name: str = ''
     recipe_image_url: str | None = None
-    servings: int
+    #: Of a recipe; a product and a note have none.
+    servings: int | None = None
+    template_id: UUID | None = None
+    product_name: str = ''
+    quantity: Decimal | None = None
+    uom_id: UUID | None = None
+    uom_symbol: str | None = None
     notes: str | None = None
     order: int
+    #: A cooked recipe, or an eaten product.
     is_completed: bool = False
     picking_session_id: UUID | None = None
     #: A picking session is still open for this meal, so stock may already be partly

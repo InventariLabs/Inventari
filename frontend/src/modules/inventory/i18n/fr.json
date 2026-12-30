@@ -59,6 +59,7 @@
       "opening_balance": "Solde d’ouverture",
       "import": "Importation",
       "recipe_picking": "Cuisine",
+      "meal_plan": "Menu planifié",
       "location_relocation": "Déplacé avec l'emplacement",
       "item_deletion": "Suppression",
       "item_restore": "Restauration"

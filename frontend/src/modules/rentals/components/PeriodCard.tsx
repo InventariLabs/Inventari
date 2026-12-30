@@ -1,0 +1,231 @@
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+
+import {
+  Button,
+  InlineQueryError,
+  categoryLabel,
+  cn,
+  useOrganizationTimezone,
+  useRecordOnPhone,
+} from "@/module-sdk";
+
+import { useBookingDates } from "../hooks/useBookingDates";
+import { useBufferRules } from "../hooks/useRentals";
+import { DAY_MS } from "../lib/axis";
+import { addDays, daysBetween, isoDate } from "../lib/datetime";
+import { PRESETS, pickDay, samePeriod, type Period } from "../lib/period";
+import { DateTimeField } from "./DateTimeField";
+
+const STRIP_DAYS = 14;
+
+/** The hours kept free around bookings, where any are set. */
+function BufferHint() {
+  const { t } = useTranslation("rentals");
+  const rules = useBufferRules();
+  if (rules.isError)
+    return (
+      <InlineQueryError
+        error={rules.error}
+        message={t("errors.loadBuffers")}
+        onRetry={() => void rules.refetch()}
+      />
+    );
+  if (!rules.data?.length) return null;
+  const listed = rules.data.map((rule) => {
+    const name =
+      rule.model ??
+      categoryLabel(t, rule.category_code, rule.category_name ?? "");
+    const hours = t("buffers.hours", {
+      before: rule.hours_before,
+      after: rule.hours_after,
+    });
+    return `${name}: ${hours}`;
+  });
+  return (
+    <p className="m-0 text-xs text-on-muted">
+      {t("form.bufferHint", { rules: listed.join("; ") })}
+    </p>
+  );
+}
+
+function Moment({ label, at }: { label: string; at: string }) {
+  const dates = useBookingDates();
+  // A phone has the room for both ends on one line only without the weekdays.
+  const phone = useRecordOnPhone();
+  return (
+    <div className="min-w-0">
+      <div className="text-xs font-medium text-on-muted">{label}</div>
+      <div className="text-base font-medium tabular-nums md:text-lg">
+        {phone ? dates.day(at) : dates.weekdayAndDay(at)} · {dates.time(at)}
+      </div>
+    </div>
+  );
+}
+
+/** Two weeks to press the pickup and the return on, from a tablet up. */
+function DayStrip({
+  period,
+  onPick,
+}: {
+  period: Period;
+  onPick: (day: string) => void;
+}) {
+  const { t, i18n } = useTranslation("rentals");
+  const timezone = useOrganizationTimezone();
+  const today = isoDate(new Date().toISOString(), timezone);
+  // The strip stays put while days are pressed on it, and moves when the pickup
+  // is set somewhere it does not reach.
+  const [first, setFirst] = useState(today);
+  const { startDate, endDate } = period;
+  if (startDate < first || startDate > addDays(first, STRIP_DAYS - 1)) {
+    const inReach =
+      startDate >= today && startDate <= addDays(today, STRIP_DAYS - 1);
+    setFirst(inReach ? today : startDate);
+  }
+  const format = (options: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat(i18n.language, { ...options, timeZone: "UTC" });
+  const short = format({ weekday: "short" });
+  const full = format({ weekday: "long", day: "numeric", month: "long" });
+  return (
+    <div
+      role="group"
+      aria-label={t("period.days")}
+      className="hidden grid-cols-7 gap-1 md:grid xl:grid-cols-[repeat(14,minmax(0,1fr))] 2xl:min-w-[30rem] 2xl:flex-1"
+    >
+      {daysBetween(first, STRIP_DAYS).map((day) => {
+        const date = new Date(`${day}T00:00:00Z`);
+        const end = day === startDate || day === endDate;
+        const inside = day > startDate && day < endDate;
+        const weekendDay = date.getUTCDay() % 6 === 0;
+        return (
+          <Button
+            key={day}
+            type="button"
+            variant={end ? "primary" : "ghost"}
+            size="content"
+            aria-pressed={end || inside}
+            aria-label={full.format(date)}
+            className={cn(
+              "h-control-lg flex-col gap-0 px-0 tabular-nums",
+              inside && "bg-primary-50",
+              !end && weekendDay && "text-on-muted",
+            )}
+            onClick={() => onPick(day)}
+          >
+            <span className="text-[10px] font-medium">
+              {short.format(date)}
+            </span>
+            <span className="text-sm font-semibold">{date.getUTCDate()}</span>
+          </Button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** When the things are taken and brought back: the page asks this first. */
+export function PeriodCard({
+  period,
+  startsAt,
+  endsAt,
+  onChange,
+}: {
+  period: Period;
+  /** The same window as two instants. */
+  startsAt: string;
+  endsAt: string;
+  onChange: (period: Period) => void;
+}) {
+  const { t } = useTranslation("rentals");
+  const [exact, setExact] = useState(false);
+  const [picking, setPicking] = useState(false);
+  const presetLabels = {
+    oneDay: t("period.oneDay"),
+    weekend: t("period.weekend"),
+    week: t("period.week"),
+  };
+  const length = Date.parse(endsAt) - Date.parse(startsAt);
+  const inOrder = length > 0;
+  // A window the wrong way round is put right in the fields, so they stay.
+  const fields = exact || !inOrder;
+  const set = (patch: Partial<Period>) => onChange({ ...period, ...patch });
+  return (
+    <section
+      aria-label={t("form.when")}
+      // One row where a wide screen has the room; what is opened goes under it.
+      className="flex flex-col gap-3 rounded-xl border border-border bg-surface-card p-4 2xl:flex-row 2xl:flex-wrap 2xl:items-center 2xl:gap-x-6"
+    >
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2 md:justify-start">
+        <Moment label={t("form.pickup")} at={startsAt} />
+        {inOrder ? (
+          <span className="pb-1 text-sm text-on-muted">
+            <span className="max-md:hidden">→ </span>
+            {t("counted.days", { count: Math.ceil(length / DAY_MS) })}
+            <span className="max-md:hidden"> →</span>
+          </span>
+        ) : null}
+        <Moment label={t("form.return")} at={endsAt} />
+      </div>
+      <DayStrip
+        period={period}
+        onPick={(day) => {
+          const picked = pickDay(period, day, picking);
+          setPicking(picked.picking);
+          onChange(picked.period);
+        }}
+      />
+      <div className="flex flex-wrap gap-2 [&>button]:whitespace-nowrap max-md:[&>button]:flex-auto max-md:[&>button]:px-2">
+        {PRESETS.map((preset) => {
+          const next = preset.of(period);
+          return (
+            <Button
+              key={preset.key}
+              type="button"
+              variant={samePeriod(period, next) ? "primary" : "outline"}
+              aria-pressed={samePeriod(period, next)}
+              onClick={() => {
+                setPicking(false);
+                onChange(next);
+              }}
+            >
+              {presetLabels[preset.key]}
+            </Button>
+          );
+        })}
+        <Button
+          type="button"
+          variant="outline"
+          aria-expanded={fields}
+          onClick={() => setExact(!fields)}
+        >
+          {t("period.other")}
+        </Button>
+      </div>
+      {fields ? (
+        <div className="field-row grid grid-cols-1 gap-3 sm:grid-cols-2 2xl:basis-full">
+          <DateTimeField
+            id="rental-start"
+            label={t("form.pickup")}
+            date={period.startDate}
+            time={period.startTime}
+            onDateChange={(startDate) => set({ startDate })}
+            onTimeChange={(startTime) => set({ startTime })}
+          />
+          <DateTimeField
+            id="rental-end"
+            label={t("form.return")}
+            date={period.endDate}
+            time={period.endTime}
+            onDateChange={(endDate) => set({ endDate })}
+            onTimeChange={(endTime) => set({ endTime })}
+            error={inOrder ? undefined : t("form.windowOrder")}
+          />
+        </div>
+      ) : null}
+      <div className="empty:hidden 2xl:basis-full">
+        <BufferHint />
+      </div>
+    </section>
+  );
+}

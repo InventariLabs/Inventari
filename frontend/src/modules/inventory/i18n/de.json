@@ -59,6 +59,7 @@
       "opening_balance": "Anfangsbestand",
       "import": "Import",
       "recipe_picking": "Kochen",
+      "meal_plan": "Essensplan",
       "location_relocation": "Mit Lagerort umgezogen",
       "item_deletion": "Löschung",
       "item_restore": "Wiederherstellung"

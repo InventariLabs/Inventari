@@ -139,15 +139,10 @@
     "noEquipmentHint": "Adicione primeiro equipamentos; depois aparecem aqui com as respetivas unidades.",
     "addEquipment": "Adicionar equipamento",
     "needEquipment": "Adicione primeiro equipamentos; ainda não há nada para reservar.",
-    "modelLine": "Modelo",
-    "assetLine": "Unidade",
-    "model": "Modelo",
     "chooseModel": "Escolher um modelo",
     "units_one": "{{count}} unidade",
     "units_other": "{{count}} unidades",
-    "asset": "Unidade",
     "chooseAsset": "Escolher uma unidade",
-    "fits": "Disponível",
     "freeOf": "{{available}} de {{total}} disponíveis",
     "removeLine": "Remover linha",
     "doesNotFit": "Só {{available}} de {{requested}} estão livres neste período",
@@ -159,7 +154,6 @@
     "reduceTo_one": "Reduzir para {{count}} unidade",
     "reduceTo_other": "Reduzir para {{count}} unidades",
     "moveTo": "Mover para {{from}} – {{to}}, quando houver suficientes livres",
-    "addLine": "Adicionar equipamento",
     "note": "Nota (opcional)",
     "notePlaceholder": "p. ex. o Sr. Nowak vem buscá-lo",
     "needBorrower": "Escolha quem leva",
@@ -172,8 +166,6 @@
     "timeOf": "{{label}}: hora",
     "heldBy_one": "Retido por uma reserva de modelo: {{name}} ({{count}} unidade)",
     "heldBy_other": "Retido por uma reserva de modelo: {{name}} ({{count}} unidades)",
-    "kitLine": "Conjunto",
-    "chooseKit": "Escolher um conjunto",
     "kitHint": "Um conjunto reserva-se como uma linha; uma leitura na entrega leva o conjunto todo.",
     "duplicateUnit": "Este equipamento já está noutra linha. Remova uma das duas.",
     "bookAgainHint": "Copiado da reserva de {{name}}. Escolha novas datas e confirme as linhas antes de guardar.",
@@ -181,7 +173,13 @@
     "openRepairNamed": "Abrir a reparação de {{name}}",
     "openInspections": "Abrir as revisões",
     "openInspectionsNamed": "Abrir as revisões de {{name}}",
-    "needLine": "Escolha o que é emprestado"
+    "needLine": "Escolha o que é emprestado",
+    "saveAmount": "Reservar · {{amount}}",
+    "toBill": "Seguinte: quem leva",
+    "back": "Voltar ao equipamento",
+    "things_one": "{{count}} artigo",
+    "things_many": "{{count}} artigos",
+    "things_other": "{{count}} artigos"
   },
   "detail": {
     "title": "Reserva",
@@ -436,7 +434,6 @@
     "hours_other": "{{count}} horas"
   },
   "price": {
-    "title": "Preço",
     "rental": "Aluguer",
     "rentalPrice": "Preço do aluguer",
     "reason": "Motivo da alteração",
@@ -448,7 +445,7 @@
     "deposit": "Caução",
     "atPickup": "No levantamento",
     "percentAtPickup": "{{percent}}% do preço, no levantamento",
-    "lineCounted": "{{counted}} × {{quantity}} un."
+    "total": "Total"
   },
   "prices": {
     "title": "Preçário",
@@ -649,5 +646,29 @@
     "equipmentNote": "Em que estado voltou",
     "equipmentBack": "Equipamento devolvido",
     "equipmentOut": "Equipamento por devolver"
+  },
+  "period": {
+    "oneDay": "1 dia",
+    "weekend": "Fim de semana",
+    "week": "Semana",
+    "other": "Outras datas",
+    "days": "Dias"
+  },
+  "shelf": {
+    "all": "Tudo",
+    "kits": "Conjuntos",
+    "search": "Procurar equipamento ou ler uma etiqueta",
+    "add": "Adicionar",
+    "addNamed": "Adicionar {{name}}",
+    "noMatch": "Nada corresponde",
+    "taken": "Ocupado neste período",
+    "freeFrom": "Livre a partir de {{date}}",
+    "noLongerFree": "Já não está livre neste período",
+    "unitFree": "Livre"
+  },
+  "bill": {
+    "title": "Conta",
+    "empty": "Ainda nada escolhido",
+    "gone": "Isto já não pode ser reservado"
   }
 }

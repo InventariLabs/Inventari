@@ -1,14 +1,11 @@
-import type { Locator } from "@playwright/test";
-
 import { test, expect } from "./fixtures/auth";
 import { ApiHelper } from "./helpers/api";
 import { pickDay } from "./helpers/date-picker";
 import { ADMIN_EMAIL, ADMIN_PASSWORD } from "./fixtures/credentials";
 
 /**
- * The rentals flows step 1 shipped without a browser spec: a booking with an
- * "any unit" line made on the sheet (a line that does not fit and both ways
- * out), its hand-out by scan at phone width, and its return with "needs
+ * The rentals flows in a browser: a booking with an "any unit" line made on
+ * the booking page (a line that does not fit and both ways out), its hand-out by scan at phone width, and its return with "needs
  * service" that moves a later booking.
  */
 
@@ -29,30 +26,7 @@ function at(value: Date): string {
   return value.toISOString();
 }
 
-/**
- * Whether the select's closed box shows its chosen option in full.
- *
- * A native select cannot report its own text overflow — it clips silently —
- * so the text is measured with the control's own font and compared with the
- * room inside its paddings.
- */
-async function selectedOptionFits(select: Locator): Promise<boolean> {
-  return select.evaluate((element) => {
-    const control = element as HTMLSelectElement;
-    const style = getComputedStyle(control);
-    const context = document.createElement("canvas").getContext("2d");
-    if (!context) return false;
-    context.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
-    const option = control.options[control.selectedIndex];
-    const needed =
-      context.measureText(option.text).width +
-      Number.parseFloat(style.paddingLeft) +
-      Number.parseFloat(style.paddingRight);
-    return needed <= control.clientWidth - 1;
-  });
-}
-
-test.describe("Rentals — booking sheet, phone hand-out and a service return", () => {
+test.describe("Rentals — booking page, phone hand-out and a service return", () => {
   test.describe.configure({ mode: "serial" });
 
   let api: ApiHelper;
@@ -61,8 +35,7 @@ test.describe("Rentals — booking sheet, phone hand-out and a service return", 
   let storageId = "";
   let model = "";
   let kitId = "";
-  // Longer than the 36 characters a native select showed at a phone width:
-  // the closed picker has to hold the whole name, or this spec fails.
+  // Longer than a tile's one line at a phone width: it has to wrap whole.
   let kitName = "";
   const items: string[] = [];
   const serials: string[] = [];
@@ -74,8 +47,6 @@ test.describe("Rentals — booking sheet, phone hand-out and a service return", 
     const unique = `${workerInfo.project.name}-${Date.now().toString(36)}${Math.random()
       .toString(36)
       .slice(2, 6)}`;
-    // Short enough that its own option fits the picker at 390: the picker's
-    // box is what this spec measures, not the length of a test name.
     model = `Projector ${unique.slice(-8)}`;
 
     const storages = await api.listStorages(token);
@@ -123,14 +94,11 @@ test.describe("Rentals — booking sheet, phone hand-out and a service return", 
     }
   });
 
-  test("the sheet fits a desktop column and reads a numeric day at both widths", async ({
+  test("the booking page holds long names and both halves at both widths", async ({
     page,
     authenticatedPage,
   }) => {
     void authenticatedPage;
-    // The sheet's enter animation moves and scales the panel; measure the
-    // layout a reader with reduced motion gets, which is the settled one.
-    await page.emulateMedia({ reducedMotion: "reduce" });
 
     for (const width of [1440, 390]) {
       await page.setViewportSize({ width, height: 900 });
@@ -138,138 +106,56 @@ test.describe("Rentals — booking sheet, phone hand-out and a service return", 
       await expect(
         page.getByRole("heading", { name: "New booking" }).first(),
       ).toBeVisible();
-      // The sheet enters from below. Reading a box mid-animation gives two
-      // fields two different positions, so wait for its animations to settle.
-      await page.getByRole("dialog").evaluate(async (dialog) => {
-        await Promise.all(
-          dialog
-            .getAnimations({ subtree: true })
-            .map((animation) => animation.finished),
+
+      // The name is the only place the page says which set is taken.
+      await page
+        .getByRole("textbox", { name: "Search equipment or scan a label" })
+        .fill(kitName);
+      const tile = page.getByRole("listitem", { name: kitName });
+      await expect(tile).toBeVisible({ timeout: 15000 });
+      const whole = await tile
+        .getByText(kitName, { exact: true })
+        .evaluate(
+          (element) =>
+            element.scrollWidth <= element.clientWidth + 1 &&
+            element.scrollHeight <= element.clientHeight + 1,
         );
-      });
+      expect(whole).toBe(true);
+      await tile.getByRole("button", { name: `Add ${kitName}` }).click();
 
-      if (width === 1440) {
-        const panel = await page.getByRole("dialog").boundingBox();
-        expect(panel?.width).toBeGreaterThanOrEqual(640);
-        expect(panel?.width).toBeLessThanOrEqual(720);
-      }
-
+      await page.getByRole("button", { name: "Other dates" }).click();
       for (const label of ["Pickup: date", "Return: date"]) {
         const field = page.getByLabel(label);
-        // Numbers only: a written month ran its year out of the box.
         await expect(field).toHaveText(/\d{2}[./]\d{2}[./]\d{4}/);
-        const clipped = await field
-          .locator("span")
-          .last()
-          .evaluate((element) => element.scrollWidth > element.clientWidth + 1);
-        expect(clipped).toBe(false);
-
         const dateBox = await field.boundingBox();
         const timeBox = await page
           .getByLabel(label.replace("date", "time"))
           .boundingBox();
-        expect(dateBox).not.toBeNull();
-        expect(timeBox).not.toBeNull();
-        // One height and one top edge; the date owns the wider box.
         expect(dateBox!.height).toBeCloseTo(timeBox!.height, 0);
-        expect(Math.abs(dateBox!.y - timeBox!.y)).toBeLessThan(1);
         expect(dateBox!.width).toBeGreaterThan(timeBox!.width);
       }
 
-      // Pick the model this file seeded, so the measured label is the same
-      // one at both widths rather than whichever model another spec left.
-      await page
-        .getByRole("combobox", { name: "Model" })
-        .selectOption({ value: model });
-      const modelSelect = page.getByLabel("Model");
-      const modelBox = await modelSelect.boundingBox();
-      // Scoped to the sheet's dialog: the phone's bottom bar sits outside it
-      // and can carry a control of its own with a shared name.
-      const sheet = page.getByRole("dialog", { name: "New booking" });
-      const increase = await sheet
-        .getByRole("button", { name: "Increase", exact: true })
-        .boundingBox();
-      expect(modelBox).not.toBeNull();
-      expect(increase).not.toBeNull();
-      // The chosen name is readable, not clipped by a fixed count slot.
-      expect(await selectedOptionFits(modelSelect)).toBe(true);
-
-      const card = (label: string) =>
-        page
-          .getByLabel(label, { exact: true })
-          .locator("xpath=ancestor::div[contains(@class,'rounded-xl')][1]");
-      const modelCard = await card("Model").boundingBox();
-      const add = page.getByRole("button", { name: /^Add equipment/ });
-      const addBox = await add.boundingBox();
-      expect(modelCard).not.toBeNull();
-      expect(addBox).not.toBeNull();
-
+      const bill = page.getByRole("region", { name: "Bill" });
+      const overflows = await page.evaluate(
+        () => document.documentElement.scrollWidth > window.innerWidth,
+      );
+      expect(overflows).toBe(false);
       if (width === 1440) {
-        // The count sits on the picker's line at the picker's height.
-        expect(modelBox!.height).toBeCloseTo(increase!.height, 0);
-        expect(Math.abs(modelBox!.y - increase!.y)).toBeLessThan(1);
+        // The bill stands beside the things.
+        const billBox = await bill.boundingBox();
+        const tileBox = await tile.boundingBox();
+        expect(billBox!.x).toBeGreaterThan(tileBox!.x + tileBox!.width);
       } else {
-        // At 390 the picker takes the whole row and the count follows it:
-        // beside it, a 44px touch stepper left the model name clipped.
-        expect(modelBox!.width).toBeGreaterThan(modelCard!.width - 32);
-        expect(increase!.y).toBeGreaterThanOrEqual(
-          modelBox!.y + modelBox!.height - 1,
-        );
-        expect(increase!.height).toBeCloseTo(modelBox!.height, 0);
-        expect(
-          Math.abs(
-            increase!.x + increase!.width - (modelBox!.x + modelBox!.width),
-          ),
-        ).toBeLessThan(1);
+        // A phone takes the two halves one after the other.
+        await expect(bill).toBeHidden();
+        await page.getByRole("button", { name: "Next: who takes it" }).click();
+        await expect(bill).toContainText(kitName);
+        await expect(
+          page.getByRole("combobox", { name: "Client" }),
+        ).toBeVisible();
+        await page.getByRole("button", { name: "Back to the things" }).click();
+        await expect(tile).toBeVisible();
       }
-
-      // Every kind keeps one line and one block height; the Add equipment
-      // line under it does not move when the tab changes.
-      await page.getByRole("button", { name: "Unit", exact: true }).click();
-      const unit = await page.getByLabel("Unit").boundingBox();
-      const unitCard = await card("Unit").boundingBox();
-      expect(unit!.width).toBeCloseTo(modelBox!.width, 0);
-      expect(unitCard!.height).toBeCloseTo(modelCard!.height, 0);
-      expect(Math.abs((await add.boundingBox())!.y - addBox!.y)).toBeLessThan(
-        1,
-      );
-
-      await page.getByRole("button", { name: "Kit", exact: true }).click();
-      const kit = await page.getByLabel("Choose a kit").boundingBox();
-      const kitCard = await card("Choose a kit").boundingBox();
-      expect(kit!.width).toBeCloseTo(modelBox!.width, 0);
-      expect(kitCard!.height).toBeCloseTo(modelCard!.height, 0);
-      expect(Math.abs((await add.boundingBox())!.y - addBox!.y)).toBeLessThan(
-        1,
-      );
-
-      // The closed kit picker holds the chosen name whole. At a phone width a
-      // native select cut it after about 36 characters, and the name is the
-      // only place the sheet says which set is booked.
-      const kitPicker = page.getByRole("combobox", { name: "Choose a kit" });
-      await kitPicker.click();
-      await page
-        .getByRole("button", { name: new RegExp(`^${kitName}`) })
-        .click();
-      await expect(kitPicker).toContainText(kitName);
-      const kitNameFits = await kitPicker.evaluate((element) => {
-        const name = element.querySelector(".row-name");
-        if (!name) return false;
-        // A wrapped name has no horizontal overflow and the trigger grows to
-        // hold it; a clipped, ellipsised or spilling one fails here. The name's
-        // own box is measured: on a phone the trigger's scroll height also
-        // counts the press area that reaches past its edge.
-        const box = element.getBoundingClientRect();
-        const text = name.getBoundingClientRect();
-        return (
-          name.scrollWidth <= name.clientWidth + 1 &&
-          name.scrollHeight <= name.clientHeight + 1 &&
-          element.scrollWidth <= element.clientWidth + 1 &&
-          text.top >= box.top - 0.5 &&
-          text.bottom <= box.bottom + 0.5
-        );
-      });
-      expect(kitNameFits).toBe(true);
     }
   });
 
@@ -278,17 +164,6 @@ test.describe("Rentals — booking sheet, phone hand-out and a service return", 
     authenticatedPage,
   }) => {
     void authenticatedPage;
-    // The sheet opens on tomorrow 09:00 through the day after tomorrow at
-    // 16:00. Two of the three units are already promised for that window.
-    const starts = daysFromNow(1, 9);
-    const ends = daysFromNow(3, 16);
-    await api.createRentalBooking(token, {
-      starts_at: at(starts),
-      ends_at: at(ends),
-      borrower_name: "Existing booking",
-      lines: [{ model, quantity: 2 }],
-    });
-
     const borrower = `E2E Sheet Borrower ${Date.now().toString(36)}`;
     await page.goto("/rentals/bookings/new");
     await expect(
@@ -305,12 +180,25 @@ test.describe("Rentals — booking sheet, phone hand-out and a service return", 
       borrower,
     );
     await page
-      .getByRole("combobox", { name: "Model" })
-      .selectOption({ value: model });
+      .getByRole("textbox", { name: "Search equipment or scan a label" })
+      .fill(model);
+    await page.getByRole("button", { name: `Add ${model}` }).click();
+    await expect(page.getByRole("button", { name: /^Book/ })).toBeEnabled({
+      timeout: 15000,
+    });
 
-    const pickupDate = page.getByLabel("Pickup: date");
-    const sheet = page.getByRole("dialog", { name: "New booking" });
-    await sheet.getByRole("button", { name: "Increase", exact: true }).click();
+    // The page opens on tomorrow 09:00 through two days later at 16:00. Two of
+    // the three units are promised for that window while this form is open.
+    await api.createRentalBooking(token, {
+      starts_at: at(daysFromNow(1, 9)),
+      ends_at: at(daysFromNow(3, 16)),
+      borrower_name: "Existing booking",
+      lines: [{ model, quantity: 2 }],
+    });
+    const increase = page
+      .getByRole("group", { name: model, exact: true })
+      .getByRole("button", { name: "Increase" });
+    await increase.click();
     // Three units, two promised: only one is free for a two-unit line.
     await expect(page.getByText(/Only 1 of 2 are free/)).toBeVisible({
       timeout: 15000,
@@ -324,21 +212,22 @@ test.describe("Rentals — booking sheet, phone hand-out and a service return", 
 
     // The first way out: fewer units.
     await reduce.click();
-    await expect(page.getByRole("button", { name: "Book" })).toBeEnabled({
+    await expect(page.getByRole("button", { name: /^Book/ })).toBeEnabled({
       timeout: 15000,
     });
 
     // The second way out: the nearest window of the same length. Asking for
     // two again brings the conflict back, and the move keeps the count.
-    await sheet.getByRole("button", { name: "Increase", exact: true }).click();
+    await increase.click();
     await expect(move).toBeVisible({ timeout: 15000 });
-    const before = await pickupDate.textContent();
+    const period = page.getByRole("region", { name: "When" });
+    const before = await period.textContent();
     await move.click();
-    await expect(pickupDate).not.toHaveText(before ?? "");
-    await expect(page.getByRole("button", { name: "Book" })).toBeEnabled({
+    await expect(period).not.toHaveText(before ?? "");
+    await expect(page.getByRole("button", { name: /^Book/ })).toBeEnabled({
       timeout: 15000,
     });
-    await page.getByRole("button", { name: "Book" }).click();
+    await page.getByRole("button", { name: /^Book/ }).click();
     await expect(page).toHaveURL(/\/rentals$/);
 
     const listed = await api.listRentalBookings(

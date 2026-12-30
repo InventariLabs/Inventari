@@ -170,6 +170,22 @@ async def keep_prices(
     return charge
 
 
+def quoted_amount(
+    prices: Prices | None, quantity: int, starts_at: datetime, ends_at: datetime
+) -> tuple[Quote, Decimal | None]:
+    """How the window counts for these prices, and what so many units come to."""
+    quoted = quote(prices or Prices(), starts_at, ends_at)
+    if quoted.amount is None:
+        return quoted, None
+    return quoted, money(quoted.amount * quantity)
+
+
+def sum_of_priced(amounts: list[Decimal | None]) -> Decimal | None:
+    """The sum of the amounts there are, or ``None`` when nothing has a price."""
+    parts = [amount for amount in amounts if amount is not None]
+    return sum(parts, ZERO) if parts else None
+
+
 async def preview_prices(
     db: AsyncSession,
     org_id: UUID,
@@ -188,14 +204,14 @@ async def preview_prices(
     found = [price_list.for_line(fleet, line.item_id, line.model) for line in lines]
     if not any(found):
         return None
-    quoted = [quote(prices or Prices(), starts_at, ends_at) for prices in found]
-    amounts = [
-        None if q.amount is None else money(q.amount * line.quantity)
-        for q, line in zip(quoted, lines, strict=True)
+    lined = [
+        quoted_amount(prices, line.quantity, starts_at, ends_at)
+        for prices, line in zip(found, lines, strict=True)
     ]
+    quoted = [counted for counted, _ in lined]
+    amounts = [amount for _, amount in lined]
     checked: list[CheckPriceLine] = []
     for index, (start, end) in enumerate(spans):
-        parts = [amount for amount in amounts[start:end] if amount is not None]
         counted = next(
             (q.counted for q in quoted[start:end] if q.amount is not None),
             quoted[start].counted,
@@ -204,7 +220,7 @@ async def preview_prices(
             CheckPriceLine(
                 index=index,
                 counted=CountedSchema(**asdict(counted)),
-                amount=sum(parts, ZERO) if parts else None,
+                amount=sum_of_priced(amounts[start:end]),
             )
         )
     total = sum((amount or ZERO for amount in amounts), ZERO)

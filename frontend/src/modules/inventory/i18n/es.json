@@ -59,6 +59,7 @@
       "opening_balance": "Saldo inicial",
       "import": "Importación",
       "recipe_picking": "Cocina",
+      "meal_plan": "Plan de comidas",
       "location_relocation": "Trasladado con la ubicación",
       "item_deletion": "Eliminación",
       "item_restore": "Restauración"

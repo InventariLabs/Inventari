@@ -139,15 +139,10 @@
     "noEquipmentHint": "Add equipment first; it then appears here with its units.",
     "addEquipment": "Add equipment",
     "needEquipment": "Add equipment first; there is nothing to book yet.",
-    "modelLine": "Model",
-    "assetLine": "Unit",
-    "model": "Model",
     "chooseModel": "Choose a model",
     "units_one": "{{count}} unit",
     "units_other": "{{count}} units",
-    "asset": "Unit",
     "chooseAsset": "Choose a unit",
-    "fits": "Available",
     "freeOf": "{{available}} of {{total}} available",
     "removeLine": "Remove line",
     "doesNotFit": "Only {{available}} of {{requested}} are free in this window",
@@ -159,7 +154,6 @@
     "reduceTo_one": "Reduce to {{count}} unit",
     "reduceTo_other": "Reduce to {{count}} units",
     "moveTo": "Move to {{from}} – {{to}}, when enough are free",
-    "addLine": "Add equipment",
     "note": "Note (optional)",
     "notePlaceholder": "e.g. Mr Nowak will collect it",
     "needBorrower": "Choose who is taking it",
@@ -172,8 +166,6 @@
     "timeOf": "{{label}}: time",
     "heldBy_one": "Held by a model booking: {{name}} ({{count}} unit)",
     "heldBy_other": "Held by a model booking: {{name}} ({{count}} units)",
-    "kitLine": "Kit",
-    "chooseKit": "Choose a kit",
     "kitHint": "A kit is booked as one; one scan at the hand-out takes the whole set.",
     "duplicateUnit": "This unit is already on another line. Remove one of the two.",
     "bookAgainHint": "Copied from the booking of {{name}}. Pick new dates and check the lines before saving.",
@@ -181,7 +173,12 @@
     "openRepairNamed": "Open the repair of {{name}}",
     "openInspections": "Open the inspections",
     "openInspectionsNamed": "Open the inspections of {{name}}",
-    "needLine": "Choose what is being lent"
+    "needLine": "Choose what is being lent",
+    "saveAmount": "Book · {{amount}}",
+    "toBill": "Next: who takes it",
+    "back": "Back to the things",
+    "things_one": "{{count}} thing",
+    "things_other": "{{count}} things"
   },
   "detail": {
     "title": "Booking",
@@ -436,7 +433,6 @@
     "hours_other": "{{count}} hours"
   },
   "price": {
-    "title": "Price",
     "rental": "Rental",
     "rentalPrice": "Rental price",
     "reason": "Reason for the change",
@@ -448,7 +444,7 @@
     "deposit": "Deposit",
     "atPickup": "Taken at pickup",
     "percentAtPickup": "{{percent}}% of the price, at pickup",
-    "lineCounted": "{{counted}} × {{quantity}} pcs"
+    "total": "Total"
   },
   "prices": {
     "title": "Price list",
@@ -649,5 +645,29 @@
     "equipmentNote": "What condition it came back in",
     "equipmentBack": "Equipment returned",
     "equipmentOut": "Equipment to come back"
+  },
+  "period": {
+    "oneDay": "1 day",
+    "weekend": "Weekend",
+    "week": "Week",
+    "other": "Other dates",
+    "days": "Days"
+  },
+  "shelf": {
+    "all": "All",
+    "kits": "Kits",
+    "search": "Search equipment or scan a label",
+    "add": "Add",
+    "addNamed": "Add {{name}}",
+    "noMatch": "Nothing matches",
+    "taken": "Taken in this period",
+    "freeFrom": "Available from {{date}}",
+    "noLongerFree": "Not available for this period",
+    "unitFree": "Available"
+  },
+  "bill": {
+    "title": "Bill",
+    "empty": "Nothing chosen yet",
+    "gone": "This can no longer be booked"
   }
 }

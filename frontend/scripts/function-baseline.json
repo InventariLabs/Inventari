@@ -440,11 +440,6 @@
         21
       ]
     },
-    "src/modules/recipes/components/MealPlanEntryCard.tsx": {
-      "MealPlanEntryCard": [
-        24
-      ]
-    },
     "src/modules/recipes/components/RecipeCard.tsx": {
       "RecipeCard": [
         24
@@ -495,19 +490,9 @@
         24
       ]
     },
-    "src/modules/rentals/components/BookingFormSections.tsx": {
-      "Arrow function": [
-        22
-      ]
-    },
     "src/modules/rentals/pages/KitsPage.tsx": {
       "KitSheet": [
         21
-      ]
-    },
-    "src/modules/rentals/pages/NewBookingPage.tsx": {
-      "NewBookingPage": [
-        25
       ]
     },
     "src/modules/sales/components/GoodsAtPartner.tsx": {

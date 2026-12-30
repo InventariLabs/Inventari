@@ -1484,12 +1484,15 @@ def nearest_window(
     exclude_booking_id: UUID | None = None,
     taken: int = 0,
     pinned_beside: frozenset[UUID] = frozenset(),
+    last_start: datetime | None = None,
 ) -> WindowSuggestion | None:
     """The nearest window of the same length in which the line fits.
 
     Windows start on the hour after the asked start. Sliding later, a window can only
     start to fit where something it overlaps has ended, so only those starts are tried,
-    first against the schedule alone and then as the full line check.
+    first against the schedule alone and then as the full line check. A window ends
+    within the horizon, unless ``last_start`` says how late one may begin; the world
+    has to reach that far.
     """
     duration = ends_at - starts_at
     horizon = min(
@@ -1497,7 +1500,7 @@ def nearest_window(
         starts_at + timedelta(days=NEAREST_HORIZON_DAYS),
     )
     probe = _LineProbe(world, line, exclude_booking_id, taken, pinned_beside)
-    for cursor in probe.starts(starts_at, horizon - duration):
+    for cursor in probe.starts(starts_at, last_start or horizon - duration):
         candidate_end = cursor + duration
         if not probe.may_fit(cursor, candidate_end):
             continue
@@ -1609,19 +1612,27 @@ def nearest_window_for_lines(
     ends_at: datetime,
     *,
     exclude_booking_id: UUID | None = None,
+    last_start: datetime | None = None,
 ) -> WindowSuggestion | None:
     """The nearest window of the same length in which every line fits.
 
-    A kit is handed out as one set, so its members must be free together.
+    A kit is handed out as one set, so its members must be free together. The set can
+    only start to fit where something one of them overlaps has ended.
     """
     duration = ends_at - starts_at
     horizon = min(
         world.ends_at - duration,
         starts_at + timedelta(days=NEAREST_HORIZON_DAYS),
     )
-    cursor = starts_at
-    checks = 0
-    while cursor + duration <= horizon and checks < 24 * 30:
+    last = last_start or horizon - duration
+    starts = {
+        start
+        for line in lines
+        for start in _LineProbe(world, line, exclude_booking_id, 0, frozenset()).starts(
+            starts_at, last
+        )
+    }
+    for cursor in sorted(starts):
         candidate_end = cursor + duration
         world_checks = checks_for_lines(
             world,
@@ -1633,8 +1644,6 @@ def nearest_window_for_lines(
         )
         if all(check.ok for check in world_checks):
             return WindowSuggestion(starts_at=cursor, ends_at=candidate_end)
-        cursor += timedelta(hours=1)
-        checks += 1
     return None
 
 
