@@ -207,6 +207,7 @@ LINT_CHECKS := \
 	"Checking the test worker budget (CPU and memory limits)...|python3 scripts/test_test_workers.py" \
 	"Checking the picker of the tests a change can affect...|python3 scripts/test_select_tests.py" \
 	"Checking the parallel gate checks keep their blocks...|python3 scripts/test_run_checks.py" \
+	"Checking who the CLA check lets through...|node --test scripts/test_cla_check.cjs" \
 	"Checking for identifiers that point at private material...|python3 backend/scripts/check_internal_ids.py --public-tree" \
 	"Checking tests for dates that the clock will overtake...|python3 backend/scripts/check_time_bombs.py" \
 	"Checking tests for copies of the shared test helpers...|python3 backend/scripts/check_test_helper_copies.py" \
