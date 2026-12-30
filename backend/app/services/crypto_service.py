@@ -454,10 +454,10 @@ def mask_settings(org_settings: dict[str, Any]) -> dict[str, Any]:
     return _transform_sensitive(org_settings, lambda v: MASKED_VALUE if v else v)
 
 
-def _speaks_of(data: dict[str, Any], path: tuple[str, ...]) -> bool:
+def _speaks_of(data: dict[str, object], path: tuple[str, ...]) -> bool:
     """Whether *data* says anything about the leaf at *path*: the leaf itself, or a
     null or a scalar above it. Leaving it out says nothing."""
-    cur: Any = data
+    cur: object = data
     for segment in path:
         if not isinstance(cur, dict):
             return True

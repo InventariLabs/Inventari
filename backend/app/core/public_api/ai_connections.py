@@ -22,6 +22,7 @@ from app.core.exceptions import EntityNotFoundError, ServiceRejectionError
 from app.core.llm.purpose_registry import all_purposes
 from app.core.logging import get_logger
 from app.core.public_api._access import reads, writes
+from app.services._org_reads import get_by_id_async, get_for_settings_write_async
 
 if TYPE_CHECKING:
     from app.services.ai_connection_service import AiConnectionService
@@ -247,7 +248,9 @@ class CoreAIConnectionsAPI:
         ):
             raise EntityNotFoundError('ai_connection')
 
-        settings = copy.deepcopy(await _get_settings_for_write_async(db, org_id) or {})
+        settings: dict[str, Any] = copy.deepcopy(
+            await _get_settings_for_write_async(db, org_id) or {}
+        )
         from app.core.llm import registry
 
         bound_before = registry.binding_from_settings(
@@ -281,7 +284,6 @@ class CoreAIConnectionsAPI:
 
         if bound_before != connection_id:
             from app.core.contracts import AuditAction, AuditTargetType
-            from app.services._org_reads import get_by_id_async
             from app.services.audit_service import log_action_async
 
             org = await get_by_id_async(db, org_id)
@@ -372,10 +374,8 @@ async def _get_settings_async(
 
 async def _get_settings_for_write_async(
     db: AsyncSession, org_id: uuid.UUID
-) -> dict[str, Any] | None:
+) -> dict[str, object] | None:
     """The settings as stored, secrets still sealed, locked until commit."""
-    from app.services._org_reads import get_for_settings_write_async
-
     org = await get_for_settings_write_async(db, org_id)
     return org.settings if org else None
 
@@ -385,7 +385,6 @@ async def _persist_org_settings(
     org_id: uuid.UUID,
     settings: dict[str, Any],
 ) -> None:
-    from app.services._org_reads import get_by_id_async
     from app.services.crypto_service import merge_incoming_settings
 
     org = await get_by_id_async(db, org_id)
