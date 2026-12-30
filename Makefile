@@ -301,6 +301,7 @@ FRONTEND_CHECKS := \
 	"Checking a typed comma is read by the reader's language only...|docker compose exec frontend npm run check:typed-decimal" \
 	"Checking for raw machine values in reader text (baseline)...|docker compose exec frontend npm run check:raw-machine-values" \
 	"Checking the type scale and one job per weight...|docker compose exec frontend npm run check:type-scale" \
+	"Checking no headline figure is drawn by hand...|docker compose exec frontend npm run check:headline-figures" \
 	"Checking every page empty state carries a description...|docker compose exec frontend npm run check:empty-state" \
 	"Checking every colour class resolves in the theme...|docker compose exec frontend npm run check:theme-colors" \
 	"Checking no module screen gains a raw palette colour against $(DIFF_BASE)...|node frontend/scripts/raw-palette-base.mjs --base "$(DIFF_BASE)" --out frontend/.raw-palette-base.json && docker compose exec frontend npm run check:raw-palette -- --base .raw-palette-base.json" \

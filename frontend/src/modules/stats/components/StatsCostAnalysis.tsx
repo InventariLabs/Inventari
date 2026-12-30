@@ -1,11 +1,5 @@
-import {
-  DollarSign,
-  TrendingDown,
-  AlertTriangle,
-  TrendingUp,
-  PiggyBank,
-} from "lucide-react";
-import { Card } from "@/components/ui/Card";
+import { TrendingUp, PiggyBank } from "lucide-react";
+import { StatStrip } from "@/module-sdk";
 import type {
   CostAnalysis,
   CategoryCostItem,
@@ -69,93 +63,52 @@ export function StatsCostAnalysis({
         </p>
       </div>
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card className="p-6 border border-transparent">
-          <div className="flex flex-col items-center text-center gap-3">
-            <div className="w-12 h-12 bg-accent-50 text-accent-600 rounded-2xl flex items-center justify-center shadow-sm">
-              <DollarSign size={24} strokeWidth={2.5} />
-            </div>
-            <div>
-              <p className="text-xl font-semibold text-on leading-none mb-1">
-                {spent(costAnalysis.total_spent)}
-              </p>
-              <p className="text-[10px] font-medium text-on-muted uppercase tracking-wide leading-tight">
-                {t("stats:costAnalysis.spent")}
-              </p>
-              {/* Prices in another currency cannot be added in, so say how many were
-                  left out. */}
-              {(costAnalysis.excluded_other_currency_count ?? 0) > 0 && (
-                <p className="text-[10px] text-amber-600 mt-2 max-w-[16rem]">
-                  {t("stats:costAnalysis.excludedOtherCurrency", {
-                    count: costAnalysis.excluded_other_currency_count,
-                  })}
-                </p>
-              )}
-            </div>
-          </div>
-        </Card>
-
-        <Card className="p-6 border border-transparent">
-          <div className="flex flex-col items-center text-center gap-3">
-            <div className="w-12 h-12 bg-red-50 text-red-600 rounded-2xl flex items-center justify-center shadow-sm">
-              <TrendingDown size={24} strokeWidth={2.5} />
-            </div>
-            <div>
-              <p className="text-xl font-semibold text-on leading-none mb-1">
-                {costAnalysis.total_wasted === null
-                  ? unknown
-                  : money(costAnalysis.total_wasted)}
-              </p>
-              <p className="text-[10px] font-medium text-on-muted uppercase tracking-wide leading-tight">
-                {t("stats:costAnalysis.wasted")}
-              </p>
-              {costAnalysis.total_wasted === null && (
-                <p className="text-[10px] text-on-muted mt-1 leading-tight">
-                  {t("stats:costAnalysis.notValuedYet")}
-                </p>
-              )}
-            </div>
-          </div>
-        </Card>
-
-        <Card className="p-6 border border-transparent">
-          <div className="flex flex-col items-center text-center gap-3">
-            <div className="w-12 h-12 bg-amber-50 text-amber-600 rounded-2xl flex items-center justify-center shadow-sm">
-              <AlertTriangle size={24} strokeWidth={2.5} />
-            </div>
-            <div>
-              <p className="text-xl font-semibold text-on leading-none mb-1">
-                {costAnalysis.waste_value_percentage === null
-                  ? unknown
-                  : // Off the wire, already rounded to two places; the figure
-                    // keeps one decimal and takes the reader's own mark.
-                    formatPercentLocale(costAnalysis.waste_value_percentage, 1)}
-              </p>
-              <p className="text-[10px] font-medium text-on-muted uppercase tracking-wide leading-tight">
-                {t("stats:costAnalysis.waste")}
-              </p>
-            </div>
-          </div>
-        </Card>
-
-        <Card className="p-6 border border-transparent">
-          <div className="flex flex-col items-center text-center gap-3">
-            <div className="w-12 h-12 bg-primary-50 text-primary-600 rounded-2xl flex items-center justify-center shadow-sm">
-              <PiggyBank size={24} strokeWidth={2.5} />
-            </div>
-            <div>
-              <p className="text-xl font-semibold text-on leading-none mb-1">
-                {costAnalysis.savings_opportunities.length}
-              </p>
-              <p className="text-[10px] font-medium text-on-muted uppercase tracking-wide leading-tight">
-                {t("stats:costAnalysis.savings", {
-                  count: costAnalysis.savings_opportunities.length,
+      <StatStrip
+        items={[
+          {
+            key: "spent",
+            label: t("stats:costAnalysis.spent"),
+            value: spent(costAnalysis.total_spent),
+            // Prices in another currency cannot be added in, so say how many
+            // were left out.
+            note: (costAnalysis.excluded_other_currency_count ?? 0) > 0 && (
+              <span className="text-on-warning">
+                {t("stats:costAnalysis.excludedOtherCurrency", {
+                  count: costAnalysis.excluded_other_currency_count,
                 })}
-              </p>
-            </div>
-          </div>
-        </Card>
-      </div>
+              </span>
+            ),
+          },
+          {
+            key: "wasted",
+            label: t("stats:costAnalysis.wasted"),
+            value:
+              costAnalysis.total_wasted === null
+                ? unknown
+                : money(costAnalysis.total_wasted),
+            note:
+              costAnalysis.total_wasted === null &&
+              t("stats:costAnalysis.notValuedYet"),
+          },
+          {
+            key: "waste",
+            label: t("stats:costAnalysis.waste"),
+            value:
+              costAnalysis.waste_value_percentage === null
+                ? unknown
+                : // Off the wire, already rounded to two places; the figure
+                  // keeps one decimal and takes the reader's own mark.
+                  formatPercentLocale(costAnalysis.waste_value_percentage, 1),
+          },
+          {
+            key: "savings",
+            label: t("stats:costAnalysis.savings", {
+              count: costAnalysis.savings_opportunities.length,
+            }),
+            value: costAnalysis.savings_opportunities.length,
+          },
+        ]}
+      />
 
       {costAnalysis.top_expensive_categories &&
         costAnalysis.top_expensive_categories.length > 0 && (
@@ -257,28 +210,18 @@ export function StatsCostAnalysis({
             <TrendingUp size={20} />
             {t("stats:costAnalysis.monthlyTrend")}
           </h3>
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
-            {costAnalysis.monthly_trend.map(
-              (month: MonthlyTrendItem, idx: number) => (
-                <div
-                  key={idx}
-                  className="p-3 bg-surface rounded-lg text-center"
-                >
-                  <p className="text-sm font-medium text-on-secondary">
-                    {monthLabel(month.month)}
-                  </p>
-                  <p className="text-lg font-semibold text-accent-600">
-                    {spent(month.spent)}
-                  </p>
-                  {month.wasted > 0 && (
-                    <p className="text-xs text-red-600">
-                      -{money(month.wasted ?? 0)}
-                    </p>
-                  )}
-                </div>
-              ),
+          <StatStrip
+            items={costAnalysis.monthly_trend.map(
+              (month: MonthlyTrendItem) => ({
+                key: month.month,
+                label: monthLabel(month.month),
+                value: spent(month.spent),
+                note: month.wasted > 0 && (
+                  <span className="text-on-danger">-{money(month.wasted)}</span>
+                ),
+              }),
             )}
-          </div>
+          />
         </div>
       )}
     </div>

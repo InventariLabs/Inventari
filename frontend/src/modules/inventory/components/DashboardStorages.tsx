@@ -14,6 +14,7 @@ import { StorageRequired } from "@/modules/shared/components/StorageRequired";
 import { useStorageLocationLabels } from "@/modules/shared/hooks/useStorageLocationLabels";
 import { cn } from "@/lib/utils";
 import type { StorageComposition } from "@/modules/inventory/hooks/useDashboardAttention";
+import { StatFigure } from "@/module-sdk";
 
 /** Zones on the card; the storages list holds the rest. */
 const MAX_ZONES = 6;
@@ -157,9 +158,7 @@ export default function DashboardStorages({
                       {/* The markers below are parts of this count, so say what it
                           counts. */}
                       <span className="max-w-[60%] text-right text-xs text-on-muted">
-                        <span className="text-xl font-medium tabular-nums text-on">
-                          {count}
-                        </span>{" "}
+                        <StatFigure className="leading-7">{count}</StatFigure>{" "}
                         {t("common:dashboard.recordCount", { count })}
                       </span>
                     </div>

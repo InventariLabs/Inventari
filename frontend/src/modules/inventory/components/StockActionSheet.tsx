@@ -23,7 +23,7 @@ import {
   usePartialPackage,
   usePartlyUsable,
 } from "@/modules/shared/hooks/usePartialPackage";
-import { keepsUntil } from "@/module-sdk";
+import { keepsUntil, StatFigure } from "@/module-sdk";
 import PartlyUsedSheet, { type LeftAmount } from "./PartlyUsedSheet";
 import { asksForRemoveAmount } from "../lib/removeAmount";
 import {
@@ -473,12 +473,12 @@ export default function StockActionSheet({
               <span className="text-xs font-medium text-on-muted uppercase tracking-widest">
                 {t("stockActions.inStock")}
               </span>
-              <span className="text-xl font-semibold text-primary-600">
+              <StatFigure>
                 {formatQuantityValue(realTotal)}{" "}
                 <span className="text-sm font-medium text-on-muted">
                   {unitLabel(t, unit, realTotal)}
                 </span>
-              </span>
+              </StatFigure>
             </div>
             <TotalPartialNote pack={totalPartial} />
 

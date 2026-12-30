@@ -39,7 +39,7 @@ import { ScrollRow } from "@/components/ui/ScrollRow";
 import { Card } from "@/components/ui/Card";
 import { DateInput } from "@/components/ui/DateInput";
 import { Input } from "@/components/ui/Input";
-import { FIELD_LABEL_CLASS } from "@/module-sdk";
+import { FIELD_LABEL_CLASS, StatStrip } from "@/module-sdk";
 import { Badge } from "@/components/ui/Badge";
 import { InlineQueryError, QueryError } from "@/components/ui/QueryResult";
 import {
@@ -208,7 +208,7 @@ function directionName(
 }
 
 /**
- * A summary card's money split by direction: receipts and issues added into one
+ * Money split by direction: receipts and issues added into one
  * figure describe neither. A side with no figure has no line.
  */
 function SummaryMoney({
@@ -216,7 +216,6 @@ function SummaryMoney({
   directions,
   lang,
   scrap,
-  align = "center",
   compact = false,
 }: {
   field: "total_net" | "total_tax" | "total_gross";
@@ -224,9 +223,8 @@ function SummaryMoney({
   lang: string;
   /** Write-offs in the window; they sit in the issues line. */
   scrap: number;
-  /** A card centres its lines; a table column lines them up to the right. */
-  align?: "center" | "end";
-  /** A group header is smaller than a summary card. */
+  /** In a group's column the lines are small, side by side with their names and
+   *  lined up to the right; as a headline figure each name stands above. */
   compact?: boolean;
 }) {
   const { t } = useTranslation("warehouse");
@@ -241,24 +239,28 @@ function SummaryMoney({
       .size > 1;
   return (
     <span
-      className={cn("flex flex-col gap-0.5", compact ? "text-xs" : "text-sm")}
+      className={cn(
+        "flex flex-col gap-0.5",
+        compact ? "text-xs" : "max-md:text-sm md:gap-2",
+      )}
     >
       {rows.map(({ direction, buckets }) => (
         <span
           key={direction}
           className={cn(
-            "flex flex-wrap items-baseline gap-2",
-            // A phone's card is too narrow for a side's name beside a large
-            // amount: every card puts the name above, for consistency.
-            align === "end"
-              ? "justify-end"
-              : "justify-center max-sm:flex-col max-sm:items-center max-sm:gap-0",
+            "flex",
+            compact ? "flex-wrap items-baseline justify-end gap-2" : "flex-col",
           )}
         >
-          <span className="text-[10px] font-medium uppercase tracking-wide text-on-secondary">
+          <span className="text-[10px] font-medium uppercase leading-normal tracking-wide text-on-secondary">
             {directionName(direction, scrap, t)}
           </span>
-          <span className="flex flex-col items-end font-semibold tabular-nums">
+          <span
+            className={cn(
+              "flex flex-col font-semibold tabular-nums",
+              compact && "items-end",
+            )}
+          >
             {buckets.map((bucket) => (
               <span key={bucket.currency ?? "none"}>
                 {manyCurrencies && bucket.currency ? (
@@ -301,7 +303,6 @@ function GroupMoneyValue({
         directions={directions}
         lang={lang}
         scrap={0}
-        align="end"
         compact
       />
     );
@@ -312,10 +313,10 @@ function GroupMoneyValue({
 }
 
 /**
- * The four tiles above the register, one size across the row. Money tiles show
- * one line per side when both are present, else a single figure.
+ * The headline figures above the register. Money shows one line per side when
+ * both are present, else a single figure.
  */
-function SummaryCards({
+function SummaryFigures({
   summary,
   summarySole,
   summaryCurrency,
@@ -341,7 +342,7 @@ function SummaryCards({
     const buckets = valuedBuckets(summary.totals_by_currency);
     if (buckets.length > 1) {
       return (
-        <span className="flex flex-col gap-1 text-sm">
+        <span className="flex flex-col gap-1 max-md:text-sm">
           {buckets.map((ct) => (
             <span key={ct.currency ?? "none"}>
               {fmt(ct[field], ct.currency ?? undefined, lang)}
@@ -375,44 +376,35 @@ function SummaryCards({
     );
 
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-      <Card className="p-4 text-center">
-        <p className="text-xs text-on-secondary mb-1">
-          {t("register.totalDocuments")}
-        </p>
-        <p className="text-xl font-semibold text-on tabular-nums">
-          {summary.total_documents - summary.documents_not_counted}
-        </p>
-      </Card>
-      <Card className="p-4 text-center">
-        {/* A write-off is in this sum at cost, so that the sum equals the rows
-            under it; the label says so unless the split line already does. */}
-        <p className="text-xs text-on-secondary mb-1">
-          {summary.scrap_documents > 0 && !showDirections
-            ? t("register.totalNetWithScrap")
-            : t("register.totalNet")}
-        </p>
-        <p className="text-xl font-semibold text-on tabular-nums">
-          {money("total_net", summary.total_net)}
-        </p>
-      </Card>
-      <Card className="p-4 text-center">
-        <p className="text-xs text-on-secondary mb-1">
-          {t("register.totalTax")}
-        </p>
-        <p className="text-xl font-semibold text-on tabular-nums">
-          {money("total_tax", summary.total_tax)}
-        </p>
-      </Card>
-      <Card className="p-4 text-center">
-        <p className="text-xs text-on-secondary mb-1">
-          {t("register.totalGross")}
-        </p>
-        <p className="text-xl font-semibold text-on tabular-nums">
-          {money("total_gross", summary.total_gross)}
-        </p>
-      </Card>
-    </div>
+    <StatStrip
+      items={[
+        {
+          key: "documents",
+          label: t("register.totalDocuments"),
+          value: summary.total_documents - summary.documents_not_counted,
+        },
+        {
+          key: "net",
+          // A write-off is in this sum at cost, so that the sum equals the rows
+          // under it; the label says so unless the split line already does.
+          label:
+            summary.scrap_documents > 0 && !showDirections
+              ? t("register.totalNetWithScrap")
+              : t("register.totalNet"),
+          value: money("total_net", summary.total_net),
+        },
+        {
+          key: "tax",
+          label: t("register.totalTax"),
+          value: money("total_tax", summary.total_tax),
+        },
+        {
+          key: "gross",
+          label: t("register.totalGross"),
+          value: money("total_gross", summary.total_gross),
+        },
+      ]}
+    />
   );
 }
 
@@ -1361,7 +1353,7 @@ export default function DocumentRegisterPage() {
       </Card>
 
       {data && (
-        <SummaryCards
+        <SummaryFigures
           summary={data.summary}
           summarySole={summarySole}
           summaryCurrency={summaryCurrency}

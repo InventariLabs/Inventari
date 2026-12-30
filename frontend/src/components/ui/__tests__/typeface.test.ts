@@ -7,15 +7,16 @@ import { describe, it, expect } from "vitest";
  *
  * Both faces have a smaller x-height than the face the 10–20 px scale of
  * UI_GUIDELINES §1.2 was drawn with: 0.488 and 0.509 em against 0.536 em,
- * read from the OS/2 table of the shipped files. At the same pixel size they
- * read about a tenth smaller, so `font-size-adjust` on :root scales every face
- * to that x-height and the scale keeps both its numbers and its apparent size.
+ * read from the OS/2 table of the shipped files. `font-size-adjust` sets the
+ * x-height letters are drawn at, so a size is drawn at its pixels × the
+ * adjustment ÷ 0.488. On a phone that is the scale's own x-height; from `md`
+ * up letters are drawn a tenth smaller, the 10 px label stays at 11 px, and a
+ * headline figure takes a larger value of its own.
  *
- * Red Hat Text draws a space of 233/1000 em, 0.258 em once adjusted: 3.6 px at
- * the 14 px body size, as wide as system-ui's. The interface therefore takes
- * no word-spacing of its own; a declaration would widen every gap of a face
- * that does not need it. Red Hat Display is drawn tight for large sizes, so a
- * title opens its word space a little and takes no negative tracking.
+ * Red Hat Text draws a space of 233/1000 em, 0.234 em once adjusted from `md`
+ * up and 0.258 em on a phone, so the interface takes no word-spacing of its
+ * own. Red Hat Display is drawn tight for large sizes, so a title opens its
+ * word space a little and takes no negative tracking.
  *
  * What this cannot see is rasterization, which no jsdom does: the rendering
  * evidence is the running app. The measured numbers are properties of these
@@ -47,6 +48,39 @@ function declaration(block: string, name: string): string | undefined {
     .match(new RegExp(`^\\s*${name}:\\s*([^;]+);`, "m"))?.[1]
     .replace(/\s+/g, " ")
     .trim();
+}
+
+/** The letters of a phone, and of a screen from `md` up. */
+const WIDTHS = {
+  phone: () => rootBlock(),
+  desktop: () => {
+    const at = CSS.search(
+      /@media screen and \(min-width: 768px\) \{\s*:root \{/,
+    );
+    if (at === -1) throw new Error("No :root block for md and up in index.css");
+    return CSS.slice(at, CSS.indexOf("}", at));
+  },
+};
+
+/** The x-height a variable of :root holds at a width, inherited from the phone's. */
+function adjustment(width: keyof typeof WIDTHS, name: string): number {
+  return Number(
+    declaration(WIDTHS[width](), name) ?? declaration(rootBlock(), name),
+  );
+}
+
+/** What a size of the scale is drawn at, in pixels. */
+const drawn = (px: number, width: keyof typeof WIDTHS, name: string) =>
+  px * (adjustment(width, name) / TEXT_X_HEIGHT);
+
+/** The font-size-adjust of the first rule that lists this selector. */
+function adjustOf(selector: string): string | undefined {
+  return [...CSS.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+    .filter(([, selectors]) =>
+      selectors.split(",").some((one) => one.trim() === selector),
+    )
+    .map(([, , body]) => declaration(body, "font-size-adjust"))
+    .find(Boolean);
 }
 
 function faces(): Map<string, Set<string>> {
@@ -91,16 +125,37 @@ describe("The interface typeface", () => {
     expect(declaration(rootBlock(), "font-family")).toMatch(/^"Red Hat Text"/);
   });
 
-  it("keeps the x-height the type scale was drawn for", () => {
-    const adjust = Number(declaration(rootBlock(), "font-size-adjust"));
-    expect(adjust).toBeCloseTo(SCALE_X_HEIGHT, 2);
+  it("is drawn on a phone at the x-height the type scale was drawn for", () => {
+    expect(declaration(rootBlock(), "font-size-adjust")).toBe("var(--letters)");
+    for (const name of ["--letters", "--letters-label", "--letters-figure"]) {
+      expect(adjustment("phone", name), name).toBeCloseTo(SCALE_X_HEIGHT, 2);
+    }
+  });
+
+  it("is a tenth smaller from md up, with the figure larger and the label at 11px", () => {
+    const smaller =
+      adjustment("desktop", "--letters") / adjustment("phone", "--letters");
+    expect(smaller).toBeCloseTo(0.9, 1);
+    expect(drawn(14, "desktop", "--letters")).toBeCloseTo(14.1, 1);
+    expect(drawn(20, "desktop", "--letters-figure")).toBeCloseTo(26.5, 1);
+    expect(drawn(10, "desktop", "--letters-label")).toBeGreaterThanOrEqual(11);
+  });
+
+  it("gives every size its own letters, so none inherits a figure's", () => {
+    for (const step of ["xs", "sm", "base", "lg", "xl"]) {
+      expect(adjustOf(`.text-${step}`), step).toBe("var(--letters)");
+    }
+    expect(adjustOf(".text-\\[10px\\]")).toBe("var(--letters-label)");
+    // `:root` outweighs the `text-xl` on the same element.
+    expect(adjustOf(":root .stat-figure")).toBe("var(--letters-figure)");
   });
 
   it("draws a space wide enough to need no word-spacing", () => {
-    const adjust = Number(declaration(rootBlock(), "font-size-adjust"));
-    expect(TEXT_SPACE_EM * (adjust / TEXT_X_HEIGHT)).toBeGreaterThanOrEqual(
-      LEGIBLE_GAP_EM,
-    );
+    for (const width of ["phone", "desktop"] as const) {
+      expect(
+        TEXT_SPACE_EM * (adjustment(width, "--letters") / TEXT_X_HEIGHT),
+      ).toBeGreaterThanOrEqual(LEGIBLE_GAP_EM);
+    }
     expect(declaration(rootBlock(), "word-spacing")).toBeUndefined();
     expect(declaration(rootBlock(), "letter-spacing")).toBeUndefined();
   });

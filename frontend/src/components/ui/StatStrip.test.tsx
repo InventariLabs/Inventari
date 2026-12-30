@@ -1,7 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
-import { StatStrip } from "@/components/ui/StatStrip";
+import { StatFigure, StatStrip } from "@/components/ui/StatStrip";
 
 function renderStrip(ui: React.ReactElement) {
   return render(<MemoryRouter>{ui}</MemoryRouter>);
@@ -136,5 +136,54 @@ describe("StatStrip", () => {
     const cells = Array.from(container.firstElementChild!.children);
     expect(cells).toHaveLength(5);
     for (const cell of cells) expect(cell).toHaveClass("grow");
+  });
+
+  it("draws its figure with the class that enlarges it, and its label without", () => {
+    renderStrip(<StatStrip items={[{ key: "a", label: "Owed", value: 7 }]} />);
+    expect(screen.getByText("7")).toHaveClass("stat-figure", "text-xl");
+    expect(screen.getByText("Owed")).not.toHaveClass("stat-figure");
+  });
+
+  it("sets four figures two by two in a narrow place, at every width", () => {
+    const { container } = renderStrip(
+      <StatStrip
+        narrow
+        items={["A", "B", "C", "D"].map((label) => ({
+          key: label,
+          label,
+          value: 1,
+        }))}
+      />,
+    );
+    const { className } = container.firstElementChild!.children[0];
+    expect(className).toContain("basis-[calc(50%-1px)]");
+    expect(className).not.toContain("sm:basis");
+  });
+});
+
+describe("StatFigure", () => {
+  it("draws a figure that stands alone as the strip draws its own", () => {
+    renderStrip(
+      <>
+        <StatStrip items={[{ key: "a", label: "Owed", value: "7 USD" }]} />
+        <StatFigure>9 USD</StatFigure>
+      </>,
+    );
+    expect(screen.getByText("9 USD").className).toBe(
+      screen.getByText("7 USD").className,
+    );
+  });
+
+  it("takes a tone and a place, and draws a zero without the tone", () => {
+    render(
+      <>
+        <StatFigure tone="danger" className="mt-1" data-testid="late">
+          {3}
+        </StatFigure>
+        <StatFigure tone="danger">{0}</StatFigure>
+      </>,
+    );
+    expect(screen.getByTestId("late")).toHaveClass("text-on-danger", "mt-1");
+    expect(screen.getByText("0")).toHaveClass("text-on");
   });
 });

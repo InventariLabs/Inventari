@@ -10,6 +10,7 @@ import {
   buttonVariants,
   cn,
   useMediaQuery,
+  StatFigure,
 } from "@/module-sdk";
 
 import type { TodayItem } from "../api/rentals";
@@ -159,11 +160,11 @@ function Stub({
   return (
     <div
       className={cn(
-        "flex w-20 shrink-0 flex-col items-center justify-center border-r border-dashed border-border px-1 py-3 text-center md:w-24",
+        "flex w-20 shrink-0 flex-col items-center justify-center border-r border-dashed border-border px-1 py-3 text-center md:w-28",
         next ? "bg-primary-50" : "bg-surface-raised",
       )}
     >
-      <span className="text-lg font-semibold tabular-nums text-on">{lead}</span>
+      <StatFigure>{lead}</StatFigure>
       <span
         className={cn(
           "text-balance text-xs",

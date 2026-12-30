@@ -1,5 +1,6 @@
 import { formatMoney } from "@/utils/formatters";
 import type { LineItemsEditorLabels, LineItemsTotals } from "./types";
+import { StatFigure } from "@/module-sdk";
 
 /** What the lines add up to; tax has its own row only when there is some. */
 export function LineItemsTotalsFooter({
@@ -34,9 +35,7 @@ export function LineItemsTotalsFooter({
         )}
         <div className="flex flex-wrap items-center justify-end gap-x-3">
           <span className="text-sm text-on-secondary">{labels.total}:</span>
-          <span className="text-xl font-semibold text-on">
-            {formatMoney(totals.total, currency, lang)}
-          </span>
+          <StatFigure>{formatMoney(totals.total, currency, lang)}</StatFigure>
         </div>
       </div>
     </div>

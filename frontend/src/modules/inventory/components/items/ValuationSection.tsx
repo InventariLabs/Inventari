@@ -6,6 +6,7 @@ import { useShowInventoryValue } from "@/modules/shared/hooks/useShowInventoryVa
 import { UnitPriceText } from "@/modules/shared/components/UnitPrice";
 import { PHONE_FORM_SECTION_TITLE } from "@/components/ui/fieldLabel";
 import { cn } from "@/lib/utils";
+import { StatFigure } from "@/module-sdk";
 
 interface ValuationSectionProps {
   template: ProductTemplate | null;
@@ -67,7 +68,7 @@ export function ValuationSection({
               })}
             </p>
           </div>
-          <p className="text-right text-base md:text-lg font-semibold text-on">
+          <StatFigure className="text-right">
             <UnitPriceText
               amount={template.current_valuation_rate}
               currency={currency}
@@ -75,7 +76,7 @@ export function ValuationSection({
               uomSymbol={uomSymbol}
               unitClassName="text-xs font-normal text-on-muted"
             />
-          </p>
+          </StatFigure>
         </div>
       ) : (
         <p className="text-xs text-on-muted">

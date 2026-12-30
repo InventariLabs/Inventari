@@ -5,6 +5,7 @@ import { useRecipeCost } from "../hooks/useRecipes";
 import { Button } from "@/components/ui/Button";
 import { CollapsibleDetailSection } from "./CollapsibleDetailSection";
 import { formatMoney } from "@/utils/formatters";
+import { StatFigure } from "@/module-sdk";
 
 interface RecipeCostSectionProps {
   recipeId: string;
@@ -76,9 +77,9 @@ export default function RecipeCostSection({
           <div className="space-y-3">
             <div className="flex items-center gap-2">
               <DollarSign size={16} className="text-accent-600" />
-              <span className="text-lg font-semibold text-on">
+              <StatFigure>
                 {formatMoney(data.estimated_cost, data.currency ?? "")}
-              </span>
+              </StatFigure>
               <span className="text-xs text-on-muted">
                 {t("cost.per_servings", { count: data.servings })}
               </span>

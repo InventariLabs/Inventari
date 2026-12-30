@@ -21,7 +21,7 @@ import {
   SheetTitle,
 } from "@/components/ui/Sheet";
 import { Button } from "@/components/ui/Button";
-import { InlineQueryError } from "@/module-sdk";
+import { InlineQueryError, StatStrip } from "@/module-sdk";
 import {
   useUpdateNutrition,
   useSaveNutritionToItem,
@@ -232,8 +232,9 @@ const NutritionScanner: React.FC<Props> = ({
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
-              {[
+            <StatStrip
+              narrow
+              items={[
                 {
                   label: String(t("scanner.energy")),
                   value: extractedData.energy_kcal,
@@ -264,23 +265,19 @@ const NutritionScanner: React.FC<Props> = ({
                   value: extractedData.salt,
                   unit: "g",
                 },
-              ].map((n, idx) => (
-                <div
-                  key={`${n.label}-${idx}`}
-                  className="bg-surface p-3 rounded-xl border border-border"
-                >
-                  <p className="text-[10px] font-medium text-on-muted uppercase mb-1">
-                    {n.label}
-                  </p>
-                  <p className="text-lg font-semibold text-on">
-                    {(n.value as string | number) ?? "-"}{" "}
-                    <span className="text-[10px] text-on-muted">
-                      {unitLabel(t, n.unit)}
+              ].map(({ label, value, unit }) => ({
+                key: label,
+                label,
+                value: (
+                  <>
+                    {(value as string | number) ?? "-"}{" "}
+                    <span className="text-xs font-normal text-on-muted">
+                      {unitLabel(t, unit)}
                     </span>
-                  </p>
-                </div>
-              ))}
-            </div>
+                  </>
+                ),
+              }))}
+            />
 
             {(extractedData.ingredients as string | null | undefined) && (
               <div className="bg-surface p-4 rounded-xl border border-border">

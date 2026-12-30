@@ -1,6 +1,6 @@
 import { Calendar } from "lucide-react";
 import { Card } from "@/components/ui/Card";
-import { cn } from "@/lib/utils";
+import { StatStrip, type StatTone } from "@/module-sdk";
 import type { ExpiryForecast } from "@/types";
 import { TranslateFn } from "@/types/i18n";
 
@@ -11,6 +11,12 @@ const PERIOD_TRANSLATIONS_KEYS: Record<string, string> = {
   "This week": "dashboard.thisWeek",
   "Next 2 weeks": "dashboard.next2Weeks",
   "This month": "dashboard.thisMonth",
+};
+
+const PERIOD_TONES: Record<string, StatTone> = {
+  Expired: "danger",
+  Today: "warning",
+  Tomorrow: "warning",
 };
 
 type Props = {
@@ -26,38 +32,16 @@ export function StatsExpiryForecast({ t, expiryForecast }: Props) {
         {t("stats:expiryForecast")}
       </h2>
       {expiryForecast && expiryForecast.length > 0 ? (
-        // Six across only from xl: at lg a tile's text box is 91 px wide and
-        // PRZETERMINOWANE needs 99, so the word would break.
-        <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-2 sm:gap-4">
-          {expiryForecast.map((forecast) => (
-            <div
-              key={forecast.period}
-              className={cn(
-                "p-2.5 sm:p-5 rounded-2xl text-center transition-all border",
-                forecast.period === "Expired"
-                  ? "bg-red-50 border-red-200 text-on-danger dark:bg-red-500/10 dark:border-red-500/20"
-                  : forecast.period === "Today" ||
-                      forecast.period === "Tomorrow"
-                    ? "bg-amber-50 border-amber-200 text-on-warning dark:bg-amber-500/10 dark:border-amber-500/20"
-                    : "bg-surface border-border text-on-secondary",
-              )}
-            >
-              <p className="text-lg sm:text-xl font-semibold mb-1">
-                {forecast.count}
-              </p>
-              {/* No opacity on the label: at 10px the tinted colours reach AA
-                  contrast only at full strength (70% `on-warning` on amber-50 is
-                  ~4.3:1). */}
-              <p className="text-[10px] font-medium uppercase tracking-tight leading-tight break-words">
-                {PERIOD_TRANSLATIONS_KEYS[forecast.period]
-                  ? t(PERIOD_TRANSLATIONS_KEYS[forecast.period], {
-                      ns: "common",
-                    })
-                  : forecast.period}
-              </p>
-            </div>
-          ))}
-        </div>
+        <StatStrip
+          items={expiryForecast.map(({ period, count }) => ({
+            key: period,
+            label: PERIOD_TRANSLATIONS_KEYS[period]
+              ? t(PERIOD_TRANSLATIONS_KEYS[period], { ns: "common" })
+              : period,
+            value: count,
+            tone: PERIOD_TONES[period],
+          }))}
+        />
       ) : (
         <p className="text-on-muted text-center py-12 font-medium italic">
           {t("stats:noExpiryData")}

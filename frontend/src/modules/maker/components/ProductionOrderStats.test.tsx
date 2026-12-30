@@ -125,8 +125,9 @@ describe("ProductionOrderStats", () => {
         })}
       />,
     );
-    const tile = screen.getByText("Below the plan").closest("div.p-4");
-    expect(tile?.innerHTML).not.toContain("amber");
+    const cell = screen.getByText("Below the plan").closest("div");
+    expect(cell).toHaveTextContent("2");
+    expect(cell?.innerHTML).not.toContain("warning");
     expect(screen.queryByText("Overproduced")).not.toBeInTheDocument();
   });
 
@@ -190,9 +191,7 @@ describe("ProductionOrderStats", () => {
     it("turns amber only past the expected range", () => {
       render(<ProductionOrderStats order={weighed(false)} />);
 
-      expect(screen.getByText("38.6%").closest("div")).toHaveClass(
-        "text-amber-600",
-      );
+      expect(screen.getByText("38.6%")).toHaveClass("text-on-warning");
       expect(
         screen.getByText("More than the expected 25%"),
       ).toBeInTheDocument();
@@ -843,7 +842,7 @@ describe("ProductionOrderStats — the estimate beside the actual", () => {
     // the estimate is a measurement, so it is not missing that ingredient.
     const estimate = screen
       .getByText("Estimated at completion")
-      .closest("div.p-4")!;
+      .closest("div")!;
     expect(estimate).toHaveTextContent("PLN 15.00");
     expect(estimate).not.toHaveTextContent("—");
     expect(screen.queryByText("No price yet: Damson plums")).toBeNull();
@@ -876,7 +875,7 @@ describe("ProductionOrderStats — the estimate beside the actual", () => {
     // would read as a guess, and a difference as an overspend.
     const estimate = screen
       .getByText("Estimated at completion")
-      .closest<HTMLElement>("div.p-4")!;
+      .closest("div")!;
     expect(within(estimate).getByText("—")).toBeInTheDocument();
     expect(screen.getByText("No price yet: Damson plums")).toBeInTheDocument();
     expect(screen.queryByText(/Actual cost/)).toBeNull();

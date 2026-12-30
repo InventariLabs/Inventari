@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/Button";
 import ShelfConfirmation, {
   type ShelfConfirmationState,
 } from "./ShelfConfirmation";
+import { StatFigure } from "@/module-sdk";
 
 export interface FloorShelfPlace {
   /** The label's code; without one the name is the large line. */
@@ -65,9 +66,9 @@ export default function FloorShelf({
       <MapPin size={20} aria-hidden="true" className="mt-1 shrink-0" />
       <div className="min-w-0 space-y-0.5">
         <p className="text-sm">{label}</p>
-        <p className="text-xl font-semibold tracking-tight break-words">
+        <StatFigure tone="info" className="block">
           {code}
-        </p>
+        </StatFigure>
         {code !== shelf.name && <p className="text-base">{shelf.name}</p>}
         {reason && <div className="text-xs">{reason}</div>}
         {confirmation && <ShelfConfirmation state={confirmation} kind={kind} />}

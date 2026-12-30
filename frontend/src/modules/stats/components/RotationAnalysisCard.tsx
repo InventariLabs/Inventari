@@ -4,7 +4,7 @@ import type { RotationAnalysis } from "@/modules/stats/types/analytics";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
-import { StatStrip } from "@/module-sdk";
+import { StatStrip, StatFigure } from "@/module-sdk";
 import { cn } from "@/lib/utils";
 import { useMoney } from "@/hooks/useMoney";
 import { categoryLabel } from "@/lib/i18nHelpers";
@@ -130,9 +130,9 @@ export default function RotationAnalysisCard({
                 <h3 className="font-semibold text-on mb-1">
                   {t("stats:analytics.rotation.deadStockValue")}
                 </h3>
-                <p className="text-xl font-semibold text-on-danger">
+                <StatFigure tone="danger">
                   {money(data.dead_stock_value ?? 0)}
-                </p>
+                </StatFigure>
               </div>
             </div>
           </Card>

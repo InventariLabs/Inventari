@@ -17,6 +17,7 @@ import type { ProductOption } from "@/modules/maker/api/products";
 import type { CostBreakdownResponse } from "@/modules/maker/types/maker";
 import { formatQuantityValue } from "@/utils/formatters";
 import { formatQuantityLocalized } from "@/lib/i18nHelpers";
+import { StatFigure } from "@/module-sdk";
 
 interface ProductionPreviewSheetProps {
   open: boolean;
@@ -106,7 +107,7 @@ export function ProductionPreviewSheet({
               <div className="text-xs uppercase tracking-widest text-on-muted font-medium">
                 {t("preview.totalCost")}
               </div>
-              <div className="text-xl font-semibold text-on mt-1">
+              <StatFigure className="mt-1 block">
                 <CostFigure
                   value={breakdown.total_cost}
                   priced={priced}
@@ -118,7 +119,7 @@ export function ProductionPreviewSheet({
                   announce={false}
                   describedBy="production-preview-gap"
                 />
-              </div>
+              </StatFigure>
               <div className="text-xs text-on-muted mt-2">
                 {t("preview.unitCostHint")}:{" "}
                 {formatQuantityLocalized(

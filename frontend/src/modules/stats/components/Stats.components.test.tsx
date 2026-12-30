@@ -927,25 +927,13 @@ describe("StatsOverviewTab", () => {
 // ── StatsExpiryForecast ───────────────────────────────────────────────────────
 
 describe("StatsExpiryForecast", () => {
-  it("sits two tiles across on a phone, so the longest label (PRZETERMINOWANE, 95 px) is never broken inside the word", () => {
-    // Three across leaves a 320 px screen tiles of 56 px. jsdom lays nothing
-    // out, so the guard is the grid the tiles sit in.
+  it("draws the periods in the shared strip, only the pressing ones coloured", () => {
     render(<StatsExpiryForecast t={t} expiryForecast={expiryForecast} />);
-    const grid = screen.getByText("Expired").closest(".grid");
-    expect(grid?.className).toMatch(/(^|\s)grid-cols-2(\s|$)/);
-    expect(grid?.className).not.toMatch(/(^|\s)grid-cols-3(\s|$)/);
-  });
-
-  it("keeps three tiles across until xl, so the label is never broken inside the word at 1024-1279 px", () => {
-    // Six across at lg left a tile's text 91 px at 1024 px and PRZETERMINOWANE
-    // needs 99: the word broke from 1024 to about 1095 px. jsdom lays nothing
-    // out, so the guard is the grid the tiles sit in; the widths were measured
-    // in a browser.
-    render(<StatsExpiryForecast t={t} expiryForecast={expiryForecast} />);
-    const grid = screen.getByText("Expired").closest(".grid");
-    expect(grid?.className).toMatch(/(^|\s)sm:grid-cols-3(\s|$)/);
-    expect(grid?.className).toMatch(/(^|\s)xl:grid-cols-6(\s|$)/);
-    expect(grid?.className).not.toMatch(/(^|\s)(md|lg):grid-cols-[4-9]/);
+    expect(screen.getByText("Expired").nextElementSibling).toHaveClass(
+      "stat-figure",
+      "text-on-danger",
+    );
+    expect(screen.getByText("5")).toHaveClass("stat-figure", "text-on");
   });
 
   it("renders all forecast periods", () => {

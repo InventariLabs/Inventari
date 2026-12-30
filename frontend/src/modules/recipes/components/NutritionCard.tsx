@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import type { RecipeNutrition } from "@/modules/recipes/types/nutrition";
 import { formatNumberLocale } from "@/utils/formatters";
+import { StatFigure } from "@/module-sdk";
 
 /** Below this share of ingredients with usable data a figure is partial. */
 export const NUTRITION_COMPLETE_COVERAGE = 0.9;
@@ -74,11 +75,11 @@ export default function NutritionCard({ data, servings, onEditRecipe }: Props) {
       <div className="px-5 py-4 space-y-3 max-md:px-0">
         <div className="flex items-center gap-2">
           <Flame size={18} className="text-amber-500 shrink-0" />
-          <span className="text-xl font-semibold text-on">
+          <StatFigure>
             {n.calories_kcal != null
               ? formatNumberLocale(n.calories_kcal, 0)
               : "–"}
-          </span>
+          </StatFigure>
           <span className="text-sm text-on-secondary">kcal</span>
           {servings > 1 && n.calories_kcal != null && (
             <span className="ml-auto text-xs text-on-muted">

@@ -164,9 +164,18 @@ label on the neutral `text-on`, which is high-contrast in both themes by constru
 ### 1.2 Typography
 
 **Font family**: Red Hat Text for all interface text (`font-sans` in tailwind.config.js), and Red Hat
-Display for `h1` and `h2` titles (`src/index.css`). `font-size-adjust` on `:root` sets both to the
-x-height the scale below was drawn for (form controls too: the browser resets it on them, so
-`index.css` hands it back), so a size reads as large as its number says. Red Hat Display is
+Display for `h1` and `h2` titles (`src/index.css`). `font-size-adjust` on `:root` sets how large both
+are drawn (form controls too: the browser resets it on them, so `index.css` hands it back), and it is
+the one place where the size of the letters changes; a screen or a module never sets its own:
+
+| Text            | Below `md` and on paper  | From `md` up           |
+| --------------- | ------------------------ | ---------------------- |
+| Every size      | 0.54, as its number says | 0.49, a tenth smaller  |
+| `text-[10px]`   | 0.54, drawn at 11px      | 0.54, drawn at 11px    |
+| Headline figure | 0.54, drawn at 22px      | 0.646, drawn at 26.5px |
+
+The class keeps its number and its line height, so controls, fields and spacing stay as they are.
+Red Hat Display is
 drawn tight, so an `h1` or `h2` takes no `tracking-tight`, `CardTitle` and `DialogTitle` included
 (`typeface.test.ts` fails on one). Red Hat has no Cyrillic, so Golos Text follows it in both stacks
 for Russian: four faces, declared for the Cyrillic range only, so a page in another language never
@@ -232,8 +241,12 @@ things are labels.
 Tailwind step. 7, 8, 9, 11 and 13px are not sizes — `frontend/scripts/check-type-scale.mjs`
 fails the build on a new one, and on a step above `text-xl`.
 
-Headline figures are drawn by `StatStrip` (a label, the figure at 20px, a note), at every width; a
-figure that stands alone is `text-xl` too. Two places go above 20px, and the gate names them: the
+Headline figures are drawn by `StatStrip` (a label, the figure, a note) at every width, never as a
+card each; a figure that stands alone is a `StatFigure`, the same figure without the strip. Its class
+is `text-xl`, and from `md` up it is drawn at 26.5px, larger than the scale's 20px (`.stat-figure` in
+`index.css`). In a sheet or a column the strip takes `narrow`. A total inside a table or a list row
+stays ordinary text. `check-headline-figures.mjs` fails the build on a figure drawn by hand and names
+the other large text, each with its reason. Two places write a step above 20px, and the gate names them: the
 active step and its timer in cooking mode (`StepCard`), read across the kitchen, and the product's
 name on the sign-in page's brand panel (`AuthLayout`), which is a logo.
 

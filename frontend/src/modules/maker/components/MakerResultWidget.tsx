@@ -7,6 +7,8 @@ import { useResultTerms } from "@/modules/maker/hooks/useResultTerms";
 import { useOrganizationCurrency } from "@/hooks/useOrganizationCurrency";
 import { formatMoney } from "@/utils/formatters";
 import { formatMonthName } from "@/utils/helpers";
+import { StatFigure } from "@/module-sdk";
+import { cn } from "@/lib/utils";
 
 /**
  * The monthly financial result (savings / margin) from completed production
@@ -120,12 +122,12 @@ export function MakerResultWidget() {
           <div className="text-[10px] uppercase tracking-widest text-on-secondary font-medium">
             {monthLabel(latest.month)}
           </div>
-          <div
-            className={`text-xl font-semibold mt-0.5 ${resultTone(latest.result)}`}
+          <StatFigure
+            className={cn("mt-0.5 block", resultTone(latest.result))}
             data-testid="maker-result-headline"
           >
             {figureOf(latest)}
-          </div>
+          </StatFigure>
           {latest.orders > 0 && (
             <div className="text-[10px] text-on-secondary mt-0.5">
               {t("widget.orders", { count: latest.orders })}

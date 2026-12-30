@@ -20,7 +20,7 @@ import {
   usePricingCompute,
   useSetMargin,
 } from "@/modules/maker/hooks/usePricing";
-import { FIELD_LABEL_CLASS } from "@/module-sdk";
+import { FIELD_LABEL_CLASS, StatFigure } from "@/module-sdk";
 
 interface PricingCalculatorProps {
   open: boolean;
@@ -384,7 +384,7 @@ export function PricingCalculator({
                 <Coins size={12} />
                 {t("pricing.suggestedPrice")}
               </span>
-              <span className="text-xl font-semibold text-accent-700 tabular-nums">
+              <StatFigure tone="success">
                 <CostFigure
                   value={result.unit_sale_price}
                   priced={priced}
@@ -394,7 +394,7 @@ export function PricingCalculator({
                   announce={false}
                   describedBy="pricing-gap-note"
                 />
-              </span>
+              </StatFigure>
             </div>
             <CostGapNote
               priced={priced}

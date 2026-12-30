@@ -232,8 +232,9 @@ export type {
   AttentionItem,
   AttentionStripChip,
 } from "@/components/ui/AttentionCard";
-// The figures at the top of an overview: one ruled strip, label above number.
-export { StatStrip } from "@/components/ui/StatStrip";
+// The figures at the top of an overview: one ruled strip, label above number;
+// `StatFigure` is the same figure standing alone.
+export { StatFigure, StatStrip } from "@/components/ui/StatStrip";
 export type { StatItem, StatTone } from "@/components/ui/StatStrip";
 // A record's screen on a phone: frames, name and value rows, line rows.
 export {

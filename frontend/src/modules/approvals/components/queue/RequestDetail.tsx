@@ -28,6 +28,7 @@ import {
   locationRoute,
   requestNumber,
 } from "./queueModel";
+import { StatFigure } from "@/module-sdk";
 
 // A target type missing from `targetPath` gets no link.
 const TARGET_LINK_LABELS: Record<string, string> = {
@@ -68,9 +69,7 @@ function RequestHeader({
   );
   const amount = summary?.total_value != null && (
     <p className={cn(!alone && "text-right")}>
-      <span className="text-xl font-semibold tabular-nums text-on">
-        {formatMoney(summary.total_value, currency)}
-      </span>
+      <StatFigure>{formatMoney(summary.total_value, currency)}</StatFigure>
       <span className={cn("text-xs text-on-muted", alone ? "ml-1.5" : "block")}>
         {t("queue.net")}
       </span>
