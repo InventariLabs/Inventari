@@ -177,12 +177,23 @@ async def update_async(
     if rule is None:
         return None
 
-    if min_quantity is not None:
-        rule.min_quantity = min_quantity
-    if max_quantity is not None:
-        rule.max_quantity = max_quantity
-    if safety_stock is not None:
-        rule.safety_stock = safety_stock
+    # Judged before they are assigned: the reference check below runs a query,
+    # which flushes the rule, and the table's own constraint would answer first.
+    new_min = rule.min_quantity if min_quantity is None else min_quantity
+    new_max = rule.max_quantity if max_quantity is None else max_quantity
+    new_safety = rule.safety_stock if safety_stock is None else safety_stock
+    if new_max < new_min:
+        raise ServiceRejectionError(
+            'reorder_max_below_min', max_quantity=new_max, min_quantity=new_min
+        )
+    if new_safety < 0:
+        raise ServiceRejectionError(
+            'reorder_safety_stock_negative', safety_stock=new_safety
+        )
+
+    rule.min_quantity = new_min
+    rule.max_quantity = new_max
+    rule.safety_stock = new_safety
     if not isinstance(preferred_partner_id, _Unset):
         await ensure_references_visible(
             db, organization_id, partner_id=preferred_partner_id
@@ -190,17 +201,6 @@ async def update_async(
         rule.preferred_partner_id = preferred_partner_id
     if not isinstance(notes, _Unset):
         rule.notes = notes
-
-    new_min = rule.min_quantity
-    new_max = rule.max_quantity
-    if new_max < new_min:
-        raise ServiceRejectionError(
-            'reorder_max_below_min', max_quantity=new_max, min_quantity=new_min
-        )
-    if rule.safety_stock < 0:
-        raise ServiceRejectionError(
-            'reorder_safety_stock_negative', safety_stock=rule.safety_stock
-        )
 
     await db.flush()
     await db.refresh(rule)

@@ -10,6 +10,7 @@ from app.core.deps import (
     require_org,
     require_permission,
 )
+from app.core.exceptions import refuse_named_nulls
 from app.core.module_sdk import PaginatedResponse
 
 from .schemas import (
@@ -65,6 +66,7 @@ async def edit_maintenance_log(
     _: object = require_permission(SystemPermission.ITEMS_WRITE),
     org_id: UUID = Depends(require_org),
 ) -> MaintenanceLogSchema:
+    refuse_named_nulls(data, {'maintenance_type', 'title', 'performed_at'})
     return await update_log(db, org_id, log_id, data, current_user.id)
 
 

@@ -28,6 +28,7 @@ from app.core.deps import (
 from app.core.exceptions import (
     AppException,
     map_service_errors,
+    refuse_named_nulls,
 )
 from app.core.interceptors import InterceptorError
 from app.core.public_api import core_api
@@ -268,6 +269,7 @@ async def bulk_update_items(
     _: object = require_permission(SystemPermission.ITEMS_WRITE),
 ) -> Any:
     """Bulk update multiple items."""
+    refuse_named_nulls(bulk_data.update_data, {'name', 'quantity', 'location_id'})
     try:
         count = await bulk_update_items_service(
             db=db, bulk_data=bulk_data, user=current_user

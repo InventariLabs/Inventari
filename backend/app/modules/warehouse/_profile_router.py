@@ -12,7 +12,7 @@ from app.core.deps import (
     require_org,
     require_permission,
 )
-from app.core.exceptions import AppException
+from app.core.exceptions import AppException, refuse_named_nulls
 from app.core.modules import require_module
 from app.core.public_api import core_api
 from app.core.settings_diff import journal_config_change, record_settings
@@ -41,6 +41,19 @@ async def _currency(db: AsyncSession, org_id: UUID) -> str | None:
 
 
 _MONEY_KEYS = frozenset({'approval_threshold'})
+
+#: The settings an update cannot empty: their columns take no NULL.
+_REQUIRED_FIELDS = {
+    'name',
+    'value_tracking_enabled',
+    'tax_handling',
+    'require_unit_price',
+    'confirm_shelf_by_scan',
+    'numbering_format',
+    'number_padding',
+    'default_unit',
+    'print_template',
+}
 
 
 async def _profile_answer(
@@ -71,6 +84,7 @@ async def update_profile(
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
 ) -> DocumentProfileSchema:
+    refuse_named_nulls(data, _REQUIRED_FIELDS)
     profile: DocumentProfile = await services.get_or_create_profile(db, org_id)
     keys = set(data.model_fields_set)
     before = {

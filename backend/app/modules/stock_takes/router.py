@@ -23,6 +23,7 @@ from app.core.exceptions import (
     catalogue_refusal,
     catalogue_status_refusal,
     map_service_errors,
+    refuse_named_nulls,
 )
 from app.core.module_sdk import PaginatedResponse
 from app.core.modules import require_module
@@ -246,6 +247,7 @@ async def update_stock_take(
     db: AsyncSession = Depends(get_async_db, scope='function'),
 ) -> StockTakeResponse:
     """Updates inventory (name, description, notes)."""
+    refuse_named_nulls(stock_take_in, {'name', 'status'})
     stock_take = await get_stock_take_or_404(stock_take_id, current_user, db)
 
     if stock_take.status not in [StockTakeStatus.DRAFT, StockTakeStatus.IN_PROGRESS]:
