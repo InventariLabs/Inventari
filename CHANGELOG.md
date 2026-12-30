@@ -485,6 +485,9 @@ under each release's tag:
 
 - **API keys stay refused after a password reset or change.** They began to work
   again after `REFRESH_TOKEN_EXPIRE_DAYS`, 30 days unless set otherwise.
+- A save that fails after you have left the screen, or after you have moved on
+  to the next row, could show no message and look saved. The standard error
+  message now appears; actions with a message of their own behave as before.
 - A mail server named in **Settings → Email** has to have a public address, so
   an organization's administrator cannot use it to probe your network.
 - A webhook receiver that answers with a huge or very slow reply no longer holds

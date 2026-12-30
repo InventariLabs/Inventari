@@ -2,8 +2,6 @@ import { useCallback, useRef } from "react";
 import {
   useMutation,
   useQueryClient,
-  type MutateFunction,
-  type MutateOptions,
   type QueryClient,
   type UseMutationOptions,
   type UseMutationResult,
@@ -49,7 +47,8 @@ type AppMutationOptions<TData, TVars> = Omit<
  * API's own message, or `errorFallback`) unless it already has somewhere to go:
  *
  * - `mutate(vars, { onError })`, or an `onError` in the options passed here:
- *   the caller handles it.
+ *   the caller handles it. The one on the call is dropped, and nothing is said,
+ *   when the component unmounts or calls `mutate` again before the answer.
  * - `mutateAsync(vars)`: the error goes to whoever awaited it.
  * - `silentError: true`: nothing is said, by choice.
  */
@@ -92,7 +91,7 @@ export function useAppMutation<TData = unknown, TVars = void>(
   // tuples, which a hand-written (vars, options?) callback does not satisfy.
   const mutate = useCallback<UseMutateFunction<TData, Error, TVars>>(
     (...args) => {
-      const [vars, callOptions] = args;
+      const [, callOptions] = args;
       const current = latest.current;
       const handled =
         current.silentError ||
@@ -102,25 +101,16 @@ export function useAppMutation<TData = unknown, TVars = void>(
         current.result.mutate(...args);
         return;
       }
-      const reportToReader: MutateOptions<TData, Error, TVars> = {
-        ...callOptions,
-        onError: (error) => {
-          toast.error(
-            extractApiError(
-              error,
-              current.errorFallback ?? i18n.t("common:errors.actionFailed"),
-            ),
-          );
-        },
-      };
-      // Cast, because the union's first tuple makes `variables` optional and a
-      // pair with required options does not inhabit it, though it is exactly
-      // the two-argument call.
-      current.result.mutate(
-        ...([vars, reportToReader] as Parameters<
-          MutateFunction<TData, Error, TVars>
-        >),
-      );
+      // Each call's own promise: React Query drops the callbacks handed to
+      // `mutate` once the component unmounts or `mutate` is called again.
+      current.result.mutateAsync(...args).catch((error: unknown) => {
+        toast.error(
+          extractApiError(
+            error,
+            current.errorFallback ?? i18n.t("common:errors.actionFailed"),
+          ),
+        );
+      });
     },
     [],
   );

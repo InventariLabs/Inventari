@@ -112,6 +112,70 @@ describe("useAppMutation failure reporting", () => {
     expect(toast.error).not.toHaveBeenCalled();
   });
 
+  it("still reports a failure that arrives after its screen was left", async () => {
+    let fail: (error: Error) => void = () => {};
+    const { result, unmount } = renderHook(
+      () =>
+        useAppMutation(
+          () => new Promise<void>((_resolve, reject) => (fail = reject)),
+          noInvalidation,
+        ),
+      { wrapper },
+    );
+
+    result.current.mutate(undefined);
+    await waitFor(() => expect(result.current.isPending).toBe(true));
+    unmount();
+    fail(apiError("Too late to save"));
+
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith("Too late to save"),
+    );
+  });
+
+  it("reports the first of two saves although the second succeeds", async () => {
+    const { result } = renderHook(
+      () =>
+        useAppMutation<string, string>(
+          (row) =>
+            row === "first"
+              ? Promise.reject(apiError("The first row was not saved"))
+              : Promise.resolve(row),
+          noInvalidation,
+        ),
+      { wrapper },
+    );
+
+    result.current.mutate("first");
+    result.current.mutate("second");
+
+    await waitFor(() => expect(result.current.data).toBe("second"));
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith("The first row was not saved"),
+    );
+    expect(toast.error).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows a caller's own message once, beside the default for another call", async () => {
+    const { result } = renderHook(
+      () =>
+        useAppMutation<void, string>(
+          (row) => Promise.reject(apiError(`${row} was not saved`)),
+          noInvalidation,
+        ),
+      { wrapper },
+    );
+
+    result.current.mutate("first");
+    result.current.mutate("second", {
+      onError: () => toast.error("The caller's own words"),
+    });
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalledTimes(2));
+    expect(toast.error).toHaveBeenCalledWith("first was not saved");
+    expect(toast.error).toHaveBeenCalledWith("The caller's own words");
+  });
+
   it("stands aside when the hook itself was given an onError", async () => {
     const handled = vi.fn();
     const { result } = renderHook(
