@@ -636,9 +636,9 @@ The **CoreAPI** (`core_api`, imported with `from app.core.public_api import core
 
 ## Statistics
 
-- **Total methods:** 352
+- **Total methods:** 353
 - **Namespaces:** 33
-- **Documented methods:** 352 (100%)
-- **READ methods:** 252 (72%)
+- **Documented methods:** 353 (100%)
+- **READ methods:** 253 (72%)
 - **WRITE methods:** 100 (28%)
 
