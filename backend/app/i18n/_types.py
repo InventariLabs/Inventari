@@ -431,6 +431,8 @@ class ErrorMessages(TypedDict):
     stock_take_close_held_unanswered_one: NotRequired[str]
     stock_take_stock_moved: str
     stock_take_stock_moved_one: NotRequired[str]
+    stock_take_counted_goods_elsewhere: str
+    stock_take_counted_goods_elsewhere_one: NotRequired[str]
     stock_take_records_outside_list: str
     stock_take_records_outside_list_one: NotRequired[str]
     storage_archived: str

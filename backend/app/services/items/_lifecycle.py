@@ -19,6 +19,7 @@ from app.models.item_history import ItemAction
 from app.models.stock_move import StockMoveReferenceType
 from app.services.audit_service import log_action_async
 
+from ._archived_cost import post_deletion_cost_async, post_restored_cost_async
 from ._stock_quant import apply_quantity_change_async as apply_quantity_change
 from ._stock_quant import stock_figures
 from .history import log_history_async
@@ -89,13 +90,20 @@ async def delete_item(
     # (unassign_label_async clears both sides).
     #
     # The movement names the user and that this is a deletion, so the journal
-    # shows its author and does not read it as goods used or issued.
-    await apply_quantity_change(
+    # shows its author and does not read it as goods used or issued. The cost
+    # is posted beside it, because the history below keeps what a restore needs
+    # to bring the same cost back.
+    without_a_card = item.template_id is None
+    old_quantity = await apply_quantity_change(
         db,
         item,
         Decimal('0'),
         user_id=user.id,
         move_reference_type=StockMoveReferenceType.ITEM_DELETION,
+        sync_valuation=False,
+    )
+    drained = await post_deletion_cost_async(
+        db, item, old_quantity, joined_the_register=without_a_card
     )
 
     item.is_deleted = True
@@ -115,6 +123,7 @@ async def delete_item(
             # The exact digits, as every quantity in the history (AUDIT.md);
             # the restore below reads them back.
             'old_quantity': str(old_quantity) if old_quantity else '0',
+            **({'drained_layers': drained} if drained is not None else {}),
         },
         user_id=user.id,
     )
@@ -198,18 +207,26 @@ async def restore_item(
     restore_qty = Decimal(str(old_qty))
 
     deleted_reason = item.deletion_reason
-    archived_quantity = item.quantity
+    deleted_at = item.deleted_at
     item.is_deleted = False
     item.deleted_at = None
     item.deleted_by = None
     item.deletion_reason = None
 
-    await apply_quantity_change(
+    archived_quantity = await apply_quantity_change(
         db,
         item,
         restore_qty,
         user_id=user.id,
         move_reference_type=StockMoveReferenceType.ITEM_RESTORE,
+        sync_valuation=False,
+    )
+    await post_restored_cost_async(
+        db,
+        item,
+        restore_qty - archived_quantity,
+        drained=changes.get('drained_layers') if changes else None,
+        deleted_at=deleted_at,
     )
     await db.flush()
 

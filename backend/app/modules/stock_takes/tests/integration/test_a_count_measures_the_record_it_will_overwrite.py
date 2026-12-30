@@ -416,7 +416,7 @@ class TestTheShelfIsSettledOnTheCountedNumber:
         assert after.json()['quant_move_drift_count'] == 1
         assert Decimal(str(after.json()['quant_move_drift_total'])) == Decimal('7')
 
-    def test_a_row_whose_item_left_the_shelf_is_posted_where_it_went(
+    def test_a_row_whose_item_left_the_shelf_changes_nothing_where_it_went(
         self,
         client: TestClient,
         db_session: Session,
@@ -431,14 +431,9 @@ class TestTheShelfIsSettledOnTheCountedNumber:
 
         One record stands on the counted shelf, is counted, and is moved to
         another shelf before anybody finalizes. Its quantity never changed,
-        so the staleness guard lets it through — the count is still a
-        statement about goods that are somewhere.
-
-        That row is not the counted shelf's to settle any more. Its
-        difference belongs wherever the item stands now, so it keeps the
-        per-item path: the counted shelf is left where the move put it, and
-        the record and the shelf at the far end end on the counted number
-        together.
+        but the counted shelf now holds none of it, so the row is sent
+        back to be counted again. The empty shelf is then right as it is: the
+        record keeps its number where it went, and so does the shelf there.
         """
         record = post_on_shelf(
             client, drift_headers, drift_template, drift_location.id, 7
@@ -462,15 +457,24 @@ class TestTheShelfIsSettledOnTheCountedNumber:
         )
         assert moved.status_code == status.HTTP_200_OK, moved.text
 
+        refused = client.post(
+            f'/api/v1/stock-takes/{take["id"]}/complete',
+            headers=drift_headers,
+            json={'apply_adjustments': True},
+        )
+        assert refused.status_code == status.HTTP_409_CONFLICT, refused.text
+        assert refused.json()['detail']['code'] == 'STOCK_TAKE_STOCK_MOVED'
+
+        _count_row(
+            client, drift_headers, take['id'], rows.json()['items'][0]['id'], '0'
+        )
         _finalize(client, drift_headers, take['id'])
 
         db_session.expire_all()
         moved_record = db_session.get(Item, item_id)
         assert moved_record is not None
         assert moved_record.storage_location_id == drift_elsewhere.id
-        # The record and the shelf it stands on now both hold the counted
-        # number: the difference was posted where the item went.
-        assert moved_record.quantity == Decimal('5.000')
+        assert moved_record.quantity == Decimal('7.000')
         assert _the_shelf_on(
             db_session, drift_template.id, drift_elsewhere.id
-        ).quantity == Decimal('5.000')
+        ).quantity == Decimal('7.000')

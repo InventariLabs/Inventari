@@ -961,8 +961,10 @@ Warehouse module is on; lines you did not count are left alone. With no line on
 the list it asks whether there is really nothing in the location. It refuses when:
 
 - the inventory period is closed (chapter 10),
-- stock changed while you were counting — those lines go back to be counted
-  again,
+- stock changed while you were counting, or the goods were moved to another
+  place — those lines go back to be counted again,
+- a line has goods counted, but its record now stands outside the counted
+  places — count the line as 0, or move the record back first,
 - a line is counted below the books while a delivery reserves goods there, and
   nobody has said whether they were counted — the message names those lines,
 - a difference over the tolerance has no reason, or has not been accepted by

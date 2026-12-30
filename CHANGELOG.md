@@ -505,6 +505,12 @@ under each release's tag:
   to record is now refused with a message that says so.
 - Sending **Record a run already made** or a portion twice with the same
   `Idempotency-Key` recorded it twice.
+- A stock take no longer writes off goods that were moved to another place while
+  it was open: it used to set them to the number counted on the shelf they had
+  left. Such a line is now sent back to be counted again, and the goods keep
+  their quantity where they stand.
+- A deleted product that is restored gets back the value it had. It used to
+  come back at the average of what was left, often zero.
 - **Stock on a date** showed quantity by the day a document was typed in and
   value by the date on it, so one report contradicted itself. Both now follow
   the date on the document, on the screen and in print: a delivery entered later

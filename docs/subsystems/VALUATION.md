@@ -46,6 +46,14 @@ reversal and keeps its stated price. Both directions pass the reversed
 line as `reverses_line_id`; the service decides which kind of layer it
 finds behind it.
 
+**A restored record comes back at the cost its deletion took out**, not at the
+average. Where that outgoing layer states a cost, the restore opens one receipt
+layer at it. Where it cannot (unpriced stock, another currency), the deletion's
+history entry lists the drained layers and quantities (`drained_layers`, without
+costs), and the restore opens one layer for each at the cost it had then.
+The new layers are `internal` and dated now: the drained ones stay drained, or
+a valuation of a day in between would count them twice.
+
 **A layer can be named without a document line.** A production run opens a
 layer of its own for the output it puts on the shelf, and undoing that run
 takes the goods back off at what the run put in. No document line names

@@ -323,6 +323,7 @@ ERRORS_PT: ErrorMessages = {
     'stock_take_held_unanswered': '{count} linha(s) foram contadas abaixo do registrado enquanto há documentos reservando mercadoria ali: {lines}. Diga em cada uma se a mercadoria reservada estava entre o que foi contado e depois finalize a contagem de estoque.',
     'stock_take_close_held_unanswered': '{count} linha(s) deste local estão abaixo do registrado enquanto há documentos reservando mercadoria ali: {lines}. Diga se a mercadoria reservada foi contada e depois encerre o local.',
     'stock_take_stock_moved': '{count} linha(s) foram contadas em relação a uma quantidade que o estoque não tem mais. Elas foram devolvidas para serem contadas novamente.',
+    'stock_take_counted_goods_elsewhere': '{count} linha(s) foram contadas aqui, mas o seu registo já não está nos locais contados: {names}. Conte-as como 0 ou traga primeiro o registo de volta a um local contado.',
     'stock_take_records_outside_list': '{count} registos estão nos locais contados mas não constam da lista do inventário. Adicione-os ao inventário antes de o concluir.',
     'stock_take_records_outside_list_one': 'Um registo está num local contado mas não consta da lista do inventário. Adicione-o ao inventário antes de o concluir.',
     'document_not_found': 'Documento não encontrado',

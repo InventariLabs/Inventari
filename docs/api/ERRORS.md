@@ -92,7 +92,7 @@ sentence:
 | `LLM_PROVIDER_*` | none; the message names the connection and model when both are known. A 503, except from the connection test (`POST /ai-connections/test`), which answers the same code as a 400 |
 
 The list is not exhaustive: other refusals attach the rows they are about, for
-example the stock take completion refusals (`moved_items`,
+example the stock take completion refusals (`moved_items`, `elsewhere_items`,
 `awaiting_recount_items`, `unexplained_items`, `over_tolerance_items`,
 `over_cap_items`), `ROLE_IN_USE` (`member_count`), `BULK_SCOPE_TOO_LARGE`
 (`matched`, `limit`) and `SESSION_HELD_BY_OTHER_USER` (`held_session_id`,

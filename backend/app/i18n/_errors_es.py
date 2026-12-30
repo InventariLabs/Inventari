@@ -430,6 +430,7 @@ ERRORS_ES: ErrorMessages = {
     'stock_take_held_unanswered': 'En {count} artículo(s) se contó menos de lo registrado y hay documentos que reservan mercancía allí: {lines}. Indica en cada uno si la mercancía reservada estaba entre lo contado y luego finaliza el inventario.',
     'stock_take_close_held_unanswered': 'En {count} artículo(s) de esta ubicación hay menos de lo registrado y hay documentos que reservan mercancía allí: {lines}. Indica si la mercancía reservada se contó y luego cierra la ubicación.',
     'stock_take_stock_moved': '{count} línea(s) se contaron contra una cantidad que las existencias ya no tienen. Se han devuelto para volver a contarlas.',
+    'stock_take_counted_goods_elsewhere': '{count} línea(s) se contaron aquí, pero su registro ya no está en los lugares contados: {names}. Cuéntalas como 0 o devuelve antes el registro a un lugar contado.',
     'stock_take_records_outside_list': 'Hay {count} registros en los lugares contados que no están en la lista del inventario. Añádelos al inventario antes de finalizarlo.',
     'stock_take_records_outside_list_one': 'Hay un registro en un lugar contado que no está en la lista del inventario. Añádelo al inventario antes de finalizarlo.',
     'document_not_found': 'Documento no encontrado',

@@ -80,7 +80,8 @@ strings** — a float there is less precise than the data it describes,
 and the trace must not be the least precise copy of the facts. Every
 door that writes a quantity into the item history does: an edit, a use
 and a disposal, a scan that adds to a record, a deletion (whose
-`old_quantity` the restore reads back) and an opened package's `left`.
+`old_quantity`, and `drained_layers` where there are any, the restore reads
+back) and an opened package's `left`.
 
 Two functions in `app/services/audit_service.py`, and the difference
 between them is the whole rule:
