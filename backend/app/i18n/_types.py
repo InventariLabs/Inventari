@@ -377,6 +377,7 @@ class ErrorMessages(TypedDict):
     not_found: str
     conflict: str
     internal_error: str
+    already_saved: str
     text_has_a_null_character: str
     text_too_long_to_store: str
     rate_limit_exceeded: str

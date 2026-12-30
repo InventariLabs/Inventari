@@ -25,6 +25,7 @@ from app.core.contracts import (
     ReplenishmentProposalDTO,
     WorkItemDTO,
 )
+from app.core.db_utils import acquire_advisory_lock
 from app.core.logging import get_logger
 from app.core.public_api import core_api
 from app.modules.purchase_orders import pricelist_service
@@ -752,6 +753,9 @@ async def create_draft_pos_from_alerts_async(
 
     Returns ``(created_pos, skipped)``; does NOT commit, the caller does.
     """
+    # Held to the commit: a second request then reads these orders as on their
+    # way, instead of ordering the same shortage again.
+    await acquire_advisory_lock(db, f'replenishment:draft_pos:{org_id}')
     rules_by_id = await _load_rules_by_ids(db, org_id, rule_ids)
     skipped: list[ReplenishmentDraftSkipped] = [
         ReplenishmentDraftSkipped(reorder_rule_id=rule_id, reason='not_found')

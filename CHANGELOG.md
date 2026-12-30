@@ -511,6 +511,11 @@ under each release's tag:
   their quantity where they stand.
 - A deleted product that is restored gets back the value it had. It used to
   come back at the average of what was left, often zero.
+- **The same button pressed twice at once** (a double click, a retry, two people)
+  did the work twice: several draft purchase orders from low stock or from one
+  shopping list, a week's ingredients or suggested products listed again, two
+  location types of one name. Other actions saved one record and answered
+  "internal error" to the rest; they now answer as a second press does.
 - **Stock on a date** showed quantity by the day a document was typed in and
   value by the date on it, so one report contradicted itself. Both now follow
   the date on the document, on the screen and in print: a delivery entered later
