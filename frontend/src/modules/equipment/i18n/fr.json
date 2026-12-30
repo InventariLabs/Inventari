@@ -267,27 +267,9 @@
       "location": "Emplacement A–Z",
       "price": "Prix (le plus élevé)"
     },
-    "gettingStarted": {
-      "description": "Suivez les actifs informatiques, les équipements et autres objets physiques dans toute votre organisation.",
-      "step1": {
-        "title": "Ajoutez votre premier actif",
-        "description": "Utilisez le formulaire pour enregistrer un actif avec sa catégorie et son emplacement.",
-        "cta": "Ajoutez votre premier actif"
-      },
-      "stepImport": {
-        "title": "Importer depuis un tableur",
-        "description": "Importez les actifs existants depuis un fichier CSV ou XLSX.",
-        "cta": "Importer depuis un fichier"
-      },
-      "step2": {
-        "title": "Attribuez-le à une personne ou à un lieu",
-        "description": "Effectuez un check-out de l'actif pour suivre qui en est responsable."
-      },
-      "step3": {
-        "title": "Configurer les alertes de maintenance",
-        "description": "Définissez le délai d'alerte avant garantie et maintenance, ainsi que la durée de vie par défaut des catégories."
-      }
-    },
+    "empty_title": "Aucun actif pour l'instant",
+    "empty_description": "Ajoutez le premier à la main ou importez une liste depuis un fichier CSV ou XLSX.",
+    "empty_description_viewer": "Ils apparaîtront ici dès qu'une personne ayant le droit d'écriture les ajoutera.",
     "confirm_bulk_archive_one": "Archiver {{count}} actif sélectionné ?",
     "confirm_bulk_archive_other": "Archiver {{count}} actifs sélectionnés ?",
     "confirm_bulk_archive_msg_one": "L'actif sera déplacé vers l’archive et masqué de la liste. Vous pourrez le restaurer plus tard.",
@@ -1034,9 +1016,6 @@
     "download_failed": "Impossible de télécharger le protocole",
     "preview_hint": "Pour imprimer ou envoyer, téléchargez le PDF.",
     "preview_failed": "Échec de l’aperçu"
-  },
-  "gettingStarted": {
-    "title": "Commencer"
   },
   "settings": {
     "module_title": "Paramètres des équipements",

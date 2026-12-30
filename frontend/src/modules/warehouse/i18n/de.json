@@ -357,27 +357,11 @@
     "rowsRead": "Gelesene Zeilen"
   },
   "empty": {
+    "title": "Noch keine Dokumente",
+    "description": "Beginnen Sie mit einem Wareneingang oder erfassen Sie den Anfangsbestand.",
     "noResultsTitle": "Keine Dokumente für diesen Filter",
     "noResultsSubtitle": "Versuchen Sie eine andere Nummer, einen anderen Partner oder Zeitraum, oder setzen Sie die Filter zurück.",
     "clearFilters": "Filter zurücksetzen"
-  },
-  "gettingStarted": {
-    "title": "Erste Schritte mit Dokumenten",
-    "description": "Ware annehmen, ausgeben, umlagern und zählen — die nummerierten Belege entstehen von selbst.",
-    "step1": {
-      "title": "Erstes Dokument erstellen",
-      "description": "Beginnen Sie mit einem Eingang ({{code}}), um Wareneingänge von einem Partner zu erfassen.",
-      "descriptionWithoutCode": "Beginnen Sie mit einem Eingang, um Wareneingänge von einem Partner zu erfassen.",
-      "cta": "Erstes Dokument erstellen"
-    },
-    "step2": {
-      "title": "Bestätigen und ausführen",
-      "description": "Prüfen Sie die Positionen, bestätigen Sie das Dokument und führen Sie die Warenbewegung aus."
-    },
-    "step3": {
-      "title": "An Ihre Abläufe anpassen",
-      "description": "Unter Lager → Konfiguration können Sie mit fertigen Einstellungen beginnen, etwa denen für Ihr Land."
-    }
   },
   "errors": {
     "partnerRequired": "Partner ist für diesen Dokumenttyp erforderlich",

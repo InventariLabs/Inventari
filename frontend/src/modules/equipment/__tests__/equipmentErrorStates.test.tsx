@@ -122,22 +122,18 @@ async function expectFailureShown() {
 }
 
 describe("Equipment — a failed list is a failure, not an empty list", () => {
-  it("says the asset list could not be read, instead of offering onboarding", async () => {
+  it("says the asset list could not be read, instead of that there are none", async () => {
     server.use(fails("/api/v1/equipment/assets"));
     renderAt("/equipment/assets", <AssetListPage />);
 
     await expectFailureShown();
-    expect(
-      screen.queryByRole("link", { name: /add your first asset/i }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByText("No assets yet")).not.toBeInTheDocument();
   });
 
-  it("still shows onboarding when the list is genuinely empty", async () => {
+  it("still says there are none when the list is genuinely empty", async () => {
     renderAt("/equipment/assets", <AssetListPage />);
 
-    expect(
-      await screen.findByRole("link", { name: /add your first asset/i }),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("No assets yet")).toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 

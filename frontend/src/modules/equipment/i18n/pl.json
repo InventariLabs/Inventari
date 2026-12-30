@@ -295,27 +295,9 @@
       "location": "Miejsce A–Z",
       "price": "Cena (najwyższa najpierw)"
     },
-    "gettingStarted": {
-      "description": "Śledź zasoby IT, sprzęt i inne fizyczne przedmioty w całej organizacji.",
-      "step1": {
-        "title": "Dodaj pierwszy zasób",
-        "description": "Użyj formularza, aby zarejestrować zasób z jego kategorią i miejscem.",
-        "cta": "Dodaj pierwszy zasób"
-      },
-      "stepImport": {
-        "title": "Import z arkusza",
-        "description": "Wgraj istniejące zasoby z pliku CSV lub XLSX.",
-        "cta": "Importuj z pliku"
-      },
-      "step2": {
-        "title": "Wydaj go osobie lub miejscu",
-        "description": "Wydaj zasób, aby śledzić, kto jest za niego odpowiedzialny."
-      },
-      "step3": {
-        "title": "Skonfiguruj alerty konserwacji",
-        "description": "Ustaw, ile dni wcześniej ostrzegać przed gwarancją i przeglądem oraz domyślny okres amortyzacji dla kategorii."
-      }
-    },
+    "empty_title": "Nie ma jeszcze zasobów",
+    "empty_description": "Dodaj pierwszy ręcznie albo wgraj listę z pliku CSV lub XLSX.",
+    "empty_description_viewer": "Pojawią się tutaj, gdy doda je ktoś z prawem zapisu.",
     "confirm_bulk_archive_one": "Zarchiwizować {{count}} zaznaczony zasób?",
     "confirm_bulk_archive_few": "Zarchiwizować {{count}} zaznaczone zasoby?",
     "confirm_bulk_archive_many": "Zarchiwizować {{count}} zaznaczonych zasobów?",
@@ -1157,9 +1139,6 @@
     "download_failed": "Nie udało się pobrać protokołu",
     "preview_hint": "Do wydruku albo wysyłki pobierz PDF.",
     "preview_failed": "Nie udało się otworzyć podglądu"
-  },
-  "gettingStarted": {
-    "title": "Zacznij korzystać"
   },
   "settings": {
     "module_title": "Ustawienia sprzętu",

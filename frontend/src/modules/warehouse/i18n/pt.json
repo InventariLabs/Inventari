@@ -357,27 +357,11 @@
     "rowsRead": "Linhas lidas"
   },
   "empty": {
+    "title": "Ainda não há documentos",
+    "description": "Comece recebendo mercadorias ou informe o estoque inicial.",
     "noResultsTitle": "Nenhum documento corresponde ao filtro",
     "noResultsSubtitle": "Tente outro número, parceiro ou período, ou limpe os filtros para ver todos.",
     "clearFilters": "Limpar filtros"
-  },
-  "gettingStarted": {
-    "title": "Comece com os documentos",
-    "description": "Receba, expeça, mova e conte o estoque — os documentos numerados vêm por conta própria.",
-    "step1": {
-      "title": "Crie seu primeiro documento",
-      "description": "Comece com um recebimento ({{code}}) para registrar as mercadorias que chegam de um parceiro.",
-      "descriptionWithoutCode": "Comece com um recebimento para registrar as mercadorias que chegam de um parceiro.",
-      "cta": "Criar seu primeiro documento"
-    },
-    "step2": {
-      "title": "Confirme e execute",
-      "description": "Revise as linhas, confirme o documento e execute a movimentação de estoque."
-    },
-    "step3": {
-      "title": "Ajuste ao seu jeito de trabalhar",
-      "description": "Em Armazém → Configuração você pode partir de ajustes prontos, por exemplo os do seu país."
-    }
   },
   "errors": {
     "partnerRequired": "O parceiro é obrigatório para este tipo de documento",

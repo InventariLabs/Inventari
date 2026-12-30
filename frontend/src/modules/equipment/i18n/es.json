@@ -267,27 +267,9 @@
       "location": "Ubicación A–Z",
       "price": "Precio (más alto primero)"
     },
-    "gettingStarted": {
-      "description": "Rastree activos de TI, equipos y otros artículos físicos en toda su organización.",
-      "step1": {
-        "title": "Añada su primer activo",
-        "description": "Use el formulario para registrar un activo con su categoría y ubicación.",
-        "cta": "Añada su primer activo"
-      },
-      "stepImport": {
-        "title": "Importar desde una hoja de cálculo",
-        "description": "Incorpore activos existentes desde un archivo CSV o XLSX.",
-        "cta": "Importar desde archivo"
-      },
-      "step2": {
-        "title": "Asígnelo a una persona o lugar",
-        "description": "Haga check-out del activo para rastrear quién es responsable de él."
-      },
-      "step3": {
-        "title": "Configurar alertas de mantenimiento",
-        "description": "Define con cuánta antelación se avisa de garantía y mantenimiento, y la vida útil predeterminada de las categorías."
-      }
-    },
+    "empty_title": "Aún no hay activos",
+    "empty_description": "Añada el primero a mano o importe una lista desde un archivo CSV o XLSX.",
+    "empty_description_viewer": "Aparecerán aquí cuando los añada alguien con permiso de escritura.",
     "confirm_bulk_archive_one": "¿Archivar {{count}} activo seleccionado?",
     "confirm_bulk_archive_other": "¿Archivar {{count}} activos seleccionados?",
     "confirm_bulk_archive_msg_one": "El activo se moverá al archivo y se ocultará de la lista. Podrás restaurarlo más tarde.",
@@ -1034,9 +1016,6 @@
     "download_failed": "No se pudo descargar el protocolo",
     "preview_hint": "Para imprimir o enviar, descarga el PDF.",
     "preview_failed": "No se pudo abrir la vista previa"
-  },
-  "gettingStarted": {
-    "title": "Empezar"
   },
   "settings": {
     "module_title": "Ajustes de equipos",

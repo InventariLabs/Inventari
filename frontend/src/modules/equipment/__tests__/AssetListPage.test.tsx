@@ -9,7 +9,6 @@ import { server } from "@/test/mocks/server";
 import { signInWith, signOut } from "@/test/auth";
 import { http, HttpResponse } from "msw";
 import { ModulesProvider } from "@/contexts/ModulesContext";
-import { moduleRegistry } from "@/lib/moduleRegistry";
 import { onePage } from "@/test/mocks/page";
 import "@/modules/equipment/module";
 
@@ -182,68 +181,6 @@ describe("AssetListPage", () => {
     );
     await waitFor(() => expect(requested.at(-1)).not.toContain("hide_retired"));
     expect(screen.queryByText("Retired hidden")).not.toBeInTheDocument();
-  });
-
-  it("empty state leads to add-asset and import", async () => {
-    signInWith(["equipment:write"]);
-    server.use(
-      http.get("/api/v1/equipment/assets", () =>
-        HttpResponse.json({
-          items: [],
-          total: 0,
-          offset: 0,
-          limit: 50,
-          has_more: false,
-        }),
-      ),
-    );
-    render(<AssetListPage />, { wrapper: createWrapper() });
-    await waitFor(
-      () => expect(screen.getByTestId("empty-state")).toBeInTheDocument(),
-      { timeout: 5000 },
-    );
-
-    // Step 1 must carry a CTA that navigates to the add-asset form —
-    // before the fix only step 3 had one, so the empty screen pushed
-    // the user straight to settings.
-    const firstCta = screen.getByTestId("getting-started-cta");
-    expect(firstCta).toHaveTextContent("Add your first asset");
-    expect(firstCta).toHaveAttribute("href", "/equipment/add");
-
-    // A dedicated import step opens the CSV/XLSX import modal.
-    fireEvent.click(screen.getByText("Import from file"));
-    await waitFor(() => {
-      expect(
-        screen.getByText("Import Equipment from CSV / XLSX"),
-      ).toBeInTheDocument();
-    });
-  });
-
-  it("leaves settings to the module bar instead of repeating it in the start tile", async () => {
-    server.use(
-      http.get("/api/v1/equipment/assets", () =>
-        HttpResponse.json({
-          items: [],
-          total: 0,
-          offset: 0,
-          limit: 50,
-          has_more: false,
-        }),
-      ),
-    );
-    render(<AssetListPage />, { wrapper: createWrapper() });
-    await waitFor(
-      () => expect(screen.getByTestId("empty-state")).toBeInTheDocument(),
-      { timeout: 5000 },
-    );
-
-    const navSettings = moduleRegistry
-      .getModuleNav("equipment")
-      ?.items.find((item) => item.path.endsWith("/settings"));
-    expect(navSettings?.path).toBeTruthy();
-    expect(
-      screen.queryByRole("link", { name: "Open equipment settings" }),
-    ).not.toBeInTheDocument();
   });
 });
 

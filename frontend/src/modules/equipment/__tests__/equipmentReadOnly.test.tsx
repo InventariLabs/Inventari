@@ -107,10 +107,9 @@ describe("Equipment — a reader is not offered the write surface", () => {
     signInWith(WRITER);
     renderAt("/equipment", "/equipment", <AssetListPage />);
 
-    // The header's Import and the empty state's "Import from file" tile.
     expect(
-      await screen.findAllByRole("button", { name: /import/i }),
-    ).toHaveLength(2);
+      await screen.findByRole("button", { name: /import/i }),
+    ).toBeInTheDocument();
     expect(
       screen.queryByText(/you can view this, not change it/i),
     ).not.toBeInTheDocument();

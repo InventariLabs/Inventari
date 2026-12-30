@@ -98,9 +98,6 @@ vi.mock("@/modules/warehouse/components/BulkActionBar", () => ({
 vi.mock("@/modules/warehouse/components/NewDocumentMenu", () => ({
   NewDocumentMenu: seen.stub("newMenu"),
 }));
-vi.mock("@/modules/warehouse/components/DocumentsGettingStarted", () => ({
-  DocumentsGettingStarted: seen.stub("gettingStarted"),
-}));
 vi.mock("@/modules/warehouse/components/DocumentFormModal", () => ({
   default: (p: Record<string, unknown>) => {
     seen.props[p.document ? "editForm" : "createForm"] = p;
@@ -347,13 +344,6 @@ describe("DocumentsPage — header, empty list and failures", () => {
     delete seen.props.createForm;
     act(() => close());
     expect(seen.props.createForm).toBeUndefined();
-  });
-
-  it("starts the first document as a receipt from the empty list", () => {
-    givenList({ documents: [], total: 0 });
-    render(<DocumentsPage />);
-    press("gettingStarted", "onCreateFirst");
-    expect(seen.props.createForm).toMatchObject({ initialType: "IN" });
   });
 
   it("offers to ask again when the list could not be read", async () => {

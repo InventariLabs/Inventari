@@ -259,27 +259,9 @@
       "location": "Location A–Z",
       "price": "Price (highest first)"
     },
-    "gettingStarted": {
-      "description": "Track IT assets, equipment, and other physical items across your organization.",
-      "step1": {
-        "title": "Add your first asset",
-        "description": "Use the form to register an asset with its category and location.",
-        "cta": "Add your first asset"
-      },
-      "stepImport": {
-        "title": "Import from a spreadsheet",
-        "description": "Bring existing assets in from a CSV or XLSX file.",
-        "cta": "Import from file"
-      },
-      "step2": {
-        "title": "Assign it to a person or place",
-        "description": "Check out the asset to track who is responsible for it."
-      },
-      "step3": {
-        "title": "Configure maintenance alerts",
-        "description": "Set how far ahead warranty and maintenance alerts fire, and the default useful life for categories."
-      }
-    },
+    "empty_title": "No assets yet",
+    "empty_description": "Add the first one by hand, or import a list from a CSV or XLSX file.",
+    "empty_description_viewer": "They will appear here once someone with editing rights adds them.",
     "confirm_bulk_archive_one": "Archive {{count}} selected asset?",
     "confirm_bulk_archive_other": "Archive {{count}} selected assets?",
     "confirm_bulk_archive_msg_one": "The asset will be moved to the archive and hidden from the list. You can restore it later.",
@@ -1021,9 +1003,6 @@
     "download_failed": "Could not download the protocol",
     "preview_hint": "Use the PDF download for a copy to print or send.",
     "preview_failed": "Preview failed"
-  },
-  "gettingStarted": {
-    "title": "Get started"
   },
   "settings": {
     "module_title": "Equipment settings",
