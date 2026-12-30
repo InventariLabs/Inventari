@@ -127,7 +127,7 @@ class TestAConfirmedOrderIsChangedThroughTheWarehouseDoor:
         assert body['note'] == 'Ring first'
         assert body['customer_reference'] == 'PO-77'
         assert body['delivery_address'] == 'Kawowa 1, Kraków'
-        assert body['lines'][0]['unit_price'] == '10.70'
+        assert body['lines'][0]['unit_price'] == '10.695'
         assert body['documents'] == order['documents']
 
     def test_saving_the_same_customer_copies_nothing_again(

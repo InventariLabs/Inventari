@@ -14,6 +14,7 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.module_sdk import PRICE_SCALE
 from app.core.money import quantise
 from app.core.public_api import core_api
 from app.modules.warehouse.warehouse_api import warehouse_api
@@ -44,26 +45,28 @@ class ResolvedPrice:
 
 
 def discounted_unit_price(list_price: Decimal, discount_percent: Decimal) -> Decimal:
-    """The net unit price after the discount, rounded to the cent.
+    """The net unit price after the discount, to the places a price is kept with.
 
-    The WZ's unit price has two decimals, so rounding here makes the order and its WZ
-    agree: 30 x 11.50 at 7% off is 30 x 10.70 = 321.00 on both.
+    Only a line's amounts are rounded to money: 30 x 11.50 at 7% off is
+    30 x 10.695 = 320.85, on the order and on its WZ.
     """
 
-    return quantise(list_price * (HUNDRED - discount_percent) / HUNDRED)
+    return quantise(list_price * (HUNDRED - discount_percent) / HUNDRED, PRICE_SCALE)
 
 
-def apply_money(line: SalesOrderLine) -> None:
+def apply_money(line: SalesOrderLine, *, reprice: bool = True) -> None:
     """Write a line's discounted price, net, tax and gross from its inputs.
 
     They are always worked out here, by the warehouse's own rule for a document line:
-    never read back as an input and never taken from a client.
+    never read back as an input and never taken from a client. Without *reprice* the
+    line keeps the unit price it has, which its WZ carries too.
     """
 
     if line.list_price is None:
         line.unit_price = line.line_net = line.line_tax = line.line_gross = None
         return
-    line.unit_price = discounted_unit_price(line.list_price, line.discount_percent)
+    if reprice or line.unit_price is None:
+        line.unit_price = discounted_unit_price(line.list_price, line.discount_percent)
     amounts = warehouse_api.line_amounts(line.quantity, line.unit_price, line.tax_rate)
     line.line_net, line.line_tax, line.line_gross = (
         amounts.net,

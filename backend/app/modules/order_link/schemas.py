@@ -19,6 +19,17 @@ from app.core.module_sdk import ServiceRejectionError
 Qty = Annotated[Decimal, PlainSerializer(lambda v: f'{v:.3f}', return_type=str)]
 Money = Annotated[Decimal, PlainSerializer(lambda v: f'{v:.2f}', return_type=str)]
 
+
+def _unit_money(value: Decimal) -> str:
+    """Two decimals, and more only where the price of one has them."""
+
+    places = max(2, -int(value.normalize().as_tuple().exponent))
+    return f'{value:.{places}f}'
+
+
+#: The price of one as money is read; an amount is ``Money``.
+UnitMoney = Annotated[Decimal, PlainSerializer(_unit_money, return_type=str)]
+
 #: The most lines one order from the page carries.
 LINES_LIMIT = 200
 #: The largest quantity one line from the page may ask for. A person-entered
@@ -165,8 +176,8 @@ class PageSeller(BaseModel):
 
 class PageBreak(BaseModel):
     min_quantity: Qty
-    net_price: Money
-    gross_price: Money
+    net_price: UnitMoney
+    gross_price: UnitMoney
 
 
 class PageProduct(BaseModel):
@@ -175,8 +186,8 @@ class PageProduct(BaseModel):
     category: str | None
     category_code: str | None
     unit: str | None
-    net_price: Money
-    gross_price: Money
+    net_price: UnitMoney
+    gross_price: UnitMoney
     min_quantity: Qty | None
     breaks: list[PageBreak]
     in_stock: bool
@@ -312,7 +323,7 @@ class PageBasketLine(BaseModel):
     name: str
     unit: str | None
     quantity: Qty
-    unit_price: Money
+    unit_price: UnitMoney
     net: Money
     gross: Money
     #: More than is free: the seller confirms the day.

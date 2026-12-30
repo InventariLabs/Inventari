@@ -41,6 +41,9 @@ OPEN_STATES = frozenset(
 
 _CENT = Decimal('0.01')
 
+#: The unit category a quantity is itself a weight in.
+WEIGHT_UOM_CATEGORY = 'Weight'
+
 
 class AllocatableLine(Protocol):
     """The fields an allocation reads off a line.
@@ -69,7 +72,7 @@ def _quantise(value: Decimal) -> Decimal:
 def _weights(
     lines: Sequence[AllocatableLine],
     method: str,
-    weight_by_template: dict[UUID, Decimal],
+    weight_by_line: dict[UUID, Decimal],
     quantity_of: Callable[[Any], Decimal],
 ) -> tuple[dict[UUID, Decimal], str]:
     """``({line_id: weight}, method actually used)``.
@@ -90,13 +93,7 @@ def _weights(
             for line in lines
         }
     else:
-        weights = {
-            line.id: quantity_of(line)
-            * weight_by_template.get(
-                line.product_template_id or UUID(int=0), Decimal('0')
-            )
-            for line in lines
-        }
+        weights = {line.id: weight_by_line.get(line.id, Decimal('0')) for line in lines}
 
     if sum(weights.values(), start=Decimal('0')) <= 0:
         return _by_quantity(), ExtraCostAllocation.QUANTITY
@@ -107,7 +104,7 @@ def allocate(
     amount: Decimal,
     lines: Sequence[AllocatableLine],
     method: str,
-    weight_by_template: dict[UUID, Decimal] | None = None,
+    weight_by_line: dict[UUID, Decimal] | None = None,
     quantity_of: Callable[[Any], Decimal] = _executed_quantity,
 ) -> tuple[dict[UUID, Decimal], str]:
     """Spread one invoice over the lines: ``({line_id: share}, method used)``.
@@ -115,7 +112,7 @@ def allocate(
     Shares add up to the amount to the cent; the remainder lands on the last
     line, as in Odoo and ERPNext, so a delivery prices the same there and here.
     """
-    weights, used = _weights(lines, method, weight_by_template or {}, quantity_of)
+    weights, used = _weights(lines, method, weight_by_line or {}, quantity_of)
     total_weight = sum(weights.values(), start=Decimal('0'))
     if total_weight <= 0 or not lines:
         return {}, used
@@ -265,20 +262,46 @@ async def delete_async(
     return True
 
 
-async def _weight_by_template_async(
-    db: AsyncSession, organization_id: UUID, lines: Sequence[Any]
+async def _weight_by_line_async(
+    db: AsyncSession,
+    organization_id: UUID,
+    lines: Sequence[Any],
+    quantity_of: Callable[[Any], Decimal],
 ) -> dict[UUID, Decimal]:
-    template_ids = {
-        line.product_template_id for line in lines if line.product_template_id
+    """What each line weighs, all in the reference unit of weight.
+
+    A line counted in a unit of weight says it itself. Any other takes its product's
+    unit weight, for as many stock units as the line's unit holds; a line that
+    neither says is left out.
+    """
+    categories = await core_api.uoms.list_categories_for_org_async(db, organization_id)
+    weight_categories = {c.id for c in categories if c.name == WEIGHT_UOM_CATEGORY}
+    units = {
+        unit.id: unit
+        for unit in await core_api.uoms.list_for_org_async(db, organization_id)
     }
+    cards = await core_api.product_templates.get_many_async(
+        db,
+        organization_id,
+        list({ln.product_template_id for ln in lines if ln.product_template_id}),
+    )
     weights: dict[UUID, Decimal] = {}
-    for template_id in template_ids:
-        template = await core_api.product_templates.get_async(
-            db, organization_id, template_id
-        )
-        value = getattr(template, 'weight_value', None) if template else None
-        if value:
-            weights[template_id] = Decimal(str(value))
+    for line in lines:
+        card = cards.get(line.product_template_id)
+        stock_unit = units.get(card.uom_id) if card and card.uom_id else None
+        unit = units.get(line.uom_id) if line.uom_id else stock_unit
+        if unit and unit.category_id in weight_categories:
+            weights[line.id] = quantity_of(line) * unit.factor
+        elif card and card.weight_value:
+            count, _ = core_api.uoms.convert_quantity(
+                quantity_of(line), unit, stock_unit
+            )
+            measure = units.get(card.weight_uom_id) if card.weight_uom_id else None
+            weights[line.id] = (
+                count
+                * Decimal(str(card.weight_value))
+                * (measure.factor if measure else Decimal('1'))
+            )
     return weights
 
 
@@ -298,7 +321,9 @@ async def surcharges_async(
     if not lines:
         return {}, []
 
-    weight_by_template = await _weight_by_template_async(db, doc.organization_id, lines)
+    weight_by_line = await _weight_by_line_async(
+        db, doc.organization_id, lines, quantity_of
+    )
     totals: dict[UUID, Decimal] = {}
     fallbacks: list[str] = []
     for cost in costs:
@@ -306,7 +331,7 @@ async def surcharges_async(
             Decimal(cost.amount),
             lines,
             cost.allocation_method,
-            weight_by_template,
+            weight_by_line,
             quantity_of,
         )
         if used != cost.allocation_method:

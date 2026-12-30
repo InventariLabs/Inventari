@@ -448,6 +448,22 @@ under each release's tag:
 
 ### Fixed
 
+- A **sales price finer than a cent** was rounded before it was multiplied:
+  2000 g at 0.025 came to 60.00 instead of 50.00, and at 0.004 to nothing. A
+  percentage discount did the same: 6 × 9.99 less 10% came to 53.94 instead of
+  53.95. Only a line's amounts are rounded now, on the order, its goods issue
+  and its invoice record. Lines written before keep their price and amounts.
+- **Delivery costs split by weight** ignored the unit of the weight, so a
+  product weighing 1 kg took hardly any of the cost beside one of 500 g. Cartons
+  and goods received by weight now count in full too. The cost of goods already
+  received is not recalculated.
+- Goods **returned before invoicing** stayed on the shipment's invoice record,
+  which asked for more than the order said was owed. A return now takes them off
+  a record not yet sent or invoiced. A record of a return made before the
+  update is corrected when its order's deliveries next change, so check such
+  records before you invoice them.
+- **Sales Start** and the warehouse **To do** stopped showing new orders once
+  about 500 shipped orders had not been closed.
 - **Stock on a date** showed quantity by the day a document was typed in and
   value by the date on it, so one report contradicted itself. Both now follow
   the date on the document, on the screen and in print: a delivery entered later
@@ -687,6 +703,10 @@ under each release's tag:
 
 **If you use the REST API or scripts of your own**
 
+- Sales and Order link give a unit price finer than a cent with up to six
+  decimals (`"0.025"`), where it was rounded to two. An invoice record not yet
+  sent or invoiced changes when goods are returned, and is deleted when nothing
+  is left on it.
 - A script that reads a CSV export meant for a spreadsheet sends
   `Accept-Language: en` to keep the former layout. Such files now use semicolons
   and a decimal comma where the language writes one, such as German or Polish.

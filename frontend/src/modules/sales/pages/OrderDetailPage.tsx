@@ -76,7 +76,7 @@ import {
 } from "../hooks/useSales";
 import { isPickup } from "../lib/fulfillments";
 import { lineStateOf } from "../lib/lines";
-import { useMoney } from "../lib/money";
+import { useMoney, useUnitMoney } from "../lib/money";
 
 type Dialog =
   | { kind: "payment" }
@@ -861,12 +861,12 @@ function LinePhone({
 /** How much of what at what price, and where the price came from. */
 function LinePrice({ order, line }: { order: Order; line: OrderLine }) {
   const { t } = useTranslation("sales");
-  const money = useMoney();
+  const unitMoney = useUnitMoney();
   return (
     <>
       {t("detail.unitPrice", {
         quantity: formatQuantityLocalized(t, line.quantity, line.unit),
-        price: money(line.unit_price, order.currency),
+        price: unitMoney(line.unit_price, order.currency),
       })}
       {line.price_source ? (
         <>

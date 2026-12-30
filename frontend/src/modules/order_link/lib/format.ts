@@ -4,21 +4,33 @@ export function formatMoney(
   amount: string,
   currency: string | null | undefined,
   locale: string,
+  places = 2,
 ): string {
   const value = Number(amount);
   const plain = new Intl.NumberFormat(locale, {
     minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
+    maximumFractionDigits: places,
   });
   if (!currency) return plain.format(value);
   try {
     return new Intl.NumberFormat(locale, {
       style: "currency",
       currency,
+      // Left to the currency for an amount: JPY has none, KWD three.
+      ...(places > 2 ? { maximumFractionDigits: places } : {}),
     }).format(value);
   } catch {
     return `${plain.format(value)} ${currency}`;
   }
+}
+
+/** The price of one, as finely as it is kept. */
+export function formatUnitMoney(
+  amount: string,
+  currency: string | null | undefined,
+  locale: string,
+): string {
+  return formatMoney(amount, currency, locale, 6);
 }
 
 /** A calendar day (`YYYY-MM-DD`) with its weekday: "Mon 30/11". */
