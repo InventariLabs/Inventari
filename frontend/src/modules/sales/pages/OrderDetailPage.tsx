@@ -861,12 +861,12 @@ function LinePhone({
 /** How much of what at what price, and where the price came from. */
 function LinePrice({ order, line }: { order: Order; line: OrderLine }) {
   const { t } = useTranslation("sales");
-  const unitMoney = useUnitMoney();
+  const unitPrice = useUnitMoney();
   return (
     <>
       {t("detail.unitPrice", {
         quantity: formatQuantityLocalized(t, line.quantity, line.unit),
-        price: unitMoney(line.unit_price, order.currency),
+        price: unitPrice(line.unit_price, order.currency),
       })}
       {line.price_source ? (
         <>

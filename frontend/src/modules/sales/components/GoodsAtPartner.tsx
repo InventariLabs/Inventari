@@ -350,14 +350,14 @@ function Sold({
   onPrice: (value: string) => void;
 }) {
   const { t } = useTranslation("sales");
-  const unitMoney = useUnitMoney();
+  const unitPrice = useUnitMoney();
   if (!line.sold || Number(line.sold) === 0) return <>—</>;
   const quantity = formatQuantityLocale(line.sold);
   // The field stays once typed in, so the figure can still be corrected.
   if (line.unit_price !== null && price === undefined) {
     return (
       <span className="whitespace-nowrap">
-        {quantity} × {unitMoney(line.unit_price, currency)}
+        {quantity} × {unitPrice(line.unit_price, currency)}
       </span>
     );
   }

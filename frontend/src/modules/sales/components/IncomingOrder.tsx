@@ -541,7 +541,7 @@ function Line({
 }) {
   const { t } = useTranslation("sales");
   const money = useMoney();
-  const unitMoney = useUnitMoney();
+  const unitPrice = useUnitMoney();
   const onPhone = useRecordOnPhone();
   const quantity = Number(line.quantity);
   const supply = useSupply(
@@ -644,7 +644,7 @@ function Line({
               </FieldRow>
             ) : null}
             <FieldRow label={t("lines.netPrice")}>
-              {unitMoney(line.unit_price, order.currency)}
+              {unitPrice(line.unit_price, order.currency)}
             </FieldRow>
             <FieldRow label={t("incoming.vat")}>{taxRate}</FieldRow>
           </dl>
@@ -675,7 +675,7 @@ function Line({
         <span>{availability}</span>
         <span className="lg:text-right tabular-nums">
           <span className={label}>{t("lines.netPrice")}: </span>
-          {unitMoney(line.unit_price, order.currency)}
+          {unitPrice(line.unit_price, order.currency)}
         </span>
         <span className="lg:text-right tabular-nums">
           <span className={label}>{t("incoming.vat")}: </span>
