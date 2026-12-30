@@ -25,8 +25,9 @@ interface Props {
   primary?: boolean;
   /** The words at every width, where the button has a line of its own. */
   labelled?: boolean;
-  /** One word below sm, where the full words leave no room for the name. */
-  shortOnPhone?: boolean;
+  /** One word at every width, on an ingredient's row: the full words leave no
+   * room for the name, on a phone or in the recipe's ingredient column. */
+  short?: boolean;
   /** Fired after the link lands: the picking sheet re-reads its session. */
   onLinked?: () => void;
 }
@@ -47,7 +48,7 @@ export default function IngredientLinkButton({
   uomSymbol,
   primary = false,
   labelled = false,
-  shortOnPhone = false,
+  short = false,
   onLinked,
 }: Props) {
   const { t } = useTranslation("recipes");
@@ -88,13 +89,14 @@ export default function IngredientLinkButton({
           title={linkName}
         >
           <Link2 size={16} />
-          {shortOnPhone && (
-            <span className="sm:hidden">{t("availability.link_short")}</span>
+          {short ? (
+            <span>{t("availability.link_short")}</span>
+          ) : (
+            // Icon-only below sm, so the ingredient name keeps its width.
+            <span className={labelled ? undefined : "hidden sm:inline"}>
+              {t("availability.link_to_product")}
+            </span>
           )}
-          {/* Icon-only below sm, so the ingredient name keeps its width. */}
-          <span className={labelled ? undefined : "hidden sm:inline"}>
-            {t("availability.link_to_product")}
-          </span>
         </Button>
       }
     >

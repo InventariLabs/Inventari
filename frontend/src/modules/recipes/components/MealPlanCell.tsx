@@ -20,6 +20,7 @@ interface MealPlanCellProps {
   onAdd: (date: string, slot: MealSlot) => void;
   onRemove: (entryId: string) => void;
   onCook: (entryId: string) => void;
+  onEat: (entryId: string) => void;
   t: (key: string, opts?: Record<string, unknown>) => string;
 }
 
@@ -33,6 +34,7 @@ export function MealPlanCell({
   onAdd,
   onRemove,
   onCook,
+  onEat,
   t,
 }: MealPlanCellProps) {
   const {
@@ -50,7 +52,7 @@ export function MealPlanCell({
         tabIndex={locked ? undefined : 0}
         aria-label={locked ? undefined : addLabel}
         className={cn(
-          "min-h-[72px] rounded-lg border border-dashed flex items-center justify-center transition-colors",
+          "min-h-24 rounded-lg border border-dashed flex items-center justify-center transition-colors",
           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
           locked
             ? "border-border/30 bg-surface-inset/40"
@@ -95,6 +97,7 @@ export function MealPlanCell({
           isPast={isPast}
           canWrite={canWrite}
           onCook={onCook}
+          onEat={onEat}
           onRemove={onRemove}
           t={t}
         />

@@ -29,6 +29,21 @@ class CorePartnersAPI:
         return PartnerDTO.model_validate(partner)
 
     @reads
+    async def get_by_ids_async(
+        self,
+        db: AsyncSession,
+        org_id: uuid.UUID,
+        partner_ids: builtins.list[uuid.UUID],
+    ) -> builtins.list[PartnerDTO]:
+        """The partners these ids name, in one query.
+
+        Deactivated partners answer too; an id of another organization, or a deleted
+        one, is left out.
+        """
+        partners = await partner_service.get_by_ids_async(db, org_id, partner_ids)
+        return [PartnerDTO.model_validate(p) for p in partners]
+
+    @reads
     async def list_async(
         self,
         db: AsyncSession,

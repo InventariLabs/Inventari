@@ -45,6 +45,7 @@ from ._schemas_meal_planner import (  # noqa: F401
     DailyNutritionSummary,
     MealPlanCreate,
     MealPlanEntryCreate,
+    MealPlanEntryKind,
     MealPlanEntrySchema,
     MealPlanEntryUpdate,
     MealPlanListItem,

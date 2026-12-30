@@ -448,7 +448,7 @@ const IngredientRow = memo(function IngredientRow({
           ingredientName={ingredient.name}
           uomSymbol={ingredient.required_uom}
           primary={ingredient.status === "unknown"}
-          shortOnPhone
+          short
         />
       )}
 

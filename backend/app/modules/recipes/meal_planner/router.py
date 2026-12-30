@@ -12,6 +12,7 @@ from app.core.deps import (
     get_async_db,
     get_current_user_context,
     require_org,
+    require_permission,
 )
 from app.core.exceptions import (
     ConflictException,
@@ -36,6 +37,7 @@ from app.modules.recipes._meal_plan import (
     update_entry_async,
     update_meal_plan_async,
 )
+from app.modules.recipes._meal_plan_eating import eat_entry_async
 from app.modules.recipes._name_matching import match_key
 from app.modules.recipes._references import ensure_references_visible
 from app.modules.recipes.models import MealSlot
@@ -310,6 +312,22 @@ async def delete_plan_entry(
     deleted = await delete_entry_async(db, plan_id, entry_id, org_id)
     if not deleted:
         raise NotFoundException('meal_plan_entry', get_current_lang())
+
+
+@router.post(
+    '/{plan_id}/entries/{entry_id}/eaten',
+    response_model=MealPlanEntrySchema,
+    dependencies=[require_permission('recipes:consume')],
+)
+@map_service_errors
+async def eat_plan_entry(
+    plan_id: UUID,
+    entry_id: UUID,
+    current_user: UserContextDTO = Depends(get_current_user_context),
+    db: AsyncSession = Depends(get_async_db, scope='function'),
+) -> MealPlanEntrySchema:
+    org_id = require_org(current_user)
+    return await eat_entry_async(db, plan_id, entry_id, org_id, current_user.id)
 
 
 @router.post('/{plan_id}/entries/bulk', response_model=MealPlanSchema)

@@ -95,6 +95,6 @@ def test_the_new_booking_and_hand_out_frames_say_what_they_carry() -> None:
     guide = _pictures(_DOCUMENTS['user guide'])
 
     assert 'quantity stepper' in gallery['rentals-new-booking.webp']
-    assert 'Create a new partner' in gallery['rentals-new-partner.webp']
+    assert 'New client' in gallery['rentals-new-partner.webp']
     assert 'scanned' in guide['rentals-hand-out.webp']
     assert 'specific unit · ready' in guide['rentals-hand-out.webp']

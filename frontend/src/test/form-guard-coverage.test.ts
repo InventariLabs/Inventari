@@ -344,9 +344,9 @@ describe("the nav-leave guard covers the multi-field forms", () => {
       // wires it itself.
       "src/modules/inventory/hooks/useQuickAdd.ts",
       "src/modules/recipes/components/RecipeForm.tsx",
-      // Its fields sit in BookingFormSections, built from the select and the
-      // date-time field, which the scan does not count.
-      "src/modules/rentals/pages/NewBookingPage.tsx",
+      // NewBookingPage arms through useDraftGuard, which lives in this hook.
+      // The booking's fields are spread over components the scan passes over.
+      "src/modules/rentals/hooks/useBookingDraft.ts",
       "src/modules/stock_takes/hooks/useStockTakeCounting.ts",
       // Two dirty cards on one screen; their flags meet one useFormGuard at
       // the page, or the first card going clean disarms the second's question.

@@ -346,8 +346,8 @@
     "daily_no_data": "Aucune donnée nutritionnelle pour les ingrédients de ce jour",
     "estimate_note": "Estimation additionnant les valeurs des produits des ingrédients (étiquettes ou Open Food Facts, une base communautaire). À comparer avec l'étiquette.",
     "estimate_generic_note": "Estimation additionnant les ingrédients. Certains utilisent des valeurs génériques plutôt que celles d'un produit ; les autres viennent des étiquettes ou d'Open Food Facts (une base communautaire). À comparer avec l'étiquette.",
-    "daily_estimate_note": "Les totaux journaliers additionnent une portion de chaque repas prévu, d'après les étiquettes ou Open Food Facts. À prendre comme indication.",
-    "daily_estimate_generic_note": "Les totaux journaliers additionnent une portion de chaque repas prévu. Certaines utilisent des valeurs génériques plutôt que celles d'un produit. À prendre comme indication."
+    "daily_estimate_note": "Les totaux par jour additionnent une portion de chaque recette et la quantité entière de chaque produit, d'après les étiquettes ou Open Food Facts. À titre indicatif.",
+    "daily_estimate_generic_note": "Les totaux par jour additionnent une portion de chaque recette et la quantité entière de chaque produit. Certains utilisent des valeurs génériques au lieu de celles du produit. À titre indicatif."
   },
   "shopping": {
     "add_missing_button": "Ajouter les manquants à la liste de courses",
@@ -693,7 +693,6 @@
     "no_plans_description": "Planifiez une période et remplissez-la de recettes — le plan peut alimenter une liste de courses.",
     "no_plans_descriptionReadOnly": "Les plans de repas apparaissent ici dès que quelqu'un les crée.",
     "plan_not_found": "Plan introuvable",
-    "pick_recipe": "Choisir une recette",
     "tab_suggested": "Suggéré",
     "tab_all": "Toutes les recettes",
     "search_recipes": "Rechercher des recettes…",
@@ -714,8 +713,8 @@
     "slot_conflict_entries_other": "{{count}} repas planifiés",
     "slot_conflict_confirm": "Désactiver et supprimer les entrées",
     "generate_error": "Impossible de générer la liste de courses",
-    "entry_add_error": "Impossible d'ajouter la recette",
-    "entry_remove_error": "Impossible de supprimer la recette du plan",
+    "entry_add_error": "Impossible d'ajouter au planning",
+    "entry_remove_error": "Impossible de retirer du planning",
     "slots": {
       "breakfast": "Petit-déjeuner",
       "lunch": "Déjeuner",
@@ -761,7 +760,7 @@
     "rate_submit": "Noter",
     "rate_success": "Note enregistrée",
     "rate_error": "Impossible d'enregistrer la note",
-    "daily_nutrition": "Valeurs nutritionnelles par jour",
+    "daily_nutrition": "Valeurs nutritionnelles : protéines, lipides, glucides",
     "add_to_plan": "Ajouter au plan de repas",
     "add_to_slot_named": "Ajouter un repas : {{slot}}, {{day}}",
     "add_to_plan_title": "Ajouter au plan de repas",
@@ -788,7 +787,48 @@
     "load_error": "Les plans de repas n'ont pas pu être chargés.",
     "copy_note": "La copie est un nouveau plan. Les repas déjà prévus ces jours-là ne changent pas.",
     "plan_count_one": "{{count}} plan",
-    "plan_count_other": "{{count}} plans"
+    "plan_count_other": "{{count}} plans",
+    "kind": {
+      "recipe": "Recette",
+      "product": "Produit",
+      "note": "Note"
+    },
+    "slot_title": "{{day}}, {{slot}}",
+    "slots_inline": {
+      "breakfast": "petit-déjeuner",
+      "lunch": "déjeuner",
+      "dinner": "dîner",
+      "snack": "collation"
+    },
+    "search_products": "Rechercher un produit…",
+    "no_products": "Aucun produit de ce nom",
+    "on_hand": "vous en avez {{amount}}",
+    "in_places_one": "{{count}} emplacement",
+    "in_places_other": "{{count}} emplacements",
+    "none_at_home": "vous n'en avez pas",
+    "none_goes_shopping": "vous n'en avez pas, ajouté à la liste de courses",
+    "how_much": "Quantité",
+    "unit": "Unité",
+    "add_to_the_plan": "Ajouter au planning",
+    "note": "Note",
+    "note_placeholder": "p. ex. réveillon chez Kasia",
+    "quick_notes": {
+      "eating_out": "Repas à l'extérieur",
+      "leftovers": "Restes",
+      "takeaway": "On commande"
+    },
+    "eaten": "Mangé",
+    "eaten_named": "Mangé : {{name}}",
+    "eat_confirm_title": "Marquer comme mangé ?",
+    "eat_confirm_message": "{{amount}} de {{name}} sera sorti du stock.",
+    "eaten_success": "Sorti du stock",
+    "eat_error": "Impossible de marquer comme mangé",
+    "add_here": "Ajouter à ce repas",
+    "move": "Déplacer",
+    "move_named": "Déplacer : {{name}}",
+    "meal": "Repas",
+    "dish_actions_named": "Actions : {{name}}",
+    "kcal": "kcal"
   },
   "cooking": {
     "rateSession_one": "Évaluer la session : {{count}} étoile",

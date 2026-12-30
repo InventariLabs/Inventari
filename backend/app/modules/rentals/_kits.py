@@ -68,7 +68,7 @@ def _kit_schema(kit: RentalKit, assets: dict[UUID, EquipmentAssetDTO]) -> KitSch
     )
 
 
-def _summary(kit: RentalKit, assets: dict[UUID, EquipmentAssetDTO]) -> str:
+def summary_of(kit: RentalKit, assets: dict[UUID, EquipmentAssetDTO]) -> str:
     parts: list[str] = []
     for member in kit.members:
         if member.item_id is not None:
@@ -162,8 +162,8 @@ async def _journal(
     )
 
 
-async def list_kits(db: AsyncSession, org_id: UUID) -> list[KitListRow]:
-    kits = (
+async def all_kits(db: AsyncSession, org_id: UUID) -> list[RentalKit]:
+    result = (
         (
             await db.execute(
                 select(RentalKit)
@@ -175,6 +175,11 @@ async def list_kits(db: AsyncSession, org_id: UUID) -> list[KitListRow]:
         .scalars()
         .all()
     )
+    return list(result)
+
+
+async def list_kits(db: AsyncSession, org_id: UUID) -> list[KitListRow]:
+    kits = await all_kits(db, org_id)
     assets = (await load_fleet(db, org_id)).named
     return [
         KitListRow(
@@ -183,7 +188,7 @@ async def list_kits(db: AsyncSession, org_id: UUID) -> list[KitListRow]:
             code=kit.code,
             note=kit.note,
             member_count=len(kit.members),
-            summary=_summary(kit, assets),
+            summary=summary_of(kit, assets),
         )
         for kit in kits
     ]

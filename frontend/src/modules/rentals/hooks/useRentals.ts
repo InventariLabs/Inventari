@@ -1,4 +1,4 @@
-import { useMutation } from "@tanstack/react-query";
+import { keepPreviousData, useMutation } from "@tanstack/react-query";
 
 import { useModuleQuery } from "@/module-sdk";
 import { useAppMutation } from "@/module-sdk";
@@ -45,6 +45,21 @@ export function useCalendar(
         model,
         category_id: category,
       }),
+    extraEnabled: enabled,
+  });
+}
+
+export function useCatalogue(
+  startsAt: string,
+  endsAt: string,
+  enabled: boolean,
+) {
+  return useModuleQuery(MODULE, {
+    queryKey: queryKeys.rentals.catalogue(startsAt, endsAt),
+    queryFn: () =>
+      rentalsApi.catalogue({ starts_at: startsAt, ends_at: endsAt }),
+    // The shelf of the last window stays while the next one is read.
+    placeholderData: keepPreviousData,
     extraEnabled: enabled,
   });
 }

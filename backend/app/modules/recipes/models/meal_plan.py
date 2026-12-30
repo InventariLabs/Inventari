@@ -4,14 +4,17 @@ from __future__ import annotations
 
 import uuid
 from datetime import UTC, date, datetime
+from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import (
+    CheckConstraint,
     Date,
     DateTime,
     ForeignKey,
     Index,
     Integer,
+    Numeric,
     String,
     Text,
     UniqueConstraint,
@@ -81,6 +84,11 @@ class MealPlan(Base):
 
 
 class MealPlanEntry(Base):
+    """One thing in a meal: a recipe, a product with its quantity, or a free note.
+
+    A note is an entry that names neither, with its words in ``notes``.
+    """
+
     __tablename__ = 'meal_plan_entries'
     __table_args__ = (
         UniqueConstraint(
@@ -93,6 +101,19 @@ class MealPlanEntry(Base):
         Index('ix_meal_plan_entries_plan_date', 'meal_plan_id', 'date'),
         Index('ix_meal_plan_entries_recipe', 'recipe_id'),
         Index('ix_meal_plan_entries_date', 'date'),
+        Index('ix_meal_plan_entries_template', 'template_id'),
+        CheckConstraint(
+            'recipe_id IS NULL OR template_id IS NULL',
+            name='ck_meal_plan_entries_one_kind',
+        ),
+        CheckConstraint(
+            'recipe_id IS NOT NULL OR template_id IS NOT NULL OR notes IS NOT NULL',
+            name='ck_meal_plan_entries_not_empty',
+        ),
+        CheckConstraint(
+            'template_id IS NULL OR (quantity IS NOT NULL AND quantity > 0)',
+            name='ck_meal_plan_entries_product_quantity',
+        ),
         {'extend_existing': True},
     )
 
@@ -113,9 +134,23 @@ class MealPlanEntry(Base):
         ),
         nullable=False,
     )
-    recipe_id: Mapped[uuid.UUID] = mapped_column(
+    recipe_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey('recipes.id', ondelete='CASCADE'),
-        nullable=False,
+        nullable=True,
+    )
+    template_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey('product_templates.id', ondelete='CASCADE'),
+        nullable=True,
+    )
+    #: How much of the product, in ``uom_id``; without a unit, in the product's own.
+    quantity: Mapped[Decimal | None] = mapped_column(Numeric(10, 3), nullable=True)
+    uom_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey('uoms.id', ondelete='SET NULL'),
+        nullable=True,
+    )
+    #: When the planned product was eaten, which is when it left the stock.
+    eaten_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
     )
     servings: Mapped[int | None] = mapped_column(Integer, nullable=True, default=None)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
@@ -127,7 +162,7 @@ class MealPlanEntry(Base):
     )
 
     meal_plan: Mapped[MealPlan] = relationship('MealPlan', back_populates='entries')
-    recipe: Mapped[Recipe] = relationship('Recipe')
+    recipe: Mapped[Recipe | None] = relationship('Recipe')
 
 
 class ShoppingExclusion(Base):
