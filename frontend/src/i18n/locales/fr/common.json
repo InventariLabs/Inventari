@@ -1708,6 +1708,7 @@
     "modulesUnavailableTitle": "La liste des modules n'a pas pu être lue",
     "modulesUnavailableBody": "Les modules de votre organisation ne peuvent donc pas être affichés pour le moment. Rien n'est perdu — réessayez dans un instant ; si l'erreur persiste, prévenez l'administrateur de cette installation.",
     "modulesNotLoadedTitle": "Une partie de l'application ne s'est pas chargée",
+    "partNotLoadedBody": "Rechargez la page quand la connexion fonctionnera. Un rechargement efface ce qui n'est pas enregistré.",
     "modulesNotLoadedBody": "Un module utilisé par votre organisation n'a pas pu être chargé, ce qui arrive souvent juste après une mise à jour. Rien n'est perdu — rechargez la page ; si l'erreur persiste, prévenez l'administrateur de cette installation."
   },
   "a11y": {

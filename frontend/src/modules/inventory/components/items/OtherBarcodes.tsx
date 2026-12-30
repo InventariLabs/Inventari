@@ -1,4 +1,5 @@
-import { lazy, Suspense, useRef, useState } from "react";
+import { Suspense, useRef, useState } from "react";
+import { lazyPart } from "@/module-sdk";
 import { Plus, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/Button";
@@ -6,7 +7,7 @@ import { Input } from "@/components/ui/Input";
 import type { ProductFormContentProps } from "./ProductFormContent";
 
 // The camera reader is a chunk of its own: see `BarcodeField`.
-const ScanCodeButton = lazy(() =>
+const ScanCodeButton = lazyPart(() =>
   import("../FieldRenderers/ScanCodeButton").then((m) => ({
     default: m.ScanCodeButton,
   })),

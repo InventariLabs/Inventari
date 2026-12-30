@@ -1,4 +1,4 @@
-import { api, type components } from "@/module-sdk";
+import { api, LONG_REQUEST_TIMEOUT_MS, type components } from "@/module-sdk";
 
 export type Order = components["schemas"]["OrderOut"];
 export type OrderLine = components["schemas"]["LineOut"];
@@ -398,7 +398,13 @@ export const salesApi = {
   },
 
   draftFromText: async (text: string): Promise<OrderDraft> =>
-    (await api.post<OrderDraft>("/sales/orders/draft/text", { text })).data,
+    (
+      await api.post<OrderDraft>(
+        "/sales/orders/draft/text",
+        { text },
+        { timeout: LONG_REQUEST_TIMEOUT_MS },
+      )
+    ).data,
 
   draftFromPhoto: async (file: File): Promise<OrderDraft> => {
     const form = new FormData();

@@ -389,7 +389,7 @@ export function appRouteTree(
           <PrivateRoute>
             <OnboardingGuard>
               {/* No error boundary around the shell: `createAppRoutes` names
-                  the one screen for a route that throws. */}
+                  the screen for a route that throws. */}
               <BackButtonGuard />
               <AppShell />
             </OnboardingGuard>
@@ -519,8 +519,8 @@ export function appRouteTree(
 
 /**
  * The route tree as a data router's route objects. `errorElement` works only in
- * a data router, so it is set here, the same `ErrorPage` for every top-level
- * route.
+ * a data router, so it is set here: on every route, so that a screen inside the
+ * shell fails on its own and leaves the header and the navigation in use.
  */
 export function createAppRoutes(
   shellModules: FrontendModule[],
@@ -529,7 +529,21 @@ export function createAppRoutes(
 ): RouteObject[] {
   return createRoutesFromElements(
     appRouteTree(shellModules, flatRoutes, settingsSections),
-  ).map((route) => ({ ...route, errorElement: <ErrorPage /> }));
+  ).map((route) => ({
+    ...route,
+    errorElement: <ErrorPage />,
+    children: route.children?.map(failingInShell),
+  })) as RouteObject[];
+}
+
+function failingInShell(route: RouteObject): RouteObject {
+  const errorElement = <ErrorPage inShell />;
+  if (route.index) return { ...route, errorElement };
+  return {
+    ...route,
+    errorElement,
+    children: route.children?.map(failingInShell),
+  };
 }
 
 /**

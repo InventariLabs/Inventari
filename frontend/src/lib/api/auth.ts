@@ -1,5 +1,6 @@
 import axios from "axios";
 import { api, getEveryPage, tokenStore } from "./client";
+import { LONG_REQUEST_TIMEOUT_MS, REQUEST_TIMEOUT_MS } from "./timeouts";
 import type { components } from "@/types/api-generated";
 import type {
   AuthTokens,
@@ -38,10 +39,12 @@ export const authApi = {
     fresh: boolean,
     preferredLanguage: string,
   ): Promise<AuthTokens> => {
-    const response = await api.post<AuthTokens>("/demo/sandbox", {
-      fresh,
-      preferred_language: preferredLanguage,
-    });
+    // The server fills a whole organization before it answers.
+    const response = await api.post<AuthTokens>(
+      "/demo/sandbox",
+      { fresh, preferred_language: preferredLanguage },
+      { timeout: LONG_REQUEST_TIMEOUT_MS },
+    );
     return response.data;
   },
 
@@ -158,7 +161,7 @@ export const authApi = {
     version: string;
     details: Record<string, string> | null;
   }> => {
-    const response = await axios.get("/api/");
+    const response = await axios.get("/api/", { timeout: REQUEST_TIMEOUT_MS });
     return response.data;
   },
 

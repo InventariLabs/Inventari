@@ -1,4 +1,5 @@
 import { api, getEveryPage } from "@/lib/api/client";
+import { LONG_REQUEST_TIMEOUT_MS } from "@/module-sdk";
 import type {
   BulkLinkIngredientsRequest,
   BulkLinkIngredientsResponse,
@@ -32,7 +33,7 @@ export const recipesLinkingApi = {
       const response = await api.post<IngredientMatchProposalsResponse>(
         "/recipes/ingredients/match-proposals",
         undefined,
-        { readOnly: true },
+        { readOnly: true, timeout: LONG_REQUEST_TIMEOUT_MS },
       );
       return response.data;
     },

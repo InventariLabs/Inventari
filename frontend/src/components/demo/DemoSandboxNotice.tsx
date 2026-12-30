@@ -1,4 +1,5 @@
-import { lazy, Suspense, useState, type ReactNode } from "react";
+import { Suspense, useState, type ReactNode } from "react";
+import { lazyPart } from "@/lib/staleChunk";
 import { useTranslation } from "react-i18next";
 import { Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/Button";
@@ -17,11 +18,11 @@ import { DemoSandboxFailureText } from "./DemoSandboxFailureText";
 import { DISCUSSIONS_URL } from "./links";
 
 /** Lazy, so the sheet stays out of the entry chunk the bundle budget guards. */
-const DemoLabelSheet = lazy(() =>
+const DemoLabelSheet = lazyPart(() =>
   import("./DemoLabelSheet").then((m) => ({ default: m.DemoLabelSheet })),
 );
 
-const DemoContactSheet = lazy(() =>
+const DemoContactSheet = lazyPart(() =>
   import("./DemoContactSheet").then((m) => ({ default: m.DemoContactSheet })),
 );
 

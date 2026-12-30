@@ -748,7 +748,13 @@ under each release's tag:
 - A CSV file that writes decimals with a comma, imported with the interface in
   English, now reads `1.200` as 1200, not 1.2, also in a column that has no
   comma of its own. Check the quantities and prices of files imported that way.
-
+- **A weak connection no longer stalls the app.** A request with no answer is
+  given up after 30 seconds, ten minutes for a file or an AI answer, and the
+  scans and counts waiting behind it are sent. A part of the app that fails to
+  load no longer reloads the page over a filled form, or while offline: a notice
+  offers the reload. A screen that crashes keeps the header and the navigation.
+  Module authors: a request long by nature passes `LONG_REQUEST_TIMEOUT_MS` as
+  its `timeout`.
 
 ### Removed
 

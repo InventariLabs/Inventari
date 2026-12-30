@@ -1,4 +1,5 @@
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
+import { lazyPart } from "@/module-sdk";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { Card } from "@/components/ui/Card";
@@ -77,7 +78,7 @@ function purposeOf(docType: DocumentType): Purpose {
   return "customer";
 }
 
-const PartnerCreateLayer = lazy(
+const PartnerCreateLayer = lazyPart(
   () => import("@/modules/warehouse/components/PartnerCreateLayer"),
 );
 

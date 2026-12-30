@@ -1,14 +1,15 @@
-import { lazy, Suspense } from "react";
+import { Suspense } from "react";
+import { lazyPart } from "@/module-sdk";
 import { useSearchParams } from "react-router-dom";
 import ItemEditModal from "@/modules/inventory/components/ItemEditModal";
 
 // Importing is a desk task: its own chunk keeps the import dialog off the product list
 // a phone downloads.
-const ImportModal = lazy(
+const ImportModal = lazyPart(
   () => import("@/modules/inventory/components/items/ImportModal"),
 );
 // Bulk edit is a desk task too, and the phone's list is on a screen budget.
-const BulkEditModal = lazy(
+const BulkEditModal = lazyPart(
   () => import("@/modules/inventory/components/items/BulkEditModal"),
 );
 

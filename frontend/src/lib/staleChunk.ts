@@ -1,5 +1,10 @@
+import { lazy, useEffect } from "react";
+import i18next from "i18next";
+import { toast } from "sonner";
+import { hasUnsavedWork } from "@/hooks/useFormGuard";
+
 /**
- * A lazy route whose chunk cannot be fetched.
+ * A lazy route or part whose chunk cannot be fetched.
  *
  * A deploy renames the hashed files under `/assets`, and a tab opened before it
  * holds the old names; a restart can also drop a request for a moment. The
@@ -8,6 +13,11 @@
  * brings the new `index.html`, and a guard keeps a chunk that is really gone
  * from turning that into a loop. A failure that outlives the guard reaches the
  * error screens, which recognise it with `isStaleChunkError`.
+ *
+ * A reload drops what a form holds, and without a connection it ends on the
+ * browser's own error page. In both cases the page stays and a notice offers
+ * the reload. A part inside a screen is declared with `lazyPart`, so that its
+ * failure leaves the screen around it standing.
  */
 
 export const RELOAD_GUARD_KEY = "inventari.staleChunkReloadAt";
@@ -38,13 +48,69 @@ function claimReload(): boolean {
   }
 }
 
+/** What an error screen says about a chunk that did not load. */
+export function staleChunkCopy(): { title: string; body: string } {
+  return navigator.onLine
+    ? ({
+        title: "common:errors.newVersionTitle",
+        body: "common:errors.newVersionBody",
+      } as const)
+    : ({
+        title: "common:errors.modulesNotLoadedTitle",
+        body: "common:errors.partNotLoadedBody",
+      } as const);
+}
+
+const reloadPage = () => window.location.reload();
+
+function sayPartNotLoaded(reload: () => void): void {
+  toast.warning(i18next.t("common:errors.modulesNotLoadedTitle"), {
+    id: "part-not-loaded",
+    description: i18next.t("common:errors.partNotLoadedBody"),
+    duration: Infinity,
+    action: {
+      label: i18next.t("common:errors.reloadPage"),
+      onClick: (event) => {
+        // The browser asks before it drops a filled form; the notice has to
+        // outlast a "stay here".
+        event.preventDefault();
+        reload();
+      },
+    },
+  });
+}
+
+/** Stands where a part would be, and repeats the notice each time it opens. */
+function MissingPart(): null {
+  useEffect(() => {
+    sayPartNotLoaded(reloadPage);
+  }, []);
+  return null;
+}
+
+/** Whatever `lazy()` accepts. */
+type Part = Awaited<ReturnType<Parameters<typeof lazy>[0]>>["default"];
+
+/** `lazy()` for a part inside a screen, rather than the screen itself. */
+export function lazyPart<T extends Part>(load: () => Promise<{ default: T }>) {
+  return lazy<T>(() =>
+    load().catch((error: unknown) => {
+      if (!isStaleChunkError(error)) throw error;
+      // It takes no props, so it can stand where any part would.
+      return { default: MissingPart as unknown as T };
+    }),
+  );
+}
+
 /** Returns the function that removes the listener again. */
 export function installStaleChunkRecovery(
-  reload: () => void = () => window.location.reload(),
+  reload: () => void = reloadPage,
 ): () => void {
   const onPreloadError = (event: Event) => {
     const { payload } = event as Event & { payload?: unknown };
-    if (isStaleChunkError(payload) && claimReload()) reload();
+    if (!isStaleChunkError(payload)) return;
+    if (!navigator.onLine || hasUnsavedWork()) sayPartNotLoaded(reload);
+    else if (claimReload()) reload();
   };
   window.addEventListener("vite:preloadError", onPreloadError);
   return () => window.removeEventListener("vite:preloadError", onPreloadError);

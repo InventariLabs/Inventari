@@ -140,6 +140,18 @@ describe("ErrorPage", () => {
     expect(screen.getByRole("button", { name: "Copy details" })).toBeTruthy();
   });
 
+  it("blames the connection, not a new version, for a chunk lost offline", () => {
+    routeError.current = new TypeError("Importing a module script failed.");
+    vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+
+    render(<ErrorPage inShell />);
+
+    expect(screen.getByRole("heading", { level: 2 }).textContent).toBe(
+      "Part of the application did not load",
+    );
+    vi.restoreAllMocks();
+  });
+
   it("says a new version is ready when a route's chunk could not be loaded", async () => {
     routeError.current = new TypeError(
       "Failed to fetch dynamically imported module: https://x/assets/Launcher-abc.js",
