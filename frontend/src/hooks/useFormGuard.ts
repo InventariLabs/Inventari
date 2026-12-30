@@ -1,9 +1,9 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
 import { useFormGuardStore } from "@/store/formGuardStore";
 
 /**
- * Registers the form with the navigation gate while dirty (and clears it on
- * unmount), and makes the browser ask on reload, pull-to-refresh or tab close.
+ * Registers the form with the navigation gate while dirty (and clears its own
+ * registration once clean or unmounted), and makes the browser ask on reload, pull-to-refresh or tab close.
  * `label` is already localized. `settle`, for a form that saves on blur, waits
  * for saves in flight and answers whether anything is still unsaved.
  */
@@ -13,22 +13,21 @@ export function useFormGuard(
   settle?: () => Promise<boolean>,
 ): void {
   const setDirtyForm = useFormGuardStore((s) => s.setDirtyForm);
+  const owner = useId();
   const settleRef = useRef(settle);
   useEffect(() => {
     settleRef.current = settle;
   });
   const settles = settle !== undefined;
   useEffect(() => {
-    if (isDirty) {
-      setDirtyForm(
-        label,
-        settles ? () => settleRef.current?.() ?? Promise.resolve(true) : null,
-      );
-    } else {
-      setDirtyForm(null);
-    }
-    return () => setDirtyForm(null);
-  }, [isDirty, label, settles, setDirtyForm]);
+    if (!isDirty) return;
+    setDirtyForm(
+      label,
+      settles ? () => settleRef.current?.() ?? Promise.resolve(true) : null,
+      owner,
+    );
+    return () => setDirtyForm(null, null, owner);
+  }, [isDirty, label, settles, owner, setDirtyForm]);
 
   useEffect(() => {
     if (!isDirty) return;
