@@ -581,13 +581,14 @@ class TestAnAutomationToolInvoices:
             'app.modules.webhooks._webhook_delivery.validate_webhook_url',
             lambda url, **_: '203.0.113.7',
         )
-        sent: list[dict[str, Any]] = []
+        sent: list[httpx.Request] = []
 
-        async def _request(self: httpx.AsyncClient, **request: Any) -> httpx.Response:
+        # Faked at the transport: whichever client method delivers, it ends here.
+        async def _receive(_: object, request: httpx.Request) -> httpx.Response:
             sent.append(request)
-            return httpx.Response(200)
+            return httpx.Response(200, stream=httpx.ByteStream(b'OK'))
 
-        monkeypatch.setattr(httpx.AsyncClient, 'request', _request)
+        monkeypatch.setattr(httpx.AsyncHTTPTransport, 'handle_async_request', _receive)
         # The catalogue offers the event, so the module subscribes to it at startup.
         assert 'sales.invoice_ready' in valid_event_types()
         deliver = WebhooksModule()._make_event_handler('sales.invoice_ready')
@@ -605,14 +606,14 @@ class TestAnAutomationToolInvoices:
 
         (record,) = _records(client, headers, order)
         (delivery,) = sent
-        body = json.loads(delivery['content'])
+        body = json.loads(delivery.content)
         assert body['event'] == 'sales.invoice_ready'
         assert body['data'] == {
             'record_id': record['id'],
             'order_id': order['id'],
             'order_number': order['number'],
         }
-        signature = hmac.new(b'shared', delivery['content'], hashlib.sha256)
-        assert delivery['headers']['X-Inventari-Signature-256'] == (
+        signature = hmac.new(b'shared', delivery.content, hashlib.sha256)
+        assert delivery.headers['X-Inventari-Signature-256'] == (
             f'sha256={signature.hexdigest()}'
         )
