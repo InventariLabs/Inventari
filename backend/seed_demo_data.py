@@ -178,7 +178,7 @@ def _apply_expiry_story(
 
     *chilled* are the rows kept in the fridge, which get the expired and
     expiring-soon dates first: pantry shelves also run in expiry mode, and
-    "Iodised Salt — expired" would read as a joke.
+    "Salt — expired" would read as a joke.
     """
     from app.services.items.expiry import DEFAULT_EXPIRING_SOON_DAYS
 
@@ -290,7 +290,7 @@ FOOD_TEMPLATES = [
         {'calories_kcal': 67, 'protein_g': 4.0, 'fat_g': 1.5, 'carbs_g': 7.5},
     ),
     (
-        'Butter Extra 82%',
+        'Butter 82%',
         'Meadowlane',
         '2000000000039',
         'dairy',
@@ -340,13 +340,13 @@ FOOD_TEMPLATES = [
         {'calories_kcal': 85, 'protein_g': 18.0, 'fat_g': 0.5, 'carbs_g': 3.5},
     ),
     (
-        'Eggs Medium 10pk',
+        'Eggs',
         'Fellbrook Farms',
         '2000000000084',
         'eggs',
-        UOM_PACK,
-        600,
-        Decimal('9.90'),
+        UOM_PIECE,
+        60,
+        Decimal('0.90'),
         {'calories_kcal': 155, 'protein_g': 13.0, 'fat_g': 11.0, 'carbs_g': 1.1},
     ),
     (
@@ -470,13 +470,13 @@ FOOD_TEMPLATES = [
         {'calories_kcal': 267, 'protein_g': 3.0, 'fat_g': 25.0, 'carbs_g': 5.0},
     ),
     (
-        'Carrots 1kg',
+        'Carrots',
         'Green Acre',
         None,
         'fresh_vegetables',
-        UOM_KG,
-        1000,
-        Decimal('3.50'),
+        UOM_PIECE,
+        100,
+        Decimal('0.35'),
         {'calories_kcal': 41, 'protein_g': 0.9, 'fat_g': 0.2, 'carbs_g': 10.0},
     ),
     (
@@ -740,7 +740,7 @@ FOOD_TEMPLATES = [
         {'calories_kcal': 341, 'protein_g': 10.0, 'fat_g': 1.0, 'carbs_g': 72.0},
     ),
     (
-        'White Sugar 1kg',
+        'Sugar 1kg',
         'Harvest Row',
         '2000000000480',
         'flours_sugars',
@@ -750,7 +750,7 @@ FOOD_TEMPLATES = [
         {'calories_kcal': 387, 'protein_g': 0.0, 'fat_g': 0.0, 'carbs_g': 100.0},
     ),
     (
-        'Iodised Salt',
+        'Salt',
         'Saltmill',
         '2000000000497',
         'spices_herbs',
@@ -760,7 +760,7 @@ FOOD_TEMPLATES = [
         None,
     ),
     (
-        'Ground Black Pepper',
+        'Black Pepper',
         'Saltmill',
         '2000000000503',
         'spices_herbs',
@@ -885,8 +885,8 @@ FOOD_TEMPLATES = [
         '2000000000626',
         'dry_products',
         UOM_PIECE,
-        120,
-        Decimal('3.90'),
+        1000,
+        Decimal('5.50'),
         None,
     ),
     (
@@ -1129,7 +1129,208 @@ FOOD_TEMPLATES = [
         Decimal('6.90'),
         {'calories_kcal': 348, 'protein_g': 24.0, 'fat_g': 15.0, 'carbs_g': 36.0},
     ),
+    (
+        'Potatoes',
+        'Green Acre',
+        None,
+        'fresh_vegetables',
+        UOM_PIECE,
+        150,
+        Decimal('0.40'),
+        {'calories_kcal': 77, 'protein_g': 2.0, 'fat_g': 0.1, 'carbs_g': 17.0},
+    ),
+    (
+        'Onions',
+        'Green Acre',
+        None,
+        'fresh_vegetables',
+        UOM_PIECE,
+        150,
+        Decimal('0.50'),
+        {'calories_kcal': 40, 'protein_g': 1.1, 'fat_g': 0.1, 'carbs_g': 9.3},
+    ),
+    (
+        'Garlic',
+        'Green Acre',
+        None,
+        'fresh_vegetables',
+        UOM_PIECE,
+        50,
+        Decimal('1.20'),
+        {'calories_kcal': 149, 'protein_g': 6.4, 'fat_g': 0.5, 'carbs_g': 33.0},
+    ),
+    (
+        'Tomatoes',
+        'Green Acre',
+        None,
+        'fresh_vegetables',
+        UOM_PIECE,
+        120,
+        Decimal('1.10'),
+        {'calories_kcal': 18, 'protein_g': 0.9, 'fat_g': 0.2, 'carbs_g': 3.9},
+    ),
+    (
+        'Fresh Bell Peppers',
+        'Green Acre',
+        None,
+        'fresh_vegetables',
+        UOM_PIECE,
+        160,
+        Decimal('1.90'),
+        {'calories_kcal': 31, 'protein_g': 1.0, 'fat_g': 0.3, 'carbs_g': 6.0},
+    ),
+    (
+        'Mushrooms',
+        'Green Acre',
+        None,
+        'fresh_vegetables',
+        UOM_PIECE,
+        20,
+        Decimal('0.30'),
+        {'calories_kcal': 22, 'protein_g': 3.1, 'fat_g': 0.3, 'carbs_g': 3.3},
+    ),
+    (
+        'Ginger Root',
+        'Green Acre',
+        None,
+        'fresh_vegetables',
+        UOM_PIECE,
+        100,
+        Decimal('2.50'),
+        {'calories_kcal': 80, 'protein_g': 1.8, 'fat_g': 0.8, 'carbs_g': 18.0},
+    ),
+    (
+        'Lemons',
+        'Green Acre',
+        None,
+        'fresh_fruits',
+        UOM_PIECE,
+        100,
+        Decimal('1.00'),
+        {'calories_kcal': 29, 'protein_g': 1.1, 'fat_g': 0.3, 'carbs_g': 9.3},
+    ),
+    (
+        'Cream 30%',
+        'Meadowlane',
+        None,
+        'dairy',
+        UOM_PIECE,
+        200,
+        Decimal('4.20'),
+        {'calories_kcal': 292, 'protein_g': 2.2, 'fat_g': 30.0, 'carbs_g': 3.1},
+    ),
+    (
+        'Rice 1kg',
+        'Harvest Row',
+        None,
+        'rice_grains',
+        UOM_PIECE,
+        1000,
+        Decimal('6.50'),
+        {'calories_kcal': 360, 'protein_g': 6.7, 'fat_g': 0.6, 'carbs_g': 79.0},
+    ),
+    (
+        'Vegetable Oil',
+        'Harvest Row',
+        None,
+        'oils_vinegars',
+        UOM_PIECE,
+        920,
+        Decimal('9.50'),
+        {'calories_kcal': 884, 'protein_g': 0.0, 'fat_g': 100.0, 'carbs_g': 0.0},
+    ),
+    (
+        'Vinegar',
+        'Harvest Row',
+        None,
+        'oils_vinegars',
+        UOM_PIECE,
+        500,
+        Decimal('3.50'),
+        {'calories_kcal': 18, 'protein_g': 0.0, 'fat_g': 0.0, 'carbs_g': 0.0},
+    ),
+    (
+        'Mustard',
+        'Harvest Row',
+        None,
+        'sauces',
+        UOM_PIECE,
+        200,
+        Decimal('3.90'),
+        {'calories_kcal': 66, 'protein_g': 4.4, 'fat_g': 4.0, 'carbs_g': 5.8},
+    ),
+    (
+        'Still Water',
+        'Bluewater',
+        None,
+        'drinks',
+        UOM_PIECE,
+        1500,
+        Decimal('1.80'),
+        {'calories_kcal': 0, 'protein_g': 0.0, 'fat_g': 0.0, 'carbs_g': 0.0},
+    ),
 ]
+
+#: What the household always has at home, by product name: (stock units on the
+#: shelf, millilitres in one unit). The volume, beside the weight above, lets a
+#: recipe line in grams, millilitres or spoons meet the stock. Meats beyond the
+#: random draw and speciality sauces stay out, so a recipe has something to buy.
+PANTRY_STAPLES: dict[str, tuple[int, int]] = {
+    # Dairy and eggs
+    'UHT Milk 3.2%': (4, 1000),
+    'Natural Yoghurt 400g': (2, 390),
+    'Butter 82%': (2, 210),
+    'Sour Cream 18%': (2, 300),
+    'Cream 30%': (2, 200),
+    'Gouda Cheese': (1, 280),
+    'Eggs': (12, 53),
+    # Fresh produce
+    'Potatoes': (16, 140),
+    'Onions': (8, 170),
+    'Carrots': (10, 100),
+    'Garlic': (4, 60),
+    'Tomatoes': (8, 130),
+    'Fresh Bell Peppers': (4, 250),
+    'Cucumber': (2, 300),
+    'Mushrooms': (25, 40),
+    'Ginger Root': (2, 100),
+    'Lemons': (4, 100),
+    # Dry goods
+    'Wheat Flour Type 550': (2, 1600),
+    'Potato Starch': (1, 650),
+    'Sugar 1kg': (2, 1200),
+    'Baking Powder': (2, 55),
+    'Rice 1kg': (2, 1200),
+    'Jasmine Rice 1kg': (1, 1200),
+    'Spaghetti 500g': (2, 750),
+    'Penne Pasta': (2, 1200),
+    'Rolled Oats': (1, 1300),
+    # Spices
+    'Salt': (1, 830),
+    'Black Pepper': (2, 80),
+    'Sweet Paprika': (2, 65),
+    'Curry Powder': (2, 50),
+    'Ground Cinnamon': (1, 35),
+    'Ground Ginger': (1, 40),
+    'Granulated Garlic': (1, 40),
+    'Dried Oregano': (1, 70),
+    'Dried Basil': (1, 65),
+    # Oils, sauces and liquids
+    'Extra Virgin Olive Oil': (1, 820),
+    'Sunflower Oil': (1, 1090),
+    'Vegetable Oil': (1, 1000),
+    'Vinegar': (1, 500),
+    'Soy Sauce': (2, 250),
+    'Mustard': (1, 180),
+    'Mayonnaise': (1, 320),
+    'Tomato Ketchup': (1, 440),
+    'Tomato Passata': (3, 690),
+    'Peeled Tomatoes 400g': (3, 400),
+    'Tomato Paste': (2, 160),
+    'Chicken Stock': (2, 1000),
+    'Wildflower Honey': (1, 700),
+    'Still Water': (6, 1500),
+}
 
 EQUIPMENT_TEMPLATES = [
     (
@@ -1888,8 +2089,20 @@ def _create_food_templates(db, org_id, uom_ids):
         )
         .all()
     }
+    # A drawn code is salted past the one an earlier run gave the same product,
+    # so a product without a fixed code is found again by its name.
+    by_name = {
+        t.name: t
+        for t in db.query(ProductTemplate).filter(
+            ProductTemplate.organization_id == org_id,
+            ProductTemplate.name.in_([row[0] for row in FOOD_TEMPLATES if not row[2]]),
+        )
+    }
     templates = []
     for name, brand, barcode, cat_key, uom, weight, _price, nutrition in FOOD_TEMPLATES:
+        if name in by_name:
+            templates.append((by_name[name], cat_key))
+            continue
         bc = barcode or _seeded_barcode(name, existing_barcodes)
         if bc in existing_barcodes:
             t = (
@@ -1916,6 +2129,9 @@ def _create_food_templates(db, org_id, uom_ids):
             weight_uom_id=uom_ids.get(UOM_GRAM),
             meta_data={'nutrition': nutrition} if nutrition else None,
         )
+        if name in PANTRY_STAPLES:
+            t.volume_value = float(PANTRY_STAPLES[name][1])
+            t.volume_uom_id = uom_ids.get(UOM_ML)
         db.add(t)
         templates.append((t, cat_key))
     db.flush()
@@ -2124,8 +2340,61 @@ def _food_leaves_by_zone(locations, leaf_locs) -> dict[str, list]:
     return zones
 
 
+def _stock_the_pantry(db, org_id, templates, locations, cat_ids) -> set[uuid.UUID]:
+    """One record of every staple, none near its date, beside the random draw.
+
+    A staple that already has a record is left as it is. Returns the ids of the
+    products stocked.
+    """
+    leaves_by_zone = _food_leaves_by_zone(
+        locations, _get_food_leaf_locations(locations)
+    )
+    held = {
+        template_id
+        for (template_id,) in db.query(Item.template_id).filter(
+            Item.organization_id == org_id
+        )
+    }
+    currency = _org_currency(db, org_id)
+    list_prices = {row[0]: row[6] for row in FOOD_TEMPLATES}
+    records, chilled = [], []
+    for template, cat_key in templates:
+        if template.name not in PANTRY_STAPLES or template.id in held:
+            continue
+        zone = FOOD_ZONE_BY_CATEGORY.get(cat_key, 'Dry Goods')
+        shelves = leaves_by_zone[zone]
+        shelf = shelves[len(records) % len(shelves)]
+        item = Item(
+            id=uuid.uuid4(),
+            organization_id=org_id,
+            storage_location_id=shelf.id,
+            category_id=cat_ids[cat_key],
+            template_id=template.id,
+            name=template.name,
+            brand=template.brand,
+            uom_id=template.uom_id,
+            quantity=Decimal(PANTRY_STAPLES[template.name][0]),
+            purchase_price=list_prices[template.name],
+            currency=currency,
+            expiry_date=(
+                TODAY + timedelta(days=30 + len(records))
+                if shelf.behavior_mode == 'EXPIRY'
+                else None
+            ),
+            is_deleted=False,
+        )
+        records.append(item)
+        if zone == 'Cold Storage':
+            chilled.append(item)
+    _date_the_arrivals(records, chilled)
+    _anchor_records(db, org_id, records)
+    db.add_all(records)
+    db.flush()
+    return {item.template_id for item in records}
+
+
 def _create_food_items(
-    db, org_id, created_by, templates, locations, target_count, cat_ids
+    db, org_id, created_by, templates, locations, target_count, cat_ids, staple_ids
 ):
     _require_categories(
         cat_ids, {cat_key for _t, cat_key in templates}, what='food items'
@@ -2143,6 +2412,7 @@ def _create_food_items(
     story_rows: list[tuple[Any, str]] = []
     chilled: list[Any] = []
     leaves_by_zone = _food_leaves_by_zone(locations, leaf_locs)
+    list_prices = {row[0]: row[6] for row in FOOD_TEMPLATES}
 
     for _ in range(target_count):
         template, cat_key = random.choice(templates)
@@ -2151,9 +2421,8 @@ def _create_food_items(
         cat_id = cat_ids.get(cat_key)
 
         qty = _random_quantity(roundings.get(template.uom_id))
-        price = Decimal('5.00')
         variance = random.uniform(0.85, 1.15)
-        purchase_price = round(Decimal(str(price)) * Decimal(str(variance)), 2)
+        purchase_price = round(list_prices[template.name] * Decimal(str(variance)), 2)
 
         item = Item(
             id=uuid.uuid4(),
@@ -2181,7 +2450,10 @@ def _create_food_items(
 
     _apply_expiry_story(story_rows, chilled=chilled)
     _date_the_arrivals([item for item, _mode in story_rows], chilled)
-    low_stock = _apply_low_stock_story([item for item, _mode in story_rows], templates)
+    low_stock = _apply_low_stock_story(
+        [item for item, _mode in story_rows if item.template_id not in staple_ids],
+        templates,
+    )
     print(
         f'  Story: {DEMO_STORY_EXPIRED} expired, '
         f'{DEMO_STORY_EXPIRING_SOON} expiring soon, {low_stock} below threshold'
@@ -5086,7 +5358,7 @@ DEMO_RECIPES = [
     # fractions of a jar they were rounded up to whole units and scaling looked
     # broken. Grams meet the stock through the template's unit weight.
     #
-    # Coconut Milk, Parmesan, Onion and Fresh Basil are deliberately not in the
+    # Coconut Milk, Parmesan, Feta and Fresh Basil are deliberately not in the
     # catalogue, so four recipes are near misses and "I can cook" means something.
     (
         'Tomato and Chickpea Stew',
@@ -5114,7 +5386,7 @@ DEMO_RECIPES = [
             ('Spaghetti 500g', Decimal('200'), UOM_GRAM),
             ('Extra Virgin Olive Oil', Decimal('40'), UOM_GRAM),
             ('Granulated Garlic', Decimal('3'), UOM_GRAM),
-            ('Iodised Salt', Decimal('10'), UOM_GRAM),
+            ('Salt', Decimal('10'), UOM_GRAM),
         ],
         '1. Cook the spaghetti in well-salted water.\n'
         '2. Warm the oil gently with the garlic; do not let it brown.\n'
@@ -5178,9 +5450,9 @@ DEMO_RECIPES = [
         [
             ('Bananas', Decimal('500'), UOM_GRAM),
             ('Wheat Flour Type 550', Decimal('250'), UOM_GRAM),
-            ('White Sugar 1kg', Decimal('150'), UOM_GRAM),
-            ('Eggs Medium 10pk', Decimal('1')),
-            ('Butter Extra 82%', Decimal('100'), UOM_GRAM),
+            ('Sugar 1kg', Decimal('150'), UOM_GRAM),
+            ('Eggs', Decimal('3')),
+            ('Butter 82%', Decimal('100'), UOM_GRAM),
             ('Baking Powder', Decimal('8'), UOM_GRAM),
             ('Walnuts', Decimal('100'), UOM_GRAM),
         ],
@@ -5195,15 +5467,17 @@ DEMO_RECIPES = [
         25,
         ['breakfast', 'vegetarian'],
         [
-            ('Eggs Medium 10pk', Decimal('1')),
+            ('Eggs', Decimal('4')),
             ('Peeled Tomatoes 400g', Decimal('1')),
             ('Sweet Paprika', Decimal('3'), UOM_GRAM),
             ('Extra Virgin Olive Oil', Decimal('25'), UOM_GRAM),
-            ('Onion', Decimal('1')),
+            ('Onions', Decimal('1')),
+            ('Feta', Decimal('100'), UOM_GRAM),
         ],
         '1. Soften the sliced onion in the oil with the paprika.\n'
         '2. Add the tomatoes and simmer until thick.\n'
-        '3. Make four wells, crack in the eggs, cover and cook until set.',
+        '3. Make four wells, crack in the eggs, cover and cook until set.\n'
+        '4. Crumble the feta over the top.',
     ),
     (
         'Pancakes with Strawberries',
@@ -5214,7 +5488,7 @@ DEMO_RECIPES = [
         [
             ('Wheat Flour Type 550', Decimal('250'), UOM_GRAM),
             ('UHT Milk 3.2%', Decimal('500'), UOM_GRAM),
-            ('Eggs Medium 10pk', Decimal('1')),
+            ('Eggs', Decimal('3')),
             ('Strawberries', Decimal('300'), UOM_GRAM),
             ('Sunflower Oil', Decimal('25'), UOM_GRAM),
         ],
@@ -5342,7 +5616,7 @@ DEMO_MEAL_PLAN = [
 DEMO_SHOPPING_ITEMS = [
     ('Coconut Milk', Decimal('400'), 'For the curry on Wednesday', UOM_ML),
     ('Parmesan', Decimal('40'), 'For the penne on Friday', UOM_GRAM),
-    ('Onion', Decimal('1'), 'Shakshuka on Saturday', UOM_PIECE),
+    ('Feta', Decimal('100'), 'Shakshuka on Saturday', UOM_GRAM),
     ('Fresh Basil', Decimal('10'), 'Tuna pasta salad', UOM_GRAM),
     ('UHT Milk 3.2%', Decimal('2'), None),
     ('Bananas', Decimal('1'), None),
@@ -5989,9 +6263,10 @@ def seed_organization(db, org_id, created_by, *, items, modules=None, report=Non
     invisible. Both starter catalogues are seeded whatever the profile (no module
     is switched on).
 
-    Volume is topped up to *items*, not added to it. The refusal to seed over
-    existing items is in ``main`` on purpose: this is a re-runnable top-up, and
-    the fixture wipes the organization before calling it.
+    Volume is topped up to *items*, not added to it; with recipes on, the pantry
+    staples come on top of the random draw. The refusal to seed over existing
+    items is in ``main`` on purpose: this is a re-runnable top-up, and the
+    fixture wipes the organization before calling it.
     """
     say = report if report is not None else (lambda _message: None)
     enabled = SEEDED_MODULES if modules is None else set(modules)
@@ -6018,11 +6293,24 @@ def seed_organization(db, org_id, created_by, *, items, modules=None, report=Non
 
     existing = db.query(Item).filter(Item.organization_id == org_id).count()
     missing = max(0, items - existing)
+    staple_ids: set[uuid.UUID] = set()
+    if 'recipes' in enabled:
+        staple_ids = _stock_the_pantry(db, org_id, food_templates, locations, cat_ids)
+        db.commit()
+        say(f'  Stocked: {len(staple_ids)} staple(s) in the pantry')
+
     food_items = 0
     if missing:
         say(f'Creating {missing} food items...')
         food_items = _create_food_items(
-            db, org_id, created_by, food_templates, locations, missing, cat_ids
+            db,
+            org_id,
+            created_by,
+            food_templates,
+            locations,
+            missing,
+            cat_ids,
+            staple_ids,
         )
         db.commit()
         say(f'  Created: {food_items} food items')
@@ -6098,7 +6386,7 @@ def seed_organization(db, org_id, created_by, *, items, modules=None, report=Non
     _number_the_walk(db, org_id, locations)
     db.commit()
 
-    added = food_items + equip_items + workshop_items + dispatch_items
+    added = len(staple_ids) + food_items + equip_items + workshop_items + dispatch_items
     return {
         'storage_locations': len(locations),
         'product_templates': len(food_templates) + len(equip_templates),
