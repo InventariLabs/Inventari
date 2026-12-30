@@ -78,11 +78,13 @@ const base: IngredientAvailability = {
   original_unit_text: null,
 };
 
+const tomorrow = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
+
 const shelf = {
   item_id: "item-1",
   available_quantity: 2,
   uom_symbol: "pcs",
-  expiry_date: "2026-12-31",
+  expiry_date: tomorrow,
   location: "Pantry",
   fefo_days_left: 1,
   expired: false,
@@ -201,7 +203,9 @@ describe("IngredientDetailsSheet — what it says", () => {
       ...incomparable,
       best_item: { ...shelf, fefo_days_left: null },
     });
-    expect(details).toHaveTextContent(/Expiry date: .*2026/);
+    expect(details).toHaveTextContent(
+      new RegExp(`Expiry date: .*${tomorrow.slice(0, 4)}`),
+    );
     expect(details).not.toHaveTextContent(/Short shelf life/);
   });
 
