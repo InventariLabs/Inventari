@@ -373,6 +373,7 @@
     "includingInside_other": "Including {{count}} locations inside"
   },
   "settings": {
+    "guardName": "The location settings",
     "basic": "Basic",
     "liesIn": "Lies in",
     "productFields": "Product fields here",

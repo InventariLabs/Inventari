@@ -52,7 +52,7 @@ const FIELD =
 // A call, not a mention: the evidence is read from code with comments
 // stripped, so a comment naming `setDirtyForm` proves nothing.
 const GUARD =
-  /\b(setDirtyForm|useFormGuard|useNavLeaveGuard|useDiscardGuard)\s*\(/;
+  /\b(setDirtyForm|useFormGuard|useNavLeaveGuard|useDiscardGuard|useRecordForm|useRecordSheetForm)\s*\(/;
 const FIELD_BAR = 4;
 // Every directory that can hold a form. No file-name filter: a form named
 // `OrganizationSettings` or `ProbeScreen` is as much a form as `FooPage`.
@@ -203,8 +203,6 @@ const ALLOWED_BARE: Record<string, string> = {
   // ── Page class, reasoned ───────────────────────────────────────────────
   "src/modules/equipment/components/BulkAddPanel.tsx":
     "PAGE: holds its own entry rows, which the asset page's dirty comparator does not track. Arming the route guard on it needs the panel's state lifted or its own wiring — recorded bare rather than pretending the page's guard covers it.",
-  "src/modules/settings/components/SettingsEmailTab.tsx":
-    "PAGE: the SMTP section saves section-scoped settings whose absent-vs-present distinction is server state; a dirty definition has to compare against the server record, not the mount snapshot, so wiring it is its own decision.",
 };
 
 function walk(dir: string): string[] {
@@ -351,8 +349,10 @@ describe("the nav-leave guard covers the multi-field forms", () => {
       "src/modules/rentals/hooks/useBookingDraft.ts",
       "src/modules/stock_takes/hooks/useStockTakeCounting.ts",
       // Two dirty cards on one screen; their flags meet one useFormGuard at
-      // the page, or the first card going clean disarms the second's question.
+      // the page.
       "src/modules/settings/components/OrganizationSettings.tsx",
+      "src/modules/settings/components/SettingsEmailTab.tsx",
+      "src/modules/spaces/hooks/useStorageEditForm.ts",
       // Every section of a settings page that has one Save reports through it.
       "src/components/ui/SettingsSaveBar.tsx",
     ]) {

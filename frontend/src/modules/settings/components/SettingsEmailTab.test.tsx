@@ -6,6 +6,8 @@ import { http, HttpResponse } from "msw";
 import { server } from "@/test/mocks/server";
 import SettingsEmailTab from "./SettingsEmailTab";
 import { toast } from "sonner";
+import { queryKeys } from "@/hooks/queries/keys";
+import { useFormGuardStore } from "@/store/formGuardStore";
 
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn(), loading: vi.fn() },
@@ -42,7 +44,7 @@ async function renderExpanded() {
     </QueryClientProvider>,
   );
   await userEvent.click(await screen.findByText("Email Server (SMTP)"));
-  return utils;
+  return { ...utils, queryClient };
 }
 
 describe("SettingsEmailTab", () => {
@@ -311,5 +313,84 @@ describe("SettingsEmailTab — on the public demo", () => {
     expect(
       screen.queryByRole("link", { name: /open the demo inbox/i }),
     ).not.toBeInTheDocument();
+  });
+});
+
+describe("SettingsEmailTab — the organization refetched under the form", () => {
+  it("keeps the typed host and takes the new sender name", async () => {
+    mockSmtp({ host: "old.example.com", port: 587 });
+    const { queryClient } = await renderExpanded();
+    const host = await screen.findByLabelText(/SMTP Host/i);
+    await userEvent.clear(host);
+    await userEvent.type(host, "new.example.com");
+
+    mockSmtp({ host: "old.example.com", port: 587, from_name: "Office" });
+    await queryClient.refetchQueries({
+      queryKey: queryKeys.organization.detail,
+    });
+
+    await waitFor(() =>
+      expect(screen.getByLabelText("Sender Name")).toHaveValue("Office"),
+    );
+    expect(host).toHaveValue("new.example.com");
+  });
+
+  it("starts from another organization's server", async () => {
+    mockSmtp({ host: "old.example.com", port: 587 });
+    const { queryClient } = await renderExpanded();
+    const host = await screen.findByLabelText(/SMTP Host/i);
+    await userEvent.type(host, ".pl");
+
+    queryClient.setQueryData(queryKeys.organization.detail, {
+      ...baseOrg,
+      id: "org-2",
+      settings: { smtp: { host: "other.example.com", port: 25 } },
+    });
+
+    await waitFor(() => expect(host).toHaveValue("other.example.com"));
+  });
+
+  it("asks before leaving with an unsaved change, until it is saved", async () => {
+    mockSmtp({ host: "relay.internal", port: 25 });
+    server.use(http.put("*/organizations", () => HttpResponse.json(baseOrg)));
+    await renderExpanded();
+    const dirtyForm = () => useFormGuardStore.getState().dirtyForm;
+    expect(dirtyForm()).toBeNull();
+
+    await userEvent.type(await screen.findByLabelText("Sender Name"), "Office");
+    expect(dirtyForm()).toBe("The mail server settings");
+
+    mockSmtp({ host: "relay.internal", port: 25, from_name: "Office" });
+    await userEvent.click(
+      screen.getByRole("button", { name: /Save Email Settings/ }),
+    );
+    await waitFor(() => expect(dirtyForm()).toBeNull());
+  });
+});
+
+describe("SettingsEmailTab — the port", () => {
+  it("can be emptied and typed again, and is saved as a number", async () => {
+    mockSmtp({ host: "relay.internal", port: 587 });
+    let saved: { settings?: { smtp?: { port?: unknown } } } = {};
+    server.use(
+      http.put("*/organizations", async ({ request }) => {
+        saved = (await request.json()) as typeof saved;
+        return HttpResponse.json(baseOrg);
+      }),
+    );
+    await renderExpanded();
+    const port = await screen.findByLabelText("SMTP Port");
+    const save = screen.getByRole("button", { name: /Save Email Settings/ });
+
+    await userEvent.clear(port);
+    expect(port).toHaveValue(null);
+    await userEvent.click(save);
+    expect(port).toBeInvalid();
+    expect(saved).toEqual({});
+
+    await userEvent.type(port, "25");
+    expect(port).toHaveValue(25);
+    await userEvent.click(save);
+    await waitFor(() => expect(saved.settings?.smtp?.port).toBe(25));
   });
 });

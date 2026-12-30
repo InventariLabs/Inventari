@@ -122,11 +122,6 @@
         23
       ]
     },
-    "src/modules/equipment/components/ModelEditModal.tsx": {
-      "ModelEditModal": [
-        24
-      ]
-    },
     "src/modules/equipment/components/assetUtils.ts": {
       "getEquipmentMeta": [
         22

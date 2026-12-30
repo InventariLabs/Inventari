@@ -1,5 +1,6 @@
 import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { useFormGuardStore } from "@/store/formGuardStore";
 import { useFormGuard } from "./useFormGuard";
 
 function Form({ dirty }: { dirty: boolean }) {
@@ -32,5 +33,30 @@ describe("useFormGuard — leaving the page itself", () => {
     const { unmount } = render(<Form dirty />);
     unmount();
     expect(unload().defaultPrevented).toBe(false);
+  });
+});
+
+describe("useFormGuard — a sheet opened over a dirty page", () => {
+  it("leaves the page guarded while the sheet is clean and once it is gone", () => {
+    const page = <Form dirty />;
+    const dirtyForm = () => useFormGuardStore.getState().dirtyForm;
+    const { rerender } = render(page);
+
+    rerender(
+      <>
+        {page}
+        <Form dirty={false} />
+      </>,
+    );
+    expect(dirtyForm()).toBe("The product form");
+
+    rerender(
+      <>
+        {page}
+        <Form dirty />
+      </>,
+    );
+    rerender(<>{page}</>);
+    expect(dirtyForm()).toBe("The product form");
   });
 });

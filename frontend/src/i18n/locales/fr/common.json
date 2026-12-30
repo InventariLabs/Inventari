@@ -183,6 +183,7 @@
     "title": "Paramètres",
     "subtitle": "Configuration de l'application et de l'organisation",
     "smtp": {
+      "guardName": "Les paramètres du serveur de messagerie",
       "title": "Serveur de messagerie (SMTP)",
       "subtitle": "Configuration email",
       "host": "Hôte SMTP",

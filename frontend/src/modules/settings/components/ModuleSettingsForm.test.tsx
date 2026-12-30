@@ -712,3 +712,84 @@ describe("ModuleSettingsForm — a setting about another module", () => {
     expect(screen.getByText(gatedTitle)).toBeInTheDocument();
   });
 });
+
+describe("ModuleSettingsForm — the settings refetched under the form", () => {
+  const twoFields: ModuleSettingsSchema = {
+    type: "object",
+    properties: {
+      header: { type: "string", title: "Header" },
+      footer: { type: "string", title: "Footer" },
+      key: { type: "string", format: "secret", title: "Key" },
+    },
+  };
+  const form = (values: Record<string, unknown>, moduleName = "labels") => (
+    <ModuleSettingsForm
+      moduleName={moduleName}
+      schema={twoFields}
+      initialValues={values}
+    />
+  );
+  const type = (path: string, value: string) =>
+    fireEvent.change(screen.getByTestId(`field-${path}`), {
+      target: { value },
+    });
+
+  beforeEach(() => vi.clearAllMocks());
+
+  it("keeps the typed text and secret; another module starts from its own", () => {
+    const { rerender } = renderForm(form({ header: "A", footer: "B" }));
+    type("header", "typed");
+    type("key", "secret");
+
+    rerender(form({ header: "A", footer: "C", key: "**********" }));
+    expect(screen.getByTestId("field-header")).toHaveValue("typed");
+    expect(screen.getByTestId("field-key")).toHaveValue("secret");
+    expect(screen.getByTestId("field-footer")).toHaveValue("C");
+
+    rerender(form({ header: "D" }, "recipes"));
+    expect(screen.getByTestId("field-header")).toHaveValue("D");
+  });
+
+  it("keeps what is typed while a save is on its way", async () => {
+    let answer!: (value: unknown) => void;
+    updateSettings.mockReturnValueOnce(
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
+    );
+    const { rerender } = renderForm(form({ header: "A", footer: "B" }));
+    type("header", "sent");
+    fireEvent.click(screen.getByRole("button", { name: /save/i }));
+    await waitFor(() => expect(updateSettings).toHaveBeenCalled());
+
+    type("footer", "later");
+    rerender(form({ header: "sent", footer: "B" }));
+    await act(async () => answer({}));
+
+    await waitFor(() => expect(toast.success).toHaveBeenCalled());
+    expect(screen.getByTestId("field-header")).toHaveValue("sent");
+    expect(screen.getByTestId("field-footer")).toHaveValue("later");
+    expect(useFormGuardStore.getState().dirtyForm).toBe("The module settings");
+  });
+
+  it("keeps the saved value when the refetch after the save fails", async () => {
+    getSettings
+      .mockResolvedValueOnce({
+        settings: { header: "old" },
+        settings_schema: twoFields,
+      })
+      .mockRejectedValue(new Error("offline"));
+    function Loaded() {
+      const { data } = useModuleSettings("labels");
+      return data?.settings_schema ? form(data.settings) : null;
+    }
+    renderForm(<Loaded />);
+    await screen.findByTestId("field-header");
+    type("header", "new");
+    fireEvent.click(screen.getByRole("button", { name: /save/i }));
+
+    await waitFor(() => expect(toast.success).toHaveBeenCalled());
+    expect(screen.getByTestId("field-header")).toHaveValue("new");
+    getSettings.mockReset();
+  });
+});

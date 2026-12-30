@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import {
@@ -13,6 +13,7 @@ import { toast } from "sonner";
 import { extractApiError } from "@/lib/errors";
 import { QueryFailure } from "@/components/ui/QueryResult";
 import { cn } from "@/lib/utils";
+import { useRecordForm } from "@/modules/shared/hooks/useRecordForm";
 import { useInitStatus } from "@/hooks/useInitStatus";
 
 import { Button } from "@/components/ui/Button";
@@ -25,12 +26,14 @@ import {
   useUpdateOrganization,
   useTestEmail,
 } from "@/modules/settings/hooks/useOrganization";
+import type { Organization } from "@/types";
 
 type SmtpEncryption = "none" | "starttls" | "ssl";
 
 interface SMTPSettings {
   host: string;
-  port: number;
+  /** As typed, so it can be emptied; `toPayload` makes it a number. */
+  port: string;
   /**
    * Explicit rather than derived from the port: the port alone does not say
    * whether the server speaks TLS from the first byte (465) or upgrades with
@@ -50,6 +53,26 @@ const encryptionImpliedByPort = (port: number): SmtpEncryption => {
   if (port === 587) return "starttls";
   return "none";
 };
+
+function readSmtp(organization: Organization | undefined): SMTPSettings {
+  const smtp = (organization?.settings?.smtp ?? {}) as Record<string, unknown>;
+  const port = (smtp.port as number) || 587;
+  return {
+    host: (smtp.host as string) || "",
+    port: String(port),
+    encryption:
+      (smtp.encryption as SmtpEncryption) ?? encryptionImpliedByPort(port),
+    user: (smtp.user as string) || "",
+    password: (smtp.password as string) || "",
+    from_email: (smtp.from_email as string) || "",
+    from_name: (smtp.from_name as string) || "",
+  };
+}
+
+const toPayload = (settings: SMTPSettings) => ({
+  ...settings,
+  port: Number(settings.port),
+});
 
 /** What is wrong with the form, field by field; empty when it can be saved. */
 function validateSmtp(
@@ -103,36 +126,21 @@ export default function SettingsEmailTab() {
   const updateSettingsMutation = useUpdateOrganization();
   const testEmailMutation = useTestEmail();
 
-  const [smtpSettings, setSmtpSettings] = useState<SMTPSettings>({
-    host: "",
-    port: 587,
-    encryption: "starttls",
-    user: "",
-    password: "",
-    from_email: "",
-    from_name: "",
-  });
+  const {
+    fields: smtpSettings,
+    setFields: setSmtpSettings,
+    markSaved,
+  } = useRecordForm(
+    {
+      identity: organization?.id ?? null,
+      record: organization,
+      read: readSmtp,
+    },
+    t("settings.smtp.guardName"),
+  );
   const [errors, setErrors] = useState<
     Partial<Record<keyof SMTPSettings, string>>
   >({});
-
-  useEffect(() => {
-    const smtp = organization?.settings?.smtp as
-      Record<string, unknown> | undefined;
-    if (smtp) {
-      const port = (smtp.port as number) || 587;
-      setSmtpSettings({
-        host: (smtp.host as string) || "",
-        port,
-        encryption:
-          (smtp.encryption as SmtpEncryption) ?? encryptionImpliedByPort(port),
-        user: (smtp.user as string) || "",
-        password: (smtp.password as string) || "",
-        from_email: (smtp.from_email as string) || "",
-        from_name: (smtp.from_name as string) || "",
-      });
-    }
-  }, [organization]);
 
   // Editing a field clears its error, which described the old value.
   const change = (patch: Partial<SMTPSettings>) => {
@@ -159,11 +167,14 @@ export default function SettingsEmailTab() {
       {
         settings: {
           ...(currentSettings as Record<string, unknown>),
-          smtp: smtpSettings,
+          smtp: toPayload(smtpSettings),
         },
       },
       {
-        onSuccess: () => toast.success(t("settings.smtp.saved")),
+        onSuccess: () => {
+          markSaved(smtpSettings);
+          toast.success(t("settings.smtp.saved"));
+        },
         onError: (err: unknown) =>
           toast.error(extractApiError(err, t("messages.error"))),
       },
@@ -172,7 +183,7 @@ export default function SettingsEmailTab() {
 
   const handleTestEmail = () => {
     if (!validate()) return;
-    testEmailMutation.mutate(smtpSettings, {
+    testEmailMutation.mutate(toPayload(smtpSettings), {
       onSuccess: () => toast.success(t("settings.smtp.testSuccess")),
       onError: (err: unknown) =>
         toast.error(extractApiError(err, t("settings.smtp.testError"))),
@@ -317,9 +328,7 @@ export default function SettingsEmailTab() {
               min={1}
               max={65535}
               value={smtpSettings.port}
-              onChange={(e) =>
-                change({ port: parseInt(e.target.value) || 587 })
-              }
+              onChange={(e) => change({ port: e.target.value })}
               error={errors.port}
             />
             <Select

@@ -1,4 +1,3 @@
-import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
 import { useConfirm } from "@/hooks/useConfirm";
@@ -17,6 +16,7 @@ import {
   useUpdateStorage,
   useDeleteStorage,
 } from "@/modules/shared/hooks/useStorageMutations";
+import { useRecordForm } from "@/modules/shared/hooks/useRecordForm";
 import { useMoveQuestion } from "@/modules/spaces/hooks/useMoveQuestion";
 import { locationDeleteConsequences } from "@/modules/shared/lib/locationDelete";
 import type { StorageReorgOperation } from "@/lib/api/storages";
@@ -67,15 +67,25 @@ export function useStorageEditForm(
   const { confirm, confirmDialogProps } = useConfirm();
   const moveQuestion = useMoveQuestion();
 
-  const [formData, setFormData] = useState<StorageEditFormData>(() =>
-    buildInitialFormData(editingStorage),
+  const {
+    fields: formData,
+    setFields: setFormData,
+    setField,
+    markSaved,
+  } = useRecordForm(
+    {
+      identity: open ? editingStorage.id : null,
+      record: editingStorage,
+      read: buildInitialFormData,
+    },
+    t("locations:settings.guardName"),
   );
 
-  useEffect(() => {
-    if (open) {
-      setFormData(buildInitialFormData(editingStorage));
-    }
-  }, [open, editingStorage]);
+  /** Shows a code the server has already stored, so it is not a change. */
+  function takeStoredCode(code: string) {
+    setField("short_code", code);
+    markSaved({ short_code: code });
+  }
 
   const fieldBuilder = useFieldBuilderCommit(formData.field_definitions);
 
@@ -153,6 +163,7 @@ export function useStorageEditForm(
         extractApiError(err, t("common:errors.actionFailed")),
       );
     }
+    markSaved({ ...formData, field_definitions: fieldDefinitions });
     toast.success(t("messages.storageUpdated"));
     onClose();
   }
@@ -184,6 +195,7 @@ export function useStorageEditForm(
   return {
     formData,
     setFormData,
+    takeStoredCode,
     updateMutation,
     deleteMutation,
     confirmDialogProps,

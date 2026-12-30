@@ -92,6 +92,8 @@ const CATCHING_CALLS = new Set([
   "runWithToast",
   // The page's Save collects every part's refusal and toasts each one.
   "usePageSavePart",
+  // Hands the part's save to usePageSavePart.
+  "useRecordFormPart",
 ]);
 
 /** Calls that run their function argument and hand its promise back. */

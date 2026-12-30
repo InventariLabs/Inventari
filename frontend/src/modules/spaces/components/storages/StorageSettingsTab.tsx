@@ -61,6 +61,7 @@ export function StorageSettingsTab({
   const {
     formData,
     setFormData,
+    takeStoredCode,
     updateMutation,
     deleteMutation,
     confirmDialogProps,
@@ -94,10 +95,7 @@ export function StorageSettingsTab({
     setIsGeneratingCode(true);
     try {
       const updated = await storagesApi.generateCode(storage.id);
-      setFormData((prev) => ({
-        ...prev,
-        short_code: updated.short_code ?? "",
-      }));
+      takeStoredCode(updated.short_code ?? "");
     } catch (error) {
       toast.error(
         extractApiError(error, t("locations:edit.generateCodeError")),

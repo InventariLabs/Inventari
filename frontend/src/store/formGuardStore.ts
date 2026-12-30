@@ -12,7 +12,7 @@ interface DirtyClaim {
 
 /**
  * Which forms are holding unsaved work, by their reader-facing names, already
- * localized. A sheet opens over a page, so several can be registered at once:
+ * localized. A sheet opens over a page, so each form holds a claim of its own:
  * the app is dirty while any of them is, and a form clears only its own.
  *
  * The navigation gate reads it before it lets a link through. So does the end
