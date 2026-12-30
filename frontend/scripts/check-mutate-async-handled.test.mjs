@@ -144,6 +144,13 @@ describe("check-mutate-async-handled — what reaches a handler", () => {
       `usePageSavePart("x", dirty, async () => { await m.mutateAsync(1); });`,
     ],
     [
+      "a form that is one part of the page's Save",
+      `function P() {
+         const form = useRecordFormPart(options, "x", save);
+         async function save() { await m.mutateAsync(1); }
+       }`,
+    ],
+    [
       "a handler called inside a try",
       `function P() {
          const inner = async () => { await m.mutateAsync(1); };

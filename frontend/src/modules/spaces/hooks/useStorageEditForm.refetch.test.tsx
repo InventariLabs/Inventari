@@ -3,7 +3,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { server } from "@/test/mocks/server";
 import { QueryWrapper } from "@/test/queryWrapper";
-import { makeStorageSummary } from "@/test/factories/storage";
 import { useFormGuardStore } from "@/store/formGuardStore";
 import type { StorageLocation } from "@/types";
 import { useStorageEditForm } from "./useStorageEditForm";
@@ -12,12 +11,18 @@ vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 afterEach(() => useFormGuardStore.getState().setDirtyForm(null));
 
-const place = (over: Partial<StorageLocation> = {}) =>
-  ({
-    ...makeStorageSummary({ id: "s1", name: "Shelf A" }),
-    description: "Cold",
-    ...over,
-  }) as unknown as StorageLocation;
+const place = (over: Partial<StorageLocation> = {}): StorageLocation => ({
+  id: "s1",
+  organization_id: "o1",
+  name: "Shelf A",
+  description: "Cold",
+  created_at: "2026-01-01T00:00:00Z",
+  behavior_mode: "STOCK",
+  usage: "internal",
+  context_schema: [],
+  field_definitions: [],
+  ...over,
+});
 
 const renderForm = () =>
   renderHook(

@@ -252,9 +252,14 @@ function ModuleSettingsFields({
     await mutation.mutateAsync(buildPayload());
     markSaved(values);
     // Wait for the refetch: the stored form before it lands is the replaced one.
-    const queryKey = queryKeys.modules.settings(moduleName);
-    await queryClient.refetchQueries({ queryKey }, { cancelRefetch: false });
-    if (queryClient.getQueryState(queryKey)?.status !== "error") takeStored();
+    await queryClient.refetchQueries(
+      { queryKey: queryKeys.modules.settings(moduleName) },
+      { cancelRefetch: false },
+    );
+    const refetched = queryClient.getQueryState(
+      queryKeys.modules.settings(moduleName),
+    );
+    if (refetched?.status !== "error") takeStored();
   }
 
   if (!canManageSettings) {
