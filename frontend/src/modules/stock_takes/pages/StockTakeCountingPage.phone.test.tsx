@@ -249,13 +249,13 @@ describe("counting on a phone", () => {
       screen.getByRole("button", { name: "Add a note: Product 03" }),
     );
     await user.keyboard("dented");
-    fireEvent.change(boxOf("03"), { target: { value: "2," } });
+    fireEvent.change(boxOf("03"), { target: { value: "2." } });
 
     reload(view);
     await renderPage();
 
     expect(boxes()).toEqual([boxOf("03")]);
-    expect(boxOf("03")).toHaveValue("2,");
+    expect(boxOf("03")).toHaveValue("2.");
     expect(within(row("03")).getByText("Not saved")).toBeInTheDocument();
     expect(screen.getByDisplayValue("dented")).toBeInTheDocument();
     expect(patches).toEqual([]);

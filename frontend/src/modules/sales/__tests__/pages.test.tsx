@@ -168,10 +168,17 @@ function renderPage(
   element: React.ReactElement,
   route = "/sales",
   path?: string,
+  { keepCache = false } = {},
 ) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
+  // The test setup empties the cache as a screen lets go of it; the app does not.
+  if (keepCache) {
+    queryClient.setDefaultOptions({
+      queries: { retry: false, gcTime: Infinity },
+    });
+  }
   function HeaderHost({ children }: { children: React.ReactNode }) {
     const [data, setData] = React.useState<PageHeaderData>({});
     return (
@@ -1387,6 +1394,54 @@ describe("a new order", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("saves no line whose quantity has a thousands separator", async () => {
+    server.use(
+      http.get("/api/v1/partners", () =>
+        HttpResponse.json(onePage([DELIKATESY])),
+      ),
+      http.get("/api/v1/partners/:id", () => HttpResponse.json(DELIKATESY)),
+      http.get("/api/v1/sales/partners/:id/terms", () =>
+        HttpResponse.json(null),
+      ),
+      http.get("/api/v1/sales/products/search", () =>
+        HttpResponse.json(onePage([HIT])),
+      ),
+      http.get("/api/v1/sales/supply", () =>
+        HttpResponse.json({
+          available: "40.000",
+          sources: [],
+          can_plan_run: false,
+        }),
+      ),
+    );
+    const user = renderPage(
+      <NewOrderPage />,
+      "/sales/orders/new",
+      "/sales/orders/new",
+    );
+
+    await user.click(await screen.findByRole("combobox", { name: "Customer" }));
+    await user.click(
+      await screen.findByRole("button", { name: /Delikatesy Pod Zegarem/ }),
+    );
+    await user.click(screen.getByRole("combobox", { name: "Product" }));
+    await user.type(
+      screen.getByRole("textbox", { name: "Name, code or barcode" }),
+      "SYR-1",
+    );
+    await user.click(await screen.findByRole("button", { name: /Raspberry/ }));
+    const quantity = screen.getByRole("textbox", { name: "Quantity" });
+    await user.clear(quantity);
+    await user.type(quantity, "1,250");
+
+    expect(quantity).toHaveAccessibleDescription(
+      "Write the number like 1200.5, without a thousands separator.",
+    );
+    expect(
+      screen.getByRole("button", { name: "Save and confirm" }),
+    ).toBeDisabled();
+  });
+
   it("links a missing customer tax ID refusal when saving and confirming", async () => {
     const message =
       "Add the tax id of Kowalska or mark the customer as a private person before confirming — the warehouse document needs one of them";
@@ -2257,19 +2312,69 @@ describe("the prices screen", () => {
         const field = await screen.findByLabelText("Price of Raspberry syrup");
         await waitFor(() => expect(field).toHaveValue("PLN\u00a011.50"));
 
-        for (const text of ["1 200", "abc", "1,200.50"]) {
+        for (const text of ["1 200", "abc", "1,200.50", "1,250"]) {
           await retypePrice(user, text);
           await waitFor(() =>
             expect(toast.error).toHaveBeenLastCalledWith(
               `Price of Raspberry syrup not saved: could not read “${text}”. Type it like this: 1200.50.`,
             ),
           );
-          expect(field).toHaveValue("PLN\u00a011.50");
+          // The typed text stays, under the field's own reason.
+          expect(field).toHaveValue(text);
+          expect(field).toHaveAccessibleDescription(
+            "Write the number like 1200.5, without a thousands separator.",
+          );
         }
         expect(sent).toEqual([]);
         expect(toast.success).not.toHaveBeenCalled();
       },
     );
+
+    it("keeps an unreadable price to be corrected, and sends the corrected one", async () => {
+      const sent: unknown[] = [];
+      server.use(
+        http.put("/api/v1/sales/prices/base/:id", async ({ request }) => {
+          sent.push(await request.json());
+          return HttpResponse.json({});
+        }),
+      );
+      const user = renderPage(<PricesPage />, "/sales/prices");
+      await retypePrice(user, "1,250");
+      const field = screen.getByLabelText("Price of Raspberry syrup");
+
+      await user.click(field);
+      expect(field).toHaveValue("1,250");
+      await user.type(field, "{Backspace>4}250{Enter}");
+
+      await waitFor(() =>
+        expect(sent).toEqual([{ price: "1250", version: 1 }]),
+      );
+      expect(field).not.toHaveAccessibleDescription();
+    });
+
+    it("leaves an unreadable price behind when other prices are shown", async () => {
+      server.use(
+        http.get("/api/v1/partners", () =>
+          HttpResponse.json(onePage([CUSTOMER])),
+        ),
+        http.get("/api/v1/partners/:id", () => HttpResponse.json(CUSTOMER)),
+      );
+      const user = renderPage(<PricesPage />, "/sales/prices", undefined, {
+        keepCache: true,
+      });
+      const price = () => screen.getByLabelText("Price of Raspberry syrup");
+      // Both sets of prices are loaded once, so neither table waits again.
+      await screen.findByLabelText("Price of Raspberry syrup");
+      await pickCustomer(user);
+      await screen.findByLabelText("Price of Raspberry syrup");
+      await user.selectOptions(screen.getByLabelText("Show"), "base");
+      await retypePrice(user, "1,250");
+
+      await user.selectOptions(screen.getByLabelText("Show"), "customer");
+
+      expect(price()).toHaveValue("PLN\u00a011.50");
+      expect(price()).not.toHaveAccessibleDescription();
+    });
 
     it("shows how to type a price in the reader's own decimal mark", async () => {
       await withLanguage("pl", async () => {
@@ -2879,6 +2984,27 @@ describe("the prices screen", () => {
     expect(price).toHaveValue("11.50");
     await user.click(price);
     expect(price).not.toHaveAccessibleDescription();
+  });
+
+  it("keeps a phone's unreadable price in its box and says why once, at the row", async () => {
+    signInWith(["sales:read", "sales:write", "sales:manage"]);
+    server.use(
+      http.get("/api/v1/sales/prices", () => HttpResponse.json(prices)),
+    );
+    mockPhoneViewport();
+    const user = renderPage(<PricesPage />, "/sales/prices");
+    const price = await screen.findByLabelText("Price of Raspberry syrup");
+    const said =
+      "Price of Raspberry syrup not saved: could not read “1,250”. Type it like this: 1200.50.";
+
+    await user.clear(price);
+    await user.type(price, "1,250{Enter}");
+
+    expect(price).toHaveValue("1,250");
+    expect(price).toHaveAccessibleDescription(said);
+    expect(
+      within(screen.getByTestId("price-card")).queryByRole("alert"),
+    ).not.toBeInTheDocument();
   });
 
   it("offers the customer on a phone's page when the filter sheet closed without one", async () => {

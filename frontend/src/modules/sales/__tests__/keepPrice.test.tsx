@@ -114,7 +114,7 @@ describe("keeping a typed price as the product's own", () => {
     render(<Harness start={[unpriced(), unpriced()]} />);
     expect(screen.queryByRole("button", { name: /^Keep/ })).toBeNull();
 
-    const user = await typePrice("12,50");
+    const user = await typePrice("12.50");
     await user.click(await screen.findByRole("button", { name: KEEP }));
 
     // Both lines of the product say it, and neither asks again.

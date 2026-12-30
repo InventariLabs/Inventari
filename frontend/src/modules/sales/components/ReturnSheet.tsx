@@ -12,6 +12,8 @@ import {
   Textarea,
   unitLabel,
   useFormGuard,
+  typedDecimal,
+  typedNumberError,
 } from "@/module-sdk";
 
 import type { Order, OrderLine, ReturnReason } from "../api/sales";
@@ -48,7 +50,7 @@ export function ReturnSheet({
   const typed = lines
     .map((line) => ({
       line,
-      quantity: (quantities[line.id] ?? "").trim().replace(",", "."),
+      quantity: typedDecimal(quantities[line.id] ?? ""),
     }))
     .filter(({ quantity }) => quantity !== "");
   const over = (line: OrderLine, quantity: string) =>
@@ -117,9 +119,9 @@ export function ReturnSheet({
               suffix={unitLabel(t, line.unit) || undefined}
               value={quantities[line.id] ?? ""}
               error={
-                over(line, (quantities[line.id] ?? "").replace(",", "."))
+                over(line, typedDecimal(quantities[line.id] ?? ""))
                   ? t("return.over")
-                  : undefined
+                  : typedNumberError(quantities[line.id] ?? "")
               }
               onChange={(event) =>
                 setQuantities((current) => ({

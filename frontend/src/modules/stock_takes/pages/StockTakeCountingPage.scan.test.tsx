@@ -217,6 +217,21 @@ describe("counting by scanning on the stock take screen", () => {
     expect(input).toHaveValue("");
   });
 
+  it("leaves a count that cannot be read alone when its item is scanned", async () => {
+    vi.mocked(labelsApi.scan).mockResolvedValue(productScan(["milk"]));
+    const input = await renderPage();
+    const box = screen.getByRole("textbox", {
+      name: "Counted quantity of Milk",
+    });
+    fireEvent.change(box, { target: { value: "1,250" } });
+
+    enter(input, "5901234123457");
+
+    await waitFor(() => expect(input).toHaveValue(""));
+    expect(box).toHaveValue("1,250");
+    expect(patches).toEqual([]);
+  });
+
   it("tells the counter when the server refuses the count a scan just made", async () => {
     // A scan that beeps and saves nothing sends the counter to the next bay
     // believing the shelf is done.

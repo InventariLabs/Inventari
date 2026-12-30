@@ -333,6 +333,46 @@ describe("the goods at a partner", () => {
     expect(press).toBeTruthy();
   });
 
+  it("settles nothing while one remaining count cannot be read", async () => {
+    const two = (left: string | null) => {
+      const one = held(left);
+      const juice = {
+        ...one.lines[0]!,
+        product_template_id: "99999999-9999-4999-8999-999999999999",
+        name: "Apple juice",
+        sold: null,
+        unit_price: null,
+        value: null,
+      };
+      return { ...one, lines: [...one.lines, juice] };
+    };
+    server.use(
+      http.get("/api/v1/sales/partners/:id/held", ({ request }) => {
+        const left = new URL(request.url).searchParams.get("left");
+        return HttpResponse.json(two(left ? left.split(":")[1]! : null));
+      }),
+    );
+    const user = renderWithin(<GoodsAtPartner partnerId={PARTNER_ID} />);
+    const settle = await screen.findByRole("button", {
+      name: "Settle what sold",
+    });
+    await user.type(
+      screen.getByRole("textbox", { name: "Remaining: Raspberry syrup" }),
+      "6",
+    );
+    await waitFor(() => expect(settle).toBeEnabled());
+
+    const juice = screen.getByRole("textbox", {
+      name: "Remaining: Apple juice",
+    });
+    await user.type(juice, "1,250");
+
+    expect(juice).toHaveAccessibleDescription(
+      "Write the number like 1200.5, without a thousands separator.",
+    );
+    expect(settle).toBeDisabled();
+  });
+
   it("shows what is on record in the reader's unit word", async () => {
     server.use(
       http.get("/api/v1/sales/partners/:id/held", () =>

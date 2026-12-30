@@ -126,6 +126,42 @@ describe("what sold at a partner, and settling it", () => {
     });
   });
 
+  it("books no sale while a quantity or a price cannot be read", async () => {
+    signInWith(["warehouse:read", "warehouse:write"]);
+    recordRequests((request) => {
+      if (request.path === "/stock-quants") return onePage([jamAtTheCafe]);
+      if (request.path === "/warehouse/partner-settlements/sold") {
+        return { date_from: "", date_to: "", lines: [], currency: null };
+      }
+      return moneyOfTheOrganization(request.path);
+    });
+    const user = userEvent.setup();
+    const unreadable =
+      "Write the number like 1200.5, without a thousands separator.";
+
+    render(<PartnerSettlementSlot data={data} />);
+    await user.click(await screen.findByRole("button", { name: "Settle" }));
+    const left = await screen.findByLabelText("Still there");
+    const price = screen.getByLabelText("Unit price");
+    const book = screen.getByRole("button", { name: "Book the sale" });
+
+    await user.type(left, "1,250");
+    expect(left).toHaveAccessibleDescription(unreadable);
+    expect(book).toBeDisabled();
+
+    await user.clear(left);
+    await user.type(left, "4");
+    expect(book).toBeEnabled();
+
+    await user.type(price, "1,250");
+    expect(price).toHaveAccessibleDescription(
+      expect.stringContaining(unreadable),
+    );
+    expect(book).toBeDisabled();
+    // A price that is no number is worth nothing, not zero.
+    expect(screen.queryByText("Net total")).not.toBeInTheDocument();
+  });
+
   it("settles in the customer's list currency and takes the rate when none was used yet", async () => {
     signInWith(["warehouse:read", "warehouse:write"]);
     const requests = recordRequests((request) => {

@@ -33,7 +33,11 @@ import {
   decimalsAllowedBy,
   fitsUnitStep,
 } from "@/modules/stock_takes/countingQuantity";
-import { accountedCount, isOut } from "@/modules/stock_takes/countField";
+import {
+  accountedCount,
+  isMalformedCount,
+  isOut,
+} from "@/modules/stock_takes/countField";
 import { useRecordOnPhone } from "@/module-sdk";
 import { useFormGuard } from "@/hooks/useFormGuard";
 import { extractApiError, isNotFoundError } from "@/lib/errors";
@@ -659,6 +663,8 @@ export function useStockTakeCounting(id: string | undefined) {
 
   /** A scan: one more on the row, saved without a press of its Save. */
   const countOneMore = (itemId: string) => {
+    // A box that cannot be read keeps its text: one more of it would save a 1.
+    if (isMalformedCount(countedRef.current[itemId] ?? "")) return;
     const next = oneMoreThan(itemId);
     handleQuantityChange(itemId, next);
     void handleSaveItem(itemId, next);

@@ -1,4 +1,8 @@
-import { decimalForInput, type components } from "@/module-public-sdk";
+import {
+  decimalForInput,
+  typedDecimal,
+  type components,
+} from "@/module-public-sdk";
 
 type Product = components["schemas"]["PageProduct"];
 type Order = components["schemas"]["PageOrder"];
@@ -11,7 +15,7 @@ export type WantedLine = components["schemas"]["WantedLine"];
 
 /** A typed quantity as the API takes it; `null` when it is not one. */
 function parseQuantity(text: string): string | null {
-  const cleaned = text.trim().replace(",", ".");
+  const cleaned = typedDecimal(text);
   if (cleaned === "") return "";
   return /^\d{1,9}(\.\d{1,3})?$/.test(cleaned) ? cleaned : null;
 }

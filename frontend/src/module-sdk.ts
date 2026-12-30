@@ -464,6 +464,8 @@ export {
   formatQuantityLocale,
   moneyForInput,
   typedDecimal,
+  typedNumber,
+  typedNumberError,
 } from "@/utils/formatters";
 // A line's money, rounded the way the server rounds it. A rate times a quantity
 // can land on half a grosz, where the float product falls a hair short (67.5 ×

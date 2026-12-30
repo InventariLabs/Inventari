@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 
-import { Button } from "@/module-sdk";
+import { Button, typedDecimal } from "@/module-sdk";
 
 import { useProductSearch, useSetBasePrice } from "../hooks/useSales";
 import type { LineDraft } from "../lib/lines";
@@ -8,7 +8,7 @@ import { useUnitMoney } from "../lib/money";
 
 /** A typed price as the API takes it, or null while it is not a price. */
 function priceOf(typed: string): string | null {
-  const text = typed.trim().replace(",", ".");
+  const text = typedDecimal(typed);
   const value = Number(text);
   return Number.isFinite(value) && value > 0 ? text : null;
 }

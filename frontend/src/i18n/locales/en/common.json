@@ -1705,7 +1705,8 @@
     "modulesUnavailableBody": "So the modules of your organization cannot be shown right now. Nothing was lost — try again in a moment; if it keeps failing, ask whoever runs this installation.",
     "modulesNotLoadedTitle": "Part of the application did not load",
     "partNotLoadedBody": "Reload the page once the connection works. A reload drops what is not saved.",
-    "modulesNotLoadedBody": "A module your organization uses could not be loaded, which usually happens right after an update. Nothing was lost — reload the page; if it keeps failing, ask whoever runs this installation."
+    "modulesNotLoadedBody": "A module your organization uses could not be loaded, which usually happens right after an update. Nothing was lost — reload the page; if it keeps failing, ask whoever runs this installation.",
+    "unreadableNumber": "Write the number like {{example}}, without a thousands separator."
   },
   "a11y": {
     "skipToContent": "Skip to content",

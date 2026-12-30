@@ -5,7 +5,12 @@
  * half-typed "2.1".
  */
 
-import { decimalForInput, stepText, toAmount } from "@/utils/formatters";
+import {
+  decimalForInput,
+  stepText,
+  toAmount,
+  typedDecimal,
+} from "@/utils/formatters";
 
 /**
  * As the box shows it: "2.100" reads "2.1" ("2,1" with a decimal comma). Every
@@ -15,15 +20,15 @@ export function countedText(value: string | number | null | undefined): string {
   return decimalForInput(value, 3);
 }
 
-/** A count as typed: digits, with at most one decimal separator. */
-const COUNT_TEXT = /^\d+([.,]\d*)?$/;
+/** A count as the API reads one: digits, with at most one decimal point. */
+const COUNT_TEXT = /^\d+(\.\d*)?$/;
 
 /** `null` while the box holds nothing: uncounted and counted as none differ. */
 export function countedAmount(text: string | null | undefined): number | null {
   if (text == null) return null;
-  const trimmed = text.trim();
-  if (!COUNT_TEXT.test(trimmed)) return null;
-  const amount = Number(trimmed.replace(",", "."));
+  const written = typedDecimal(text);
+  if (!COUNT_TEXT.test(written)) return null;
+  const amount = Number(written);
   return Number.isFinite(amount) ? amount : null;
 }
 

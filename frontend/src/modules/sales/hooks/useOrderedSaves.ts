@@ -15,7 +15,8 @@ export type OrderChange =
 /**
  * Saves of one order made field by field, one after the other. Each names the version
  * the one before it left, and what follows the last (confirming) runs only if every
- * save went through: a field left by pressing "confirm" is stored first.
+ * save went through: a field left by pressing "confirm" is stored first. A box whose
+ * text cannot be read is never stored, so it holds what follows until it is corrected.
  */
 export function useOrderedSaves(order: Order) {
   const { t } = useTranslation("common");
@@ -52,7 +53,19 @@ export function useOrderedSaves(order: Order) {
     [id, t, updateLine, updateOrder],
   );
 
+  const unread = useRef(new Map<string, string>());
+  /** Says why a box cannot be read, or nothing once it can. */
+  const holdFor = useCallback((box: string, reason: string | undefined) => {
+    if (reason) unread.current.set(box, reason);
+    else unread.current.delete(box);
+  }, []);
+
   const after = useCallback((then: (version: number) => void) => {
+    const [reason] = unread.current.values();
+    if (reason) {
+      toast.error(reason);
+      return;
+    }
     void tail.current.then((saved) => {
       if (saved) then(version.current);
       // A refused save was already said; the next press starts afresh.
@@ -60,5 +73,5 @@ export function useOrderedSaves(order: Order) {
     });
   }, []);
 
-  return { save, after };
+  return { save, after, holdFor };
 }

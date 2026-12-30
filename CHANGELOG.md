@@ -499,6 +499,11 @@ under each release's tag:
   covers the whole attempt.
 - A used refresh token sent again with a character added is now recognised as
   the same token.
+- With the interface in English, a number typed **with a thousands separator**
+  was saved as another one: a price of `1,250` became 1.25. It is now refused
+  where it is typed, and a comma stands for the decimal point only in the
+  languages that write it so. Prices, quantities and counts saved before the
+  update are not corrected, so check any that look a thousand times too small.
 - A **sales price finer than a cent** was rounded before it was multiplied:
   2000 g at 0.025 came to 60.00 instead of 50.00, and at 0.004 to nothing. A
   percentage discount did the same: 6 × 9.99 less 10% came to 53.94 instead of

@@ -56,6 +56,7 @@
     "check:raw-machine-values": "node scripts/check-raw-machine-values.mjs --baseline",
     "check:raw-machine-values:baseline": "node scripts/check-raw-machine-values.mjs --write-baseline",
     "check:quantity-bounds": "node scripts/check-quantity-bounds.mjs --quiet",
+    "check:typed-decimal": "node scripts/check-typed-decimal.mjs",
     "check:type-scale": "node scripts/check-type-scale.mjs --quiet",
     "check:empty-state": "node scripts/check-empty-state.mjs --quiet",
     "check:theme-colors": "node scripts/check-theme-colors.mjs --quiet",

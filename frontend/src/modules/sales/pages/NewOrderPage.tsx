@@ -34,6 +34,7 @@ import {
   draftsFrom,
   draftsFromMessage,
   emptyLine,
+  lineNumberError,
   needsFixing,
   needsRunDay,
   payloadOf,
@@ -49,13 +50,15 @@ function readyToSave(input: {
   unfinished: boolean;
   runDayMissing: boolean;
   termsValid: boolean;
+  numberError: string | undefined;
 }): boolean {
   return (
     Boolean(input.partnerId) &&
     input.lineCount > 0 &&
     !input.unfinished &&
     !input.runDayMissing &&
-    input.termsValid
+    input.termsValid &&
+    !input.numberError
   );
 }
 
@@ -84,12 +87,14 @@ function SaveHint({
   unfinished,
   runDayMissing,
   termsInvalid,
+  numberError,
   home,
 }: {
   partnerId: string;
   unfinished: boolean;
   runDayMissing: boolean;
   termsInvalid: boolean;
+  numberError: string | undefined;
   home: boolean;
 }) {
   const { t } = useTranslation("sales");
@@ -99,6 +104,8 @@ function SaveHint({
         {t("new.needCustomer")}
       </p>
     );
+  if (numberError)
+    return <p className="m-0 mr-auto text-sm text-on-muted">{numberError}</p>;
   if (unfinished)
     return (
       <p className="m-0 mr-auto text-sm text-on-muted">{t("new.fixLines")}</p>
@@ -194,12 +201,16 @@ export default function NewOrderPage() {
   const runDayMissing = needsRunDay(lines);
   const unfinished = lines.some(needsFixing);
   const paymentDays = termsDaysOf(form.termsDays);
+  const numberError = lines
+    .map((line) => lineNumberError(line, orderCurrency))
+    .find(Boolean);
   const ready = readyToSave({
     partnerId,
     lineCount: payloads.length,
     unfinished,
     runDayMissing,
     termsValid: paymentDays.valid,
+    numberError,
   });
 
   // The first empty line is the starting point, not work; a chosen customer or anything
@@ -368,6 +379,7 @@ export default function NewOrderPage() {
             unfinished={unfinished}
             runDayMissing={runDayMissing}
             termsInvalid={!paymentDays.valid}
+            numberError={numberError}
             home={home}
           />
         ) : null}

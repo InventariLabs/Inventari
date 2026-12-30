@@ -1708,7 +1708,8 @@
     "modulesUnavailableBody": "Por eso ahora no se pueden mostrar los módulos de tu organización. No se ha perdido nada: inténtalo de nuevo en un momento y, si el error persiste, avisa a quien administra esta instalación.",
     "modulesNotLoadedTitle": "Una parte de la aplicación no se cargó",
     "partNotLoadedBody": "Recargue la página cuando la conexión funcione. Al recargar se pierde lo que no se haya guardado.",
-    "modulesNotLoadedBody": "No se pudo cargar un módulo que usa tu organización, algo habitual justo después de una actualización. No se ha perdido nada: recarga la página y, si el error persiste, avisa a quien administra esta instalación."
+    "modulesNotLoadedBody": "No se pudo cargar un módulo que usa tu organización, algo habitual justo después de una actualización. No se ha perdido nada: recarga la página y, si el error persiste, avisa a quien administra esta instalación.",
+    "unreadableNumber": "Escriba el número como {{example}}, sin separador de miles."
   },
   "a11y": {
     "skipToContent": "Saltar al contenido",

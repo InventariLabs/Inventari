@@ -15,6 +15,8 @@ import {
   formatQuantityLocalized,
   unitLabel,
   useFormGuard,
+  typedDecimal,
+  typedNumberError,
 } from "@/module-sdk";
 
 import type { LinePromise, Order, OrderLine, Supply } from "../api/sales";
@@ -263,7 +265,7 @@ function PromiseForm({
   const choice = picked || supply.sources[0]?.source_id || NEW_RUN;
   const source = supply.sources.find((item) => item.source_id === choice);
   const most = source ? Math.min(quantity, Number(source.free)) : quantity;
-  const amount = typed.trim().replace(",", ".") || String(most);
+  const amount = typedDecimal(typed) || String(most);
   const valid =
     Number(amount) > 0 && (choice === NEW_RUN ? day !== "" : Boolean(source));
 
@@ -320,6 +322,7 @@ function PromiseForm({
           inputMode="decimal"
           suffix={unitLabel(t, line.unit) || undefined}
           value={typed || String(most)}
+          error={typedNumberError(typed)}
           onChange={(event) => setTyped(event.target.value)}
         />
         {choice === NEW_RUN ? (

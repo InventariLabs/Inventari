@@ -441,6 +441,22 @@ describe("the customer's order page", () => {
     expect(seen[0].url).not.toContain("tok-1");
   });
 
+  it("sends no quantity whose comma may separate thousands", async () => {
+    server.use(
+      http.get(`${ROOT}/page`, () => HttpResponse.json(live())),
+      http.post(`${ROOT}/basket`, priced),
+    );
+    const user = userEvent.setup();
+    open();
+
+    await user.type(await quantity(), "1,250");
+
+    expect(await quantity()).toHaveAccessibleDescription(/Enter a number/);
+    expect(
+      await screen.findByRole("button", { name: "Send order" }),
+    ).toBeDisabled();
+  });
+
   it("sends an order although earlier orders still wait", async () => {
     server.use(
       http.get(`${ROOT}/page`, () =>
