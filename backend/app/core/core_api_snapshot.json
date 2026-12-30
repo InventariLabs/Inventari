@@ -2018,6 +2018,20 @@
             }
           ]
         },
+        "posting_shelf_async": {
+          "params": [
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "db",
+              "required": true
+            },
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "record",
+              "required": true
+            }
+          ]
+        },
         "purge_async": {
           "params": [
             {

@@ -1420,7 +1420,9 @@ async def update_document(
         await validate_unit_prices_async(db, org_id, data.lines, doc.type)
         # A return's lines give back lines of its original, and the form
         # does not send that link: read it before the lines are rewritten.
-        links = return_links(doc.lines) if getattr(doc, 'return_of_id', None) else []
+        a_return = getattr(doc, 'return_of_id', None)
+        a_correction = doc.corrects_document_id and dt.is_transfer(doc.type)
+        links = return_links(doc.lines) if a_return or a_correction else []
         are_stored = quantities_already_stored(doc.lines, data.lines)
         doc.lines.clear()
         await db.flush()

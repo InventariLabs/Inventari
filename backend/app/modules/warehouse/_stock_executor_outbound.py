@@ -228,8 +228,8 @@ async def dispatch_item(
         user_id=user_id,
     )
     if line.source_location_id is not None:
-        # So a correction lands on this shelf (_correction_landing_location). Written
-        # before the split, which copies it.
+        # The shelf of the zone the line took from, for what reads the line later.
+        # Written before the split, which copies it.
         line.executed_location_id = dispatch_location
     # What the line took, per line it now stands on: a date split below hands
     # the goods to siblings, and each is valued by what it took.

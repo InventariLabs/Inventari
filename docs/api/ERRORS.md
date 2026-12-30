@@ -384,15 +384,18 @@ apart.
 | `DOCUMENT_CONFIRM_INVALID_STATUS` | Cannot confirm a document in “{status}” status |
 | `DOCUMENT_CORRECTION_ABOVE_EXPECTED` | A correction of {quantity} exceeds the expected quantity {expected} in absolute terms. |
 | `DOCUMENT_CORRECTION_BELOW_ZERO` | A correction of {delta} would take line {line} below zero — {left} of {done} is left to correct |
+| `DOCUMENT_CORRECTION_BOTH_DIRECTIONS` | A transfer goes one way. Correct the lines that go up and the lines that go down separately. |
 | `DOCUMENT_CORRECTION_LINES_REFERENCE_ITEMS` | Correction document lines must reference existing items |
 | `DOCUMENT_CORRECTION_LOCKED` | Correction documents are locked — only notes can be changed. Attempted to change: {fields}. Cancel and create a new correction if the data is wrong. |
 | `DOCUMENT_CORRECTION_MISSING_ORIGINAL` | This correction does not name the document it corrects. |
 | `DOCUMENT_CORRECTION_NOT_DUPLICABLE` | A correction cannot be duplicated: it restates one document. Write a new correction of that document instead. |
 | `DOCUMENT_CORRECTION_NO_LINES` | A correction needs at least one line |
+| `DOCUMENT_CORRECTION_OF_A_TRANSFER` | A transfer is now corrected by another transfer. Delete or cancel this correction and correct {number} again. |
 | `DOCUMENT_CORRECTION_ORIGINAL_NOT_FOUND` | The corrected document {document} was not found. |
 | `DOCUMENT_CORRECTION_POSTS_NOTHING` | This document only records goods another step already took — a correction cannot move stock through it. |
 | `DOCUMENT_CORRECTION_REQUIRES_COMPLETED` | Only a completed document can be corrected |
 | `DOCUMENT_CORRECTION_SIGN_MISMATCH` | A correction must keep the sign of the expected difference: {quantity} against {expected}. |
+| `DOCUMENT_CORRECTION_SOURCE_LACKS` | {place} holds {held} of {item}, so {quantity} more cannot be moved from there. |
 | `DOCUMENT_CORRECTION_TYPE_NOT_CORRECTABLE` | Documents of this type cannot be corrected |
 | `DOCUMENT_CORRECTION_WOULD_GO_NEGATIVE` | The correction would take {item} below zero: current {current}, change {delta}, result {result}. |
 | `DOCUMENT_DELETE_NUMBERED` | A document that already has a number cannot be deleted — cancel it instead |
@@ -414,6 +417,7 @@ apart.
 | `DOCUMENT_INSUFFICIENT_STOCK_EXPIRED` | "{product}": insufficient stock to confirm: {available} of {needed} available, {missing} missing — stock past its date cannot be issued |
 | `DOCUMENT_INSUFFICIENT_STOCK_RECORD_ELSEWHERE` | Insufficient stock to confirm: {available} of {needed} available on "{document_shelf}", {missing} missing; the record "{item_name}" stands on "{record_shelf}" — point the document at that shelf, or move the record first |
 | `DOCUMENT_INSUFFICIENT_STOCK_RECORD_ON_A_MODULE_PLACE` | Insufficient stock to confirm: {available} of {needed} available on "{document_shelf}", {missing} missing; the record "{item_name}" stands on "{record_shelf}", which a warehouse document cannot take from — choose a warehouse shelf for the document and move the record onto it first |
+| `DOCUMENT_IS_A_CORRECTION` | This document is a correction of {number}. To change the result, correct {number} again. |
 | `DOCUMENT_LINES_NEED_STOCK_ROW` | A document of type {type} takes goods off a shelf, so every line has to name the stock it takes them from — lines {lines} name only a product |
 | `DOCUMENT_LINES_QUANTITY_NOT_POSITIVE` | Lines {lines} have a quantity of zero or less. Correct them before confirming. |
 | `DOCUMENT_LINE_NEEDS_IDENTITY` | The document line must name a record, a product or a name. |

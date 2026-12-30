@@ -138,6 +138,43 @@ async def _get_correction_item_or_raise(
     raise CorrectionItemMissingError(product)
 
 
+#: ``list_async`` pages by default; every record of one card on one shelf is meant.
+_EVERY_RECORD = 2**31 - 1
+
+
+async def same_goods_on_async(
+    db: AsyncSession,
+    organization_id: UUID,
+    shelf_id: UUID | None,
+    item: ItemDTO,
+    lot_id: UUID | None,
+) -> list[ItemDTO]:
+    """The records on *shelf_id* holding the same goods as *item*, oldest first.
+
+    The same card, batch, owner and expiry date. A serialized record is one thing of
+    its own, so it is never one of them.
+    """
+    on_shelf = await core_api.items.list_async(
+        db,
+        organization_id,
+        storage_location_id=shelf_id,
+        template_id=item.template_id,
+        limit=_EVERY_RECORD,
+    )
+    return sorted(
+        (
+            other
+            for other in on_shelf
+            if other.id != item.id
+            and other.lot_id == lot_id
+            and other.owner_id == item.owner_id
+            and other.expiry_date == item.expiry_date
+            and not other.serial_number
+        ),
+        key=lambda other: (str(other.added_date or ''), str(other.id)),
+    )
+
+
 async def _locked_quantity(db: AsyncSession, doc: Document, item_id: UUID) -> Decimal:
     """The record's quantity once this transaction holds its row (to commit).
 

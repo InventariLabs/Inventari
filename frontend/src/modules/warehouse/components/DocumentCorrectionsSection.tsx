@@ -81,7 +81,7 @@ export function DocumentCorrectionsSection({
                   >
                     {documentTitle(t, {
                       number: c.number,
-                      type: "CORRECTION",
+                      type: c.type,
                     })}
                   </Link>
                   <span className="text-xs text-on-secondary shrink-0">

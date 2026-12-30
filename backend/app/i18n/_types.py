@@ -1085,6 +1085,10 @@ class ErrorMessages(TypedDict):
     document_correction_missing_original: str
     document_correction_original_not_found: str
     document_correction_would_go_negative: str
+    document_correction_source_lacks: str
+    document_correction_both_directions: str
+    document_is_a_correction: str
+    document_correction_of_a_transfer: str
     document_adjustment_would_go_negative: str
     document_line_needs_identity: str
     document_rework_wrong_status: str

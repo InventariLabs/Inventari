@@ -583,6 +583,8 @@ interface DocumentActionButtonsProps {
   canUndo?: boolean;
   /** Undo already put everything back, so there is nothing left to return. */
   isReversed?: boolean;
+  /** A correction is not corrected, returned or undone: its original is. */
+  isItselfACorrection?: boolean;
   isUndoPending?: boolean;
   onApplyCorrection: () => void;
   onEdit: () => void;
@@ -636,6 +638,7 @@ export function DocumentActionButtons({
   approvalWorkflowMissing,
   canUndo,
   isReversed,
+  isItselfACorrection,
   isUndoPending,
   onApplyCorrection,
   onEdit,
@@ -762,7 +765,7 @@ export function DocumentActionButtons({
       }),
     );
   }
-  if (canWrite) {
+  if (canWrite && !isItselfACorrection) {
     actions.push(
       ...completedActions({
         docType,
