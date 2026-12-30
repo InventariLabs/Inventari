@@ -64,16 +64,33 @@ export const invalidation = {
     queryClient.invalidateQueries({ queryKey: queryKeys.stockMoves.all });
     // The recipe answers measured on the shelf: the filtered lists carry stock
     // counts (their second key part is the params object), "what can I cook"
-    // is `["recipes", "available", ...]`, and an open card's availability is
-    // `["recipes", "detail", id, "availability", ...]`. The rest of the detail
-    // family (history, cost, nutrition) does not depend on stock and is left
-    // alone.
+    // is `["recipes", "available", ...]`, and an open card's availability and
+    // cost are `["recipes", "detail", id, "availability" | "cost", ...]`.
+    // History and nutrition do not depend on stock and are left alone.
     queryClient.invalidateQueries({
       queryKey: queryKeys.recipes.all(),
       predicate: (query) =>
         typeof query.queryKey[1] !== "string" ||
         query.queryKey[1] === "available" ||
-        query.queryKey[3] === "availability",
+        query.queryKey[3] === "availability" ||
+        query.queryKey[3] === "cost",
+    });
+    // Reports read off the ledger, and what is proposed or offered from what
+    // stands on the shelves.
+    queryClient.invalidateQueries({
+      queryKey: queryKeys.stockAsOf.allReports,
+    });
+    queryClient.invalidateQueries({
+      queryKey: queryKeys.stockAsOf.allMovements,
+    });
+    queryClient.invalidateQueries({
+      queryKey: queryKeys.documents.putawayOccupancyAll,
+    });
+    queryClient.invalidateQueries({
+      queryKey: queryKeys.shoppingLists.suggestionsAll,
+    });
+    queryClient.invalidateQueries({
+      queryKey: queryKeys.mealPlans.suggestionsAll,
     });
     tellModules(queryClient, "stock");
   },
@@ -87,17 +104,15 @@ export const invalidation = {
     queryClient.invalidateQueries({ queryKey: queryKeys.storages.all });
     queryClient.invalidateQueries({ queryKey: queryKeys.storages.tree });
     this.stockMoves(queryClient);
-    // A created template changes "is the catalog empty", which the pricelist
-    // and reorder-rule CTAs are disabled on.
-    queryClient.invalidateQueries({
-      queryKey: queryKeys.productTemplates.count,
-    });
-    // The product page's "In all locations" total
-    // (`["product-templates", id, "stock"]`). The mutation cannot say which
-    // template it touched, so all of them.
+    queryClient.invalidateQueries({ queryKey: queryKeys.items.allSearches });
+    // Under the template root: "is the catalog empty", each product's
+    // definition (its valuation rate) and its "In all locations" total,
+    // `["product-templates", id, "stock"]`. The mutation cannot say which
+    // product it touched, so all of them. Searches carry no stock figure.
     queryClient.invalidateQueries({
       queryKey: queryKeys.productTemplates.all,
-      predicate: (query) => query.queryKey[2] === "stock",
+      predicate: (query) =>
+        query.queryKey.length <= 2 || query.queryKey[2] === "stock",
     });
     // A location's products list is a separate key. Without a `storageId` all
     // of them go: an edit may have moved the product between two shelves. A
@@ -284,6 +299,11 @@ export const invalidation = {
     this.items(queryClient);
     queryClient.invalidateQueries({ queryKey: queryKeys.stockQuants.all });
     queryClient.invalidateQueries({ queryKey: queryKeys.stockLots.all });
+    // A partner's turnover, document count and held goods are counted from
+    // documents; a document moves the assets and counted records it names.
+    queryClient.invalidateQueries({ queryKey: queryKeys.partners.all });
+    queryClient.invalidateQueries({ queryKey: queryKeys.equipment.all });
+    queryClient.invalidateQueries({ queryKey: queryKeys.stockTakes.all });
     // A receipt that names order lines moves what the order has received, and
     // an undone one moves it back.
     invalidateOrderCaches(queryClient);

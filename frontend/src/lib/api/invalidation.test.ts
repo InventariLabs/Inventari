@@ -22,6 +22,90 @@ const makeClient = () => {
   return client;
 };
 
+/**
+ * Core answers a document write does not change, or that are refreshed another
+ * way. A new query key belongs either under what `invalidation.documents`
+ * marks or in this list.
+ */
+const UNCHANGED: string[] = [
+  // Settings, accounts and definitions that stock does not enter.
+  "about",
+  "admin",
+  "aiConnections",
+  "announcements",
+  "apiKeys",
+  "attestation",
+  "documents.periods",
+  "documents.pickOrderStrategies",
+  "documents.presets",
+  "documents.profile",
+  "documents.putawayCapacity",
+  "documents.putawayCapacityAll",
+  "documents.putawayCapacitySetting",
+  "documents.putawayCapacitySettings",
+  "documents.putawayHomeSilenced",
+  "documents.putawayReceivingModes",
+  "documents.putawayRules",
+  "documents.taxRateOfProduct",
+  "documents.taxRates",
+  "documents.taxRatesCategories",
+  "documents.taxRatesCountry",
+  "documents.typeConfigs",
+  "inventory",
+  "items.attachments",
+  "labels",
+  "mealPlans.all",
+  "mealPlans.detail",
+  "mealPlans.exclusions",
+  "modules",
+  "onboarding",
+  "organization",
+  "printing",
+  "productTemplates.matches",
+  "productTemplates.search",
+  "publicLinks",
+  "publicPage",
+  "recipes.collections",
+  "recipes.detail",
+  "recipes.history",
+  "recipes.ingredientDefaults",
+  "recipes.ingredientDefaultsList",
+  "recipes.ingredientDefaultsLookup",
+  "recipes.ingredientStockUnits",
+  "recipes.nutrition",
+  "recipes.planned",
+  "recipes.tags",
+  "recipes.tagsFor",
+  "recipes.unitConversions",
+  "recipes.unitConversionsList",
+  "recipes.unlinkedIngredients",
+  "roles",
+  "settings",
+  "shoppingLists.active",
+  "shoppingLists.all",
+  "shoppingLists.detail",
+  "storages.breadcrumb",
+  "storages.types",
+  "templatePreview",
+  "templates",
+  "uoms",
+  "users",
+  "webhooks",
+  // Refreshed another way: an approval write calls `invalidation.approvals`, a
+  // document's own approval is marked by the write that names it, the bell has
+  // its own socket, a write that founds or edits a category calls
+  // `invalidation.categories`, the audit log is read again after its short
+  // staleTime, and a command palette search is asked anew as it is typed.
+  "approvals",
+  "auditLog",
+  "categories",
+  "commandPalette",
+  "documents.approval",
+  "documents.approvalAll",
+  "documents.approvalRequirement",
+  "notifications",
+];
+
 describe("invalidation helpers", () => {
   describe("items()", () => {
     it("invalidates items and stats caches", () => {
@@ -773,6 +857,42 @@ describe("invalidation helpers", () => {
     });
   });
 
+  describe("every Core answer after a document write", () => {
+    // The key of each factory, by its path in the registry.
+    const everyKey = (node: object, path = ""): [string, QueryKey][] =>
+      Object.entries(node).flatMap(([name, entry]): [string, QueryKey][] => {
+        const at = path ? `${path}.${name}` : name;
+        if (Array.isArray(entry)) return [[at, entry]];
+        if (typeof entry === "function") {
+          // An empty list stands for an id and for a filter object alike.
+          const build = entry as (...args: never[][]) => QueryKey;
+          return [[at, build([], [], [], [])]];
+        }
+        return everyKey(entry as object, at);
+      });
+
+    it("is marked stale, or listed here as one a document does not change", () => {
+      const qc = new QueryClient();
+      const keys = everyKey(queryKeys);
+      for (const [, key] of keys) qc.setQueryData(key, {});
+
+      invalidation.documents(qc, "x");
+
+      const left = keys
+        .filter(([, key]) => !qc.getQueryState(key)?.isInvalidated)
+        .map(([at]) => at);
+      // A group with nothing marked is named once.
+      const names = left.map((at) => {
+        const group = at.slice(0, at.indexOf("."));
+        const whole = keys
+          .filter(([other]) => other.startsWith(`${group}.`))
+          .every(([other]) => left.includes(other));
+        return whole ? group : at;
+      });
+      expect([...new Set(names)].sort()).toEqual([...UNCHANGED].sort());
+    });
+  });
+
   describe("what a write leaves out of date in the modules", () => {
     // A module's screen answers from its own cache entry: an open sales order,
     // Maker's needs, the rental calendar. A receipt or a hand-out moves those
@@ -845,6 +965,24 @@ describe("invalidation helpers", () => {
 
       expect(stale(qc, ["probe", "shelf"])).toBe(true);
       expect(stale(qc, ["probe", "settings"])).toBe(false);
+    });
+
+    it("a document a module posted reaches the register, the reports and the partners", () => {
+      const keys: QueryKey[] = [
+        queryKeys.documents.register({ group_by: "type" }),
+        queryKeys.documents.registerRows({ group: "WZ" }),
+        queryKeys.stockAsOf.report({ date: "2020-01-31" }),
+        queryKeys.stockAsOf.movement({ date_to: "2020-01-31" }),
+        [...queryKeys.partners.all, { is_active: true }],
+        queryKeys.partners.detail("partner-1"),
+        queryKeys.productTemplates.detail("product-1"),
+        queryKeys.recipes.cost("recipe-1", 4),
+      ];
+      const qc = staleClient(keys);
+
+      invalidateAfterWrite(qc, "documents");
+
+      for (const key of keys) expect(stale(qc, key)).toBe(true);
     });
 
     it.each(["documents", "equipment", "purchaseOrders"] as const)(

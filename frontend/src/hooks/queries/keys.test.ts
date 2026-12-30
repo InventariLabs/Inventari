@@ -329,7 +329,8 @@ describe("queryKeys factory", () => {
       ]);
       expect(queryKeys.documents.periods).toEqual(["inventory-periods"]);
       expect(queryKeys.documents.register({})).toEqual([
-        "documents-register",
+        "documents",
+        "register",
         {},
       ]);
     });
@@ -541,7 +542,8 @@ describe("queryKeys factory", () => {
         queryKeys.documents.replenishmentProposal("r2"),
       );
       expect(queryKeys.documents.registerRows({ page: 1 })).toEqual([
-        "documents-register-rows",
+        "documents",
+        "register-rows",
         { page: 1 },
       ]);
       expect(queryKeys.documents.registerRows({ page: 1 })).not.toEqual(
