@@ -4633,6 +4633,9 @@ export interface paths {
          * Record Made Production
          * @description Record a run that already happened: created and completed in one step.
          *
+         *     A repeated ``Idempotency-Key`` gets the first answer back and records
+         *     nothing again.
+         *
          *     ``planned_qty`` is what came out, in the product's unit. An ingredient the
          *     records hold too little of does not refuse the run: what they hold is
          *     consumed, the rest is the line's ``shortfall_qty``, and the ingredient is
@@ -4877,6 +4880,9 @@ export interface paths {
         /**
          * Record Production Portion
          * @description Put a portion of an in-progress run's output on the shelf, on its day.
+         *
+         *     A repeated ``Idempotency-Key`` gets the first answer back and puts nothing
+         *     more on the shelf.
          */
         post: operations["record_production_portion_api_v1_maker_production_orders__order_id__portions_post"];
         delete?: never;
@@ -37205,6 +37211,36 @@ export interface components {
              * @default 0
              */
             late_minutes: number;
+            /** Phone */
+            phone?: string | null;
+            /** Pictures */
+            pictures?: (string | null)[];
+            /**
+             * Units Count
+             * @default 0
+             */
+            units_count: number;
+            money?: components["schemas"]["TodayMoney"] | null;
+        };
+        /**
+         * TodayMoney
+         * @description What a priced booking still asks of the person at the counter.
+         */
+        TodayMoney: {
+            /** Currency */
+            currency?: string | null;
+            /** Due */
+            due: string;
+            /** Paid */
+            paid: boolean;
+            /** Late Fee */
+            late_fee?: string | null;
+            /** Deposit To Take */
+            deposit_to_take?: string | null;
+            /** Deposit Held */
+            deposit_held?: string | null;
+            /** Agreement Confirmed */
+            agreement_confirmed: boolean;
         };
         /** TodayResponse */
         TodayResponse: {
@@ -48069,7 +48105,9 @@ export interface operations {
     record_made_production_api_v1_maker_production_orders_made_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "idempotency-key"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -48504,7 +48542,9 @@ export interface operations {
     record_production_portion_api_v1_maker_production_orders__order_id__portions_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "idempotency-key"?: string | null;
+            };
             path: {
                 order_id: string;
             };

@@ -20,6 +20,7 @@ from app.core.contracts import (
 )
 from app.core.contracts.events import RecipeMealPlanGeneratedPayload
 from app.core.datetimes import format_date_for
+from app.core.db_utils import acquire_advisory_lock
 from app.core.exceptions import ServiceRejectionError
 from app.core.public_api import core_api
 from app.core.utils import isoformat_or_none
@@ -546,6 +547,9 @@ async def generate_shopping_list_async(
 
     A note needs nothing, and an eaten product has already been had.
     """
+    # Held to the commit, and taken before the plan is read: a second request then
+    # sees the list this one made and tops it up, which adds nothing.
+    await acquire_advisory_lock(db, f'recipes.plan_list:{org_id}:{plan_id}')
     plan = await _require_plan_async(db, plan_id, org_id)
 
     if not any(e.recipe_id or e.template_id for e in plan.entries):

@@ -220,6 +220,25 @@ async def display_names_by_ids_async(
     return names
 
 
+async def get_by_ids_async(
+    db: AsyncSession, org_id: uuid.UUID, partner_ids: Iterable[uuid.UUID]
+) -> list[Partner]:
+    """The partners these ids name, in one query; deactivated ones included.
+
+    An id of another organization, or a deleted one, is left out.
+    """
+    ids = list(dict.fromkeys(partner_ids))
+    if not ids:
+        return []
+    rows = await db.scalars(
+        select(Partner).where(
+            Partner.organization_id == org_id,
+            Partner.id.in_(ids),
+        )
+    )
+    return list(rows.all())
+
+
 async def ids_named_like_async(
     db: AsyncSession, org_id: uuid.UUID, term: str
 ) -> list[uuid.UUID]:

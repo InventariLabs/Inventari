@@ -86,6 +86,21 @@ async def consume_across_locations(
     ]
 
 
+def as_stock_keeps_it(
+    flat: list[tuple[UUID, Decimal, str]],
+) -> list[tuple[UUID, Decimal, str]]:
+    """What a run takes of each line, at the precision stock is kept in.
+
+    The records, the movements, the order lines and the cost ledger are all
+    written with this number. A line that would round to nothing stays as it
+    is, so that the draw refuses it instead of taking nothing.
+    """
+    return [
+        (child_id, core_api.uoms.quantize(qty, None) or qty, unit)
+        for child_id, qty, unit in flat
+    ]
+
+
 # architecture: allow_direct_db_access
 # reason: CoreAPI stock.list_quants_async accepts one template per call; batched GROUP BY over the records view avoids catalog N+1
 async def get_stock_totals(

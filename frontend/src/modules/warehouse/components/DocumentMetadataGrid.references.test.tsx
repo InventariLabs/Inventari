@@ -26,6 +26,7 @@ const t = (key: string) =>
     "warehouse:references.mcpServer": "MCP server",
     "warehouse:returns.listed": "Returns",
     "warehouse:fields.requestedBy": "Asked by",
+    "warehouse:reasons.correction.codes.COUNT_ERROR": "Counting error",
   })[key] ?? key;
 
 const ID = "3f2b8c1e-5d4a-4b6f-9e7d-1a2b3c4d5e6f";
@@ -372,5 +373,25 @@ describe("DocumentMetadataGrid places", () => {
     renderGrid(receipt({ ...asked, status: "DRAFT", lines: [] }));
 
     expect(screen.getByText("Rack B")).toBeInTheDocument();
+  });
+});
+
+describe("DocumentMetadataGrid on a transfer back that corrects its original", () => {
+  it("names the corrected document once and reads the reason as a correction's", () => {
+    renderGrid(
+      receipt({
+        type: "INT",
+        return_of_id: "doc-0",
+        return_of_number: "MM/2026/11/0001",
+        corrects_document_id: "doc-0",
+        external_reference: "MM/2026/11/0001",
+        reason_code: "COUNT_ERROR",
+      }),
+    );
+
+    expect(
+      screen.getAllByRole("link", { name: /MM\/2026\/11\/0001/ }),
+    ).toHaveLength(1);
+    expect(screen.getByText("Counting error")).toBeVisible();
   });
 });

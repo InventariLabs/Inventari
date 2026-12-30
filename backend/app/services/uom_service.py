@@ -354,8 +354,6 @@ async def to_stock_uom_async(
     product_template_id: UUID | None,
     quantity: Decimal,
     uom_id: UUID | None,
-    *,
-    moving: bool = False,
 ) -> Decimal:
     """Express *quantity*, stated in *uom_id*, in the product's stock unit.
 
@@ -364,9 +362,6 @@ async def to_stock_uom_async(
     kilograms must not become 500 kg. Refuses rather than guesses when the
     units do not convert. The quantity passes through when either side names no
     unit, as many older products do not.
-
-    *moving*: the answer is about to be posted as stock, so an amount that is not
-    nothing and would be kept as nothing is refused.
     """
     from app.models.product_template import ProductTemplate
 
@@ -397,16 +392,7 @@ async def to_stock_uom_async(
         )
     # Rounded here, half away from zero, not by the column: the code that
     # computed the number can then recognise it later.
-    kept = quantise(converted, STOCK_PLACES)
-    if moving and converted and not kept:
-        assert target is not None  # the units converted
-        raise ServiceRejectionError(
-            'uom_quantity_too_many_decimal_places',
-            unit=get_unit_label(target.symbol),
-            places=STOCK_PLACES,
-            quantity=stated_quantity(converted),
-        )
-    return kept
+    return quantise(converted, STOCK_PLACES)
 
 
 async def convert_exactly_async(

@@ -29,6 +29,12 @@ interface ModuleShellProps {
   moduleName: string;
 }
 
+/** The heading the shell draws: the page's own title, else the section's, and
+ * none at all on a page that draws it itself. */
+function shellTitle(header: PageHeaderData, section: string) {
+  return header.untitled ? "" : header.title || section;
+}
+
 export default function ModuleShell({ moduleName }: ModuleShellProps) {
   const { t } = useTranslation("common");
   const tDyn = makeTDynamic(t);
@@ -199,10 +205,10 @@ export default function ModuleShell({ moduleName }: ModuleShellProps) {
       ) : null}
 
       <PageHeader
-        title={
-          headerData.title ||
-          tDyn(exactItem?.titleKey ?? exactItem?.labelKey ?? "")
-        }
+        title={shellTitle(
+          headerData,
+          tDyn(exactItem?.titleKey ?? exactItem?.labelKey ?? ""),
+        )}
         subtitle={headerData.subtitle || tDyn(exactItem?.subtitleKey ?? "")}
         actions={
           effectiveModuleName === focusModule ? (

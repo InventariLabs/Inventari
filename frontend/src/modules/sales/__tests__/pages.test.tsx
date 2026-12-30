@@ -586,6 +586,24 @@ describe("an order", () => {
     ).toBeInTheDocument();
   });
 
+  it("prints a price finer than a cent in full", async () => {
+    server.use(
+      http.get("/api/v1/sales/orders/:id", () =>
+        HttpResponse.json({
+          ...order,
+          lines: [{ ...line, unit_price: "0.025" }],
+        }),
+      ),
+    );
+    renderPage(
+      <OrderDetailPage />,
+      `/sales/orders/${ORDER_ID}`,
+      "/sales/orders/:id",
+    );
+
+    expect((await screen.findAllByText(/€0\.025/)).length).toBeGreaterThan(0);
+  });
+
   it("says a sent-back WZ blocks reserving instead of offering reserve now", async () => {
     server.use(
       http.get("/api/v1/sales/orders/:id", () =>

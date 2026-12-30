@@ -403,6 +403,7 @@ interface CompletedActionsProps {
   docStatus: string;
   stockAlreadyApplied?: boolean;
   isReversed?: boolean;
+  isItselfACorrection?: boolean;
   canUndo?: boolean;
   isUndoPending?: boolean;
   onUndo?: () => void;
@@ -416,6 +417,7 @@ function completedActions({
   docStatus,
   stockAlreadyApplied,
   isReversed,
+  isItselfACorrection,
   canUndo,
   isUndoPending,
   onUndo,
@@ -423,6 +425,7 @@ function completedActions({
   onReturn,
   t,
 }: CompletedActionsProps): PageAction[] {
+  if (isItselfACorrection) return [];
   const actions: PageAction[] = [];
   if (offersUndo(docType, docStatus, canUndo, onUndo)) {
     actions.push({
@@ -583,6 +586,8 @@ interface DocumentActionButtonsProps {
   canUndo?: boolean;
   /** Undo already put everything back, so there is nothing left to return. */
   isReversed?: boolean;
+  /** A correction is not corrected, returned or undone: its original is. */
+  isItselfACorrection?: boolean;
   isUndoPending?: boolean;
   onApplyCorrection: () => void;
   onEdit: () => void;
@@ -636,6 +641,7 @@ export function DocumentActionButtons({
   approvalWorkflowMissing,
   canUndo,
   isReversed,
+  isItselfACorrection,
   isUndoPending,
   onApplyCorrection,
   onEdit,
@@ -769,6 +775,7 @@ export function DocumentActionButtons({
         docStatus,
         stockAlreadyApplied,
         isReversed,
+        isItselfACorrection,
         canUndo,
         isUndoPending,
         onUndo,

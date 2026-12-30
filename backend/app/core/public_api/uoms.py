@@ -171,20 +171,16 @@ class CoreUomsAPI:
         product_template_id: UUID | None,
         quantity: Decimal,
         uom_id: UUID | None,
-        *,
-        moving: bool = False,
     ) -> Decimal:
         """Express *quantity*, stated in *uom_id*, in the product's stock unit.
 
         Raises ``ValueError`` naming both symbols when the two units do not
         convert. Passes the quantity through when either side names no unit.
-        *moving*: the answer is about to be posted as stock, so an amount that is
-        not nothing and would be kept as nothing raises ``ValueError`` too.
         """
         from app.services.uom_service import to_stock_uom_async
 
         return await to_stock_uom_async(
-            db, organization_id, product_template_id, quantity, uom_id, moving=moving
+            db, organization_id, product_template_id, quantity, uom_id
         )
 
     @reads

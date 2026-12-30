@@ -16870,17 +16870,45 @@
           "maker"
         ],
         "summary": "Record Made Production",
-        "description": "Record a run that already happened: created and completed in one step.\n\n``planned_qty`` is what came out, in the product's unit. An ingredient the\nrecords hold too little of does not refuse the run: what they hold is\nconsumed, the rest is the line's ``shortfall_qty``, and the ingredient is\nput up for a count in To do. 422 ``insufficient_stock`` only for a line\nwhose measure cannot be compared with its stock, and ``empty_bom`` for a\nrecipe with no ingredients.",
+        "description": "Record a run that already happened: created and completed in one step.\n\nA repeated ``Idempotency-Key`` gets the first answer back and records\nnothing again.\n\n``planned_qty`` is what came out, in the product's unit. An ingredient the\nrecords hold too little of does not refuse the run: what they hold is\nconsumed, the rest is the line's ``shortfall_qty``, and the ingredient is\nput up for a count in To do. 422 ``insufficient_stock`` only for a line\nwhose measure cannot be compared with its stock, and ``empty_bom`` for a\nrecipe with no ingredients.",
         "operationId": "record_made_production_api_v1_maker_production_orders_made_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 8,
+                  "maxLength": 64
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/ProductionMadeCreate"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "201": {
@@ -16903,15 +16931,7 @@
               }
             }
           }
-        },
-        "security": [
-          {
-            "OAuth2PasswordBearer": []
-          },
-          {
-            "ApiKey": []
-          }
-        ]
+        }
       }
     },
     "/api/v1/maker/production/orders/preview": {
@@ -17640,7 +17660,7 @@
           "maker"
         ],
         "summary": "Record Production Portion",
-        "description": "Put a portion of an in-progress run's output on the shelf, on its day.",
+        "description": "Put a portion of an in-progress run's output on the shelf, on its day.\n\nA repeated ``Idempotency-Key`` gets the first answer back and puts nothing\nmore on the shelf.",
         "operationId": "record_production_portion_api_v1_maker_production_orders__order_id__portions_post",
         "security": [
           {
@@ -17659,6 +17679,24 @@
               "type": "string",
               "format": "uuid",
               "title": "Order Id"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 8,
+                  "maxLength": 64
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
             }
           }
         ],
@@ -119788,6 +119826,46 @@
             "type": "integer",
             "title": "Late Minutes",
             "default": 0
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "pictures": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Pictures"
+          },
+          "units_count": {
+            "type": "integer",
+            "title": "Units Count",
+            "default": 0
+          },
+          "money": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TodayMoney"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -119798,6 +119876,74 @@
           "at"
         ],
         "title": "TodayItem"
+      },
+      "TodayMoney": {
+        "properties": {
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "due": {
+            "type": "string",
+            "title": "Due"
+          },
+          "paid": {
+            "type": "boolean",
+            "title": "Paid"
+          },
+          "late_fee": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Late Fee"
+          },
+          "deposit_to_take": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deposit To Take"
+          },
+          "deposit_held": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deposit Held"
+          },
+          "agreement_confirmed": {
+            "type": "boolean",
+            "title": "Agreement Confirmed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "due",
+          "paid",
+          "agreement_confirmed"
+        ],
+        "title": "TodayMoney",
+        "description": "What a priced booking still asks of the person at the counter."
       },
       "TodayResponse": {
         "properties": {

@@ -41,8 +41,9 @@ from app.core.contracts import (
     StockMoveRowDTO,
 )
 from app.core.db_utils import in_ids
-from app.core.exceptions import ContractViolationError
+from app.core.exceptions import ContractViolationError, ServiceRejectionError
 from app.core.keyset import read_page_after
+from app.core.money import quantise
 from app.core.posting_batch import current_batch, posting_document_date
 from app.models.item import Item
 from app.models.location_relocation import LocationRelocation
@@ -54,6 +55,7 @@ from app.models.uom import Uom, UomCategory
 from app.models.user import User
 from app.services.assistant_stock_guard import refuse_stock_change_by_assistant
 from app.services.storage._queries import descendant_ids_async
+from app.services.uom_service import STOCK_PLACES
 
 
 async def create_async(
@@ -87,6 +89,9 @@ async def create_async(
     if quantity is None or quantity <= 0:
         raise ContractViolationError('StockMove quantity must be > 0')
     refuse_stock_change_by_assistant()
+    await _refuse_a_quantity_kept_as_nothing_async(
+        db, organization_id, product_template_id, quantity
+    )
 
     move = StockMove(
         organization_id=organization_id,
@@ -111,6 +116,27 @@ async def create_async(
     await db.flush()
     await db.refresh(move)
     return StockMoveDTO.model_validate(move)
+
+
+async def _refuse_a_quantity_kept_as_nothing_async(
+    db: AsyncSession,
+    organization_id: UUID,
+    product_template_id: UUID,
+    quantity: Decimal,
+) -> None:
+    """Refuse a movement the ledger would store as zero, before the database does."""
+    if quantise(quantity, STOCK_PLACES) > 0:
+        return
+    name = await db.scalar(
+        select(ProductTemplate.name).where(
+            ProductTemplate.id == product_template_id,
+            or_(
+                ProductTemplate.organization_id == organization_id,
+                ProductTemplate.organization_id.is_(None),
+            ),
+        )
+    )
+    raise ServiceRejectionError('stock_quantity_below_precision', product=name)
 
 
 async def record_async(
@@ -140,6 +166,9 @@ async def record_async(
     if quantity is None or quantity <= 0:
         raise ContractViolationError('StockMove quantity must be > 0')
     refuse_stock_change_by_assistant()
+    await _refuse_a_quantity_kept_as_nothing_async(
+        db, organization_id, product_template_id, quantity
+    )
     move = StockMove(
         id=uuid4(),
         organization_id=organization_id,

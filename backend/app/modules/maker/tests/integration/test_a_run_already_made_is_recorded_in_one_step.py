@@ -775,3 +775,64 @@ class TestBeforeSaving:
             )
         ).one()
         assert line.shortfall_qty is None
+
+
+class TestSentTwice:
+    """A request repeated under its ``Idempotency-Key`` writes once."""
+
+    def test_a_run_already_made_is_recorded_once(
+        self,
+        client: TestClient,
+        org: Organization,
+        headers: dict[str, str],
+        pantry: StorageLocation,
+        db_session: Session,
+    ) -> None:
+        seed = _plum_butter(
+            db_session, client, org, headers, pantry, plums_on_shelf='18'
+        )
+        keyed = {**headers, 'Idempotency-Key': 'made-once-0001'}
+
+        first, again = (
+            client.post(
+                '/api/v1/maker/production/orders/made',
+                headers=keyed,
+                json=_run(seed['butter'], pantry, '2'),
+            )
+            for _ in range(2)
+        )
+
+        assert first.status_code == again.status_code == 201, again.text
+        assert again.json() == first.json()
+        assert _on_hand(db_session, seed['butter']) == Decimal('2')
+        assert _on_hand(db_session, seed['plums']) == Decimal('15.8')
+
+    def test_a_portion_goes_on_the_shelf_once(
+        self,
+        client: TestClient,
+        org: Organization,
+        headers: dict[str, str],
+        pantry: StorageLocation,
+        db_session: Session,
+    ) -> None:
+        seed = _plum_butter(
+            db_session, client, org, headers, pantry, plums_on_shelf='18'
+        )
+        orders = '/api/v1/maker/production/orders'
+        order = client.post(
+            orders, headers=headers, json=_run(seed['butter'], pantry, '4')
+        )
+        assert order.status_code == 201, order.text
+        run = f'{orders}/{order.json()["id"]}'
+        started = client.post(f'{run}/start', headers=headers)
+        assert started.status_code == 200, started.text
+        keyed = {**headers, 'Idempotency-Key': 'portion-once-0001'}
+
+        first, again = (
+            client.post(f'{run}/portions', headers=keyed, json={'qty': '1'})
+            for _ in range(2)
+        )
+
+        assert first.status_code == again.status_code == 201, again.text
+        assert again.json() == first.json()
+        assert _on_hand(db_session, seed['butter']) == Decimal('1')

@@ -33,6 +33,7 @@ from ._stock_executor_helpers import (
     _post_opening_balance_async,
     _price_per_stock_unit,
     _resolve_lot,
+    posted_quantity_async,
 )
 from .document_profile_service import get_profile
 from .models import Document, DocumentLine
@@ -552,13 +553,8 @@ async def _receive_item(
         )
 
     # Supplier's unit to stock unit, once, so record, movement and valuation agree.
-    executed_quantity = await core_api.uoms.to_stock_uom_async(
-        db,
-        doc.organization_id,
-        stock_template_id,
-        executed_quantity,
-        line.uom_id,
-        moving=True,
+    executed_quantity = await posted_quantity_async(
+        db, doc.organization_id, stock_template_id, executed_quantity, line.uom_id
     )
 
     # The price and the line's share of the freight, duty and insurance, both

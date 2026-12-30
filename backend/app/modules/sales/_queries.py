@@ -33,7 +33,6 @@ from ._state import (
     in_organization_currency,
     is_late,
     order_money,
-    shipping_state,
     stock_lines,
 )
 from ._view import line_promises, order_row, partner_names
@@ -284,6 +283,9 @@ async def open_work(db: AsyncSession, org_id: UUID, today: date) -> list[Work]:
                 .where(
                     SalesOrder.organization_id == org_id,
                     SalesOrder.status == 'CONFIRMED',
+                    # In the query: a shipped order stays confirmed until somebody
+                    # closes it, and must not take one of the places read.
+                    _unshipped_stock_line(),
                 )
                 .order_by(
                     SalesOrder.urgent.desc(),
@@ -294,7 +296,6 @@ async def open_work(db: AsyncSession, org_id: UUID, today: date) -> list[Work]:
             )
         ).all()
     )
-    orders = [o for o in orders if shipping_state(o, today) != 'shipped']
     # Every order's documents are read at once.
     document_ids = [link.document_id for o in orders for link in o.documents]
     states = await warehouse_api.get_document_states_async(db, org_id, document_ids)

@@ -138,6 +138,43 @@ async def _get_correction_item_or_raise(
     raise CorrectionItemMissingError(product)
 
 
+#: ``list_async`` pages by default; every record of one card on one shelf is meant.
+_EVERY_RECORD = 2**31 - 1
+
+
+async def same_goods_on_async(
+    db: AsyncSession,
+    organization_id: UUID,
+    shelf_id: UUID | None,
+    item: ItemDTO,
+    lot_id: UUID | None,
+) -> list[ItemDTO]:
+    """The records on *shelf_id* holding the same goods as *item*, oldest first.
+
+    The same card, batch, owner and expiry date. A serialized record is one thing of
+    its own, so it is never one of them.
+    """
+    on_shelf = await core_api.items.list_async(
+        db,
+        organization_id,
+        storage_location_id=shelf_id,
+        template_id=item.template_id,
+        limit=_EVERY_RECORD,
+    )
+    return sorted(
+        (
+            other
+            for other in on_shelf
+            if other.id != item.id
+            and other.lot_id == lot_id
+            and other.owner_id == item.owner_id
+            and other.expiry_date == item.expiry_date
+            and not other.serial_number
+        ),
+        key=lambda other: (str(other.added_date or ''), str(other.id)),
+    )
+
+
 async def _locked_quantity(db: AsyncSession, doc: Document, item_id: UUID) -> Decimal:
     """The record's quantity once this transaction holds its row (to commit).
 
@@ -788,3 +825,28 @@ async def _write_off_takes_async(
     if item.lot_id is not None:
         return [_WriteOffTake(item.lot_id, quantity, require_active_lot=False)]
     return [_WriteOffTake(None, quantity, batchless=True)]
+
+
+async def posted_quantity_async(
+    db: AsyncSession,
+    organization_id: UUID,
+    template_id: UUID | None,
+    quantity: Decimal,
+    uom_id: UUID | None,
+) -> Decimal:
+    """A line's *quantity* in the product's stock unit, as it is posted.
+
+    Refused when the line names a quantity and stock would keep none of it.
+    """
+    stored = await core_api.uoms.to_stock_uom_async(
+        db, organization_id, template_id, quantity, uom_id
+    )
+    if quantity and not stored and template_id is not None:
+        template = await core_api.product_templates.get_async(
+            db, organization_id, template_id
+        )
+        raise ServiceRejectionError(
+            'stock_quantity_below_precision',
+            product=template.name if template else template_id,
+        )
+    return stored

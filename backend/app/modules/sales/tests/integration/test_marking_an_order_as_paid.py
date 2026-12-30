@@ -187,7 +187,7 @@ class TestMarkingAnOrderAsPaid:
         assert reserved.status_code == 200, reserved.text
         _ship_one_paid_bottle(client, headers, reserved.json())
         money = read(client, headers, order['id'])['money']
-        assert (money['total_gross'], money['shipped_gross']) == ('24.67', '24.68')
+        assert (money['total_gross'], money['shipped_gross']) == ('24.66', '24.68')
         _marked(client, headers, order['id'], '24.68')
 
     def test_with_nothing_missing_the_press_records_nothing(

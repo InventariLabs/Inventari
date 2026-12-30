@@ -1,34 +1,15 @@
 import { describe, it, expect } from "vitest";
 import {
-  previewToDraft,
+  previewToRow,
+  importedMeasure,
   composeDisplayText,
   willBeSpice,
-  type IngredientDraft,
 } from "./importReviewUtils";
 import type { Uom } from "@/types";
 
-const baseDraft: IngredientDraft = {
-  _key: 0,
-  name: "black pepper",
-  quantity: "1",
-  uom_id: null,
-  original_text: "pieprz czarny - 1 szczypta",
-  group_name: "pepper",
-  template_id: null,
-  template_name: null,
-  is_optional: false,
-  is_spice_forced: false,
-  allergens: [],
-  original_unit_text: "szczypta",
-  unread_unit: null,
-  unit_display: "pinch",
-  metric_quantity: "0.5",
-  conversion_ratio: 0.5,
-};
-
-describe("previewToDraft", () => {
+describe("previewToRow", () => {
   it("keeps the unit text it could not match, so the review can name it", () => {
-    const unread = previewToDraft(
+    const unread = previewToRow(
       {
         name: "Soy sauce",
         quantity: 2,
@@ -37,31 +18,32 @@ describe("previewToDraft", () => {
       },
       0,
     );
-    expect(unread.unread_unit).toBe("tbsp");
-    const read = previewToDraft(
+    expect(unread.imported?.unreadUnit).toBe("tbsp");
+    const read = previewToRow(
       { name: "Flour", quantity: 2, uom_id: "uom-g", original_unit_text: "g" },
       1,
     );
-    expect(read.unread_unit).toBeNull();
+    expect(read.imported?.unreadUnit).toBeNull();
+    expect(read.uom_id).toBe("uom-g");
   });
 
   it("keeps imported spice and allergen metadata", () => {
-    const draft = previewToDraft(
+    const row = previewToRow(
       { name: "Bay leaf", quantity: 1, is_spice: true, allergens: ["mustard"] },
       0,
     );
-    expect(draft.is_spice_forced).toBe(true);
-    expect(draft.allergens).toEqual(["mustard"]);
+    expect(row.is_spice).toBe(true);
+    expect(row.allergens).toEqual(["mustard"]);
   });
 
   it("defaults metadata omitted by older previews", () => {
-    const draft = previewToDraft({ name: "Water", quantity: 100 }, 0);
-    expect(draft.is_spice_forced).toBe(false);
-    expect(draft.allergens).toEqual([]);
+    const row = previewToRow({ name: "Water", quantity: 100 }, 0);
+    expect(row.is_spice).toBe(false);
+    expect(row.allergens).toEqual([]);
   });
 
-  it("maps unit_display when original unit is present", () => {
-    const draft = previewToDraft(
+  it("edits the converted amount and remembers the source's", () => {
+    const row = previewToRow(
       {
         name: "black pepper",
         quantity: 0.5,
@@ -71,76 +53,107 @@ describe("previewToDraft", () => {
       },
       0,
     );
-    expect(draft.original_unit_text).toBe("szczypta");
-    expect(draft.unit_display).toBe("pinch");
-    expect(draft.quantity).toBe("1");
-    expect(draft.metric_quantity).toBe("0.5");
+    expect(row.quantity).toBe("0.5");
+    expect(row.original_unit_text).toBe("szczypta");
+    expect(row.imported).toMatchObject({
+      originalQuantity: 1,
+      unitDisplay: "pinch",
+    });
   });
 
-  it("nulls unit_display for metric-only ingredients", () => {
-    const draft = previewToDraft(
+  it("keeps no source measure for metric-only ingredients", () => {
+    const row = previewToRow(
       { name: "parsley root", quantity: 150, unit_display: "g" },
       0,
     );
-    expect(draft.original_unit_text).toBeNull();
-    expect(draft.unit_display).toBeNull();
+    expect(row.original_unit_text).toBeNull();
+    expect(row.imported?.unitDisplay).toBeNull();
+  });
+});
+
+describe("importedMeasure", () => {
+  const pepper = previewToRow(
+    {
+      name: "black pepper",
+      quantity: 0.5,
+      uom_id: "uom-g",
+      original_quantity: 1,
+      original_unit_text: "szczypta",
+      unit_display: "pinch",
+    },
+    0,
+  );
+  const line = {
+    name: "black pepper",
+    quantity: 0.5,
+    uom_id: "uom-g",
+    original_unit_text: "szczypta",
+  };
+  const dropped = {
+    display_text: null,
+    original_quantity: null,
+    original_unit_text: null,
+  };
+
+  it("words the line with the translated unit", () => {
+    expect(importedMeasure(pepper.imported!, line)).toEqual({
+      display_text: "black pepper - 1 pinch",
+      original_quantity: 1,
+      original_unit_text: "szczypta",
+    });
   });
 
-  it("keeps uom_id from the import preview (round-trip)", () => {
-    const draft = previewToDraft(
+  it("follows the amount and the name as edited", () => {
+    expect(
+      importedMeasure(pepper.imported!, {
+        ...line,
+        name: "  ground cumin ",
+        quantity: 1,
+      }),
+    ).toMatchObject({
+      display_text: "ground cumin - 2 pinch",
+      original_quantity: 2,
+    });
+  });
+
+  it("drops the source's measure once the unit read from it is changed", () => {
+    expect(
+      importedMeasure(pepper.imported!, { ...line, uom_id: "uom-kg" }),
+    ).toEqual(dropped);
+  });
+
+  it("keeps it when the unit was unread and one is picked", () => {
+    const unread = previewToRow(
       {
-        name: "Flour",
-        quantity: 300,
-        uom_id: "uom-g",
-        original_unit_text: "g",
+        name: "Soy sauce",
+        quantity: 2,
+        uom_id: null,
+        original_quantity: 2,
+        original_unit_text: "tbsp",
       },
       0,
     );
-    expect(draft.uom_id).toBe("uom-g");
+    expect(
+      importedMeasure(unread.imported!, {
+        name: "Soy sauce",
+        quantity: 2,
+        uom_id: "uom-ml",
+        original_unit_text: "tbsp",
+      }),
+    ).toMatchObject({ display_text: "Soy sauce - 2 tbsp" });
   });
 
-  it("keeps uom_id null for unrecognized units", () => {
-    const draft = previewToDraft(
-      { name: "Flour", quantity: 300, uom_id: null, original_unit_text: "g" },
-      0,
-    );
-    expect(draft.uom_id).toBeNull();
+  it("has nothing to say for a metric-only line", () => {
+    const flour = previewToRow({ name: "Flour", quantity: 300 }, 0);
+    expect(
+      importedMeasure(flour.imported!, { name: "Flour", quantity: 300 }),
+    ).toEqual(dropped);
   });
 });
 
 describe("composeDisplayText", () => {
-  it("composes translated line from name, quantity and translated unit", () => {
-    expect(composeDisplayText(baseDraft)).toBe("black pepper - 1 pinch");
-  });
-
-  it("falls back to original unit when translation is missing", () => {
-    expect(composeDisplayText({ ...baseDraft, unit_display: null })).toBe(
-      "black pepper - 1 szczypta",
-    );
-  });
-
-  it("reflects user edits to name and quantity", () => {
-    expect(
-      composeDisplayText({
-        ...baseDraft,
-        name: "  ground cumin ",
-        quantity: "2",
-      }),
-    ).toBe("ground cumin - 2 pinch");
-  });
-
-  it("returns null for metric-only ingredients (structured rendering)", () => {
-    expect(
-      composeDisplayText({
-        ...baseDraft,
-        original_unit_text: null,
-        unit_display: null,
-      }),
-    ).toBeNull();
-  });
-
   it("returns null when name is empty", () => {
-    expect(composeDisplayText({ ...baseDraft, name: "   " })).toBeNull();
+    expect(composeDisplayText("   ", 1, "pinch")).toBeNull();
   });
 });
 

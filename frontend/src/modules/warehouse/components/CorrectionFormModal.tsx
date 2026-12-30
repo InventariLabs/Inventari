@@ -381,7 +381,7 @@ export function CorrectionFormModal({
                       t("corrections.created", {
                         number: documentTitle(t, {
                           number: correction.number,
-                          type: "CORRECTION",
+                          type: correction.type,
                         }),
                       }),
                     );

@@ -109,6 +109,7 @@ async def take_for_run(
         flat = await _explode_planned_consumption(db, organization_id, order, pool)
         # The formula's standard for the run as it was planned.
         standards = [qty for _child, qty, _unit in flat]
+    flat = stock_consumption.as_stock_keeps_it(flat)
     found: list[used_ingredients.Difference] = []
     if used is not None and used.used:
         found = await used_ingredients.differences(

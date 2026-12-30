@@ -1,4 +1,5 @@
 import { api, getEveryPage } from "@/lib/api/client";
+import { writeOnce } from "@/module-sdk";
 import type {
   EstimateRead,
   EstimateRequest,
@@ -102,11 +103,10 @@ export const productionApi = {
     orderId: string,
     data: ProductionPortionCreate,
   ): Promise<ProductionOrder> => {
-    const response = await api.post<ProductionOrder>(
+    return writeOnce.post<ProductionOrder>(
       `/maker/production/orders/${orderId}/portions`,
       data,
     );
-    return response.data;
   },
 
   /** Closes an in-progress run: the rest of its output and its final cost. */
@@ -172,11 +172,10 @@ export const productionApi = {
   recordMade: async (
     data: ProductionMadeCreateInput,
   ): Promise<ProductionOrder> => {
-    const response = await api.post<ProductionOrder>(
+    return writeOnce.post<ProductionOrder>(
       "/maker/production/orders/made",
       data,
     );
-    return response.data;
   },
 
   /** What the stated ingredients would give; one batch when none are. */

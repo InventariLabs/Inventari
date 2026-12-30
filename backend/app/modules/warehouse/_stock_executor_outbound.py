@@ -34,6 +34,7 @@ from ._stock_executor_helpers import (
     _write_off_takes_async,
     _WriteOffTake,
     line_source_shelf,
+    posted_quantity_async,
 )
 from .document_line_split import date_line_by_goods_taken_async
 from .line_shelf_life import line_expires_from
@@ -200,13 +201,8 @@ async def dispatch_item(
             location_id=item.location_id or doc.source_location_id,
         )
     # Line unit to stock unit, once, so record and movement agree.
-    executed_quantity = await core_api.uoms.to_stock_uom_async(
-        db,
-        doc.organization_id,
-        stock_template_id,
-        executed_quantity,
-        line.uom_id,
-        moving=True,
+    executed_quantity = await posted_quantity_async(
+        db, doc.organization_id, stock_template_id, executed_quantity, line.uom_id
     )
     # The source first (where the door takes from), the reverse of the opening balance;
     # confirmation refuses a document where they would differ.
@@ -233,8 +229,8 @@ async def dispatch_item(
         user_id=user_id,
     )
     if line.source_location_id is not None:
-        # So a correction lands on this shelf (_correction_landing_location). Written
-        # before the split, which copies it.
+        # The shelf of the zone the line took from, for what reads the line later.
+        # Written before the split, which copies it.
         line.executed_location_id = dispatch_location
     # What the line took, per line it now stands on: a date split below hands
     # the goods to siblings, and each is valued by what it took.
@@ -347,13 +343,8 @@ async def scrap_item(
             location_id=item.location_id or doc.source_location_id,
         )
     # Line unit to stock unit, once, so record and movement agree.
-    executed_quantity = await core_api.uoms.to_stock_uom_async(
-        db,
-        doc.organization_id,
-        stock_template_id,
-        executed_quantity,
-        line.uom_id,
-        moving=True,
+    executed_quantity = await posted_quantity_async(
+        db, doc.organization_id, stock_template_id, executed_quantity, line.uom_id
     )
     # The source first; confirmation refuses a document where this and the opening's
     # order would differ.

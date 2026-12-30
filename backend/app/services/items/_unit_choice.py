@@ -221,6 +221,10 @@ async def keep_in_card_unit_async(
                 quantity=stated_quantity(quantity),
                 ceiling=stated_quantity(QUANTITY_MAX),
             )
+        if quantity == 0 and Decimal(str(data['quantity'])) != 0:
+            raise ServiceRejectionError(
+                'stock_quantity_below_precision', product=product_name or '—'
+            )
         data['quantity'] = quantity
     if data.get('purchase_price') is not None:
         price = quantise(Decimal(str(data['purchase_price'])) / ratio, PRICE_SCALE)

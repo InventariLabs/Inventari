@@ -321,6 +321,7 @@ ERRORS_FR: ErrorMessages = {
     'conflict': 'Conflit de ressources',
     'internal_error': "Une erreur interne s'est produite",
     'value_out_of_range': 'Une valeur de la requête est trop grande ou hors des limites pour être enregistrée ou recherchée. Corrigez-la et réessayez.',
+    'already_saved': 'Ceci entre en conflit avec un élément déjà enregistré. Rechargez et vérifiez.',
     'text_too_long_to_store': 'Un texte est trop long pour être enregistré. Raccourcissez-le et réessayez.',
     'text_has_a_null_character': (
         'Le texte envoyé contient un caractère nul (U+0000), qui ne peut être ni enregistré ni recherché. Supprimez-le et réessayez.'
@@ -387,6 +388,11 @@ ERRORS_FR: ErrorMessages = {
     'document_correction_missing_original': "Cette correction n'indique pas le document qu'elle corrige.",
     'document_correction_original_not_found': 'Le document corrigé {document} est introuvable.',
     'document_correction_would_go_negative': 'La correction ferait passer {item} sous zéro : actuel {current}, variation {delta}, résultat {result}.',
+    'document_correction_source_lacks': '« {place} » contient {held} de {item} : impossible d’en déplacer encore {quantity} depuis cet emplacement.',
+    'document_correction_both_directions': 'Un transfert va dans un seul sens. Corrigez séparément les lignes en hausse et les lignes en baisse.',
+    'document_is_a_correction': 'Ce document est une correction de {number}. Pour changer le résultat, corrigez de nouveau {number}.',
+    'document_correction_of_a_transfer': 'Un transfert se corrige désormais par un autre transfert. Supprimez ou annulez cette correction et corrigez de nouveau {number}.',
+    'stock_quantity_below_precision': '{product} : la quantité est trop petite pour être enregistrée. Le stock est tenu avec trois décimales de son unité : augmentez la quantité ou gérez ce produit dans une unité plus petite.',
     'document_adjustment_would_go_negative': "L'ajustement ferait passer {item} sous zéro : actuel {current}, variation {delta}, résultat {result}.",
     'document_line_needs_identity': 'La ligne du document doit indiquer un enregistrement, un produit ou un nom.',
     'document_rework_wrong_status': "Un document au statut « {status} » ne peut pas revenir au brouillon ; seuls un document confirmé ou en attente d'approbation le peuvent.",
@@ -427,6 +433,7 @@ ERRORS_FR: ErrorMessages = {
     'stock_take_held_unanswered': "Pour {count} article(s), le compte est inférieur au stock enregistré alors que des documents y réservent des marchandises : {lines}. Indiquez pour chacun si les marchandises réservées ont été comptées, puis terminez l'inventaire.",
     'stock_take_close_held_unanswered': "Pour {count} article(s) de cet emplacement, il y a moins que le stock enregistré alors que des documents y réservent des marchandises : {lines}. Indiquez si les marchandises réservées ont été comptées, puis clôturez l'emplacement.",
     'stock_take_stock_moved': "{count} ligne(s) ont été comptées sur une quantité que le stock n'a plus. Elles ont été renvoyées pour être recomptées.",
+    'stock_take_counted_goods_elsewhere': "{count} ligne(s) ont été comptées ici, mais leur fiche ne se trouve plus dans les emplacements comptés : {names}. Comptez-les à 0 ou ramenez d'abord la fiche dans un emplacement compté.",
     'stock_take_records_outside_list': "{count} enregistrements se trouvent dans les emplacements comptés sans figurer sur la liste de l'inventaire. Ajoutez-les à l'inventaire avant de le clôturer.",
     'stock_take_records_outside_list_one': "Un enregistrement se trouve dans un emplacement compté sans figurer sur la liste de l'inventaire. Ajoutez-le à l'inventaire avant de le clôturer.",
     'document_not_found': 'Document introuvable',

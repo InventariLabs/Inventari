@@ -58,6 +58,20 @@ def filter_format_decimal(value: Decimal | float | str | None, lang: str = 'en')
         return str(value)
 
 
+def filter_format_unit_price(
+    value: Decimal | float | str | None, lang: str = 'en'
+) -> str:
+    """The price of one: two decimals, and more only where it has them."""
+    if value is None:
+        return '—'
+    try:
+        price = Decimal(str(value))
+        places = max(2, -int(price.normalize().as_tuple().exponent))
+        return _localize_decimal(f'{price:.{places}f}', lang)
+    except (InvalidOperation, ValueError):
+        return str(value)
+
+
 def filter_format_pct(value: Decimal | float | str | None, lang: str = 'en') -> str:
     if value is None:
         return '—'
@@ -268,6 +282,7 @@ def register_pdf_filters(env: Environment) -> None:
     env.filters['format_qty'] = _in_document_language(filter_format_qty)
     env.filters['format_decimal'] = _in_document_language(filter_format_decimal)
     env.filters['format_pct'] = _in_document_language(filter_format_pct)
+    env.filters['format_unit_price'] = _in_document_language(filter_format_unit_price)
     env.filters['unit_label'] = _in_document_language(filter_unit_label)
 
 

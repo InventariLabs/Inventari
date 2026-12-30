@@ -961,8 +961,10 @@ Warehouse module is on; lines you did not count are left alone. With no line on
 the list it asks whether there is really nothing in the location. It refuses when:
 
 - the inventory period is closed (chapter 10),
-- stock changed while you were counting — those lines go back to be counted
-  again,
+- stock changed while you were counting, or the goods were moved to another
+  place — those lines go back to be counted again,
+- a line has goods counted, but its record now stands outside the counted
+  places — count the line as 0, or move the record back first,
 - a line is counted below the books while a delivery reserves goods there, and
   nobody has said whether they were counted — the message names those lines,
 - a difference over the tolerance has no reason, or has not been accepted by
@@ -1731,7 +1733,8 @@ on which nothing was picked has no destination to confirm.
   codes simply close the gap.
 - **Corrections.** A completed document has **New correction**: per line, the
   change in quantity and a reason. **Apply correction** confirms and completes
-  it at once. Only quantities can be corrected.
+  it at once. Only quantities can be corrected. A transfer's correction is a
+  transfer of its own, worked like any other (10.7, **Corrections**).
 - **Returns.** A completed receipt, delivery or transfer offers **Create
   return**. A receipt's return is a delivery back to the supplier, taken off
   the shelf the goods were received onto.
@@ -2131,6 +2134,14 @@ as any document: one cannot be created in a closed month, and one whose month
 has closed since it was written cannot be confirmed or completed until the
 month is reopened. A correction has no date of its own to change, so the
 period that decides is the day it was written.
+
+A **transfer** is corrected by moving the difference, in a new transfer that
+names the one it corrects and is confirmed and completed like any other. Fewer
+moved than booked go back from the destination to the source; more moved than
+booked are taken from the source again, and the correction is refused when the
+source does not hold them. Raise some lines and lower others in two separate
+corrections. The correcting transfer is not itself corrected, returned or
+undone: correct the original again.
 
 **Closing a period.** **Period closure** closes a calendar month
 (10.8). In a closed month no document can be created, edited, confirmed,
@@ -3114,6 +3125,9 @@ parts can give several. Open each of them and receive its goods when they are
 really back, as any receipt (chapter 10). Each then reads **Returned**: its
 goods are in stock, the order shows that much less shipped and the customer
 owes less. Money already paid is given back as a negative payment (16.6).
+The shipment's record under **Invoice** drops the returned goods too, and goes
+away when nothing is left to invoice, unless it was already sent to your
+invoicing program or invoiced; correct that invoice in the program.
 
 ### 16.8 A customer's terms and standing orders
 

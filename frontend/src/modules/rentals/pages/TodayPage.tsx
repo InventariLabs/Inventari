@@ -1,52 +1,63 @@
-import { useEffect } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import {
-  Clock,
   PackageOpen,
   Plus,
+  ScanLine,
   Undo2,
   Wrench,
   BookOpen,
 } from "lucide-react";
 
 import {
+  Badge,
   Card,
   EmptyState,
   PHONE_QUERY,
   PageActions,
   QueryResult,
   ReadOnlyNotice,
-  StatStrip,
-  buttonVariants,
   formatDateInZone,
   useCanWrite,
+  useHasPermission,
   useMediaQuery,
   useModulePageHeader,
   useOrganizationTimezone,
 } from "@/module-sdk";
 
-import { BookingStateBadge } from "../components/BookingStateBadge";
+import { LateReturn, TodayCard, type CardKind } from "../components/TodayCards";
 import { useToday } from "../hooks/useRentals";
 import { useUnitNames } from "../hooks/useUnitNames";
 import type { Today, TodayItem } from "../api/rentals";
 
 export default function TodayPage() {
-  const { t } = useTranslation("rentals");
+  const { t, i18n } = useTranslation("rentals");
   const { setHeader } = useModulePageHeader();
   const timezone = useOrganizationTimezone();
   const canWrite = useCanWrite("rentals");
+  // The scanner is the application's own, open to whoever may read its items.
+  const canScan = useHasPermission("items:read");
   const today = useToday();
-  const units = useUnitNames();
   const isPhone = useMediaQuery(PHONE_QUERY);
+  const now = useMinuteClock();
+  const language = i18n.language;
 
   useEffect(() => {
     setHeader({
       // A phone's module bar already names the module.
-      title: isPhone ? t("tabs.today") : t("title"),
-      subtitle: today.data
-        ? formatDateInZone(today.data.date, timezone)
-        : undefined,
+      title: today.data
+        ? longDate(today.data.date, language, timezone)
+        : isPhone
+          ? t("tabs.today")
+          : t("title"),
+      subtitle: today.data ? dayCounts(t, today.data) : undefined,
+      subtitleOnPhone: true,
+      statusBadge: today.data?.late_count ? (
+        <Badge variant="danger">
+          {t("today.lateSummary", { count: today.data.late_count })}
+        </Badge>
+      ) : undefined,
       actions: (
         <PageActions
           size="default"
@@ -55,9 +66,20 @@ export default function TodayPage() {
               id: "guide",
               label: t("today.guide"),
               menuIcon: <BookOpen size={16} />,
-              variant: "outline",
+              variant: "ghost",
               to: "/rentals/guide",
             },
+            ...(canScan
+              ? [
+                  {
+                    id: "scan",
+                    label: t("common:navigation.scan"),
+                    menuIcon: <ScanLine size={16} />,
+                    variant: "outline" as const,
+                    to: "/inventory/scan",
+                  },
+                ]
+              : []),
             ...(canWrite
               ? [
                   {
@@ -77,427 +99,248 @@ export default function TodayPage() {
         />
       ),
     });
-  }, [setHeader, t, today.data, timezone, canWrite, isPhone]);
+  }, [
+    setHeader,
+    t,
+    today.data,
+    language,
+    timezone,
+    canScan,
+    canWrite,
+    isPhone,
+  ]);
 
   return (
     <div className="flex flex-col gap-3.5 md:gap-5">
       <ReadOnlyNotice module="rentals" />
       <QueryResult query={today}>
         {(data) => (
-          <div className="flex flex-col gap-3.5 md:gap-5">
-            <Counters counts={data} phone={isPhone} />
-
-            {/* A phone draws only the sections that hold something, and says a quiet
-                day once. */}
-            {isPhone && !data.pickups.length && !data.returns.length ? (
-              <Card className="px-4 py-3.5 text-sm text-on-secondary">
-                {t("today.quiet")}
-              </Card>
-            ) : null}
-
-            <div className="flex flex-wrap items-start gap-3.5 md:gap-5">
-              <div className="flex min-w-0 flex-[999_1_520px] flex-col gap-3.5 md:gap-5">
-                <Section
-                  title={t("today.lateTitle")}
-                  hidden={isPhone && !data.late.length}
-                >
-                  {data.late.length === 0 ? (
-                    <EmptyState
-                      variant="compact"
-                      className="rounded-none border-0 shadow-none"
-                      icon={Clock}
-                      title={t("today.noLate")}
-                      description={t("today.noLateHint")}
-                    />
-                  ) : (
-                    data.late.map((item) => (
-                      <BookingRow
-                        key={item.booking_id}
-                        item={item}
-                        late
-                        timeOf="due"
-                        lateMinutes={item.late_minutes}
-                        action={
-                          canWrite ? (
-                            <div className="flex flex-wrap gap-2">
-                              <Link
-                                to={`/rentals/bookings/${item.booking_id}`}
-                                aria-label={t("today.extendNamed", {
-                                  name: item.what,
-                                })}
-                                className={buttonVariants({
-                                  variant: "outline",
-                                  size: "sm",
-                                })}
-                              >
-                                {t("today.extend")}
-                              </Link>
-                              <Link
-                                to={`/rentals/bookings/${item.booking_id}`}
-                                aria-label={t("today.takeBackNamed", {
-                                  name: item.what,
-                                })}
-                                className={buttonVariants({
-                                  variant: "primary",
-                                  size: "sm",
-                                })}
-                              >
-                                {t("today.takeBack")}
-                              </Link>
-                            </div>
-                          ) : undefined
-                        }
-                      />
-                    ))
-                  )}
-                </Section>
-
-                {(data.expired ?? []).length ? (
-                  <Section title={t("today.expiredTitle")}>
-                    <p className="px-4 pt-3 text-xs text-on-muted">
-                      {t("today.expiredHint")}
-                    </p>
-                    {(data.expired ?? []).map((item) => (
-                      <BookingRow
-                        key={item.booking_id}
-                        item={item}
-                        badge="RESERVED"
-                        timeOf="return"
-                        action={
-                          canWrite ? (
-                            <Link
-                              to={`/rentals/bookings/${item.booking_id}`}
-                              aria-label={t("today.extendNamed", {
-                                name: item.what,
-                              })}
-                              className={buttonVariants({
-                                variant: "outline",
-                                size: "sm",
-                              })}
-                            >
-                              {t("today.extend")}
-                            </Link>
-                          ) : undefined
-                        }
-                      />
-                    ))}
-                  </Section>
-                ) : null}
-
-                <Section
-                  title={t("today.pickupsTitle")}
-                  hidden={isPhone && !data.pickups.length}
-                >
-                  {data.pickups.length === 0 ? (
-                    <EmptyState
-                      variant="compact"
-                      className="rounded-none border-0 shadow-none"
-                      icon={PackageOpen}
-                      title={t("today.noPickups")}
-                      description={t("today.noPickupsHint")}
-                    />
-                  ) : (
-                    data.pickups.map((item) => (
-                      <BookingRow
-                        key={item.booking_id}
-                        item={item}
-                        badge="RESERVED"
-                        action={
-                          canWrite ? (
-                            <Link
-                              to={`/rentals/bookings/${item.booking_id}/pickup`}
-                              aria-label={t("today.handOutNamed", {
-                                name: item.what,
-                              })}
-                              className={buttonVariants({
-                                variant: "outline",
-                                size: "sm",
-                              })}
-                            >
-                              {t("today.handOut")}
-                            </Link>
-                          ) : undefined
-                        }
-                      />
-                    ))
-                  )}
-                </Section>
-
-                <Section
-                  title={t("today.returnsTitle")}
-                  hidden={isPhone && !data.returns.length}
-                >
-                  {data.returns.length === 0 ? (
-                    <EmptyState
-                      variant="compact"
-                      className="rounded-none border-0 shadow-none"
-                      icon={Undo2}
-                      title={t("today.noReturns")}
-                      description={t("today.noReturnsHint")}
-                    />
-                  ) : (
-                    data.returns.map((item) => (
-                      <BookingRow
-                        key={item.booking_id}
-                        item={item}
-                        timeOf="return"
-                        badge="PICKED_UP"
-                        action={
-                          canWrite ? (
-                            <Link
-                              to={`/rentals/bookings/${item.booking_id}`}
-                              aria-label={t("today.takeBackNamed", {
-                                name: item.what,
-                              })}
-                              className={buttonVariants({
-                                variant: "outline",
-                                size: "sm",
-                              })}
-                            >
-                              {t("today.takeBack")}
-                            </Link>
-                          ) : undefined
-                        }
-                      />
-                    ))
-                  )}
-                </Section>
-              </div>
-
-              <aside className="min-w-0 flex-1 basis-72">
-                <Section
-                  title={t("today.inServiceTitle")}
-                  hidden={isPhone && !serviced(data)}
-                  count={isPhone ? serviced(data) : undefined}
-                >
-                  {serviced(data) === 0 ? (
-                    <EmptyState
-                      variant="compact"
-                      className="rounded-none border-0 shadow-none"
-                      icon={Wrench}
-                      title={t("today.noService")}
-                      description={t("today.noServiceHint")}
-                    />
-                  ) : (
-                    <>
-                      {data.in_service.map((block) => (
-                        <div
-                          key={block.id}
-                          className="flex flex-col gap-0.5 border-b border-border px-4 py-3.5 last:border-b-0"
-                        >
-                          <span className="text-sm font-semibold">
-                            {units.label(block.item_id, {
-                              name: block.item_name,
-                              serial_number: block.item_serial_number,
-                            })}
-                          </span>
-                          <span className="text-sm text-on-muted">
-                            {t("today.until", {
-                              date: formatDateInZone(block.ends_at, timezone),
-                            })}
-                            {" · "}
-                            {block.reason}
-                          </span>
-                        </div>
-                      ))}
-                      {(data.in_repair ?? []).map((repair) => (
-                        <div
-                          key={repair.item_id}
-                          className="flex flex-col gap-0.5 border-b border-border px-4 py-3.5 last:border-b-0"
-                        >
-                          <span className="text-sm font-semibold">
-                            {units.label(repair.item_id, {
-                              name: repair.item_name,
-                              serial_number: repair.item_serial_number,
-                            })}
-                          </span>
-                          <span className="text-sm text-on-muted">
-                            {t("today.repairNoDate")}
-                          </span>
-                        </div>
-                      ))}
-                    </>
-                  )}
-                  <p className="px-4 pb-4 pt-2 text-xs text-on-muted">
-                    {t("today.serviceNote")}
-                  </p>
-                </Section>
-              </aside>
-            </div>
-          </div>
+          <Board data={data} now={now} canWrite={canWrite} phone={isPhone} />
         )}
       </QueryResult>
     </div>
   );
 }
 
-/** How many units a service window or an open repair keeps back. */
-function serviced(data: Today): number {
-  return data.in_service.length + (data.in_repair ?? []).length;
+/** The time, moved on each minute, for how soon the next pickup is. */
+function useMinuteClock(): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
+  return now;
+}
+
+/** "Wednesday, 30 December", on the organization's calendar. */
+function longDate(at: string, language: string, timeZone?: string): string {
+  const words = new Intl.DateTimeFormat(language, {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    timeZone,
+  }).format(new Date(at));
+  return words.charAt(0).toLocaleUpperCase(language) + words.slice(1);
+}
+
+/** The day's counts for the line under its date; a day with nothing late says that. */
+function dayCounts(t: TFunction<"rentals">, day: Today): string {
+  return [
+    t("today.pickupsSummary", { count: day.pickups_count }),
+    t("today.returnsSummary", { count: day.returns_count }),
+    ...(day.late_count ? [] : [t("today.noLate")]),
+  ].join(" · ");
 }
 
 /**
- * The day in three figures: cards from `md` up, one strip on a phone, where late is red
- * only while something is.
+ * Late returns across the top, then what goes out beside what comes back. A phone draws
+ * only what holds something, in the same order, and says a quiet day once.
  */
-function Counters({ counts, phone }: { counts: Today; phone: boolean }) {
+function Board({
+  data,
+  now,
+  canWrite,
+  phone,
+}: {
+  data: Today;
+  now: number;
+  canWrite: boolean;
+  phone: boolean;
+}) {
   const { t } = useTranslation("rentals");
-  if (phone)
-    return (
-      <StatStrip
-        phoneRow
-        items={[
-          {
-            key: "pickups",
-            label: t("today.pickupsShort"),
-            value: counts.pickups_count,
-          },
-          {
-            key: "returns",
-            label: t("today.returnsShort"),
-            value: counts.returns_count,
-          },
-          {
-            key: "late",
-            label: t("today.lateCount"),
-            value: counts.late_count,
-            tone: counts.late_count > 0 ? "danger" : "default",
-          },
-        ]}
+  const expired = data.expired ?? [];
+  const cards = (items: TodayItem[], kind: CardKind) =>
+    items.map((item, index) => (
+      <TodayCard
+        key={item.booking_id}
+        item={item}
+        kind={kind}
+        next={kind === "pickup" && index === 0}
+        now={now}
+        canWrite={canWrite}
       />
-    );
+    ));
   return (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-      <CounterCard
-        label={t("today.pickupsCount")}
-        value={counts.pickups_count}
-      />
-      <CounterCard
-        label={t("today.returnsCount")}
-        value={counts.returns_count}
-      />
-      <CounterCard
-        label={t("today.lateCount")}
-        value={counts.late_count}
-        danger={counts.late_count > 0}
-      />
+    <div className="flex flex-col gap-3.5 md:gap-5">
+      {data.late.length ? (
+        <section
+          aria-label={t("today.lateTitle")}
+          className="flex flex-col gap-3"
+        >
+          {data.late.map((item) => (
+            <LateReturn key={item.booking_id} item={item} canWrite={canWrite} />
+          ))}
+        </section>
+      ) : null}
+
+      {phone && !data.pickups.length && !data.returns.length ? (
+        <Card className="px-4 py-3.5 text-sm text-on-secondary">
+          {t("today.quiet")}
+        </Card>
+      ) : null}
+
+      <div className="grid grid-cols-1 items-start gap-3.5 md:gap-5 xl:grid-cols-2">
+        <Column
+          title={t("today.pickupsTitle")}
+          count={data.pickups.length}
+          hidden={phone && !data.pickups.length}
+        >
+          {data.pickups.length ? (
+            cards(data.pickups, "pickup")
+          ) : (
+            <EmptyState
+              variant="compact"
+              icon={PackageOpen}
+              title={t("today.noPickups")}
+              description={t("today.noPickupsHint")}
+            />
+          )}
+        </Column>
+        <div className="flex min-w-0 flex-col gap-3.5 md:gap-5">
+          <Column
+            title={t("today.returnsTitle")}
+            count={data.returns.length}
+            hidden={phone && !data.returns.length}
+          >
+            {data.returns.length ? (
+              cards(data.returns, "return")
+            ) : (
+              <EmptyState
+                variant="compact"
+                icon={Undo2}
+                title={t("today.noReturns")}
+                description={t("today.noReturnsHint")}
+              />
+            )}
+          </Column>
+          <InService data={data} phone={phone} />
+        </div>
+      </div>
+
+      {expired.length ? (
+        <Column
+          title={t("today.expiredTitle")}
+          count={expired.length}
+          hint={t("today.expiredHint")}
+        >
+          {cards(expired, "expired")}
+        </Column>
+      ) : null}
     </div>
   );
 }
 
-function CounterCard({
-  label,
-  value,
-  danger,
-}: {
-  label: string;
-  value: number;
-  danger?: boolean;
-}) {
-  return (
-    <Card
-      className={
-        danger
-          ? "border-red-200 bg-red-50 px-4 py-4"
-          : "bg-surface-card px-4 py-4"
-      }
-    >
-      <span
-        className={`text-xs ${danger ? "text-on-danger" : "text-on-muted"}`}
-      >
-        {label}
-      </span>
-      <span
-        className={`block text-xl font-semibold ${danger ? "text-on-danger" : ""}`}
-      >
-        {value}
-      </span>
-    </Card>
-  );
-}
-
-function Section({
+function Column({
   title,
   count,
+  hint,
   hidden,
   children,
 }: {
   title: string;
-  count?: number;
+  count: number;
+  hint?: string;
   hidden?: boolean;
-  children: React.ReactNode;
+  children: ReactNode;
 }) {
   if (hidden) return null;
   return (
-    <section className="overflow-hidden rounded-xl border border-border bg-surface-card">
-      <h2 className="border-b border-border px-4 py-3.5 text-sm md:text-base font-semibold">
+    <section className="flex min-w-0 flex-col gap-3">
+      <h2 className="text-base font-semibold text-on md:text-lg">
         {title}
-        {count ? <span className="ml-2 text-on-muted">{count}</span> : null}
+        <span className="ml-2 font-normal text-on-muted">{count}</span>
       </h2>
+      {hint ? <p className="text-xs text-on-muted">{hint}</p> : null}
       {children}
     </section>
   );
 }
 
-function BookingRow({
-  item,
-  late,
-  lateMinutes,
-  badge,
-  timeOf = "start",
-  action,
-}: {
-  item: TodayItem;
-  late?: boolean;
-  lateMinutes?: number;
-  badge?: "RESERVED" | "PICKED_UP";
-  /** Which moment the row leads with: pickup, return, or a missed due date. */
-  timeOf?: "start" | "return" | "due";
-  /** The write the row offers; a reader who may not write gets none. */
-  action?: React.ReactNode;
-}) {
+/** What a service window or an open repair keeps back. */
+function InService({ data, phone }: { data: Today; phone: boolean }) {
   const { t } = useTranslation("rentals");
   const timezone = useOrganizationTimezone();
-  const at = timeOf === "start" ? item.at : item.until;
+  const units = useUnitNames();
+  const repairs = data.in_repair ?? [];
+  const kept = data.in_service.length + repairs.length;
+  if (phone && !kept) return null;
   return (
-    <div className="flex flex-wrap items-center gap-3 border-b border-border px-4 py-3.5 last:border-b-0">
-      <span className="w-14 text-sm font-semibold text-on-muted">
-        {formatDateInZone(at, timezone, { variant: "time" })}
-      </span>
-      <Link
-        to={`/rentals/bookings/${item.booking_id}`}
-        className="min-w-0 flex-[1_1_240px] no-underline"
-      >
-        <span className="block text-sm font-semibold text-on">{item.what}</span>
-        <span className="block text-sm text-on-muted">
-          {item.borrower_name}
-          {timeOf === "due" && item.until
-            ? ` · ${t("today.wasDue", {
-                date: formatDateInZone(item.until, timezone, {
-                  variant: "datetime",
-                }),
-              })}`
-            : item.until && timeOf !== "due"
-              ? ` · ${t("today.untilShort", {
-                  date: formatDateInZone(item.until, timezone),
-                })}`
-              : ""}
-        </span>
-      </Link>
-      {badge ? (
-        <BookingStateBadge
-          status={badge}
-          isLate={late}
-          lateMinutes={lateMinutes}
+    <section className="overflow-hidden rounded-xl border border-border bg-surface-card">
+      <h2 className="border-b border-border px-4 py-3.5 text-sm font-semibold md:text-base">
+        {t("today.inServiceTitle")}
+        {phone ? <span className="ml-2 text-on-muted">{kept}</span> : null}
+      </h2>
+      {kept === 0 ? (
+        <EmptyState
+          variant="compact"
+          className="rounded-none border-0 shadow-none"
+          icon={Wrench}
+          title={t("today.noService")}
+          description={t("today.noServiceHint")}
         />
       ) : (
-        <BookingStateBadge
-          status="PICKED_UP"
-          isLate={late}
-          lateMinutes={lateMinutes}
-        />
+        <>
+          {data.in_service.map((block) => (
+            <div
+              key={block.id}
+              className="flex flex-col gap-0.5 border-b border-border px-4 py-3.5 last:border-b-0"
+            >
+              <span className="text-sm font-semibold">
+                {units.label(block.item_id, {
+                  name: block.item_name,
+                  serial_number: block.item_serial_number,
+                })}
+              </span>
+              <span className="text-sm text-on-muted">
+                {t("today.until", {
+                  date: formatDateInZone(block.ends_at, timezone),
+                })}
+                {" · "}
+                {block.reason}
+              </span>
+            </div>
+          ))}
+          {repairs.map((repair) => (
+            <div
+              key={repair.item_id}
+              className="flex flex-col gap-0.5 border-b border-border px-4 py-3.5 last:border-b-0"
+            >
+              <span className="text-sm font-semibold">
+                {units.label(repair.item_id, {
+                  name: repair.item_name,
+                  serial_number: repair.item_serial_number,
+                })}
+              </span>
+              <span className="text-sm text-on-muted">
+                {t("today.repairNoDate")}
+              </span>
+            </div>
+          ))}
+        </>
       )}
-      {action}
-    </div>
+      <p className="px-4 pb-4 pt-2 text-xs text-on-muted">
+        {t("today.serviceNote")}
+      </p>
+    </section>
   );
 }

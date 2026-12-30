@@ -8,6 +8,7 @@ from uuid import UUID, uuid4
 
 import pytest
 
+from app.core.exceptions import ServiceRejectionError
 from app.modules.warehouse._stock_executor_helpers import (
     CorrectionItemMissingError,
 )
@@ -126,7 +127,7 @@ def _patch_core_api(mock_core: MagicMock) -> ExitStack:
     # unit before touching anything. These lines name no unit, so the default
     # hands the number back — the real function's own answer for that case.
     mock_core.uoms.to_stock_uom_async = AsyncMock(
-        side_effect=lambda _db, _org, _template_id, quantity, _uom_id, **_: quantity
+        side_effect=lambda _db, _org, _template_id, quantity, _uom_id: quantity
     )
 
     # A record that predates its card gets one adopted before the outbound
@@ -596,6 +597,7 @@ class TestExecuteCorrection:
         mock_core = MagicMock()
         mock_core.items.get_async = AsyncMock(return_value=item)
         mock_core.items.update_quantity_async = AsyncMock(return_value=item)
+        mock_core.items.posting_shelf_async = AsyncMock(return_value=item.location_id)
         mock_core.valuation.record_receipt_async = AsyncMock()
         mock_core.valuation.record_delivery_async = AsyncMock()
         mock_core.valuation.record_unpriced_receipt_async = AsyncMock()
@@ -634,6 +636,7 @@ class TestExecuteCorrection:
         mock_core = MagicMock()
         mock_core.items.get_async = AsyncMock(return_value=item)
         mock_core.items.update_quantity_async = AsyncMock(return_value=item)
+        mock_core.items.posting_shelf_async = AsyncMock(return_value=item.location_id)
         mock_core.valuation.record_receipt_async = AsyncMock()
         mock_core.valuation.record_delivery_async = AsyncMock()
         with _patch_core_api(mock_core):
@@ -680,6 +683,7 @@ class TestExecuteCorrection:
         mock_core = MagicMock()
         mock_core.items.get_async = AsyncMock(return_value=item)
         mock_core.items.update_quantity_async = AsyncMock(return_value=item)
+        mock_core.items.posting_shelf_async = AsyncMock(return_value=item.location_id)
         mock_core.valuation.record_receipt_async = AsyncMock()
         mock_core.valuation.record_delivery_async = AsyncMock()
         mock_core.valuation.record_unpriced_receipt_async = AsyncMock()
@@ -731,6 +735,7 @@ class TestExecuteCorrection:
         mock_core = MagicMock()
         mock_core.items.get_async = AsyncMock(return_value=item)
         mock_core.items.update_quantity_async = AsyncMock(return_value=item)
+        mock_core.items.posting_shelf_async = AsyncMock(return_value=item.location_id)
         mock_core.stock.get_lot_by_name_async = AsyncMock(return_value=None)
         mock_core.stock.list_lots_async = AsyncMock()
         mock_core.stock.get_or_create_lot_async = AsyncMock()
@@ -742,123 +747,31 @@ class TestExecuteCorrection:
         mock_core.stock.list_lots_async.assert_not_awaited()
 
     # ------------------------------------------------------------------
-    # A correction lands where the original landed, not on the record's
-    # current shelf — the original line's executed place when it has one, the
-    # document's own location otherwise
+    # A correction's movement goes where the record stands, which is where
+    # its number changes: not where the document or the original pointed
     # ------------------------------------------------------------------
     @pytest.mark.asyncio
-    async def test_correction_receipt_uses_target_location(self) -> None:
-        """No executed place on the original line leaves the doc target."""
+    @pytest.mark.parametrize(
+        ('original_type', 'end'),
+        [('IN', 'to_location_id'), ('OUT', 'from_location_id')],
+    )
+    async def test_correction_moves_the_shelf_the_record_stands_on(
+        self, original_type: str, end: str
+    ) -> None:
         db = _make_async_db()
         user_id = uuid4()
-        item_loc = uuid4()
-        target_loc = uuid4()
+        record_loc = uuid4()
         tpl = _make_template()
         item = _make_item(
             quantity=Decimal('10'),
             template_id=tpl.id,
-            storage_location_id=item_loc,
-        )
-        original = MagicMock()
-        original.type = 'IN'
-        original.number = 'IN/2026/001'
-        mock_result = MagicMock()
-        mock_result.scalars.return_value.first.return_value = original
-        db.execute = AsyncMock(return_value=mock_result)
-        line = _make_line(
-            item_id=item.id,
-            product_template_id=tpl.id,
-            done_quantity=Decimal('5'),
-            unit_price=Decimal('12.00'),
-        )
-        doc = _make_doc(
-            doc_type='CORRECTION',
-            target_location_id=target_loc,
-            corrects_document_id=uuid4(),
-            lines=[line],
-        )
-        mock_core = MagicMock()
-        mock_core.items.get_async = AsyncMock(return_value=item)
-        mock_core.items.update_quantity_async = AsyncMock(return_value=item)
-        mock_core.valuation.record_receipt_async = AsyncMock()
-        with _patch_core_api(mock_core):
-            await _execute_correction(db, doc, user_id)
-        mock_core.stock.post_movement_async.assert_awaited_once()
-        call = mock_core.stock.post_movement_async.call_args
-        assert call.kwargs['to_location_id'] == target_loc
-        assert call.kwargs['to_location_id'] != item_loc
-
-    @pytest.mark.asyncio
-    async def test_correction_lands_where_the_delivery_landed(self) -> None:
-        """The original line's executed place beats the document's target.
-
-        A receipt lands the goods with the record it tops up, which is not
-        always where its document pointed. Trusting the document put a
-        correction's stock on a shelf the delivery never touched, and the
-        reconciliation report — which pairs the shelf the records make
-        against the movement ledger — named drift nobody caused.
-        """
-        db = _make_async_db()
-        user_id = uuid4()
-        item_loc = uuid4()
-        target_loc = uuid4()
-        landed_loc = uuid4()
-        tpl = _make_template()
-        item = _make_item(
-            quantity=Decimal('10'),
-            template_id=tpl.id,
-            storage_location_id=item_loc,
+            storage_location_id=record_loc,
         )
         original_line_id = uuid4()
         original = MagicMock()
-        original.type = 'IN'
-        original.number = 'IN/2026/001'
-        original.lines = [
-            MagicMock(id=original_line_id, executed_location_id=landed_loc)
-        ]
-        mock_result = MagicMock()
-        mock_result.scalars.return_value.first.return_value = original
-        db.execute = AsyncMock(return_value=mock_result)
-        line = _make_line(
-            item_id=item.id,
-            product_template_id=tpl.id,
-            done_quantity=Decimal('5'),
-            unit_price=Decimal('12.00'),
-        )
-        line.corrects_line_id = original_line_id
-        doc = _make_doc(
-            doc_type='CORRECTION',
-            target_location_id=target_loc,
-            corrects_document_id=uuid4(),
-            lines=[line],
-        )
-        mock_core = MagicMock()
-        mock_core.items.get_async = AsyncMock(return_value=item)
-        mock_core.items.update_quantity_async = AsyncMock(return_value=item)
-        mock_core.valuation.record_receipt_async = AsyncMock()
-        with _patch_core_api(mock_core):
-            await _execute_correction(db, doc, user_id)
-        mock_core.stock.post_movement_async.assert_awaited_once()
-        call = mock_core.stock.post_movement_async.call_args
-        assert call.kwargs['to_location_id'] == landed_loc
-        assert call.kwargs['to_location_id'] != target_loc
-
-    @pytest.mark.asyncio
-    async def test_correction_dispatch_uses_source_location(self) -> None:
-        """No executed place on a dispatch leaves the doc source."""
-        db = _make_async_db()
-        user_id = uuid4()
-        item_loc = uuid4()
-        source_loc = uuid4()
-        tpl = _make_template()
-        item = _make_item(
-            quantity=Decimal('10'),
-            template_id=tpl.id,
-            storage_location_id=item_loc,
-        )
-        original = MagicMock()
-        original.type = 'OUT'
-        original.number = 'OUT/2026/001'
+        original.type = original_type
+        original.number = 'DOC/2026/001'
+        original.lines = [MagicMock(id=original_line_id, executed_location_id=uuid4())]
         mock_result = MagicMock()
         mock_result.scalars.return_value.first.return_value = original
         db.execute = AsyncMock(return_value=mock_result)
@@ -867,75 +780,45 @@ class TestExecuteCorrection:
             product_template_id=tpl.id,
             done_quantity=Decimal('3'),
         )
+        line.corrects_line_id = original_line_id
         doc = _make_doc(
             doc_type='CORRECTION',
-            source_location_id=source_loc,
+            source_location_id=uuid4(),
+            target_location_id=uuid4(),
             corrects_document_id=uuid4(),
             lines=[line],
         )
         mock_core = MagicMock()
         mock_core.items.get_async = AsyncMock(return_value=item)
-        mock_core.items.update_quantity_async = AsyncMock(return_value=item)
+        mock_core.items.posting_shelf_async = AsyncMock(return_value=record_loc)
+        mock_core.valuation.record_receipt_async = AsyncMock()
         mock_core.valuation.record_delivery_async = AsyncMock()
         with _patch_core_api(mock_core):
             await _execute_correction(db, doc, user_id)
+        mock_core.stock.post_movement_async.assert_awaited_once()
         call = mock_core.stock.post_movement_async.call_args
-        assert call.kwargs['from_location_id'] == source_loc
+        assert call.kwargs[end] == record_loc
 
-    # ------------------------------------------------------------------
-    # INT correction rebalances source AND target shelves
-    # ------------------------------------------------------------------
     @pytest.mark.asyncio
-    async def test_correction_of_int_rebalances_both_shelves(self) -> None:
-        """Correcting INT moves the stock on both the source and the target."""
+    async def test_a_signed_correction_of_a_transfer_is_refused(self) -> None:
+        """A transfer is corrected by a transfer; a leftover signed draft is not."""
         db = _make_async_db()
-        user_id = uuid4()
-        source_loc = uuid4()
-        target_loc = uuid4()
-        tpl = _make_template()
-        item = _make_item(
-            quantity=Decimal('10'),
-            template_id=tpl.id,
-            storage_location_id=target_loc,
-        )
         original = MagicMock()
         original.type = 'INT'
         original.number = 'INT/2026/001'
         mock_result = MagicMock()
         mock_result.scalars.return_value.first.return_value = original
         db.execute = AsyncMock(return_value=mock_result)
-        line = _make_line(
-            item_id=item.id,
-            product_template_id=tpl.id,
-            done_quantity=Decimal('-2'),
-        )
         doc = _make_doc(
             doc_type='CORRECTION',
-            source_location_id=source_loc,
-            target_location_id=target_loc,
             corrects_document_id=uuid4(),
-            lines=[line],
+            lines=[_make_line(done_quantity=Decimal('-2'))],
         )
-        mock_core = MagicMock()
-        mock_core.items.get_async = AsyncMock(return_value=item)
-        mock_core.items.update_quantity_async = AsyncMock(return_value=item)
-        mock_core.valuation.record_receipt_async = AsyncMock()
-        mock_core.valuation.record_delivery_async = AsyncMock()
-        with _patch_core_api(mock_core):
-            await _execute_correction(db, doc, user_id)
-        # effective_delta = +1 * -2 = -2
-        # target: delta=-2 → a take of 2 off the target's named grain
-        assert mock_core.stock.post_movement_async.await_count == 2
-        first = mock_core.stock.post_movement_async.await_args_list[0]
-        assert first.kwargs['from_location_id'] == target_loc
-        assert first.args[3] == Decimal('2')
-        # source: delta=+2 → a put of 2 at the source
-        second = mock_core.stock.post_movement_async.await_args_list[1]
-        assert second.kwargs['to_location_id'] == source_loc
-        assert second.args[3] == Decimal('2')
-        # SVL should NOT be called for INT corrections (transfers don't touch SVL)
-        mock_core.valuation.record_receipt_async.assert_not_awaited()
-        mock_core.valuation.record_delivery_async.assert_not_awaited()
+
+        with pytest.raises(ServiceRejectionError) as refused:
+            await _execute_correction(db, doc, uuid4())
+
+        assert refused.value.key == 'document_correction_of_a_transfer'
 
 
 @pytest.mark.unit

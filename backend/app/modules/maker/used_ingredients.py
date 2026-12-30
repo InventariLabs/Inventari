@@ -106,8 +106,17 @@ async def differences(
                 'production_used_not_in_run',
                 ingredient=template.name if template else template_id,
             )
-        if quantise(qty, _PLACES) != quantise(taken[template_id], _PLACES):
-            found.append(Difference(template_id, taken[template_id], qty))
+        kept = core_api.uoms.quantize(qty, None)
+        if qty > 0 and not kept:
+            template = await core_api.product_templates.get_async(
+                db, organization_id, template_id
+            )
+            raise ServiceRejectionError(
+                'stock_quantity_below_precision',
+                product=template.name if template else template_id,
+            )
+        if kept != core_api.uoms.quantize(taken[template_id], None):
+            found.append(Difference(template_id, taken[template_id], kept))
     return found
 
 

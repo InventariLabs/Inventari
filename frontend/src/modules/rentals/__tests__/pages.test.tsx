@@ -367,12 +367,9 @@ afterEach(() => {
 });
 
 describe("rentals screens", () => {
-  it("Today shows the day's counts, the late loan and the unit in service", async () => {
+  it("Today shows the late loan and the unit in service", async () => {
     renderPage(<TodayPage />);
-    await screen.findByText("3");
-    expect(screen.getByText("2")).toBeInTheDocument();
-    expect(screen.getByText("1")).toBeInTheDocument();
-    expect(screen.getByText(/Jan Wiśniewski/)).toBeInTheDocument();
+    expect(await screen.findByText(/Jan Wiśniewski/)).toBeInTheDocument();
     expect(screen.getByText(/Aparat A7 #1/)).toBeInTheDocument();
     expect(screen.getByText(/was due/)).toBeInTheDocument();
     expect(screen.getByText("9 minutes late")).toBeInTheDocument();
@@ -388,7 +385,7 @@ describe("rentals screens", () => {
     expect(screen.getByText("In repair, no return date")).toBeInTheDocument();
   });
 
-  it("Today keeps the late tile calm while nothing is late", async () => {
+  it("Today draws nothing above the columns while nothing is late", async () => {
     server.use(
       http.get("/api/v1/rentals/today", () =>
         HttpResponse.json({ ...today, late_count: 0, late: [] }),
@@ -396,8 +393,14 @@ describe("rentals screens", () => {
     );
     renderPage(<TodayPage />);
 
-    const tile = await screen.findByText("Late", { selector: "span" });
-    expect(tile.className).not.toContain("text-on-danger");
+    expect(
+      await screen.findByRole("heading", { name: /^Going out\s*1$/ }),
+    ).toBeVisible();
+    // A desktop keeps the empty column and says what would show there.
+    expect(screen.getByText("No returns today.")).toBeVisible();
+    expect(
+      screen.queryByRole("region", { name: "Late" }),
+    ).not.toBeInTheDocument();
   });
 
   it("Today on a phone says a quiet day once and draws no empty section", async () => {
@@ -423,23 +426,22 @@ describe("rentals screens", () => {
       await screen.findByText("Nothing goes out or comes back today."),
     ).toBeVisible();
     expect(screen.queryByRole("heading")).not.toBeInTheDocument();
-    const late = screen.getByText("Late", { selector: "span" });
-    expect(late.nextElementSibling).not.toHaveClass("text-on-danger");
-    expect(screen.getByText("To hand out")).toBeVisible();
-    expect(screen.getByText("To take back")).toBeVisible();
+    expect(
+      screen.queryByRole("region", { name: "Late" }),
+    ).not.toBeInTheDocument();
   });
 
   it("Today on a phone draws the sections that hold something", async () => {
     mockPhoneViewport();
     renderPage(<TodayPage />);
 
-    expect(await screen.findByRole("heading", { name: "Late" })).toBeVisible();
+    expect(await screen.findByRole("region", { name: "Late" })).toBeVisible();
     expect(
-      screen.getByRole("heading", { name: "To hand out today" }),
+      screen.getByRole("heading", { name: /^Going out\s*1$/ }),
     ).toBeVisible();
     // Nothing comes back today, so there is no section saying so.
     expect(
-      screen.queryByRole("heading", { name: "To take back today" }),
+      screen.queryByRole("heading", { name: /^Coming back/ }),
     ).not.toBeInTheDocument();
     expect(
       screen.getByRole("heading", { name: /^In service\s*2$/ }),
@@ -447,9 +449,6 @@ describe("rentals screens", () => {
     expect(
       screen.queryByText("Nothing goes out or comes back today."),
     ).not.toBeInTheDocument();
-    expect(
-      screen.getByText("Late", { selector: "span" }).nextElementSibling,
-    ).toHaveClass("text-on-danger");
   });
 
   it("Today on a phone keeps the guide in the menu and New beside the title", async () => {

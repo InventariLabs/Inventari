@@ -24,7 +24,7 @@ from app.i18n import Language
 from app.i18n.service import get_shopping_label
 from app.modules.purchase_orders.purchase_orders_api import purchase_orders_api
 
-from ._helpers import get_shopping_list_or_404
+from ._helpers import get_shopping_list_or_404, lock_list_lines
 from .models import ShoppingListItem
 
 
@@ -44,6 +44,7 @@ async def convert_list_to_po_async(
     item qualifies for conversion.
     """
     shopping_list = await get_shopping_list_or_404(db, list_id, org_id, lang)
+    await lock_list_lines(db, list_id)
 
     org = await core_api.organizations.get_async(db, org_id)
     enabled = set(org.enabled_modules or []) if org else set()

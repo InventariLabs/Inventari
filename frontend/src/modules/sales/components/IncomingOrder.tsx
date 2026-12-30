@@ -42,7 +42,7 @@ import {
   useRemoveLine,
   useSupply,
 } from "../hooks/useSales";
-import { useMoney } from "../lib/money";
+import { useMoney, useUnitMoney } from "../lib/money";
 import { LinkNoEmailHint } from "./LinkNoEmailHint";
 import { OrderHistory } from "./OrderHistory";
 import { OrderTotalRow } from "./OrderTotalRow";
@@ -541,6 +541,7 @@ function Line({
 }) {
   const { t } = useTranslation("sales");
   const money = useMoney();
+  const unitPrice = useUnitMoney();
   const onPhone = useRecordOnPhone();
   const quantity = Number(line.quantity);
   const supply = useSupply(
@@ -643,7 +644,7 @@ function Line({
               </FieldRow>
             ) : null}
             <FieldRow label={t("lines.netPrice")}>
-              {money(line.unit_price, order.currency)}
+              {unitPrice(line.unit_price, order.currency)}
             </FieldRow>
             <FieldRow label={t("incoming.vat")}>{taxRate}</FieldRow>
           </dl>
@@ -674,7 +675,7 @@ function Line({
         <span>{availability}</span>
         <span className="lg:text-right tabular-nums">
           <span className={label}>{t("lines.netPrice")}: </span>
-          {money(line.unit_price, order.currency)}
+          {unitPrice(line.unit_price, order.currency)}
         </span>
         <span className="lg:text-right tabular-nums">
           <span className={label}>{t("incoming.vat")}: </span>

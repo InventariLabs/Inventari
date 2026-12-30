@@ -1,4 +1,4 @@
-"""An amount the product's stock unit rounds to nothing is refused as too fine."""
+"""The API answers an amount that rounds to nothing with the reason for it."""
 
 from __future__ import annotations
 
@@ -75,7 +75,7 @@ def test_part_of_a_gram_of_a_product_kept_in_kilograms(
         response = ask_to_complete(client, doc_auth_headers, document['id'])
 
     assert response.status_code == status.HTTP_400_BAD_REQUEST, response.text
-    assert response.json()['detail']['code'] == 'UOM_QUANTITY_TOO_MANY_DECIMAL_PLACES'
+    assert response.json()['detail']['code'] == 'STOCK_QUANTITY_BELOW_PRECISION'
 
 
 def test_a_correction_by_part_of_a_gram(
@@ -126,4 +126,4 @@ def test_a_correction_by_part_of_a_gram(
             response = ask_to_complete(client, doc_auth_headers, correction['id'])
 
     assert response.status_code == status.HTTP_400_BAD_REQUEST, response.text
-    assert response.json()['detail']['code'] == 'UOM_QUANTITY_TOO_MANY_DECIMAL_PLACES'
+    assert response.json()['detail']['code'] == 'STOCK_QUANTITY_BELOW_PRECISION'

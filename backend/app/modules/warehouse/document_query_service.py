@@ -399,7 +399,8 @@ async def _attach_return_of(db: AsyncSession, doc: Document) -> None:
 async def _attach_returns(db: AsyncSession, doc: Document) -> None:
     """Populate the transient ``returns``: what was sent back from *doc*.
 
-    A cancelled return sent nothing back and is left out.
+    A cancelled return sent nothing back and is left out, and so is one that corrects
+    *doc*: it is listed with the corrections.
     """
     result = await db.execute(
         select(Document.id, Document.number, Document.type)
@@ -412,6 +413,7 @@ async def _attach_returns(db: AsyncSession, doc: Document) -> None:
             DocumentRelation.relation_type == 'returns',
             Document.organization_id == doc.organization_id,
             Document.status != DocumentStatus.CANCELLED.value,
+            Document.corrects_document_id.is_distinct_from(doc.id),
         )
         .order_by(Document.created_at, Document.id)
     )

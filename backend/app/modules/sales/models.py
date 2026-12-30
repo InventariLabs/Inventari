@@ -179,8 +179,10 @@ class SalesOrderLine(CoreModelBase):
     discount_percent: Mapped[Decimal] = mapped_column(
         Numeric(5, 2), default=Decimal('0')
     )
-    #: The discounted net unit price rounded to the cent: what the WZ gets.
-    unit_price: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
+    #: The discounted net unit price: what the WZ gets.
+    unit_price: Mapped[Decimal | None] = mapped_column(
+        Numeric(PRICE_MAX_DIGITS, PRICE_SCALE)
+    )
     tax_rate: Mapped[Decimal | None] = mapped_column(Numeric(5, 2))
     promised_date: Mapped[date | None] = mapped_column(Date)
     line_net: Mapped[Decimal | None] = mapped_column(Numeric(14, 2))
@@ -306,8 +308,8 @@ class SalesInvoiceRecord(CoreModelBase):
     """What one shipment makes ready to invoice, and what became of it.
 
     ``data`` (``InvoiceRecordData``, with its own version) is written once from the
-    order and never rewritten; only the state and what the invoicing program or the
-    person answered change.
+    order. Only goods that come back while nobody has invoiced the record change it;
+    otherwise the state and what the invoicing program or the person answered change.
     """
 
     __tablename__ = 'sales_invoice_records'

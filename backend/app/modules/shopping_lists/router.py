@@ -409,13 +409,7 @@ async def add_all_suggestions_to_list(
     lang = get_current_lang()
     org_id = require_org(current_user)
     await _require_writable_list(db, list_id, org_id, lang)
-    existing_items_data, unique_suggestions = await get_suggestions_for_list(
-        list_id, org_id, db
-    )
-
-    added_count, added_items = await add_suggestions_to_list(
-        list_id, unique_suggestions, existing_items_data, db
-    )
+    added_count, added_items = await add_suggestions_to_list(list_id, org_id, db)
 
     suggestion_schemas = [
         ShoppingSuggestionSchema(

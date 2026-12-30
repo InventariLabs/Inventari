@@ -11,7 +11,7 @@ import {
   useSetBasePrice,
   useSetCustomerPrice,
 } from "../hooks/useSales";
-import { useMoney } from "../lib/money";
+import { useUnitMoney } from "../lib/money";
 import type { PriceScope } from "../lib/priceLines";
 
 /** A price as a field that saves as it is left. */
@@ -42,7 +42,7 @@ export function PriceCell({
   describedBy?: string;
 }) {
   const { t } = useTranslation("sales");
-  const money = useMoney();
+  const money = useUnitMoney();
   const setBase = useSetBasePrice();
   const setCustomer = useSetCustomerPrice();
   const removeBase = useRemoveBasePrice();

@@ -688,9 +688,7 @@ class TestEating:
         )
 
         assert response.status_code == 400, response.text
-        assert response.json()['detail']['code'] == (
-            'UOM_QUANTITY_TOO_MANY_DECIMAL_PLACES'
-        )
+        assert response.json()['detail']['code'] == ('STOCK_QUANTITY_BELOW_PRECISION')
         assert _read(client, auth_headers, plan_id)['entries'] == []
 
     def test_a_meal_that_would_take_nothing_from_stock_is_not_marked_eaten(
@@ -731,9 +729,7 @@ class TestEating:
         response = _eat(client, auth_headers, plan_id, planned['id'])
 
         assert response.status_code == 400, response.text
-        assert response.json()['detail']['code'] == (
-            'UOM_QUANTITY_TOO_MANY_DECIMAL_PLACES'
-        )
+        assert response.json()['detail']['code'] == ('STOCK_QUANTITY_BELOW_PRECISION')
         assert _on_hand(db_session, flour) == 2
         [entry] = _read(client, auth_headers, plan_id)['entries']
         assert entry['is_completed'] is False
