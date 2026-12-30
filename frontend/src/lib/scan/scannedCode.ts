@@ -20,3 +20,20 @@ export function scannedCode(raw: string): string {
     return read;
   }
 }
+
+/**
+ * A hyphenated ISBN-13 (`978-83-7578-063-5`) as the barcode under it; any other
+ * code as given. The server saves it so (`fold_hyphens`,
+ * `backend/app/core/barcode.py`); a screen that compares a typed code itself
+ * asks here.
+ */
+export function foldHyphens(code: string): string {
+  if (!code.includes("-")) return code;
+  const digits = code.replace(/[\s-]+/g, "");
+  if (!/^\d{13}$/.test(digits)) return code;
+  const sum = [...digits].reduce(
+    (total, digit, at) => total + Number(digit) * (at % 2 ? 3 : 1),
+    0,
+  );
+  return sum % 10 === 0 ? digits : code;
+}

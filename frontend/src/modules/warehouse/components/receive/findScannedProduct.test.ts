@@ -61,4 +61,11 @@ describe("findScannedProduct", () => {
       lotKnown: false,
     });
   });
+
+  it("saves a printed ISBN as the code its barcode reads", async () => {
+    const found = await findScannedProduct("978-83-7578-063-5");
+
+    expect(found).toMatchObject({ code: "9788375780635", product: null });
+    expect(api.readGs1).not.toHaveBeenCalled();
+  });
 });

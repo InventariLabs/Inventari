@@ -1900,6 +1900,35 @@ describe("ReceiveGoodsPage", () => {
     await waitFor(() => expect(first).not.toHaveFocus());
   });
 
+  it("creates a product under the ISBN typed with its hyphens", async () => {
+    state.search.mockResolvedValue([]);
+    vi.mocked(createProductTemplate).mockResolvedValue({
+      product_template_id: "tpl-book",
+      name: "9788375780635",
+      sku: null,
+      barcode: "9788375780635",
+    });
+    const user = userEvent.setup();
+    renderPage();
+    await user.type(
+      screen.getByRole("combobox", { name: "Scan or search a product" }),
+      "978-83-7578-063-5",
+    );
+    expect(await screen.findByText(/No product matches/)).toBeInTheDocument();
+
+    await user.selectOptions(
+      screen.getByLabelText("Unit of measure"),
+      "uom-pcs",
+    );
+    await user.click(screen.getByTestId("receive-scan-create"));
+
+    expect(createProductTemplate).toHaveBeenLastCalledWith(
+      "9788375780635",
+      "uom-pcs",
+      { barcode: "9788375780635" },
+    );
+  });
+
   it("offers to create a product the catalogue does not hold, and lines it", async () => {
     // A first delivery of goods the catalogue has never held: the search
     // must offer the product's creation with its unit, and the made product

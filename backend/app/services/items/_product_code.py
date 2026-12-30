@@ -12,6 +12,7 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.barcode import fold_hyphens
 from app.models.item import Item
 from app.models.product_template import ProductTemplate
 from app.services.items._module_owner import resolve_module_owner
@@ -164,6 +165,15 @@ async def place_edited_product_code_async(
         from ._create import refuse_taken_barcode
 
         refuse_taken_barcode(code)
+
+    if not item.barcode and template.barcode and fold_hyphens(template.barcode) == code:
+        # The row's own code, stored with its hyphens: it is not a second one.
+        update_data.pop('barcode')
+        if template.organization_id != org_id:
+            return {}
+        was, template.barcode = template.barcode, code
+        db.add(template)
+        return {'barcode': (was, code)}
 
     if (
         resolve_module_owner(item.meta_data) is not None

@@ -36,7 +36,7 @@ from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import StockQuantRowDTO
-from app.core.db_utils import count_window, escape_ilike, in_ids
+from app.core.db_utils import code_ilike, count_window, escape_ilike, in_ids
 from app.models.item import Item
 from app.models.partner import Partner
 from app.models.product_barcode import ProductBarcode
@@ -81,7 +81,7 @@ def _product_matches(pattern: str) -> ColumnElement[bool]:
     return or_(
         ProductTemplate.name.ilike(pattern),
         ProductTemplate.brand.ilike(pattern),
-        ProductTemplate.barcode.ilike(pattern),
+        code_ilike(ProductTemplate.barcode, pattern),
         ProductTemplate.sku.ilike(pattern),
     )
 
@@ -100,7 +100,7 @@ def searched_products(organization_id: UUID, pattern: str) -> CompoundSelect[Any
         .union(
             select(ProductBarcode.template_id).where(
                 ProductBarcode.organization_id == organization_id,
-                ProductBarcode.barcode.ilike(pattern),
+                code_ilike(ProductBarcode.barcode, pattern),
             ),
             select(StockLot.product_template_id).where(
                 StockLot.organization_id == organization_id,

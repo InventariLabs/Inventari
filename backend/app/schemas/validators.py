@@ -6,6 +6,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import AfterValidator, BeforeValidator, Field, StringConstraints
 
+from app.core.barcode import fold_hyphens
 from app.core.scan_links import scanned_code
 from app.core.shelf_life import SHELF_LIFE_MAX_DAYS
 
@@ -100,6 +101,10 @@ def normalize_barcode(v: Any) -> Any:
     from app.core.barcode import normalize_barcode as _normalize
 
     return _normalize(v) if isinstance(v, str) else v
+
+
+#: A code as a request types it, where only an ISBN's hyphens are dropped.
+HyphenlessCode = Annotated[str, AfterValidator(fold_hyphens)]
 
 
 #: A barcode in the shape its column keeps, for a list of them.

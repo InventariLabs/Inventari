@@ -7,6 +7,7 @@ import LoadingSpinner from "@/components/LoadingSpinner";
 import { RecordNotFound } from "@/components/ui/RecordNotFound";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { extractApiError } from "@/lib/errors";
+import { foldHyphens } from "@/module-sdk";
 import { QueryError, StaleRecordNotice } from "@/components/ui/QueryResult";
 import { useRecordOnPhone } from "@/module-sdk";
 import { useCountingHeader } from "../hooks/useCountingHeader";
@@ -208,7 +209,8 @@ export default function StockTakeCountingPage() {
   const handleSearchSelect = (item: Item) => {
     const isListed = lines.some((line) => line.item_id === item.id);
     const exactBarcode =
-      Boolean(item.barcode) && item.barcode!.trim() === searchQuery.trim();
+      Boolean(item.barcode) &&
+      item.barcode!.trim() === foldHyphens(searchQuery.trim());
     // An unlisted product has no card, so picking it adds it as a surplus; listed
     // ones only scroll, unless an exact barcode.
     if (!isListed || exactBarcode) {

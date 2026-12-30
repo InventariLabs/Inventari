@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/Input";
 import { hasModalLayerOpen } from "@/module-sdk";
 import { useCanWrite } from "@/hooks/useCanWrite";
 import { useScannerInput } from "@/hooks/useScannerInput";
+import { foldHyphens } from "@/module-sdk";
 import type { ProductSearchResult } from "@/modules/warehouse/api/documents";
 import { useProductSearch } from "@/modules/warehouse/hooks/useProductSearch";
 import { createProductTemplate } from "@/lib/api/productTemplateOptions";
@@ -150,10 +151,12 @@ export const ReceiveScanField = forwardRef<HTMLInputElement, Props>(
 
     // A code read into the field is both the new product's name and its
     // barcode: kept off the product, the next scan of the same code misses.
-    const createFromQuery = (name: string, uomId: string) =>
-      PLAIN_BARCODE.test(name)
-        ? createProductTemplate(name, uomId, { barcode: name })
+    const createFromQuery = (name: string, uomId: string) => {
+      const code = foldHyphens(name);
+      return PLAIN_BARCODE.test(code)
+        ? createProductTemplate(code, uomId, { barcode: code })
         : createProductTemplate(name, uomId);
+    };
 
     const chooseFirst = async () => {
       if (!typed) return;
@@ -163,7 +166,7 @@ export const ReceiveScanField = forwardRef<HTMLInputElement, Props>(
       // first hit.
       if (!isLoading && results.length > 0) {
         const picked = results[Math.min(highlighted, results.length - 1)];
-        const code = PLAIN_BARCODE.test(typed);
+        const code = PLAIN_BARCODE.test(foldHyphens(typed));
         choose(picked, undefined, code);
         return;
       }

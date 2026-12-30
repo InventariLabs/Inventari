@@ -95,6 +95,20 @@ describe("useDocumentExecution — the recently-scanned mark", () => {
     expect(result.current.scannedLineId).toBe("line-1");
   });
 
+  it("marks the line of a printed ISBN typed with its hyphens", () => {
+    const books = {
+      ...doc,
+      lines: [{ ...doc.lines[0], barcode: "9788375780635" }],
+    } as WarehouseDocument;
+    const { result } = renderHook(() =>
+      useDocumentExecution({ document: books, onSubmit: vi.fn(), t }),
+    );
+
+    act(() => result.current.applyScanCode("978-83-7578-063-5"));
+
+    expect(result.current.scannedLineId).toBe("line-1");
+  });
+
   it("takes the scan mark back when the same line is typed on", () => {
     const { result } = renderExecution();
 

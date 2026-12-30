@@ -3,9 +3,10 @@
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
-from typing import Any
+from typing import Annotated, Any
 
 from pydantic import (
+    AfterValidator,
     BaseModel,
     ConfigDict,
     Field,
@@ -13,9 +14,13 @@ from pydantic import (
     field_validator,
 )
 
+from app.core.barcode import fold_hyphens
 from app.core.module_sdk import RefusedRowsFile
 
 ImportPreviewValue = str | int | float | None
+
+#: A product code as a request types it: an ISBN loses its hyphens.
+TypedProductCode = Annotated[str, AfterValidator(fold_hyphens)]
 
 
 class ImportPreviewRow(RootModel[dict[str, ImportPreviewValue]]):
@@ -194,4 +199,4 @@ class QuickCreateStub(BaseModel):
     """Request body for POST /product-search/quick-create."""
 
     name: str = Field(min_length=1, max_length=255)
-    barcode: str | None = Field(default=None, max_length=50)
+    barcode: TypedProductCode | None = Field(default=None, max_length=50)

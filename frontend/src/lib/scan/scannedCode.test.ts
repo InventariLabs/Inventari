@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { scannedCode } from "./scannedCode";
+import { foldHyphens, scannedCode } from "./scannedCode";
 
 describe("scannedCode", () => {
   it.each([
@@ -25,5 +25,26 @@ describe("scannedCode", () => {
     "http://[wh/s/STM-K9XP",
   ])("leaves %s as it was read", (raw) => {
     expect(scannedCode(raw)).toBe(raw);
+  });
+});
+
+describe("foldHyphens", () => {
+  it.each(["978-83-7578-063-5", "978-8375780635", "978 - 83 - 7578 - 063 - 5"])(
+    "reads the printed ISBN %s as its barcode",
+    (printed) => {
+      expect(foldHyphens(printed)).toBe("9788375780635");
+    },
+  );
+
+  it.each([
+    "LOT-2026-A",
+    "12-345-678",
+    // Thirteen digits with a wrong check digit.
+    "978-83-7578-063-4",
+    "83-7578-063-5",
+    "9788375780635",
+    "978 83 7578 063 5",
+  ])("leaves %s as typed", (code) => {
+    expect(foldHyphens(code)).toBe(code);
   });
 });

@@ -6,6 +6,7 @@ from uuid import UUID, uuid4
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
 from app.schemas.validators import (
+    HyphenlessCode,
     ProductMeasure,
     RemovalStrategy,
     ShelfLifeDays,
@@ -153,7 +154,7 @@ class ProductTemplateClone(BaseModel):
     """Schema for cloning a product template."""
 
     name: str = Field(max_length=255)
-    barcode: str | None = Field(None, max_length=50)
+    barcode: HyphenlessCode | None = Field(None, max_length=50)
 
 
 class ProductTemplate(ProductTemplateBase):

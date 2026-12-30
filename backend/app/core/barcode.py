@@ -8,6 +8,9 @@ _NUMERIC_BARCODE = re.compile(r'^\d{8,14}$')
 #: Whitespace between the groups of a printed number (``590 1234 567890``).
 _WHITESPACE = re.compile(r'\s+')
 
+#: The same, with the hyphens a book prints between the groups of its ISBN.
+_SPACES_AND_HYPHENS = re.compile(r'[\s-]+')
+
 #: Characters a scanned code may carry. The scan registry and the product save
 #: share this class, so a saved code scans back.
 SCAN_CODE_PATTERN = re.compile(r'^[\w\-.:/?=&%#+@ ]+$')
@@ -83,10 +86,26 @@ def is_carton_gtin(code: str | None) -> bool:
     return code[0] != '0' and gtin_check_digit(code[:-1]) == code[-1]
 
 
+def fold_hyphens(code: str) -> str:
+    """A hyphenated ISBN-13 (``978-83-7578-063-5``) as the barcode under it.
+
+    Only thirteen digits with a correct check digit lose their hyphens: any
+    other code, ``LOT-2026-A`` among them, comes back as given.
+    """
+    if '-' not in code:
+        return code
+    digits = _SPACES_AND_HYPHENS.sub('', code)
+    if len(digits) == 13 and digits.isascii() and digits.isdigit():
+        if validate_checksum(digits):
+            return digits
+    return code
+
+
 def normalize_barcode(barcode: str | None) -> str | None:
     """Normalize a barcode to a canonical format.
 
     - Strips whitespace
+    - Hyphenated ISBN-13 → its digits (:func:`fold_hyphens`)
     - UPC-A (12 digits) → EAN-13 via zero-padding
     - EAN-8 (8 digits) → EAN-13 via zero-padding
     - EAN-13 / GTIN-13 pass through unchanged
@@ -95,7 +114,7 @@ def normalize_barcode(barcode: str | None) -> str | None:
     if barcode is None:
         return None
 
-    cleaned = barcode.strip()
+    cleaned = fold_hyphens(barcode.strip())
     if not cleaned:
         return None
 

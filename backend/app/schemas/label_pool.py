@@ -15,6 +15,7 @@ from app.core.label_codes import LABEL_PREFIX_MAX_LENGTH, LABEL_PREFIX_PATTERN
 from app.schemas.pagination import PaginatedResponse
 from app.schemas.validators import (
     QUANTITY_MAX,
+    HyphenlessCode,
     ProductMeasure,
     UnitPrice,
     empty_string_to_none,
@@ -139,7 +140,7 @@ class LabelAssignRequest(BaseModel):
     shelf_location: str | None = None
     #: The product's code, when the scanned code is a pool label and not one.
     #: A scanned barcode is the product's code itself and wins over this.
-    barcode: str | None = None
+    barcode: HyphenlessCode | None = None
     #: Confirms a unit that differs from the matched template's
     #: (``app.services.items._unit_choice``), as on ``ItemCreate``.
     unit_confirmed_over_template: bool = False

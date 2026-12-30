@@ -9,6 +9,7 @@ from uuid import UUID, uuid4
 import pandas as pd
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.barcode import fold_hyphens
 from app.core.exceptions import ServiceRejectionError
 from app.core.import_sheet import SheetColumns, cell_text
 from app.core.logging import get_logger
@@ -188,6 +189,7 @@ async def _build_document_line(
     so the caller reports the row instead of skipping it.
     """
     barcode = _extract_string(row, column_mapping.get('barcode'))
+    barcode = fold_hyphens(barcode) if barcode else barcode
     sku = _extract_string(row, column_mapping.get('sku'))
     # A "code,quantity" sheet has no name column: the code names the row until
     # the catalogue says what the product is called.

@@ -483,6 +483,10 @@ under each release's tag:
 
 ### Fixed
 
+- **A book's ISBN typed with hyphens** is now the same code as its scanned
+  barcode, so the book is not entered twice. The update removes the hyphens from
+  the ISBN-13 codes already saved, except where that would give two products one
+  code.
 - **API keys stay refused after a password reset or change.** They began to work
   again after `REFRESH_TOKEN_EXPIRE_DAYS`, 30 days unless set otherwise.
 - A save that fails after you have left the screen, or after you have moved on

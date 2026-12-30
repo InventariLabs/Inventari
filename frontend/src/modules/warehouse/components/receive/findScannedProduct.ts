@@ -1,3 +1,4 @@
+import { foldHyphens } from "@/module-sdk";
 import { documentsProductsApi } from "@/modules/warehouse/api/documents_products";
 import type { ProductSearchResult } from "@/modules/warehouse/api/documents";
 import type { ScannedLot } from "./receiveDraft";
@@ -46,8 +47,10 @@ export async function findScannedProduct(
     lot,
     carton: !product && isCartonGtin(saved),
   });
+  const barcode = foldHyphens(code);
+  // The search takes the text as typed: it answers both forms of an ISBN.
   const direct = await search(code);
-  if (direct || PLAIN_BARCODE.test(code)) return read(code, direct);
+  if (direct || PLAIN_BARCODE.test(barcode)) return read(barcode, direct);
   const goods = await documentsProductsApi.readGs1(code);
   if (!goods) return read(code, null);
   const batchNumber = goods.batch_number ?? "";
