@@ -6,6 +6,7 @@ sessions through the credential-change marker; the CLI has no app lifespan,
 so it has to wire Redis up itself.
 """
 
+from datetime import datetime
 from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import uuid4
 
@@ -64,6 +65,21 @@ class TestCreateAdminInvalidatesSessions:
         assert result.exit_code == 0
         marker.assert_awaited_once_with(str(user_id))
         assert 'Earlier sessions invalidated' in result.output
+
+    def test_reset_is_dated_on_the_account(self):
+        """The Redis marker expires; an API key outlives it."""
+        db, user = _db_with_existing_user(uuid4())
+
+        with (
+            patch('app.database.SessionLocal', return_value=db),
+            patch('app.cli.commands_user._mark_credentials_changed', AsyncMock()),
+        ):
+            runner.invoke(
+                app,
+                ['user', 'create-admin', '--email', 'a@b.c', '--password', 'Passw0rd'],
+            )
+
+        assert isinstance(user.credentials_changed_at, datetime)
 
     def test_marker_runs_after_the_commit(self):
         """Order matters: a marker written before the commit could outlive a

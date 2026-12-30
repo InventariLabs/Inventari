@@ -1,9 +1,11 @@
 import smtplib
+import socket
+from collections.abc import Callable
 from dataclasses import dataclass
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 from enum import StrEnum
-from typing import Any
+from typing import Any, cast
 from uuid import UUID
 
 import markupsafe
@@ -12,11 +14,13 @@ from app.config import settings
 from app.core.async_utils import run_sync_in_thread
 from app.core.db_retry import mark_external_effect
 from app.core.logging import get_logger
+from app.core.ssrf_guard import WebhookUrlRejectedError, pin_public_address
 from app.i18n import (
     get_invitation_email_content,
     get_password_reset_email_content,
     get_registration_email_content,
 )
+from app.i18n.service import get_current_lang, get_error_message
 from app.models.user import ASSISTANT_EMAIL_DOMAIN
 
 logger = get_logger(__name__)
@@ -54,6 +58,8 @@ class SMTPConfig:
     from_email: str | None
     from_name: str | None
     encryption: SmtpEncryption
+    #: The host is one an organization named, not the installation's.
+    own_server: bool = False
 
     @property
     def problem(self) -> str | None:
@@ -106,6 +112,7 @@ def _resolve_smtp_config(smtp_config: dict[str, Any] | None) -> SMTPConfig:
         encryption=SmtpEncryption(stored)
         if stored
         else _encryption_implied_by_port(port),
+        own_server=own_server,
     )
 
 
@@ -132,12 +139,38 @@ def warn_if_system_smtp_is_plaintext() -> bool:
     return True
 
 
+class _PublicAddressOnly(smtplib.SMTP):
+    """Dials the address the guard checked; TLS still verifies the name."""
+
+    def _get_socket(self, host: str, port: int, timeout: float) -> socket.socket:
+        try:
+            address = pin_public_address(host, port)
+        except WebhookUrlRejectedError as exc:
+            key = 'unresolved' if exc.reason == 'unresolved' else 'private'
+            # An OSError, so it is reported like any other failure to connect.
+            raise OSError(
+                get_error_message(f'smtp_host_{key}', get_current_lang(), host=host)
+            ) from exc
+        # smtplib's own seam for the socket, which its type stubs leave out.
+        dial: Callable[[str, int, float], socket.socket] = cast(
+            Any, super()
+        )._get_socket
+        return dial(address, port, timeout)
+
+
+class _PublicAddressOnlySSL(smtplib.SMTP_SSL, _PublicAddressOnly):
+    """``SMTP_SSL`` wraps the socket the guarded class opens."""
+
+
 def _connect(cfg: SMTPConfig) -> smtplib.SMTP:
     """Open the connection the configuration asked for, with a time limit."""
     assert cfg.host is not None
-    if cfg.encryption is SmtpEncryption.SSL:
-        return smtplib.SMTP_SSL(cfg.host, cfg.port, timeout=SMTP_TIMEOUT_SECONDS)
-    return smtplib.SMTP(cfg.host, cfg.port, timeout=SMTP_TIMEOUT_SECONDS)
+    ssl_wanted = cfg.encryption is SmtpEncryption.SSL
+    if cfg.own_server and not settings.SMTP_ALLOW_PRIVATE_NETWORKS:
+        guarded = _PublicAddressOnlySSL if ssl_wanted else _PublicAddressOnly
+        return guarded(cfg.host, cfg.port, timeout=SMTP_TIMEOUT_SECONDS)
+    plain = smtplib.SMTP_SSL if ssl_wanted else smtplib.SMTP
+    return plain(cfg.host, cfg.port, timeout=SMTP_TIMEOUT_SECONDS)
 
 
 def _send_message(cfg: SMTPConfig, msg: MIMEMultipart) -> None:

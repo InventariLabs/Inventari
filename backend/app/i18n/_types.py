@@ -241,6 +241,8 @@ class ErrorMessages(TypedDict):
     organization_update_failed: str
     organization_delete_failed: str
     smtp_not_configured: str
+    smtp_host_private: str
+    smtp_host_unresolved: str
     demo_smtp_settings_locked: str
     demo_credentials_locked: str
     demo_registration_locked: str

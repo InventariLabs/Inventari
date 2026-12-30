@@ -3,6 +3,8 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
+import jwt
+
 from app.core.logging import get_logger
 
 if TYPE_CHECKING:
@@ -54,6 +56,23 @@ class TokenBlacklist:
         testing_env = os.getenv('TESTING', '').lower() == 'true'
         return not settings.DEBUG and not settings.TESTING and not testing_env
 
+    def _token_key(self, token: str) -> str:
+        """Where a token's revocation is filed: under its ``jti``, if it has one.
+
+        One token has many spellings (the decoder ignores padding after the
+        signature), so its text is no identity. The claims are read unverified:
+        callers verify a token before acting on it.
+        """
+        try:
+            claims = jwt.decode(token, options={'verify_signature': False})
+        except jwt.PyJWTError:
+            claims = {}
+        return f'{self.PREFIX}{claims.get("jti") or token}'
+
+    def _lookup_keys(self, token: str) -> list[str]:
+        """The ``jti`` key, then the text one an older entry may still be under."""
+        return list(dict.fromkeys([self._token_key(token), f'{self.PREFIX}{token}']))
+
     async def revoke(self, token: str, expires_at: datetime) -> None:
         if self._redis is None:
             if self._fail_closed():
@@ -74,7 +93,7 @@ class TokenBlacklist:
             return
 
         try:
-            key = f'{self.PREFIX}{token}'
+            key = self._token_key(token)
             now_ts = str(int(now.timestamp()))
             # NX, not SETEX: the first revocation time must survive.
             # /auth/refresh forgives a replay within a grace window measured
@@ -111,9 +130,10 @@ class TokenBlacklist:
             return False
 
         try:
-            key = f'{self.PREFIX}{token}'
-            result = await self._redis.exists(key)
-            return bool(result)
+            for key in self._lookup_keys(token):
+                if await self._redis.exists(key):
+                    return True
+            return False
         except RedisError as exc:
             if self._fail_closed():
                 logger.error(
@@ -129,12 +149,11 @@ class TokenBlacklist:
         if self._redis is None:
             return None
         try:
-            key = f'{self.PREFIX}{token}'
-            val = await self._redis.get(key)
-            if val is None:
-                return None
-            ts = int(val)
-            return datetime.fromtimestamp(ts, tz=UTC)
+            for key in self._lookup_keys(token):
+                val = await self._redis.get(key)
+                if val is not None:
+                    return datetime.fromtimestamp(int(val), tz=UTC)
+            return None
         except (RedisError, ValueError, TypeError, OSError):
             return None
 

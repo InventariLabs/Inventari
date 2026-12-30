@@ -35,6 +35,7 @@ def _to_dto(user: User) -> UserProfileDTO:
         role=user.role,
         organization_id=user.organization_id,
         preferred_language=user.preferred_language or get_default_language(),
+        credentials_changed_at=user.credentials_changed_at,
     )
 
 

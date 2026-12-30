@@ -21,8 +21,9 @@ data is visible and delivery logs land in the same transaction.
 
 import asyncio
 from typing import cast
-from unittest.mock import AsyncMock, patch
+from unittest.mock import patch
 
+import httpx
 import pytest
 from fastapi import status
 from sqlalchemy import func, select
@@ -80,6 +81,23 @@ def _run_dispatch(event: EquipmentEvent, payload: TenantEventPayload) -> None:
 # ---------------------------------------------------------------------------
 # Fixtures
 # ---------------------------------------------------------------------------
+
+
+@pytest.fixture(autouse=True)
+def receiver(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Every delivery is answered 200, and the address is not resolved.
+
+    Faked at the transport: whichever client method delivers, it ends here.
+    """
+
+    async def _receive(_: object, request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, stream=httpx.ByteStream(b'OK'))
+
+    monkeypatch.setattr(httpx.AsyncHTTPTransport, 'handle_async_request', _receive)
+    monkeypatch.setattr(
+        'app.modules.webhooks._webhook_delivery.validate_webhook_url',
+        lambda url, **_: '203.0.113.7',
+    )
 
 
 @pytest.fixture
@@ -214,16 +232,6 @@ def checkin_webhook(
 
 
 # ---------------------------------------------------------------------------
-# Helper: fake successful HTTP delivery
-# ---------------------------------------------------------------------------
-
-_MOCK_OK_RESPONSE = AsyncMock(
-    status_code=200,
-    text='OK',
-)
-
-
-# ---------------------------------------------------------------------------
 # Tests: event catalogue
 # ---------------------------------------------------------------------------
 
@@ -285,20 +293,7 @@ class TestCheckoutWebhookDispatch:
             user_id=str(ew_user.id),
         )
 
-        mock_response = AsyncMock()
-        mock_response.status_code = 200
-        mock_response.text = 'OK'
-
-        with patch(
-            'app.modules.webhooks._webhook_delivery.httpx.AsyncClient'
-        ) as mock_cls:
-            mock_client = AsyncMock()
-            mock_client.__aenter__ = AsyncMock(return_value=mock_client)
-            mock_client.__aexit__ = AsyncMock(return_value=False)
-            mock_client.request = AsyncMock(return_value=mock_response)
-            mock_cls.return_value = mock_client
-
-            _run_dispatch(EquipmentEvent.CHECKOUT, payload)
+        _run_dispatch(EquipmentEvent.CHECKOUT, payload)
 
         logs = list(
             db_session.scalars(
@@ -309,6 +304,7 @@ class TestCheckoutWebhookDispatch:
             ).all()
         )
         assert len(logs) == 1
+        assert logs[0].status_code == 200
 
     def test_checkout_payload_contains_item_and_assignee(
         self,
@@ -337,20 +333,7 @@ class TestCheckoutWebhookDispatch:
             user_id=str(ew_user.id),
         )
 
-        mock_response = AsyncMock()
-        mock_response.status_code = 200
-        mock_response.text = 'OK'
-
-        with patch(
-            'app.modules.webhooks._webhook_delivery.httpx.AsyncClient'
-        ) as mock_cls:
-            mock_client = AsyncMock()
-            mock_client.__aenter__ = AsyncMock(return_value=mock_client)
-            mock_client.__aexit__ = AsyncMock(return_value=False)
-            mock_client.request = AsyncMock(return_value=mock_response)
-            mock_cls.return_value = mock_client
-
-            _run_dispatch(EquipmentEvent.CHECKOUT, payload)
+        _run_dispatch(EquipmentEvent.CHECKOUT, payload)
 
         log = db_session.scalars(
             select(WebhookDeliveryLog).where(
@@ -358,6 +341,7 @@ class TestCheckoutWebhookDispatch:
             )
         ).first()
         assert log is not None
+        assert log.status_code == 200
         assert log.event_type == 'equipment.checkout'
         payload_data = log.payload_json.get('data', {})
         assert payload_data.get('item_id') == str(ew_item.id)
@@ -433,20 +417,7 @@ class TestCheckinWebhookDispatch:
             user_id=str(ew_user.id),
         )
 
-        mock_response = AsyncMock()
-        mock_response.status_code = 200
-        mock_response.text = 'OK'
-
-        with patch(
-            'app.modules.webhooks._webhook_delivery.httpx.AsyncClient'
-        ) as mock_cls:
-            mock_client = AsyncMock()
-            mock_client.__aenter__ = AsyncMock(return_value=mock_client)
-            mock_client.__aexit__ = AsyncMock(return_value=False)
-            mock_client.request = AsyncMock(return_value=mock_response)
-            mock_cls.return_value = mock_client
-
-            _run_dispatch(EquipmentEvent.CHECKIN, payload)
+        _run_dispatch(EquipmentEvent.CHECKIN, payload)
 
         logs = list(
             db_session.scalars(
@@ -457,6 +428,7 @@ class TestCheckinWebhookDispatch:
             ).all()
         )
         assert len(logs) == 1
+        assert logs[0].status_code == 200
 
     def test_checkin_payload_contains_condition(
         self,
@@ -487,20 +459,7 @@ class TestCheckinWebhookDispatch:
             user_id=str(ew_user.id),
         )
 
-        mock_response = AsyncMock()
-        mock_response.status_code = 200
-        mock_response.text = 'OK'
-
-        with patch(
-            'app.modules.webhooks._webhook_delivery.httpx.AsyncClient'
-        ) as mock_cls:
-            mock_client = AsyncMock()
-            mock_client.__aenter__ = AsyncMock(return_value=mock_client)
-            mock_client.__aexit__ = AsyncMock(return_value=False)
-            mock_client.request = AsyncMock(return_value=mock_response)
-            mock_cls.return_value = mock_client
-
-            _run_dispatch(EquipmentEvent.CHECKIN, payload)
+        _run_dispatch(EquipmentEvent.CHECKIN, payload)
 
         log = db_session.scalars(
             select(WebhookDeliveryLog).where(
@@ -508,6 +467,7 @@ class TestCheckinWebhookDispatch:
             )
         ).first()
         assert log is not None
+        assert log.status_code == 200
         payload_data = log.payload_json.get('data', {})
         assert payload_data.get('checkin_condition') == 'DAMAGED'
         assert payload_data.get('new_status') == 'MAINTENANCE'
@@ -550,22 +510,11 @@ class TestEquipmentWebhookTenantIsolation:
         db_session.add(other_ep)
         db_session.commit()
 
-        mock_response = AsyncMock()
-        mock_response.status_code = 200
-        mock_response.text = 'OK'
-
-        with patch('httpx.AsyncClient') as mock_client_cls:
-            mock_client = AsyncMock()
-            mock_client.__aenter__ = AsyncMock(return_value=mock_client)
-            mock_client.__aexit__ = AsyncMock(return_value=False)
-            mock_client.request = AsyncMock(return_value=mock_response)
-            mock_client_cls.return_value = mock_client
-
-            client.post(
-                '/api/v1/equipment/assignments',
-                headers=ew_headers,
-                json={'item_id': str(ew_item.id), 'assigned_to_name': 'Tenant Test'},
-            )
+        client.post(
+            '/api/v1/equipment/assignments',
+            headers=ew_headers,
+            json={'item_id': str(ew_item.id), 'assigned_to_name': 'Tenant Test'},
+        )
 
         other_logs = list(
             db_session.scalars(

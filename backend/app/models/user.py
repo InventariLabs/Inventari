@@ -88,6 +88,12 @@ class User(Base):
     blocked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     blocking_reason: Mapped[str | None] = mapped_column(String(500))
 
+    #: When the password was last replaced. API keys issued before it are refused;
+    #: sessions are ended by the token blacklist, whose markers expire with them.
+    credentials_changed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True)
+    )
+
     # Brute-force protection
     failed_login_count: Mapped[int | None] = mapped_column(
         BigInteger, default=0, server_default='0'

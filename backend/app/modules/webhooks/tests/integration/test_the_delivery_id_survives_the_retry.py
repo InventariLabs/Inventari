@@ -34,6 +34,8 @@ from app.modules.webhooks._webhook_workers import retry_failed_deliveries
 from app.modules.webhooks.models import WebhookDeliveryLog, WebhookEndpoint
 from app.modules.webhooks.webhook_service import deliver_test_ping, dispatch_event
 
+from .._signing_helpers import Answer
+
 pytestmark = pytest.mark.usefixtures('frozen_clock')
 
 TABLES = 'webhook_delivery_logs, webhook_endpoints, organizations'
@@ -59,10 +61,6 @@ class _FailingTransport:
     def __call__(self, **kwargs: Any) -> Any:
         transport = self
 
-        class _FakeResponse:
-            status_code = 500
-            text = 'nope'
-
         class _FakeClient:
             async def __aenter__(self) -> Any:
                 return self
@@ -70,7 +68,7 @@ class _FailingTransport:
             async def __aexit__(self, *exc: Any) -> bool:
                 return False
 
-            async def request(self, method: str, url: str, **kw: Any) -> Any:
+            def stream(self, method: str, url: str, **kw: Any) -> Answer:
                 transport._calls.append(
                     {
                         'method': method,
@@ -80,7 +78,7 @@ class _FailingTransport:
                         'body': json.loads(bytes(kw.get('content') or b'')),
                     }
                 )
-                return _FakeResponse()
+                return Answer(500, b'nope')
 
         return _FakeClient()
 

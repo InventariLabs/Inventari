@@ -30,6 +30,10 @@ def production_queue_without_system_smtp(monkeypatch: pytest.MonkeyPatch) -> Non
     """
     monkeypatch.setattr('app.services.email_service.settings.TESTING', False)
     monkeypatch.setattr('app.services.email_service.settings.INVENTARI_DEMO', False)
+    # The relay is a stand-in name; the address guard has its own test.
+    monkeypatch.setattr(
+        'app.services.email_service.settings.SMTP_ALLOW_PRIVATE_NETWORKS', True
+    )
     for name in ('SMTP_HOST', 'SMTP_USER', 'SMTP_PASSWORD', 'SMTP_ENCRYPTION'):
         monkeypatch.setattr(f'app.services.email_service.settings.{name}', None)
 

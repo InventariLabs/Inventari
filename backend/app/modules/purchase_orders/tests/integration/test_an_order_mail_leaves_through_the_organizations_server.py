@@ -54,6 +54,8 @@ def _queue_like_production(
                 'SMTP_USER': None,
                 'SMTP_PASSWORD': None,
                 'SMTP_ENCRYPTION': None,
+                # The relay is a stand-in name; the address guard has its own test.
+                'SMTP_ALLOW_PRIVATE_NETWORKS': True,
             }
         ),
     )

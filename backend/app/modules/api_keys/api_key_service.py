@@ -185,8 +185,9 @@ async def _still_belongs_to_its_owner_async(
     resolver checks keys in a session of its own and commits that
     (``module._resolve_api_key``).
 
-    The credential-change marker is honoured here as in the JWT path, so a password
-    reset stops the user's keys too.
+    A password reset or change stops the user's keys for good: the account records
+    when it happened. The blacklist's marker is asked too, for a change it alone
+    holds.
     """
     from app.core.token_blacklist import token_blacklist
 
@@ -207,12 +208,13 @@ async def _still_belongs_to_its_owner_async(
     created_at = cast(datetime, api_key.created_at)
     if created_at.tzinfo is None:
         created_at = created_at.replace(tzinfo=UTC)
-    if await token_blacklist.is_issued_before_credential_change(
-        str(api_key.user_id), created_at.timestamp()
-    ):
+    changed_at = owner.credentials_changed_at
+    if changed_at is not None and created_at < changed_at:
         return False
 
-    return True
+    return not await token_blacklist.is_issued_before_credential_change(
+        str(api_key.user_id), created_at.timestamp()
+    )
 
 
 async def issued_key_check_async(db: AsyncSession) -> Callable[[str], bool]:

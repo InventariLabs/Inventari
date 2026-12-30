@@ -206,6 +206,7 @@ services:
       # changes nothing at all. What it costs is in .env.example.
       WEBHOOKS_ALLOW_PRIVATE_NETWORKS: ${WEBHOOKS_ALLOW_PRIVATE_NETWORKS:-false}
       LLM_ALLOW_PRIVATE_NETWORKS: ${LLM_ALLOW_PRIVATE_NETWORKS:-false}
+      SMTP_ALLOW_PRIVATE_NETWORKS: ${SMTP_ALLOW_PRIVATE_NETWORKS:-false}
       # The publisher keys `manage.py module install` trusts. Listed for the
       # same reason: set in .env alone, it never reaches the container, and
       # a module signed with a key listed there is refused as not trusted.

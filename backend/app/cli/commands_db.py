@@ -502,6 +502,7 @@ _ADDED_AFTER_BASELINE_COLUMNS = {
     ('product_templates', 'frozen_shelf_life_days'),
     ('users', 'is_assistant'),
     ('users', 'focus_module'),
+    ('users', 'credentials_changed_at'),
     ('stock_moves', 'document_date'),
     ('stock_valuation_layers', 'drawn_from_line_id'),
     ('stock_valuation_layers', 'drawn_from_layer_id'),

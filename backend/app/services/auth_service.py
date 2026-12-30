@@ -654,6 +654,7 @@ class AuthService:
             user.hashed_password = await run_sync_in_thread(
                 partial(get_password_hash, update_data['password'])
             )
+            user.credentials_changed_at = datetime.now(UTC)
         update_data.pop('current_password', None)
         if 'preferred_language' in update_data:
             user.preferred_language = update_data['preferred_language']
@@ -726,6 +727,7 @@ class AuthService:
         user.hashed_password = await run_sync_in_thread(
             partial(get_password_hash, new_password)
         )
+        user.credentials_changed_at = datetime.now(UTC)
         # A reset also lifts a lock (the mailbox is proven); the old count would
         # lock again on the next wrong password.
         user.failed_login_count = 0

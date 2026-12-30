@@ -225,6 +225,10 @@ class Settings(BaseSettings):
     # this on; SaaS deployments leave it off.
     LLM_ALLOW_PRIVATE_NETWORKS: bool = False
 
+    # A mail server an organization names in its settings must have a public address
+    # unless this is on. SMTP_HOST, the installation's own, is never judged.
+    SMTP_ALLOW_PRIVATE_NETWORKS: bool = False
+
     # How long one model call may take. Two defaults, because a cloud endpoint silent
     # for a minute is not going to answer, while a small vision model on a consumer
     # graphics card can take over a minute for one photograph. The connection's provider

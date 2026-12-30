@@ -170,6 +170,8 @@ ERRORS_DE: ErrorMessages = {
     'organization_update_failed': 'Organisation konnte nicht aktualisiert werden',
     'organization_delete_failed': 'Organisation konnte nicht gelöscht werden',
     'smtp_not_configured': 'Für diese Organisation ist kein E-Mail-Versand eingerichtet',
+    'smtp_host_private': 'Der Server verweigert die Verbindung zum Mailserver {host}: Dessen Adresse ist lokal, privat oder nicht öffentlich routbar. Verwenden Sie einen aus dem Internet erreichbaren Mailserver oder bitten Sie die Person, die diese Installation betreibt, einen lokalen zuzulassen (Einstellung SMTP_ALLOW_PRIVATE_NETWORKS).',
+    'smtp_host_unresolved': 'Der Name des Mailservers „{host}“ ließ sich nicht auflösen. Prüfen Sie die Schreibweise oder bitten Sie bei einem Server im eigenen Netz die Person, die diese Installation betreibt, ihn zuzulassen (Einstellung SMTP_ALLOW_PRIVATE_NETWORKS).',
     'demo_smtp_settings_locked': 'Dies ist die öffentliche Demo, daher ist der Mailserver fest eingestellt: Jede Nachricht, die die App senden würde, wird im Demo-Posteingang aufgefangen. E-Mail-Einstellungen können hier nicht geändert werden.',
     'demo_credentials_locked': 'Dies ist die öffentliche Demo, in der jede E-Mail in einem öffentlichen Postfach landet. Passwörter können hier nicht geändert oder zurückgesetzt werden, und Besucher brauchen kein Konto.',
     'demo_registration_locked': 'Dies ist die öffentliche Demo, in der Besucher kein Konto brauchen. „Zugang anfordern“ gibt es hier nicht — nutzen Sie „Demo ausprobieren“.',

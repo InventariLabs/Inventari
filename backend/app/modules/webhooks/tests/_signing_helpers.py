@@ -6,7 +6,7 @@ delivery would put on the wire (or that nothing was put there). Shared so the
 two read the same measurements.
 """
 
-from collections.abc import Callable
+from collections.abc import AsyncIterator, Callable
 from typing import Any
 
 
@@ -24,16 +24,29 @@ def unreadable(value: str) -> str:
     return f'{value[:position]}{replacement}{value[position + 1 :]}'
 
 
+class Answer:
+    """What ``client.stream`` hands the delivery path: a status and a body."""
+
+    def __init__(self, status_code: int = 200, body: bytes = b'OK') -> None:
+        self.status_code = status_code
+        self._body = body
+
+    async def __aenter__(self) -> 'Answer':
+        return self
+
+    async def __aexit__(self, *exc: Any) -> bool:
+        return False
+
+    async def aiter_raw(self) -> AsyncIterator[bytes]:
+        yield self._body
+
+
 def recording_transport(calls: list[dict[str, Any]]) -> Callable[..., Any]:
     """An ``httpx.AsyncClient`` stand-in that records every request.
 
     Returns the factory the delivery path calls with client kwargs; whatever
     a delivery would send lands in *calls*, and a refusal leaves it empty.
     """
-
-    class _FakeResponse:
-        status_code = 200
-        text = 'OK'
 
     class _FakeClient:
         async def __aenter__(self) -> Any:
@@ -42,10 +55,10 @@ def recording_transport(calls: list[dict[str, Any]]) -> Callable[..., Any]:
         async def __aexit__(self, *exc: Any) -> bool:
             return False
 
-        async def request(self, method: str, url: str, **kwargs: Any) -> Any:
+        def stream(self, method: str, url: str, **kwargs: Any) -> Answer:
             calls.append(
                 {'method': method, 'url': url, 'headers': kwargs.get('headers')}
             )
-            return _FakeResponse()
+            return Answer()
 
     return lambda **kwargs: _FakeClient()

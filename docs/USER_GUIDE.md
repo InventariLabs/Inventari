@@ -2811,6 +2811,8 @@ lacks and whom to ask.
 - **Email** — the SMTP server for invitations, purchase orders and
   notifications, with **Send Test Email** and a list of mail that never
   arrived, going back 120 days unless the installation is set up otherwise.
+  The server has to have a public address unless whoever runs the installation
+  allows one on their own network.
 - **Backups** (the superuser only) — the copies of the whole installation the
   server keeps: when each was made, its size, and how many products, records,
   people and files it holds, so that a copy that suddenly holds less stands out.

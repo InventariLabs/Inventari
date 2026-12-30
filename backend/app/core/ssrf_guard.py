@@ -111,6 +111,15 @@ def validate_webhook_url(url: str, allow_private: bool = False) -> str:
         except socket.gaierror:
             return hostname
 
+    return pin_public_address(hostname, parsed.port)
+
+
+def pin_public_address(hostname: str, port: int | None) -> str:
+    """The address to connect to for *hostname*, refused unless it is public.
+
+    Raises ``WebhookUrlRejectedError``. The caller connects to the answer and not
+    to the name, which could resolve otherwise the second time.
+    """
     if hostname.lower() in _LOOPBACK_HOSTNAMES:
         raise WebhookUrlRejectedError(
             'loopback',
@@ -125,9 +134,7 @@ def validate_webhook_url(url: str, allow_private: bool = False) -> str:
 
     # Resolve and pin the IP to prevent DNS rebinding
     try:
-        addrs = socket.getaddrinfo(
-            hostname, parsed.port, socket.AF_UNSPEC, socket.SOCK_STREAM
-        )
+        addrs = socket.getaddrinfo(hostname, port, socket.AF_UNSPEC, socket.SOCK_STREAM)
     except socket.gaierror as exc:
         # Unresolved is refused: delivery resolves again
         # (``_webhook_delivery.py``), so NXDOMAIN now and a private address
