@@ -53,7 +53,15 @@ class ParsedIngredient:
     name_en: str | None = None
     #: The group heading the URL import read above the line.
     section_name: str | None = None
+    is_optional: bool = False
 
+
+# "(optional)", ", optional" or " - optional", in the maintained languages.
+_OPTIONAL_RE = re.compile(
+    r'(?:\(|,|\s[-–—])\s*'
+    r'(?:optional|opcjonaln\w*|optionnel\w*|facultati\w+|opcional)\b',
+    re.IGNORECASE,
+)
 
 _FRACTION_MAP: dict[str, str] = {
     '½': '0.5',
@@ -112,6 +120,7 @@ def _parse_single_basic(text: str) -> ParsedIngredient:
         quantity=qty,
         unit_symbol=unit_symbol,
         original_unit_text=original_unit_text,
+        is_optional=_OPTIONAL_RE.search(text) is not None,
     )
 
 

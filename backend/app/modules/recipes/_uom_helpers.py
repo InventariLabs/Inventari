@@ -13,6 +13,7 @@ from typing import Protocol, cast
 from uuid import UUID
 
 from app.core.contracts import ProductTemplateDTO, UomDTO
+from app.core.uom_resolver import UOM_ALIASES, canonical_unit_symbol
 
 
 class UomLike(Protocol):
@@ -150,3 +151,44 @@ def convert_line_qty_for_template(
                 if in_metric is not None and household.quantity:
                     return in_metric / household.quantity
     return convert_qty_for_template(qty, source_uom, target_uom, template, uoms_by_id)
+
+
+# Kitchen words of the maintained languages beside the core's aliases. Kept here:
+# "el" and "tl" mean spoons in a recipe line, not in a stock sheet.
+_KITCHEN_WORDS: dict[str, str] = {
+    word: symbol
+    for symbol, words in {
+        'tbsp': (
+            'tbsps', 'el', 'esslöffel', 'c. à soupe', 'cuillère à soupe',
+            'cuillères à soupe', 'cda', 'cucharada', 'cucharadas',
+            'colher de sopa', 'colheres de sopa',
+        ),
+        'tsp': (
+            'tsps', 'tl', 'teelöffel', 'c. à café', 'cuillère à café',
+            'cuillères à café', 'cdta', 'cucharadita', 'cucharaditas',
+            'colher de chá', 'colheres de chá',
+        ),
+        'cup': ('tasse', 'tassen', 'tasses', 'taza', 'tazas', 'xícara', 'xícaras'),
+        'pinch': ('prise', 'prisen', 'pincée', 'pincées', 'pizca', 'pizcas',
+                  'pitada', 'pitadas'),
+        'clove': ('zehe', 'zehen', 'gousse', 'gousses', 'diente', 'dientes',
+                  'dente', 'dentes'),
+    }.items()
+    for word in words
+}  # fmt: skip
+
+
+def original_unit_symbol(text: str | None) -> str | None:
+    """The unit symbol an imported line's source word names ("cups" is ``cup``).
+
+    A word that names no unit comes back as it is, lowercased.
+    """
+    if not text:
+        return None
+    word = text.strip().lower().rstrip('.')
+    return _KITCHEN_WORDS.get(word) or canonical_unit_symbol(word)
+
+
+def names_known_unit(text: str | None) -> bool:
+    """Whether the catalogue can name the unit *text* stands for."""
+    return original_unit_symbol(text) in UOM_ALIASES.values()

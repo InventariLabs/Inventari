@@ -41,7 +41,7 @@ from ._ingredient_matching import (
     narrowing_fragment,
 )
 from ._picking_fefo import fefo_days_left, fefo_order, is_past
-from ._uom_helpers import convert_line_qty_for_template
+from ._uom_helpers import convert_line_qty_for_template, original_unit_symbol
 from .models import Recipe, RecipeIngredient
 from .schemas import IngredientAvailability, RecipeAvailability, RecipeList
 from .unit_conversion_service import (
@@ -247,8 +247,7 @@ async def get_recipe_availability(
     ingredients_result: list[IngredientAvailability] = []
 
     for ingredient in recipe.ingredients:
-        # A requirement rounds up to its unit's step: part of an egg is an egg. What
-        # the recipe originally said is a reading, so it takes the nearest step.
+        # A requirement rounds up to its unit's step: part of an egg is an egg.
         ingredient_uom = (
             context.uoms_by_id.get(ingredient.uom_id) if ingredient.uom_id else None
         )
@@ -264,10 +263,10 @@ async def get_recipe_availability(
         )
         scaled_orig_qty = None
         if ingredient.original_quantity is not None:
+            # In the source's unit, not the line's: half a can stays a half though
+            # the line counts whole pieces.
             scaled_orig_qty = float(
-                core_api.uoms.quantize(
-                    ingredient.original_quantity * multiplier, ingredient_uom
-                )
+                core_api.uoms.quantize(ingredient.original_quantity * multiplier, None)
             )
         ingredients_result.append(
             _check_ingredient_availability(
@@ -453,6 +452,7 @@ def _check_ingredient_availability(
         'required_uom_id': ingredient.uom_id,
         'original_quantity': original_quantity,
         'original_unit_text': ingredient.original_unit_text,
+        'original_unit_symbol': original_unit_symbol(ingredient.original_unit_text),
         'is_linked': ingredient.template_id is not None,
         'template_name': ingredient.template_name,
         'is_spice': ingredient.is_spice,

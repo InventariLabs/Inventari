@@ -11,6 +11,8 @@ import { useUoms } from "@/modules/shared/hooks/useUoms";
 import IngredientLinkButton from "./IngredientLinkButton";
 import { ExclusionGate } from "./ExclusionGate";
 import { fmtQty, isFractionalCountable } from "../utils";
+import { unitLabel } from "@/lib/i18nHelpers";
+import { formatQuantityLocale } from "@/utils/formatters";
 import {
   useShoppingExclusions,
   useCreateShoppingExclusion,
@@ -79,6 +81,23 @@ function renamedOverLink(ingredient: IngredientAvailability): string | null {
   return ingredient.template_name.trim() === ingredient.name.trim()
     ? null
     : ingredient.template_name;
+}
+
+/**
+ * The line's name with the source's own measure beside it ("parsley - 2 tbsp"),
+ * worded here from the scaled figure so it agrees with the amount column. A
+ * measure the unit catalogue cannot name is left out. `display_text` speaks only
+ * for a line that carries no such figures.
+ */
+function useNameWithMeasure(ingredient: IngredientAvailability): string {
+  const { t, i18n } = useTranslation("common");
+  const { name, original_unit_text, original_unit_symbol } = ingredient;
+  if (!original_unit_text) return ingredient.display_text ?? name;
+  // The count picks the plural, so it is the number as printed.
+  const count = Number((ingredient.original_quantity ?? 0).toFixed(2));
+  if (!count || !i18n.exists(`common:units.${original_unit_symbol}`))
+    return name;
+  return `${name} - ${formatQuantityLocale(count)} ${unitLabel(t, original_unit_symbol, count)}`;
 }
 
 /** Whether the row has a second line to show under the ingredient's name. */
@@ -412,6 +431,7 @@ const IngredientRow = memo(function IngredientRow({
   const canLink = canWrite && !ingredient.is_linked;
   const home = useAlwaysAtHome(ingredient.name);
   const { fractional, measure } = reading;
+  const shownName = useNameWithMeasure(ingredient);
 
   return (
     <div
@@ -433,9 +453,7 @@ const IngredientRow = memo(function IngredientRow({
       </span>
 
       <div className="flex-1 min-w-0" data-testid="ingredient-name">
-        <span className="row-name block text-sm text-on">
-          {ingredient.display_text ?? ingredient.name}
-        </span>
+        <span className="row-name block text-sm text-on">{shownName}</span>
         <IngredientMeta ingredient={ingredient} reading={reading} />
       </div>
 

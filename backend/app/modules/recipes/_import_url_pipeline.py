@@ -217,7 +217,7 @@ async def _parse_import_url(
             template_id=template_matches.get(idx),
             quantity=parsed.quantity,
             uom_id=uom.id if (uom := units[idx]) else None,
-            is_optional=False,
+            is_optional=parsed.is_optional,
             sort_order=idx,
             allergens=_allergens_of(parsed),
         )
@@ -350,7 +350,7 @@ async def _preview_import_url(
                 if template_matches.get(idx)
                 else None,
                 template_name=template_names.get(idx),
-                is_optional=False,
+                is_optional=parsed.is_optional,
                 allergens=_allergens_of(parsed),
                 original_quantity=float(parsed.original_quantity)
                 if parsed.original_quantity is not None

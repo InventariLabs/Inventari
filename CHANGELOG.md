@@ -499,6 +499,10 @@ under each release's tag:
   disk, missing permissions on the uploads folder or an unreachable S3 storage
   used to lose the whole recipe. It is now saved without the picture, and the
   server log names the cause.
+- **A recipe imported from a web address** keeps an ingredient marked optional
+  and the size of a cut. The amount beside each name is now worded in your
+  language and follows the servings, in recipes imported earlier too; a measure
+  the app has no name for is no longer shown there.
 - **A book's ISBN typed with hyphens** is now the same code as its scanned
   barcode, so the book is not entered twice. The update removes the hyphens from
   the ISBN-13 codes already saved, except where that would give two products one

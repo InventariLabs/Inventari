@@ -1,7 +1,7 @@
 import type { Uom } from "@/types";
 import type { PreviewIngredient } from "@/modules/recipes/types/nutrition";
 import { isSpiceQuantity } from "../utils";
-import type { IngredientDraft, ImportedLine } from "./RecipeIngredientRow";
+import type { IngredientDraft, MeasuredAs } from "./RecipeIngredientRow";
 
 export function willBeSpice(
   quantity: string,
@@ -18,19 +18,6 @@ export function willBeSpice(
 /** A named line with no unit: its amount could not be weighed or shopped for. */
 export function lacksUnit(ing: { name: string; uom_id?: string | null }) {
   return ing.name.trim() !== "" && !ing.uom_id;
-}
-
-export function composeDisplayText(
-  name: string,
-  quantity: number,
-  unit: string,
-): string | null {
-  const named = name.trim();
-  if (!named) return null;
-  const measure = unit.trim();
-  return measure
-    ? `${named} - ${quantity} ${measure}`
-    : `${named} - ${quantity}`;
 }
 
 const places = (value: number) => parseFloat(value.toFixed(3));
@@ -69,7 +56,6 @@ export function previewToRow(
       uomId,
       quantity: places(ing.quantity),
       originalQuantity: hasOriginal ? (ing.original_quantity ?? null) : null,
-      unitDisplay: hasOriginal ? (ing.unit_display ?? null) : null,
     },
   };
 }
@@ -77,12 +63,11 @@ export function previewToRow(
 /**
  * The source's own measure of an imported line as it is saved. It follows the
  * amount in proportion. A unit other than the one the import read drops it: the
- * two would disagree.
+ * two would disagree. The recipe page words it, so no text is stored.
  */
 export function importedMeasure(
-  imported: ImportedLine,
+  imported: MeasuredAs,
   line: {
-    name: string;
     quantity: number;
     uom_id?: string | null;
     original_unit_text?: string | null;
@@ -98,14 +83,9 @@ export function importedMeasure(
     };
   }
   const ratio = imported.quantity ? line.quantity / imported.quantity : 1;
-  const quantity = places(originalQuantity * ratio);
   return {
-    display_text: composeDisplayText(
-      line.name,
-      quantity,
-      imported.unitDisplay ?? text,
-    ),
-    original_quantity: quantity || null,
+    display_text: null,
+    original_quantity: places(originalQuantity * ratio) || null,
     original_unit_text: text,
   };
 }

@@ -21,6 +21,7 @@ from app.i18n import Language
 
 from ._llm_client import call_llm_async
 from ._types import UsageContext
+from ._uom_helpers import names_known_unit, original_unit_symbol
 from .ingredient_parser_basic import (
     _VALID_UNITS,
     ParsedIngredient,
@@ -81,7 +82,9 @@ For each ingredient line return an object with these fields:
 - "name": descriptive display name in {target_language}, nominative form.
   Include useful qualifiers such as preparation style, fat content, or variety
   (e.g. "sweet ground paprika", "heavy cream 30%", "extra-virgin olive oil").
-  Do NOT include quantity or unit here.
+  Keep every cut size or thickness the line gives, with its unit
+  (e.g. "red pepper, diced into 1.5 cm squares", "sausage, sliced 0.5 cm thick").
+  Do NOT include the ingredient's quantity or its unit here.
 
 - "name_en": "name" in plain English. Keep every word that says what the food is
   made of (e.g. "coconut milk", "peanut butter", "wheat flour").
@@ -119,6 +122,9 @@ CONVERSION TABLE (ingredient — 1 unit ≈ metric):
   Use "g" for solids/powders, "ml" for liquids, "pcs" for countable items.
   NEVER return null.
 
+- "is_optional": true when the line says the ingredient can be left out
+  ("optional", "if you like", in any language), otherwise false.
+
 - "original": the exact original line text, unchanged.
 
 SPLITTING RULE: If a single line contains multiple distinct ingredients separated
@@ -127,8 +133,8 @@ each as a SEPARATE entry. Drop any group prefix ("marinade:", "sauce:", etc.).
 
 ALTERNATIVE RULE: If a line describes alternatives with "or" / "lub" / "oder" / "ou"
 (e.g. "1 red pepper OR ⅓ each of red, yellow and green pepper"), output ONLY ONE
-entry for the first / most straightforward option. Set "is_optional" to false unless
-the line explicitly says it can be omitted.
+entry for the first / most straightforward option. A choice between alternatives
+does not make the ingredient optional.
 
 Ingredient lines:
 {lines}
@@ -153,6 +159,7 @@ _INGREDIENT_SCHEMA: dict[str, Any] = {
                     'unit_display': {'type': ['string', 'null']},
                     'metric_quantity': {'type': 'number'},
                     'metric_unit': {'type': 'string'},
+                    'is_optional': {'type': 'boolean'},
                     'original': {'type': 'string'},
                 },
             },
@@ -243,6 +250,10 @@ def _parse_ingredients_payload(parsed: Any) -> list[ParsedIngredient]:
             unit_display = None
         else:
             orig_qty_final = orig_qty
+            # A source word the recipe page cannot name ("cucchiai") gives way to
+            # the unit the model read it as, so the page can still word the amount.
+            if not names_known_unit(orig_unit_text) and names_known_unit(unit_display):
+                orig_unit_text = original_unit_symbol(unit_display)
 
         name = str(item.get('name') or item.get('original') or '').strip()
         if not name:
@@ -263,6 +274,7 @@ def _parse_ingredients_payload(parsed: Any) -> list[ParsedIngredient]:
                 original_unit_text=orig_unit_text,
                 unit_display=unit_display,
                 name_en=name_en,
+                is_optional=item.get('is_optional') is True,
             )
         )
 
