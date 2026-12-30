@@ -5,37 +5,20 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
-import { extractApiError } from "@/lib/errors";
 import { cn } from "@/lib/utils";
-import { useAuthStore } from "@/store/authStore";
 import type { ApprovalRequest } from "@/modules/approvals/api/approvals";
+import {
+  useApprovalDecision,
+  type DecisionOverrides,
+} from "@/modules/approvals/hooks/useApprovalDecision";
+import { useApproveStage } from "@/modules/approvals/hooks/useApprovalRequests";
 import { ApproveConfirmDialog } from "./ApproveConfirmDialog";
-import {
-  useApproveStage,
-  useCancelRequest,
-  useRejectRequest,
-} from "@/modules/approvals/hooks/useApprovalRequests";
-import {
-  canWithdrawApproval,
-  useCanDecideOnApproval,
-} from "@/modules/approvals/hooks/useApprovalPermissions";
 
 /** Statuses no decision can be taken on any more. */
 export const TERMINAL_STATUSES = new Set(["APPROVED", "REJECTED", "CANCELLED"]);
 
-interface ApprovalDecisionButtonsProps {
+interface ApprovalDecisionButtonsProps extends DecisionOverrides {
   approval: ApprovalRequest;
-  /**
-   * Replaces the generic approve; documents use
-   * ``/approvals/documents/{id}/approve``, which also confirms the document.
-   */
-  onApprove?: (approval: ApprovalRequest, notes?: string) => Promise<void>;
-  /**
-   * Replaces the generic reject; documents use
-   * ``/approvals/documents/{id}/reject``, which also returns the document to DRAFT
-   * and notifies the requester, or it stays stuck in PENDING_APPROVAL.
-   */
-  onReject?: (approval: ApprovalRequest, notes: string) => Promise<void>;
   fullWidth?: boolean;
 }
 
@@ -46,22 +29,23 @@ export function ApprovalDecisionButtons({
   fullWidth,
 }: ApprovalDecisionButtonsProps) {
   const { t } = useTranslation("approvals");
-  const currentUserId = useAuthStore((state) => state.user?.id);
   // Names which request a press decides when several share the screen.
   const subject = approval.target_summary?.number;
   const [rejectNotes, setRejectNotes] = useState("");
   const [showRejectInput, setShowRejectInput] = useState(false);
   const [showApproveConfirm, setShowApproveConfirm] = useState(false);
-  const [isOverrideApproving, setIsOverrideApproving] = useState(false);
-  const [isOverrideRejecting, setIsOverrideRejecting] = useState(false);
   const [showReasonError, setShowReasonError] = useState(false);
+  const [isOverrideApproving, setIsOverrideApproving] = useState(false);
 
   const approveStage = useApproveStage();
-  const rejectRequest = useRejectRequest();
-  const cancelRequest = useCancelRequest();
-
-  const canDecide = useCanDecideOnApproval(approval);
-  const canCancel = canWithdrawApproval(approval, currentUserId);
+  const {
+    canDecide,
+    canWithdraw: canCancel,
+    reject,
+    withdraw,
+    isRejecting,
+    isWithdrawing,
+  } = useApprovalDecision(approval, { onReject });
 
   // The confirm dialog awaits this, so a refusal keeps it open with reason and
   // note.
@@ -86,35 +70,10 @@ export function ApprovalDecisionButtons({
       setShowReasonError(true);
       return;
     }
-    try {
-      if (onReject) {
-        setIsOverrideRejecting(true);
-        await onReject(approval, rejectNotes.trim());
-      } else {
-        await rejectRequest.mutateAsync({
-          id: approval.id,
-          notes: rejectNotes.trim(),
-        });
-      }
-      toast.success(t("request.rejectedMessage"));
+    if (await reject(rejectNotes.trim())) {
       setShowRejectInput(false);
       setRejectNotes("");
       setShowReasonError(false);
-    } catch (err) {
-      toast.error(extractApiError(err, t("request.rejectFailed")));
-    } finally {
-      setIsOverrideRejecting(false);
-    }
-  };
-
-  // "Withdraw", not "Cancel", which beside it would read as cancelling the
-  // cancelling.
-  const handleWithdraw = async () => {
-    try {
-      await cancelRequest.mutateAsync({ id: approval.id });
-      toast.success(t("request.withdrawnMessage"));
-    } catch (err) {
-      toast.error(extractApiError(err, t("request.withdrawFailed")));
     }
   };
 
@@ -193,8 +152,8 @@ export function ApprovalDecisionButtons({
               size="sm"
               variant="ghost"
               leftIcon={<Ban size={16} />}
-              onClick={handleWithdraw}
-              disabled={cancelRequest.isPending}
+              onClick={() => void withdraw()}
+              disabled={isWithdrawing}
               className={actionClass}
             >
               {t("request.withdrawRequest")}
@@ -236,7 +195,7 @@ export function ApprovalDecisionButtons({
                 size="sm"
                 variant="danger"
                 onClick={handleReject}
-                isLoading={rejectRequest.isPending || isOverrideRejecting}
+                isLoading={isRejecting}
               >
                 {t("request.confirmReject")}
               </Button>
@@ -259,6 +218,7 @@ export function ApprovalDecisionButtons({
       {/* Approving is final (for a document it confirms execution), so it
       asks; withdrawing changes nothing on the document. */}
       <ApproveConfirmDialog
+        initialNote=""
         open={showApproveConfirm}
         approval={approval}
         onConfirm={handleApprove}

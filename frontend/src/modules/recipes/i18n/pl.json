@@ -69,6 +69,8 @@
     "missing": "Brakuje",
     "unknown": "Nieznane",
     "link_to_product": "Powiąż z produktem",
+    "have_of": "Masz {{have}} z {{total}}",
+    "link_short": "Powiąż",
     "linked_product": "Powiązany produkt: {{name}}",
     "link_search_placeholder": "Szukaj produktów…",
     "link_no_results": "Brak pasujących produktów",
@@ -279,6 +281,7 @@
     "summary_not_taken": "Nie zdjęto:",
     "unfinished": "Pobieranie niedokończone",
     "resume": "Dokończ pobieranie",
+    "resume_short": "Pobierz resztę",
     "resume_named": "Dokończ pobieranie: {{recipe}}",
     "resumed_one": "Wracamy do niedokończonego pobierania na 1 porcję.",
     "resumed_few": "Wracamy do niedokończonego pobierania na {{count}} porcje.",
@@ -321,6 +324,7 @@
     "delete_confirm_planned": "Usunąć przepis „{{name}}”? Jest zaplanowany w: {{meals}} — te posiłki zostaną opróżnione. Tej operacji nie można cofnąć.",
     "delete_planned_more": "jeszcze {{rest}}",
     "start_picking": "Pobierz ze stanu",
+    "start_picking_short": "Pobierz ze stanu",
     "cook_for_stock_hint": "Planuje partię do ugotowania; to, co ugotujesz, trafi na stan",
     "add_to_meal_plan_hint": "Planuje przepis w kalendarzu posiłków",
     "duplicate": "Duplikuj"
@@ -360,6 +364,7 @@
   "nutrition": {
     "title": "Wartości odżywcze",
     "per_serving": "na 1 porcję",
+    "kcal_per_serving": "{{kcal}} kcal na porcję",
     "total": "łącznie {{kcal}} kcal",
     "carbs": "Węglowodany",
     "calories": "Kalorie",
@@ -378,6 +383,8 @@
   },
   "shopping": {
     "add_missing_button": "Dodaj brakujące do listy zakupów",
+    "add_missing_compact": "Dodaj brakujące",
+    "add_missing_short": "Do zakupów",
     "target_list_label": "Dodaj do listy",
     "lists_unavailable": "Nie udało się wczytać list; dodane pozycje trafią na nową listę.",
     "added_toast": "Dodano {{count}} pozycji do listy „{{list}}”",
@@ -397,6 +404,7 @@
   },
   "history": {
     "title": "Historia gotowania",
+    "last_cooked": "Ostatnio {{date}}",
     "empty": "Brak ukończonych sesji gotowania",
     "edit": "Edytuj",
     "notes_placeholder": "Notatki…",
@@ -694,6 +702,7 @@
     "reset": "Reset",
     "timer_done": "Czas minął!",
     "start_cooking": "Gotuj krok po kroku",
+    "start_cooking_short": "Gotuj",
     "finished_title": "Smacznego!",
     "finished_subtitle": "Jak poszło? Dodaj notatki na przyszłość.",
     "notes_placeholder": "Np. następnym razem mniej soli, dłużej smażyć…",

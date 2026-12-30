@@ -187,11 +187,20 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
   const tDyn = makeTDynamic(t);
   const navigate = useNavigate();
   const location = useLocation();
-  const { enabledModules: allEnabledModules, hiddenModules } = useModules();
+  const {
+    enabledModules: allEnabledModules,
+    hiddenModules,
+    focusModule,
+  } = useModules();
   // Focus mode hides modules without disabling them; the palette shows only
   // visible ones.
   const enabledModules = allEnabledModules.filter(
     (name) => !hiddenModules.includes(name),
+  );
+  // Records of a module whose screens the focused one borrows are still found.
+  const borrowed = moduleRegistry.getBorrowedModules(focusModule);
+  const searchedModules = allEnabledModules.filter(
+    (name) => !hiddenModules.includes(name) || borrowed.includes(name),
   );
   const moduleLabels = useModuleLabels();
   const { user } = useAuthStore();
@@ -204,7 +213,7 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
     isLoading: isSearching,
     failed: searchFailed,
     forbidden: searchForbidden,
-  } = useCommandPaletteSearch(deferredSearch, enabledModules);
+  } = useCommandPaletteSearch(deferredSearch, searchedModules);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
   // cmdk highlights the first option when the text changes, before server hits
@@ -301,7 +310,7 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
   );
   const visibleRecent = recentItems.filter(
     (item) =>
-      enabledModules.includes(item.module) &&
+      searchedModules.includes(item.module) &&
       !hitIds.has(item.id) &&
       matchesQuery(`${item.title} ${item.module}`, query),
   );

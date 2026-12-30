@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import IngredientRow from "./IngredientRow";
 import { signInWith, signOut } from "@/test/auth";
 import { renderWithProviders } from "@/test/utils";
@@ -149,7 +149,6 @@ describe("IngredientRow — quantity display", () => {
     );
     const qtyEl = screen.getByText(/^2½/);
     expect(qtyEl).toHaveClass("text-amber-600");
-    expect(qtyEl).toHaveClass("font-medium");
   });
 
   it('shows amber for fractional "pcs" UOM', () => {
@@ -180,7 +179,7 @@ describe("IngredientRow — quantity display", () => {
     );
     const qtyEl = screen.getByText(/^½/);
     expect(qtyEl).not.toHaveClass("text-amber-600");
-    expect(qtyEl).toHaveClass("text-on-muted");
+    expect(qtyEl).toHaveClass("text-on");
   });
 
   it("fractional countable span has tooltip title", () => {
@@ -630,9 +629,9 @@ describe("IngredientRow — measures that cannot be compared", () => {
 describe("IngredientRow — mobile link button", () => {
   // Real geometry (container width > 0 at 390 px) is asserted by the
   // Playwright spec; jsdom has no layout, so here we pin the CSS contract
-  // that produces it: a wrapping name + an amount that keeps its line and
-  // every digit, beside the icon-only button.
-  it("wraps the name and keeps the whole amount beside it", () => {
+  // that produces it: an amount column of its own width beside a name that
+  // gives up the rest and wraps.
+  it("wraps the name beside an amount column that keeps its width", () => {
     render(
       <IngredientRow
         ingredient={{ ...base, status: "unknown", is_linked: false }}
@@ -641,16 +640,11 @@ describe("IngredientRow — mobile link button", () => {
     );
     const nameContainer = screen.getByTestId("ingredient-name");
     expect(nameContainer).toHaveClass("flex-1", "min-w-0");
-    // The row wraps, and only the name gives up width: the amount never
-    // shrinks and never breaks inside a number.
-    const line = nameContainer.firstElementChild!;
-    expect(line).toHaveClass("flex-wrap");
-    expect(line.firstElementChild).toHaveClass("row-name");
-    const amount = screen.getByText("2 szt");
-    expect(amount).toHaveClass("shrink-0", "whitespace-nowrap");
+    expect(nameContainer.firstElementChild).toHaveClass("row-name");
+    expect(screen.getByText("2 szt")).toHaveClass("shrink-0", "w-16");
   });
 
-  it("renders an icon-only link button below sm with an accessible label", () => {
+  it("shortens the link button below sm and keeps its accessible label", () => {
     render(
       <IngredientRow
         ingredient={{ ...base, status: "unknown", is_linked: false }}
@@ -664,8 +658,11 @@ describe("IngredientRow — mobile link button", () => {
       "aria-label",
       expect.stringMatching(/^Link to product/),
     );
-    const label = button.querySelector("span");
-    expect(label).toHaveClass("hidden", "sm:inline");
+    expect(within(button).getByText("Link")).toHaveClass("sm:hidden");
+    expect(within(button).getByText("Link to product")).toHaveClass(
+      "hidden",
+      "sm:inline",
+    );
   });
 });
 
@@ -684,14 +681,16 @@ describe("IngredientRow — one reading for both kinds of ingredient", () => {
     required_uom: "g",
   };
 
-  it("puts the name first and the measure after it, whichever it is", () => {
+  it("puts the measure in the column before the name, whichever it is", () => {
     const { rerender } = render(<IngredientRow ingredient={imported} />);
-    let line = screen.getByTestId("ingredient-name");
-    expect(line.textContent).toBe("słodki sos chili - 4 łyżki (60 ml)");
+    let name = screen.getByTestId("ingredient-name");
+    expect(name.textContent).toBe("słodki sos chili - 4 łyżki");
+    expect(name.previousElementSibling?.textContent).toBe("60 ml");
 
     rerender(<IngredientRow ingredient={byHand} />);
-    line = screen.getByTestId("ingredient-name");
-    expect(line.textContent).toBe("ryż 200 g");
+    name = screen.getByTestId("ingredient-name");
+    expect(name.textContent).toBe("ryż");
+    expect(name.previousElementSibling?.textContent).toBe("200 g");
   });
 
   it("keeps the recipe's own wording where the import supplied it", () => {
@@ -713,7 +712,7 @@ describe("IngredientRow — one reading for both kinds of ingredient", () => {
       />,
     );
 
-    expect(screen.getByText("(2½ szt)")).toHaveClass("text-amber-600");
+    expect(screen.getByText("2½ szt")).toHaveClass("text-amber-600");
   });
 });
 

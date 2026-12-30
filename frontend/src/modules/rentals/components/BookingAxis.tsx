@@ -137,7 +137,7 @@ function useLineWords(booking: Booking) {
 
   return {
     name: (line: BookedLine) =>
-      `${line.item_id ? line.item_name : line.model}${times(line)}`,
+      `${line.item_id ? (line.item_name ?? "—") : line.model}${times(line)}`,
     detail: (line: BookedLine) =>
       [line.kit_name, units(line)].filter(Boolean).join(" · "),
     charged: (line: BookedLine) =>

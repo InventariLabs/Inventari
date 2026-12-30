@@ -21,7 +21,12 @@ from ._services_solvability import (
 )
 from .approvals_dtos import ApprovalRequestDTO
 from .models import OPEN_STATUSES, ApprovalRequest, ApprovalWorkflow
-from .target_summaries import get_target_summary_provider, target_search_providers
+from .target_summaries import (
+    MAX_TARGET_LINES,
+    get_target_lines_provider,
+    get_target_summary_provider,
+    target_search_providers,
+)
 
 logger = get_logger(__name__)
 
@@ -270,7 +275,9 @@ async def get_request_enriched(
     viewer_id: UUID | None = None,
     viewer_has_approve_grant: bool | None = None,
     viewer_has_read_grant: bool | None = None,
+    with_lines: bool = False,
 ) -> dict[str, Any] | None:
+    """One request as the list shows it, plus its target's lines on demand."""
     request = await get_request(db, org_id, request_id)
     if request is None:
         return None
@@ -289,7 +296,7 @@ async def get_request_enriched(
         db, org_id, [(request.target_type, request.target_id)]
     )
     solvability = await _solvability_by_request(db, org_id, [request], workflows_by_id)
-    return _build_enriched_dict(
+    enriched = _build_enriched_dict(
         request,
         workflows_by_id,
         users_by_id,
@@ -304,6 +311,11 @@ async def get_request_enriched(
         viewer_has_read_grant=viewer_has_read_grant,
         solvability=solvability.get(request.id),
     )
+    provider = get_target_lines_provider(request.target_type) if with_lines else None
+    if provider is not None:
+        lines = await provider(db, org_id, request.target_id)
+        enriched['target_lines'] = list(lines[:MAX_TARGET_LINES])
+    return enriched
 
 
 async def _enrich_request(

@@ -349,7 +349,7 @@ test.describe("Recipes — ingredient row on mobile", () => {
     }
   });
 
-  test("an ingredient's row shows its whole name and opens on the link button at 390px", async ({
+  test("an ingredient's row shows its whole name beside the link button at 390px", async ({
     page,
     authenticatedPage,
   }) => {
@@ -369,15 +369,13 @@ test.describe("Recipes — ingredient row on mobile", () => {
     const linkButton = row.getByRole("button", {
       name: /link to product|powiąż z produktem/i,
     });
-    await expect(linkButton).toHaveCount(0);
-    await row.getByRole("button", { name: /Fresh spinach/ }).click();
     await expect(linkButton).toBeVisible();
     await expect(linkButton).toHaveText(/\S/);
 
-    // The button stands under the name, inside the screen.
+    // The button stands to the right of the name, inside the screen.
     const nameBox = (await name.boundingBox())!;
     const buttonBox = (await linkButton.boundingBox())!;
-    expect(buttonBox.y).toBeGreaterThanOrEqual(nameBox.y + nameBox.height);
+    expect(buttonBox.x).toBeGreaterThanOrEqual(nameBox.x + nameBox.width);
     expect(buttonBox.x + buttonBox.width).toBeLessThanOrEqual(390);
   });
 });

@@ -138,14 +138,28 @@ async def deciders_async(
     db: AsyncSession, org_id: UUID, user_ids: Sequence[UUID]
 ) -> set[UUID]:
     """Which of these people could decide a stage naming them; either grant will do."""
+    return await _holders_of_any_async(
+        db, org_id, user_ids, {APPROVE_GRANT, READ_GRANT}
+    )
+
+
+async def open_stage_deciders_async(
+    db: AsyncSession, org_id: UUID, user_ids: Sequence[UUID]
+) -> set[UUID]:
+    """Which of these people could decide a stage that names nobody."""
+    return await _holders_of_any_async(db, org_id, user_ids, {APPROVE_GRANT})
+
+
+async def _holders_of_any_async(
+    db: AsyncSession, org_id: UUID, user_ids: Sequence[UUID], grants: set[str]
+) -> set[UUID]:
+    """The people, not assistants, holding one of ``grants``."""
     if not user_ids:
         return set()
     held = await core_api.roles.permissions_for_users_async(
         db, organization_id=org_id, user_ids=list(user_ids)
     )
     granted = {
-        user_id
-        for user_id, permissions in held.items()
-        if APPROVE_GRANT in permissions or READ_GRANT in permissions
+        user_id for user_id, permissions in held.items() if grants & set(permissions)
     }
     return granted - await assistants_among(db, org_id, granted)

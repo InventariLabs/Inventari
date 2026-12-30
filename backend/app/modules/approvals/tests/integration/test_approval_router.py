@@ -1441,6 +1441,23 @@ class TestWhoCanDecideAStage:
         assert str(router_user.id) in ids
         assert str(viewer.id) not in ids
 
+    def test_counts_for_an_open_stage_only_holders_of_the_approve_grant(
+        self,
+        client: TestClient,
+        h: ModuleTestHelper,
+        router_org: Organization,
+        router_user: User,
+        router_auth: dict[str, str],
+    ) -> None:
+        viewer = h.create_user(router_org, email='viewer3@example.com', role='viewer')
+
+        response = client.get(f'{BASE}/workflows/approvers', headers=router_auth)
+
+        ids = set(response.json()['open_user_ids'])
+        assert str(router_user.id) in ids
+        assert str(viewer.id) not in ids
+        assert ids <= set(response.json()['user_ids'])
+
     def test_is_for_whoever_edits_workflows(
         self,
         client: TestClient,

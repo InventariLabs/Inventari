@@ -57,6 +57,8 @@
     "missing": "Manquant",
     "unknown": "Inconnu",
     "link_to_product": "Lier au produit",
+    "have_of": "Vous avez {{have}} sur {{total}}",
+    "link_short": "Lier",
     "linked_product": "Produit lié : {{name}}",
     "link_search_placeholder": "Rechercher des produits…",
     "link_no_results": "Aucun produit correspondant",
@@ -255,6 +257,7 @@
     "summary_not_taken": "Non retirés :",
     "unfinished": "Prélèvement inachevé",
     "resume": "Reprendre le prélèvement",
+    "resume_short": "Finir de prélever",
     "resume_named": "Reprendre le prélèvement : {{recipe}}",
     "resumed_one": "Reprise là où vous en étiez — un prélèvement inachevé pour 1 portion.",
     "resumed_other": "Reprise là où vous en étiez — un prélèvement inachevé pour {{count}} portions.",
@@ -291,6 +294,7 @@
     "delete_confirm_planned": "Supprimer la recette « {{name}} » ? Elle est prévue dans {{meals}} ; ces repas seront vidés. Cette action est irréversible.",
     "delete_planned_more": "+{{rest}} autres",
     "start_picking": "Prendre dans le stock",
+    "start_picking_short": "Prélever",
     "cook_for_stock_hint": "Planifie un lot à cuisiner ; ce qui est cuisiné entre en stock",
     "add_to_meal_plan_hint": "Planifie cette recette dans le calendrier des repas",
     "duplicate": "Dupliquer"
@@ -328,6 +332,7 @@
   "nutrition": {
     "title": "Nutrition",
     "per_serving": "par portion",
+    "kcal_per_serving": "{{kcal}} kcal par portion",
     "total": "total {{kcal}} kcal",
     "carbs": "Glucides",
     "calories": "Calories",
@@ -346,6 +351,8 @@
   },
   "shopping": {
     "add_missing_button": "Ajouter les manquants à la liste de courses",
+    "add_missing_compact": "Ajouter les manquants",
+    "add_missing_short": "Aux courses",
     "target_list_label": "Ajouter à la liste",
     "lists_unavailable": "Impossible de charger vos listes ; les articles iront sur une nouvelle liste.",
     "added_toast": "{{count}} articles ajoutés à la liste « {{list}} »",
@@ -359,6 +366,7 @@
   },
   "history": {
     "title": "Historique de cuisson",
+    "last_cooked": "Dernière fois le {{date}}",
     "empty": "Aucune session de cuisson terminée",
     "edit": "Modifier",
     "notes_placeholder": "Notes…",
@@ -627,6 +635,7 @@
     "reset": "Réinitialiser",
     "timer_done": "Temps écoulé !",
     "start_cooking": "Cuisiner étape par étape",
+    "start_cooking_short": "Cuisiner",
     "finished_title": "Bon appétit !",
     "finished_subtitle": "Comment ça s'est passé ? Ajoutez des notes pour la prochaine fois.",
     "notes_placeholder": "Ex. moins de sel la prochaine fois, cuire plus longtemps…",

@@ -2,7 +2,8 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Loader2 } from "lucide-react";
 import { useRecipeNutrition } from "../hooks/useRecipes";
-import NutritionCard from "./NutritionCard";
+import NutritionCard, { NUTRITION_COMPLETE_COVERAGE } from "./NutritionCard";
+import { formatNumberLocale } from "@/utils/formatters";
 import { Button } from "@/components/ui/Button";
 import { CollapsibleDetailSection } from "./CollapsibleDetailSection";
 
@@ -24,14 +25,25 @@ export default function RecipeNutritionSection({
   const { t } = useTranslation("recipes");
   const [showNutrition, setShowNutrition] = useState(false);
 
-  const nutritionQuery = useRecipeNutrition(
-    showNutrition ? recipeId : undefined,
-    activeServings,
-  );
+  // The page asks for the same figures, so the answer is shared.
+  const nutritionQuery = useRecipeNutrition(recipeId, activeServings);
+  const data = nutritionQuery.data;
+  // A portion's calories counted from too few ingredients would mislead.
+  const calories =
+    data && data.coverage >= NUTRITION_COMPLETE_COVERAGE
+      ? data.per_serving.calories_kcal
+      : null;
+  const hint =
+    calories != null && calories > 0
+      ? t("nutrition.kcal_per_serving", {
+          kcal: formatNumberLocale(calories, 0),
+        })
+      : undefined;
 
   return (
     <CollapsibleDetailSection
       title={t("nutrition.title")}
+      hint={hint}
       open={showNutrition}
       onToggle={() => setShowNutrition((v) => !v)}
     >

@@ -17,6 +17,7 @@ import {
   type IngredientDraft,
 } from "./importReviewUtils";
 import ImportIngredientsTab from "./ImportIngredientsTab";
+import { groupBySection } from "../utils";
 import type { RecipeCreateInput } from "@/modules/recipes/types/core";
 import type { RecipeImportPreview } from "@/modules/recipes/types/nutrition";
 import type { RecipeIngredientCreateInput } from "@/modules/recipes/types/core";
@@ -93,12 +94,12 @@ export default function ImportReviewModal({
   const addIngredient = () => {
     setIngredients((prev) => [
       ...prev,
-      // A new line joins the group of the last one.
+      // A new line joins the last group on screen, so it shows by the button.
       previewToDraft(
         {
           name: "",
           quantity: 1,
-          section_name: prev[prev.length - 1]?.section_name,
+          section_name: groupBySection(prev).at(-1)?.name,
         },
         nextKey,
       ),

@@ -40,6 +40,13 @@ under each release's tag:
 - **A new booking page in Rentals**: the booking's stages, each thing over its
   days with the price and any late days, and a checklist of what the current
   stage needs with one main button.
+- **A recipe page laid out like a cookbook**: a heading in the instructions that
+  carries a group's name puts its steps beside that group's ingredients (under
+  them on a phone). The photo, facts and main buttons stand in their own column
+  on a computer, and cooking a batch for stock moved into the **⋯** menu.
+- **Rentals on its own**: **Show only Rentals**, for the whole organization or
+  as your own view, opens on Today and keeps the equipment, clients, labels and
+  scanning under Rentals.
 - **Your own view**: under **My profile** any member can show just one module,
   such as Equipment, without changing what colleagues see. Nothing is switched
   off, and **Show all** in the header leads back.
@@ -181,6 +188,13 @@ under each release's tag:
 
 ### Changed
 
+- **Approvals** has a new look. The requests waiting for you stand in a list
+  with the chosen one beside it: its lines, the path it takes and the note,
+  **Reject** and **Approve**. A workflow is drawn as that path, with who decides
+  each step and how many requests wait there. The module's settings are the last
+  entry of its navigation. For a module:
+  `approvals_api.register_target_lines_provider` puts a target's lines beside
+  the decision.
 - The screens are laid out anew for a phone: lists show rows instead of tall
   cards, the step that is due stands in a bar at the bottom, and the other
   actions are behind the three dots.

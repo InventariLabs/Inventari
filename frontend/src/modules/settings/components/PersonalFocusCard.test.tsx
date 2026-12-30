@@ -111,6 +111,19 @@ describe("PersonalFocusCard", () => {
     ).toEqual(["Whole app", "Beekeeping"]);
   });
 
+  it("offers Rentals as a member's own view", async () => {
+    await import("@/modules/rentals/module");
+    server.use(
+      http.get("*/api/v1/modules/my", () =>
+        HttpResponse.json(["core", "equipment", "partners", "rentals"]),
+      ),
+    );
+    renderCard();
+
+    await userEvent.selectOptions(await choice(), "rentals");
+    await waitFor(() => expect(sent).toEqual(["rentals"]));
+  });
+
   it("applies a choice at once, and the header marker takes it back", async () => {
     const user = userEvent.setup();
     renderCard();

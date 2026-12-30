@@ -255,6 +255,23 @@ export interface StandaloneDeclaration {
    * entirely alone.
    */
   keepCoreNav?: CoreNavSection[];
+  /**
+   * Screens of other modules that the focused workflow needs. The listed
+   * entries join its tabs, and every route below the provider's `basePath`
+   * renders under its banner.
+   */
+  keepModuleNav?: KeptModuleNav[];
+}
+
+/** One tab borrowed from another module's navigation. */
+export interface KeptModuleNav {
+  module: string;
+  /** The `path` of the provider's `moduleNav` item. */
+  path: string;
+  /** Its place among the focused module's tabs. */
+  order: number;
+  /** Further addresses the tab claims while borrowed. */
+  matchPaths?: string[];
 }
 
 export interface LabelPurposeConfig {

@@ -13,7 +13,8 @@
   "navigation": {
     "dashboard": "Panel",
     "workflows": "Flujos de trabajo",
-    "settings": "Aprobaciones"
+    "settings": "Aprobaciones",
+    "moduleSettings": "Ajustes"
   },
   "dashboard": {
     "title": "Solicitudes de aprobación",
@@ -38,8 +39,6 @@
       "cancelled": "Canceladas"
     },
     "targetDeleted": "Documento eliminado",
-    "cancelledOn": "Cancelada el {{date}}",
-    "requestedBy": "por {{name}}",
     "targetSummary": {
       "netAmount": "{{amount}} neto",
       "linesCount": "{{count}} línea",
@@ -89,11 +88,12 @@
     "noWorkflow": "No hay ningún flujo de aprobación activado",
     "noWorkflowHint": "No se puede enviar nada a aprobación hasta que haya un flujo activo. Créalo o actívalo en Flujos de trabajo.",
     "noWorkflowHintReadOnly": "No se puede enviar nada a aprobación hasta que haya un flujo activo. Pide a alguien que pueda configurar las aprobaciones que cree uno.",
-    "openWorkflows": "Abrir flujos"
+    "openWorkflows": "Abrir flujos",
+    "requestedBy": "por {{name}}"
   },
   "workflows": {
     "title": "Flujos de aprobación",
-    "subtitle": "Configurar flujos de aprobación de múltiples etapas por tipo de objetivo",
+    "subtitle": "Quién aprueba y en qué orden",
     "selfApproveBanner": "Consejo: si un usuario es el único aprobador asignado a una etapa, esta se aprueba automáticamente en su nombre al crear la solicitud. Una etapa abierta no — cuando el solicitante es el único con el permiso \"Aprobar solicitudes\", la solicitud espera hasta que otra persona lo tenga.",
     "empty": "Sin flujos de trabajo configurados",
     "emptyHint": "Cree un flujo de trabajo para definir quién debe aprobar las operaciones de cada tipo.",
@@ -131,8 +131,6 @@
     "selectApprovers": "Seleccionar aprobadores",
     "searchUsers": "Buscar usuarios…",
     "noUsersFound": "No se encontraron usuarios",
-    "summary_one": "Destino: {{target}} · 1 etapa",
-    "summary_other": "Destino: {{target}} · {{count}} etapas",
     "inactive": "Inactivo",
     "deadEndTitle": "Una etapa que nadie puede resolver",
     "active": "Activo",
@@ -230,7 +228,31 @@
     "editNamed": "Editar {{name}}",
     "deactivateNamed": "Desactivar {{name}}",
     "activateNamed": "Activar {{name}}",
-    "deleteNamed": "Eliminar {{name}}"
+    "deleteNamed": "Eliminar {{name}}",
+    "selfApproveTopic": "un solo aprobador",
+    "flow": {
+      "submits": "Quién envía",
+      "everyone": "Todos",
+      "on_document": "al confirmar un documento",
+      "on_purchase_order": "al confirmar un pedido",
+      "on_equipment_checkout": "al entregar un equipo",
+      "on_other": "al enviarlo a aprobación",
+      "stage": "Etapa {{order}}",
+      "named_one": "una persona designada",
+      "named_many": "una de {{count}} personas designadas",
+      "named_other": "una de {{count}} personas designadas",
+      "mayApprove_one": "{{count}} persona puede aprobar",
+      "mayApprove_many": "{{count}} personas pueden aprobar",
+      "mayApprove_other": "{{count}} personas pueden aprobar",
+      "waiting_one": "{{count}} en espera",
+      "waiting_many": "{{count}} en espera",
+      "waiting_other": "{{count}} en espera",
+      "end": "Al final",
+      "rejected_document": "el rechazo lo devuelve a borrador",
+      "rejected_purchase_order": "el rechazo lo devuelve a borrador",
+      "rejected_equipment_checkout": "el rechazo detiene la entrega",
+      "rejected_other": "el rechazo lo detiene"
+    }
   },
   "request": {
     "pending": "Pendiente",
@@ -315,7 +337,9 @@
   },
   "settings": {
     "allowAdminSelfApprove": "Los administradores pueden aprobar sus propias solicitudes",
-    "allowAdminSelfApproveDescription": "Desactivado por defecto: un paso de aprobación existe para poner a una segunda persona en la decisión. Actívalo cuando el administrador sea el único aprobador y el flujo quedaría bloqueado de otro modo."
+    "allowAdminSelfApproveDescription": "Desactivado por defecto: un paso de aprobación existe para poner a una segunda persona en la decisión. Actívalo cuando el administrador sea el único aprobador y el flujo quedaría bloqueado de otro modo.",
+    "title": "Ajustes de aprobaciones",
+    "subtitle": "Cómo se comportan las aprobaciones"
   },
   "documentQueue": {
     "parkedTitle": "Aparcadas — nadie puede decidir",
@@ -332,6 +356,56 @@
       "title": "Se exige aprobación, pero nada la aplica",
       "description": "No existe ningún flujo de aprobación para los documentos, así que confirmar uno será rechazado. Cree el flujo o desactive el requisito.",
       "action": "Crear flujo"
+    }
+  },
+  "queue": {
+    "summaryMine_one": "{{count}} espera su decisión",
+    "summaryMine_many": "{{count}} esperan su decisión",
+    "summaryMine_other": "{{count}} esperan su decisión",
+    "summaryOthers_one": "{{count}} de otras personas",
+    "summaryOthers_many": "{{count}} de otras personas",
+    "summaryOthers_other": "{{count}} de otras personas",
+    "waitingForYou": "Esperan su decisión",
+    "waitingForOthers": "Esperan a otras personas",
+    "sinceToday": "desde hoy",
+    "sinceYesterday": "desde ayer",
+    "sinceDays_one": "desde hace {{count}} día",
+    "sinceDays_many": "desde hace {{count}} días",
+    "sinceDays_other": "desde hace {{count}} días",
+    "with": "con {{names}}, {{since}}",
+    "deliveryBy": "entrega antes del {{date}}",
+    "scheduledFor": "previsto para el {{date}}",
+    "net": "neto",
+    "route": {
+      "submitted": "Enviada",
+      "yourDecision": "{{stage}} — su decisión",
+      "waitsFor": "espera a {{names}}",
+      "anyone": "cualquier persona autorizada",
+      "withdrawn": "Retirada",
+      "afterYours": "tras su aprobación",
+      "afterAll": "tras la aprobación",
+      "outcome": {
+        "purchase_order": "Pedido confirmado",
+        "document": "Documento confirmado",
+        "documentPosted": "Existencias registradas",
+        "equipment_checkout": "Salida autorizada",
+        "other": "Aprobada"
+      }
+    },
+    "lines": {
+      "item": "Artículo",
+      "quantity": "Cant.",
+      "price": "Precio neto",
+      "value": "Valor",
+      "total": "Total neto",
+      "more_one": "y {{count}} línea más",
+      "more_many": "y {{count}} líneas más",
+      "more_other": "y {{count}} líneas más",
+      "caption": "Lo que se aprueba"
+    },
+    "note": {
+      "label": "Nota sobre la decisión",
+      "placeholder": "Nota sobre la decisión (obligatoria para rechazar)"
     }
   }
 }

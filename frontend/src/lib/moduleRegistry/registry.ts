@@ -319,6 +319,10 @@ class ModuleRegistry {
     return this.queries.getKeptCoreNavItems(moduleName);
   }
 
+  getBorrowedModules(moduleName: string | null) {
+    return this.queries.getBorrowedModules(moduleName);
+  }
+
   getShellNavItems(module: FrontendModule, focusModule?: string | null) {
     return this.queries.getShellNavItems(module, focusModule);
   }

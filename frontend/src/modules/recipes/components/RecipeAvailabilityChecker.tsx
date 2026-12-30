@@ -1,26 +1,18 @@
-import { extractApiError } from "@/lib/errors";
-import { Fragment, useState, useMemo, type ReactNode } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Loader2, RefreshCw, ShoppingCart, ChevronDown } from "lucide-react";
-import { toast } from "sonner";
-import {
-  useRecipeAvailability,
-  useAddToShoppingList,
-  useOpenShoppingLists,
-} from "../hooks/useRecipes";
+import { Loader2, RefreshCw, ChevronDown } from "lucide-react";
+import { useRecipeAvailability } from "../hooks/useRecipes";
+import { needsBuying } from "../hooks/useAddMissing";
+import { cookbookRows, type CookbookRow } from "../instructionLayout";
 import IngredientRow, { statusDot } from "./IngredientRow";
+import { AddMissingToList } from "./AddMissingToList";
+import { InstructionsView } from "./InstructionsView";
+import { hasMarkdown } from "@/modules/shared/components/MarkdownView";
 import { Button } from "@/components/ui/Button";
-import { NativeSelect } from "@/components/ui/NativeSelect";
-import { useCanWrite } from "@/hooks/useCanWrite";
-import {
-  FoldRow,
-  RecordFrame,
-  useLocalStorage,
-  useRecordOnPhone,
-} from "@/module-sdk";
+import { Badge } from "@/components/ui/Badge";
+import { FoldRow, RecordFrame, useRecordOnPhone } from "@/module-sdk";
 import ServingsSelector from "./ServingsSelector";
 import { Card } from "@/components/ui/Card";
-import { useModules } from "@/contexts/ModulesContext";
 import type { IngredientAvailability } from "@/modules/recipes/types/core";
 import { unitLabel } from "@/lib/i18nHelpers";
 import type { TranslateFn } from "@/types/i18n";
@@ -30,27 +22,6 @@ import {
   isSpiceQuantity,
   SECTION_HEADING_CLASS,
 } from "../utils";
-import { onOtherListsMessage } from "@/modules/shared/lib/shoppingOverlap";
-import {
-  shoppingWriteCounts,
-  shoppingWriteMessage,
-} from "@/modules/shared/lib/shoppingWriteToast";
-
-/**
- * Whether the list behind the button buys this ingredient for this recipe
- * alone. The button and the list read one set of statuses: the backend adds a
- * line exactly when the recipe asks for more than the shelf covers.
- *
- * "Not enough" counts, since it still has to be topped up. "Similar" does not:
- * goods found by the ingredient's name cover it, as the meal plan counts them.
- * Nor does "cannot compare": the goods are on the shelf and nothing says they
- * fall short.
- */
-function needsBuying(status: IngredientAvailability["status"]): boolean {
-  return (
-    status === "missing" || status === "insufficient" || status === "unknown"
-  );
-}
 
 /**
  * What is short, by name and amount ("Missing 1" beside grams reads as one
@@ -144,201 +115,171 @@ function LegendEntry({
   );
 }
 
-/** The shopping list the reader last picked on a recipe card. */
-const PICKED_LIST_STORAGE_KEY = "recipes:shopping-list-target";
+/**
+ * A seasoning folded away. The fold is by portion size, not by need: one that is
+ * short stays in view, or the legend names something found only behind a section
+ * labelled for its size. A line of a named group stays under its heading.
+ */
+function isFolded(ing: IngredientAvailability): boolean {
+  const short =
+    !ing.excluded &&
+    (ing.status === "missing" || ing.status === "insufficient");
+  return (
+    !ing.section_name &&
+    !short &&
+    (ing.is_spice || isSpiceQuantity(ing.required_quantity, ing.required_uom))
+  );
+}
 
-/** Puts what the recipe lacks on a shopping list, the chosen one if several. */
-function AddMissingToList({
-  recipeId,
-  activeServings,
-  hasMissing,
+/** The seasonings of a row, behind a press. */
+function SpiceFold({
+  spices,
+  line,
 }: {
-  recipeId: string;
-  activeServings: number;
-  hasMissing: boolean;
+  spices: IngredientAvailability[];
+  line: (ing: IngredientAvailability) => ReactNode;
 }) {
   const { t } = useTranslation("recipes");
-  const addToShoppingListMutation = useAddToShoppingList(recipeId);
-  const {
-    data: openLists = [],
-    isError: listsFailed,
-    isLoading: listsLoading,
-  } = useOpenShoppingLists();
-  // The newest open list is the default. A list the reader picks is remembered
-  // in this browser; once it is not open any more, the default applies again.
-  const [pickedListId, setPickedListId] = useLocalStorage<string | null>(
-    PICKED_LIST_STORAGE_KEY,
-    null,
-  );
-  const targetListId =
-    openLists.find((list) => list.id === pickedListId)?.id ?? openLists[0]?.id;
-  // Only with the shopping lists on: the API accepts the write with the module
-  // off, so the button would confirm data the user could never reach.
-  const { isModuleEnabled } = useModules();
-  const shoppingListsEnabled = isModuleEnabled("shopping_lists");
-  // Adding to a shopping list writes through `recipes:write`.
-  const canWrite = useCanWrite("recipes");
-
-  const handleAddToShoppingList = async () => {
-    try {
-      const result = await addToShoppingListMutation.mutateAsync({
-        servings: activeServings,
-        // Without an id the backend makes a new list, which is wanted only when
-        // none is open.
-        ...(targetListId ? { shopping_list_id: targetListId } : {}),
-      });
-      // Nothing written because it is all on the list already: "Added 0 items"
-      // would read as "nothing was missing" or as a failure.
-      const counts = shoppingWriteCounts(result);
-      if (counts.written === 0 && counts.listed > 0) {
-        toast.info(
-          t("shopping.already_listed_toast", {
-            count: counts.listed,
-            list: result.list_name ?? "",
-          }),
-        );
-        return;
-      }
-      if (counts.changed === 0 && counts.removed === 0) {
-        toast.success(
-          result.list_name
-            ? t("shopping.added_toast", {
-                count: counts.added,
-                list: result.list_name,
-              })
-            : t("shopping.added_toast_no_list", {
-                count: counts.added,
-              }),
-        );
-      } else {
-        const message = shoppingWriteMessage(t, counts, result.list_name);
-        if (message) toast.success(message);
-      }
-      // The same goods may already stand on another open list.
-      const overlap = onOtherListsMessage(t, result.on_other_lists);
-      if (overlap) toast.warning(overlap);
-    } catch (error) {
-      toast.error(extractApiError(error, t("errors.shopping_failed")));
-    }
-  };
-
-  if (!shoppingListsEnabled || !canWrite) return null;
-
+  const isPhone = useRecordOnPhone();
+  const [expanded, setExpanded] = useState(false);
+  const title = `${t("recipe.spices_section")} (${spices.length})`;
+  if (isPhone) {
+    return (
+      <FoldRow title={title} data-testid="recipe-spices">
+        <div className="divide-y divide-border">{spices.map(line)}</div>
+      </FoldRow>
+    );
+  }
   return (
-    <div className="flex flex-wrap items-end gap-2 max-md:w-full">
-      {openLists.length > 1 && (
-        <NativeSelect
-          label={t("shopping.target_list_label")}
-          value={targetListId}
-          onChange={(event) => setPickedListId(event.target.value)}
-          wrapperClassName="min-w-0 sm:max-w-56"
-        >
-          {openLists.map((list) => (
-            <option key={list.id} value={list.id}>
-              {list.name}
-            </option>
-          ))}
-        </NativeSelect>
-      )}
-      {listsFailed && (
-        <p role="alert" className="text-xs text-on-muted">
-          {t("shopping.lists_unavailable")}
-        </p>
-      )}
+    <div className="mt-1">
       <Button
-        variant="secondary"
-        size="sm"
-        // As tall as the list select beside it.
-        className="shrink-0 max-md:min-w-full md:h-10"
-        onClick={handleAddToShoppingList}
-        // Until the open lists are known, a click would omit the list id and
-        // start a new list.
-        disabled={
-          !hasMissing || addToShoppingListMutation.isPending || listsLoading
-        }
-        title={
-          !hasMissing
-            ? t("availability.add_missing_disabled_tooltip")
-            : undefined
-        }
+        size="content"
+        variant="ghost"
+        onClick={() => setExpanded((v) => !v)}
+        aria-expanded={expanded}
+        className="w-full justify-start px-0 py-2 min-h-touch md:min-h-10 text-xs text-on-muted"
       >
-        {addToShoppingListMutation.isPending ? (
-          <Loader2 size={16} className="animate-spin" />
-        ) : (
-          <ShoppingCart size={16} />
-        )}
-        {t("shopping.add_missing_button")}
+        <ChevronDown
+          size={16}
+          className={`transition-transform ${expanded ? "rotate-180" : ""}`}
+        />
+        {title}
       </Button>
+      {expanded && <div>{spices.map(line)}</div>}
     </div>
   );
 }
 
-/** The lines under their group headings; without groups, just the lines. */
-function SectionedLines({
-  ingredients,
-  line,
-}: {
-  ingredients: IngredientAvailability[];
-  line: (ing: IngredientAvailability) => ReactNode;
-}) {
-  return groupBySection(ingredients).map(({ name, items }) => (
-    <Fragment key={name ?? ""}>
-      {name && <h3 className={`${SECTION_HEADING_CLASS} pt-3 pb-1`}>{name}</h3>}
-      {items.map(line)}
-    </Fragment>
-  ));
-}
-
-/** The ingredients on a phone: a frame with a line each. */
-function IngredientFrame({
+/** One row's ingredients under their group headings. */
+function RowIngredients({
   recipeId,
-  loading,
-  empty,
-  main,
-  spices,
-  servings,
-  footer,
+  sections,
 }: {
   recipeId: string;
-  loading: boolean;
-  empty: boolean;
-  main: IngredientAvailability[];
-  spices: IngredientAvailability[];
-  servings: ReactNode;
-  footer: ReactNode;
+  sections: CookbookRow<IngredientAvailability>["sections"];
 }) {
-  const { t } = useTranslation("recipes");
-  const lineOf = (ing: IngredientAvailability) => (
+  const line = (ing: IngredientAvailability) => (
     <IngredientRow
       key={ing.ingredient_id}
       ingredient={ing}
       recipeId={recipeId}
-      asLine
     />
   );
+  return sections.map(({ name, items }) => {
+    const spices = items.filter(isFolded);
+    return (
+      <Fragment key={name ?? ""}>
+        {name && (
+          <h3 className={`${SECTION_HEADING_CLASS} pt-3 pb-1`}>{name}</h3>
+        )}
+        {items.filter((ing) => !isFolded(ing)).map(line)}
+        {spices.length > 0 && <SpiceFold spices={spices} line={line} />}
+      </Fragment>
+    );
+  });
+}
+
+interface CookbookProps {
+  recipeId: string;
+  rows: CookbookRow<IngredientAvailability>[];
+  /** What stands for the ingredients while there are none to list. */
+  placeholder: ReactNode;
+  /** Whether the instructions are Markdown, which each row's piece then is. */
+  markdown: boolean;
+}
+
+/** A card for each row: the ingredients, and their steps under them. */
+function PhoneRows({ recipeId, rows, placeholder, markdown }: CookbookProps) {
+  const { t } = useTranslation("recipes");
   return (
-    <RecordFrame title={t("recipe.ingredients")} aside={servings}>
-      {loading && (
-        <div className="flex justify-center py-4">
-          <Loader2 size={18} className="animate-spin text-on-muted" />
+    <>
+      <h2 className="sr-only">{t("recipe.ingredients")}</h2>
+      {rows.map((row, index) => (
+        <RecordFrame key={index} data-testid="cookbook-row">
+          {(row.sections.length > 0 || (index === 0 && placeholder)) && (
+            <div className="py-1">
+              {index === 0 && placeholder}
+              <RowIngredients recipeId={recipeId} sections={row.sections} />
+            </div>
+          )}
+          {row.steps.trim() && (
+            <div className="py-4">
+              <InstructionsView text={row.steps} markdown={markdown} cookbook />
+            </div>
+          )}
+        </RecordFrame>
+      ))}
+    </>
+  );
+}
+
+/** Ingredients on the left, their steps on the right; stacked where the card is
+ * too narrow for both. */
+function WideRows({
+  recipeId,
+  rows,
+  placeholder,
+  markdown,
+  servings,
+}: CookbookProps & { servings: ReactNode }) {
+  const { t } = useTranslation("recipes");
+  const hasSteps = rows.some((row) => row.steps.trim());
+  const columns = hasSteps
+    ? "xl:grid xl:grid-cols-[27.5rem_minmax(0,1fr)]"
+    : "";
+  return (
+    <>
+      <div className={`border-b border-border ${columns}`}>
+        <div className="flex items-center justify-between gap-3 px-5 py-3">
+          <h2 className="text-sm font-semibold text-on-secondary">
+            {t("recipe.ingredients")}
+          </h2>
+          {servings}
         </div>
-      )}
-      {empty && (
-        <p className="py-3 text-sm text-on-muted">
-          {t("recipe.no_ingredients")}
-        </p>
-      )}
-      <SectionedLines ingredients={main} line={lineOf} />
-      {spices.length > 0 && (
-        <FoldRow
-          title={`${t("recipe.spices_section")} (${spices.length})`}
-          data-testid="recipe-spices"
+        {hasSteps && (
+          <h2 className="sr-only xl:not-sr-only xl:flex xl:items-center xl:px-5 text-sm font-semibold text-on-secondary">
+            {t("recipe.instructions")}
+          </h2>
+        )}
+      </div>
+      {rows.map((row, index) => (
+        <div
+          key={index}
+          className={`border-b border-border last:border-b-0 ${columns}`}
+          data-testid="cookbook-row"
         >
-          <div className="divide-y divide-border">{spices.map(lineOf)}</div>
-        </FoldRow>
-      )}
-      {footer}
-    </RecordFrame>
+          <div className="bg-surface-inset/40 px-5 py-1">
+            {index === 0 && placeholder}
+            <RowIngredients recipeId={recipeId} sections={row.sections} />
+          </div>
+          {row.steps.trim() && (
+            <div className="min-w-0 px-5 py-4">
+              <InstructionsView text={row.steps} markdown={markdown} cookbook />
+            </div>
+          )}
+        </div>
+      ))}
+    </>
   );
 }
 
@@ -346,53 +287,27 @@ interface RecipeAvailabilityCheckerProps {
   recipeId: string;
   activeServings: number;
   onServingsChange: (n: number) => void;
+  instructions?: string | null;
 }
 
+/** The recipe as a cookbook page: each ingredient group beside its steps. */
 export default function RecipeAvailabilityChecker({
   recipeId,
   activeServings,
   onServingsChange,
+  instructions,
 }: RecipeAvailabilityCheckerProps) {
   const { t } = useTranslation("recipes");
   const isPhone = useRecordOnPhone();
 
   const availabilityQuery = useRecipeAvailability(recipeId, activeServings);
   const avail = availabilityQuery.data;
+  const ingredients = avail?.ingredients ?? [];
 
-  // Live exactly when the backend would put a line on the list: the same
-  // statuses, without the "Always at home" lines, which it skips.
-  const hasMissing = avail?.ingredients.some(
-    (i) => !i.excluded && needsBuying(i.status),
-  );
-
-  const [spicesExpanded, setSpicesExpanded] = useState(false);
-
+  const rows = cookbookRows(instructions ?? "", groupBySection(ingredients));
+  const markdown = hasMarkdown(instructions ?? "");
   const shortages = shortageLines(avail?.ingredients, t);
-
-  const { mainIngredients, spiceIngredients } = useMemo(() => {
-    if (!avail?.ingredients)
-      return { mainIngredients: [], spiceIngredients: [] };
-    const main: IngredientAvailability[] = [];
-    const spices: IngredientAvailability[] = [];
-    for (const ing of avail.ingredients) {
-      // The fold is by portion size, not by need: a seasoning that is short
-      // stays in view, or the footer names something found only behind a
-      // section labelled for its size. A line of a named group stays under
-      // its heading.
-      const short =
-        !ing.excluded &&
-        (ing.status === "missing" || ing.status === "insufficient");
-      if (
-        !ing.section_name &&
-        !short &&
-        (ing.is_spice ||
-          isSpiceQuantity(ing.required_quantity, ing.required_uom))
-      )
-        spices.push(ing);
-      else main.push(ing);
-    }
-    return { mainIngredients: main, spiceIngredients: spices };
-  }, [avail?.ingredients]);
+  const have = ingredients.filter((i) => !needsBuying(i)).length;
 
   const servings = (
     <ServingsSelector
@@ -417,98 +332,67 @@ export default function RecipeAvailabilityChecker({
       </Button>
     </ServingsSelector>
   );
-  const footer = avail && avail.ingredients.length > 0 && (
-    <div className="flex flex-wrap items-center justify-between gap-2 max-md:py-3">
-      <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-on-muted">
-        {legendEntries(avail.ingredients, shortages).map((entry) => (
-          <LegendEntry key={entry.status} entry={entry} t={t} />
-        ))}
-      </div>
-      <AddMissingToList
-        recipeId={recipeId}
-        activeServings={activeServings}
-        hasMissing={hasMissing ?? false}
-      />
+  const placeholder = availabilityQuery.isLoading ? (
+    <div className="flex justify-center py-4">
+      <Loader2 size={18} className="animate-spin text-on-muted" />
+    </div>
+  ) : (
+    avail?.ingredients.length === 0 && (
+      <p className="py-3 text-sm text-on-muted">{t("recipe.no_ingredients")}</p>
+    )
+  );
+  const legend = ingredients.length > 0 && (
+    <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-on-muted">
+      {legendEntries(ingredients, shortages).map((entry) => (
+        <LegendEntry key={entry.status} entry={entry} t={t} />
+      ))}
     </div>
   );
 
   if (isPhone) {
     return (
-      <IngredientFrame
-        recipeId={recipeId}
-        loading={availabilityQuery.isLoading}
-        empty={avail?.ingredients.length === 0}
-        main={mainIngredients}
-        spices={spiceIngredients}
-        servings={servings}
-        footer={footer}
-      />
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          {servings}
+          {ingredients.length > 0 && (
+            <Badge
+              variant={have < ingredients.length ? "warning" : "success"}
+              data-testid="have-of"
+            >
+              {t("availability.have_of", {
+                have,
+                total: ingredients.length,
+              })}
+            </Badge>
+          )}
+        </div>
+        <PhoneRows
+          recipeId={recipeId}
+          rows={rows}
+          placeholder={placeholder}
+          markdown={markdown}
+        />
+        {legend}
+        <AddMissingToList
+          recipeId={recipeId}
+          activeServings={activeServings}
+          pickOnly
+        />
+      </div>
     );
   }
 
   return (
-    <Card className="p-0 shadow-sm">
-      <div className="px-5 py-3 border-b border-border flex items-center justify-between gap-3">
-        <h2 className="text-sm font-semibold text-on-secondary">
-          {t("recipe.ingredients")}
-        </h2>
-        {servings}
-      </div>
-
-      <div className="px-5 py-1">
-        {availabilityQuery.isLoading && (
-          <div className="py-4 flex justify-center">
-            <Loader2 size={18} className="animate-spin text-on-muted" />
-          </div>
-        )}
-        {avail?.ingredients.length === 0 && (
-          <p className="text-sm text-on-muted py-3">
-            {t("recipe.no_ingredients")}
-          </p>
-        )}
-        <SectionedLines
-          ingredients={mainIngredients}
-          line={(ing) => (
-            <IngredientRow
-              key={ing.ingredient_id}
-              ingredient={ing}
-              recipeId={recipeId}
-            />
-          )}
-        />
-
-        {spiceIngredients.length > 0 && (
-          <div className="mt-1">
-            <Button
-              size="content"
-              variant="ghost"
-              onClick={() => setSpicesExpanded((v) => !v)}
-              aria-expanded={spicesExpanded}
-              className="w-full justify-start px-0 py-2 min-h-touch md:min-h-10 text-xs text-on-muted"
-            >
-              <ChevronDown
-                size={16}
-                className={`transition-transform ${spicesExpanded ? "rotate-180" : ""}`}
-              />
-              {t("recipe.spices_section")} ({spiceIngredients.length})
-            </Button>
-            {spicesExpanded && (
-              <div>
-                {spiceIngredients.map((ing) => (
-                  <IngredientRow
-                    key={ing.ingredient_id}
-                    ingredient={ing}
-                    recipeId={recipeId}
-                  />
-                ))}
-              </div>
-            )}
-          </div>
-        )}
-      </div>
-
-      {footer && (
-        <div className="px-5 pb-3 pt-1 flex flex-col gap-2">{footer}</div>
+    <Card className="p-0 overflow-hidden shadow-sm">
+      <WideRows
+        recipeId={recipeId}
+        rows={rows}
+        placeholder={placeholder}
+        markdown={markdown}
+        servings={servings}
+      />
+      {legend && (
+        <div className="border-t border-border px-5 py-3">{legend}</div>
       )}
     </Card>
   );

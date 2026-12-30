@@ -41,3 +41,5 @@ module = define_module(
     public_router=router_public,
     on_startup_hook=_start_reminder_worker,
 )
+# Shown alone, Rentals still needs its clients.
+module.focus_background_modules = ('partners',)

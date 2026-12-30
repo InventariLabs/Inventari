@@ -71,6 +71,12 @@ For the underlying architecture see [CROSS_MODULE_EXTENSION.md](CROSS_MODULE_EXT
    yet); `required_by_settings` names the settings that demand an approval on their own.
    Without a provider the workflow screen says nothing about scope.
 
+   For your target's lines to stand beside the decision, register a lines provider the same
+   way: `approvals_api.register_target_lines_provider("your_module", provider)`, where
+   `provider(db, org_id, target_id)` returns mappings with `name`, `quantity`, `uom_symbol`
+   and `unit_price`. Only `GET /approvals/requests/{id}` calls it, and it shows at most
+   `MAX_TARGET_LINES` of them.
+
 6. **Your module decides WHEN, approvals decides HOW.**
    - Module: business logic to determine if approval is needed (threshold, conditions)
    - Approvals: engine that manages approver chain and status state machine
@@ -267,6 +273,10 @@ true` on `POST/PATCH /approvals/workflows`. The workflow editor presents that
 as a confirmation ("save anyway") after showing the server's refusal, never
 as a default, and warns while the stage is being written when the
 organization holds no `approvals:approve` at all.
+
+`GET /approvals/workflows/approvers` answers the workflow screens with two lists:
+`user_ids`, who could decide a stage naming them, and `open_user_ids`, who could
+decide an open one.
 
 ## "Nobody can decide" is visible, not silent
 

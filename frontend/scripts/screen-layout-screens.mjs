@@ -606,6 +606,7 @@ export const SCREENS = [
   "/shopping-lists/:shopping",
   "/approvals",
   "/approvals/workflows",
+  "/approvals/settings",
   "/mcp-server",
   "/settings",
   "/settings/profile",

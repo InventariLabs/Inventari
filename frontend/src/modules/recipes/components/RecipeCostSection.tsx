@@ -30,9 +30,18 @@ export default function RecipeCostSection({
 
   if (data?.enabled === false) return null;
 
+  const hint =
+    data?.estimated_cost != null
+      ? `${formatMoney(data.estimated_cost, data.currency ?? "")} · ${t(
+          "cost.coverage",
+          { pct: Math.round(data.cost_coverage * 100) },
+        )}`
+      : undefined;
+
   return (
     <CollapsibleDetailSection
       title={t("cost.title")}
+      hint={hint}
       open={open}
       onToggle={() => setOpen((v) => !v)}
     >

@@ -24,6 +24,8 @@ export interface ApprovalTargetSummary {
   posts_on_approval?: boolean;
   // equipment_checkout: names the specific unit (`number` is the asset name).
   serial_number?: string | null;
+  // purchase_order: the expected delivery; document: the planned day.
+  scheduled_date?: string | null;
 }
 
 /**
@@ -130,12 +132,17 @@ export const approvalsApi = {
     return response.data;
   },
 
-  /** The members who could decide a stage naming them — the save's own test. */
-  listPeopleWhoCanDecide: async (): Promise<string[]> => {
-    const response = await api.get<{ user_ids: string[] }>(
+  /**
+   * The members who could decide a stage naming them (the save's own test), and
+   * those who could decide an open one.
+   */
+  listPeopleWhoCanDecide: async (): Promise<
+    components["schemas"]["WorkflowApprovers"]
+  > => {
+    const response = await api.get<components["schemas"]["WorkflowApprovers"]>(
       "/approvals/workflows/approvers",
     );
-    return response.data.user_ids;
+    return response.data;
   },
 
   createWorkflow: async (
@@ -185,6 +192,15 @@ export const approvalsApi = {
       { params },
     );
     return response.data;
+  },
+
+  /** Every request of the given states: a queue grouped by who decides cannot
+   *  be cut into pages. */
+  listEveryRequest: async (params: {
+    status: string;
+    search?: string;
+  }): Promise<ApprovalRequest[]> => {
+    return getEveryPage<ApprovalRequest>("/approvals/requests", params);
   },
 
   getRequest: async (id: string): Promise<ApprovalRequest> => {

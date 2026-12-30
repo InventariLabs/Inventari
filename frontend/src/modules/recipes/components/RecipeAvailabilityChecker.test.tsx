@@ -7,10 +7,12 @@ import {
   afterEach,
   type Mock,
 } from "vitest";
+import type { ComponentProps } from "react";
 import { render, screen, fireEvent, within } from "@testing-library/react";
 import { signInWith, signOut } from "@/test/auth";
 import { mockPhoneViewport } from "@/test/viewport";
 import RecipeAvailabilityChecker from "./RecipeAvailabilityChecker";
+import { AddMissingToList } from "./AddMissingToList";
 import { toast } from "sonner";
 import type { IngredientAvailability } from "@/modules/recipes/types/core";
 
@@ -95,6 +97,21 @@ vi.mock("@/contexts/ModulesContext", () => ({
   }),
 }));
 
+/** The ingredients and the list button, as the page puts them together. */
+function CheckerWithListButton(
+  props: ComponentProps<typeof RecipeAvailabilityChecker>,
+) {
+  return (
+    <>
+      <RecipeAvailabilityChecker {...props} />
+      <AddMissingToList
+        recipeId={props.recipeId}
+        activeServings={props.activeServings}
+      />
+    </>
+  );
+}
+
 describe("RecipeAvailabilityChecker — shopping list toast", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -151,7 +168,7 @@ describe("RecipeAvailabilityChecker — shopping list toast", () => {
       } satisfies IngredientAvailability,
     ];
     render(
-      <RecipeAvailabilityChecker
+      <CheckerWithListButton
         recipeId="r1"
         activeServings={4}
         onServingsChange={vi.fn()}
@@ -174,7 +191,7 @@ describe("RecipeAvailabilityChecker — shopping list toast", () => {
       },
     ];
     render(
-      <RecipeAvailabilityChecker
+      <CheckerWithListButton
         recipeId="r1"
         activeServings={4}
         onServingsChange={vi.fn()}
@@ -203,7 +220,7 @@ describe("RecipeAvailabilityChecker — shopping list toast", () => {
       },
     ];
     render(
-      <RecipeAvailabilityChecker
+      <CheckerWithListButton
         recipeId="r1"
         activeServings={4}
         onServingsChange={vi.fn()}
@@ -236,7 +253,7 @@ describe("RecipeAvailabilityChecker — shopping list toast", () => {
       },
     ];
     render(
-      <RecipeAvailabilityChecker
+      <CheckerWithListButton
         recipeId="r1"
         activeServings={4}
         onServingsChange={vi.fn()}
@@ -272,7 +289,7 @@ describe("RecipeAvailabilityChecker — shopping list toast", () => {
       } satisfies IngredientAvailability,
     ];
     render(
-      <RecipeAvailabilityChecker
+      <CheckerWithListButton
         recipeId="r1"
         activeServings={4}
         onServingsChange={vi.fn()}
@@ -289,7 +306,7 @@ describe("RecipeAvailabilityChecker — shopping list toast", () => {
       } as IngredientAvailability,
     ];
     render(
-      <RecipeAvailabilityChecker
+      <CheckerWithListButton
         recipeId="r1"
         activeServings={4}
         onServingsChange={vi.fn()}
@@ -314,7 +331,7 @@ describe("RecipeAvailabilityChecker — shopping list toast", () => {
       } as IngredientAvailability,
     ];
     render(
-      <RecipeAvailabilityChecker
+      <CheckerWithListButton
         recipeId="r1"
         activeServings={4}
         onServingsChange={vi.fn()}
@@ -354,7 +371,7 @@ describe("RecipeAvailabilityChecker — shopping list toast", () => {
       } satisfies IngredientAvailability,
     ];
     render(
-      <RecipeAvailabilityChecker
+      <CheckerWithListButton
         recipeId="r1"
         activeServings={4}
         onServingsChange={vi.fn()}
@@ -373,7 +390,7 @@ describe("RecipeAvailabilityChecker — shopping list toast", () => {
       } as IngredientAvailability,
     ];
     render(
-      <RecipeAvailabilityChecker
+      <CheckerWithListButton
         recipeId="r1"
         activeServings={4}
         onServingsChange={vi.fn()}
@@ -393,7 +410,7 @@ describe("RecipeAvailabilityChecker — shopping list toast", () => {
       } as IngredientAvailability,
     ];
     render(
-      <RecipeAvailabilityChecker
+      <CheckerWithListButton
         recipeId="r1"
         activeServings={4}
         onServingsChange={vi.fn()}
@@ -427,7 +444,7 @@ describe("RecipeAvailabilityChecker — shopping list toast", () => {
       } as IngredientAvailability,
     ];
     render(
-      <RecipeAvailabilityChecker
+      <CheckerWithListButton
         recipeId="r1"
         activeServings={4}
         onServingsChange={vi.fn()}
@@ -447,7 +464,7 @@ describe("RecipeAvailabilityChecker — shopping list toast", () => {
       } as IngredientAvailability,
     ];
     render(
-      <RecipeAvailabilityChecker
+      <CheckerWithListButton
         recipeId="r1"
         activeServings={4}
         onServingsChange={vi.fn()}
@@ -470,7 +487,7 @@ describe("RecipeAvailabilityChecker — shopping list toast", () => {
       } as IngredientAvailability,
     ];
     render(
-      <RecipeAvailabilityChecker
+      <CheckerWithListButton
         recipeId="r1"
         activeServings={4}
         onServingsChange={vi.fn()}
@@ -496,7 +513,7 @@ describe("RecipeAvailabilityChecker — shopping list toast", () => {
         } as IngredientAvailability,
       ];
       render(
-        <RecipeAvailabilityChecker
+        <CheckerWithListButton
           recipeId="r1"
           activeServings={4}
           onServingsChange={vi.fn()}
@@ -514,7 +531,7 @@ describe("RecipeAvailabilityChecker — shopping list toast", () => {
       list_name: "Week 30",
     });
     render(
-      <RecipeAvailabilityChecker
+      <CheckerWithListButton
         recipeId="r1"
         activeServings={4}
         onServingsChange={vi.fn()}
@@ -539,7 +556,7 @@ describe("RecipeAvailabilityChecker — shopping list toast", () => {
       list_name: "Shopping list",
     });
     render(
-      <RecipeAvailabilityChecker
+      <CheckerWithListButton
         recipeId="r1"
         activeServings={4}
         onServingsChange={vi.fn()}
@@ -565,7 +582,7 @@ describe("RecipeAvailabilityChecker — shopping list toast", () => {
       list_name: "Shopping list",
     });
     render(
-      <RecipeAvailabilityChecker
+      <CheckerWithListButton
         recipeId="r1"
         activeServings={4}
         onServingsChange={vi.fn()}
@@ -588,7 +605,7 @@ describe("RecipeAvailabilityChecker — shopping list toast", () => {
       list_name: "Shopping list",
     });
     render(
-      <RecipeAvailabilityChecker
+      <CheckerWithListButton
         recipeId="r1"
         activeServings={4}
         onServingsChange={vi.fn()}
@@ -612,7 +629,7 @@ describe("RecipeAvailabilityChecker — shopping list toast", () => {
       list_name: "Shopping list",
     });
     render(
-      <RecipeAvailabilityChecker
+      <CheckerWithListButton
         recipeId="r1"
         activeServings={4}
         onServingsChange={vi.fn()}
@@ -640,7 +657,7 @@ describe("RecipeAvailabilityChecker — shopping list toast", () => {
       ],
     });
     render(
-      <RecipeAvailabilityChecker
+      <CheckerWithListButton
         recipeId="r1"
         activeServings={4}
         onServingsChange={vi.fn()}
@@ -660,7 +677,7 @@ describe("RecipeAvailabilityChecker — shopping list toast", () => {
       added_count: 1,
     });
     render(
-      <RecipeAvailabilityChecker
+      <CheckerWithListButton
         recipeId="r1"
         activeServings={4}
         onServingsChange={vi.fn()}
@@ -683,7 +700,7 @@ describe("RecipeAvailabilityChecker — shopping list toast", () => {
       added_count: 1,
     });
     render(
-      <RecipeAvailabilityChecker
+      <CheckerWithListButton
         recipeId="r1"
         activeServings={4}
         onServingsChange={vi.fn()}
@@ -709,7 +726,7 @@ describe("RecipeAvailabilityChecker — shopping list toast", () => {
       added_count: 1,
     });
     render(
-      <RecipeAvailabilityChecker
+      <CheckerWithListButton
         recipeId="r1"
         activeServings={4}
         onServingsChange={vi.fn()}
@@ -739,7 +756,7 @@ describe("RecipeAvailabilityChecker — shopping list toast", () => {
       added_count: 1,
     });
     const card = () => (
-      <RecipeAvailabilityChecker
+      <CheckerWithListButton
         recipeId="r1"
         activeServings={4}
         onServingsChange={vi.fn()}
@@ -771,7 +788,7 @@ describe("RecipeAvailabilityChecker — shopping list toast", () => {
       ],
     });
     const card = () => (
-      <RecipeAvailabilityChecker
+      <CheckerWithListButton
         recipeId="r1"
         activeServings={4}
         onServingsChange={vi.fn()}
@@ -801,7 +818,7 @@ describe("RecipeAvailabilityChecker — shopping list toast", () => {
       isLoading: true,
     });
     render(
-      <RecipeAvailabilityChecker
+      <CheckerWithListButton
         recipeId="r1"
         activeServings={4}
         onServingsChange={vi.fn()}
@@ -819,7 +836,7 @@ describe("RecipeAvailabilityChecker — shopping list toast", () => {
       isError: true,
     });
     render(
-      <RecipeAvailabilityChecker
+      <CheckerWithListButton
         recipeId="r1"
         activeServings={4}
         onServingsChange={vi.fn()}
@@ -833,7 +850,7 @@ describe("RecipeAvailabilityChecker — shopping list toast", () => {
       data: [{ id: "only", name: "Week 30" }],
     });
     render(
-      <RecipeAvailabilityChecker
+      <CheckerWithListButton
         recipeId="r1"
         activeServings={4}
         onServingsChange={vi.fn()}
@@ -849,7 +866,7 @@ describe("RecipeAvailabilityChecker — shopping list toast", () => {
       added_count: 1,
     });
     render(
-      <RecipeAvailabilityChecker
+      <CheckerWithListButton
         recipeId="r1"
         activeServings={4}
         onServingsChange={vi.fn()}
@@ -864,7 +881,7 @@ describe("RecipeAvailabilityChecker — shopping list toast", () => {
   it("hides the shopping-list action when the shopping_lists module is disabled", () => {
     modulesMock.shoppingListsEnabled = false;
     render(
-      <RecipeAvailabilityChecker
+      <CheckerWithListButton
         recipeId="r1"
         activeServings={4}
         onServingsChange={vi.fn()}
@@ -887,7 +904,7 @@ describe("RecipeAvailabilityChecker — shopping list toast", () => {
       },
     ];
     render(
-      <RecipeAvailabilityChecker
+      <CheckerWithListButton
         recipeId="r1"
         activeServings={4}
         onServingsChange={vi.fn()}
@@ -904,7 +921,7 @@ describe("RecipeAvailabilityChecker — shopping list toast", () => {
     // reader who holds it, on an installation that has the module.
     signOut();
     render(
-      <RecipeAvailabilityChecker
+      <CheckerWithListButton
         recipeId="r1"
         activeServings={4}
         onServingsChange={vi.fn()}
@@ -915,7 +932,7 @@ describe("RecipeAvailabilityChecker — shopping list toast", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("opens an ingredient's controls behind a press of its row on a phone", () => {
+  it("shows an ingredient's controls on its row on a phone", () => {
     mockPhoneViewport();
     render(
       <RecipeAvailabilityChecker
@@ -927,11 +944,11 @@ describe("RecipeAvailabilityChecker — shopping list toast", () => {
     const line = screen.getByTestId("ingredient-line");
     expect(line).toHaveTextContent("Tomatoes");
     expect(line).toHaveTextContent("2 kg");
-    const link = /link to product/i;
-    expect(screen.queryByRole("button", { name: link })).toBeNull();
-
-    fireEvent.click(within(line).getByRole("button", { name: /Tomatoes/ }));
-    expect(screen.getByRole("button", { name: link })).toBeInTheDocument();
+    expect(line).toHaveTextContent("Missing");
+    expect(
+      within(line).getByRole("button", { name: /link to product/i }),
+    ).toBeInTheDocument();
+    expect(screen.getByTestId("have-of")).toHaveTextContent("You have 0 of 1");
   });
 });
 
@@ -981,7 +998,7 @@ describe("RecipeAvailabilityChecker — ingredient groups", () => {
   ])("shows the groups under their headings on %s", (_where, phone) => {
     if (phone) mockPhoneViewport();
     render(
-      <RecipeAvailabilityChecker
+      <CheckerWithListButton
         recipeId="r1"
         activeServings={4}
         onServingsChange={vi.fn()}
@@ -1000,5 +1017,41 @@ describe("RecipeAvailabilityChecker — ingredient groups", () => {
     expect(screen.getByText("Nutmeg")).toBeVisible();
     // The fold holds one line, the ungrouped seasoning.
     expect(screen.getByText(/\(1\)$/)).toBeInTheDocument();
+  });
+
+  it.each([
+    ["a computer", false],
+    ["a phone", true],
+  ])("puts each group beside its own steps on %s", (_where, phone) => {
+    if (phone) mockPhoneViewport();
+    render(
+      <RecipeAvailabilityChecker
+        recipeId="r1"
+        activeServings={4}
+        onServingsChange={vi.fn()}
+        instructions={
+          "Heat the oven.\n\n## filling\n1. Grate.\n\n## Dough\n2. Knead."
+        }
+      />,
+    );
+
+    const rows = screen.getAllByTestId("cookbook-row");
+    expect(rows).toHaveLength(3);
+    // The introduction stands beside the lines no heading names.
+    expect(rows[0]).toHaveTextContent("Water");
+    expect(rows[0]).toHaveTextContent("Heat the oven.");
+    expect(rows[1]).toHaveTextContent("Nutmeg");
+    expect(rows[1]).toHaveTextContent("Grate.");
+    expect(rows[1]).not.toHaveTextContent("Flour");
+    expect(rows[2]).toHaveTextContent("Flour");
+    expect(rows[2]).toHaveTextContent("Knead.");
+    // The heading that placed the steps is not repeated over them.
+    expect(
+      screen.queryByRole("heading", { name: "filling" }),
+    ).not.toBeInTheDocument();
+    // Numbering carries on from the group before.
+    expect(within(rows[2]).getByRole("list")).toHaveStyle({
+      counterReset: "step 1",
+    });
   });
 });

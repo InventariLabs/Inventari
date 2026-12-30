@@ -1093,6 +1093,16 @@ vi.mock("@/modules/my_feature/hooks/useMyFeature", () => ({
 
 ---
 
+### Borrowed tabs in focus mode
+
+A standalone module whose work happens partly on another module's screens lists
+them in `standalone.keepModuleNav`, as `{ module, path, order }`: `path` is the
+provider's `moduleNav` item, `order` its place among your tabs. Every page under
+the provider's `basePath` then renders under your banner, and `matchPaths` names
+further addresses the borrowed tab claims. The provider must be enabled: require
+it in the manifest, or name it in `focus_background_modules`. Rentals keeps the
+equipment register and the clients this way.
+
 ### Background features in focus mode
 
 A standalone module may declare `standalone.backgroundFeatures` as an array of
