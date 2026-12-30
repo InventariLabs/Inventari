@@ -168,10 +168,17 @@ function renderPage(
   element: React.ReactElement,
   route = "/sales",
   path?: string,
+  { keepCache = false } = {},
 ) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
+  // The test setup empties the cache as a screen lets go of it; the app does not.
+  if (keepCache) {
+    queryClient.setDefaultOptions({
+      queries: { retry: false, gcTime: Infinity },
+    });
+  }
   function HeaderHost({ children }: { children: React.ReactNode }) {
     const [data, setData] = React.useState<PageHeaderData>({});
     return (
@@ -2343,6 +2350,30 @@ describe("the prices screen", () => {
         expect(sent).toEqual([{ price: "1250", version: 1 }]),
       );
       expect(field).not.toHaveAccessibleDescription();
+    });
+
+    it("leaves an unreadable price behind when other prices are shown", async () => {
+      server.use(
+        http.get("/api/v1/partners", () =>
+          HttpResponse.json(onePage([CUSTOMER])),
+        ),
+        http.get("/api/v1/partners/:id", () => HttpResponse.json(CUSTOMER)),
+      );
+      const user = renderPage(<PricesPage />, "/sales/prices", undefined, {
+        keepCache: true,
+      });
+      const price = () => screen.getByLabelText("Price of Raspberry syrup");
+      // Both sets of prices are loaded once, so neither table waits again.
+      await screen.findByLabelText("Price of Raspberry syrup");
+      await pickCustomer(user);
+      await screen.findByLabelText("Price of Raspberry syrup");
+      await user.selectOptions(screen.getByLabelText("Show"), "base");
+      await retypePrice(user, "1,250");
+
+      await user.selectOptions(screen.getByLabelText("Show"), "customer");
+
+      expect(price()).toHaveValue("PLN\u00a011.50");
+      expect(price()).not.toHaveAccessibleDescription();
     });
 
     it("shows how to type a price in the reader's own decimal mark", async () => {

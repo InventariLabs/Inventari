@@ -5,6 +5,7 @@ import { addDays, format } from "date-fns";
 
 import { onePage } from "@/test/mocks/page";
 import { server } from "@/test/mocks/server";
+import { settle } from "@/test/time";
 import { fireEvent, render, screen, waitFor, within } from "@/test/utils";
 import { formatDate } from "@/utils/formatters";
 
@@ -293,7 +294,7 @@ describe("the figures typed on the sheets", () => {
 
     // Enter in the amount box submits the form past the disabled button.
     fireEvent.submit(amount.closest("form")!);
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await settle();
 
     expect(sent).not.toHaveBeenCalled();
   });
