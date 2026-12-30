@@ -60038,6 +60038,14 @@
             ],
             "title": "Stock Uom Id"
           },
+          "measure_uom_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Measure Uom Ids"
+          },
           "qty_taken": {
             "anyOf": [
               {

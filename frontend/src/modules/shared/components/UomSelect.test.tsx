@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import userEvent from "@testing-library/user-event";
 import { render, screen, within } from "@/test/utils";
 import { withLanguage } from "@/test/mocks/i18n";
@@ -10,6 +10,7 @@ import type { Uom } from "@/types";
 // writes for one of them, not how the list is fetched.
 const uomsState = vi.hoisted(() => ({
   failed: false,
+  lengths: false,
   refetch: vi.fn(),
 }));
 
@@ -26,6 +27,25 @@ vi.mock("@/modules/shared/hooks/useUoms", async (importOriginal) => ({
         }
       : {
           data: [
+            ...(uomsState.lengths
+              ? [
+                  {
+                    id: "cat-length",
+                    name: "Length",
+                    uoms: [
+                      ["m", "Meter"],
+                      ["cm", "Centimeter"],
+                    ].map(([symbol, name]) => ({
+                      id: `uom-${symbol}`,
+                      name,
+                      symbol,
+                      category_id: "cat-length",
+                      factor: 1,
+                      rounding: "0.001000",
+                    })),
+                  },
+                ]
+              : []),
             {
               id: "cat-units",
               name: "Units",
@@ -214,5 +234,48 @@ describe("UomSelect", () => {
     } finally {
       uomsState.failed = false;
     }
+  });
+});
+
+describe("UomSelect for a product kept in a rare unit", () => {
+  async function open(props: {
+    convertibleTo?: string[];
+    categoryFilter?: string[];
+  }) {
+    const user = userEvent.setup();
+    render(
+      <UomSelect compact inline value={null} onChange={() => {}} {...props} />,
+    );
+    await user.click(screen.getByRole("button", { name: /unit/i }));
+    return within(await screen.findByRole("dialog"));
+  }
+
+  beforeEach(() => {
+    uomsState.lengths = true;
+    localStorage.clear();
+  });
+  afterEach(() => {
+    uomsState.lengths = false;
+  });
+
+  it("offers its own unit among the first choices", async () => {
+    const panel = await open({ convertibleTo: ["uom-m"] });
+
+    expect(panel.getByRole("button", { name: /Meter$/ })).toBeInTheDocument();
+    // The rest of its kind stays behind the toggle.
+    expect(panel.queryByRole("button", { name: /Centimeter$/ })).toBeNull();
+    expect(
+      panel.getByRole("button", { name: "More options" }),
+    ).toBeInTheDocument();
+  });
+
+  it("shows a list of rare units whole, with no empty toggle", async () => {
+    const panel = await open({ categoryFilter: ["Length"] });
+
+    expect(panel.getByRole("button", { name: /Meter$/ })).toBeInTheDocument();
+    expect(
+      panel.getByRole("button", { name: /Centimeter$/ }),
+    ).toBeInTheDocument();
+    expect(panel.queryByRole("button", { name: "More options" })).toBeNull();
   });
 });

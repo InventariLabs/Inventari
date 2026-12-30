@@ -346,13 +346,31 @@ describe("UomSelect", () => {
     expect(screen.getByText("tbsp")).toBeInTheDocument();
   });
 
-  it("shows More options toggle and expands rare uoms", () => {
+  it("keeps a rare unit behind the More options toggle", () => {
+    const ounce: Uom = {
+      id: "u5",
+      name: "ounce",
+      symbol: "oz",
+      category_id: "c1",
+      factor: "28.3495",
+      rounding: "0.001",
+      is_reference: false,
+      is_system: false,
+    };
+    (useUoms as Mock).mockReturnValue({
+      data: [
+        { ...mockCategories[0], uoms: [...mockCategories[0].uoms!, ounce] },
+        mockCategories[1],
+      ],
+      isLoading: false,
+    });
     render(<UomSelect value={null} onChange={vi.fn()} />);
     fireEvent.click(screen.getByRole("button"));
-    // "More options" button should be present
-    const moreBtn = screen.getByText("More options");
-    expect(moreBtn).toBeInTheDocument();
-    fireEvent.click(moreBtn);
+    expect(screen.queryByText("oz")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByText("More options"));
+
+    expect(screen.getByText("oz")).toBeInTheDocument();
     expect(screen.getByText("Less options")).toBeInTheDocument();
   });
 });

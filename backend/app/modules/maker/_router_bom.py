@@ -15,7 +15,7 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.contracts import UserContextDTO
+from app.core.contracts import ProductTemplateDTO, UserContextDTO
 from app.core.deps import (
     get_async_db,
     get_current_user_context,
@@ -80,7 +80,7 @@ async def _attach_child_names(
 
 async def _attach_unit_mismatch(
     db: AsyncSession, org_id: UUID, lines: Sequence[BoMLine]
-) -> dict[UUID, UUID | None]:
+) -> dict[UUID, ProductTemplateDTO]:
     """Set the transient ``unit_mismatch`` on each line.
 
     A line whose unit cannot be read as its ingredient's stock unit is refused
@@ -90,8 +90,7 @@ async def _attach_unit_mismatch(
     resolve is a mismatch, and a product with no stock unit has nothing to
     compare.
 
-    Returns each ingredient's stock unit, for a caller that shows a price per
-    that unit.
+    Returns each ingredient's product, for a caller that states its units.
     """
     if not lines:
         return {}
@@ -117,7 +116,7 @@ async def _attach_unit_mismatch(
                 uoms=uoms,
             ),
         )
-    return {template_id: template.uom_id for template_id, template in templates.items()}
+    return templates
 
 
 def _collect_tree_lines(node: dict[str, Any], acc: list[BoMLine]) -> None:

@@ -114,6 +114,12 @@ export function CompositionTab({ recipe }: CompositionTabProps) {
       <LineEditFields
         value={editing}
         onChange={setEditing}
+        convertibleTo={
+          line.stock_uom_id
+            ? [line.stock_uom_id, ...(line.measure_uom_ids ?? [])]
+            : null
+        }
+        savedUomId={lineUomId(line)}
         onSave={() => void saveEdit()}
         onCancel={() => setEditing(null)}
         saving={isPending}
