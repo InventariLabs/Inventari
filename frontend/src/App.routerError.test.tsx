@@ -13,7 +13,7 @@
  * the right screen — the shared heading ("Something went wrong") cannot tell
  * the two apart.
  */
-import { render, screen } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -88,6 +88,7 @@ describe("the route tree's error screen", () => {
         </ModulesProvider>
       </QueryClientProvider>,
     );
+    return router;
   }
 
   it("shows the error screen a route failure was promised, not the boundary above the router", async () => {
@@ -98,5 +99,21 @@ describe("the route tree's error screen", () => {
     // wording itself is ErrorPage's own test's business; this is about which
     // screen is on the glass.
     expect(await screen.findByRole("link", { name: "Go Home" })).toBeTruthy();
+  });
+
+  it("keeps the header and the navigation around a screen that broke", async () => {
+    const router = renderAt("/__boom", [
+      { path: "__boom", component: BrokenScreen },
+      { path: "__fine", component: () => <p>planted: a working screen</p> },
+    ]);
+
+    await screen.findByTestId("app-error");
+    const header = screen.getByRole("banner");
+    expect(within(header).getByRole("link", { name: "Settings" })).toBeTruthy();
+
+    // Leaving the broken screen needs no reload.
+    await act(() => router.navigate("/__fine"));
+    expect(await screen.findByText("planted: a working screen")).toBeTruthy();
+    expect(screen.queryByTestId("app-error")).toBeNull();
   });
 });

@@ -1,4 +1,5 @@
-import { lazy, Suspense, useEffect, type RefObject } from "react";
+import { Suspense, useEffect, type RefObject } from "react";
+import { lazyPart } from "@/module-sdk";
 import { useTranslation } from "react-i18next";
 import { lineFieldErrors } from "@/modules/warehouse/components/documentFormShared";
 import { lineExtraFor } from "@/modules/warehouse/components/WorkspaceFormSlots";
@@ -10,7 +11,7 @@ import type { ActionDraft } from "@/modules/warehouse/hooks/useActionDraft";
 import { listedLines } from "@/modules/warehouse/hooks/useDocumentWorkspaceState";
 
 /** Lazy, so a phone does not download the desktop's line editor. */
-const DesktopActionLines = lazy(
+const DesktopActionLines = lazyPart(
   () => import("@/modules/warehouse/components/actions/DesktopActionLines"),
 );
 

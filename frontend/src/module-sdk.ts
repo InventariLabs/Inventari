@@ -29,6 +29,9 @@ export {
 // and the reader that follows a paged list to its end.
 export { api, getEveryPage } from "@/lib/api/client";
 export type { Page } from "@/lib/api/client";
+// The client gives a request up after a while; a route that is long by nature
+// passes this as its `timeout`. Files get it without asking.
+export { LONG_REQUEST_TIMEOUT_MS } from "@/lib/api/timeouts";
 // A write that a lost answer must not apply twice: a scan, a count.
 export { writeOnce } from "@/lib/api/idempotency";
 // A key for a draft line or a press, on a page served over plain http too.
@@ -168,6 +171,9 @@ export { useIsHomeProfile } from "@/hooks/useIsHomeProfile";
 // A form holding typed work asks before a tab, the palette or a screen's own
 // link leaves it.
 export { useFormGuard } from "@/hooks/useFormGuard";
+// `lazy()` for a part inside a screen (a sheet, a panel): if its code cannot be
+// fetched, the screen and what was typed into it stay.
+export { lazyPart } from "@/lib/staleChunk";
 export { useNavLeaveGuard } from "@/hooks/useNavLeaveGuard";
 // A sheet or dialog with typed work in it asks before Escape, a tap beside it
 // or its close button throws that away; the dialog renders the question.

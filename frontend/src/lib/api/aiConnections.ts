@@ -1,4 +1,5 @@
 import { api, getEveryPage } from "./client";
+import { LONG_REQUEST_TIMEOUT_MS } from "./timeouts";
 import type {
   AiBindingRequest,
   AiConnection,
@@ -59,7 +60,7 @@ export const aiConnectionsApi = {
         model_name: data.model_name,
         capabilities: data.capabilities,
       },
-      { readOnly: true },
+      { readOnly: true, timeout: LONG_REQUEST_TIMEOUT_MS },
     );
     return response.data;
   },

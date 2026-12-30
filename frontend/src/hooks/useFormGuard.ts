@@ -1,6 +1,16 @@
 import { useEffect, useId, useRef } from "react";
 import { useFormGuardStore } from "@/store/formGuardStore";
 
+let dirtyForms = 0;
+
+/**
+ * Whether any mounted form holds unsaved work. Counted per form, because the
+ * store names one, and a clean sheet opened over a filled page takes its place.
+ */
+export function hasUnsavedWork(): boolean {
+  return dirtyForms > 0;
+}
+
 /**
  * Registers the form with the navigation gate while dirty (and clears its own
  * registration once clean or unmounted), and makes the browser ask on reload, pull-to-refresh or tab close.
@@ -37,6 +47,10 @@ export function useFormGuard(
       event.returnValue = "";
     };
     window.addEventListener("beforeunload", askBeforeUnload);
-    return () => window.removeEventListener("beforeunload", askBeforeUnload);
+    dirtyForms += 1;
+    return () => {
+      dirtyForms -= 1;
+      window.removeEventListener("beforeunload", askBeforeUnload);
+    };
   }, [isDirty]);
 }

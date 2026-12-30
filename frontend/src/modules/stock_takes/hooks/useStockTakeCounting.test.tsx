@@ -10,7 +10,9 @@ import { server } from "@/test/mocks/server";
 import { http, HttpResponse } from "msw";
 import { toast } from "sonner";
 import { onePage } from "@/test/mocks/page";
-import { settle } from "@/test/time";
+import { settle, until } from "@/test/time";
+import { deafToTheFirst } from "@/test/deafServer";
+import { REQUEST_TIMEOUT_MS } from "@/lib/api/timeouts";
 
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn() },
@@ -560,6 +562,42 @@ describe("useStockTakeCounting", () => {
     expect(patches[0].path).toBe("sti-1");
     expect(patches[0].path).not.toBe("item-1");
     expect(patches[0].body.counted_quantity).toBe(3);
+  });
+
+  // Counts are sent one at a time, so one that is never answered would hold
+  // every count behind it.
+  it("sends the next count once an unanswered one has run out of time", async () => {
+    const posted: unknown[] = [];
+    server.use(
+      http.post("/api/v1/stock-takes/:id/items", async ({ request }) => {
+        posted.push(await request.json());
+        return HttpResponse.json({ id: "sti-new" }, { status: 201 });
+      }),
+    );
+
+    const { result } = await renderLoaded();
+    const { sent, runOutOfTime } = deafToTheFirst(
+      (config) => config.method !== "get",
+    );
+
+    act(() => {
+      result.current.handleSaveItem("item-1");
+      result.current.handleQuantityChange("item-2", "4");
+    });
+    act(() => {
+      result.current.handleSaveItem("item-2");
+    });
+    await until(() => sent.length > 0);
+    expect(sent).toHaveLength(1);
+    expect(sent[0].timeout).toBe(REQUEST_TIMEOUT_MS);
+
+    act(runOutOfTime);
+    await until(() => posted.length === 1);
+
+    expect(posted[0]).toMatchObject({ item_id: "item-2" });
+    expect(toast.error).toHaveBeenCalledWith(
+      expect.stringContaining("Cannot reach the server"),
+    );
   });
 
   // contract (surplus): a product not on the stock take list must be

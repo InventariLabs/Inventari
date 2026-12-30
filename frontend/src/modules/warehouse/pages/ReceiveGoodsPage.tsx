@@ -1,5 +1,4 @@
 import {
-  lazy,
   Suspense,
   useCallback,
   useEffect,
@@ -36,7 +35,7 @@ import {
   useOrderSupplier,
   type OpenPurchaseOrderLine,
 } from "@/hooks/useOpenPurchaseOrders";
-import { useLocationOffer } from "@/module-sdk";
+import { useLocationOffer, lazyPart } from "@/module-sdk";
 import { useDocumentProfile } from "@/modules/warehouse/hooks/useDocumentProfile";
 import { ReceiptHomeShelves } from "@/modules/warehouse/components/todo/ReceiptHomeShelves";
 import { useShowDocumentValue } from "@/modules/warehouse/hooks/useShowDocumentValue";
@@ -112,7 +111,7 @@ import {
 
 // Pasting rows is a desk task: a lazy chunk keeps the import dialog out of
 // what a phone downloads to receive goods.
-const DocumentImportModal = lazy(() =>
+const DocumentImportModal = lazyPart(() =>
   import("@/modules/warehouse/components/DocumentImportModal").then(
     (module) => ({ default: module.DocumentImportModal }),
   ),

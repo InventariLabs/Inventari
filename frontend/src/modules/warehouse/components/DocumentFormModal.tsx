@@ -1,5 +1,4 @@
 import {
-  lazy,
   Suspense,
   useCallback,
   useEffect,
@@ -70,6 +69,7 @@ import {
   useAsksBeforeClosing,
   PHONE_FORM_SECTION_TITLE,
   cn,
+  lazyPart,
 } from "@/module-sdk";
 
 interface Props {
@@ -89,7 +89,7 @@ interface Props {
 
 // Its own chunk keeps the paste panels and the column mapping off the form a
 // phone opens; most forms never paste rows.
-const DocumentImportModal = lazy(() =>
+const DocumentImportModal = lazyPart(() =>
   import("@/modules/warehouse/components/DocumentImportModal").then(
     (module) => ({ default: module.DocumentImportModal }),
   ),

@@ -1,6 +1,7 @@
 import { prepareImageUpload } from "@/lib/imageUtils";
 import type { components } from "@/types/api-generated";
 import { api, getEveryPage, type Page } from "./client";
+import { REQUEST_TIMEOUT_MS } from "./timeouts";
 import axios from "axios";
 import { IMAGE_UPLOAD_MAX_BYTES, assertFileSize } from "@/utils/fileValidation";
 import type { Organization, OrganizationMember } from "@/types";
@@ -163,6 +164,7 @@ export const organizationsApi = {
   checkInvitation: async (code: string): Promise<InvitationCheck> => {
     const response = await axios.get<InvitationCheck>(
       `/public/invitation/${encodeURIComponent(code)}`,
+      { timeout: REQUEST_TIMEOUT_MS },
     );
     return response.data;
   },

@@ -1704,6 +1704,7 @@
     "modulesUnavailableTitle": "Die Modulliste konnte nicht gelesen werden",
     "modulesUnavailableBody": "Deshalb lassen sich die Module Ihrer Organisation gerade nicht anzeigen. Nichts ist verloren — versuchen Sie es gleich noch einmal; bleibt der Fehler, wenden Sie sich an die Administration dieser Installation.",
     "modulesNotLoadedTitle": "Ein Teil der Anwendung wurde nicht geladen",
+    "partNotLoadedBody": "Laden Sie die Seite neu, sobald die Verbindung wieder steht. Beim Neuladen geht alles Ungespeicherte verloren.",
     "modulesNotLoadedBody": "Ein von Ihrer Organisation genutztes Modul konnte nicht geladen werden, meist direkt nach einem Update. Nichts ist verloren — laden Sie die Seite neu; bleibt der Fehler, wenden Sie sich an die Administration dieser Installation."
   },
   "a11y": {

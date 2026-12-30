@@ -1,4 +1,5 @@
-import { lazy, Suspense, useId, useState } from "react";
+import { Suspense, useId, useState } from "react";
+import { lazyPart } from "@/module-sdk";
 import { Barcode } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/Button";
@@ -9,7 +10,7 @@ import { DefaultInputField } from "./DefaultInputField";
 
 // The camera reader is a two-library chunk; loaded lazily, it stays out of the first
 // load of every screen with this field, the product list included.
-const ScanCodeButton = lazy(() =>
+const ScanCodeButton = lazyPart(() =>
   import("./ScanCodeButton").then((m) => ({ default: m.ScanCodeButton })),
 );
 

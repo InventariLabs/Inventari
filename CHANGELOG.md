@@ -754,6 +754,13 @@ under each release's tag:
 - Stock can be received, issued and moved on a page opened over plain http, as
   by the server's address on a home network. Saving such a change failed there.
 
+- **A weak connection no longer stalls the app.** A request with no answer is
+  given up after 30 seconds, ten minutes for a file or an AI answer, and the
+  scans and counts waiting behind it are sent. A part of the app that fails to
+  load no longer reloads the page over a filled form, or while offline: a notice
+  offers the reload. A screen that crashes keeps the header and the navigation.
+  Module authors: a request long by nature passes `LONG_REQUEST_TIMEOUT_MS` as
+  its `timeout`.
 
 ### Removed
 

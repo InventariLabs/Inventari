@@ -1,9 +1,9 @@
-import { lazy, Suspense, useMemo, useRef, useState } from "react";
+import { Suspense, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { InlineQueryError } from "@/components/ui/QueryResult";
-import { labelsApi } from "@/module-sdk";
+import { labelsApi, lazyPart } from "@/module-sdk";
 import { extractApiError } from "@/lib/errors";
 import { useAuthStore } from "@/store/authStore";
 import { useReceiptPlan } from "@/modules/warehouse/hooks/useReceiptPlan";
@@ -44,7 +44,7 @@ import { useLineLocations } from "./useLineLocations";
 import type { LocationChoice } from "@/modules/warehouse/locationChoices";
 
 // Lazy: opened only for goods that came in several lots.
-const WmsLotPartsSheet = lazy(() => import("./WmsLotPartsSheet"));
+const WmsLotPartsSheet = lazyPart(() => import("./WmsLotPartsSheet"));
 
 interface Props {
   lines: ReceiveDraftLine[];
