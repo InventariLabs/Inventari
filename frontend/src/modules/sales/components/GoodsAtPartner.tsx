@@ -316,7 +316,8 @@ function HeldCard({
                     : t("held.total")}
                 </span>
                 <span className="font-semibold tabular-nums">
-                  {money(data.total_net, data.currency)}
+                  {/* Without the held-back line the sum would read as less sold. */}
+                  {unreadable ? "—" : money(data.total_net, data.currency)}
                 </span>
               </p>
               <p className="m-0 text-xs text-on-muted">{t("held.explain")}</p>
