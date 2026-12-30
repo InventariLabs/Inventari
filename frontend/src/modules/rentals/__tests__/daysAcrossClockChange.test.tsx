@@ -41,17 +41,25 @@ const WEEKENDS = [
 ];
 
 /** A booking with no price, so the screen counts its days itself. */
-const booking = (starts_at: string, ends_at: string) =>
-  ({
-    id: "33333333-3333-4333-8333-333333333333",
-    status: "RESERVED",
-    is_late: false,
-    starts_at,
-    ends_at,
-    note: null,
-    lines: [],
-    charges: null,
-  }) as unknown as Booking;
+const booking = (starts_at: string, ends_at: string): Booking => ({
+  id: "33333333-3333-4333-8333-333333333333",
+  status: "RESERVED",
+  is_late: false,
+  late_minutes: 0,
+  borrower_kind: "external",
+  borrower_name: "Anna Nowak",
+  starts_at,
+  ends_at,
+  lines: [],
+  created_at: starts_at,
+  can_pickup: true,
+  can_return: false,
+  can_cancel: true,
+  can_extend: true,
+  returned_count: 0,
+  outstanding_count: 0,
+  charges: null,
+});
 
 beforeEach(() => {
   signInWith(["rentals:read", "rentals:write"]);
