@@ -5,7 +5,7 @@ module: a name, a quantity, the hash of the secret that withdraws it, and the da
 after which the row is deleted.
 
 Revision ID: publicrequest01
-Revises: credchg01
+Revises: isbncode01
 Create Date: 2026-12-30
 """
 
@@ -15,7 +15,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = 'publicrequest01'
-down_revision: str | None = 'credchg01'
+down_revision: str | None = 'isbncode01'
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

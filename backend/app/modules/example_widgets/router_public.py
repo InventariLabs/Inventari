@@ -47,7 +47,7 @@ from app.core.public_api import core_api
 
 from ._picture import PICTURE_POLICY, save_picture
 from .models import Widget
-from .service import get_widget
+from .service import _JOURNAL_TARGET, get_widget
 
 LINKS = PublicLinks('example_widgets', page='/public/example-widgets')
 REQUESTS = PublicRequests('example_widgets')
@@ -155,7 +155,7 @@ async def _journal_requests(
         organization_id=widget.organization_id,
         user_id=user_id,
         action=AuditAction.UPDATE,
-        target_type='example_widgets',
+        target_type=_JOURNAL_TARGET,
         target_id=widget.id,
         snapshot={'name': widget.name},
     )
