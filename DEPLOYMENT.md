@@ -313,7 +313,10 @@ by all of them and, for each worker, about 150 MB of its own at start-up plus
 the growth allowed below. With the defaults that is about 1.9 GB for four
 workers, which the shipped `2g` holds, and 1.2 GB for two. An export of
 thousands of rows to a spreadsheet is written by a process of its own, which
-loads the application again: about 370 MB more while it runs.
+loads the application again: about 370 MB more while it runs. One such process
+runs at a time in the backend container, and the other exports wait for their
+turn. The 370 MB comes on top of the sum above: with `2g` and four workers
+there is no room for it while all of them are near their full growth.
 
 Python does not give the memory of a large answer back to the system, so a
 worker replaces itself instead: between requests, once it has grown
