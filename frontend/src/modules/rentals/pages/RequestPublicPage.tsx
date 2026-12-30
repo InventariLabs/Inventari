@@ -73,7 +73,12 @@ export default function RequestPublicPage() {
     <PublicPageFrame
       owner={data.owner}
       title={t("request.title")}
-      footer={<p className="m-0">{t("catalogue.footer")}</p>}
+      footer={
+        <p className="m-0">
+          {data.status === "WAITING" ? `${t("catalogue.footer")} ` : null}
+          {t("catalogue.kept")}
+        </p>
+      }
     >
       <div className="mx-auto flex w-full max-w-xl flex-col gap-3 text-on">
         <Outcome data={data} />

@@ -747,7 +747,8 @@
   "catalogue": {
     "pageTitle": "Alquiler",
     "subtitle": "Para alquilar",
-    "footer": "Una solicitud no reserva nada hasta que se confirma. Las solicitudes se eliminan 30 días después de cerrarse.",
+    "footer": "Una solicitud no reserva nada hasta que se confirma.",
+    "kept": "Las solicitudes se eliminan 30 días después de cerrarse.",
     "terms": "Condiciones de alquiler",
     "readTerms": "Leer las condiciones de alquiler",
     "allThings": "Todos los artículos",

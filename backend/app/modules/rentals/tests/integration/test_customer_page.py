@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from sqlalchemy.orm import Session
 
 from app.core.public_api import core_api
+from app.models.item import Item
 from app.models.organization import Organization
 from app.models.partner import Partner
 from app.modules.rentals._requests import close_and_delete_async
@@ -382,6 +383,97 @@ class TestAnswering:
             _day(13).isoformat(),
         )
         assert second['clashes']
+
+    def test_a_clash_names_only_days_that_are_asked_for_too_often(
+        self, client: TestClient, rental_auth: dict[str, str], shop: str
+    ) -> None:
+        thing = _thing(client, shop)
+
+        def ask(phone: str, first: int, last: int, quantity: int) -> None:
+            _send(
+                client,
+                shop,
+                _request_body(
+                    thing,
+                    quantity=quantity,
+                    phone=phone,
+                    email=None,
+                    start_date=_day(first).isoformat(),
+                    end_date=_day(last).isoformat(),
+                ),
+            )
+
+        # Three of the thing: the long request meets each other one, never two at once.
+        ask('600 000 001', 10, 20, 1)
+        ask('600 000 002', 10, 12, 2)
+        ask('600 000 003', 14, 16, 2)
+
+        assert [row['clashes'] for row in _waiting(client, rental_auth)] == [[], [], []]
+
+        ask('600 000 004', 16, 18, 1)
+
+        by_phone = {row['phone']: row for row in _waiting(client, rental_auth)}
+        clear = by_phone.pop('600 000 002')
+        assert clear['clashes'] == []
+        for row in by_phone.values():
+            (clash,) = row['clashes']
+            assert (clash['requests'], clash['asked'], clash['free']) == (3, 4, 3)
+            assert clash['start_date'] == clash['end_date'] == _day(16).isoformat()
+
+    def test_a_clash_counts_what_is_free_day_by_day(
+        self, client: TestClient, rental_auth: dict[str, str], shop: str
+    ) -> None:
+        thing = _thing(client, shop)
+        for phone in ('600 000 001', '600 000 002'):
+            _send(
+                client,
+                shop,
+                _request_body(
+                    thing,
+                    phone=phone,
+                    email=None,
+                    start_date=_day(10).isoformat(),
+                    end_date=_day(16).isoformat(),
+                ),
+            )
+        assert _book(client, rental_auth, 12, 13, quantity=2).status_code == 201
+
+        for row in _waiting(client, rental_auth):
+            (clash,) = row['clashes']
+            assert (clash['requests'], clash['asked'], clash['free']) == (2, 2, 1)
+            assert (clash['start_date'], clash['end_date']) == (
+                _day(12).isoformat(),
+                _day(13).isoformat(),
+            )
+
+    def test_a_request_no_booking_fits_any_more_says_so(
+        self,
+        client: TestClient,
+        rental_auth: dict[str, str],
+        shop: str,
+        projectors: list[Item],
+    ) -> None:
+        """Two are free on every day, but none for all of them."""
+        _send(client, shop, _request_body(_thing(client, shop), quantity=2))
+        for unit, ahead in zip(projectors, (10, 11, 13), strict=True):
+            booked = client.post(
+                f'{RENTALS}/bookings',
+                headers=rental_auth,
+                json=booking_payload(
+                    item_id=unit.id,
+                    starts_at=_noon(_day(ahead)),
+                    ends_at=_noon(_day(ahead)) + timedelta(hours=2),
+                ),
+            )
+            assert booked.status_code == 201, booked.text
+
+        ((clash,),) = [row['clashes'] for row in _waiting(client, rental_auth)]
+
+        assert (clash['requests'], clash['asked'], clash['free']) == (1, 2, 0)
+        assert (clash['start_date'], clash['end_date']) == (
+            _day(10).isoformat(),
+            _day(13).isoformat(),
+        )
 
     def test_a_saved_booking_accepts_the_request_and_says_so(
         self,

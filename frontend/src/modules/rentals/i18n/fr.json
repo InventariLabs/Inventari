@@ -747,7 +747,8 @@
   "catalogue": {
     "pageTitle": "Location",
     "subtitle": "À louer",
-    "footer": "Une demande ne réserve rien tant qu’elle n’est pas confirmée. Les demandes sont supprimées 30 jours après leur clôture.",
+    "footer": "Une demande ne réserve rien tant qu’elle n’est pas confirmée.",
+    "kept": "Les demandes sont supprimées 30 jours après leur clôture.",
     "terms": "Conditions de location",
     "readTerms": "Lire les conditions de location",
     "allThings": "Tous les articles",

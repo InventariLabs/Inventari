@@ -799,7 +799,8 @@
   "catalogue": {
     "pageTitle": "Do wypożyczenia",
     "subtitle": "Do wypożyczenia",
-    "footer": "Prośba niczego nie rezerwuje, dopóki nie zostanie potwierdzona. Prośby są usuwane 30 dni po zamknięciu.",
+    "footer": "Prośba niczego nie rezerwuje, dopóki nie zostanie potwierdzona.",
+    "kept": "Prośby są usuwane 30 dni po zamknięciu.",
     "terms": "Warunki najmu",
     "readTerms": "Przeczytaj warunki najmu",
     "allThings": "Wszystkie rzeczy",

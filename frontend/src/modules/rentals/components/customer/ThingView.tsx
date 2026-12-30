@@ -13,6 +13,7 @@ import {
   queryKeys,
 } from "@/module-public-sdk";
 
+import { categoryKey } from "../../lib/categories";
 import {
   CATALOGUE_API,
   usePublicMoney,
@@ -86,9 +87,9 @@ export function ThingView({
       <ThingPicture url={thing.picture_url} className="h-56 w-full" />
       <div>
         <h2 className="m-0 break-words text-lg font-semibold">{thing.name}</h2>
-        {thing.category_name ? (
+        {categoryKey(thing) ? (
           <p className="m-0 text-sm text-on-muted">
-            {categoryLabel(t, thing.category_code, thing.category_name)}
+            {categoryLabel(t, thing.category_code, thing.category_name ?? "")}
           </p>
         ) : null}
         <Availability thing={thing} />

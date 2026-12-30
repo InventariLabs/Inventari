@@ -747,7 +747,8 @@
   "catalogue": {
     "pageTitle": "Things to rent",
     "subtitle": "Things to rent",
-    "footer": "A request books nothing until it is confirmed. Requests are deleted 30 days after they are closed.",
+    "footer": "A request books nothing until it is confirmed.",
+    "kept": "Requests are deleted 30 days after they are closed.",
     "terms": "Rental terms",
     "readTerms": "Read the rental terms",
     "allThings": "All things",

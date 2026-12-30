@@ -747,7 +747,8 @@
   "catalogue": {
     "pageTitle": "Aluguer",
     "subtitle": "Para alugar",
-    "footer": "Um pedido não reserva nada até ser confirmado. Os pedidos são eliminados 30 dias depois de fechados.",
+    "footer": "Um pedido não reserva nada até ser confirmado.",
+    "kept": "Os pedidos são eliminados 30 dias depois de fechados.",
     "terms": "Condições de aluguer",
     "readTerms": "Ler as condições de aluguer",
     "allThings": "Todos os artigos",

@@ -285,6 +285,27 @@ describe("the customer's page", () => {
 });
 
 describe("the page of a sent request", () => {
+  it("says a request books nothing only while it waits for its answer", async () => {
+    const pageOf = (status: Schemas["PublicRequest"]["status"]) => {
+      server.use(
+        http.get("/public/rentals/request", () =>
+          HttpResponse.json({ ...sent, status }),
+        ),
+      );
+      return renderRouted(<RequestPublicPage />, {
+        address: "/public/rentals/request#request-token",
+      });
+    };
+
+    const waiting = pageOf("WAITING");
+    expect(await screen.findByText(/books nothing until/)).toBeVisible();
+    waiting.unmount();
+
+    pageOf("ACCEPTED");
+    expect(await screen.findByText(/deleted 30 days after/)).toBeVisible();
+    expect(screen.queryByText(/books nothing until/)).not.toBeInTheDocument();
+  });
+
   it("withdraws it only after a second press", async () => {
     let withdrawn = 0;
     server.use(

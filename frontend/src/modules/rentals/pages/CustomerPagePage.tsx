@@ -7,7 +7,6 @@ import { toast } from "sonner";
 import {
   Button,
   buttonVariants,
-  categoryLabel,
   Card,
   Checkbox,
   EmptyState,
@@ -186,9 +185,7 @@ function Things({ canWrite }: { canWrite: boolean }) {
             />
           );
         }
-        const categories = categoriesOf(rows, (code, name) =>
-          categoryLabel(t, code, name),
-        );
+        const categories = categoriesOf(rows, t);
         const wanted = search.trim().toLocaleLowerCase();
         const listed = rows.filter(
           (row) =>
@@ -252,7 +249,7 @@ function Things({ canWrite }: { canWrite: boolean }) {
             <TableOrCards
               below="xl"
               table={
-                <div className="overflow-x-auto rounded-xl border border-border bg-surface-card">
+                <div className="relative overflow-x-auto rounded-xl border border-border bg-surface-card">
                   <Table caption={t("customerPage.things")}>
                     <thead>
                       <tr>

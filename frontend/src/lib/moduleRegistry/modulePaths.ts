@@ -172,6 +172,8 @@ export const MODULE_PATHS: Readonly<Record<string, ModulePaths>> = {
     basePath: "/rentals",
     paths: [
       "/rentals",
+      "/rentals/requests",
+      "/rentals/customer-page",
       "/rentals/calendar",
       "/rentals/bookings",
       "/rentals/bookings/new",

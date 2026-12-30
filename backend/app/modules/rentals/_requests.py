@@ -6,7 +6,8 @@ Nothing about who asked is written to the journal, so deleting a request deletes
 
 from __future__ import annotations
 
-from datetime import UTC, datetime, timedelta, tzinfo
+from datetime import UTC, date, datetime, timedelta, tzinfo
+from itertools import groupby, pairwise
 from uuid import UUID
 
 from sqlalchemy import delete, func, select, update
@@ -377,50 +378,121 @@ async def _clashes(
     world = await load_world(
         db, org_id, starts_at, ends_at, fleet=fleet, cover_bookings=True
     )
+    short: dict[str, list[RequestClash]] = {}
     found: dict[UUID, list[RequestClash]] = {}
     for request in open_ones:
         for line in request.lines:
-            clash = _clash_of(world, tz, rows, request, line, open_ones)
+            units = rows.get(line.key)
+            if units is None:
+                continue
+            if line.key not in short:
+                short[line.key] = _short_stretches(world, tz, units, line, open_ones)
+            clash = _clash_of(world, tz, units, request, line, short[line.key])
             if clash is not None:
                 found.setdefault(request.id, []).append(clash)
     return found
 
 
+def _short_stretches(
+    world: World,
+    tz: tzinfo,
+    units: list[EquipmentAssetDTO],
+    thing: RentalRequestLine,
+    open_ones: list[RentalRequest],
+) -> list[RequestClash]:
+    """The days on which the requests for one thing ask for more than is free.
+
+    The days are cut wherever a request begins or ends, so each stretch has one set
+    of requests asking on every day of it.
+    """
+    asking = [
+        (request, line.quantity)
+        for request in open_ones
+        for line in request.lines
+        if line.key == thing.key
+    ]
+    one_day = timedelta(days=1)
+    cuts = sorted(
+        {request.start_date for request, _ in asking}
+        | {request.end_date + one_day for request, _ in asking}
+    )
+    short = []
+    for first, after in pairwise(cuts):
+        last = after - one_day
+        here = [
+            quantity
+            for request, quantity in asking
+            if request.start_date <= first and last <= request.end_date
+        ]
+        free = _least_free_days(world, tz, units, first, last, sum(here))
+        if free is not None:
+            short.append(
+                RequestClash(
+                    name=thing.name,
+                    start_date=free[0],
+                    end_date=free[1],
+                    requests=len(here),
+                    asked=sum(here),
+                    free=free[2],
+                )
+            )
+    return short
+
+
+def _least_free_days(
+    world: World,
+    tz: tzinfo,
+    units: list[EquipmentAssetDTO],
+    first: date,
+    last: date,
+    asked: int,
+) -> tuple[date, date, int] | None:
+    """The first days in a row with the fewest free, where that is under *asked*."""
+
+    def free_on(start: date, end: date) -> int:
+        return _catalogue.free_units(
+            world, units, *_catalogue.day_window(tz, start, end)
+        )
+
+    # What is free for the whole stretch is free on each day of it.
+    if asked <= free_on(first, last):
+        return None
+    days = [first + timedelta(days=ahead) for ahead in range((last - first).days + 1)]
+    free = [free_on(day, day) for day in days]
+    least = min(free)
+    if asked <= least:
+        return None
+    start = free.index(least)
+    run = next(iter(groupby(free[start:])))[1]
+    return days[start], days[start + len(list(run)) - 1], least
+
+
 def _clash_of(
     world: World,
     tz: tzinfo,
-    rows: Rows,
+    units: list[EquipmentAssetDTO],
     request: RentalRequest,
     line: RentalRequestLine,
-    open_ones: list[RentalRequest],
+    short: list[RequestClash],
 ) -> RequestClash | None:
-    units = rows.get(line.key)
-    if units is None:
-        return None
-    rivals = [
-        (other, wanted.quantity)
-        for other in open_ones
-        if other.id != request.id
-        and other.start_date <= request.end_date
-        and request.start_date <= other.end_date
-        for wanted in other.lines
-        if wanted.key == line.key
+    """The request's worst days, or its own days when no booking fits all of them."""
+    within = [
+        clash
+        for clash in short
+        if request.start_date <= clash.start_date and clash.end_date <= request.end_date
     ]
-    first, last = request.start_date, request.end_date
-    if rivals:
-        shared_first = max(first, min(other.start_date for other, _ in rivals))
-        shared_last = min(last, max(other.end_date for other, _ in rivals))
-        first, last = shared_first, shared_last
-    asked = line.quantity + sum(quantity for _, quantity in rivals)
-    free = _catalogue.free_units(world, units, *_catalogue.day_window(tz, first, last))
-    if asked <= free:
+    if within:
+        return max(within, key=lambda clash: clash.asked - clash.free)
+    window = _catalogue.day_window(tz, request.start_date, request.end_date)
+    free = _catalogue.free_units(world, units, *window)
+    if line.quantity <= free:
         return None
     return RequestClash(
         name=line.name,
-        start_date=first,
-        end_date=last,
-        requests=len(rivals) + 1,
-        asked=asked,
+        start_date=request.start_date,
+        end_date=request.end_date,
+        requests=1,
+        asked=line.quantity,
         free=free,
     )
 

@@ -10,7 +10,6 @@ import {
   apiErrorStatus,
   Button,
   Card,
-  categoryLabel,
   cn,
   extractApiError,
   Input,
@@ -142,7 +141,9 @@ function Shop({ token, catalogue }: { token: string; catalogue: Catalogue }) {
       aside={<Contact catalogue={catalogue} />}
       footer={
         <>
-          <p className="m-0">{t("catalogue.footer")}</p>
+          <p className="m-0">
+            {t("catalogue.footer")} {t("catalogue.kept")}
+          </p>
           {catalogue.terms ? (
             <div>
               <Button
@@ -288,9 +289,7 @@ function ThingList({
   const [category, setCategory] = useState("");
   const [shown, setShown] = useState(PAGE);
   const sent = rememberedRequest(token);
-  const categories = categoriesOf(catalogue.things, (code, name) =>
-    categoryLabel(t, code, name),
-  );
+  const categories = categoriesOf(catalogue.things, t);
   const wanted = search.trim().toLocaleLowerCase();
   const found = catalogue.things.filter(
     (thing) =>

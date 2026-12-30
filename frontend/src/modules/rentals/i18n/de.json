@@ -747,7 +747,8 @@
   "catalogue": {
     "pageTitle": "Verleih",
     "subtitle": "Zum Ausleihen",
-    "footer": "Eine Anfrage bucht nichts, bevor sie bestätigt ist. Anfragen werden 30 Tage nach Abschluss gelöscht.",
+    "footer": "Eine Anfrage bucht nichts, bevor sie bestätigt ist.",
+    "kept": "Anfragen werden 30 Tage nach Abschluss gelöscht.",
     "terms": "Mietbedingungen",
     "readTerms": "Mietbedingungen lesen",
     "allThings": "Alle Dinge",
