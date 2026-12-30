@@ -358,6 +358,80 @@ describe("CookingMode — Markdown recipes", () => {
     expect(screen.getByText("Do 3 dni w lodówce.")).toBeInTheDocument();
   });
 
+  it("keeps the notes of a recipe without numbers out of the steps", () => {
+    renderCookingMode(
+      "## Przygotowanie\n\nPodgrzej **olej**.\n\nDodaj cebulę.\n\n## Wskazówki\n\n- Ryż opłucz.\n\n### Na ostro\n\nDodaj chili.\n\n## Przechowywanie\n\nDo 3 dni w lodówce.",
+    );
+    expect(cards()).toHaveLength(2);
+    for (const name of ["Wskazówki", "Na ostro", "Przechowywanie"]) {
+      const heading = screen.getByRole("heading", { name });
+      expect(heading.closest('[role="button"]')).toBeNull();
+    }
+    expect(screen.getByText("Ryż opłucz.").tagName).toBe("LI");
+  });
+
+  it.each([
+    [
+      "sections that are all cooked",
+      "## Dough\nKnead.\n## Filling\nMash.\n## Serving\nSlice.",
+      ["Knead.", "Mash.", "Slice."],
+      undefined,
+    ],
+    [
+      "notes between two cooked sections",
+      "## Dough\n\nKnead.\n\n## Tips & variations\n\nRest it.\n\n## Filling\n\nMash.",
+      ["Knead.", "Mash."],
+      "## Tips & variations\n\nRest it.",
+    ],
+    [
+      "numbered notes under steps without numbers",
+      "## Method\n\nHeat oil.\n\nAdd onions.\n\n## Tips\n\n1. Salt late.",
+      ["Heat oil.", "Add onions."],
+      "## Tips\n\n1. Salt late.",
+    ],
+    [
+      "numbered notes under numbered steps",
+      "1. Boil.\n2. Fry.\n\n## Tips\n\n1. Salt late.",
+      ["Boil.", "Fry."],
+      "## Tips\n\n1. Salt late.",
+    ],
+    [
+      "one step per line above the notes",
+      "Heat oil\nAdd onions\n\n## Chef’s notes:\n\nSalt late.",
+      ["Heat oil", "Add onions"],
+      "## Chef’s notes:\n\nSalt late.",
+    ],
+    [
+      "notes titled in bold, or with a colon",
+      "1. Boil.\n2. Fry.\n\n**Tips**\n\n- Salt late.\n\nStorage:\n\nThree days.",
+      ["Boil.", "Fry."],
+      "**Tips**\n\n- Salt late.\n\nStorage:\n\nThree days.",
+    ],
+    [
+      "a cooked section after notes titled in bold",
+      "Knead.\n\n**Tips:**\n\nRest it.\n\n## Filling\n\nMash.",
+      ["Knead.", "Mash."],
+      "**Tips:**\n\nRest it.",
+    ],
+    [
+      "a step that opens with a word of the notes",
+      "## Tip the dough out\n\nFold it.\n\nNote the colour.",
+      ["Fold it.", "Note the colour."],
+      undefined,
+    ],
+    [
+      "nothing but notes",
+      "## Notes\n\nMix.\n\nBake.",
+      ["Mix.", "Bake."],
+      undefined,
+    ],
+  ])("tells steps from notes: %s", (_case, text, bodies, notes) => {
+    const blocks = buildSteps(text);
+    const steps = blocks.filter((b) => b.type === "step");
+    expect(steps.map((s) => s.body)).toEqual(bodies);
+    expect(blocks.find((b) => b.type === "text")?.body).toBe(notes);
+  });
+
   it("puts a heading above the step it opens, and keeps loose text with its step", () => {
     const steps = buildSteps(
       "Serves four.\n\n1. Mix.\n\nUse a big bowl.\n\n## Baking\n\n2. Bake.",

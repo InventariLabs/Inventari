@@ -6,6 +6,7 @@
 
 import { fromMarkdown } from "mdast-util-from-markdown";
 import type { ParsedBlock } from "./components/InstructionsView";
+import { isNotesTitle } from "./constants/instructionPrefixes";
 
 /** A step of cooking mode, or (`type: "text"`) what follows the last one. */
 export interface CookingBlock extends ParsedBlock {
@@ -38,6 +39,53 @@ function itemBody(text: string, item: ListItem): string {
     .join("\n");
 }
 
+function wordsOf(node: object): string {
+  if ("value" in node) return String(node.value);
+  if (!("children" in node)) return "";
+  return (node.children as object[]).map(wordsOf).join("");
+}
+
+/** The title a block opens a section with: a heading, or a paragraph's first
+ * line when it is all bold or ends with a colon. */
+function titleOf(node: Node): string | null {
+  if (node.type === "heading") return wordsOf(node);
+  if (node.type !== "paragraph") return null;
+  const line = wordsOf(node).split("\n")[0].trim();
+  const first = node.children[0];
+  const bold = first.type === "strong" && wordsOf(first).trim() === line;
+  return bold || line.endsWith(":") ? line : null;
+}
+
+/**
+ * The blocks of the sections whose title names notes. Such a section runs to
+ * the next heading that is not below its own; one titled by a paragraph has no
+ * level, so any heading, title or rule ends it.
+ */
+function notesIn(nodes: Node[]): Set<Node> {
+  const notes = new Set<Node>();
+  let level: number | null = null;
+  for (const node of nodes) {
+    const title = titleOf(node);
+    const depth = node.type === "heading" ? node.depth : Infinity;
+    const boundary = title !== null || node.type === "thematicBreak";
+    if (level !== null && boundary && depth <= level) level = null;
+    if (level === null && title !== null && isNotesTitle(title)) level = depth;
+    if (level !== null) notes.add(node);
+  }
+  return notes;
+}
+
+/** Whether a blank line parts the text anywhere outside the notes. */
+function hasBlankLine(text: string, nodes: Node[], notes: Set<Node>): boolean {
+  return nodes.some((node, i) => {
+    if (notes.has(node)) return false;
+    const next = nodes[i + 1];
+    const end =
+      next && !notes.has(next) ? next.position!.start : node.position!.end;
+    return /\n\s*\n/.test(text.slice(node.position!.start.offset, end.offset));
+  });
+}
+
 /**
  * The steps a block holds, or none when it only accompanies steps. A numbered
  * list's items are the steps wherever there is one; otherwise paragraphs and
@@ -63,27 +111,31 @@ function stepsIn(
 
 /**
  * A heading or a rule ends the step before it: what follows stands above the
- * next step, or after the last one when there is none.
+ * next step, or after the last one when there is none. A section of notes is
+ * never part of a step's card, wherever it stands: it comes after the steps.
  */
-export function markdownSteps(text: string): CookingBlock[] {
-  const nodes = fromMarkdown(text).children;
-  const numbered = nodes.some((n) => n.type === "list" && n.ordered);
+function cutSteps(
+  text: string,
+  nodes: Node[],
+  notes: Set<Node>,
+): CookingBlock[] {
+  const numbered = nodes.some(
+    (n) => n.type === "list" && n.ordered && !notes.has(n),
+  );
   // The recipe form promises "one step per line"; a blank line anywhere means
   // the author groups lines into steps.
-  const perLine = !/\n\s*\n/.test(text);
-  // A reference link needs its definition in the same piece.
-  const definitions = nodes
-    .filter((n) => n.type === "definition")
-    .map((n) => sourceOf(text, n))
-    .join("\n");
-  const standalone = (source: string) =>
-    source && definitions ? `${source}\n\n${definitions}` : source;
+  const perLine = !hasBlankLine(text, nodes, notes);
+  const join = (some: Node[]) =>
+    some.map((n) => sourceOf(text, n)).join("\n\n");
 
   const steps: CookingBlock[] = [];
-  let loose: string[] = [];
+  let loose: Node[] = [];
   let sectionEnded = false;
   for (const node of nodes) {
-    if (node.type === "definition") continue;
+    if (notes.has(node)) {
+      sectionEnded = true;
+      continue;
+    }
     const bodies = stepsIn(text, node, numbered, perLine);
     if (bodies.length > 0) {
       bodies.forEach((body, i) =>
@@ -92,7 +144,7 @@ export function markdownSteps(text: string): CookingBlock[] {
           stepNumber: steps.length + 1,
           title: "",
           body,
-          lead: i === 0 ? loose.join("\n\n") : "",
+          lead: i === 0 ? join(loose) : "",
           markdown: true,
         }),
       );
@@ -105,18 +157,32 @@ export function markdownSteps(text: string): CookingBlock[] {
     }
     const last = steps.at(-1);
     if (last && !sectionEnded) last.body += `\n\n${sourceOf(text, node)}`;
-    else loose.push(sourceOf(text, node));
+    else loose.push(node);
   }
   if (steps.length === 0) return [];
 
-  const blocks = steps.map((step) => ({
-    ...step,
-    lead: standalone(step.lead ?? ""),
-    body: standalone(step.body),
+  const rest = nodes.filter((n) => notes.has(n) || loose.includes(n));
+  if (rest.length === 0) return steps;
+  return [...steps, { type: "text", body: join(rest), markdown: true }];
+}
+
+export function markdownSteps(text: string): CookingBlock[] {
+  const all = fromMarkdown(text).children;
+  // A reference link needs its definition in the same piece.
+  const definitions = all
+    .filter((n) => n.type === "definition")
+    .map((n) => sourceOf(text, n))
+    .join("\n");
+  const standalone = (source: string) =>
+    source && definitions ? `${source}\n\n${definitions}` : source;
+
+  const nodes = all.filter((n) => n.type !== "definition");
+  let blocks = cutSteps(text, nodes, notesIn(nodes));
+  // A recipe that is nothing but notes is still cooked from.
+  if (blocks.length === 0) blocks = cutSteps(text, nodes, new Set());
+  return blocks.map((block) => ({
+    ...block,
+    lead: standalone(block.lead ?? ""),
+    body: standalone(block.body),
   }));
-  if (loose.length === 0) return blocks;
-  return [
-    ...blocks,
-    { type: "text", body: standalone(loose.join("\n\n")), markdown: true },
-  ];
 }
