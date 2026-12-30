@@ -54,21 +54,20 @@
     "retired": "Retirado",
     "add_asset": "Agregar activo",
     "attention": {
-      "heading_one": "{{count}} activo requiere atención",
-      "heading_many": "{{count}} de activos requieren atención",
-      "heading_other": "{{count}} activos requieren atención",
       "quiet": "Flota bajo control",
       "unavailable": "No se pudo comprobar qué requiere atención.",
-      "return_overdue": "devolución atrasada",
-      "return_overdue_days_one": "devolución atrasada {{count}} día",
-      "return_overdue_days_many": "devolución atrasada {{count}} de días",
-      "return_overdue_days_other": "devolución atrasada {{count}} días",
-      "warranty_ends_today": "la garantía vence hoy",
-      "warranty_ends_one": "la garantía vence en {{count}} día",
-      "warranty_ends_many": "la garantía vence en {{count}} de días",
-      "warranty_ends_other": "la garantía vence en {{count}} días",
-      "in_service": "en mantenimiento",
-      "warranty_ended": "la garantía venció el {{date}}"
+      "chip_overdue_one": "{{count}} devolución atrasada",
+      "chip_overdue_many": "{{count}} devoluciones atrasadas",
+      "chip_overdue_other": "{{count}} devoluciones atrasadas",
+      "chip_warranty_expired_one": "{{count}} sin garantía",
+      "chip_warranty_expired_many": "{{count}} sin garantía",
+      "chip_warranty_expired_other": "{{count}} sin garantía",
+      "chip_warranty_ending_one": "{{count}} garantía a punto de vencer",
+      "chip_warranty_ending_many": "{{count}} garantías a punto de vencer",
+      "chip_warranty_ending_other": "{{count}} garantías a punto de vencer",
+      "chip_in_service_one": "{{count}} en mantenimiento",
+      "chip_in_service_many": "{{count}} en mantenimiento",
+      "chip_in_service_other": "{{count}} en mantenimiento"
     },
     "summary": {
       "assets_one": "{{count}} activo",
@@ -111,8 +110,7 @@
       "issued_to": "préstamo → {{holder}}",
       "placed_in": "desplegado → {{holder}}",
       "loadFailed": "No se pudieron cargar las últimas salidas."
-    },
-    "view_all": "Todos los activos ({{n}})"
+    }
   },
   "assignments": {
     "checkout": "Prestar",
@@ -324,7 +322,15 @@
     "hide_retired": "Ocultar equipos retirados",
     "archived_count_one": "{{count}} activo archivado",
     "archived_count_other": "{{count}} activos archivados",
-    "select": "Seleccionar"
+    "select": "Seleccionar",
+    "attention": {
+      "any": "Requiere atención",
+      "overdue": "Devolución atrasada",
+      "warranty_expired": "Sin garantía",
+      "warranty_ending": "Garantía a punto de vencer",
+      "in_service": "En mantenimiento"
+    },
+    "clear_attention": "Quitar el filtro de atención"
   },
   "table": {
     "columns": {

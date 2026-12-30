@@ -20,6 +20,7 @@ export function useEquipmentAssets(params: EquipmentAssetListParams = {}) {
         status: params.status || undefined,
         checked_out: params.checked_out || undefined,
         hide_retired: params.hide_retired || undefined,
+        attention: params.attention,
         sort: params.sort,
         sort_dir: params.sort_dir,
         offset: params.offset ?? 0,

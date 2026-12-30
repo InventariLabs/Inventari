@@ -1520,9 +1520,7 @@
       "unavailable": "Was Aufmerksamkeit braucht, konnte nicht geladen werden — das ist keine Entwarnung.",
       "summaryInAll": "Insgesamt: {{summary}}",
       "cardShown_one": "{{shown}} von {{count}} Position auf dieser Karte",
-      "cardShown_other": "{{shown}} von {{count}} Positionen auf dieser Karte",
-      "showAll_one": "Alle {{count}} anzeigen",
-      "showAll_other": "Alle {{count}} anzeigen"
+      "cardShown_other": "{{shown}} von {{count}} Positionen auf dieser Karte"
     },
     "replenishAlreadyListed": "Schon auf Ihrer Einkaufsliste:"
   },

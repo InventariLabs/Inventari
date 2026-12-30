@@ -74,10 +74,15 @@ function useHeldFilterCount(active: boolean, count: number) {
 
 /**
  * "Checked Out" also lights for the address's checked_out flag; "All" only when
- * neither narrows the list.
+ * no status, checked-out flag or overview count narrows the list.
  */
-function segmentLit(key: string, statusFilter: string, checkedOut: boolean) {
-  if (key === "all") return !statusFilter && !checkedOut;
+function segmentLit(
+  key: string,
+  statusFilter: string,
+  checkedOut: boolean,
+  attention = "",
+) {
+  if (key === "all") return !statusFilter && !checkedOut && !attention;
   return statusFilter === key || (key === "DEPLOYED" && checkedOut);
 }
 
@@ -104,6 +109,7 @@ export function AssetListTop({
     setListTab,
     statusFilter,
     handleStatusFilter,
+    attentionFilter,
     checkedOut,
     locationFilter,
     handleLocationFilter,
@@ -139,7 +145,7 @@ export function AssetListTop({
     {
       key: "all",
       label: t("list.all_statuses", "All"),
-      active: segmentLit("all", statusFilter, checkedOut),
+      active: segmentLit("all", statusFilter, checkedOut, attentionFilter),
       onToggle: () => handleStatusFilter(""),
     },
     ...ASSET_STATUSES.map((s) => ({

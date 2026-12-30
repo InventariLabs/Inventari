@@ -1,5 +1,5 @@
 import React from "react";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import { describe, it, expect, vi, beforeEach } from "vitest";
@@ -119,11 +119,22 @@ function assignment(id: string, serial: string | null, extra = {}) {
   };
 }
 
+type Reason = "overdue" | "warranty_expired" | "warranty_ending" | "in_service";
+
+const attentionCounts = (given: Served["attention"] = {}) => ({
+  total: 0,
+  overdue: 0,
+  warranty_expired: 0,
+  warranty_ending: 0,
+  in_service: 0,
+  ...given,
+});
+
 interface Served {
   assets?: object[];
   ending?: object[];
   expired?: object[];
-  overdue?: object[];
+  attention?: Partial<Record<Reason | "total", number>>;
   assignments?: object[];
   totals?: { total_assets: number; retired: number; active: number };
   valued?: number;
@@ -133,7 +144,7 @@ function serve({
   assets = [],
   ending = [],
   expired = [],
-  overdue = [],
+  attention,
   assignments = [],
   totals = { total_assets: assets.length, retired: 0, active: 0 },
   valued = 0,
@@ -150,22 +161,9 @@ function serve({
         recent_activity: [],
         warranty_alerts: ending,
         expired_warranty_alerts: expired,
+        attention: attentionCounts(attention),
       }),
     ),
-    // Pages the way the endpoint does, so a reader that asks for one page
-    // of a long list gets only that page.
-    http.get("/api/v1/equipment/assignments/overdue", ({ request }) => {
-      const query = new URL(request.url).searchParams;
-      const limit = Number(query.get("limit") ?? 50);
-      const offset = Number(query.get("offset") ?? 0);
-      return HttpResponse.json({
-        items: overdue.slice(offset, offset + limit),
-        total: overdue.length,
-        limit,
-        offset,
-        has_more: offset + limit < overdue.length,
-      });
-    }),
     http.get("/api/v1/equipment/assignments", () =>
       HttpResponse.json({
         items: assignments,
@@ -215,116 +213,34 @@ describe("the equipment overview", () => {
     actAs("admin");
   });
 
-  it("leads with what needs attention, most urgent first, each row to its asset", async () => {
+  it("says what needs attention in counts, each opening the assets it counts", async () => {
     serve({
-      assets: [
-        asset("hp", printers, { status: "MAINTENANCE", serial: "SN-9001" }),
-      ],
-      ending: [
-        warranty("dell", "Dell U2723QE", 12, { assigned_to: "M. Zielińska" }),
-      ],
+      attention: {
+        total: 4,
+        overdue: 1,
+        warranty_expired: 2,
+        warranty_ending: 1,
+      },
       expired: [warranty("old", "Old Server", -300)],
-      overdue: [
-        {
-          assignment_id: "asg-mac",
-          item_id: "mac",
-          item_name: "MacBook Pro 14",
-          item_barcode: null,
-          item_serial: "C02XYZ",
-          item_asset_tag: null,
-          holder_name: "K. Nowak",
-          holder_kind: "person",
-          assigned_to_email: null,
-          checked_out_at: "2026-09-01T08:00:00Z",
-          expected_return_at: "2026-09-19T08:00:00Z",
-          days_overdue: 3,
-        },
-      ],
       totals: { total_assets: 47, retired: 0, active: 25 },
     });
     renderPage();
 
     const heading = await screen.findByRole("heading", {
-      name: "4 assets need attention",
+      name: "Needs attention",
     });
-    expect(screen.getByText("47 assets · 25 checked out")).toBeInTheDocument();
-
     const card = heading.closest('[class*="bg-surface-card"]') as HTMLElement;
-    const rows = within(card).getAllByRole("listitem");
-    expect(rows.map((r) => r.textContent)).toEqual([
-      expect.stringContaining("return overdue by 3 days"),
-      expect.stringContaining("warranty ended"),
-      expect.stringContaining("warranty ends in 12 days"),
-      expect.stringContaining("in maintenance"),
+    expect(
+      within(card)
+        .getAllByRole("link")
+        .map((link) => [link.textContent, link.getAttribute("href")]),
+    ).toEqual([
+      ["4 in total", "/equipment/assets?attention=any"],
+      ["1 return overdue", "/equipment/assets?attention=overdue"],
+      ["2 out of warranty", "/equipment/assets?attention=warranty_expired"],
+      ["1 warranty ending soon", "/equipment/assets?attention=warranty_ending"],
     ]);
-    expect(
-      within(card).getByRole("link", { name: "MacBook Pro 14 · C02XYZ" }),
-    ).toHaveAttribute("href", "/equipment/mac");
-    expect(
-      within(card).getByRole("link", { name: "Asset hp · SN-9001" }),
-    ).toHaveAttribute("href", "/equipment/hp");
-    expect(rows[2]).toHaveTextContent("M. Zielińska");
-    expect(screen.queryByText("Fleet under control")).toBeNull();
-    await settle();
-  });
-
-  it("counts every late return, past the first twenty, in the heading and the rows", async () => {
-    const late = (n: number) => ({
-      assignment_id: `asg-${n}`,
-      item_id: `late-${n}`,
-      item_name: `Laptop ${n}`,
-      item_barcode: null,
-      item_serial: null,
-      item_asset_tag: null,
-      holder_name: "K. Nowak",
-      holder_kind: "person",
-      assigned_to_email: null,
-      checked_out_at: "2026-09-01T08:00:00Z",
-      expected_return_at: "2026-09-19T08:00:00Z",
-      days_overdue: n,
-    });
-    serve({
-      overdue: Array.from({ length: 27 }, (_, i) => late(i + 1)),
-      totals: { total_assets: 30, retired: 0, active: 27 },
-    });
-    renderPage();
-
-    expect(
-      await screen.findByRole("heading", { name: "27 assets need attention" }),
-    ).toBeInTheDocument();
-    // The rows behind "Show all" are the 27 the heading counts.
-    fireEvent.click(screen.getByRole("button", { name: "Show all 27" }));
-    expect(screen.getByText("Laptop 27")).toBeInTheDocument();
-    await settle();
-  });
-
-  it("reads a warranty that ends today as today, and one day in the singular", async () => {
-    serve({
-      ending: [
-        warranty("dock", "Docking Station", 0),
-        warranty("hub", "USB Hub", 1),
-      ],
-      totals: { total_assets: 2, retired: 0, active: 0 },
-    });
-    renderPage();
-
-    expect(await screen.findByText("warranty ends today")).toBeInTheDocument();
-    expect(screen.getByText("warranty ends in 1 day")).toBeInTheDocument();
-    await settle();
-  });
-
-  it("leaves a retired asset's lapsed warranty out of it", async () => {
-    // An old fleet has many of these, and none of them is work for today:
-    // counted, they would keep the card from ever going quiet.
-    serve({
-      assets: [asset("old", laptops, { status: "RETIRED" })],
-      expired: [warranty("old", "Old Server", -300)],
-    });
-    renderPage();
-
-    expect(
-      await screen.findByRole("heading", { name: "Fleet under control" }),
-    ).toBeInTheDocument();
+    // No asset is listed on the card, however many there are.
     expect(screen.queryByText("Old Server")).toBeNull();
     await settle();
   });
@@ -352,9 +268,20 @@ describe("the equipment overview", () => {
     let answer: () => void = () => {};
     const held = new Promise<void>((resolve) => (answer = resolve));
     server.use(
-      http.get("/api/v1/equipment/assignments/overdue", async () => {
+      http.get("/api/v1/equipment/dashboard", async () => {
         await held;
-        return HttpResponse.json({ items: [], total: 0 });
+        return HttpResponse.json({
+          total_assets: 1,
+          active_assignments: 0,
+          in_maintenance: 0,
+          retired: 0,
+          by_status: {},
+          by_category: [],
+          recent_activity: [],
+          warranty_alerts: [],
+          expired_warranty_alerts: [],
+          attention: attentionCounts(),
+        });
       }),
     );
     renderPage();
@@ -504,21 +431,6 @@ describe("the equipment overview", () => {
     // "Fleet under control" over zero assets is a claim about nothing.
     expect(await screen.findByText("In the fleet")).toBeInTheDocument();
     expect(screen.queryByText("Fleet under control")).toBeNull();
-    await settle();
-  });
-
-  it("names what its link opens: the whole asset list, and how long it is", async () => {
-    serve({
-      assets: [asset("hp", printers, { status: "MAINTENANCE", serial: "S1" })],
-      totals: { total_assets: 2, retired: 1, active: 0 },
-    });
-    renderPage();
-    // The list behind the link shows the retired asset too: 2, not the fleet's 1.
-    const link = await screen.findByRole("link", { name: "All assets (2)" });
-    expect(link).toHaveAttribute("href", "/equipment/assets");
-    expect(
-      screen.queryByRole("link", { name: "View all" }),
-    ).not.toBeInTheDocument();
     await settle();
   });
 

@@ -9,6 +9,7 @@ import { QueryError } from "@/components/ui/QueryResult";
 import { Pagination, PhoneList, TableOrCards } from "@/module-sdk";
 import { AssetPhoneRow } from "@/modules/equipment/components/AssetPhoneRow";
 import { AssetTable } from "@/modules/equipment/components/AssetTable";
+import { attentionLabel } from "@/modules/equipment/components/attentionFilter";
 import { ClearableFilterBadge } from "@/modules/equipment/components/ClearableFilterBadge";
 import { useAssetImage } from "@/modules/equipment/hooks/useAssetImage";
 import { useLocationLabel } from "@/modules/equipment/hooks/useLocationLabel";
@@ -39,6 +40,8 @@ function emptyHeading(
 function FilterBadges({
   statusLabel,
   onClearStatus,
+  attention,
+  onClearAttention,
   hideRetired,
   onShowRetired,
   checkedOut,
@@ -46,6 +49,8 @@ function FilterBadges({
 }: {
   statusLabel: string;
   onClearStatus: () => void;
+  attention: string;
+  onClearAttention: () => void;
   hideRetired: boolean;
   onShowRetired: () => void;
   checkedOut: boolean;
@@ -59,6 +64,13 @@ function FilterBadges({
           label={statusLabel}
           clearLabel={t("list.clear_filter", "Clear status filter")}
           onClear={onClearStatus}
+        />
+      )}
+      {attention && (
+        <ClearableFilterBadge
+          label={attention}
+          clearLabel={t("list.clear_attention")}
+          onClear={onClearAttention}
         />
       )}
       {hideRetired && (
@@ -107,6 +119,8 @@ export function ActiveAssets({
     toggleSelectAll,
     statusFilter,
     handleStatusFilter,
+    attentionFilter,
+    clearAttention,
     checkedOut,
     handleCheckedOutChange,
     hideRetired,
@@ -240,6 +254,10 @@ export function ActiveAssets({
               <FilterBadges
                 statusLabel={statusLabel}
                 onClearStatus={() => handleStatusFilter("")}
+                attention={
+                  attentionFilter ? attentionLabel(attentionFilter, t) : ""
+                }
+                onClearAttention={clearAttention}
                 hideRetired={hideRetired}
                 onShowRetired={() => handleHideRetiredChange(false)}
                 checkedOut={checkedOut}

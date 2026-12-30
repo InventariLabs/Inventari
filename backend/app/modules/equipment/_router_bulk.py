@@ -23,6 +23,7 @@ from app.i18n.service import get_current_lang, get_error_message
 
 from ._assets_service import list_matching_asset_ids_async
 from .bulk_service import row_error
+from .dashboard_service import attention_asset_ids
 from .schemas import (
     AssetFilter,
     BulkArchiveResult,
@@ -79,7 +80,11 @@ async def _ids_matching(
     db: AsyncSession, org_id: UUID, scope: AssetFilter
 ) -> list[UUID]:
     """The ids a filter-scoped action will touch, or a refusal above the ceiling."""
-    item_ids = await list_matching_asset_ids_async(db, org_id, **scope.model_dump())
+    filters = scope.model_dump(exclude={'attention'})
+    item_ids = await list_matching_asset_ids_async(db, org_id, **filters)
+    if scope.attention is not None:
+        wanted = await attention_asset_ids(db, org_id, scope.attention)
+        item_ids = [item_id for item_id in item_ids if item_id in wanted]
     if len(item_ids) > BULK_FILTER_CEILING:
         raise AppException(
             status_code=422,

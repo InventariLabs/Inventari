@@ -11,16 +11,12 @@ import { EquipmentDashboardWidget } from "@/modules/equipment/components/Equipme
 import { FleetValuationWidget } from "@/modules/equipment/components/FleetValuationWidget";
 import { FleetCompositionCard } from "@/modules/equipment/components/dashboard/FleetCompositionCard";
 import { RecentAssignments } from "@/modules/equipment/components/dashboard/RecentAssignments";
-import { toFleetAttention } from "@/modules/equipment/components/dashboard/fleetAttention";
+import { toAttentionChips } from "@/modules/equipment/components/dashboard/fleetAttention";
 import {
   fleetSize,
   getEquipmentMeta,
-  isGone,
 } from "@/modules/equipment/components/assetUtils";
-import {
-  useEquipmentDashboard,
-  useOverdueAssignments,
-} from "@/modules/equipment/hooks/useEquipment";
+import { useEquipmentDashboard } from "@/modules/equipment/hooks/useEquipment";
 import {
   bucketFleet,
   useFleetAssets,
@@ -36,8 +32,6 @@ export default function EquipmentDashboardPage() {
   useAddAssetHeader();
 
   const dashboard = useEquipmentDashboard();
-  // Every late return: heading, rows and "Show all" count the same assets.
-  const overdue = useOverdueAssignments();
   const fleet = useFleetAssets();
   // The widget's query, read here for layout: with nothing to value it draws
   // nothing and check-outs take the width. Fleet finances are shown only to
@@ -61,25 +55,6 @@ export default function EquipmentDashboardPage() {
     [fleet.data, warrantyEnding],
   );
 
-  // Retired, unheld assets are out of the fleet: their warranty is not actionable.
-  const idle = (status: string) =>
-    (fleet.data ?? []).filter(
-      (a) => a.holder_name == null && getEquipmentMeta(a).status === status,
-    );
-  const retired = new Set(idle("RETIRED").map((a) => a.id));
-  const inFleet = (w: { item_id: string }) => !retired.has(w.item_id);
-  const attention = toFleetAttention(
-    {
-      overdue: overdue.data ?? [],
-      warrantyEnding: (warrantyEnding ?? []).filter(inFleet),
-      warrantyExpired: (dashboard.data?.expired_warranty_alerts ?? []).filter(
-        inFleet,
-      ),
-      inService: idle("MAINTENANCE").filter((a) => !isGone(a)),
-    },
-    t,
-  );
-
   // A count that did not arrive is left out, not shown as zero; retired are
   // excluded, as in the bars.
   const d = dashboard.data;
@@ -94,55 +69,32 @@ export default function EquipmentDashboardPage() {
         .join(" · ")
     : undefined;
 
-  const failed = dashboard.isError || overdue.isError || fleet.isError;
   // Before the first asset there is nothing "under control".
-  const noAssetsYet = d != null && fleetSize(d) === 0 && !failed;
+  const noAssetsYet = d != null && fleetSize(d) === 0;
 
   return (
     <div className="space-y-4 md:space-y-6">
       <ReadOnlyNotice module="equipment" />
       {!noAssetsYet && (
         <AttentionCard
-          items={attention}
-          attentionLabel={t("dashboard.attention.heading", {
-            count: attention.length,
-          })}
+          variant="strip"
+          heading={t("common:dashboard.attention.partial")}
+          chips={toAttentionChips(d?.attention, t)}
           summary={summary}
-          // The link opens the whole register, retired included, so it shows
-          // total_assets.
-          linkLabel={
-            d
-              ? t("dashboard.view_all", { n: d.total_assets })
-              : t("dashboard.fleet.link")
-          }
-          linkHref="/equipment/assets"
-          // Its link opens every asset, so rows past the first few are read only here.
-          showAllLabel={t("common:dashboard.attention.showAll", {
-            count: attention.length,
-          })}
           quiet={{
             okText: t("dashboard.attention.quiet"),
             linkLabel: t("dashboard.fleet.link"),
             linkHref: "/equipment/assets",
           }}
           // isPending, not isLoading: a query held for the module list is unanswered.
-          loading={dashboard.isPending || overdue.isPending || fleet.isPending}
+          loading={dashboard.isPending}
           unavailable={
-            failed
+            dashboard.isError
               ? {
                   message: t("dashboard.attention.unavailable"),
                   retryLabel: t("common:actions.retry"),
-                  partialLabel: t("common:dashboard.attention.partial"),
-                  forbidden: allForbidden(
-                    [dashboard, overdue, fleet]
-                      .filter((q) => q.isError)
-                      .map((q) => q.error),
-                  ),
-                  onRetry: () => {
-                    if (dashboard.isError) void dashboard.refetch();
-                    if (overdue.isError) void overdue.refetch();
-                    if (fleet.isError) void fleet.refetch();
-                  },
+                  forbidden: allForbidden([dashboard.error]),
+                  onRetry: () => void dashboard.refetch(),
                 }
               : undefined
           }

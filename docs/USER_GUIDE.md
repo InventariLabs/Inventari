@@ -1243,11 +1243,14 @@ and **Complete**. Assignments without an email are left out.
 
 ### 9.5 Needs attention
 
-The Overview lists each asset once, under the first reason that applies: its
-return is overdue; its warranty ends within the warning window (30 days by
-default — the *Equipment & Warehouse* mode starts at 60 — changed in
-**Settings**); it is in maintenance and nobody holds it; its warranty
-has ended.
+The top of the Overview counts the assets that need attention: **in total**,
+then each reason that has any — its return is overdue; its warranty has ended;
+its warranty ends within the warning window (30 days by default — the
+*Equipment & Warehouse* mode starts at 60 — changed in **Settings**); it is in
+maintenance and nobody holds it. An asset with two reasons is counted under
+both and once in the total. A retired asset nobody holds is not counted for its
+warranty. Each count opens **Assets** narrowed to what it counted; the label
+above the list clears the narrowing.
 
 ### 9.6 Rentals
 

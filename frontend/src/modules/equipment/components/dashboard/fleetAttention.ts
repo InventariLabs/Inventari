@@ -1,97 +1,57 @@
 import type { TFunction } from "i18next";
-import type { AttentionItem } from "@/module-sdk";
-import { formatDate } from "@/utils/helpers";
-import type { EquipmentAssetItem } from "@/modules/equipment/api/equipment_assets";
-import type { OverdueAssignmentItem } from "@/modules/equipment/api/equipment_assignments";
-import type { WarrantyAlert } from "@/modules/equipment/api/equipment_dashboard";
-import {
-  getEquipmentMeta,
-  unitIdentifier,
-} from "@/modules/equipment/components/assetUtils";
+import type { AttentionStripChip } from "@/module-sdk";
+import type { components } from "@/types/api-generated";
 
-interface FleetAttentionSources {
-  overdue: readonly OverdueAssignmentItem[];
-  warrantyEnding: readonly WarrantyAlert[];
-  warrantyExpired: readonly WarrantyAlert[];
-  /** Assets in maintenance with nobody holding them. */
-  inService: readonly EquipmentAssetItem[];
-}
-
-/** "OptiPlex 7010 · SN-0001": the model names a kind, the number a unit. */
-function unitTitle(name: string, identifier: string | null) {
-  return identifier ? `${name} · ${identifier}` : name;
-}
+const listOf = (reason: string) => `/equipment/assets?attention=${reason}`;
 
 /**
- * One row per asset, under the first reason: late return, ending warranty, in
- * service, expired warranty. The card orders by severity, so expired reads
- * above ending.
+ * The overview's counts as chips, the total first; each opens the asset list
+ * narrowed to what it counts. A reason with nothing in it gets no chip.
  */
-export function toFleetAttention(
-  sources: FleetAttentionSources,
+export function toAttentionChips(
+  counts: components["schemas"]["FleetAttentionCounts"] | undefined,
   t: TFunction,
-): AttentionItem[] {
-  const rows: AttentionItem[] = [];
-  const seen = new Set<string>();
-  const add = (row: AttentionItem) => {
-    if (seen.has(row.id)) return;
-    seen.add(row.id);
-    rows.push(row);
-  };
-
-  for (const o of sources.overdue) {
-    add({
-      id: o.item_id,
+): AttentionStripChip[] {
+  if (!counts) return [];
+  // Each branch has a literal key: the i18n gate cannot see a built one.
+  const reasons = [
+    {
+      key: "overdue",
       severity: "expired",
-      title: unitTitle(o.item_name, unitIdentifier(o)),
-      reason:
-        o.days_overdue > 0
-          ? t("equipment:dashboard.attention.return_overdue_days", {
-              count: o.days_overdue,
-            })
-          : t("equipment:dashboard.attention.return_overdue"),
-      where: o.holder_name ?? undefined,
-      href: `/equipment/${o.item_id}`,
-    });
-  }
-  for (const w of sources.warrantyEnding) {
-    add({
-      id: w.item_id,
-      severity: "expiring",
-      title: unitTitle(w.item_name, w.serial_number),
-      // Zero days is a date word, not a number.
-      reason:
-        w.days_remaining === 0
-          ? t("equipment:dashboard.attention.warranty_ends_today")
-          : t("equipment:dashboard.attention.warranty_ends", {
-              count: w.days_remaining,
-            }),
-      where: w.assigned_to ?? undefined,
-      href: `/equipment/${w.item_id}`,
-    });
-  }
-  for (const a of sources.inService) {
-    const meta = getEquipmentMeta(a);
-    add({
-      id: a.id,
-      severity: "low",
-      title: unitTitle(a.name, meta.serial_number ?? meta.asset_tag),
-      reason: t("equipment:dashboard.attention.in_service"),
-      where: a.location_name ?? undefined,
-      href: `/equipment/${a.id}`,
-    });
-  }
-  for (const w of sources.warrantyExpired) {
-    add({
-      id: w.item_id,
-      severity: "expired",
-      title: unitTitle(w.item_name, w.serial_number),
-      reason: t("equipment:dashboard.attention.warranty_ended", {
-        date: formatDate(w.warranty_until),
+      count: counts.overdue,
+      label: t("equipment:dashboard.attention.chip_overdue", {
+        count: counts.overdue,
       }),
-      where: w.assigned_to ?? undefined,
-      href: `/equipment/${w.item_id}`,
-    });
-  }
-  return rows;
+    },
+    {
+      key: "warranty_expired",
+      severity: "expired",
+      count: counts.warranty_expired,
+      label: t("equipment:dashboard.attention.chip_warranty_expired", {
+        count: counts.warranty_expired,
+      }),
+    },
+    {
+      key: "warranty_ending",
+      severity: "expiring",
+      count: counts.warranty_ending,
+      label: t("equipment:dashboard.attention.chip_warranty_ending", {
+        count: counts.warranty_ending,
+      }),
+    },
+    {
+      key: "in_service",
+      severity: "low",
+      count: counts.in_service,
+      label: t("equipment:dashboard.attention.chip_in_service", {
+        count: counts.in_service,
+      }),
+    },
+  ] as const;
+  return [
+    { key: "all", count: counts.total, href: listOf("any") },
+    ...reasons
+      .filter((reason) => reason.count > 0)
+      .map((reason) => ({ ...reason, href: listOf(reason.key) })),
+  ];
 }

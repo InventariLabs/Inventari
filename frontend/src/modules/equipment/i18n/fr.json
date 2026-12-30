@@ -54,21 +54,20 @@
     "retired": "Retiré",
     "add_asset": "Ajouter un actif",
     "attention": {
-      "heading_one": "{{count}} actif demande votre attention",
-      "heading_many": "{{count}} d'actifs demandent votre attention",
-      "heading_other": "{{count}} actifs demandent votre attention",
       "quiet": "Parc sous contrôle",
       "unavailable": "Impossible de vérifier ce qui demande votre attention.",
-      "return_overdue": "retour en retard",
-      "return_overdue_days_one": "retour en retard de {{count}} jour",
-      "return_overdue_days_many": "retour en retard de {{count}} de jours",
-      "return_overdue_days_other": "retour en retard de {{count}} jours",
-      "warranty_ends_today": "la garantie se termine aujourd'hui",
-      "warranty_ends_one": "la garantie se termine dans {{count}} jour",
-      "warranty_ends_many": "la garantie se termine dans {{count}} de jours",
-      "warranty_ends_other": "la garantie se termine dans {{count}} jours",
-      "in_service": "en maintenance",
-      "warranty_ended": "garantie terminée le {{date}}"
+      "chip_overdue_one": "{{count}} retour en retard",
+      "chip_overdue_many": "{{count}} retours en retard",
+      "chip_overdue_other": "{{count}} retours en retard",
+      "chip_warranty_expired_one": "{{count}} hors garantie",
+      "chip_warranty_expired_many": "{{count}} hors garantie",
+      "chip_warranty_expired_other": "{{count}} hors garantie",
+      "chip_warranty_ending_one": "{{count}} garantie bientôt expirée",
+      "chip_warranty_ending_many": "{{count}} garanties bientôt expirées",
+      "chip_warranty_ending_other": "{{count}} garanties bientôt expirées",
+      "chip_in_service_one": "{{count}} en maintenance",
+      "chip_in_service_many": "{{count}} en maintenance",
+      "chip_in_service_other": "{{count}} en maintenance"
     },
     "summary": {
       "assets_one": "{{count}} actif",
@@ -111,8 +110,7 @@
       "issued_to": "prêt → {{holder}}",
       "placed_in": "déployé → {{holder}}",
       "loadFailed": "Les dernières sorties n'ont pas pu être chargées."
-    },
-    "view_all": "Tous les actifs ({{n}})"
+    }
   },
   "assignments": {
     "checkout": "Emprunter",
@@ -324,7 +322,15 @@
     "hide_retired": "Masquer les équipements retirés",
     "archived_count_one": "{{count}} actif archivé",
     "archived_count_other": "{{count}} actifs archivés",
-    "select": "Sélectionner"
+    "select": "Sélectionner",
+    "attention": {
+      "any": "À traiter",
+      "overdue": "Retour en retard",
+      "warranty_expired": "Hors garantie",
+      "warranty_ending": "Garantie bientôt expirée",
+      "in_service": "En maintenance"
+    },
+    "clear_attention": "Effacer le filtre « À traiter »"
   },
   "table": {
     "columns": {

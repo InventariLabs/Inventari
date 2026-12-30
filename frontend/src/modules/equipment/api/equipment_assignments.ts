@@ -1,6 +1,6 @@
 import type { components } from "@/types/api-generated";
 
-import { api, getEveryPage } from "@/lib/api/client";
+import { api } from "@/lib/api/client";
 import { unwrapTextError } from "@/module-sdk";
 
 export type EquipmentAssignment = components["schemas"]["AssignmentSchema"];
@@ -10,9 +10,6 @@ type AssignmentListResponse = components["schemas"]["AssignmentListResponse"];
 export type AssignmentCreate = components["schemas"]["AssignmentCreate"];
 
 export type AssignmentCheckin = components["schemas"]["AssignmentCheckin"];
-
-export type OverdueAssignmentItem =
-  components["schemas"]["OverdueAssignmentItem"];
 
 export const equipmentAssignmentsApi = {
   checkout: async (data: AssignmentCreate): Promise<EquipmentAssignment> => {
@@ -40,10 +37,6 @@ export const equipmentAssignmentsApi = {
     );
     return response.data;
   },
-
-  // Every overdue assignment, not one page: the overview counts them all.
-  listOverdueAssignments: (): Promise<OverdueAssignmentItem[]> =>
-    getEveryPage<OverdueAssignmentItem>("/equipment/assignments/overdue"),
 
   getItemAssignmentHistory: async (
     itemId: string,

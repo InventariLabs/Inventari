@@ -1520,9 +1520,7 @@
       "unavailable": "No se pudo cargar lo que necesita atención, así que esto no significa que todo esté bien.",
       "summaryInAll": "En total: {{summary}}",
       "cardShown_one": "{{shown}} de {{count}} posición en esta tarjeta",
-      "cardShown_other": "{{shown}} de {{count}} posiciones en esta tarjeta",
-      "showAll_one": "Mostrar los {{count}}",
-      "showAll_other": "Mostrar los {{count}}"
+      "cardShown_other": "{{shown}} de {{count}} posiciones en esta tarjeta"
     },
     "replenishAlreadyListed": "Ya está en tu lista de la compra:"
   },

@@ -61,7 +61,12 @@ export function sortBySeverity(items: readonly AttentionItem[]) {
 export type AttentionStripChipKey = "all" | "expired" | "expiring" | "low";
 
 export interface AttentionStripChip {
-  key: AttentionStripChipKey;
+  /** A built-in kind, or any other name for a chip that brings its `label`. */
+  key: AttentionStripChipKey | (string & {});
+  /** The counted words of a kind the card has none of its own for. */
+  label?: string;
+  /** The colour of the chip's square, for a kind of the caller's own. */
+  severity?: AttentionSeverity;
   /**
    * The count behind the chip; missing or non-numeric leaves the chip out rather
    * than show a false zero.
@@ -70,12 +75,11 @@ export interface AttentionStripChip {
   href: string;
 }
 
-const CHIP_SEVERITY: Partial<Record<AttentionStripChipKey, AttentionSeverity>> =
-  {
-    expired: "expired",
-    expiring: "expiring",
-    low: "low",
-  };
+const CHIP_SEVERITY: Partial<Record<string, AttentionSeverity>> = {
+  expired: "expired",
+  expiring: "expiring",
+  low: "low",
+};
 
 interface AttentionQuiet {
   okText: string;
@@ -327,7 +331,7 @@ function AttentionStrip({
               {unavailable?.partialLabel ?? heading}
             </h2>
             {known.map((chip) => {
-              const severity = CHIP_SEVERITY[chip.key];
+              const severity = chip.severity ?? CHIP_SEVERITY[chip.key];
               return (
                 <Link
                   key={chip.key}
@@ -379,6 +383,7 @@ function StripChipLabel({
   t: (key: string, options?: Record<string, unknown>) => string;
   chip: AttentionStripChip & { count: number };
 }) {
+  if (chip.label) return <>{chip.label}</>;
   switch (chip.key) {
     case "all":
       return (

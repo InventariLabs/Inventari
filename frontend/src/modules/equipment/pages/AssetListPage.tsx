@@ -69,6 +69,7 @@ export default function AssetListPage() {
     bulkEditAction,
     setBulkEditAction,
     statusFilter,
+    attentionFilter,
     checkedOut,
     hideRetired,
     locationFilter,
@@ -100,6 +101,7 @@ export default function AssetListPage() {
 
   const hasListFilters = Boolean(
     statusFilter ||
+    attentionFilter ||
     checkedOut ||
     hideRetired ||
     locationFilter ||

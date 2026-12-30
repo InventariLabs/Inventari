@@ -11,12 +11,14 @@ from app.core.exceptions import NotFoundException
 from ._asset_timeline import get_asset_timeline_async
 from ._assets_service import get_asset_async, list_equipment_assets_async
 from ._departure import departure_async, is_gone
+from ._schemas_dashboard import AttentionFilter
 from ._schemas_equipment import (
     AssetTimelineResponse,
     EquipmentAssetItem,
     EquipmentAssetListResponse,
     EquipmentDeparture,
 )
+from .dashboard_service import attention_asset_ids
 
 router = APIRouter()
 
@@ -41,6 +43,11 @@ async def list_equipment_assets(
         description='Leave out retired assets nobody holds - the fleet the '
         'dashboard counts',
     ),
+    attention: AttentionFilter | None = Query(
+        None,
+        description='Only the assets the dashboard counts as needing attention '
+        'for this reason',
+    ),
     sort: Literal['name', 'created_at', 'purchase_price', 'warranty_until', 'location']
     | None = Query(None, description='Sort key for the asset list'),
     sort_dir: Literal['asc', 'desc'] = Query('desc', description='Sort direction'),
@@ -60,6 +67,9 @@ async def list_equipment_assets(
         status=status,
         checked_out=checked_out,
         hide_retired=hide_retired,
+        item_ids=None
+        if attention is None
+        else await attention_asset_ids(db, org_id, attention),
         sort=sort,
         sort_dir=sort_dir,
         limit=limit,

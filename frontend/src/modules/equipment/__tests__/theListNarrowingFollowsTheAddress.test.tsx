@@ -158,6 +158,7 @@ describe("the asset list narrowing follows the address", () => {
   it.each([
     ["status=AVAILABLE", "Clear status filter"],
     ["checked_out=1", "Clear checked-out filter"],
+    ["attention=overdue", "Clear attention filter"],
   ])(
     "drops the %s narrowing when the module nav clears the address",
     async (param, badgeLabel) => {
@@ -190,6 +191,28 @@ describe("the asset list narrowing follows the address", () => {
       );
     },
   );
+
+  it("asks only for the assets an overview count opened, and names why", async () => {
+    const requested: string[] = [];
+    server.use(
+      http.get("/api/v1/equipment/assets", ({ request }) => {
+        requested.push(new URL(request.url).search);
+        return HttpResponse.json(assetPage);
+      }),
+    );
+
+    render(<Harness />, {
+      wrapper: createWrapper(["/equipment/assets?attention=warranty_expired"]),
+    });
+
+    expect(await screen.findByText("Out of warranty")).toBeInTheDocument();
+    expect(requested.at(-1)).toContain("attention=warranty_expired");
+    // "All" is not lit over a narrowed list.
+    expect(screen.getByRole("button", { name: "All" })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
+  });
 
   it("clears every filter in the address with one click, not one param per navigation", async () => {
     const user = userEvent.setup();

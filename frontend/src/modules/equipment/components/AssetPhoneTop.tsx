@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { ListControlBar } from "@/components/ui/ListControlBar";
 import { NativeSelect } from "@/components/ui/NativeSelect";
 import { PhoneListTop, Switch, type PhoneListTopProps } from "@/module-sdk";
+import { attentionLabel } from "@/modules/equipment/components/attentionFilter";
 import { useAssetSorts } from "@/modules/equipment/hooks/useAssetSorts";
 import type { useAssetListActions } from "@/modules/equipment/hooks/useAssetListActions";
 import type {
@@ -33,7 +34,11 @@ export function AssetPhoneTop({
 
   const summary = archived
     ? t("list.archived_count", { count: list.archivedPagination.total })
-    : [t("list.showing", { count: list.total }), placeName]
+    : [
+        t("list.showing", { count: list.total }),
+        placeName,
+        list.attentionFilter && attentionLabel(list.attentionFilter, t),
+      ]
         .filter(Boolean)
         .join(" · ");
 
