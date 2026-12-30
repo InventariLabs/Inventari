@@ -164,7 +164,7 @@ describe("RecipeIngredientRow — the unit beside a number", () => {
   });
 });
 
-describe("RecipeIngredientRow — the name row on a phone", () => {
+describe("RecipeIngredientRow — the line's actions on a phone", () => {
   function renderRow() {
     render(
       <RecipeIngredientRow
@@ -177,31 +177,6 @@ describe("RecipeIngredientRow — the name row on a phone", () => {
       />,
     );
   }
-
-  it("gives the name a phone's whole first line, the actions under it", () => {
-    // Measured at 390x844: the name input was 72px wide beside the chip, the
-    // chevron and the delete button in one line, so only 'Na' of the
-    // placeholder showed.
-    renderRow();
-
-    const nameInput = screen.getByRole("textbox", {
-      name: /ingredient name/i,
-    });
-    expect(nameInput.closest(".col-span-2")).not.toBeNull();
-  });
-
-  it("keeps the two actions in one cell, so neither drops alone", () => {
-    renderRow();
-
-    const actions = screen.getByRole("button", {
-      name: /^remove$/i,
-    }).parentElement;
-    expect(actions).toContainElement(
-      screen.getByRole("button", { name: /more options/i }),
-    );
-    expect(actions).toHaveClass("col-start-3", "sm:col-start-4");
-    expect(actions?.parentElement).toHaveClass("grid");
-  });
 
   it("keeps the delete button at a 44px touch target below md", () => {
     renderRow();
@@ -332,6 +307,28 @@ describe("RecipeIngredientRow — a line renamed over its link", () => {
 
     expect(
       screen.getByText("Linked product: Sól kłodawska kamienna niejodowana"),
+    ).toBeInTheDocument();
+  });
+
+  it("says so on the closed row, where the typed name is all that shows", () => {
+    render(
+      <RecipeIngredientRow
+        ing={{
+          ...draft,
+          name: "Sól morska",
+          template_id: "tpl-rock-salt",
+          template_name: "Sól kłodawska",
+        }}
+        idx={0}
+        errors={{}}
+        onUpdate={vi.fn()}
+        onRemove={vi.fn()}
+        onNameBlur={vi.fn()}
+      />,
+    );
+
+    expect(
+      screen.getByText("Linked product: Sól kłodawska"),
     ).toBeInTheDocument();
   });
 });

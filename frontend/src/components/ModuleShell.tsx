@@ -200,8 +200,10 @@ export default function ModuleShell({ moduleName }: ModuleShellProps) {
 
       <PageHeader
         title={
-          headerData.title ||
-          tDyn(exactItem?.titleKey ?? exactItem?.labelKey ?? "")
+          headerData.untitled
+            ? ""
+            : headerData.title ||
+              tDyn(exactItem?.titleKey ?? exactItem?.labelKey ?? "")
         }
         subtitle={headerData.subtitle || tDyn(exactItem?.subtitleKey ?? "")}
         actions={

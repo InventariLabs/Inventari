@@ -6,7 +6,9 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Package } from "lucide-react";
 import { describe, expect, it, vi } from "vitest";
+import { useEffect } from "react";
 
+import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import { moduleRegistry } from "@/lib/moduleRegistry";
 import { signInWith } from "@/test/auth";
 
@@ -111,6 +113,50 @@ describe("ModuleShell — a subtitle on a phone", () => {
   it("stays where a module says it carries the screen's one fact", () => {
     open("/shell-subtitle-test/kept");
     expect(screen.getByText("keptSubtitle")).not.toHaveClass("hidden");
+  });
+});
+
+describe("ModuleShell — a page that draws its own heading", () => {
+  function OwnHeading() {
+    const { setHeader } = useModulePageHeader();
+    useEffect(() => setHeader({ untitled: true }), [setHeader]);
+    return <p>the page</p>;
+  }
+
+  it("is given no title, not even its tab's", () => {
+    moduleRegistry.register({
+      name: "shell-untitled-test",
+      routes: [],
+      moduleNav: {
+        basePath: "/shell-untitled-test",
+        items: [
+          {
+            path: "/shell-untitled-test",
+            icon: Package,
+            labelKey: "tabName",
+            subtitleKey: "tabSubtitle",
+          },
+        ],
+      },
+    });
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter initialEntries={["/shell-untitled-test"]}>
+          <Routes>
+            <Route
+              path="/shell-untitled-test"
+              element={<ModuleShell moduleName="shell-untitled-test" />}
+            >
+              <Route index element={<OwnHeading />} />
+            </Route>
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    expect(screen.getByText("the page")).toBeInTheDocument();
+    expect(screen.queryByRole("heading")).not.toBeInTheDocument();
+    expect(screen.queryByText("tabSubtitle")).not.toBeInTheDocument();
   });
 });
 

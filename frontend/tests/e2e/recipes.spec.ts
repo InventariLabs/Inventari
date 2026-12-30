@@ -81,19 +81,19 @@ test.describe("Recipes — CRUD flow", () => {
       await expect(addButton).toBeVisible({ timeout: 10000 });
       await addButton.click();
 
-      const dialog = page.locator('[role="dialog"]');
-      await expect(dialog).toBeVisible({ timeout: 10000 });
+      const editor = page.getByRole("form", { name: "New Recipe" });
+      await expect(editor).toBeVisible({ timeout: 10000 });
 
-      const nameInput = dialog.locator("input").first();
+      const nameInput = editor.getByPlaceholder("e.g. Pasta Bolognese");
       await expect(nameInput).toBeVisible({ timeout: 10000 });
       await nameInput.fill(uniqueName);
 
-      const submitBtn = dialog.getByRole("button", {
+      const submitBtn = editor.getByRole("button", {
         name: /save|create|submit|zapisz/i,
       });
       await submitBtn.click();
 
-      await expect(dialog).toBeHidden({ timeout: 10000 });
+      await expect(editor).toBeHidden({ timeout: 10000 });
       await page
         .waitForLoadState("networkidle", { timeout: 5000 })
         .catch(() => {});
@@ -249,7 +249,10 @@ test.describe("Recipes — nutrition & conversions", () => {
     const newBtn = page.getByRole("button", { name: /^new recipe$/i }).first();
     await expect(newBtn).toBeVisible({ timeout: 10000 });
     await newBtn.click();
-    await expect(page.getByRole("dialog")).toBeVisible({ timeout: 5000 });
+    await expect(page).toHaveURL(/\/recipes\/new$/);
+    await expect(page.getByRole("form", { name: "New Recipe" })).toBeVisible({
+      timeout: 5000,
+    });
   });
 });
 

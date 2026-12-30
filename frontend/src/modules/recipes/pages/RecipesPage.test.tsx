@@ -11,31 +11,19 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter } from "react-router-dom";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { signInWith, signOut } from "@/test/auth";
-import { tokenStore } from "@/lib/api/client";
 import { server } from "@/test/mocks/server";
 import { http, HttpResponse } from "msw";
 import RecipesPage from "./RecipesPage";
 import { PageHeaderContext } from "@/hooks/useModulePageHeader";
 import { onePage } from "@/test/mocks/page";
 import { mockPhoneViewport } from "@/test/viewport";
-import { toast } from "sonner";
-import i18next from "i18next";
-
-vi.mock("sonner", () => ({
-  toast: { success: vi.fn(), error: vi.fn() },
-}));
-
-// jsdom has no canvas, so the real compressor never settles.
-vi.mock("@/lib/imageUtils", () => ({
-  compressImage: (file: File) => Promise.resolve(file),
-  prepareImageUpload: (file: File) => Promise.resolve(file),
-}));
 
 // jsdom's location is stubbed in the test setup, so pushState never reaches
 // the router. The page reads the query string once, at mount, which is what
 // this stands in for.
 const routeMocks = vi.hoisted(() => ({
   searchParams: new URLSearchParams(),
+  navigate: vi.fn(),
 }));
 
 vi.mock("react-router-dom", async () => {
@@ -43,6 +31,7 @@ vi.mock("react-router-dom", async () => {
   const React = await import("react");
   return {
     ...actual,
+    useNavigate: () => routeMocks.navigate,
     useSearchParams: () => {
       // Keep the mocked address in state so a write rerenders the page, as
       // the router does. A no-op setter left `?new=1` on screen for a page
@@ -283,75 +272,29 @@ describe("RecipesPage", () => {
     });
   });
 
-  it("opens new recipe form when Add button is clicked", async () => {
+  it("sends the Add button to the new recipe page", async () => {
     render(<RecipesPage />, { wrapper: createWrapper() });
 
-    await waitFor(() => {
-      expect(screen.getByText("Pasta Carbonara")).toBeInTheDocument();
-    });
-
-    // Find the add/new recipe button
-    const addButton = screen.getByRole("button", {
-      name: /New recipe/i,
-    });
-    fireEvent.click(addButton);
-
-    // RecipeForm should appear
-    await waitFor(() => {
-      expect(screen.getByText("New Recipe")).toBeInTheDocument();
-    });
-  });
-
-  it("does not say a recipe was not saved when only its photo was refused by an ended session", async () => {
-    // The recipe is created first and its photo goes up after, so a session
-    // that ends in between must not invite a second, duplicate recipe.
-    server.use(
-      http.post("/api/v1/recipes", () =>
-        HttpResponse.json({ id: "new-1", name: "Soup" }, { status: 201 }),
-      ),
-      http.post("/api/v1/recipes/:id/image", () =>
-        HttpResponse.json({ detail: "expired" }, { status: 401 }),
-      ),
-      http.post(
-        "*/api/v1/auth/refresh",
-        () => new HttpResponse(null, { status: 204 }),
-      ),
-    );
-    tokenStore.set("expired-token");
-
-    render(<RecipesPage />, { wrapper: createWrapper() });
     await waitFor(() => {
       expect(screen.getByText("Pasta Carbonara")).toBeInTheDocument();
     });
     fireEvent.click(screen.getByRole("button", { name: /New recipe/i }));
-    await screen.findByText("New Recipe");
-    fireEvent.change(screen.getByLabelText(/^Recipe name/), {
-      target: { value: "Soup" },
-    });
-    fireEvent.change(document.getElementById("recipe-form-image")!, {
-      target: {
-        files: [new File(["photo"], "soup.jpg", { type: "image/jpeg" })],
-      },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
-    await waitFor(() => expect(toast.error).toHaveBeenCalled());
-    const shown = vi.mocked(toast.error).mock.calls.map(([m]) => String(m));
-    expect(shown).not.toContain(i18next.t("common:errors.sessionEnded"));
-    expect(shown).not.toContain("Failed to save recipe");
-    expect(toast.success).toHaveBeenCalled();
+    expect(routeMocks.navigate).toHaveBeenCalledWith("/recipes/new");
   });
 
-  it("opens the new recipe form when the URL asks for it", async () => {
+  it("goes to the new recipe page when the URL asks for it", async () => {
     routeMocks.searchParams = new URLSearchParams("new=1");
     render(<RecipesPage />, { wrapper: createWrapper() });
 
     await waitFor(() => {
-      expect(screen.getByText("New Recipe")).toBeInTheDocument();
+      expect(routeMocks.navigate).toHaveBeenCalledWith("/recipes/new", {
+        replace: true,
+      });
     });
   });
 
-  it("does not open the new recipe form for a reader who cannot save it", async () => {
+  it("keeps a reader who cannot save on the list", async () => {
     signInWith(["recipes:read"]);
     routeMocks.searchParams = new URLSearchParams("new=1");
     render(<RecipesPage />, { wrapper: createWrapper() });
@@ -359,10 +302,10 @@ describe("RecipesPage", () => {
     await waitFor(() => {
       expect(screen.getByText("Pasta Carbonara")).toBeInTheDocument();
     });
-    expect(screen.queryByText("New Recipe")).not.toBeInTheDocument();
+    expect(routeMocks.navigate).not.toHaveBeenCalled();
   });
 
-  it("opens the new recipe form for a writer once the session arrives", async () => {
+  it("goes to the new recipe page for a writer once the session arrives", async () => {
     signOut();
     routeMocks.searchParams = new URLSearchParams("new=1");
     render(<RecipesPage />, { wrapper: createWrapper() });
@@ -372,7 +315,9 @@ describe("RecipesPage", () => {
     signInWith(["recipes:read", "recipes:write"]);
 
     await waitFor(() => {
-      expect(screen.getByText("New Recipe")).toBeInTheDocument();
+      expect(routeMocks.navigate).toHaveBeenCalledWith("/recipes/new", {
+        replace: true,
+      });
     });
   });
 
@@ -617,126 +562,58 @@ describe("RecipesPage", () => {
     expect(screen.queryByText("Go to inventory")).not.toBeInTheDocument();
   });
 
-  it("seeds the edit form from the recipe detail so saving keeps its ingredients", async () => {
-    const putBodies: Record<string, unknown>[] = [];
-    // The list row carries only the ingredient count. The form cannot seed
-    // from it — it must read the detail, or Save writes the empty list back.
-    server.use(
-      http.get("/api/v1/recipes", () =>
-        HttpResponse.json({
-          items: [
-            {
-              id: "1",
-              name: "Pasta Carbonara",
-              description: null,
-              servings: 2,
-              prep_time_minutes: 20,
-              image_url: null,
-              tags: [],
-              is_favorite: false,
-              created_at: new Date().toISOString(),
-              source_url: null,
-              ingredients_total: 2,
-              ingredients_linked: 2,
-              ingredients_available: 0,
-              incomparable_names: [],
-              missing_names: [],
-            },
-          ],
-          total: 1,
-        }),
-      ),
-      http.get("/api/v1/recipes/:id", ({ params }) => {
-        if (params.id !== "1") return;
-        return HttpResponse.json({
-          id: "1",
-          organization_id: "org-1",
-          created_by: "user-1",
-          name: "Pasta Carbonara",
-          description: null,
-          instructions: null,
-          servings: 2,
-          prep_time_minutes: 20,
-          image_url: null,
-          source_url: null,
-          tags: [],
-          is_favorite: false,
-          created_at: new Date().toISOString(),
-          updated_at: new Date().toISOString(),
-          allergens: [],
-          ingredients: [
-            {
-              id: "ing-1",
-              recipe_id: "1",
-              name: "Flour",
-              template_id: null,
-              ingredient_group_name: null,
-              quantity: 200,
-              uom_id: "uom-g",
-              uom_symbol: "g",
-              is_optional: false,
-              is_spice: false,
-              picking_skip: null,
-              sort_order: 0,
-              calories_kcal_per_100g: null,
-              display_text: null,
-              original_quantity: null,
-              original_unit_text: null,
-              price: null,
-              price_uom_id: null,
-              price_currency: null,
-              allergens: [],
-            },
-            {
-              id: "ing-2",
-              recipe_id: "1",
-              name: "Eggs",
-              template_id: null,
-              ingredient_group_name: null,
-              quantity: 2,
-              uom_id: "uom-pcs",
-              uom_symbol: "pcs",
-              is_optional: false,
-              is_spice: false,
-              picking_skip: null,
-              sort_order: 1,
-              calories_kcal_per_100g: null,
-              display_text: null,
-              original_quantity: null,
-              original_unit_text: null,
-              price: null,
-              price_uom_id: null,
-              price_currency: null,
-              allergens: [],
-            },
-          ],
-        });
-      }),
-      http.put("/api/v1/recipes/:id", async ({ request }) => {
-        const body = (await request.json()) as Record<string, unknown>;
-        putBodies.push(body);
-        return HttpResponse.json({ id: "1", ...body });
-      }),
-    );
-
+  it("sends a card's Edit action to that recipe's editing page", async () => {
     render(<RecipesPage />, { wrapper: createWrapper() });
     await waitFor(() => {
       expect(screen.getByText("Pasta Carbonara")).toBeInTheDocument();
     });
 
-    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    fireEvent.click(screen.getAllByRole("button", { name: "Edit" })[0]);
 
-    expect(await screen.findByDisplayValue("Flour")).toBeInTheDocument();
-    expect(screen.getByDisplayValue("Eggs")).toBeInTheDocument();
-
-    fireEvent.click(screen.getByText("Save"));
-
-    await waitFor(() => expect(putBodies).toHaveLength(1));
-    expect(putBodies[0].ingredients).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ id: "ing-1", name: "Flour" }),
-        expect.objectContaining({ id: "ing-2", name: "Eggs" }),
-      ]),
+    expect(routeMocks.navigate).toHaveBeenCalledWith(
+      expect.stringMatching(/^\/recipes\/[^/]+\/edit$/),
     );
+  });
+
+  it("gives the page to an imported recipe while it is reviewed", async () => {
+    server.use(
+      http.post("*/api/v1/recipes/import/preview", () =>
+        HttpResponse.json({
+          name: "Imported soup",
+          description: null,
+          instructions: null,
+          servings: 2,
+          prep_time_minutes: null,
+          image_url: null,
+          source_url: null,
+          image_source_url: null,
+          tags: [],
+          ingredients: [],
+          parse_warning: null,
+        }),
+      ),
+    );
+    render(<RecipesPage />, { wrapper: createWrapper() });
+    await waitFor(() => {
+      expect(screen.getByText("Pasta Carbonara")).toBeInTheDocument();
+    });
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Import recipe" }),
+    );
+    await userEvent.click(await screen.findByText("Import from JSON"));
+    fireEvent.change(await screen.findByLabelText("Recipe JSON"), {
+      target: { value: '{"name":"Imported soup"}' },
+    });
+    await userEvent.click(screen.getByRole("button", { name: "Import" }));
+
+    expect(
+      await screen.findByRole("form", { name: "Review imported ingredients" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Pasta Carbonara")).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Back" }));
+
+    expect(await screen.findByText("Pasta Carbonara")).toBeInTheDocument();
   });
 });

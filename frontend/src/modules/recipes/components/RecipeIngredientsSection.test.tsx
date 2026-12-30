@@ -115,6 +115,15 @@ const renderSection = (
 ) =>
   render(
     <RecipeIngredientsSection
+      // No groups and no steps: every line is in the one list.
+      rows={[{ chunk: null, group: null, lists: [null] }]}
+      steps={{
+        numbers: new Map(),
+        onEdit: vi.fn(),
+        onRemove: vi.fn(),
+        onAdd: vi.fn(),
+      }}
+      onMove={vi.fn()}
       ingredients={ingredients}
       errors={{}}
       onUpdate={onUpdate as never}

@@ -5,6 +5,7 @@ import { FIELD_LABEL_CLASS, RequiredStar } from "./fieldLabel";
 import { LengthLimitNote } from "./LengthLimitNote";
 import { useLengthLimit } from "./useLengthLimit";
 import { useSuffixRoom } from "./useSuffixRoom";
+import { WRITING_LINE } from "./writingLine";
 
 export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   label?: React.ReactNode;
@@ -17,6 +18,8 @@ export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> 
   keepRoomForFigure?: boolean;
   wrapperClassName?: string;
   labelClassName?: string;
+  /** A line to write on in place of the boxed field. */
+  line?: boolean;
   /**
    * `required` blocks submit natively and shows the star; forms validating inline
    * pass `aria-required` (star and announcement, no browser bubble). Never put `
@@ -51,6 +54,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
       keepRoomForFigure,
       wrapperClassName,
       labelClassName,
+      line,
       id,
       required,
       "aria-required": ariaRequired,
@@ -132,6 +136,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
                 "[appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none",
               leftIcon && "pl-10",
               rightIcon && "pr-10",
+              line && [WRITING_LINE, "py-0.5 md:h-8"],
               invalid &&
                 "border-red-500 focus-visible:ring-red-500/20 focus-visible:border-red-500",
               className,

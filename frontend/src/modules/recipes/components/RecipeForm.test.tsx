@@ -9,6 +9,8 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MemoryRouter } from "react-router-dom";
+import { PageHeaderContext } from "@/hooks/useModulePageHeader";
 import { queryKeys } from "@/hooks/queries/keys";
 import RecipeForm from "./RecipeForm";
 import { recipesApi } from "@/modules/recipes/api/recipes";
@@ -79,11 +81,29 @@ function renderForm(
   }
   const form = (
     <QueryClientProvider client={client}>
-      <RecipeForm {...props} />
+      <MemoryRouter>
+        <PageHeaderContext.Provider value={{ data: {}, setHeader: vi.fn() }}>
+          <RecipeForm {...props} />
+        </PageHeaderContext.Provider>
+      </MemoryRouter>
     </QueryClientProvider>
   );
   return render(options?.strict ? <StrictMode>{form}</StrictMode> : form);
 }
+
+/** A change somebody made, so that Save has something to write. */
+const rename = () =>
+  fireEvent.change(screen.getByRole("textbox", { name: "Recipe name" }), {
+    target: { value: "Renamed" },
+  });
+
+const openOptions = (line = 0) =>
+  fireEvent.click(
+    screen.getAllByRole("button", { name: "More options" })[line],
+  );
+
+const cancel = () =>
+  fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
 
 const originalCreateObjectURL = URL.createObjectURL;
 const originalRevokeObjectURL = URL.revokeObjectURL;
@@ -98,40 +118,21 @@ afterEach(() => {
   URL.revokeObjectURL = originalRevokeObjectURL;
 });
 
-describe("RecipeForm — leaving a filled form", () => {
-  // Four ways out and every one of them threw the recipe away without a word:
-  // Escape, the cross, the backdrop, Cancel. The longest form in the module,
-  // no draft, no way back.
+describe("RecipeForm — leaving a filled page", () => {
   const fillIn = () =>
     fireEvent.change(screen.getByPlaceholderText("e.g. Pasta Bolognese"), {
       target: { value: "Grandmother's pierogi" },
     });
 
-  it("asks before Escape discards what was typed", () => {
+  it("asks before the back arrow discards what was typed", () => {
     const onCancel = vi.fn();
     renderForm({ onSubmit: vi.fn(), onCancel });
     fillIn();
 
-    fireEvent.keyDown(document, { key: "Escape" });
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
 
     expect(onCancel).not.toHaveBeenCalled();
     expect(screen.getByText("Discard changes?")).toBeInTheDocument();
-  });
-
-  it("lets Escape go when the list inside the sheet is open", () => {
-    // The press was aimed at the unit list, not at the form.
-    const onCancel = vi.fn();
-    renderForm({ onSubmit: vi.fn(), onCancel });
-    fillIn();
-
-    const popper = document.createElement("div");
-    popper.setAttribute("data-radix-popper-content-wrapper", "");
-    document.body.appendChild(popper);
-    fireEvent.keyDown(document, { key: "Escape" });
-    popper.remove();
-
-    expect(onCancel).not.toHaveBeenCalled();
-    expect(screen.queryByText("Discard changes?")).not.toBeInTheDocument();
   });
 
   it("asks before the Cancel button discards it, and leaves on confirmation", () => {
@@ -139,7 +140,7 @@ describe("RecipeForm — leaving a filled form", () => {
     renderForm({ onSubmit: vi.fn(), onCancel });
     fillIn();
 
-    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    cancel();
     expect(onCancel).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole("button", { name: "Discard" }));
@@ -150,7 +151,7 @@ describe("RecipeForm — leaving a filled form", () => {
     const onCancel = vi.fn();
     renderForm({ onSubmit: vi.fn(), onCancel });
 
-    fireEvent.keyDown(document, { key: "Escape" });
+    cancel();
 
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
@@ -198,7 +199,7 @@ describe("RecipeForm — photo", () => {
     expect(screen.getByAltText("Photo")).toHaveAttribute("src", "http://img/1");
 
     const file = new File(["photo"], "photo.jpg", { type: "image/jpeg" });
-    fireEvent.change(screen.getByLabelText("Add photo"), {
+    fireEvent.change(screen.getByLabelText("Change photo"), {
       target: { files: [file] },
     });
   });
@@ -214,7 +215,7 @@ describe("RecipeForm — photo", () => {
     });
 
     const file = new File(["photo"], "photo.jpg", { type: "image/jpeg" });
-    fireEvent.change(screen.getByLabelText("Add photo"), {
+    fireEvent.change(screen.getByLabelText("Change photo"), {
       target: { files: [file] },
     });
     fireEvent.click(screen.getByRole("button", { name: "Delete photo" }));
@@ -226,21 +227,7 @@ describe("RecipeForm — photo", () => {
   });
 });
 
-describe("RecipeForm — label consistency", () => {
-  it("writes every field label the one way the field components do", () => {
-    renderForm({ onSubmit: vi.fn(), onCancel: vi.fn() });
-    // Description takes the shared variant like every other field, so this form
-    // carries one label style in one column.
-    for (const text of [
-      "Recipe name",
-      "Description",
-      "Servings",
-      "Tags (comma-separated)",
-    ]) {
-      expect(screen.getByText(text).closest("label")).toHaveClass("uppercase");
-    }
-  });
-
+describe("RecipeForm — the ingredient amounts", () => {
   it("opens a saved quantity as the amount, without the stored zeros", () => {
     // The API sends the column's three places ("100.000"); a Polish browser
     // shows that as "100,000" and an English reader takes it for a hundred
@@ -299,50 +286,19 @@ describe("RecipeForm — label consistency", () => {
   });
 });
 
-describe("RecipeForm — field order", () => {
-  it("puts ingredients and instructions before the photo box", () => {
+describe("RecipeForm — scaling", () => {
+  it("scales the amounts once the servings change, on request", () => {
     renderForm({ onSubmit: vi.fn(), onCancel: vi.fn() });
+    const amount = screen.getByRole("spinbutton", { name: "Quantity" });
+    fireEvent.change(amount, { target: { value: "150" } });
+    expect(
+      screen.queryByRole("button", { name: "Scale ingredients" }),
+    ).not.toBeInTheDocument();
 
-    const ingredients = screen.getByText("Ingredients");
-    const instructions = screen.getByText("Instructions");
-    const photo = screen.getByText("Photo");
+    fireEvent.click(screen.getByRole("button", { name: "Increase servings" }));
+    fireEvent.click(screen.getByRole("button", { name: "Scale ingredients" }));
 
-    const before = (a: HTMLElement, b: HTMLElement) =>
-      Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
-
-    expect(before(ingredients, photo)).toBe(true);
-    expect(before(instructions, photo)).toBe(true);
-  });
-
-  it("keeps the quantity input wrapper at a fixed width instead of full-width", () => {
-    const { container } = renderForm({ onSubmit: vi.fn(), onCancel: vi.fn() });
-
-    // With "more options" collapsed, the only number input is the quantity.
-    const qtyInput = container.querySelector('input[type="number"]');
-    expect(qtyInput).not.toBeNull();
-    const wrapper = qtyInput!.parentElement!.parentElement;
-    expect(wrapper).toHaveClass("w-16");
-    expect(wrapper).toHaveClass("shrink-0");
-    expect(wrapper).not.toHaveClass("w-full");
-  });
-
-  it("gives the scale button the fields' height and keeps its row apart on a phone", () => {
-    renderForm({
-      initial: { name: "Soup", servings: 4 },
-      onSubmit: vi.fn(),
-      onCancel: vi.fn(),
-    });
-    const servings = screen.getByLabelText("Servings");
-    fireEvent.change(servings, { target: { value: "8" } });
-
-    const button = screen.getByRole("button", { name: /scale ingredients/i });
-    expect(button).toHaveClass("h-control");
-    expect(button).not.toHaveClass("h-auto");
-    const row = button.parentElement?.parentElement;
-    expect(row).toHaveClass("grid-cols-1", "sm:grid-cols-2");
-    expect(servings.parentElement?.parentElement?.className).toContain(
-      "flex-1",
-    );
+    expect(amount).toHaveValue(300);
   });
 });
 
@@ -408,6 +364,7 @@ describe("RecipeForm — ingredient identity on edit", () => {
       onCancel: vi.fn(),
     });
 
+    rename();
     fireEvent.click(screen.getByText("Save"));
 
     // Without the id the backend cannot tell an edit from a replacement, and
@@ -451,6 +408,7 @@ describe("RecipeForm — ingredient identity on edit", () => {
       onCancel: vi.fn(),
     });
 
+    rename();
     fireEvent.click(screen.getByText("Save"));
 
     // null leaves the call to the server's heuristic; false would pin the row
@@ -498,6 +456,7 @@ describe("RecipeForm — an amount needs a unit", () => {
       onCancel: vi.fn(),
     });
 
+    rename();
     fireEvent.click(screen.getByText("Save"));
 
     expect(onSubmit).not.toHaveBeenCalled();
@@ -535,15 +494,13 @@ describe("RecipeForm — clearing a field saves it as empty", () => {
       target: { value: "" },
     });
     fireEvent.change(
-      screen.getByPlaceholderText("Step by step cooking instructions…"),
+      screen.getByRole("textbox", { name: "Instructions text" }),
       { target: { value: "" } },
     );
     fireEvent.change(screen.getByLabelText("Prep time (min)"), {
       target: { value: "" },
     });
-    fireEvent.change(screen.getByLabelText("Tags (comma-separated)"), {
-      target: { value: "" },
-    });
+    fireEvent.click(screen.getByRole("button", { name: "Remove tag dinner" }));
 
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
@@ -697,6 +654,7 @@ describe("RecipeForm — an ingredient's price names its unit", () => {
   it("sends no unit for a price nobody typed", async () => {
     const user = userEvent.setup();
     const onSubmit = await saved(curingSalt());
+    rename();
 
     await user.click(screen.getByRole("button", { name: "Save" }));
 
@@ -713,6 +671,7 @@ describe("RecipeForm — an ingredient's price names its unit", () => {
     const onSubmit = await saved(
       curingSalt({ price: "3.4900", price_currency: "PLN" }),
     );
+    rename();
 
     await user.click(screen.getByRole("button", { name: "Save" }));
 
@@ -799,7 +758,7 @@ describe("RecipeForm — ingredient defaults are looked up once", () => {
       expect(await screen.findByText("700 kcal/100g")).toBeInTheDocument();
       expect(screen.getByText("1 allergen")).toBeInTheDocument();
 
-      fireEvent.keyDown(document, { key: "Escape" });
+      cancel();
 
       expect(screen.queryByText("Discard changes?")).not.toBeInTheDocument();
       expect(onCancel).toHaveBeenCalledTimes(1);
@@ -837,7 +796,7 @@ describe("RecipeForm — ingredient defaults are looked up once", () => {
       fireEvent.change(screen.getByLabelText("kcal/100g"), {
         target: { value: "900" },
       });
-      fireEvent.keyDown(document, { key: "Escape" });
+      cancel();
 
       expect(screen.getByText("Discard changes?")).toBeInTheDocument();
       expect(onCancel).not.toHaveBeenCalled();
@@ -955,24 +914,28 @@ describe("RecipeForm — ingredient groups", () => {
     allergens: [],
   });
 
-  function renderRecipe(lines: RecipeIngredient[]) {
+  function renderRecipe(lines: RecipeIngredient[], instructions?: string) {
     const onSubmit =
       vi.fn<React.ComponentProps<typeof RecipeForm>["onSubmit"]>();
     renderForm({
-      initial: { id: "r1", name: "Pierogi", servings: 2, ingredients: lines },
+      initial: {
+        id: "r1",
+        name: "Pierogi",
+        servings: 2,
+        instructions,
+        ingredients: lines,
+      },
       onSubmit,
       onCancel: vi.fn(),
     });
-    const saved = () => {
+    const sent = () => {
+      rename();
       fireEvent.click(screen.getByRole("button", { name: "Save" }));
-      const [data] = onSubmit.mock.calls.at(-1)!;
-      return data.ingredients!.map((i) => [
-        i.name,
-        i.section_name,
-        i.sort_order,
-      ]);
+      return onSubmit.mock.calls.at(-1)![0];
     };
-    return { saved };
+    const saved = () =>
+      sent().ingredients!.map((i) => [i.name, i.section_name, i.sort_order]);
+    return { saved, sent };
   }
 
   const groupNames = () =>
@@ -985,6 +948,14 @@ describe("RecipeForm — ingredient groups", () => {
     line("i2", "Flour", "Dough", 1),
     line("i3", "Curd", "Filling", 2),
   ];
+
+  const written = [
+    "Before you start.",
+    "## Dough",
+    "1. Knead.",
+    "## Filling",
+    "1. Mash.",
+  ].join("\n\n");
 
   it("shows each group over its lines and saves them as they were", () => {
     const { saved } = renderRecipe(pierogi());
@@ -1000,7 +971,8 @@ describe("RecipeForm — ingredient groups", () => {
   it("moves a line to another group and numbers the lines in that order", () => {
     const { saved } = renderRecipe(pierogi());
 
-    fireEvent.change(screen.getAllByRole("combobox", { name: "Group" })[0], {
+    openOptions(0);
+    fireEvent.change(screen.getByRole("combobox", { name: "Group" }), {
       target: { value: "1" },
     });
 
@@ -1009,6 +981,66 @@ describe("RecipeForm — ingredient groups", () => {
       ["Salt", "Filling", 1],
       ["Curd", "Filling", 2],
     ]);
+  });
+
+  it("keeps the text exactly when only something else changes", () => {
+    const { sent } = renderRecipe(pierogi(), written);
+
+    expect(sent().instructions).toBe(written);
+  });
+
+  it("offers the whole text with formatting, and the steps follow it", () => {
+    const { sent } = renderRecipe(pierogi(), written);
+    expect(
+      screen.queryByRole("button", { name: "Bold" }),
+    ).not.toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Instructions as text" }),
+    );
+    const text = screen.getByRole("textbox", { name: "Instructions" });
+    expect(text).toHaveValue(written);
+    expect(screen.getByRole("button", { name: "Bold" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Preview" })).toBeInTheDocument();
+
+    const changed = written.replace("Mash.", "Mash **well**.");
+    fireEvent.change(text, { target: { value: changed } });
+
+    expect(screen.getByDisplayValue("Mash **well**.")).toBeInTheDocument();
+    expect(sent().instructions).toBe(changed);
+  });
+
+  it("renames a group's heading in the text along with the group", () => {
+    const { sent } = renderRecipe(pierogi(), written);
+
+    fireEvent.change(
+      screen.getAllByRole("textbox", { name: "Group name" })[0],
+      { target: { value: "Pastry" } },
+    );
+
+    expect(sent().instructions).toBe(written.replace("## Dough", "## Pastry"));
+  });
+
+  it("keeps a removed group's steps and its heading's text", () => {
+    const { sent } = renderRecipe(pierogi(), written);
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Remove group Dough, keep its ingredients",
+      }),
+    );
+
+    expect(sent().instructions).toBe(written);
+  });
+
+  it("writes an edited step back into the one text", () => {
+    const { sent } = renderRecipe(pierogi(), written);
+
+    fireEvent.change(screen.getByDisplayValue("Mash."), {
+      target: { value: "Mash well." },
+    });
+
+    expect(sent().instructions).toBe(written.replace("Mash.", "Mash well."));
   });
 
   it("renames a group for all its lines", () => {
@@ -1048,26 +1080,25 @@ describe("RecipeForm — ingredient groups", () => {
       screen.getByRole("button", { name: "Add ingredient to Dough" }),
     );
 
-    const groups = screen
-      .getAllByRole("combobox", { name: "Group" })
-      .map((select) => (select as HTMLSelectElement).value);
-    expect(groups).toEqual(["", "0", "0", "1"]);
+    expect(
+      screen
+        .getAllByRole("textbox", { name: "Ingredient name" })
+        .map((input) => (input as HTMLInputElement).value),
+    ).toEqual(["Salt", "Flour", "", "Curd"]);
   });
 
-  it("offers groups and names them in the hint only once there are some", async () => {
+  it("offers the choice of group only once there are some", async () => {
     const user = userEvent.setup();
     renderRecipe([line("i1", "Salt", null, 0)]);
-    const hint = /A heading named like a group/;
+    openOptions();
     expect(screen.queryByRole("combobox", { name: "Group" })).toBeNull();
-    expect(screen.queryByText(hint)).toBeNull();
 
     await user.click(screen.getByRole("button", { name: "Add group" }));
 
     const name = screen.getByRole("textbox", { name: "Group name" });
     expect(name).toHaveFocus();
     await user.type(name, "Dough");
-    expect(screen.getByText(hint)).toBeInTheDocument();
-    expect(screen.getAllByRole("combobox", { name: "Group" })).toHaveLength(2);
+    expect(screen.getByRole("combobox", { name: "Group" })).toBeInTheDocument();
   });
 
   it("moves the untouched first line of a new recipe into the new group", () => {
