@@ -1,4 +1,4 @@
-"""A recipe written by another program is refused, never imported without it."""
+"""A recipe whose ingredients cannot be read is refused, never imported without them."""
 
 from __future__ import annotations
 
@@ -27,10 +27,34 @@ FOREIGN: dict[str, Any] = {
         FOREIGN,
         {'@context': 'https://schema.org', '@graph': [FOREIGN], 'name': 'Pancakes'},
         {'name': 'Pancakes', 'recipeIngredient': ['200 g flour']},
+        FOREIGN | {'ingredients': ['200 g flour']},
+        FOREIGN | {'ingredients': [{'text': '200 g flour'}]},
+        FOREIGN | {'ingredients': [{'name': 'Flour'}, {'text': '2 eggs'}]},
+        FOREIGN | {'ingredients': []},
+        {'name': 'Pancakes', 'ingredients': ['200 g flour']},
+        {'name': 'Pancakes', 'ingredients': '200 g flour'},
+        {'name': 'Pancakes', 'ingredients': {'name': 'Flour'}},
+        {
+            '@type': 'Recipe',
+            'name': 'Pancakes',
+            'inventari:ingredients': ['200 g flour'],
+        },
     ],
-    ids=['recipe', 'graph', 'bare'],
+    ids=[
+        'recipe',
+        'graph',
+        'bare',
+        'ingredient-lines',
+        'unnamed-objects',
+        'partly-named',
+        'no-ingredients',
+        'lines-without-markers',
+        'one-text',
+        'one-object',
+        'lines-in-our-export',
+    ],
 )
-def test_a_schema_org_document_from_elsewhere_is_refused(
+def test_a_document_with_unreadable_ingredients_is_refused(
     client: TestClient,
     auth_headers: dict[str, str],
     door: str,
@@ -64,3 +88,24 @@ def test_the_apps_own_shape_is_still_read(
 
     assert response.status_code == status.HTTP_201_CREATED, response.text
     assert [line['name'] for line in response.json()['ingredients']] == ['Flour']
+
+
+def test_the_apps_own_export_without_ingredients_is_still_read(
+    client: TestClient, auth_headers: dict[str, str]
+) -> None:
+    response = client.post(
+        f'{RECIPES}/import',
+        headers=auth_headers,
+        json={
+            'format': 'json',
+            'data': {
+                '@context': 'https://schema.org',
+                '@type': 'Recipe',
+                'name': 'Pancakes',
+                'recipeIngredient': [],
+                'inventari:ingredients': [],
+            },
+        },
+    )
+
+    assert response.status_code == status.HTTP_201_CREATED, response.text

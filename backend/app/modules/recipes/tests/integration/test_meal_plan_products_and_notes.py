@@ -668,6 +668,76 @@ class TestEating:
         assert response.status_code == 200, response.text
         assert [i['name'] for i in response.json()['items']] == ['Bread']
 
+    def test_an_amount_the_stock_unit_cannot_record_is_not_planned(
+        self,
+        client: TestClient,
+        auth_headers: dict[str, str],
+        test_user: User,
+        db_session: Session,
+    ) -> None:
+        flour = _product(db_session, test_user, 'Flour', unit='kg')
+        plan_id = _plan(client, auth_headers)
+
+        response = _add(
+            client,
+            auth_headers,
+            plan_id,
+            template_id=str(flour.id),
+            quantity='0.4',
+            uom_id=str(_uom(db_session, 'g')),
+        )
+
+        assert response.status_code == 400, response.text
+        assert response.json()['detail']['code'] == (
+            'UOM_QUANTITY_TOO_MANY_DECIMAL_PLACES'
+        )
+        assert _read(client, auth_headers, plan_id)['entries'] == []
+
+    def test_a_meal_that_would_take_nothing_from_stock_is_not_marked_eaten(
+        self,
+        client: TestClient,
+        auth_headers: dict[str, str],
+        test_user: User,
+        test_storage_location: StorageLocation,
+        db_session: Session,
+        async_engine_fixture: AsyncEngine,
+    ) -> None:
+        flour = _product(db_session, test_user, 'Flour', unit='kg')
+        _stock(
+            db_session,
+            async_engine_fixture,
+            test_user,
+            test_storage_location,
+            flour,
+            '2',
+        )
+        plan_id = _plan(client, auth_headers)
+        planned = _added(
+            client,
+            auth_headers,
+            plan_id,
+            template_id=str(flour.id),
+            quantity='500',
+            uom_id=str(_uom(db_session, 'g')),
+        )
+        # A stored entry can hold less than the unit records: the product's
+        # stock unit may change after the meal is planned.
+        db_session.execute(
+            text('UPDATE meal_plan_entries SET quantity = 0.4 WHERE id = :id'),
+            {'id': planned['id']},
+        )
+        db_session.commit()
+
+        response = _eat(client, auth_headers, plan_id, planned['id'])
+
+        assert response.status_code == 400, response.text
+        assert response.json()['detail']['code'] == (
+            'UOM_QUANTITY_TOO_MANY_DECIMAL_PLACES'
+        )
+        assert _on_hand(db_session, flour) == 2
+        [entry] = _read(client, auth_headers, plan_id)['entries']
+        assert entry['is_completed'] is False
+
     def test_only_a_product_is_eaten(
         self, client: TestClient, auth_headers: dict[str, str]
     ) -> None:

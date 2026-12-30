@@ -39,7 +39,7 @@ async def check_planned_product(
         db, unit_id, data.quantity, org_id
     )
     await core_api.uoms.to_stock_uom_async(
-        db, org_id, data.template_id, data.quantity, data.uom_id
+        db, org_id, data.template_id, data.quantity, data.uom_id, moving=True
     )
 
 
@@ -95,7 +95,7 @@ async def eat_entry_async(
         db, org_id, await core_api.organizations.today_async(db, org_id)
     )
     quantity = await core_api.uoms.to_stock_uom_async(
-        db, org_id, entry.template_id, entry.quantity, entry.uom_id
+        db, org_id, entry.template_id, entry.quantity, entry.uom_id, moving=True
     )
     taken = await core_api.stock.take_from_the_records_async(
         db,
