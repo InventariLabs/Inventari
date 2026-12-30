@@ -23,7 +23,7 @@ from app.modules.warehouse.tests.integration._documents import (
 pytestmark = pytest.mark.integration
 
 
-@pytest.mark.parametrize('kind', ['OUT', 'SCRAP', 'INT', 'IN'])
+@pytest.mark.parametrize('kind', ['OUT', 'SCRAP', 'INT', 'IN', 'ADJUSTMENT'])
 def test_part_of_a_gram_of_a_product_kept_in_kilograms(
     client: TestClient,
     h: ModuleTestHelper,
@@ -60,7 +60,7 @@ def test_part_of_a_gram_of_a_product_kept_in_kilograms(
     if kind != 'IN':
         line['item_id'] = cast(str, received['lines'][0]['item_id'])
     body: dict[str, object] = {'type': kind, 'lines': [line]}
-    if kind in ('OUT', 'SCRAP', 'INT'):
+    if kind in ('OUT', 'SCRAP', 'INT', 'ADJUSTMENT'):
         body['source_location_id'] = str(doc_source_location.id)
     if kind in ('IN', 'INT'):
         body['target_location_id'] = str(doc_target_location.id)
@@ -73,6 +73,57 @@ def test_part_of_a_gram_of_a_product_kept_in_kilograms(
     response = ask_to_confirm(client, doc_auth_headers, document['id'])
     if response.status_code == status.HTTP_200_OK:
         response = ask_to_complete(client, doc_auth_headers, document['id'])
+
+    assert response.status_code == status.HTTP_400_BAD_REQUEST, response.text
+    assert response.json()['detail']['code'] == 'UOM_QUANTITY_TOO_MANY_DECIMAL_PLACES'
+
+
+def test_a_correction_by_part_of_a_gram(
+    client: TestClient,
+    h: ModuleTestHelper,
+    doc_auth_headers: dict[str, str],
+    doc_target_location: StorageLocation,
+    doc_partner: Partner,
+    doc_template_with_uom: ProductTemplate,
+) -> None:
+    receipt = create_document(
+        client,
+        doc_auth_headers,
+        {
+            'type': 'IN',
+            'partner_id': str(doc_partner.id),
+            'target_location_id': str(doc_target_location.id),
+            'lines': [
+                {
+                    'product_template_id': str(doc_template_with_uom.id),
+                    'expected_quantity': '500',
+                    'uom_id': str(h.get_uom('g').id),
+                }
+            ],
+        },
+    )
+    confirm_document(client, doc_auth_headers, receipt['id'])
+    received = complete_document(client, doc_auth_headers, receipt['id'])
+
+    response = client.post(
+        '/api/v1/warehouse/corrections',
+        headers=doc_auth_headers,
+        json={
+            'corrects_document_id': receipt['id'],
+            'reason_code': 'DATA_ENTRY_ERROR',
+            'lines': [
+                {
+                    'original_line_number': received['lines'][0]['line_number'],
+                    'quantity_delta': '0.4',
+                }
+            ],
+        },
+    )
+    if response.status_code == status.HTTP_201_CREATED:
+        correction = response.json()
+        response = ask_to_confirm(client, doc_auth_headers, correction['id'])
+        if response.status_code == status.HTTP_200_OK:
+            response = ask_to_complete(client, doc_auth_headers, correction['id'])
 
     assert response.status_code == status.HTTP_400_BAD_REQUEST, response.text
     assert response.json()['detail']['code'] == 'UOM_QUANTITY_TOO_MANY_DECIMAL_PLACES'

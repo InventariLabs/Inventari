@@ -297,7 +297,12 @@ async def execute_correction(
             )
         # Convert to the stock unit, or 500 g of a kilogram product takes back 500 kg.
         delta = await core_api.uoms.to_stock_uom_async(
-            db, doc.organization_id, stock_template_id, delta, line.uom_id
+            db,
+            doc.organization_id,
+            stock_template_id,
+            delta,
+            line.uom_id,
+            moving=True,
         )
         effective_delta = sign * delta
         old_qty = await _locked_quantity(db, doc, item.id)
@@ -462,7 +467,12 @@ async def execute_adjustment(
         # The shelf is kept in the product's unit; the line may be written in
         # whatever the person counting had to hand.
         delta = await core_api.uoms.to_stock_uom_async(
-            db, doc.organization_id, stock_template_id, delta, line.uom_id
+            db,
+            doc.organization_id,
+            stock_template_id,
+            delta,
+            line.uom_id,
+            moving=True,
         )
         old_qty = await _locked_quantity(db, doc, item.id)
         new_qty = old_qty + delta
