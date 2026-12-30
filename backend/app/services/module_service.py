@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import copy
 from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
@@ -135,7 +136,7 @@ class ModuleService:
         module_name: str,
         settings: dict[str, Any],
     ) -> dict[str, dict[str, Any]] | None:
-        """Validate and store one module's settings; a partial update at the top level.
+        """Validate and store one module's settings; a partial update, field by field.
 
         Returns before/after of the changed top-level keys, secrets masked, or None
         when nothing changed. The caller, which knows the actor, journals it.
@@ -147,23 +148,17 @@ class ModuleService:
             raise ServiceRejectionError('organization_not_found')
 
         schema = ModuleService._get_module_settings_schema(module_name)
-        cleaned = ModuleService._validate_and_clean(settings, schema)
-        encrypted = ModuleService._encrypt_secret_fields(cleaned, schema, module_name)
-
-        import copy
-
         namespace = f'module:{module_name}'
         org_settings = copy.deepcopy(org.settings or {})
         raw_before = copy.deepcopy(org_settings.get(namespace, {}))
+        cleaned = ModuleService._validate_and_clean(settings, schema, raw_before)
+        encrypted = ModuleService._encrypt_secret_fields(cleaned, schema, module_name)
         # A key not sent keeps its saved value (a secret its ciphertext, not
         # re-encrypted). Schema defaults fill only keys neither sent nor saved,
         # after encryption, since a default is never a secret.
-        merged = dict(raw_before)
-        merged.update(encrypted)
         properties = (schema or {}).get('properties') or {}
-        for key, prop in properties.items():
-            if key not in merged and isinstance(prop, dict) and 'default' in prop:
-                merged[key] = prop['default']
+        merged = _merge_groups(raw_before, encrypted, properties)
+        _fill_defaults(merged, properties)
         # A rule between values is the module's, checked on the merged whole.
         module_instance = module_registry.get(module_name)
         if module_instance is not None:
@@ -230,14 +225,16 @@ class ModuleService:
 
     @staticmethod
     def _validate_and_clean(
-        payload: dict[str, Any], schema: dict[str, Any] | None
+        payload: dict[str, Any],
+        schema: dict[str, Any] | None,
+        stored: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         """Validate the payload as sent. Defaults are not filled here: the write
         merges over saved settings, and they would overwrite omitted keys."""
         if not schema:
             return dict(payload)
 
-        return validate_payload_against_schema(payload, schema)
+        return validate_payload_against_schema(payload, schema, stored)
 
     @staticmethod
     def _encrypt_secret_fields(
@@ -272,6 +269,46 @@ def _refuse_if_platform_too_old(module_name: str) -> None:
             required=required,
             current=get_platform_version(),
         )
+
+
+def _group_properties(prop: object) -> dict[str, object] | None:
+    """The fields of a group of settings; ``None`` for any other property, a free
+    object included, whose entries the schema does not name."""
+    if not isinstance(prop, dict) or prop.get('type') != 'object':
+        return None
+    properties = prop.get('properties')
+    return properties if isinstance(properties, dict) else None
+
+
+def _merge_groups(
+    stored: dict[str, object],
+    sent: dict[str, object],
+    properties: dict[str, object],
+) -> dict[str, object]:
+    """*sent* over *stored*: a group field by field, any other value whole."""
+    result = {**stored}
+    for key, value in sent.items():
+        group = _group_properties(properties.get(key))
+        if group is not None and isinstance(value, dict):
+            current = result.get(key)
+            current = current if isinstance(current, dict) else {}
+            result[key] = _merge_groups(current, value, group)
+        else:
+            result[key] = value
+    return result
+
+
+def _fill_defaults(values: dict[str, object], properties: dict[str, object]) -> None:
+    """Give each field neither sent nor saved its schema default, in the groups too."""
+    for key, prop in properties.items():
+        if not isinstance(prop, dict):
+            continue
+        if key not in values and 'default' in prop:
+            values[key] = copy.deepcopy(prop['default'])
+        group = _group_properties(prop)
+        current = values.get(key)
+        if group is not None and isinstance(current, dict):
+            _fill_defaults(current, group)
 
 
 #: Marks a key dropped from the payload: the mask came back, so the stored value

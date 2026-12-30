@@ -240,25 +240,20 @@ function ModuleSettingsFields({
     JSON.stringify(values[path]) !== JSON.stringify(baseline[path]);
 
   /**
-   * The edited settings only: the server keeps what a save leaves out, so an
-   * untouched field never writes back what somebody else has changed since. It
-   * replaces a group whole, so a group with one edit is sent whole.
+   * The edited settings only, a field of a group on its own: the server keeps
+   * what a save leaves out, so an untouched field never writes back what
+   * somebody else has changed since.
    */
   function buildPayload(): FormState {
-    const topKey = (path: string) => path.split(".")[0];
-    const sent = new Set([
-      ...(schema.required ?? []),
-      ...fields.filter(({ path }) => isEdited(path)).map((f) => topKey(f.path)),
-    ]);
     const payload: FormState = {};
     for (const { path, field } of fields) {
-      if (!sent.has(topKey(path))) continue;
+      if (!isEdited(path)) continue;
       const raw = values[path];
-      const edited = secretEdited.has(path);
-      if (edited && (raw === "" || raw === undefined || raw === null)) {
-        continue;
-      }
-      if (isMasked(raw) && !edited) {
+      // A secret typed and erased again is left as stored.
+      if (
+        secretEdited.has(path) &&
+        (raw === "" || raw === undefined || raw === null)
+      ) {
         continue;
       }
       payload[path] = field.type === "array" ? cleanList(raw) : raw;

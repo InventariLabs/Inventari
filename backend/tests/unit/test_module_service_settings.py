@@ -430,3 +430,70 @@ async def test_a_write_that_only_moves_the_stamp_journals_nothing() -> None:
 
     assert result is None
     assert org.settings['module:demo'] == {'limit': 5, '__schema_version': 2}
+
+
+async def test_a_group_of_settings_is_written_field_by_field() -> None:
+    """A field of a group left out stays as stored; a free object is replaced."""
+    _install_stub_module(
+        'demo',
+        {
+            'type': 'object',
+            'required': ['name'],
+            'properties': {
+                'name': {'type': 'string'},
+                'limits': {
+                    'type': 'object',
+                    'required': ['low'],
+                    'properties': {
+                        'low': {'type': 'integer'},
+                        'high': {'type': 'integer'},
+                        'step': {'type': 'integer', 'default': 2},
+                    },
+                },
+                'labels': {'type': 'object', 'additionalProperties': True},
+            },
+        },
+    )
+    org = MagicMock()
+    org.settings = {
+        'module:demo': {
+            'name': 'x',
+            'limits': {'low': 3, 'high': 9},
+            'labels': {'a': 'A', 'b': 'B'},
+        }
+    }
+
+    from app.services import _org_reads
+
+    _org_reads.get_by_id_async = AsyncMock(return_value=org)
+
+    await module_service.ModuleService.update_module_settings_async(
+        AsyncMock(), uuid4(), 'demo', {'limits': {'high': 99}, 'labels': {'a': 'A'}}
+    )
+
+    stored = org.settings['module:demo']
+    assert stored['name'] == 'x'
+    assert stored['limits'] == {'low': 3, 'high': 99, 'step': 2}
+    assert stored['labels'] == {'a': 'A'}
+
+
+async def test_a_required_field_never_stored_is_still_required() -> None:
+    _install_stub_module(
+        'demo',
+        {
+            'type': 'object',
+            'required': ['name'],
+            'properties': {'name': {'type': 'string'}, 'note': {'type': 'string'}},
+        },
+    )
+    org = MagicMock()
+    org.settings = None
+
+    from app.services import _org_reads
+
+    _org_reads.get_by_id_async = AsyncMock(return_value=org)
+
+    with pytest.raises(SchemaValidationError):
+        await module_service.ModuleService.update_module_settings_async(
+            AsyncMock(), uuid4(), 'demo', {'note': 'y'}
+        )

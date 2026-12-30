@@ -385,10 +385,10 @@ async def _persist_org_settings(
     org_id: uuid.UUID,
     settings: dict[str, Any],
 ) -> None:
-    from app.services.crypto_service import merge_incoming_settings
-
     org = await get_by_id_async(db, org_id)
     if org is None:
         raise ServiceRejectionError('organization_not_found')
-    org.settings = merge_incoming_settings(settings, org.settings or {})
+    # The whole column as read under the lock, secrets still sealed: stored as it
+    # is, because a merge would bring back a binding this write removed.
+    org.settings = settings
     await db.flush()

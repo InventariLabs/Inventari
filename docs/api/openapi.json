@@ -19801,7 +19801,7 @@
           "Modules"
         ],
         "summary": "Update Module Settings",
-        "description": "Update module settings for the current organization. Admin only.\n\nPartial update: the body merges over the saved settings at the top level. A key\nabsent from the body keeps its saved value, and only a key that was never written\ntakes the schema default.",
+        "description": "Update module settings for the current organization. Admin only.\n\nPartial update: the body merges over the saved settings field by field, the fields\nof a declared group included. A field absent from the body keeps its saved value,\nand only one that was never written takes the schema default.",
         "operationId": "update_module_settings_api_v1_modules__module_name__settings_put",
         "security": [
           {
@@ -20656,7 +20656,7 @@
           "Organizations"
         ],
         "summary": "Update Organization",
-        "description": "Change the organization; what the request leaves out stays as stored.\n\n`settings` is merged by its top-level keys: a key that is sent replaces its value\nwhole, `null` removes it, a key left out stays. A password or API key left out of a\nblock that is sent is kept.",
+        "description": "Change the organization; what the request leaves out stays as stored.\n\n`settings` is merged field by field at every depth: a field left out stays, `null`\nremoves it, an object is merged the same way, any other value (a list included)\nreplaces the stored one. A line of `address` left out stays too.",
         "operationId": "update_organization_api_v1_organizations_put",
         "requestBody": {
           "content": {

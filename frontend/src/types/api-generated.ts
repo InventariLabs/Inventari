@@ -5487,9 +5487,9 @@ export interface paths {
          * Update Module Settings
          * @description Update module settings for the current organization. Admin only.
          *
-         *     Partial update: the body merges over the saved settings at the top level. A key
-         *     absent from the body keeps its saved value, and only a key that was never written
-         *     takes the schema default.
+         *     Partial update: the body merges over the saved settings field by field, the fields
+         *     of a declared group included. A field absent from the body keeps its saved value,
+         *     and only one that was never written takes the schema default.
          */
         put: operations["update_module_settings_api_v1_modules__module_name__settings_put"];
         post?: never;
@@ -5745,9 +5745,9 @@ export interface paths {
          * Update Organization
          * @description Change the organization; what the request leaves out stays as stored.
          *
-         *     `settings` is merged by its top-level keys: a key that is sent replaces its value
-         *     whole, `null` removes it, a key left out stays. A password or API key left out of a
-         *     block that is sent is kept.
+         *     `settings` is merged field by field at every depth: a field left out stays, `null`
+         *     removes it, an object is merged the same way, any other value (a list included)
+         *     replaces the stored one. A line of `address` left out stays too.
          */
         put: operations["update_organization_api_v1_organizations_put"];
         /** Create Organization */

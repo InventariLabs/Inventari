@@ -18,12 +18,23 @@ from app.core.logging import get_logger
 from app.models.organization import Organization
 from app.models.user import User
 from app.schemas._smtp import SmtpConfig
-from app.schemas.organization import OrganizationCreate, OrganizationUpdate
+from app.schemas.organization import (
+    OrganizationAddress,
+    OrganizationCreate,
+    OrganizationUpdate,
+)
 from app.services._org_reads import get_by_id_async, get_for_settings_write_async
 from app.services.audit_service import log_action_async
-from app.services.crypto_service import mask_settings, merge_incoming_settings
+from app.services.crypto_service import (
+    laid_over,
+    mask_settings,
+    merge_incoming_settings,
+)
 
 logger = get_logger(__name__)
+
+#: The port of a mail server saved without one, which the settings form shows.
+_DEFAULT_SMTP_PORT = 587
 
 
 def generate_short_id(length: int = 6) -> str:
@@ -155,6 +166,9 @@ async def apply_organization_update(
         if field == 'settings' and value is not None:
             value = merge_incoming_settings(value, organization.settings)
             value = _keep_the_ai_bindings(value, organization.settings)
+        if field == 'address' and value is not None:
+            # Line by line: a line the write does not name stays as stored
+            value = {**(organization.address or {}), **value}
         if hasattr(organization, field):
             setattr(organization, field, value)
     await db.flush()
@@ -192,7 +206,10 @@ def changed_fields(
 def _address_line(address: dict[str, Any] | None) -> str | None:
     """The address as one line, ``None`` when empty; the journal would show an
     object as raw JSON."""
-    parts = [str(v).strip() for v in (address or {}).values() if v]
+    lines = (address or {}).get
+    parts = [
+        str(lines(k)).strip() for k in OrganizationAddress.model_fields if lines(k)
+    ]
     return ', '.join(p for p in parts if p) or None
 
 
@@ -208,6 +225,27 @@ def _audited_view(organization: Organization) -> dict[str, Any]:
     }
 
 
+def _checked_mail_server(stored: object, sent: object) -> dict[str, object]:
+    """The mail server fields to write, once what they make of *stored* is valid."""
+    # The stored password is sealed text, which the length rule is not about
+    known = (
+        {k: v for k, v in stored.items() if k != 'password'}
+        if isinstance(stored, dict)
+        else {}
+    )
+    block: object = laid_over(known, sent) if isinstance(sent, dict) else sent
+    changes: dict[str, object] = dict(sent) if isinstance(sent, dict) else {}
+    if isinstance(block, dict) and 'port' not in block:
+        block['port'] = changes['port'] = _DEFAULT_SMTP_PORT
+    try:
+        SmtpConfig.model_validate(block)
+    except PydanticValidationError as exc:
+        raise ServiceRejectionError(
+            'smtp_config_invalid', reason=exc.errors()[0]['msg']
+        ) from exc
+    return changes
+
+
 async def update_organization_audited(
     db: AsyncSession,
     organization_id: UUID,
@@ -221,18 +259,18 @@ async def update_organization_audited(
     and the journal entry share the caller's transaction.
     """
     refuse_smtp_settings_in_demo(org_in.settings)
-    # A null ``smtp`` removes the block: there is nothing to validate
-    if org_in.settings and org_in.settings.get('smtp') is not None:
-        try:
-            SmtpConfig(**org_in.settings['smtp'])
-        except PydanticValidationError as exc:
-            raise ServiceRejectionError(
-                'smtp_config_invalid', reason=exc.errors()[0]['msg']
-            ) from exc
-
     organization = await get_for_settings_write_async(db, organization_id)
     if not organization:
         raise EntityNotFoundError('organization')
+
+    # A null ``smtp`` removes the block: there is nothing to validate
+    if org_in.settings and org_in.settings.get('smtp') is not None:
+        smtp = _checked_mail_server(
+            (organization.settings or {}).get('smtp'), org_in.settings['smtp']
+        )
+        org_in = org_in.model_copy(
+            update={'settings': {**org_in.settings, 'smtp': smtp}}
+        )
 
     before = _audited_view(organization)
     await apply_organization_update(db, organization, org_in)

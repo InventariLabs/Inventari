@@ -99,6 +99,24 @@ function show(ui: ReactElement) {
   );
 }
 
+async function saveMail() {
+  await userEvent.click(
+    screen.getByRole("button", { name: "Save Email Settings" }),
+  );
+}
+
+/** The mail server form over *smtp* as the organization stores it. */
+async function showMailServer(smtp: Record<string, unknown> | undefined) {
+  server.use(
+    http.get("*/organizations/my", () =>
+      HttpResponse.json({ ...stored, settings: { smtp } }),
+    ),
+  );
+  show(<SettingsEmailTab />);
+  // The card opens once the organization is read.
+  await screen.findByRole("button", { name: "Save Email Settings" });
+}
+
 async function onlyBody() {
   await waitFor(() => expect(sent).toHaveLength(1));
   return sent[0];
@@ -146,44 +164,64 @@ describe("every settings save", () => {
     });
   });
 
-  it("the mail server form sends the mail server", async () => {
-    show(<SettingsEmailTab />);
-    // not-an-i18n-key: a mail server address, rendered as data.
-    const host = await screen.findByDisplayValue("smtp.example.com");
-    await userEvent.type(host, ".pl");
-    await userEvent.click(
-      screen.getByRole("button", { name: "Save Email Settings" }),
-    );
+  const mail = {
+    host: "smtp.example.com",
+    port: 587,
+    encryption: "starttls",
+    user: "mailer",
+    password: "**********",
+    from_email: "office@example.com",
+    from_name: "Office",
+  };
+
+  it("the mail server form sends the one field changed", async () => {
+    await showMailServer(mail);
+    await userEvent.type(screen.getByLabelText(/^Host|SMTP host/i), ".pl");
+    await saveMail();
 
     expect(await onlyBody()).toEqual({
-      settings: {
-        smtp: {
-          host: "smtp.example.com.pl",
-          port: 587,
-          encryption: "starttls",
-          user: "",
-          password: "",
-          from_email: "",
-          from_name: "",
-        },
-      },
+      settings: { smtp: { host: "smtp.example.com.pl" } },
+    });
+  });
+
+  it("a form read before a password was stored does not send one", async () => {
+    await showMailServer({ host: "smtp.example.com", port: 587 });
+    await userEvent.type(screen.getByLabelText(/^Host|SMTP host/i), ".pl");
+    await saveMail();
+
+    expect(await onlyBody()).toEqual({
+      settings: { smtp: { host: "smtp.example.com.pl" } },
+    });
+  });
+
+  it("a new mail server is what was typed", async () => {
+    await showMailServer(undefined);
+    await userEvent.type(
+      screen.getByLabelText(/^Host|SMTP host/i),
+      "mail.example.org",
+    );
+    await saveMail();
+
+    expect(await onlyBody()).toEqual({
+      settings: { smtp: { host: "mail.example.org" } },
+    });
+  });
+
+  it("an emptied sender address is removed", async () => {
+    await showMailServer(mail);
+    await userEvent.clear(screen.getByDisplayValue("office@example.com"));
+    await saveMail();
+
+    expect(await onlyBody()).toEqual({
+      settings: { smtp: { from_email: null } },
     });
   });
 
   it.each([
     ["Organization name", " 2", { name: "Test Org 2" }],
     ["Tax ID (VAT/NIP)", "4", { tax_id: "1234" }],
-    [
-      "City",
-      " North",
-      {
-        address: {
-          street: "Old Street 1",
-          city: "Warsaw North",
-          postal_code: "00-001",
-        },
-      },
-    ],
+    ["City", " North", { address: { city: "Warsaw North" } }],
+    ["Street", "0", { address: { street: "Old Street 10" } }],
   ])("the %s field is all its save sends", async (label, typed, body) => {
     show(<OrganizationSettings />);
     const field = await screen.findByLabelText(label);
@@ -202,6 +240,7 @@ describe("every settings save", () => {
         moduleName="warehouse"
         schema={{
           type: "object",
+          required: ["idle_minutes"],
           properties: {
             tolerance: { type: "integer", title: "Tolerance", default: 0 },
             idle_minutes: { type: "integer", title: "Idle", default: 30 },
@@ -220,7 +259,6 @@ describe("every settings save", () => {
     await userEvent.type(screen.getByTestId("field-limits.high"), "9");
     await userEvent.click(screen.getByRole("button", { name: /save/i }));
 
-    // A group is one key to the server, so it travels whole.
-    expect(await onlyBody()).toEqual({ limits: { low: 1, high: 99 } });
+    expect(await onlyBody()).toEqual({ limits: { high: 99 } });
   });
 });

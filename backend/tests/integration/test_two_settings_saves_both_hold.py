@@ -102,7 +102,78 @@ class TestASaveChangesOnlyWhatItNames:
         self._save(client, auth_headers, {'smtp': server})
 
         smtp = _stored(db_session, test_household)['smtp']
-        assert smtp == {**server, 'password': sealed}
+        assert smtp == {**SMTP, **server, 'password': sealed}
+
+    def test_two_fields_of_the_mail_server_both_hold(
+        self, client, auth_headers, db_session, test_household
+    ):
+        sealed = _with_smtp(db_session, test_household)
+
+        self._save(client, auth_headers, {'smtp': {'from_name': 'Office B'}})
+        self._save(client, auth_headers, {'smtp': {'host': 'new.example.org'}})
+
+        assert _stored(db_session, test_household)['smtp'] == {
+            **SMTP,
+            'host': 'new.example.org',
+            'from_name': 'Office B',
+            'password': sealed,
+        }
+
+    def test_null_removes_a_field_of_the_mail_server(
+        self, client, auth_headers, db_session, test_household
+    ):
+        _with_smtp(db_session, test_household)
+        self._save(client, auth_headers, {'smtp': {'from_email': 'a@example.org'}})
+
+        self._save(client, auth_headers, {'smtp': {'from_email': None}})
+
+        assert 'from_email' not in _stored(db_session, test_household)['smtp']
+
+    def test_a_new_mail_server_named_without_a_port_gets_the_usual_one(
+        self, client, auth_headers, db_session, test_household
+    ):
+        self._save(client, auth_headers, {'smtp': {'host': 'mail.example.org'}})
+
+        assert _stored(db_session, test_household)['smtp'] == {
+            'host': 'mail.example.org',
+            'port': 587,
+        }
+
+    def test_the_mail_server_is_checked_with_the_stored_fields(
+        self, client, auth_headers, db_session, test_household
+    ):
+        _with_smtp(db_session, test_household)
+
+        response = client.put(
+            f'{API}/organizations',
+            json={'settings': {'smtp': {'host': ''}}},
+            headers=auth_headers,
+        )
+
+        assert response.status_code == 400, response.text
+        assert _stored(db_session, test_household)['smtp']['host'] == SMTP['host']
+
+    def test_two_lines_of_the_address_both_hold(
+        self, client, auth_headers, db_session, test_household
+    ):
+        for line in (
+            {'city': 'Warsaw'},
+            {'street': 'Old Street 1'},
+            {'postal_code': '00-001'},
+            {'postal_code': None},
+        ):
+            response = client.put(
+                f'{API}/organizations', json={'address': line}, headers=auth_headers
+            )
+            assert response.status_code == 200, response.text
+
+        db_session.rollback()
+        db_session.refresh(test_household)
+        assert test_household.address == {
+            'city': 'Warsaw',
+            'street': 'Old Street 1',
+            'postal_code': None,
+        }
 
     def test_a_password_named_empty_is_cleared(
         self, client, auth_headers, db_session, test_household
@@ -214,3 +285,35 @@ async def test_two_saves_at_the_same_moment_both_hold(
     stored = _stored(db_session, test_household)
     assert stored['allow_permanent_delete'] is True
     assert key in stored
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_two_address_lines_saved_at_the_same_moment_both_hold(
+    real_async_client: AsyncClient,
+    db_session: Session,
+    test_household: Organization,
+    test_user: User,
+) -> None:
+    headers = auth_headers_for(test_user)
+    db_session.scalar(
+        select(Organization.id)
+        .where(Organization.id == test_household.id)
+        .with_for_update()
+    )
+    requests = asyncio.gather(
+        *(
+            real_async_client.put(
+                f'{API}/organizations', json={'address': line}, headers=headers
+            )
+            for line in ({'city': 'Warsaw'}, {'street': 'Old Street 1'})
+        )
+    )
+    await _until_both_wait(db_session, requests)
+    db_session.commit()
+
+    for response in await requests:
+        assert response.is_success, response.text
+    db_session.rollback()
+    db_session.refresh(test_household)
+    assert test_household.address == {'city': 'Warsaw', 'street': 'Old Street 1'}

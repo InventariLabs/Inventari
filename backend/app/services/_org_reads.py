@@ -49,16 +49,20 @@ async def get_by_id_async(
 async def get_for_settings_write_async(
     db: AsyncSession, organization_id: UUID
 ) -> Organization | None:
-    """The organization, its settings re-read under a row lock the transaction keeps.
+    """The organization, locked until the transaction ends, its JSON columns re-read.
 
-    The settings column is written whole, so whoever writes it reads through here:
-    a second writer waits, then builds on what the first one stored.
+    ``settings`` and ``address`` are each written whole, so whoever writes one reads
+    through here: a second writer waits, then builds on what the first one stored.
     """
     organization = await get_by_id_async(db, organization_id)
     if organization is not None:
         # NO KEY UPDATE: rows that only reference the organization do not wait.
         await await_if_awaitable(
-            db.refresh(organization, ['settings'], with_for_update={'key_share': True})
+            db.refresh(
+                organization,
+                ['settings', 'address'],
+                with_for_update={'key_share': True},
+            )
         )
     return organization
 

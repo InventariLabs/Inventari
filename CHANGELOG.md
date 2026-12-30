@@ -799,10 +799,12 @@ under each release's tag:
 
 **If you use the REST API or scripts of your own**
 
-- **Breaking.** `PUT /organizations` now merges `settings` into the stored ones
-  by their top-level keys: a key left out stays, and so does a password left out
-  of a block you send. A client that removed a key by leaving it out sends
-  `null` for it.
+- **Breaking.** `PUT /organizations` now merges `settings` and `address` into
+  the stored ones field by field, inside blocks such as `smtp` too: what you
+  leave out stays, lists are replaced whole. A client that removed something by
+  leaving it out sends `null` for it.
+- `PUT /modules/{name}/settings` merges a group of settings field by field, and
+  accepts a write that leaves out a required field already stored.
 - Sales and Order link give a unit price finer than a cent with up to six
   decimals (`"0.025"`), where it was rounded to two. An invoice record not yet
   sent or invoiced changes when goods are returned, and is deleted when nothing

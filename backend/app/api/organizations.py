@@ -597,9 +597,9 @@ async def update_organization(
 ) -> Any:
     """Change the organization; what the request leaves out stays as stored.
 
-    `settings` is merged by its top-level keys: a key that is sent replaces its value
-    whole, `null` removes it, a key left out stays. A password or API key left out of a
-    block that is sent is kept.
+    `settings` is merged field by field at every depth: a field left out stays, `null`
+    removes it, an object is merged the same way, any other value (a list included)
+    replaces the stored one. A line of `address` left out stays too.
     """
     # The settings block carries the AI purpose bindings too, but this write keeps them
     # as stored (`_keep_the_ai_bindings` in app.services._org_writes): they are changed

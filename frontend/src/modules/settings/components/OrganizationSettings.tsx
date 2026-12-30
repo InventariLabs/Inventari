@@ -377,19 +377,20 @@ function IssuerCard({
   }, [isDirty, onDirtyChange]);
 
   const handleSaveConfig = () => {
-    const { taxId, country, ...address } = changedSince(saved, fields);
+    const { taxId, country, street, city, postalCode } = changedSince(
+      saved,
+      fields,
+    );
+    const address = {
+      ...(street !== undefined && { street: street || null }),
+      ...(city !== undefined && { city: city || null }),
+      ...(postalCode !== undefined && { postal_code: postalCode || null }),
+    };
     updateOrgMutation.mutate(
       {
         ...(taxId !== undefined && { tax_id: taxId || null }),
         ...(country !== undefined && { country: country || null }),
-        // The address is one value, so a change to any line sends all three.
-        ...(Object.keys(address).length > 0 && {
-          address: {
-            street: fields.street || null,
-            city: fields.city || null,
-            postal_code: fields.postalCode || null,
-          },
-        }),
+        ...(Object.keys(address).length > 0 && { address }),
       },
       {
         onSuccess: () => {

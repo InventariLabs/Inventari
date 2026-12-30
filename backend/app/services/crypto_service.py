@@ -454,53 +454,48 @@ def mask_settings(org_settings: dict[str, Any]) -> dict[str, Any]:
     return _transform_sensitive(org_settings, lambda v: MASKED_VALUE if v else v)
 
 
-def _speaks_of(data: dict[str, object], path: tuple[str, ...]) -> bool:
-    """Whether *data* says anything about the leaf at *path*: the leaf itself, or a
-    null or a scalar above it. Leaving it out says nothing."""
-    cur: object = data
-    for segment in path:
-        if not isinstance(cur, dict):
-            return True
-        if segment not in cur:
-            return False
-        cur = cur[segment]
-    return True
+def laid_over(stored: dict[str, object], sent: dict[str, object]) -> dict[str, object]:
+    """*stored* with *sent* laid over it field by field, at every depth.
+
+    A field *sent* does not name stays, one named ``None`` is removed, an object
+    is merged the same way and any other value, a list included, replaces the
+    stored one.
+    """
+    result = {**stored}
+    for key, value in sent.items():
+        if value is None:
+            result.pop(key, None)
+        elif isinstance(value, dict):
+            current = result.get(key)
+            result[key] = laid_over(current if isinstance(current, dict) else {}, value)
+        else:
+            result[key] = value
+    return result
 
 
 def merge_incoming_settings(
     incoming: dict[str, Any],
     existing_encrypted: dict[str, Any] | None,
 ) -> dict[str, Any]:
-    """The stored settings with the keys of one write laid over them.
+    """The stored settings with one write laid over them (:func:`laid_over`).
 
-    A top-level key the write does not name stays as stored, one named ``None``
-    is removed, and any other value replaces the stored one whole. Per
-    ``SENSITIVE_PATHS`` path: leaving the secret out or sending ``MASKED_VALUE``
-    keeps the stored one; an empty string or ``None`` clears it; anything else is
-    encrypted.
+    Per ``SENSITIVE_PATHS`` path: leaving the secret out or sending
+    ``MASKED_VALUE`` keeps the stored one; an empty string or ``None`` clears it;
+    anything else is encrypted.
     """
     existing = existing_encrypted or {}
-    result: dict[str, Any] = {**existing, **incoming}
-    for key, value in incoming.items():
-        if value is None:
-            del result[key]
+    result: dict[str, Any] = laid_over(existing, incoming)
 
     for path in SENSITIVE_PATHS:
-        stored = _read_leaf(existing, path)
-        if not _speaks_of(incoming, path):
-            # A block replaced whole takes its unnamed secret with it
-            if stored:
-                result = _set_leaf(result, path, stored)
-            continue
-
         incoming_val = _read_leaf(incoming, path)
 
+        # Unnamed stays as stored; an empty one or a null is already laid over it
         if incoming_val is None or incoming_val == '':
             continue
 
         if incoming_val == MASKED_VALUE:
             # Untouched: restore the stored encrypted value
-            result = _set_leaf(result, path, stored or '')
+            result = _set_leaf(result, path, _read_leaf(existing, path) or '')
         else:
             # A new value
             result = _set_leaf(result, path, encrypt_value(incoming_val))
