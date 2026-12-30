@@ -292,7 +292,10 @@ test.describe("long names stay inside their row", () => {
       const heading = sheet.getByRole("heading", { name: LONG_NAME });
       const headingClip = await laidOut(heading);
       expect(headingClip.scroll).toBeLessThanOrEqual(headingClip.client);
-      const remove = sheet.getByRole("button", { name: "Delete product" });
+      // "Delete product" on a home's card of packs, "Delete" on a business's.
+      const remove = sheet.getByRole("button", {
+        name: /^Delete( product)?$/,
+      });
       await remove.scrollIntoViewIfNeeded();
       await expect(remove).toBeVisible();
       expectInside((await remove.boundingBox())!, width);
