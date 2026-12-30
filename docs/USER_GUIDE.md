@@ -1345,7 +1345,9 @@ a payment marked, a deposit taken or given back.
 show no money. **Add price** sets, for a model or a category, prices by the
 hour, day, further day, week and month, a deposit (an amount per unit or a
 percentage of the price) and a late fee per started day. A model's price wins
-over its category's.
+over its category's. A day runs to the same hour of the next day on the
+organization's clock, also over a change of clocks; hourly prices count the
+hours that pass.
 
 - A new booking shows its price and keeps the prices it was made with.
   **Change price** on its bill sets another total and asks why.

@@ -23,6 +23,7 @@ import {
   type LateBar,
   type PriceBar,
 } from "../lib/axis";
+import { clockLength } from "../lib/datetime";
 import { countedText, plainAmount, useMoney } from "../lib/money";
 import { DayColumns, NowLine } from "./DayGrid";
 import { Picture } from "./Picture";
@@ -52,16 +53,15 @@ const WAIVED_BAR = "border border-red-200 bg-red-50 text-on-danger";
 export function BookingAxis({ booking }: { booking: Booking }) {
   const onPhone = useRecordOnPhone();
   const { t } = useTranslation("rentals");
-  const hours = Math.ceil(
-    ((Date.parse(booking.ends_at) - Date.parse(booking.starts_at)) * 24) /
-      DAY_MS,
-  );
+  const timezone = useOrganizationTimezone();
+  const byTheClock = clockLength(booking.starts_at, booking.ends_at, timezone);
+  const passed = Date.parse(booking.ends_at) - Date.parse(booking.starts_at);
   const length =
-    booking.charges || hours >= 24
+    booking.charges || byTheClock >= DAY_MS
       ? t("counted.days", {
-          count: booking.charges?.days ?? Math.ceil(hours / 24),
+          count: booking.charges?.days ?? Math.ceil(byTheClock / DAY_MS),
         })
-      : t("counted.hours", { count: hours });
+      : t("counted.hours", { count: Math.ceil((passed * 24) / DAY_MS) });
   const note = booking.note ? (
     <p className="m-0 border-t border-border px-4 py-3 text-sm [overflow-wrap:anywhere]">
       <span className="text-on-muted">{t("detail.note")}: </span>
