@@ -1,19 +1,11 @@
 import { forwardRef, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { X } from "lucide-react";
-import {
-  addDays,
-  addMonths,
-  addWeeks,
-  addYears,
-  format,
-  isSameMonth,
-  isValid,
-  parseISO,
-} from "date-fns";
+import { addDays, addMonths, addWeeks, addYears, isSameMonth } from "date-fns";
 import { Button } from "./Button";
 import { calendarWeeks, DateInputGrid } from "./DateInputGrid";
 import { DateInputNav } from "./DateInputNav";
+import { isoDay, parseDay, today } from "@/utils/day";
 import { formatLocale } from "@/utils/formatters";
 
 /**
@@ -53,22 +45,6 @@ const PRESET_OFFSETS: Record<DatePresetId, (from: Date) => Date> = {
   minus1Week: (d) => addWeeks(d, -1),
   minus1Month: (d) => addMonths(d, -1),
 };
-
-/** A day as the field holds it: `yyyy-MM-dd`. */
-export const isoDay = (day: Date) => format(day, "yyyy-MM-dd");
-
-export function parseDay(value: string): Date | null {
-  if (!value) return null;
-  const parsed = parseISO(value);
-  return isValid(parsed) ? parsed : null;
-}
-
-/** Today in the user's own timezone. `toISOString()` would answer with UTC,
- * which is yesterday for anyone east of Greenwich after midnight. */
-export function today(): Date {
-  const now = new Date();
-  return new Date(now.getFullYear(), now.getMonth(), now.getDate());
-}
 
 export type Unavailable = { test: (iso: string) => boolean; note: string };
 

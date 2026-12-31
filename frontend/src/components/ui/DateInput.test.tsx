@@ -2,11 +2,25 @@ import i18next from "i18next";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { act, render, screen, fireEvent, within } from "@/test/utils";
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import {
+  describe,
+  it,
+  expect,
+  vi,
+  beforeEach,
+  afterEach,
+  beforeAll,
+} from "vitest";
 import { DateInput } from "./DateInput";
 import { formatDate } from "@/utils/formatters";
 import { useScannerInput } from "@/hooks/useScannerInput";
 import { mockWideViewport } from "@/test/viewport";
+import { loadCalendar } from "@/components/ui/DateCalendar";
+
+// The calendar is fetched apart from the screen; these tests open it at once.
+beforeAll(async () => {
+  await loadCalendar();
+});
 
 /**
  * One date field for the whole app. The native `input[type=date]` it

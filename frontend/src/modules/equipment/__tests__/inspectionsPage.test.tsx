@@ -3,7 +3,15 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import {
+  describe,
+  it,
+  expect,
+  vi,
+  beforeEach,
+  afterEach,
+  beforeAll,
+} from "vitest";
 import { http, HttpResponse } from "msw";
 import { toast } from "sonner";
 
@@ -19,6 +27,12 @@ import { formatDate } from "@/utils/helpers";
 import { mockPhoneViewport } from "@/test/viewport";
 import { addMonths } from "@/modules/equipment/lib/inspectionDates";
 import InspectionsPage from "@/modules/equipment/pages/InspectionsPage";
+import { loadCalendar } from "@/components/ui/DateCalendar";
+
+// The calendar is fetched apart from the screen; these tests open it at once.
+beforeAll(async () => {
+  await loadCalendar();
+});
 
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() },

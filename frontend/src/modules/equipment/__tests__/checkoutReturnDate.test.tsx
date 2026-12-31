@@ -6,10 +6,16 @@
  * browser-language message ("You must enter a value ... or later") appears.
  * The picker offers no past day at all.
  */
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi, beforeAll } from "vitest";
 import { render, screen, fireEvent } from "@/test/utils";
 import { CheckoutModal } from "@/modules/equipment/components/CheckoutModal";
 import type { Item } from "@/types";
+import { loadCalendar } from "@/components/ui/DateCalendar";
+
+// The calendar is fetched apart from the screen; these tests open it at once.
+beforeAll(async () => {
+  await loadCalendar();
+});
 
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn() },

@@ -1,16 +1,10 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import * as PopoverPrimitive from "@radix-ui/react-popover";
 import { Calendar } from "lucide-react";
 import { cn } from "@/lib/utils";
-import {
-  DateInputPanel,
-  isoDay,
-  parseDay,
-  today,
-  type DatePresetId,
-  type Unavailable,
-} from "./DateInputPanel";
+import { DateCalendar, loadCalendar } from "./DateCalendar";
+import type { DatePresetId, Unavailable } from "./DateInputPanel";
 import { FIELD_LABEL_CLASS, RequiredStar } from "./fieldLabel";
 import { useTypedDate } from "./useTypedDate";
 import {
@@ -21,6 +15,7 @@ import {
   type SheetZTier,
 } from "@/components/ui/Sheet";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
+import { isoDay, parseDay, today } from "@/utils/day";
 import { formatDate, formatDateNumeric } from "@/utils/formatters";
 
 /**
@@ -139,10 +134,20 @@ export function DateInput({
   const triggerId = id ?? generatedId;
   const panelId = `${triggerId}-panel`;
 
-  const gridRef = useRef<HTMLDivElement>(null);
+  const gridRef = useRef<HTMLDivElement | null>(null);
   // Whether the calendar takes the focus as it opens: a click in the box leaves
   // it there, so the reader can type the date instead.
   const focusGrid = useRef(true);
+
+  useEffect(() => {
+    // A failure is told where the calendar opens.
+    loadCalendar().catch(() => {});
+  }, []);
+  // A calendar that arrives after its popover or sheet takes the focus itself.
+  const attachGrid = useCallback((grid: HTMLDivElement | null) => {
+    gridRef.current = grid;
+    if (focusGrid.current) grid?.focus();
+  }, []);
 
   // The phone sheet; the popover mounts later and hands the focus on itself.
   useEffect(() => {
@@ -176,8 +181,8 @@ export function DateInput({
   const shownError = typed.problem ?? error;
 
   const panel = (
-    <DateInputPanel
-      ref={gridRef}
+    <DateCalendar
+      ref={attachGrid}
       id={triggerId}
       value={value}
       presets={presets}

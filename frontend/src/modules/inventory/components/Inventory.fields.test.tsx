@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, beforeAll } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { DateField } from "./FieldRenderers/DateField";
 import { DefaultInputField } from "./FieldRenderers/DefaultInputField";
@@ -8,6 +8,12 @@ import { SelectField } from "./FieldRenderers/SelectField";
 import { MoneyField } from "./FieldRenderers/MoneyFieldView";
 import type { CategoryDTO, FieldDefinition, UomCategory } from "@/types";
 import { withLanguage, default as i18n } from "@/test/mocks/i18n";
+import { loadCalendar } from "@/components/ui/DateCalendar";
+
+// The calendar is fetched apart from the screen; these tests open it at once.
+beforeAll(async () => {
+  await loadCalendar();
+});
 
 /** The translator SelectField receives as a prop in production. */
 const tDynItems = (key: string, opts?: Record<string, unknown>): string =>
