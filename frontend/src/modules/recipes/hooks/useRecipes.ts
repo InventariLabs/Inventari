@@ -13,6 +13,7 @@ import type {
 } from "@/modules/recipes/types/nutrition";
 import { queryKeys } from "@/hooks/queries/keys";
 import { useModuleQuery } from "@/hooks/queries/useModuleQuery";
+import { forgetPickedRun } from "../pickedRun";
 
 export function useRecipes(params?: {
   search?: string;
@@ -258,7 +259,9 @@ export function usePatchCookingHistory(recipeId: string) {
       sessionId: string;
       data: { notes?: string | null; rating?: number | null };
     }) => recipesApi.patchHistory(recipeId, sessionId, data),
-    (qc) => {
+    (qc, _entry, { sessionId }) => {
+      // A run rated or noted is an eaten dinner, and no later cook may name it.
+      forgetPickedRun(recipeId, sessionId);
       qc.invalidateQueries({ queryKey: queryKeys.recipes.history(recipeId) });
     },
   );

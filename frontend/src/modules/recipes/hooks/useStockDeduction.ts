@@ -3,7 +3,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { extractApiError } from "@/lib/errors";
 import { invalidation } from "@/lib/api/invalidation";
 import { recipesApi } from "../api/recipes";
-import { isPickingItemPartial } from "../utils";
+import { rememberPickedRun } from "../pickedRun";
+import { isPickingItemPartial, takenName } from "../utils";
 import type { PickingItem, PickingScanResponse } from "../types/core";
 
 /**
@@ -129,7 +130,7 @@ async function takeRow(
   }
   const taken = Math.max(0, row.quantity_to_pick - left);
   return {
-    name: row.substitute_name ?? row.name,
+    name: takenName(row),
     taken,
     missing: left,
     uom: row.uom_symbol,
@@ -194,6 +195,10 @@ export function useStockDeduction(recipeId: string) {
           else taken += 1;
         }
         await recipesApi.completePicking(recipeId, session.picking_session_id);
+        // A run that took nothing was dropped, so no dinner can name it.
+        if (movedStock) {
+          rememberPickedRun(recipeId, session.picking_session_id, rows);
+        }
         invalidateStock();
         return {
           kind: "done",

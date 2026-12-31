@@ -1,10 +1,11 @@
 import PickingView from "./PickingView";
 import CookingMode from "./CookingMode";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Loader2 } from "lucide-react";
 import { InlineQueryError } from "@/components/ui/QueryResult";
 import { useRecipeAvailability } from "../hooks/useRecipes";
+import { forgetPickedRun, readPickedRun, type PickedRun } from "../pickedRun";
 import type { RecipeIngredient } from "@/modules/recipes/types/core";
 
 interface RecipeCookingFlowProps {
@@ -39,10 +40,9 @@ export function RecipeCookingFlow({
   onPickingClose,
   onCookingClose,
 }: RecipeCookingFlowProps) {
-  const [picked, setPicked] = useState<{
-    sessionId?: string;
-    substitutes: Record<string, string>;
-  }>();
+  const [picked, setPicked] = useState<Partial<PickedRun> | undefined>(() =>
+    readPickedRun(recipeId),
+  );
   const { t } = useTranslation("recipes");
   const availability = useRecipeAvailability(recipeId, activeServings);
   const chosen = Object.fromEntries(
@@ -50,11 +50,6 @@ export function RecipeCookingFlow({
       line.substitute ? [[line.ingredient_id, line.substitute.name]] : [],
     ),
   );
-  // A finished picking drops the choices, so the run's are noted before it starts.
-  const beforePicking = useRef(chosen);
-  useEffect(() => {
-    if (!picking) beforePicking.current = chosen;
-  });
   // Until the read answers, a recipe's own name is not known to be what is cooked with.
   let substitutesNotice;
   if (availability.isError) {
@@ -87,9 +82,7 @@ export function RecipeCookingFlow({
           baseServings={baseServings}
           ingredients={ingredients}
           onClose={(completed, sessionId) => {
-            if (completed) {
-              setPicked({ sessionId, substitutes: beforePicking.current });
-            }
+            if (completed) setPicked(readPickedRun(recipeId) ?? { sessionId });
             onPickingClose(completed);
           }}
         />
@@ -105,7 +98,10 @@ export function RecipeCookingFlow({
           substitutes={{ ...picked?.substitutes, ...chosen }}
           substitutesNotice={substitutesNotice}
           pickingSessionId={picked?.sessionId}
-          onSessionConsumed={() => setPicked(undefined)}
+          onSessionConsumed={() => {
+            forgetPickedRun(recipeId);
+            setPicked(undefined);
+          }}
           onClose={onCookingClose}
         />
       )}

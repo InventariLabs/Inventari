@@ -10,6 +10,7 @@ import { renderHook, act } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useStockDeduction } from "./useStockDeduction";
 import { queryKeys } from "@/hooks/queries/keys";
+import { readPickedRun } from "../pickedRun";
 import type {
   PickingItem,
   PickingScanResponse,
@@ -86,6 +87,7 @@ function startResponse(
 }
 
 beforeEach(() => {
+  localStorage.clear();
   mocks.startPicking.mockReset();
   mocks.scanPicking.mockReset();
   mocks.completePicking.mockReset();
@@ -125,6 +127,36 @@ const seedStockViews = (client: QueryClient, recipeId: string) => {
     client.setQueryData(key, {});
   }
 };
+
+describe("useStockDeduction — the run kept for the dinner's entry", () => {
+  const deductOne = async () => {
+    mocks.startPicking.mockResolvedValue(
+      startResponse([row({ substitute_name: "Spelt flour" })]),
+    );
+    mocks.completePicking.mockResolvedValue({ status: "completed" });
+    const { result } = renderDeduction();
+    await act(() => result.current.deduct(4, "failed"));
+  };
+
+  it("is kept with what stood in for what once stock moved", async () => {
+    mocks.scanPicking.mockResolvedValue(pickedResult());
+    await deductOne();
+
+    expect(readPickedRun("r-1")).toEqual({
+      sessionId: "sess-1",
+      substitutes: { "ing-1": "Spelt flour" },
+    });
+  });
+
+  it("is not kept when nothing left the shelf", async () => {
+    mocks.scanPicking.mockResolvedValue(
+      pickedResult({ status: "already_picked" }),
+    );
+    await deductOne();
+
+    expect(readPickedRun("r-1")).toBeUndefined();
+  });
+});
 
 describe("useStockDeduction", () => {
   it("starts a session, scans each pending row by its recommendation, completes", async () => {

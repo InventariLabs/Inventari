@@ -19,6 +19,7 @@ import {
   isFractionalCountable,
   isPickingItemPartial,
   needsProductLink,
+  takenName,
 } from "../utils";
 import IngredientLinkButton from "./IngredientLinkButton";
 import { formatDate } from "@/utils/helpers";
@@ -107,7 +108,7 @@ function RowDetails({
       </span>
       <div className="min-w-0 flex-1">
         <p className="text-sm font-medium text-on break-words">
-          {item.substitute_name ?? item.name}
+          {takenName(item)}
         </p>
         {item.substitute_name && (
           <p className="text-xs text-on-muted break-words mt-0.5">

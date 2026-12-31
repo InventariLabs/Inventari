@@ -15,6 +15,8 @@ import { useState, type ReactNode } from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { RecipeCookingFlow } from "./RecipeCookingFlow";
+import { rememberPickedRun } from "../pickedRun";
+import type { PickingItem } from "../types/core";
 
 const seen = vi.hoisted(() => ({
   sessionIds: [] as (string | undefined)[],
@@ -27,6 +29,8 @@ const server = vi.hoisted(() => ({
     ingredient_id: string;
     substitute: { name: string } | null;
   }[],
+  /** The lines of the run the picking screen closes. */
+  picked: [] as PickingItem[],
   state: "read" as "read" | "loading" | "failed",
   refetch: vi.fn(),
 }));
@@ -47,7 +51,15 @@ vi.mock("./PickingView", () => ({
   }: {
     onClose: (completed?: boolean, sessionId?: string) => void;
   }) => (
-    <button onClick={() => onClose(true, "picked-1")}>finish picking</button>
+    <button
+      onClick={() => {
+        // Closing the run on the server is what keeps it on the device.
+        rememberPickedRun("r1", "picked-1", server.picked);
+        onClose(true, "picked-1");
+      }}
+    >
+      finish picking
+    </button>
   ),
 }));
 
@@ -127,7 +139,9 @@ const shownSubstitutes = () => seen.substitutes[seen.substitutes.length - 1];
 beforeEach(() => {
   seen.sessionIds = [];
   seen.substitutes = [];
+  localStorage.clear();
   server.ingredients = [];
+  server.picked = [];
   server.state = "read";
   server.refetch.mockClear();
 });
@@ -176,11 +190,11 @@ describe("RecipeCookingFlow — the substitutes the cook reads", () => {
   });
 
   it("keeps the ones a run was picked with until that dinner is recorded", () => {
-    server.ingredients = margarine;
-    render(<Harness startPicking={false} />);
-    fireEvent.click(screen.getByRole("button", { name: "pick" }));
-    // A finished picking drops the choices.
-    server.ingredients = [];
+    // A finished picking drops the choices, so the availability names none.
+    server.picked = [
+      { ingredient_id: "butter", substitute_name: "Margarine" } as PickingItem,
+    ];
+    render(<Harness />);
 
     pickThenCook();
 

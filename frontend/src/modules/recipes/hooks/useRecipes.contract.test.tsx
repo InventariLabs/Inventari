@@ -37,6 +37,7 @@ import {
   useUpdateRecipeCollection,
 } from "./useRecipes";
 import { settle } from "@/test/time";
+import { readPickedRun, rememberPickedRun } from "../pickedRun";
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
@@ -397,6 +398,22 @@ describe("recipe writes", () => {
       client.getQueryState(queryKeys.recipes.availability("r1", 4))
         ?.isInvalidated,
     ).toBe(true);
+  });
+
+  it("forgets the picked run once its dinner is rated", async () => {
+    recordRequests();
+    rememberPickedRun("r1", "s1", []);
+    const { result } = renderHook(() => usePatchCookingHistory("r1"), {
+      wrapper,
+    });
+    await act(() =>
+      result.current.mutateAsync({ sessionId: "older", data: { rating: 4 } }),
+    );
+    expect(readPickedRun("r1")?.sessionId).toBe("s1");
+    await act(() =>
+      result.current.mutateAsync({ sessionId: "s1", data: { rating: 5 } }),
+    );
+    expect(readPickedRun("r1")).toBeUndefined();
   });
 
   it("sends no servings or session when a cook is recorded without them", async () => {

@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { useFocusTrap } from "@/hooks/useFocusTrap";
+import { apiErrorStatus } from "@/lib/errors";
 import { formatQuantityLocale } from "@/utils/formatters";
 import { useCreateCookingHistory } from "@/modules/recipes/hooks/useRecipes";
 import { FinishedScreen } from "./FinishedScreen";
@@ -327,10 +328,14 @@ function useCookingEntry(
   const createHistoryEntry = useCreateCookingHistory(recipeId);
   const entryRequest = useRef<Promise<CookingHistoryItem> | null>(null);
   const requestEntry = useCallback(() => {
-    const pending = createHistoryEntry.mutateAsync({
-      servings,
-      sessionId: pickingSessionId,
-    });
+    const pending = createHistoryEntry
+      .mutateAsync({ servings, sessionId: pickingSessionId })
+      .catch((error: unknown) => {
+        // The run is closed to this cook: rated since, or another person's. The
+        // dinner gets an entry of its own, or this screen could not be left.
+        if (!pickingSessionId || apiErrorStatus(error) !== 404) throw error;
+        return createHistoryEntry.mutateAsync({ servings });
+      });
     entryRequest.current = pending;
     pending.then(
       () => {

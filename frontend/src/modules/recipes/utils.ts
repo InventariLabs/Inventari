@@ -1,6 +1,7 @@
 import type { i18n as I18n } from "i18next";
 import type {
   IngredientAvailability,
+  PickingItem,
   RecipeIngredient,
 } from "@/modules/recipes/types/core";
 import { unitLabel } from "@/lib/i18nHelpers";
@@ -215,6 +216,11 @@ export const needsProductLink = (item: {
   is_linked: boolean;
   recommended_item_id: string | null;
 }): boolean => item.is_linked === false && item.recommended_item_id == null;
+
+/** What a picking line is called: the product taken, a substitute's included. */
+export const takenName = (
+  item: Pick<PickingItem, "name" | "substitute_name">,
+): string => item.substitute_name ?? item.name;
 
 /**
  * A pick that took only part of what the recipe asks. The status stays "picked"
