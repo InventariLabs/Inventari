@@ -2,7 +2,7 @@ import { test, expect } from "./fixtures/auth";
 import { ApiHelper } from "./helpers/api";
 import { ADMIN_EMAIL, ADMIN_PASSWORD } from "./fixtures/credentials";
 
-test.describe("FEFO — First Expired, First Out", () => {
+test.describe("Expiry — dated products in the item list", () => {
   let api: ApiHelper;
   let token: string;
   let itemExpiringId: string;
