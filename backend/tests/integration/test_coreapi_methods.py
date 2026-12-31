@@ -574,6 +574,35 @@ class TestSearchRankedAsync:
         assert sorted(t.name for t in short) == ['Hex bolt', 'Nut']
         assert [t.name for t in longer] == ['Wheel']
 
+    async def test_exact_name_is_not_cut_off_behind_longer_names(
+        self,
+        real_async_db_session: AsyncSession,
+        async_test_household: Organization,
+    ):
+        """An exact name follows an exact SKU and precedes every partial match."""
+        from app.core.public_api import core_api
+
+        db = real_async_db_session
+        org_id = async_test_household.id
+        db.add_all(
+            [
+                *(
+                    ProductTemplate(organization_id=org_id, name=f'Peklosól {n}')
+                    for n in range(4)
+                ),
+                ProductTemplate(organization_id=org_id, name='Brine', sku='SÓL-9'),
+                ProductTemplate(organization_id=org_id, name='Table', sku='sól'),
+                ProductTemplate(organization_id=org_id, name='Sól'),
+            ]
+        )
+        await db.flush()
+
+        results = await core_api.product_templates.search_ranked_async(
+            db, org_id, 'sól', limit=3
+        )
+
+        assert [t.name for t in results] == ['Table', 'Sól', 'Brine']
+
     async def test_empty_query_returns_empty(
         self,
         real_async_db_session: AsyncSession,

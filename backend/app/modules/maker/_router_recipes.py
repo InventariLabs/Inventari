@@ -9,7 +9,12 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.contracts import AuditAction, AuditTargetType, UserContextDTO
+from app.core.contracts import (
+    AuditAction,
+    AuditTargetType,
+    ProductTemplateDTO,
+    UserContextDTO,
+)
 from app.core.deps import (
     get_async_db,
     get_current_user_context,
@@ -423,6 +428,20 @@ def _line_price(
     }
 
 
+def _product_units(product: ProductTemplateDTO | None) -> dict[str, object]:
+    """The units an ingredient's line can be read in, from its product's card."""
+    if product is None:
+        return {}
+    measures = (
+        (product.weight_value, product.weight_uom_id),
+        (product.volume_value, product.volume_uom_id),
+    )
+    return {
+        'stock_uom_id': product.uom_id,
+        'measure_uom_ids': [uom_id for value, uom_id in measures if value and uom_id],
+    }
+
+
 @router.get('/{recipe_id}', response_model=RecipeRead)
 async def get_recipe(
     recipe_id: UUID,
@@ -438,7 +457,7 @@ async def get_recipe(
     lines = list(recipe.lines)
     cost_lines = list(recipe.cost_lines)
     await _attach_child_names(db, org_id, lines)
-    stock_units = await _attach_unit_mismatch(db, org_id, lines)
+    products = await _attach_unit_mismatch(db, org_id, lines)
     # The typed price is not an attribute of the ORM row, so the read is built
     # rather than stamped on the instance.
     from .ingredient_prices import typed_rates_async
@@ -472,7 +491,7 @@ async def get_recipe(
         BoMLineRead.model_validate(line).model_copy(
             update={
                 'typed_unit_price': typed_prices.get(line.child_template_id),
-                'stock_uom_id': stock_units.get(line.child_template_id),
+                **_product_units(products.get(line.child_template_id)),
                 **_line_price(material, line.child_template_id),
             }
         )
