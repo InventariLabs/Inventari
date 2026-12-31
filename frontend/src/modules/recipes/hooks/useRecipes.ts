@@ -247,7 +247,7 @@ export function useOpenShoppingLists() {
 
 export function useAddToShoppingList(recipeId: string) {
   return useAppMutation(
-    (data: { shopping_list_id?: string; servings?: number }) =>
+    (data: Parameters<typeof recipesApi.addToShoppingList>[1]) =>
       recipesApi.addToShoppingList(recipeId, data),
     (qc) => {
       // The shopping list view must refresh after items are added.

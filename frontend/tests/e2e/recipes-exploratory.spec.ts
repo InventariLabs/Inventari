@@ -1109,9 +1109,10 @@ test.describe("Recipes — follow-ups", () => {
       .catch(() => {});
 
     // Linked ingredient with stock resolves to Available, never Unknown
-    await expect(page.getByText(/Available\s+1/)).toBeVisible({
+    const line = page.getByTestId("ingredient-line").first();
+    await expect(line.getByRole("img", { name: "Available" })).toBeVisible({
       timeout: 10000,
     });
-    await expect(page.getByText(/Unknown\s+\d/)).toHaveCount(0);
+    await expect(page.getByTestId("have-of")).toHaveText("You have 1 of 1");
   });
 });

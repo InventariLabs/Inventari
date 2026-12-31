@@ -28,7 +28,7 @@ from ._shopping_rule import (
     quantity_to_buy,
 )
 from ._types import WantedLine
-from .schemas import AddToShoppingListResponse
+from .schemas import AddToShoppingListResponse, IngredientAvailability
 from .services import get_recipe, get_recipe_availability
 
 if TYPE_CHECKING:
@@ -66,6 +66,7 @@ async def collect_shopping_items(
     servings: int | Decimal | None,
     scale: Decimal | None,
     lang: Language,
+    ingredient_id: UUID | None = None,
 ) -> tuple[dict[GoodsKey, WantedLine], list[str]]:
     """Aggregate what the given recipes need, keyed by the goods (``goods_key``).
 
@@ -84,6 +85,11 @@ async def collect_shopping_items(
     A line the shelf covers stays, with a zero shortfall: a list already carrying
     other recipes' need for the goods may still be short. Left out are lines marked
     "Always at home" and lines whose measure cannot be compared with the shelf's.
+
+    With *ingredient_id* only that ingredient's goods are collected, from every line
+    that asks for them, so the need recorded on the list is the recipe's whole need.
+    The cook asked for those goods by name, so a measure that cannot be compared does
+    not leave them out: the shelf then counts for nothing.
     """
     merged: dict[GoodsKey, WantedLine] = {}
     shelves: dict[GoodsKey, dict[UUID, Decimal]] = {}
@@ -113,14 +119,15 @@ async def collect_shopping_items(
         )
 
         ingredients = {ing.id: ing for ing in recipe.ingredients}
-        for ing in avail.ingredients:
+        for ing in _asked_for(avail.ingredients, ingredient_id, stock.uoms_by_id):
             source = ingredients[ing.ingredient_id]
             if exclusions.excludes(ing.name, source.template_id):
                 continue
             # On the shelf, but the measures do not meet (200 g asked, 2 pieces held).
             # Neither a shortage nor cover is known, and buying the whole requirement
             # would send the cook for goods they have. The recipe card names the line.
-            if ing.status == 'incomparable':
+            comparable = ing.status != 'incomparable'
+            if not comparable and ingredient_id is None:
                 continue
             key = goods_key(ing.name, ing.required_uom_id, stock.uoms_by_id)
             line = merged.setdefault(
@@ -144,7 +151,7 @@ async def collect_shopping_items(
             # Keyed by product: read again for a second recipe, it is the same goods
             # and not more of them. Goods found by name count like linked ones.
             product = resolve_template(source, stock)
-            if product is not None:
+            if product is not None and comparable:
                 shelves.setdefault(key, {})[product.id] = in_unit(
                     Decimal(str(ing.available_quantity or 0)),
                     ing.required_uom_id,
@@ -156,6 +163,25 @@ async def collect_shopping_items(
         line['available'] = sum(shelves.get(key, {}).values(), Decimal(0))
         line['quantity'] = _shortfall(line['by_recipe'].values(), line['available'])
     return merged, recipe_names
+
+
+def _asked_for(
+    lines: list[IngredientAvailability],
+    ingredient_id: UUID | None,
+    uoms_by_id: Mapping[UUID, UomDTO],
+) -> list[IngredientAvailability]:
+    """Every line, or with *ingredient_id* the lines asking for the same goods."""
+    if ingredient_id is None:
+        return lines
+    named = next((ing for ing in lines if ing.ingredient_id == ingredient_id), None)
+    if named is None:
+        raise NotFoundException('ingredient')
+    wanted = goods_key(named.name, named.required_uom_id, uoms_by_id)
+    return [
+        ing
+        for ing in lines
+        if goods_key(ing.name, ing.required_uom_id, uoms_by_id) == wanted
+    ]
 
 
 def _shortfall(needs: Iterable[Decimal], available: Decimal) -> Decimal:
@@ -439,10 +465,14 @@ async def add_recipes_to_shopping_list(
     shopping_list_id: UUID | None,
     lang: Language,
     list_name: str | None = None,
+    ingredient_id: UUID | None = None,
 ) -> AddToShoppingListResponse:
-    """Add the recipes' outstanding ingredients to a list, creating one if needed."""
+    """Add the recipes' outstanding ingredients to a list, creating one if needed.
+
+    With *ingredient_id*, of the one recipe given, only that ingredient's goods.
+    """
     merged, _recipe_names = await collect_shopping_items(
-        db, org_id, recipe_ids, servings, scale, lang
+        db, org_id, recipe_ids, servings, scale, lang, ingredient_id
     )
 
     if not shopping_list_id and not any(

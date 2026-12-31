@@ -53,6 +53,9 @@ class AddToShoppingListRequest(BaseModel):
     scale: Decimal | None = Field(default=None, gt=0, le=MAX_SCALE)
     """How much of the recipe to buy for, stated as a multiplier. Wins over
     ``servings`` when both arrive."""
+    ingredient_id: UUID | None = None
+    """Add only this ingredient's goods, also when their measure cannot be compared
+    with the shelf's. Every ingredient the recipe lacks when null."""
 
 
 class LinkIngredientTemplateRequest(BaseModel):

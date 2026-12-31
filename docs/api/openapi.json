@@ -54851,6 +54851,18 @@
               }
             ],
             "title": "Scale"
+          },
+          "ingredient_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ingredient Id"
           }
         },
         "type": "object",
@@ -75519,6 +75531,17 @@
               }
             ],
             "title": "Template Name"
+          },
+          "stock_product_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stock Product Name"
           },
           "is_spice": {
             "type": "boolean",

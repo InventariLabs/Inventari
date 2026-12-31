@@ -226,6 +226,12 @@ under each release's tag:
   entry of its navigation. For a module:
   `approvals_api.register_target_lines_provider` puts a target's lines beside
   the decision.
+- **One line per ingredient on the recipe page**: a mark for whether you have it,
+  the amount the way the recipe writes it (**¾ tsp**, **1½ cups**) and the name.
+  A tap opens the rest: what is in stock and where, the amount counted against
+  it, and the actions, among them adding that one ingredient to the shopping
+  list. Recipes imported earlier read the same way. In the API,
+  `POST /recipes/{id}/add-to-shopping-list` takes an `ingredient_id`.
 - **A recipe is written on its own page**, laid out like the recipe itself:
   every text you can change has a dashed line, and each group's steps stand
   beside its ingredients. Adding, editing and checking an imported recipe all

@@ -85,8 +85,6 @@
     "modules/purchase_orders/pages/PurchaseOrderDetailPage.tsx::status.${po.status}": 1,
     "modules/purchase_orders/pages/PurchaseOrdersPage.tsx::status.${status}": 1,
     "modules/recipes/components/AllergenPicker.tsx::allergens.${key}": 1,
-    "modules/recipes/components/IngredientRow.tsx::common:units.${ingredient.available_uom}": 1,
-    "modules/recipes/components/IngredientRow.tsx::common:units.${uom}": 1,
     "modules/recipes/components/MealPlanCalendar.tsx::meal_planner.slots.${slot.toLowerCase()}": 2,
     "modules/recipes/components/MealPlanPickerModal.tsx::meal_planner.slots.${SLOT_KEYS[s]}": 1,
     "modules/recipes/components/PickingItemRow.tsx::picking.not_taken.${refusal}": 1,
