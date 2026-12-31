@@ -303,6 +303,9 @@ function PasswordsCard({
           disabled={!mayTurnOff}
           onCheckedChange={(passwords_enabled) => set({ passwords_enabled })}
         />
+        <p className="text-sm text-on-secondary">
+          {t("settings.signIn.blocked")}
+        </p>
         {!saved.passwords_enabled && !mayTurnOff && (
           <p role="status" className="text-sm text-on-warning">
             {t("settings.signIn.passwordsComeBack")}

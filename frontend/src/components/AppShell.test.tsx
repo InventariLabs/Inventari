@@ -25,6 +25,7 @@ import "@/modules/spaces/module";
 import { useActionBarStore } from "@/store/actionBarStore";
 import { useFormGuardStore } from "@/store/formGuardStore";
 import { SessionEndedError, extractApiError } from "@/lib/errors";
+import { noteUnsavedWork } from "@/lib/signInAgain";
 import { http, HttpResponse } from "msw";
 import { server } from "@/test/mocks/server";
 
@@ -191,6 +192,18 @@ describe("AppShell — a session that ends under a form holding work says so", (
     });
 
     expect(authState.logout).toHaveBeenCalledWith("sessionEnded");
+  });
+
+  it("says on the way back from the provider that a change was not saved", () => {
+    const error = vi.spyOn(toast, "error").mockReturnValue("id");
+    noteUnsavedWork();
+    renderShell().unmount();
+    renderShell();
+
+    expect(error).toHaveBeenCalledExactlyOnceWith(
+      "You were signed in again. Check your last change: it was not saved.",
+      expect.anything(),
+    );
   });
 
   it("says the work was not kept when no toast carried the news", () => {

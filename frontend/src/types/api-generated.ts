@@ -1222,6 +1222,10 @@ export interface paths {
          *     user, unless it occurs within a short grace window (concurrent requests from a React
          *     StrictMode double-mount, mobile reloads or several tabs).
          *
+         *     A session opened through the sign-in provider, and every session while passwords
+         *     are off, is renewed for 7 days from its sign-in: after that the answer is 401
+         *     ``SIGN_IN_AGAIN``, with the provider's ``start_url`` while its button is shown.
+         *
          *     A caller with no cookie gets 204: the app asks on every load, before a session
          *     exists. An unreadable, revoked or expired token is a 401.
          */
@@ -42389,9 +42393,7 @@ export interface operations {
             };
             header?: never;
             path?: never;
-            cookie?: {
-                sign_in_flow?: string | null;
-            };
+            cookie?: never;
         };
         requestBody?: never;
         responses: {

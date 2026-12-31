@@ -864,6 +864,7 @@ ERRORS_PT: ErrorMessages = {
     'outside_identity_several_invitations': 'Mais de uma organização convidou este e-mail. Abra o link do convite que quer usar e crie sua conta lá.',
     'outside_identity_other_subject': 'Esta conta já está ligada a outra conta neste provedor de login. Entre com sua senha ou crie uma em “Esqueceu sua senha?”.',
     'passwords_turned_off': 'O login com senha está desativado aqui. Use o botão do provedor na tela de login.',
+    'sign_in_again': 'Faça login novamente.',
     'sign_in_issuer_insecure': 'O endereço do provedor precisa começar com https://. O http:// simples só é aceito para um servidor na sua própria rede.',
     'sign_in_issuer_unreachable': 'O provedor de login não respondeu como esperado. Confira o endereço ou tente novamente em instantes.',
     'sign_in_issuer_unsuitable': 'Este provedor não oferece o tipo de login que o Inventari usa (OpenID Connect com código de autorização).',

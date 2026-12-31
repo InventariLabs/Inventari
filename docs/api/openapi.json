@@ -3374,22 +3374,6 @@
               ],
               "title": "Iss"
             }
-          },
-          {
-            "name": "sign_in_flow",
-            "in": "cookie",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Sign In Flow"
-            }
           }
         ],
         "responses": {
@@ -3511,7 +3495,7 @@
           "Authentication"
         ],
         "summary": "Refresh Token",
-        "description": "Refresh JWT token using HttpOnly cookie.\n\nImplements refresh token rotation: the old refresh token is blacklisted and a new\none is issued. Reuse of a blacklisted one revokes the entire token family for that\nuser, unless it occurs within a short grace window (concurrent requests from a React\nStrictMode double-mount, mobile reloads or several tabs).\n\nA caller with no cookie gets 204: the app asks on every load, before a session\nexists. An unreadable, revoked or expired token is a 401.",
+        "description": "Refresh JWT token using HttpOnly cookie.\n\nImplements refresh token rotation: the old refresh token is blacklisted and a new\none is issued. Reuse of a blacklisted one revokes the entire token family for that\nuser, unless it occurs within a short grace window (concurrent requests from a React\nStrictMode double-mount, mobile reloads or several tabs).\n\nA session opened through the sign-in provider, and every session while passwords\nare off, is renewed for 7 days from its sign-in: after that the answer is 401\n``SIGN_IN_AGAIN``, with the provider's ``start_url`` while its button is shown.\n\nA caller with no cookie gets 204: the app asks on every load, before a session\nexists. An unreadable, revoked or expired token is a 401.",
         "operationId": "refresh_token_api_v1_auth_refresh_post",
         "parameters": [
           {

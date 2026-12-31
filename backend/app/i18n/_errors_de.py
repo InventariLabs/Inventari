@@ -1016,6 +1016,7 @@ ERRORS_DE: ErrorMessages = {
     'outside_identity_several_invitations': 'Mehr als eine Organisation hat diese E-Mail-Adresse eingeladen. Öffnen Sie den gewünschten Einladungslink und erstellen Sie dort Ihr Konto.',
     'outside_identity_other_subject': 'Dieses Konto ist bereits mit einem anderen Konto bei diesem Anmeldeanbieter verbunden. Melden Sie sich mit Ihrem Passwort an oder legen Sie eines über „Passwort vergessen?“ fest.',
     'passwords_turned_off': 'Die Anmeldung mit Passwort ist hier ausgeschaltet. Verwenden Sie die Schaltfläche des Anmeldeanbieters auf der Anmeldeseite.',
+    'sign_in_again': 'Bitte melden Sie sich erneut an.',
     'sign_in_issuer_insecure': 'Die Adresse des Anbieters muss mit https:// beginnen. Einfaches http:// ist nur für einen Server im eigenen Netz erlaubt.',
     'sign_in_issuer_unreachable': 'Der Anmeldeanbieter hat nicht wie erwartet geantwortet. Prüfen Sie seine Adresse oder versuchen Sie es gleich noch einmal.',
     'sign_in_issuer_unsuitable': 'Dieser Anbieter bietet die Anmeldung, die Inventari verwendet, nicht an (OpenID Connect mit Autorisierungscode).',

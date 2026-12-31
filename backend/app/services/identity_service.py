@@ -27,6 +27,7 @@ from app.i18n.service import get_current_lang, get_error_message
 from app.models.user import User
 from app.services import permissions_service
 from app.services._org_reads import DEFERRED_DTO_COLUMNS
+from app.services.sign_in_provider_service import sign_in_is_too_old_async
 from app.services.token_service import verify_token_async
 
 
@@ -173,9 +174,9 @@ async def user_from_refresh_cookie(
     cannot send a bearer header. Never rotates or reissues tokens.
 
     Returns None if the cookie is absent, malformed, expired, revoked, older than
-    a password change, not a refresh token, or the user is inactive, blocked or an
-    assistant. It authenticates, so unlike ``/auth/refresh`` it must honour
-    ``exp``.
+    a password change, not a refresh token, waiting for a new sign-in, or the user
+    is inactive, blocked or an assistant. It authenticates, so unlike
+    ``/auth/refresh`` it must honour ``exp``.
     """
     if not refresh_token:
         return None
@@ -207,6 +208,9 @@ async def user_from_refresh_cookie(
     if await token_blacklist.is_issued_before_credential_change(
         user_id, payload.get('iat')
     ):
+        return None
+    # A session /auth/refresh no longer renews opens no files either.
+    if await sign_in_is_too_old_async(db, payload):
         return None
     # The organization is not needed to serve a file, so its eager load is skipped.
     user = await db.get(User, user_id, options=[lazyload(User.organization)])

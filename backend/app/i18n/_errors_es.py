@@ -1013,6 +1013,7 @@ ERRORS_ES: ErrorMessages = {
     'outside_identity_several_invitations': 'Más de una organización ha invitado a este correo. Abra el enlace de la invitación que quiera usar y cree allí su cuenta.',
     'outside_identity_other_subject': 'Esta cuenta ya está vinculada a otra cuenta de este proveedor de inicio de sesión. Inicie sesión con su contraseña o cree una con «¿Olvidó su contraseña?».',
     'passwords_turned_off': 'El inicio de sesión con contraseña está desactivado aquí. Use el botón del proveedor en la pantalla de inicio de sesión.',
+    'sign_in_again': 'Debe iniciar sesión de nuevo.',
     'sign_in_issuer_insecure': 'La dirección del proveedor debe empezar por https://. Solo se acepta http:// para un servidor de su propia red.',
     'sign_in_issuer_unreachable': 'El proveedor de inicio de sesión no ha respondido como se esperaba. Compruebe su dirección o inténtelo de nuevo en un momento.',
     'sign_in_issuer_unsuitable': 'Este proveedor no ofrece el tipo de inicio de sesión que usa Inventari (OpenID Connect con código de autorización).',

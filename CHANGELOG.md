@@ -107,7 +107,8 @@ under each release's tag:
   OpenID Connect provider, set up in **Settings → Sign-in**. Passwords keep
   working beside it until they are turned off, and
   [the guide](docs/SIGN_IN_PROVIDER.md) says how to get back in if the provider
-  fails.
+  fails. Such a sign-in lasts 7 days, so somebody blocked at the provider loses
+  access within that time; while passwords are off, a password sign-in does too.
 - For a module: **a public link to one of its records**, for people without an
   account. `PublicLinks` keeps the link, `PublicLinkCard` shows its address and
   QR code and replaces it or switches it off, and `PublicPageFrame` draws the

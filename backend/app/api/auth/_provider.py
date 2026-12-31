@@ -12,7 +12,7 @@ from datetime import UTC, datetime, timedelta
 from urllib.parse import urlencode
 
 import jwt
-from fastapi import APIRouter, Cookie, Depends, Request
+from fastapi import APIRouter, Depends, Request
 from fastapi.responses import RedirectResponse
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -71,19 +71,27 @@ def _in_app(path: str) -> str:
     return f'{settings.FRONTEND_URL.rstrip("/")}{path}'
 
 
-def _to_app(path: str, *, refusal: str | None = None) -> RedirectResponse:
-    """Into the app, dropping the flow's cookie."""
+def _cookie_of(state: str) -> str:
+    """One cookie per flow: two tabs sent to the provider at once both finish."""
+    return f'{_COOKIE}_{state[:16]}'
+
+
+def _to_app(
+    path: str, *, refusal: str | None = None, spent: str | None = None
+) -> RedirectResponse:
+    """Into the app, dropping the cookie of the flow that is over."""
     if refusal:
         page = _TRIAL_PAGE if path == _TRIAL_PAGE else '/login'
         path = f'{page}?{urlencode({"signInError": refusal})}'
     response = RedirectResponse(_in_app(path), status_code=303)
-    response.delete_cookie(
-        _COOKIE,
-        path=_COOKIE_PATH,
-        secure=not (settings.DEBUG or settings.TESTING),
-        httponly=True,
-        samesite='lax',
-    )
+    if spent:
+        response.delete_cookie(
+            spent,
+            path=_COOKIE_PATH,
+            secure=not (settings.DEBUG or settings.TESTING),
+            httponly=True,
+            samesite='lax',
+        )
     response.headers['Cache-Control'] = 'no-store'
     return response
 
@@ -160,7 +168,7 @@ async def start_provider_sign_in(
         return _to_app(path, refusal=refused.key)
     response = RedirectResponse(address, status_code=303)
     response.set_cookie(
-        _COOKIE,
+        _cookie_of(flow.state),
         _seal(flow, path, invite),
         max_age=int(_FLOW_LIFETIME.total_seconds()),
         path=_COOKIE_PATH,
@@ -181,25 +189,30 @@ async def finish_provider_sign_in(
     state: str | None = None,
     error: str | None = None,
     iss: str | None = None,
-    sign_in_flow: str | None = Cookie(None),
     db: AsyncSession = Depends(get_async_db, scope='function'),
 ) -> RedirectResponse:
     """Check the provider's answer and open a session for the person it names."""
-    kept = _unseal(sign_in_flow)
+    cookie = _cookie_of(state or '')
+    kept = _unseal(request.cookies.get(cookie))
     if kept is None:
         return _to_app('/', refusal='sign_in_expired')
     flow, path, invite = kept
+    # The cookie's name holds only the start of the state.
     if not secrets.compare_digest(flow.state.encode(), (state or '').encode()):
         return _to_app(path, refusal='sign_in_expired')
+
+    def refused_with(key: str) -> RedirectResponse:
+        return _to_app(path, refusal=key, spent=cookie)
+
     provider = await enabled_provider_async(db)
     if provider is None:
-        return _to_app(path, refusal='sign_in_provider_off')
+        return refused_with('sign_in_provider_off')
     if error == 'access_denied':
-        return _to_app(path, refusal='sign_in_cancelled')
+        return refused_with('sign_in_cancelled')
     # RFC 9207: a provider that names itself in the answer must be this one.
     if not code or iss not in (None, provider.issuer):
-        return _to_app(path, refusal='sign_in_answer_invalid')
-    response = _to_app(path)
+        return refused_with('sign_in_answer_invalid')
+    response = _to_app(path, spent=cookie)
     try:
         answer = await oidc_client.read_answer_async(
             client_of(provider), flow, code, redirect_uri()
@@ -221,5 +234,5 @@ async def finish_provider_sign_in(
         # Answered, not raised, so what was written before it must be undone here.
         await db.rollback()
         blocked = refused.key == 'user_blocked'
-        return _to_app(path, refusal='account_inactive' if blocked else refused.key)
+        return refused_with('account_inactive' if blocked else refused.key)
     return response

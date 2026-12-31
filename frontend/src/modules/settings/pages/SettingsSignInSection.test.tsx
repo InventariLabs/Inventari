@@ -192,6 +192,16 @@ describe("SettingsSignInSection", () => {
     );
   });
 
+  it("says how soon somebody blocked at the provider is out", async () => {
+    renderPage(SAVED);
+
+    expect(
+      await screen.findByText(/loses access here within 7 days/),
+    ).toHaveTextContent(
+      "To shut somebody out at once, block them in Inventari.",
+    );
+  });
+
   it("names the way back before passwords are turned off", async () => {
     const user = userEvent.setup();
     const sent = renderPage(SAVED);

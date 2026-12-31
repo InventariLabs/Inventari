@@ -3,6 +3,11 @@ import type { InternalAxiosRequestConfig } from "axios";
 import i18next from "i18next";
 
 import { SessionEndedError, isServerRefusal } from "@/lib/errors";
+import {
+  goToProvider,
+  noteUnsavedWork,
+  signInAgainUrl,
+} from "@/lib/signInAgain";
 import { useFormGuardStore } from "@/store/formGuardStore";
 
 import { readFileRefusal } from "./fileRefusal";
@@ -34,6 +39,8 @@ let _sessionOver = false;
 // sign-in that follows unmounts the form, and a request answered after that
 // still has to say the work was not kept.
 let _endedOverWork = false;
+// Set when that round is taking the browser to the sign-in provider.
+let _leaving = false;
 
 export const tokenStore = {
   get: () => _accessToken,
@@ -41,6 +48,7 @@ export const tokenStore = {
     _accessToken = token;
     _sessionOver = false;
     _endedOverWork = false;
+    _leaving = false;
   },
   clear: () => {
     _accessToken = null;
@@ -137,6 +145,7 @@ function sessionEndedError(
         READ_ONLY_POST_ENDPOINTS.has(lastSegment)));
   const holdsUnsavedWork =
     _endedOverWork || useFormGuardStore.getState().dirtyForm !== null;
+  if (_leaving && (!reads || holdsUnsavedWork)) noteUnsavedWork();
   return new SessionEndedError(
     !reads
       ? i18next.t("common:errors.sessionEnded")
@@ -222,6 +231,10 @@ api.interceptors.response.use(
         originalRequest.headers.Authorization = `Bearer ${access_token}`;
         return api(originalRequest);
       } catch (caught) {
+        // A session that owes the provider a new sign-in goes there, not to
+        // the sign-in screen.
+        const providerUrl = signInAgainUrl(caught);
+        _leaving = providerUrl !== null;
         // The caller whose request started this is told that the session
         // ended, not the refusal's raw sentence or its own generic failure.
         const refreshError = isServerRefusal(caught)
@@ -236,7 +249,10 @@ api.interceptors.response.use(
           _sessionOver = true;
           // Read before the event: its listener is what drops the form.
           _endedOverWork = useFormGuardStore.getState().dirtyForm !== null;
-          window.dispatchEvent(new CustomEvent("auth:logout"));
+          // No sign-out on the way to the provider: unmounting the screen
+          // would drop the unsaved counts the tab keeps for the way back.
+          if (providerUrl) goToProvider(providerUrl);
+          else window.dispatchEvent(new CustomEvent("auth:logout"));
         }
         return Promise.reject(refreshError);
       } finally {

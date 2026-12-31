@@ -7,11 +7,12 @@
  * requests it was queueing. So the refresh call has to carry the header by
  * hand; this pins it.
  */
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import i18next from "i18next";
 import { server } from "@/test/mocks/server";
 import { apiErrorStatus, extractApiError } from "@/lib/errors";
+import { takeUnsavedNote } from "@/lib/signInAgain";
 import { useFormGuardStore } from "@/store/formGuardStore";
 import { api, tokenStore } from "./client";
 import { nextTurn } from "@/test/time";
@@ -564,5 +565,83 @@ describe("a read that meets the end of the session while a form holds unsaved wo
     expect(await message(api.get("/things"))).toBe(
       i18next.t("common:errors.sessionEndedRead"),
     );
+  });
+});
+
+describe("a session that owes the sign-in provider a new sign-in", () => {
+  const owed = (startUrl?: string) =>
+    http.post("*/api/v1/auth/refresh", () =>
+      HttpResponse.json(
+        {
+          detail: {
+            code: "SIGN_IN_AGAIN",
+            message: "It is time to sign in again.",
+            ...(startUrl && { start_url: startUrl }),
+          },
+        },
+        { status: 401 },
+      ),
+    );
+  const refuse = () =>
+    HttpResponse.json({ detail: "stale token" }, { status: 401 });
+  const replace = vi.fn();
+  const signOut = vi.fn();
+
+  beforeEach(() => {
+    server.use(http.all("*/api/v1/things", refuse));
+    vi.stubGlobal("location", {
+      ...window.location,
+      pathname: "/inventory",
+      search: "?page=2",
+      hash: "",
+      replace,
+    });
+    window.addEventListener("auth:logout", signOut);
+    tokenStore.set("expired-token");
+  });
+
+  afterEach(() => {
+    window.removeEventListener("auth:logout", signOut);
+    useFormGuardStore.getState().setDirtyForm(null);
+    vi.unstubAllGlobals();
+    vi.clearAllMocks();
+    takeUnsavedNote();
+  });
+
+  it("goes to the provider and back to the page, without signing out", async () => {
+    server.use(owed("/api/v1/auth/provider/start"));
+
+    await api.get("/things").catch(() => undefined);
+
+    expect(replace).toHaveBeenCalledExactlyOnceWith(
+      "/api/v1/auth/provider/start?next=%2Finventory%3Fpage%3D2",
+    );
+    // Signing out would unmount the screen, and its kept counts with it.
+    expect(signOut).not.toHaveBeenCalled();
+    // A read with nothing on screen loses nothing.
+    expect(takeUnsavedNote()).toBe(false);
+  });
+
+  it.each([
+    ["a save", () => api.post("/things", {}), null],
+    ["a read under a typed form", () => api.get("/things"), "Goods receipt"],
+  ])("notes for the way back that %s was lost", async (_name, run, form) => {
+    server.use(owed("/api/v1/auth/provider/start"));
+    useFormGuardStore.getState().setDirtyForm(form);
+
+    await run().catch(() => undefined);
+
+    expect(takeUnsavedNote()).toBe(true);
+    expect(takeUnsavedNote()).toBe(false);
+  });
+
+  it("signs out where the provider's button is hidden", async () => {
+    server.use(owed());
+
+    await api.post("/things", {}).catch(() => undefined);
+
+    expect(replace).not.toHaveBeenCalled();
+    expect(signOut).toHaveBeenCalledOnce();
+    expect(takeUnsavedNote()).toBe(false);
   });
 });
