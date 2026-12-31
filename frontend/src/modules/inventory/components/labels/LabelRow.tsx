@@ -46,11 +46,12 @@ export function LabelRow({
     <tr
       data-testid="label-row"
       // A tap on the checkbox's 44px square is already the box's click (the label
-      // forwards it); counting it too toggled twice.
+      // forwards it), a button keeps its own, and the confirmation a cell raises
+      // is portalled outside the row although its clicks bubble to it.
       onClick={(e) => {
-        if (!(e.target as HTMLElement).closest("label, button")) {
-          onToggleSelect();
-        }
+        const target = e.target as HTMLElement;
+        if (!e.currentTarget.contains(target)) return;
+        if (!target.closest("label, button")) onToggleSelect();
       }}
       className={`group cursor-pointer transition-colors ${
         isSelected
