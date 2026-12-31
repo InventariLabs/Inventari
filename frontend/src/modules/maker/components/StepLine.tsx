@@ -103,7 +103,7 @@ export function StepCard({
   return (
     <section
       ref={anchorRef}
-      className="rounded-xl border-2 border-primary-700 bg-surface-card dark:border-primary-500"
+      className="rounded-xl border-2 border-primary-700 bg-surface-card [overflow-wrap:anywhere] dark:border-primary-500"
       data-testid={testId}
     >
       <div className="space-y-2 rounded-t-[10px] bg-primary-50 p-4 dark:bg-primary-950/30 md:p-6">

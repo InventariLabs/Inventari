@@ -1211,7 +1211,7 @@
     "undo": "Deshacer este paso",
     "guardName": "El paso",
     "waitsUntil": "En espera. Listo: {{until}}.",
-    "thenWaits": "Después espera {{duration}}. Listo: {{until}}.",
+    "thenWaits": "Después espera {{duration}}, listo: {{until}}.",
     "waiting": "Reposa {{duration}}, hasta: {{until}}",
     "waited": "Reposó {{duration}}, hasta: {{until}}",
     "weighedAt": "Pesaba {{weight}}",

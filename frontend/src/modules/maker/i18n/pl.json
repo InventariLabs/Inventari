@@ -1275,7 +1275,7 @@
     "undo": "Cofnij ten krok",
     "guardName": "Krok",
     "waitsUntil": "Jeszcze czeka. Gotowe: {{until}}.",
-    "thenWaits": "Potem czeka {{duration}}. Gotowe: {{until}}.",
+    "thenWaits": "Potem czeka {{duration}}, gotowe: {{until}}.",
     "waiting": "Leży {{duration}}, do: {{until}}",
     "waited": "Leżało {{duration}}, do: {{until}}",
     "weighedAt": "Ważyło {{weight}}",

@@ -1205,7 +1205,7 @@
     "undo": "Desfazer esta etapa",
     "guardName": "A etapa",
     "waitsUntil": "Aguardando. Pronto: {{until}}.",
-    "thenWaits": "Depois espera {{duration}}. Pronto: {{until}}.",
+    "thenWaits": "Depois espera {{duration}}, pronto: {{until}}.",
     "waiting": "Descansa {{duration}}, até: {{until}}",
     "waited": "Descansou {{duration}}, até: {{until}}",
     "weighedAt": "Pesava {{weight}}",

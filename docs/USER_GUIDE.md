@@ -2523,7 +2523,7 @@ waiting, the page says until when. The last step is weighing or counting what
 came out, also for a recipe without steps, and **Finish** in the header opens
 it. Beside the steps are the weight that went in and the weight expected, and
 the ingredients with their cost. Under **Part already ready? Add it to stock
-now**, **Add a ready part** puts part of the output on the shelf with its own
+now — the batch stays open**, **Add a ready part** puts part of the output on the shelf with its own
 day and batch (bottling part of a vat).
 
 **Finish batch** takes the quantity the whole batch made, ready parts included,

@@ -1211,7 +1211,7 @@
     "undo": "Annuler cette étape",
     "guardName": "L’étape",
     "waitsUntil": "En attente. Prêt : {{until}}.",
-    "thenWaits": "Ensuite, attente de {{duration}}. Prêt : {{until}}.",
+    "thenWaits": "Ensuite, attente de {{duration}}, prêt : {{until}}.",
     "waiting": "Repose {{duration}}, jusqu’à : {{until}}",
     "waited": "A reposé {{duration}}, jusqu’à : {{until}}",
     "weighedAt": "Pesait {{weight}}",

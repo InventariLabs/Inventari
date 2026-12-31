@@ -1205,7 +1205,7 @@
     "undo": "Undo this step",
     "guardName": "The step",
     "waitsUntil": "Still waiting. Ready: {{until}}.",
-    "thenWaits": "Then it waits {{duration}}. Ready: {{until}}.",
+    "thenWaits": "Then it waits {{duration}}, ready: {{until}}.",
     "waiting": "Waits {{duration}}, until {{until}}",
     "waited": "Waited {{duration}}, until {{until}}",
     "weighedAt": "Weighed {{weight}}",

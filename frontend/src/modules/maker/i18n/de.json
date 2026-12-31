@@ -1205,7 +1205,7 @@
     "undo": "Schritt zurücknehmen",
     "guardName": "Der Schritt",
     "waitsUntil": "Wartet noch. Fertig: {{until}}.",
-    "thenWaits": "Danach wartet es {{duration}}. Fertig: {{until}}.",
+    "thenWaits": "Danach wartet es {{duration}}, fertig: {{until}}.",
     "waiting": "Ruht {{duration}}, bis {{until}}",
     "waited": "Hat {{duration}} geruht, bis {{until}}",
     "weighedAt": "Wog {{weight}}",

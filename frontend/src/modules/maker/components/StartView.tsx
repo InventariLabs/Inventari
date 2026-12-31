@@ -87,7 +87,7 @@ export function StartView({
     />
   );
   return (
-    <div className="grid items-start gap-4 md:gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+    <div className="grid grid-cols-1 items-start gap-4 md:gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
       <StepLine aria-label={t("start.steps")}>
         <StepItem state="current" number={1}>
           <StepCard
