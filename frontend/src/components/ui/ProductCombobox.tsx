@@ -392,19 +392,23 @@ function usePanelPlacement({
   searching,
   empty,
   footer,
+  ownEmptyPanel,
   reset,
 }: {
   open: boolean;
   inputRef: React.RefObject<HTMLInputElement | null>;
   resultCount: number;
-  /** The panel holds a one-line message (searching, nothing found), not rows. */
+  /** The panel holds a message (searching, nothing found), not rows. */
   searching: boolean;
   empty: boolean;
   /** An "add as new" panel stands under the rows. */
   footer: boolean;
+  /** The caller draws the "nothing found" state, which may hold a form. */
+  ownEmptyPanel: boolean;
   reset: () => void;
 }): ListPanelPlace | null {
   const loadingOrEmpty = searching || empty;
+  const tallEmpty = empty && ownEmptyPanel;
   const resetRef = useRef(reset);
   resetRef.current = reset;
   const [panelPos, setPanelPos] = useState<ListPanelPlace | null>(null);
@@ -419,9 +423,12 @@ function usePanelPlacement({
     const update = () => {
       const rect = inputRef.current?.getBoundingClientRect();
       if (!rect) return;
-      const estimatedHeight = loadingOrEmpty
+      const messageOrRows = loadingOrEmpty
         ? 120
         : Math.min(240, Math.max(56, resultCount * 48 + (footer ? 160 : 0)));
+      // A form is given the full panel: opened into less room than it needs,
+      // its button is out of sight at the window's edge.
+      const estimatedHeight = tallEmpty ? 240 : messageOrRows;
       setPanelPos(
         placeListPanel(
           rect,
@@ -434,7 +441,15 @@ function usePanelPlacement({
     update();
     window.addEventListener("resize", update);
     return () => window.removeEventListener("resize", update);
-  }, [open, inputRef, resultCount, loadingOrEmpty, footer, inputMoves]);
+  }, [
+    open,
+    inputRef,
+    resultCount,
+    loadingOrEmpty,
+    tallEmpty,
+    footer,
+    inputMoves,
+  ]);
 
   // Closes the list when the form scrolls, but only if the input really moved and
   // was at rest:
@@ -691,6 +706,7 @@ export function ProductCombobox<T extends ProductComboboxOption>({
     searching: showLoading,
     empty: showEmpty,
     footer: !!footer,
+    ownEmptyPanel: !!renderNoResults,
     reset,
   });
 

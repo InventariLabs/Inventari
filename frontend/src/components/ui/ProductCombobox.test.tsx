@@ -245,6 +245,38 @@ describe("ProductCombobox", () => {
     expect(panel()).toHaveStyle({ top: "344px" });
   });
 
+  it("opens a caller's 'nothing found' panel upwards when it has no room below", async () => {
+    // The panel holds a form. A one-line message fits into the room left under
+    // the box; the form does not, and its button would be out of sight.
+    const user = userEvent.setup();
+    search.mockResolvedValue([]);
+    render(
+      <ProductCombobox
+        {...baseProps}
+        renderNoResults={(query) => <button type="button">Add {query}</button>}
+      />,
+    );
+    const input = screen.getByRole("combobox");
+    const bottom = window.innerHeight - 130;
+    vi.spyOn(input, "getBoundingClientRect").mockImplementation(
+      () =>
+        ({
+          top: bottom - 40,
+          bottom,
+          left: 0,
+          right: 200,
+          width: 200,
+        }) as DOMRect,
+    );
+
+    await user.type(input, "la");
+    const add = await screen.findByRole("button", { name: "Add la" });
+
+    const panel = add.closest<HTMLElement>('[style*="position: fixed"]');
+    expect(panel?.style.bottom).not.toBe("");
+    expect(panel?.style.top).toBe("");
+  });
+
   it("keeps the typed text when the box scrolls its own long text sideways", async () => {
     // A name too long for the box scrolls inside it when the focus comes
     // back — after a refused "add as new", say. That is not the page moving
