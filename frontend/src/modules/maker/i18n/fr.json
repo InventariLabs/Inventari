@@ -51,7 +51,7 @@
     "status": {
       "all": "Tous",
       "draft": "Planifié",
-      "completed": "Terminé",
+      "completed": "Prêt",
       "cancelled": "Annulé",
       "reversed": "Contrepassé",
       "in_progress": "En cours"
@@ -164,10 +164,10 @@
     }
   },
   "detail": {
-    "title": "Lot",
+    "title": "Produit",
     "subtitle": "Ses ingrédients, ses coûts et son état.",
     "back": "Retour à la liste",
-    "loading": "Chargement du lot…",
+    "loading": "Chargement…",
     "complete": "Terminer le lot",
     "cancel": "Annuler le lot",
     "completeSuccess": "Production terminée",
@@ -190,39 +190,31 @@
       "keep": "Garder le lot"
     },
     "reverseConfirm": {
-      "title": "Annuler la clôture de ce lot ?",
-      "description": "Les ingrédients retournent aux emplacements et aux lots d'où ils ont été pris, et ce que le lot a donné quitte son emplacement. Le lot reste enregistré, marqué comme annulé.",
+      "title": "Annuler la clôture ?",
+      "description": "Les ingrédients retournent là où ils ont été pris et ce qui a été fait sort du stock. L'entrée reste dans l'historique, marquée comme annulée.",
       "confirm": "Oui, annuler la clôture"
     },
     "card": {
       "outputLot": "Lot de la production",
-      "totalCost": "Coût total",
-      "totalCostUndone": "Coût avant l'annulation du lot",
+      "totalCostUndone": "Coût avant l'annulation de la clôture",
       "created": "Créé",
       "productionDate": "Date de production",
       "plannedFor": "Prévu pour",
       "notes": "Notes",
-      "actualQty": "Production réelle",
       "plannedSuffix": "prévu : {{qty}}",
-      "overproduced": "Surproduction",
-      "resultPerUnit": "({{amount}} / {{unit}})",
       "totalCostAfterClosing": "Coût total après clôture",
       "unitCost": "{{amount}} / {{unit}}",
-      "unshelvedCost": "{{amount}} du coût de ce lot ne figure pas en stock : ce qu'il a donné a été vendu ou utilisé avant sa clôture.",
-      "unshelvedValue": "Ce qui a été vendu ou utilisé avant la clôture de ce lot est sorti du stock à {{amount}} de plus que ce que le lot a finalement coûté.",
+      "unshelvedCost": "{{amount}} de ce coût ne figure pas en stock : ce qui a été fait a été vendu ou utilisé avant la clôture.",
+      "unshelvedValue": "Ce qui a été vendu ou utilisé avant la clôture est sorti du stock à {{amount}} de plus que son coût final.",
       "totalCostGap_one": "{{count}} ingrédient a été prélevé sur un stock sans coût, il manque donc dans ce total : {{names}}. L'aperçu avant l'enregistrement peut afficher un montant plus élevé, car il peut estimer un coût manquant d'après un autre stock ou des offres de fournisseurs.",
       "totalCostGap_other": "{{count}} ingrédients ont été prélevés sur un stock sans coût, ils manquent donc dans ce total : {{names}}. L'aperçu avant l'enregistrement peut afficher un montant plus élevé, car il peut estimer un coût manquant d'après un autre stock ou des offres de fournisseurs.",
-      "closedRunCostGap_one": "{{count}} ingrédient a été prélevé sur un stock sans coût, il manque donc dans ce total : {{names}}. Le lot est clôturé, son coût restera donc inconnu.",
-      "closedRunCostGap_other": "{{count}} ingrédients ont été prélevés sur un stock sans coût, ils manquent donc dans ce total : {{names}}. Le lot est clôturé, leur coût restera donc inconnu.",
+      "closedRunCostGap_one": "{{count}} ingrédient a été prélevé sur un stock sans coût, il manque donc dans ce total : {{names}}. La fabrication est clôturée, son coût restera donc inconnu.",
+      "closedRunCostGap_other": "{{count}} ingrédients ont été prélevés sur un stock sans coût, ils manquent donc dans ce total : {{names}}. La fabrication est clôturée, leur coût restera donc inconnu.",
       "estimatedAtCompletion": "Estimation à la clôture",
-      "estimatedOver": "Coût réel : {{amount}} au-dessus de l'estimation",
-      "estimatedUnder": "Coût réel : {{amount}} en dessous de l'estimation",
-      "estimatedOnTarget": "Le coût réel correspond à l'estimation",
-      "takenSoFar": "Coût des ingrédients",
-      "belowPlan": "Sous le plan"
+      "takenSoFar": "Coût des ingrédients"
     },
     "ingredients": "Ce qui est entré dans ce lot",
-    "emptyLines": "Aucun ingrédient n'a été enregistré pour ce lot.",
+    "emptyLines": "Aucun ingrédient n'a été enregistré.",
     "plannedIngredients": "Consommation prévue",
     "plannedIngredientsHint": "Ce que ce lot prendra. Rien n'est encore sorti du stock. Les quantités sont lues dans la formule à la clôture : modifier la formule change un lot planifié.",
     "emptyLinesPlanned": "Ce lot ne consommerait rien — sa formule ne liste aucun ingrédient.",
@@ -233,8 +225,8 @@
     "stockMoves": "Mouvements de stock",
     "stockMove": {
       "dir": "Mouvement",
-      "product": "Produit / lot",
-      "lot": "Lot",
+      "product": "Produit / numéro",
+      "lot": "Numéro",
       "unknownProduct": "Produit inconnu",
       "qty": "Qté"
     },
@@ -242,7 +234,6 @@
       "ingredient": "Ingrédient",
       "qty": "Quantité consommée",
       "qtyPlanned": "Quantité prévue",
-      "qtyReturned": "Quantité prélevée",
       "unitCost": "Prix",
       "lineCost": "Coût",
       "otherCosts": "Main-d’œuvre et coûts fixes",
@@ -260,11 +251,11 @@
     },
     "edit": "Modifier",
     "save": "Enregistrer",
-    "saveFailed": "Échec de l'enregistrement du lot",
+    "saveFailed": "Échec de l'enregistrement",
     "cancelEdit": "Abandonner les modifications",
     "duplicate": "Dupliquer",
-    "duplicated": "Lot dupliqué",
-    "duplicateFailed": "Échec de la duplication du lot",
+    "duplicated": "Copie créée",
+    "duplicateFailed": "La copie n'a pas pu être créée",
     "plannedQty": "Quantité prévue",
     "productionDate": "Date de production",
     "notes": "Notes",
@@ -344,7 +335,7 @@
     "noBomAction": "Ajouter une formule",
     "cancelFailed": "Échec de l'annulation de la production",
     "reverse": "Annuler la clôture",
-    "reverseNeedsManager": "Annuler un lot terminé revient à un responsable — demandez à une personne qui peut gérer la production.",
+    "reverseNeedsManager": "Annuler une clôture revient à un responsable — demandez à une personne qui peut gérer la production.",
     "reverseSuccess": "Clôture annulée",
     "reverseFailed": "Impossible d'annuler la clôture",
     "yieldSaved": "Rendement mis à jour",
@@ -362,7 +353,7 @@
       "title": "Supprimer cette formule ?",
       "description": "Ses ingrédients et ses étapes disparaissent avec elle. Les lots déjà enregistrés sont conservés."
     },
-    "notFound": "Lot introuvable",
+    "notFound": "Introuvable",
     "plannedShortageHint_one": "La consommation prévue dépasse le stock — il manque {{count}} ingrédient. La clôture de cette production sera refusée.",
     "plannedShortageHint_other": "La consommation prévue dépasse le stock — il manque {{count}} ingrédients. La clôture de cette production sera refusée.",
     "processStepMinutesLabel": "Minutes de l'étape {{number}}",
@@ -777,7 +768,7 @@
     "bestBeforeLabel": "Date de péremption",
     "bestBeforeFromShelfLife_one": "Proposée à partir de la durée de conservation du produit : {{count}} jour.",
     "bestBeforeFromShelfLife_other": "Proposée à partir de la durée de conservation du produit : {{count}} jours.",
-    "bestBeforeNoShelfLife": "Le produit n'a pas de durée de conservation sur sa fiche : rien n'est proposé. Laissez vide pour un lot sans date.",
+    "bestBeforeNoShelfLife": "Le produit n'a pas de durée de conservation sur sa fiche : rien n'est proposé. Laissez vide s'il n'y a pas de date.",
     "bestBeforeNoShelfLifeHome": "Indiquez sur la fiche du produit combien de jours il se conserve, et la date se remplira toute seule la prochaine fois.",
     "card": {
       "title": "Lot fabriqué",
@@ -789,17 +780,17 @@
       "printLabels": "Imprimer les étiquettes du lot",
       "printJarLabels": "Imprimer les étiquettes des bocaux",
       "jarLabelsTitle": "Étiquettes des bocaux",
-      "record": "Fiche de lot",
+      "record": "Fiche de fabrication",
       "hold": "Bloquer",
       "release": "Libérer",
-      "heldToast_one": "Le lot est bloqué. Rien n'y sera pris tant qu'il n'est pas libéré.",
-      "heldToast_other": "Les lots sont bloqués. Rien n'y sera pris tant qu'ils ne sont pas libérés.",
-      "releasedToast_one": "Le lot est libéré et peut de nouveau être utilisé.",
-      "releasedToast_other": "Les lots sont libérés et peuvent de nouveau être utilisés.",
-      "holdFailed": "L'état du lot n'a pas pu être modifié.",
-      "holdTitle_one": "Bloquer ce lot ?",
-      "holdTitle_other": "Bloquer ces lots ?",
-      "holdMessage": "Un lot bloqué reste sur son étagère, mais aucune fabrication, préparation ni expédition n'y prend tant qu'il n'est pas libéré.",
+      "heldToast_one": "Bloqué. Rien n'y sera pris tant que vous ne le libérez pas.",
+      "heldToast_other": "Bloqués. Rien n'y sera pris tant que vous ne les libérez pas.",
+      "releasedToast_one": "Libéré, de nouveau utilisable.",
+      "releasedToast_other": "Libérés, de nouveau utilisables.",
+      "holdFailed": "L'état n'a pas pu être modifié.",
+      "holdTitle_one": "Bloquer ?",
+      "holdTitle_other": "Bloquer ?",
+      "holdMessage": "Ce qui est bloqué reste sur son étagère, mais aucune fabrication, préparation ni expédition n'y prend tant qu'il n'est pas libéré.",
       "holdReason": "Pourquoi est-il bloqué ?",
       "state": {
         "quarantined": "Bloqué",
@@ -813,9 +804,9 @@
     "bestBeforeShortcuts": "Se conserve"
   },
   "record": {
-    "title": "Fiche de lot",
+    "title": "Fiche de fabrication",
     "subtitle": "Lot {{batch}}",
-    "kicker": "Fiche de lot · {{number}}",
+    "kicker": "Fiche de fabrication · {{number}}",
     "recipe": "Formule",
     "batch": "Lot",
     "planned": "Prévu",
@@ -850,7 +841,7 @@
     "deleteFailed": "Le fichier n'a pas pu être retiré.",
     "deleteFile": "Retirer {{name}}",
     "confirmDeleteTitle": "Retirer ce fichier ?",
-    "confirmDeleteMessage": "{{name}} est supprimé du lot."
+    "confirmDeleteMessage": "{{name}} est détaché et supprimé."
   },
   "labelling": {
     "contains": "Contient",
@@ -1045,13 +1036,8 @@
     "plannedHint": "Ce que ce lot prendra, tel que saisi. Rien n’est encore sorti du stock.",
     "estimateSummary": "Estimé : {{qty}}",
     "estimateSuffix": "estimé : {{qty}}",
-    "batchYield": "Rendement de ce lot",
     "perBatch": "{{qty}} par lot",
-    "recipeYield": "Formule : {{qty}} par lot",
-    "aboveYield": "Au-dessus du rendement de la formule",
     "percent": "{{value}} %",
-    "lostMoney": "{{amount}} du coût du lot est parti dans ce qui manque",
-    "gainedMoney": "Vaut {{amount}} au coût du lot",
     "scaleFrom": "Indiquez combien de {{name}} vous avez ; les autres lignes suivent dans la même proportion. Une ligne que vous modifiez reste telle que vous l’avez saisie.",
     "scaleFromClasses": "Indiquez combien vous avez de chaque classe ; les autres lignes suivent le poids total. Une ligne que vous modifiez reste telle que vous l’avez saisie.",
     "classLabel": "{{group}} · {{name}}",
@@ -1060,8 +1046,7 @@
     "fillClassLabel": "Produit pour {{group}}",
     "fillWithOwn": "Revenir à {{name}}",
     "split": "Répartition des classes : ce que vous mettez (la formule)",
-    "splitShare": "{{share}} % ({{planned}} %)",
-    "belowYield": "Sous l’estimation"
+    "splitShare": "{{share}} % ({{planned}} %)"
   },
   "yields": {
     "title": "Ce qu’ont donné les derniers lots",
@@ -1095,23 +1080,20 @@
   "notes": {
     "add": "Ajouter une note",
     "edit": "Modifier les notes",
-    "hint": "Modifiables pendant que le lot est en cours et après sa clôture ; chaque modification est dans le journal d’audit."
+    "hint": "Modifiables pendant le travail et après la clôture ; chaque modification est dans le journal d’audit."
   },
   "processingLoss": {
-    "label": "Perte de fabrication",
-    "gainLabel": "Prise de poids",
-    "weights": "{{in}} mis, {{out}} obtenus",
-    "expected": "Attendue : {{percent}} %",
-    "aboveExpected": "Plus que les {{percent}} % attendus",
-    "expectedLoss": "Une perte de {{percent}}% était attendue"
+    "label": "Perte de fabrication"
   },
   "closing": {
     "batch": "Lot de la production",
     "batchNamedAfterDay": "Laissé vide, le lot porte le nom du jour de fabrication, par exemple {{example}}."
   },
   "goodBatch": {
-    "mark": "Lot particulièrement réussi",
-    "makeAgain": "Refaire comme celui-ci"
+    "mark": "Marquer comme particulièrement réussi",
+    "makeAgain": "Refaire",
+    "unmark": "Retirer la mention « particulièrement réussi »",
+    "marked": "Particulièrement réussi"
   },
   "expectedLoss": {
     "stated": "Perte de fabrication : {{percent}} % attendus",
@@ -1177,5 +1159,48 @@
     },
     "unitsLoadFailed": "Les unités n'ont pas pu être chargées, les ingrédients ne peuvent donc pas recevoir d'unité.",
     "recipeProductsLoadFailed": "La liste des produits qui ont déjà une formule n'a pas pu être chargée."
+  },
+  "finished": {
+    "title": "Produit",
+    "out": "Obtenu",
+    "lost": "Perdu",
+    "gained": "Gagné",
+    "inRecipe": "formule : {{value}}",
+    "inRecipeLoss": "formule : {{value}} de perte",
+    "lostNote": "{{percent}} % de perte",
+    "gainedNote": "{{percent}} % de plus",
+    "costKg": "Le kilo a coûté",
+    "costLitre": "Le litre a coûté",
+    "costPiece": "La pièce a coûté",
+    "costUnit": "Coût de 1 {{unit}}",
+    "wentIn": "Mis en œuvre : {{weight}}",
+    "cameOut": "Obtenu : {{qty}}",
+    "recipeWeight": "Formule : {{weight}}",
+    "barText": "Mis en œuvre : {{in}}, obtenu : {{out}}.",
+    "barTextExpected": "Mis en œuvre : {{in}}, obtenu : {{out}}, formule : {{expected}}.",
+    "made": "Comment il a été fait",
+    "weighIngredients": "Peser les ingrédients",
+    "weighOutput": "Peser ce qui est prêt",
+    "countOutput": "Compter ce qui est prêt",
+    "measureOutput": "Mesurer ce qui est prêt",
+    "besideRecipe": "{{took}}, formule : {{recipe}}",
+    "sameDay": "le jour même",
+    "fromTo": "Du {{from}} au {{to}}",
+    "ingredients": "Ingrédients",
+    "ingredientsAndCost": "Ingrédients et coût",
+    "total": "Total",
+    "label": "Étiquette",
+    "labelsTitle": "Étiquettes",
+    "number": "Numéro",
+    "addBestBefore": "Ajouter une date",
+    "notesAndPhotos": "Note et photos",
+    "noNotes": "Rien de noté pour l'instant.",
+    "addPhoto": "Ajouter une photo",
+    "change": "Modifier",
+    "printLabels": "Imprimer les étiquettes",
+    "printLabelsShort": "Étiquettes",
+    "makeAgainShort": "Refaire",
+    "noMoves": "Aucun mouvement de stock.",
+    "undone": "Annulé : les ingrédients sont revenus en stock et ce qui avait été fait en a été retiré."
   }
 }

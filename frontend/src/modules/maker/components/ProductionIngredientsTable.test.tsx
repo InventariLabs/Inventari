@@ -709,9 +709,8 @@ describe("ProductionIngredientsTable — one consumption, one figure", () => {
 
 describe("ProductionIngredientsTable — the quantity is named for the run's state", () => {
   it.each([
-    ["a finished run", {}, "detail.line.qty"],
+    ["a started run", {}, "detail.line.qty"],
     ["a planned run", { isPlanned: true }, "detail.line.qtyPlanned"],
-    ["a run taken back", { returned: true }, "detail.line.qtyReturned"],
   ])("heads the column of %s", (_state, props, key) => {
     render(
       <ProductionIngredientsTable

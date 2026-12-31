@@ -99,6 +99,18 @@ describe("LineRow", () => {
 });
 
 describe("FoldRow", () => {
+  it("says what its rows add up to while it is closed", () => {
+    render(
+      <FoldRow title="Ingredients" amount="106.86" data-testid="fold">
+        <p>Sugar</p>
+      </FoldRow>,
+    );
+
+    expect(screen.getByTestId("fold-toggle")).toHaveTextContent(
+      "Ingredients106.86",
+    );
+  });
+
   it("stays open when the screen is left and drawn again", async () => {
     const fold = (
       <FoldRow title="Files" data-testid="files">

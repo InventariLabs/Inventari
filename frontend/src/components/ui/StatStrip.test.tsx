@@ -186,4 +186,17 @@ describe("StatFigure", () => {
     expect(screen.getByTestId("late")).toHaveClass("text-on-danger", "mt-1");
     expect(screen.getByText("0")).toHaveClass("text-on");
   });
+
+  it("draws what belongs to the figures under them, in the same frame", () => {
+    const { container } = renderStrip(
+      <StatStrip
+        items={[{ key: "a", label: "Came out", value: "4 kg" }]}
+        footer={<p>Weighed in at 5 kg</p>}
+      />,
+    );
+
+    const frame = container.firstElementChild!;
+    expect(frame.lastElementChild).toHaveTextContent("Weighed in at 5 kg");
+    expect(frame.lastElementChild).toHaveClass("basis-full");
+  });
 });

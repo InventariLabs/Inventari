@@ -6,9 +6,6 @@ import {
   Copy,
   Pencil,
   Play,
-  Repeat,
-  Star,
-  Undo2,
   XCircle,
 } from "lucide-react";
 import { PageActions, type PageAction } from "@/module-sdk";
@@ -69,13 +66,10 @@ function recordActions(
     canWrite: boolean;
     isDuplicating: boolean;
     onEdit: () => void;
-    onToggleGood: () => void;
-    onMakeAgain: () => void;
     onDuplicate: () => void;
   },
 ): PageAction[] {
   if (!run.canWrite) return [];
-  const completed = run.order.status === "COMPLETED";
   return listed([
     run.order.status === "DRAFT" && {
       id: "edit",
@@ -83,28 +77,6 @@ function recordActions(
       icon: <Pencil size={16} aria-hidden="true" />,
       testId: "maker-detail-edit-button",
       onSelect: run.onEdit,
-    },
-    completed && {
-      id: "good-batch",
-      label: t("goodBatch.mark"),
-      icon: (
-        <Star
-          size={16}
-          aria-hidden="true"
-          className={
-            run.order.good_batch ? "fill-current text-on-warning" : undefined
-          }
-        />
-      ),
-      testId: "maker-detail-good-batch",
-      onSelect: run.onToggleGood,
-    },
-    completed && {
-      id: "make-again",
-      label: t("goodBatch.makeAgain"),
-      icon: <Repeat size={16} aria-hidden="true" />,
-      testId: "maker-detail-make-again",
-      onSelect: run.onMakeAgain,
     },
     {
       id: "duplicate",
@@ -117,25 +89,24 @@ function recordActions(
   ]);
 }
 
-/** Cancelling and taking back, for a manager only. */
-function undoActions(
+/** Cancelling an open run, for a manager only. */
+function cancelActions(
   t: Translate,
   run: {
     order: ProductionOrder;
     canManage: boolean;
+    canWrite: boolean;
     canMoveStock: boolean;
-    takesBack: boolean;
     onCancel: () => void;
-    onReverse: () => void;
   },
 ): PageAction[] {
   const { status } = run.order;
   const cancels =
     status === "DRAFT" || (status === "IN_PROGRESS" && run.canMoveStock);
-  const reverses = status === "COMPLETED" && run.canMoveStock;
-  if (!run.takesBack) return [];
-  return listed([
-    cancels && {
+  // A writer who may not cancel is told why.
+  if (!cancels || !(run.canManage || run.canWrite)) return [];
+  return [
+    {
       id: "cancel",
       label: t("detail.cancel"),
       icon: <XCircle size={16} aria-hidden="true" />,
@@ -145,21 +116,11 @@ function undoActions(
       testId: "maker-detail-cancel-button",
       onSelect: run.onCancel,
     },
-    reverses && {
-      id: "reverse",
-      label: t("detail.reverse"),
-      icon: <Undo2 size={16} aria-hidden="true" />,
-      destructive: true,
-      disabled: !run.canManage,
-      description: run.canManage ? undefined : t("detail.reverseNeedsManager"),
-      testId: "maker-detail-reverse-button",
-      onSelect: run.onReverse,
-    },
-  ]);
+  ];
 }
 
 /**
- * The actions of a run in a phone's header: the step that finishes it in the
+ * The actions of an open run in a phone's header: the step that finishes it in the
  * bar, the rest behind the three dots. The same rights as
  * `ProductionRunActions`, which draws the run from `md` up and holds the
  * dialogs opened here through `handles`.
@@ -189,8 +150,6 @@ export function PhoneRunActions({
   const underWay = order.status === "IN_PROGRESS";
   const startsOrFinishes = isDraft && canWrite && canMoveStock;
   const finishes = underWay && canWrite && canMoveStock;
-  // A run that may not be taken back by this account says why.
-  const takesBack = canManage || canWrite;
 
   const offered = [
     ...stepActions(t, {
@@ -205,8 +164,6 @@ export function PhoneRunActions({
       canWrite,
       isDuplicating,
       onEdit,
-      onToggleGood: () => handles.goodBatch.current?.toggleGood(),
-      onMakeAgain: () => handles.goodBatch.current?.open(),
       onDuplicate: () => duplicate(order.id),
     }),
     // A run from before recipes had identities has no recipe_id.
@@ -219,13 +176,12 @@ export function PhoneRunActions({
         testId: "maker-detail-view-recipe",
       },
     ]),
-    ...undoActions(t, {
+    ...cancelActions(t, {
       order,
       canManage,
+      canWrite,
       canMoveStock,
-      takesBack,
       onCancel,
-      onReverse: () => handles.reverse.current?.open(),
     }),
   ];
 

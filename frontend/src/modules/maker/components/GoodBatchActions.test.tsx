@@ -1,7 +1,8 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, render } from "@testing-library/react";
+import { createRef } from "react";
 import { MemoryRouter } from "react-router-dom";
-import { GoodBatchActions } from "./GoodBatchActions";
+import { GoodBatchActions, type GoodBatchHandle } from "./GoodBatchActions";
 import { productionOrder, productionOrderLine } from "@/test/factories/maker";
 import type { PreselectedProduct } from "@/modules/maker/hooks/useProductionSheet";
 
@@ -33,9 +34,11 @@ beforeEach(() => {
 });
 
 function renderActions(goodBatch: boolean) {
+  const handle = createRef<GoodBatchHandle>();
   render(
     <MemoryRouter>
       <GoodBatchActions
+        handle={handle}
         order={productionOrder({
           status: "COMPLETED",
           good_batch: goodBatch,
@@ -54,27 +57,26 @@ function renderActions(goodBatch: boolean) {
       />
     </MemoryRouter>,
   );
+  return handle;
 }
 
 describe("a closed run's batch", () => {
-  it("is marked as especially good, and unmarked", () => {
-    renderActions(false);
-    const mark = screen.getByTestId("maker-detail-good-batch");
+  it("is marked as especially good", () => {
+    const handle = renderActions(false);
 
-    expect(mark).toHaveAttribute("aria-pressed", "false");
-    fireEvent.click(mark);
+    act(() => handle.current?.toggleGood());
+
     expect(mocks.update).toHaveBeenCalledWith({
       orderId: "ord-1",
       data: { good_batch: true },
     });
   });
 
-  it("says it is marked, and takes the mark back", () => {
-    renderActions(true);
-    const mark = screen.getByTestId("maker-detail-good-batch");
+  it("takes the mark back", () => {
+    const handle = renderActions(true);
 
-    expect(mark).toHaveAttribute("aria-pressed", "true");
-    fireEvent.click(mark);
+    act(() => handle.current?.toggleGood());
+
     expect(mocks.update).toHaveBeenCalledWith({
       orderId: "ord-1",
       data: { good_batch: false },
@@ -82,9 +84,9 @@ describe("a closed run's batch", () => {
   });
 
   it("is made again from its recipe and what it put in", () => {
-    renderActions(true);
+    const handle = renderActions(true);
 
-    fireEvent.click(screen.getByTestId("maker-detail-make-again"));
+    act(() => handle.current?.open());
 
     expect(mocks.opened.at(-1)).toEqual({
       output_template_id: "tpl-output",
@@ -100,9 +102,11 @@ describe("a closed run's batch", () => {
   it("is made again sized by its output when that is how it was made", () => {
     // Its rows hold the flour of a starter made on the way, summed with the
     // bread's own: the form opens at the 4 kg everything was counted from.
+    const handle = createRef<GoodBatchHandle>();
     render(
       <MemoryRouter>
         <GoodBatchActions
+          handle={handle}
           order={productionOrder({
             status: "COMPLETED",
             recipe_id: "recipe-1",
@@ -121,7 +125,7 @@ describe("a closed run's batch", () => {
       </MemoryRouter>,
     );
 
-    fireEvent.click(screen.getByTestId("maker-detail-make-again"));
+    act(() => handle.current?.open());
 
     expect(mocks.opened.at(-1)).toEqual({
       output_template_id: "tpl-output",

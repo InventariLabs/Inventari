@@ -729,7 +729,7 @@ describe("ProductionListPage on a phone", () => {
     expect(made).toHaveTextContent("LOT-7");
     expect(made).toHaveTextContent("4 kg");
     expect(made).toHaveTextContent("12.50");
-    expect(made).toHaveTextContent("Completed");
+    expect(made).toHaveTextContent("Done");
     expect(within(made).queryByRole("button")).not.toBeInTheDocument();
     expect(planned).toHaveTextContent("Partly covered");
     expect(planned).toHaveTextContent(

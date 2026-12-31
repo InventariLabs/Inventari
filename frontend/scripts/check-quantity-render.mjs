@@ -39,13 +39,14 @@ const BASELINE_PATH = resolve(ROOT, "scripts/quantity-render-baseline.json");
 
 /**
  * The shared resolvers. `lib/i18nHelpers.ts` alone may read a symbol without
- * one; `wmsUnitLabel` wraps `unitLabel`, `quantityText` wraps
- * `formatQuantityLocalized`.
+ * one; `wmsUnitLabel` wraps `unitLabel`, `quantityText` and `readableAmount`
+ * wrap `formatQuantityLocalized`.
  */
 export const RESOLVERS = [
   "formatQuantityLocalized",
   "getDocumentUnitLabel",
   "quantityText",
+  "readableAmount",
   "unitLabel",
   "wmsUnitLabel",
 ];

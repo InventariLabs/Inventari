@@ -72,26 +72,3 @@ describe("a ticked step that waits", () => {
     );
   });
 });
-
-describe("a finished run's steps", () => {
-  it.each(["COMPLETED", "CANCELLED", "REVERSED"] as const)(
-    "of a %s run are read back, each with its day or as not ticked",
-    (status) => {
-      render(
-        <RunSteps
-          canWrite
-          order={productionOrder({ status, steps: [cured, smoked] })}
-        />,
-      );
-
-      expect(screen.getByText("Cure in the fridge")).toBeInTheDocument();
-      expect(screen.getByTestId("maker-step-0-day")).toHaveTextContent(
-        "Mar 2, 2026",
-      );
-      expect(screen.getByTestId("maker-step-1-day")).toHaveTextContent(
-        "not ticked",
-      );
-      expect(screen.queryByRole("checkbox")).toBeNull();
-    },
-  );
-});

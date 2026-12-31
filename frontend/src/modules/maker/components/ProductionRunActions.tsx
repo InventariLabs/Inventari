@@ -3,10 +3,8 @@ import { CheckCircle2, Copy, Pencil } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { useCanWrite } from "@/hooks/useCanWrite";
 import { CancelRunButton } from "@/modules/maker/components/CancelRunButton";
-import { ReverseRunAction } from "@/modules/maker/components/ReverseRunAction";
 import { ProductionStatusBadge } from "@/modules/maker/components/ProductionStatusBadge";
 import { FinishRunAction } from "@/modules/maker/components/FinishRunAction";
-import { GoodBatchActions } from "@/modules/maker/components/GoodBatchActions";
 import { StartRunAction } from "@/modules/maker/components/StartRunAction";
 import type { RunHandles } from "@/modules/maker/lib/runActionHandle";
 import type {
@@ -30,15 +28,14 @@ interface Props {
 }
 
 /**
- * The status and the actions of a run from `md` up. A phone has the same
+ * The status and the actions of an open run from `md` up. A phone has the same
  * actions in its header (`PhoneRunActions`), which opens the dialogs held here,
  * so they stay mounted across a change of width.
  *
- * Cancel and undo are the manager's; the other actions are for an account that
- * may write, and a reader sees the status alone. Starting, completing,
- * finishing, cancelling a run in progress and undoing one move stock: their
- * endpoints ask for items:write on top of the module's own key, and so do the
- * buttons.
+ * Cancel is the manager's; the other actions are for an account that may write,
+ * and a reader sees the status alone. Starting, completing, finishing and
+ * cancelling a run in progress move stock: their endpoints ask for items:write
+ * on top of the module's own key, and so do the buttons.
  */
 export function ProductionRunActions({
   order,
@@ -104,18 +101,6 @@ export function ProductionRunActions({
         <FinishRunAction
           order={order}
           handle={handles.finish}
-          headless={headless}
-        />
-      )}
-      <ReverseRunAction
-        order={order}
-        handle={handles.reverse}
-        headless={headless}
-      />
-      {order.status === "COMPLETED" && canWrite && (
-        <GoodBatchActions
-          order={order}
-          handle={handles.goodBatch}
           headless={headless}
         />
       )}

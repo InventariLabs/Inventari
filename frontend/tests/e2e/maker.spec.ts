@@ -121,7 +121,7 @@ test.describe("Maker — production list page", () => {
       "All",
       "Planned",
       "In progress",
-      "Completed",
+      "Done",
       "Cancelled",
     ]) {
       await expect(

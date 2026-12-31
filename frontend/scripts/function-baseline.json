@@ -3,905 +3,532 @@
   "note": "Per-function debt over the eslint limit; eslint.config.js relaxes the files named here. A plain run of scripts/check-function-baseline.mjs fails on any mismatch in either direction. Only --write-baseline writes this file.",
   "complexity": {
     "src/components/AppShell.tsx": {
-      "AppShell": [
-        24
-      ]
+      "AppShell": [24]
     },
     "src/components/CommandPalette.tsx": {
-      "CommandPalette": [
-        22
-      ]
+      "CommandPalette": [22]
     },
     "src/components/ModuleShell.tsx": {
-      "ModuleShell": [
-        21
-      ]
+      "ModuleShell": [21]
     },
     "src/components/import/ImportWizardSheet.tsx": {
-      "ImportWizardSheet": [
-        22
-      ]
+      "ImportWizardSheet": [22]
     },
     "src/components/ui/Input.tsx": {
-      "Arrow function": [
-        24
-      ]
+      "Arrow function": [24]
     },
     "src/components/ui/ListControlBar.tsx": {
-      "ListControlBar": [
-        21
-      ]
+      "ListControlBar": [21]
     },
     "src/components/ui/NativeSelect.tsx": {
-      "Arrow function": [
-        21
-      ]
+      "Arrow function": [21]
     },
     "src/components/ui/ProductCombobox.tsx": {
-      "ProductCombobox": [
-        25
-      ]
+      "ProductCombobox": [25]
     },
     "src/components/ui/SearchableCombobox.tsx": {
-      "Arrow function": [
-        21
-      ]
+      "Arrow function": [21]
     },
     "src/hooks/useLocationPicker.ts": {
-      "useLocationPicker": [
-        21
-      ]
+      "useLocationPicker": [21]
     },
     "src/hooks/usePartnerPicker.ts": {
-      "usePartnerPicker": [
-        24
-      ]
+      "usePartnerPicker": [24]
     },
     "src/hooks/useScannerInput.ts": {
-      "Arrow function": [
-        22
-      ]
+      "Arrow function": [22]
     },
     "src/lib/errors.ts": {
-      "extractApiError": [
-        25
-      ]
+      "extractApiError": [25]
     },
     "src/lib/scan/scanSubject.ts": {
-      "scanSubject": [
-        21
-      ]
+      "scanSubject": [21]
     },
     "src/modules/approvals/components/ApprovalDeadEndNotice.tsx": {
-      "DeadEnd": [
-        23
-      ]
+      "DeadEnd": [23]
     },
     "src/modules/approvals/components/ApprovalDecisionButtons.tsx": {
-      "ApprovalDecisionButtons": [
-        22
-      ]
+      "ApprovalDecisionButtons": [22]
     },
     "src/modules/approvals/components/ApproveConfirmDialog.tsx": {
-      "ApproveConfirmDialog": [
-        24
-      ]
+      "ApproveConfirmDialog": [24]
     },
     "src/modules/approvals/pages/WorkflowSettingsPage.tsx": {
-      "WorkflowSettingsPage": [
-        24
-      ]
+      "WorkflowSettingsPage": [24]
     },
     "src/modules/equipment/components/AssetInfoPhone.tsx": {
-      "AssetInfoPhone": [
-        21
-      ]
+      "AssetInfoPhone": [21]
     },
     "src/modules/equipment/components/AssetInfoTab.tsx": {
-      "InfoTab": [
-        22
-      ]
+      "InfoTab": [22]
     },
     "src/modules/equipment/components/AssetTimeline.tsx": {
-      "eventFromServer": [
-        25
-      ]
+      "eventFromServer": [25]
     },
     "src/modules/equipment/components/CreateCampaignModal.tsx": {
-      "CreateCampaignModal": [
-        23
-      ]
+      "CreateCampaignModal": [23]
     },
     "src/modules/equipment/components/DynamicFieldsCard.tsx": {
-      "DynamicField": [
-        23
-      ]
+      "DynamicField": [23]
     },
     "src/modules/equipment/components/EmployeeAutocomplete.tsx": {
-      "EmployeeAutocomplete": [
-        23
-      ]
+      "EmployeeAutocomplete": [23]
     },
     "src/modules/equipment/components/assetUtils.ts": {
-      "getEquipmentMeta": [
-        22
-      ]
+      "getEquipmentMeta": [22]
     },
     "src/modules/equipment/hooks/useEquipmentForm.ts": {
-      "Async arrow function": [
-        25
-      ]
+      "Async arrow function": [25]
     },
     "src/modules/equipment/pages/AddEquipmentPage.tsx": {
-      "AddEquipmentPage": [
-        25
-      ]
+      "AddEquipmentPage": [25]
     },
     "src/modules/equipment/pages/AssetDetailPage.tsx": {
-      "AssetDetailPage": [
-        25
-      ]
+      "AssetDetailPage": [25]
     },
     "src/modules/equipment/pages/AttestationPublicPage.tsx": {
-      "AttestationPublicPage": [
-        24
-      ]
+      "AttestationPublicPage": [24]
     },
     "src/modules/equipment/pages/AuditCampaignsPage.tsx": {
-      "AuditCampaignsPage": [
-        25
-      ]
+      "AuditCampaignsPage": [25]
     },
     "src/modules/equipment/pages/EquipmentLocationsPage.tsx": {
-      "EquipmentLocationsPage": [
-        23
-      ]
+      "EquipmentLocationsPage": [23]
     },
     "src/modules/inventory/components/ConsumeDialog.tsx": {
-      "ConsumeDialog": [
-        22
-      ]
+      "ConsumeDialog": [22]
     },
     "src/modules/inventory/components/FieldRenderers/DefaultInputField.tsx": {
-      "PlainDefaultInputField": [
-        25
-      ]
+      "PlainDefaultInputField": [25]
     },
     "src/modules/inventory/components/ItemEditModal.tsx": {
-      "ItemEditModal": [
-        25
-      ]
+      "ItemEditModal": [25]
     },
     "src/modules/inventory/components/QuickAddModal.tsx": {
-      "QuickAddModal": [
-        23
-      ]
+      "QuickAddModal": [23]
     },
     "src/modules/inventory/components/StockActionSheet.tsx": {
-      "StockActionSheet": [
-        25
-      ]
+      "StockActionSheet": [25]
     },
     "src/modules/inventory/components/ThresholdQuickSetSheet.tsx": {
-      "ThresholdQuickSetSheet": [
-        22
-      ]
+      "ThresholdQuickSetSheet": [22]
     },
     "src/modules/inventory/components/UnifiedFieldRenderer.tsx": {
-      "Arrow function": [
-        23
-      ]
+      "Arrow function": [23]
     },
     "src/modules/inventory/components/items/HomeProductForm.tsx": {
-      "HomeProductForm": [
-        24
-      ]
+      "HomeProductForm": [24]
     },
     "src/modules/inventory/components/items/ItemDetailContent.tsx": {
-      "ItemDetailContent": [
-        21
-      ]
+      "ItemDetailContent": [21]
     },
     "src/modules/inventory/components/items/ItemMobileCard.tsx": {
-      "ItemMobileCard": [
-        24
-      ]
+      "ItemMobileCard": [24]
     },
     "src/modules/inventory/components/items/ItemTableRow.tsx": {
-      "ItemTableRowBase": [
-        23
-      ]
+      "ItemTableRowBase": [23]
     },
     "src/modules/inventory/components/items/ItemsEmptyState.tsx": {
-      "ItemsEmptyState": [
-        25
-      ]
+      "ItemsEmptyState": [25]
     },
     "src/modules/inventory/components/items/ItemsTotalsFooter.tsx": {
-      "ItemsTotalsFooter": [
-        23
-      ]
+      "ItemsTotalsFooter": [23]
     },
     "src/modules/inventory/components/items/ProductFormContent.tsx": {
-      "FullProductForm": [
-        24
-      ]
+      "FullProductForm": [24]
     },
     "src/modules/inventory/hooks/computeFieldDefinitions.ts": {
-      "Arrow function": [
-        21
-      ]
+      "Arrow function": [21]
     },
     "src/modules/inventory/hooks/useItemForm.ts": {
-      "initialFormState": [
-        32
-      ]
+      "initialFormState": [32]
     },
     "src/modules/inventory/pages/CategoriesPage.tsx": {
-      "CategoriesPage": [
-        25
-      ]
+      "CategoriesPage": [25]
     },
     "src/modules/inventory/pages/ItemsPage.tsx": {
-      "ItemsPage": [
-        23
-      ]
+      "ItemsPage": [23]
     },
     "src/modules/inventory/pages/LabelPoolPage.tsx": {
-      "LabelPoolPage": [
-        25
-      ]
+      "LabelPoolPage": [25]
     },
     "src/modules/inventory/pages/ScanPage.tsx": {
-      "ScanPage": [
-        25
-      ]
+      "ScanPage": [25]
     },
     "src/modules/inventory/pages/StockAsOfPage.tsx": {
-      "StockAsOfResult": [
-        24
-      ]
+      "StockAsOfResult": [24]
     },
     "src/modules/inventory/pages/StockLevelsPage.tsx": {
-      "StockLevelsPage": [
-        23
-      ]
+      "StockLevelsPage": [23]
     },
     "src/modules/inventory/pages/StockMovesPage.tsx": {
-      "StockMovesPage": [
-        25
-      ]
+      "StockMovesPage": [25]
     },
     "src/modules/launcher/components/ModuleTile.tsx": {
-      "ModuleTile": [
-        21
-      ]
+      "ModuleTile": [21]
     },
     "src/modules/launcher/hooks/useLauncherGreeting.ts": {
-      "useLauncherGreeting": [
-        21
-      ]
+      "useLauncherGreeting": [21]
     },
     "src/modules/maker/components/CookForStockModal.tsx": {
-      "CookForStockModal": [
-        25
-      ]
+      "CookForStockModal": [25]
     },
     "src/modules/maker/components/FinishRunAction.tsx": {
-      "FinishRunAction": [
-        25
-      ]
+      "FinishRunAction": [25]
     },
     "src/modules/maker/components/IngredientPriceEditor.tsx": {
-      "IngredientPriceEditor": [
-        24
-      ]
+      "IngredientPriceEditor": [24]
     },
     "src/modules/maker/components/PricingCalculator.tsx": {
-      "PricingCalculator": [
-        25
-      ]
+      "PricingCalculator": [25]
     },
     "src/modules/maker/components/ProductionCreateSheet.tsx": {
-      "ProductionCreateSheet": [
-        23
-      ]
+      "ProductionCreateSheet": [23]
     },
     "src/modules/maker/components/ProductionPreviewSheet.tsx": {
-      "ProductionPreviewSheet": [
-        25
-      ]
-    },
-    "src/modules/maker/components/ProductionRunActions.tsx": {
-      "ProductionRunActions": [
-        21
-      ]
+      "ProductionPreviewSheet": [25]
     },
     "src/modules/maker/components/ProductionRunFields.tsx": {
-      "ProductionRunFields": [
-        21
-      ]
+      "ProductionRunFields": [21]
     },
     "src/modules/maker/components/ProductionTable.tsx": {
-      "Arrow function": [
-        22
-      ]
+      "Arrow function": [22]
     },
     "src/modules/maker/components/RecipeIngredientForm.tsx": {
-      "RecipeIngredientForm": [
-        25
-      ]
+      "RecipeIngredientForm": [25]
     },
     "src/modules/maker/components/RecipeShortageNotice.tsx": {
-      "RecipeShortageNotice": [
-        23
-      ]
+      "RecipeShortageNotice": [23]
     },
     "src/modules/maker/hooks/useIngredientRun.ts": {
-      "useIngredientRun": [
-        22
-      ]
+      "useIngredientRun": [22]
     },
     "src/modules/maker/hooks/useProductionSheet.ts": {
-      "useProductionForm": [
-        22
-      ]
+      "useProductionForm": [22]
     },
     "src/modules/maker/pages/ProductionDetailPage.tsx": {
-      "ProductionDetailPage": [
-        24
-      ]
+      "ProductionDetailPage": [24]
     },
     "src/modules/maker/pages/ProductionListPage.tsx": {
-      "ProductionListPage": [
-        21
-      ]
+      "ProductionListPage": [21]
     },
     "src/modules/maker/pages/ProductionPlanPage.tsx": {
-      "ProductionPlanPage": [
-        21
-      ]
+      "ProductionPlanPage": [21]
     },
     "src/modules/maker/pages/RecipeNewPage.tsx": {
-      "RecipeNewPage": [
-        25
-      ]
+      "RecipeNewPage": [25]
     },
     "src/modules/maker/pages/tabs/CostResultTab.tsx": {
-      "CostResultTab": [
-        25
-      ]
+      "CostResultTab": [25]
     },
     "src/modules/onboarding/pages/OnboardingPage.tsx": {
-      "OnboardingPage": [
-        25
-      ]
+      "OnboardingPage": [25]
     },
     "src/modules/order_link/components/public/OrderForm.tsx": {
-      "OrderForm": [
-        21
-      ]
+      "OrderForm": [21]
     },
     "src/modules/partners/components/PartnerFormModal.tsx": {
-      "Arrow function": [
-        29
-      ],
-      "toForm": [
-        22
-      ]
+      "Arrow function": [29],
+      "toForm": [22]
     },
     "src/modules/partners/pages/PartnersPage.tsx": {
-      "PartnersPage": [
-        21
-      ]
+      "PartnersPage": [21]
     },
     "src/modules/printing/pages/LabelScanPage.tsx": {
-      "LabelScanPage": [
-        25
-      ]
+      "LabelScanPage": [25]
     },
     "src/modules/purchase_orders/components/PricelistFormModal.tsx": {
-      "PricelistFormModal": [
-        25
-      ]
+      "PricelistFormModal": [25]
     },
     "src/modules/purchase_orders/components/PurchaseOrderFormModal.tsx": {
-      "PurchaseOrderFormModal": [
-        22
-      ]
+      "PurchaseOrderFormModal": [22]
     },
     "src/modules/purchase_orders/components/ReorderRuleFormModal.tsx": {
-      "ReorderRuleFormModal": [
-        22
-      ]
+      "ReorderRuleFormModal": [22]
     },
     "src/modules/purchase_orders/hooks/usePOConfirmOffer.ts": {
-      "usePOConfirmOffer": [
-        21
-      ]
+      "usePOConfirmOffer": [21]
     },
     "src/modules/purchase_orders/pages/PurchaseOrderDetailPage.tsx": {
-      "PurchaseOrderDetailPage": [
-        23
-      ]
+      "PurchaseOrderDetailPage": [23]
     },
     "src/modules/purchase_orders/pages/PurchaseOrdersPage.tsx": {
-      "PurchaseOrdersPage": [
-        21
-      ]
+      "PurchaseOrdersPage": [21]
     },
     "src/modules/recipes/components/RecipeCard.tsx": {
-      "RecipeCard": [
-        24
-      ]
+      "RecipeCard": [24]
     },
     "src/modules/recipes/components/RecipeIngredientPrice.tsx": {
-      "RecipeIngredientPrice": [
-        22
-      ]
+      "RecipeIngredientPrice": [22]
     },
     "src/modules/recipes/components/RecipePrintView.tsx": {
-      "RecipePrintView": [
-        24
-      ]
+      "RecipePrintView": [24]
     },
     "src/modules/recipes/components/ShoppingListPreview.tsx": {
-      "ShoppingListPreview": [
-        24
-      ]
+      "ShoppingListPreview": [24]
     },
     "src/modules/recipes/pages/IngredientDefaultsPage.tsx": {
-      "IngredientDefaultsPage": [
-        25
-      ]
+      "IngredientDefaultsPage": [25]
     },
     "src/modules/recipes/pages/MealPlanDetailPage.tsx": {
-      "MealPlanDetailPage": [
-        24
-      ]
+      "MealPlanDetailPage": [24]
     },
     "src/modules/recipes/pages/RecipesPage.tsx": {
-      "RecipesPage": [
-        23
-      ]
+      "RecipesPage": [23]
     },
     "src/modules/rentals/pages/KitsPage.tsx": {
-      "KitSheet": [
-        21
-      ]
+      "KitSheet": [21]
     },
     "src/modules/sales/components/IncomingOrder.tsx": {
-      "Line": [
-        24
-      ]
+      "Line": [24]
     },
     "src/modules/sales/components/OrderLinesEditor.tsx": {
-      "Arrow function": [
-        24
-      ]
+      "Arrow function": [24]
     },
     "src/modules/sales/components/OrderSheets.tsx": {
-      "Arrow function": [
-        25
-      ]
+      "Arrow function": [25]
     },
     "src/modules/sales/components/PriceLists.tsx": {
-      "RowForm": [
-        21
-      ]
+      "RowForm": [21]
     },
     "src/modules/sales/pages/OrderDetailPage.tsx": {
-      "OrderBody": [
-        23
-      ]
+      "OrderBody": [23]
     },
     "src/modules/sales/pages/PricesPage.tsx": {
-      "PricesPage": [
-        22
-      ]
+      "PricesPage": [22]
     },
     "src/modules/settings/components/AppStore.tsx": {
-      "AppStore": [
-        21
-      ]
+      "AppStore": [21]
     },
     "src/modules/settings/components/FocusModeSettings.tsx": {
-      "FocusModeSettings": [
-        22
-      ]
+      "FocusModeSettings": [22]
     },
     "src/modules/settings/components/ModuleSettingsForm.tsx": {
-      "FieldRow": [
-        25
-      ]
+      "FieldRow": [25]
     },
     "src/modules/settings/components/OrganizationMembers.tsx": {
-      "OrganizationMembers": [
-        22
-      ]
+      "OrganizationMembers": [22]
     },
     "src/modules/settings/components/ProfilePasswordCard.tsx": {
-      "ProfilePasswordCard": [
-        21
-      ]
+      "ProfilePasswordCard": [21]
     },
     "src/modules/settings/components/WorkspaceModeSettings.tsx": {
-      "WorkspaceModeSettings": [
-        23
-      ]
+      "WorkspaceModeSettings": [23]
     },
     "src/modules/settings/components/ai/AiConnectionFields.tsx": {
-      "AiConnectionFields": [
-        23
-      ]
+      "AiConnectionFields": [23]
     },
     "src/modules/settings/components/ai/PurposeBindingSelect.tsx": {
-      "PurposeBindingSelect": [
-        24
-      ]
+      "PurposeBindingSelect": [24]
     },
     "src/modules/settings/pages/AuditLogPage.tsx": {
-      "AuditLogPage": [
-        23
-      ]
+      "AuditLogPage": [23]
     },
     "src/modules/settings/pages/ModuleSettingsPage.tsx": {
-      "ModuleSettingsPage": [
-        25
-      ]
+      "ModuleSettingsPage": [25]
     },
     "src/modules/settings/utils/auditChanges.ts": {
-      "Arrow function": [
-        25
-      ],
-      "formatAuditValue": [
-        24
-      ],
-      "leafText": [
-        24
-      ],
-      "walk": [
-        21
-      ]
+      "Arrow function": [25],
+      "formatAuditValue": [24],
+      "leafText": [24],
+      "walk": [21]
     },
     "src/modules/shared/components/BarcodeLabelSheet.tsx": {
-      "BarcodeLabelSheet": [
-        25
-      ]
+      "BarcodeLabelSheet": [25]
     },
     "src/modules/shared/components/LineItemsEditor/LineItemSearchDropdown.tsx": {
-      "Arrow function": [
-        21
-      ],
-      "LineItemSearchDropdown": [
-        25
-      ]
+      "Arrow function": [21],
+      "LineItemSearchDropdown": [25]
     },
     "src/modules/shared/components/LocationContentsSheet.tsx": {
-      "LocationContentsSheet": [
-        24
-      ]
+      "LocationContentsSheet": [24]
     },
     "src/modules/shared/components/ProductDefinitionSheet.tsx": {
-      "DefinitionForm": [
-        23
-      ],
-      "ProductDefinitionSheet": [
-        22
-      ]
+      "DefinitionForm": [23],
+      "ProductDefinitionSheet": [22]
     },
     "src/modules/shared/components/TemplateCard.tsx": {
-      "TemplateCard": [
-        21
-      ]
+      "TemplateCard": [21]
     },
     "src/modules/shared/components/TemplateEditorModal.tsx": {
-      "TemplateEditorModal": [
-        25
-      ]
+      "TemplateEditorModal": [25]
     },
     "src/modules/shared/components/TemplatePhoneRow.tsx": {
-      "TemplatePhoneRow": [
-        21
-      ]
+      "TemplatePhoneRow": [21]
     },
     "src/modules/shared/lib/printQueue.ts": {
-      "optionsBody": [
-        22
-      ]
+      "optionsBody": [22]
     },
     "src/modules/shopping_lists/components/AddFromRecipesModal.tsx": {
-      "AddFromRecipesModal": [
-        21
-      ]
+      "AddFromRecipesModal": [21]
     },
     "src/modules/shopping_lists/components/ShoppingListItemCard.tsx": {
-      "ShoppingListItemCard": [
-        21
-      ]
+      "ShoppingListItemCard": [21]
     },
     "src/modules/shopping_lists/pages/ShoppingListDetailPage.tsx": {
-      "ShoppingListDetailPage": [
-        25
-      ]
+      "ShoppingListDetailPage": [25]
     },
     "src/modules/spaces/components/StorageWizard.tsx": {
-      "StorageWizard": [
-        25
-      ]
+      "StorageWizard": [25]
     },
     "src/modules/spaces/components/storages/StorageDetailPane.tsx": {
-      "StorageDetailPane": [
-        25
-      ]
+      "StorageDetailPane": [25]
     },
     "src/modules/spaces/components/storages/StorageSettingsTab.tsx": {
-      "StorageSettingsTab": [
-        23
-      ]
+      "StorageSettingsTab": [23]
     },
     "src/modules/spaces/pages/StoragesPage.tsx": {
-      "StoragesPage": [
-        23
-      ]
+      "StoragesPage": [23]
     },
     "src/modules/stock_takes/components/StockTakeItemCard.tsx": {
-      "StockTakeItemCard": [
-        21
-      ]
+      "StockTakeItemCard": [21]
     },
     "src/modules/stock_takes/components/StockTakePhoneRow.tsx": {
-      "StockTakePhoneRow": [
-        21
-      ]
+      "StockTakePhoneRow": [21]
     },
     "src/modules/stock_takes/components/StockTakeSearchSection.tsx": {
-      "StockTakeSearchSection": [
-        21
-      ]
+      "StockTakeSearchSection": [21]
     },
     "src/modules/stock_takes/hooks/useScanCounting.ts": {
-      "handle": [
-        21
-      ]
+      "handle": [21]
     },
     "src/modules/stock_takes/hooks/useStockTakeCounting.ts": {
-      "Async arrow function": [
-        22
-      ],
-      "useStockTakeCounting": [
-        21
-      ]
+      "Async arrow function": [22],
+      "useStockTakeCounting": [21]
     },
     "src/modules/stock_takes/pages/StockTakeCountingPage.tsx": {
-      "StockTakeCountingPage": [
-        25
-      ]
+      "StockTakeCountingPage": [25]
     },
     "src/modules/stock_takes/pages/StockTakeReportPage.tsx": {
-      "StockTakeReportPage": [
-        23
-      ]
+      "StockTakeReportPage": [23]
     },
     "src/modules/stock_takes/pages/StockTakesPage.tsx": {
-      "StockTakesPage": [
-        21
-      ]
+      "StockTakesPage": [21]
     },
     "src/modules/warehouse/components/DocumentActionButtons.tsx": {
-      "DocumentActionButtons": [
-        31
-      ]
+      "DocumentActionButtons": [31]
     },
     "src/modules/warehouse/components/DocumentDetailLineCards.tsx": {
-      "LineCard": [
-        25
-      ],
-      "LineCardDetails": [
-        24
-      ]
+      "LineCard": [25],
+      "LineCardDetails": [24]
     },
     "src/modules/warehouse/components/DocumentDetailLinesCard.tsx": {
-      "Arrow function": [
-        23
-      ]
+      "Arrow function": [23]
     },
     "src/modules/warehouse/components/DocumentFormModal.tsx": {
-      "DocumentFormModal": [
-        28
-      ]
+      "DocumentFormModal": [28]
     },
     "src/modules/warehouse/components/DocumentImportModal.tsx": {
-      "DocumentImportModal": [
-        22
-      ]
+      "DocumentImportModal": [22]
     },
     "src/modules/warehouse/components/DocumentLinesEditor.tsx": {
-      "Async arrow function": [
-        25
-      ]
+      "Async arrow function": [25]
     },
     "src/modules/warehouse/components/DocumentListItem.tsx": {
-      "useDocumentRow": [
-        21
-      ]
+      "useDocumentRow": [21]
     },
     "src/modules/warehouse/components/InventoryPeriodPanel.tsx": {
-      "Arrow function": [
-        22
-      ]
+      "Arrow function": [22]
     },
     "src/modules/warehouse/components/actions/PhoneLineByLine.tsx": {
-      "CandidateCard": [
-        22
-      ]
+      "CandidateCard": [22]
     },
     "src/modules/warehouse/components/actions/PostedActionResult.tsx": {
-      "PostedActionResult": [
-        21
-      ]
+      "PostedActionResult": [21]
     },
     "src/modules/warehouse/components/occupancy/OccupancyTree.tsx": {
-      "LocationRow": [
-        22
-      ]
+      "LocationRow": [22]
     },
     "src/modules/warehouse/components/packing/DocumentPackingStep.tsx": {
-      "PackingStepBody": [
-        24
-      ]
+      "PackingStepBody": [24]
     },
     "src/modules/warehouse/components/picking/WmsPickStep.tsx": {
-      "WmsPickStep": [
-        23
-      ]
+      "WmsPickStep": [23]
     },
     "src/modules/warehouse/components/picking/WmsPickingView.tsx": {
-      "WmsPickingView": [
-        25
-      ]
+      "WmsPickingView": [25]
     },
     "src/modules/warehouse/components/receive/ReceiveHeaderFields.tsx": {
-      "ReceiveHeaderFields": [
-        22
-      ]
+      "ReceiveHeaderFields": [22]
     },
     "src/modules/warehouse/components/receive/ReceiveLineRow.tsx": {
-      "ReceiveLineRow": [
-        21
-      ]
+      "ReceiveLineRow": [21]
     },
     "src/modules/warehouse/components/receive/receiveDraft.ts": {
-      "withScannedProduct": [
-        24
-      ]
+      "withScannedProduct": [24]
     },
     "src/modules/warehouse/components/receiving/WmsReceivingPhone.tsx": {
-      "WmsReceivingPhone": [
-        22
-      ]
+      "WmsReceivingPhone": [22]
     },
     "src/modules/warehouse/components/receiving/WmsReceivingView.tsx": {
-      "WmsReceivingView": [
-        25
-      ]
+      "WmsReceivingView": [25]
     },
     "src/modules/warehouse/components/receiving/WmsShortReceiveDialog.tsx": {
-      "WmsShortReceiveDialog": [
-        22
-      ]
+      "WmsShortReceiveDialog": [22]
     },
     "src/modules/warehouse/components/receiving/announceScanResult.ts": {
-      "announceScanResult": [
-        22
-      ],
-      "receivingRefusal": [
-        22
-      ]
+      "announceScanResult": [22],
+      "receivingRefusal": [22]
     },
     "src/modules/warehouse/components/todo/PutawaySheet.tsx": {
-      "PutawaySheet": [
-        25
-      ]
+      "PutawaySheet": [25]
     },
     "src/modules/warehouse/components/todo/ReplenishSheet.tsx": {
-      "ReplenishSheet": [
-        22
-      ]
+      "ReplenishSheet": [22]
     },
     "src/modules/warehouse/components/todo/WorkItemRow.tsx": {
-      "WorkItemRow": [
-        21
-      ]
+      "WorkItemRow": [21]
     },
     "src/modules/warehouse/hooks/useDocumentExecution.ts": {
-      "buildCompletionDraft": [
-        21
-      ]
+      "buildCompletionDraft": [21]
     },
     "src/modules/warehouse/hooks/useDocumentProfileDraft.ts": {
-      "Arrow function": [
-        21
-      ],
-      "draftDiffers": [
-        21
-      ]
+      "Arrow function": [21],
+      "draftDiffers": [21]
     },
     "src/modules/warehouse/hooks/useDocumentScanner.ts": {
-      "Async arrow function": [
-        25
-      ]
+      "Async arrow function": [25]
     },
     "src/modules/warehouse/hooks/useDocumentWorkspaceState.ts": {
-      "useDocumentWorkspaceState": [
-        27
-      ]
+      "useDocumentWorkspaceState": [27]
     },
     "src/modules/warehouse/hooks/useDocumentsList.ts": {
-      "useDocumentsList": [
-        23
-      ]
+      "useDocumentsList": [23]
     },
     "src/modules/warehouse/pages/DocumentDetailPage.tsx": {
-      "DocumentDetailPage": [
-        25
-      ],
-      "confirmDialogMessage": [
-        25
-      ]
+      "DocumentDetailPage": [25],
+      "confirmDialogMessage": [25]
     },
     "src/modules/warehouse/pages/DocumentRegisterPage.tsx": {
-      "DocumentRegisterPage": [
-        25
-      ]
+      "DocumentRegisterPage": [25]
     },
     "src/modules/warehouse/pages/DocumentScanPage.tsx": {
-      "DocumentScanPage": [
-        23
-      ]
+      "DocumentScanPage": [23]
     },
     "src/modules/warehouse/pages/DocumentsLocationsPage.tsx": {
-      "DocumentsLocationsPage": [
-        25
-      ]
+      "DocumentsLocationsPage": [25]
     },
     "src/modules/warehouse/pages/DocumentsPage.tsx": {
-      "DocumentsPage": [
-        23
-      ]
+      "DocumentsPage": [23]
     },
     "src/modules/warehouse/pages/DocumentsTodoPage.tsx": {
-      "DocumentsTodoPage": [
-        25
-      ]
+      "DocumentsTodoPage": [25]
     },
     "src/modules/warehouse/pages/ReceiveGoodsPage.tsx": {
-      "ReceiveGoodsPage": [
-        25
-      ]
+      "ReceiveGoodsPage": [25]
     },
     "src/modules/webhooks/components/WebhookCard.tsx": {
-      "WebhookCard": [
-        22
-      ]
+      "WebhookCard": [22]
     },
     "src/modules/webhooks/components/WebhookDeliveryLogs.tsx": {
-      "DeliveryRow": [
-        24
-      ]
+      "DeliveryRow": [24]
     },
     "src/pages/LoginPage.tsx": {
-      "LoginPage": [
-        25
-      ]
+      "LoginPage": [25]
     },
     "src/pages/RegisterPage.tsx": {
-      "Async arrow function": [
-        21
-      ],
-      "RegisterPage": [
-        25
-      ]
+      "Async arrow function": [21],
+      "RegisterPage": [25]
     }
   }
 }

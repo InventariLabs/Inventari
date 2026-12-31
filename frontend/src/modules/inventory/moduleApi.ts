@@ -17,7 +17,7 @@ export { getQuantityChangeIcon as historyAction } from "./components/items/ItemH
 export { recordsMovements } from "./constants/movementModules";
 // The item search and create a count uses for an item it did not expect.
 export { useItemSearch } from "./hooks/useItems";
-export { useCreateItem } from "./hooks/useItemMutations";
+export { useCreateItem, useUpdateItem } from "./hooks/useItemMutations";
 export { useStockExit } from "./hooks/useStockExit";
 // Whether a product counts as food, by the rule of the form's expiry date.
 export {

@@ -6,17 +6,15 @@ import { extractApiError } from "@/lib/errors";
 import { todayIso } from "@/utils/formatters";
 import { formatDate } from "@/utils/helpers";
 import { MarkdownView } from "@/modules/shared/components/MarkdownView";
-import { StepDays } from "@/modules/maker/components/StepDays";
 import { useTickStep } from "@/modules/maker/hooks/useProduction";
 import { formatDuration } from "@/modules/maker/lib/duration";
 import { waitEndDay } from "@/modules/maker/lib/runSpan";
 import type { ProductionOrder } from "@/modules/maker/types/maker";
 
 /**
- * The formula's process steps on a run that takes days: each is ticked with the
- * day it was done, which can be corrected while the run is in progress, and is
- * read back after. A step reads as rendered Markdown, and its words name the
- * box.
+ * The formula's process steps on an open run that takes days: each is ticked
+ * with the day it was done, which can be corrected. A step reads as rendered
+ * Markdown, and its words name the box.
  */
 export function RunSteps({
   order,
@@ -40,28 +38,14 @@ export function RunSteps({
     );
   }
 
-  const title = (
-    <h2
-      id="run-steps-title"
-      className="text-sm md:text-base font-medium text-on"
-    >
-      {t("progress.steps")}
-    </h2>
-  );
-  if (order.status !== "IN_PROGRESS") {
-    return (
-      <section className="space-y-3" aria-labelledby="run-steps-title">
-        {title}
-        <div className="rounded-xl border border-border bg-surface-card px-4">
-          <StepDays steps={steps} />
-        </div>
-      </section>
-    );
-  }
-
   return (
     <section className="space-y-3" aria-labelledby="run-steps-title">
-      {title}
+      <h2
+        id="run-steps-title"
+        className="text-sm md:text-base font-medium text-on"
+      >
+        {t("progress.steps")}
+      </h2>
       <ul className="divide-y divide-border rounded-xl border border-border bg-surface-card">
         {steps.map((step, index) => (
           <li

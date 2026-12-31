@@ -1,5 +1,4 @@
 import { createRef, type Ref } from "react";
-import type { GoodBatchHandle } from "@/modules/maker/components/GoodBatchActions";
 
 /** What a run's action offers a phone's header, which draws no button of it. */
 export interface RunActionHandle {
@@ -7,8 +6,8 @@ export interface RunActionHandle {
 }
 
 /** What a run's action takes from a page that may offer its step elsewhere. */
-export interface RunActionProps<Handle = RunActionHandle> {
-  handle?: Ref<Handle>;
+export interface RunActionProps {
+  handle?: Ref<RunActionHandle>;
   /** No button is drawn: the page's header offers the step through `handle`. */
   headless?: boolean;
 }
@@ -18,8 +17,6 @@ export function createRunHandles() {
   return {
     start: createRef<RunActionHandle>(),
     finish: createRef<RunActionHandle>(),
-    reverse: createRef<RunActionHandle>(),
-    goodBatch: createRef<GoodBatchHandle>(),
   };
 }
 

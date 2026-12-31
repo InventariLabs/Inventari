@@ -1,9 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@/test/utils";
-import {
-  OutputBatchCard,
-  labelsForRun,
-} from "@/modules/maker/components/OutputBatchCard";
+import { OutputBatchCard } from "@/modules/maker/components/OutputBatchCard";
+import { labelsForRun } from "@/modules/maker/lib/outputUnit";
 import type { ProductionOrder } from "@/modules/maker/types/maker";
 
 const profile = { seed_profile: "clean_core" as string | null };
@@ -149,7 +147,7 @@ describe("OutputBatchCard", () => {
 
     fireEvent.click(screen.getByTestId("maker-hold-batch"));
 
-    expect(screen.getByText("Put this batch on hold?")).toBeInTheDocument();
+    expect(screen.getByText("Put it on hold?")).toBeInTheDocument();
   });
 
   it("offers a release for a batch on hold, and no second hold", () => {
@@ -257,7 +255,7 @@ describe("OutputBatchCard for a run filled in portions", () => {
 
     fireEvent.click(screen.getByTestId("maker-hold-batch"));
 
-    expect(screen.getByText("Put these batches on hold?")).toBeInTheDocument();
+    expect(screen.getByText("Put them on hold?")).toBeInTheDocument();
   });
 
   it("says the batches are quarantined once it is done", async () => {
@@ -270,7 +268,7 @@ describe("OutputBatchCard for a run filled in portions", () => {
 
     await waitFor(() =>
       expect(mocks.toastSuccess).toHaveBeenCalledWith(
-        expect.stringMatching(/^The batches are on hold/),
+        expect.stringMatching(/^On hold\. Nothing takes from them/),
       ),
     );
   });
@@ -287,7 +285,7 @@ describe("OutputBatchCard for a run filled in portions", () => {
     fireEvent.click(screen.getByTestId("maker-release-batch"));
     mocks.release.mock.calls[0][1].onSuccess();
     expect(mocks.toastSuccess).toHaveBeenLastCalledWith(
-      expect.stringMatching(/^The batch is released/),
+      expect.stringMatching(/^Released\. It can be used/),
     );
     unmount();
 
@@ -295,7 +293,7 @@ describe("OutputBatchCard for a run filled in portions", () => {
     fireEvent.click(screen.getByTestId("maker-release-batch"));
     mocks.release.mock.calls[1][1].onSuccess();
     expect(mocks.toastSuccess).toHaveBeenLastCalledWith(
-      expect.stringMatching(/^The batches are released/),
+      expect.stringMatching(/^Released\. They can be used/),
     );
   });
 
