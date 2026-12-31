@@ -106,6 +106,7 @@ is what it is — the measurements behind it — is in [`UI_RATIONALE.md`](UI_RA
 | **Freezer**  | `freezer`       | `blue`     | Freezer storage type                                                 |
 | **Fridge**   | `fridge`        | `sky`      | Fridge storage type                                                  |
 | **Pantry**   | `pantry`        | `amber`    | Pantry storage type                                                  |
+| **Module**   | `bg-module-*`   | one value  | A module's identity behind its icon (§6); never a status or control  |
 
 #### ⛔ RULE: Use `success-*` for success semantics — NEVER raw `emerald-*`, and not `accent-*`
 
@@ -1418,10 +1419,17 @@ it from the background class in the manifest (`launcher.color`):
 ```
 
 - The tint is 32% of the colour over white, and in the dark theme 24% over the
-  surface behind it. The icon is the same colour, darkened or lightened until it
+  card's surface, opaque in both. The icon is the same colour, darkened or lightened until it
   has 4.5:1 on the tint.
-- A module names one background class (`bg-blue-500`) and nothing else. A missing
+- A module names one background class (`bg-module-blue`) and nothing else. A missing
   class, or one that paints nothing, gives the primary colour.
+- Every module of this repository names its colour, the ones without a tile too
+  (in a `hidden` launcher block): the store shows them all. A module from outside
+  may leave it out.
+- Pick by what the module is for, from the theme's tokens: `bg-module-blue`,
+  `bg-module-cyan`, `bg-module-indigo`, `bg-success-500` (green),
+  `bg-gray-500` (neutral), `bg-primary-500` and `bg-accent-500` (both follow the
+  profile). `check:raw-palette` refuses a new class from Tailwind's own palette.
 - **A start screen tile below `md`**: a 48px square with a 14px corner and a 22px
   icon, no shadow, and the name under it at 12px on up to two lines. A count is a
   number in the badge at the corner; its words are in the link's accessible name

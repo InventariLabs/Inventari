@@ -10,6 +10,13 @@ const StatsWastePage = lazy(() => import("./pages/StatsWastePage"));
 
 moduleRegistry.register({
   name: "stats",
+  // Hidden: no tile, only the colour and the name the module store reads.
+  launcher: {
+    displayName: "modules:modules.stats.name",
+    icon: BarChart3,
+    color: "bg-module-indigo",
+    hidden: true,
+  },
   // The sidebar builds its entries from this list; without one the settings are
   // reachable only by address.
   settingsSections: [

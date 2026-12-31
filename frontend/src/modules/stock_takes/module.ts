@@ -18,6 +18,7 @@ moduleRegistry.register({
   launcher: {
     displayName: "modules:modules.stock_takes.name",
     icon: ClipboardCheck,
+    color: "bg-module-cyan",
     hidden: true,
     linkTo: "/inventory/stock-takes",
   },

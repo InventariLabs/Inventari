@@ -18,6 +18,8 @@ const COLOURS = {
   "bg-t-rose": "244 63 94",
   "bg-t-amber": "245 158 11",
   "bg-t-cyan": "8 145 178",
+  "bg-t-blue": "59 130 246",
+  "bg-t-indigo": "99 102 241",
   "bg-t-pale": "219 234 254",
   "bg-t-black": "0 0 0",
   "bg-t-white": "255 255 255",
@@ -100,9 +102,7 @@ describe("ModuleIcon", () => {
     );
     cleanup();
     setTheme("dark");
-    expect(square("bg-t-teal").style.backgroundColor).toBe(
-      "rgba(20, 184, 166, 0.24)",
-    );
+    expect(square("bg-t-teal").style.backgroundColor).toBe("rgb(34, 74, 72)");
   });
 
   it.each([undefined, "bg-no-such-colour"])(

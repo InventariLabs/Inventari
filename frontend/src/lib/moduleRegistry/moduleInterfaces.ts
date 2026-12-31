@@ -91,9 +91,9 @@ export interface LauncherConfig {
   /** Grouping category in App Store. */
   category?: "core" | "business" | "analytics" | "integrations" | "system";
   /**
-   * The module's colour as one Tailwind background class (`bg-blue-500`).
-   * MUST use design tokens: accent-*, primary-*, blue-*, amber-*. Never raw
-   * emerald-*. `ModuleIcon` derives the tint and the icon's colour from it.
+   * The module's colour as one Tailwind background class (`bg-module-blue`),
+   * from the tokens in UI_GUIDELINES §6. `ModuleIcon` derives the tint and the
+   * icon's colour from it. A module of this repository must name one.
    */
   color?: string;
   /** Sort order on launcher. Lower = first. Default: 100. */

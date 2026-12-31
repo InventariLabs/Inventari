@@ -16,7 +16,7 @@ moduleRegistry.register({
     displayName: "modules:modules.example_widgets.name",
     description: "modules:modules.example_widgets.description",
     icon: Shapes,
-    color: "bg-blue-500",
+    color: "bg-module-blue",
     category: "business",
     order: 90,
   },

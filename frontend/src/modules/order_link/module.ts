@@ -15,6 +15,7 @@ moduleRegistry.register({
     displayName: "order_link:navigation.title",
     description: "order_link:description",
     icon: Link,
+    color: "bg-module-blue",
     category: "business",
     order: 25,
   },
