@@ -6,10 +6,12 @@
  *
  *   initial      — index.html plus the entry chunk's closure.
  *   signIn       — a page without an account, short of its own chunk: initial,
- *                  the App tree's closure and the core translations.
- *   appFirstPaint — signIn plus the catalogs of the modules the measured
- *                  organization has on (`modules` in phone-budget.json); the
- *                  report adds the cost of every module on.
+ *                  the App tree's closure and the core's first-paint
+ *                  translations.
+ *   appFirstPaint — signIn plus the rest of the core's translations and the
+ *                  catalogs of the modules the measured organization has on
+ *                  (`modules` in phone-budget.json); the report adds the cost
+ *                  of every module on.
  *
  * A reader pays for their own language only (English is fetched just on a
  * missing key). The report prints an English and a non-English reader; a budget
@@ -106,14 +108,19 @@ if (!appChunk) {
 }
 const appFiles = closure([`assets/${appChunk}`]);
 
-// Only the reader's language is fetched before first render: the core chunk,
-// plus one chunk per module switched on (vite.config.ts).
+// Only the reader's language is fetched: the core's first-paint chunk, then the
+// rest of the core beside one chunk per module switched on (vite.config.ts).
 const coreKib = {};
+const restKib = {};
 const moduleKib = {};
 for (const name of readdirSync(distDir)) {
   const core = name.match(/^i18n-core-([a-z]{2,3})-.+\.js$/);
   if (core) {
     coreKib[core[1]] = (coreKib[core[1]] ?? 0) + gz(join(distDir, name));
+  }
+  const rest = name.match(/^i18n-app-([a-z]{2,3})-.+\.js$/);
+  if (rest) {
+    restKib[rest[1]] = (restKib[rest[1]] ?? 0) + gz(join(distDir, name));
   }
   // A module's name has no hyphen; the hash after it may.
   const own = name.match(/^i18n-module-([a-z]{2,3})-([a-z0-9_]+)-.+\.js$/);
@@ -126,6 +133,13 @@ for (const name of readdirSync(distDir)) {
 if (Object.keys(coreKib).length === 0) {
   console.error(
     "check-bundle-budget: no i18n-core-*.js chunk in dist/assets — unexpected build shape.",
+  );
+  process.exit(2);
+}
+// Without it sign-in would be priced as reading the whole core.
+if (Object.keys(restKib).length === 0) {
+  console.error(
+    "check-bundle-budget: no i18n-app-*.js chunk in dist/assets — unexpected build shape.",
   );
   process.exit(2);
 }
@@ -158,11 +172,12 @@ const appOnlyKib = appFiles
 
 // A start's price for the English reader and for the worst other one: not the
 // single heaviest file, but the language whose files together cost the most.
-function startKib(modules) {
+function startKib(modules, { signedIn: whole } = {}) {
   const priced = (language) =>
     initialKib +
     appOnlyKib +
     (coreKib[language] ?? 0) +
+    (whole ? (restKib[language] ?? 0) : 0) +
     modules.reduce((sum, name) => sum + (moduleKib[name][language] ?? 0), 0);
   const english = priced("en");
   const [language, other] = Object.keys(coreKib)
@@ -172,9 +187,9 @@ function startKib(modules) {
   return { english, language, other, worst: Math.max(english, other) };
 }
 const signIn = startKib([]);
-const signedIn = startKib(measuredModules);
+const signedIn = startKib(measuredModules, { signedIn: true });
 const everyModule = Object.keys(moduleKib);
-const allOn = startKib(everyModule);
+const allOn = startKib(everyModule, { signedIn: true });
 
 // A screen costs its start (`signedOut` screens: sign-in plus their `catalogs`)
 // plus the lazy chunks nothing on the way in paid for.
@@ -245,7 +260,10 @@ const unlimited = Object.keys(totals).filter(
   (name) => typeof PHONE_BUDGET.startKiB?.[name] !== "number",
 );
 if (unlimited.length > 0) {
-  fail(2, `phone-budget.json has no startKiB limit for ${unlimited.join(", ")}.`);
+  fail(
+    2,
+    `phone-budget.json has no startKiB limit for ${unlimited.join(", ")}.`,
+  );
 }
 
 const breaches = [];

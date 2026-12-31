@@ -24,7 +24,7 @@
       ],
       "signedOut": true,
       "budget": {
-        "jsKiB": 361,
+        "jsKiB": 348,
         "loadMs": 5500
       },
       "measured": {
@@ -130,7 +130,7 @@
       ],
       "signedOut": true,
       "budget": {
-        "jsKiB": 374,
+        "jsKiB": 372,
         "loadMs": 4500
       },
       "catalogs": [
@@ -147,7 +147,7 @@
   "note": "Size limits (startKiB, and budget.jsKiB per screen) are a tripwire for a large jump, not a per-change ration: each sits about 25 KiB gzip above what the build weighed when it was set, about an eighth of a second on this profile, so a sentence, a language or a module stays under it and a large import does not. A limit is not lifted to let one change through: when one is reached, find what grew, and if the growth is meant, `make raise-phone-budget` sets all of them anew from a fresh build and records the phone measurement beside them. startKiB is the gzip size of the scripts a start needs, budget.jsKiB of those a screen needs, read from dist/ on every build by check-bundle-budget.mjs, for an organization with the modules `modules` names on (the warehouse profile, which perf:phone measures, with the modules that are always on); it is a different figure from measured.wireKiB, the bytes that crossed the wire until the network went idle, which moves with the data and is recorded as information only. budget.loadMs is 1.5x the measured median load time (a timing drifts) and is enforced by `npm run perf:phone`, which `make check-frontend` runs against the stack; no command rewrites it. Raising a screen's jsKiB needs a fresh measured block in the same change: check-phone-budget-raise.mjs fails a raise whose measurement is older than the base's, and the commit message says why the screen grew.",
   "startKiB": {
     "initial": 227,
-    "signIn": 355,
+    "signIn": 342,
     "appFirstPaint": 442
   }
 }

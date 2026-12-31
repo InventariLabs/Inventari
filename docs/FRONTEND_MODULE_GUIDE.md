@@ -710,7 +710,9 @@ them carries the token on:
 - **It reads with `publicApi`** and keys the query with
   `queryKeys.publicPage.read("warranty_tracker", token)`.
 - **Its words** come from your module's catalogs, in the language of `?lang=`
-  or the browser.
+  or the browser. Of the core's catalogs a visitor has `common`, `auth` and
+  `categories`; another one is fetched when the page first reads a key of it,
+  and the key shows until it arrives.
 
 ### A page behind a public link
 

@@ -2,6 +2,7 @@
 import path from "path";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import { FIRST_PAINT_NAMESPACES } from "./src/i18n/firstPaintNamespaces.ts";
 
 // https://vitejs.dev/config/
 export default defineConfig({
@@ -34,13 +35,19 @@ export default defineConfig({
           includeDependenciesRecursively: false,
           groups: [
             {
-              // The core's translations, one chunk per language: one request
-              // before the first render, however many namespaces the core
-              // has. A name function rather than a list, because the set of
-              // languages is data in src/i18n, not config.
+              // The core's translations, two chunks per language: what the
+              // first render reads (`i18n-core-`), and the rest, asked for
+              // beside the modules' catalogs (`i18n-app-`). A name function
+              // rather than a list, because the set of languages is data in
+              // src/i18n, not config.
               name: (id) => {
-                const core = id.match(/i18n\/locales\/(\w+)\/[\w-]+\.json$/);
-                return core ? `i18n-core-${core[1]}` : null;
+                const core = id.match(/i18n\/locales\/(\w+)\/([\w-]+)\.json$/);
+                if (!core) return null;
+                const [, language, namespace] = core;
+                const first = (
+                  FIRST_PAINT_NAMESPACES as readonly string[]
+                ).includes(namespace);
+                return `i18n-${first ? "core" : "app"}-${language}`;
               },
             },
             {

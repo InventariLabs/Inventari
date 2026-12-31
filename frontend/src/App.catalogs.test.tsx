@@ -9,14 +9,19 @@ import { nextTurn } from "@/test/time";
 /**
  * Which translations a page asks for before it renders.
  *
- * A page reached without an account reads the core's alone; the signed-in
- * application waits for those of the modules switched on. Both run under the
+ * A sign-in page reads the core's first-paint namespaces alone; the signed-in
+ * application waits for the rest of the core's and those of the modules
+ * switched on. Both run under the
  * app's own i18n configuration, on an i18next instance of their own: the rest
  * of the suite shares one that `test/mocks/i18n` has filled with every catalog.
  */
 const CORE = Object.keys(import.meta.glob("./i18n/locales/en/*.json"))
   .map((path) => path.match(/(\w+)\.json$/)![1])
   .sort();
+
+/** What a page without an account may ask for of the core: a name more here is
+ *  bytes on a phone. */
+const SIGN_IN = ["auth", "categories", "common"];
 
 const WAREHOUSE = "./modules/warehouse/i18n/en.json";
 const WEBHOOKS = "./modules/webhooks/i18n/en.json";
@@ -127,7 +132,8 @@ describe("a page reached without an account", () => {
     ["/join/ABC123", "common:settings.organization.linkNotFound"],
     ["/forgot-password", "auth:reset.title"],
     ["/reset-password/a-token", "auth:reset.title"],
-  ])("renders %s from the core's translations alone", async (path, key) => {
+    ["/privacy", "auth:privacy.intro"],
+  ])("renders %s from the sign-in translations alone", async (path, key) => {
     const { i18n, arrived } = await start();
     const text = i18n.t(key);
     expect(i18n.exists(key)).toBe(true);
@@ -138,8 +144,8 @@ describe("a page reached without an account", () => {
     await act(() => nextTurn(2));
     // A namespace a component asked for is added to this list as it asks,
     // whether or not the file has arrived yet.
-    expect([...(i18n.options.ns as string[])].sort()).toEqual(CORE);
-    expect([...arrived].sort()).toEqual(CORE);
+    expect([...(i18n.options.ns as string[])].sort()).toEqual(SIGN_IN);
+    expect([...arrived].sort()).toEqual(SIGN_IN);
   });
 });
 
@@ -168,6 +174,24 @@ describe("the signed-in application", () => {
     );
     expect(i18n.hasResourceBundle("en", "warehouse")).toBe(true);
     expect(i18n.hasResourceBundle("en", "webhooks")).toBe(false);
+  });
+
+  it("waits for the rest of the core's catalogs before it draws", async () => {
+    const release = holdCatalog("./i18n/locales/en/items.json");
+    const { i18n } = await start();
+    const page = i18n.t("common:settings.about.free_software");
+
+    await renderApp("/settings/about", true);
+    await waitFor(() =>
+      expect(i18n.hasResourceBundle("en", "launcher")).toBe(true),
+    );
+    await act(() => nextTurn(5));
+    expect(screen.queryByText(page)).not.toBeInTheDocument();
+
+    release();
+
+    expect(await screen.findByText(page)).toBeInTheDocument();
+    expect(i18n.hasResourceBundle("en", "items")).toBe(true);
   });
 
   it("loads a module switched on in a running session before its screen opens", async () => {
@@ -219,7 +243,7 @@ describe("the attestation link", () => {
     window.location.pathname = "/";
   });
 
-  it("renders from the core's translations and the equipment module's", async () => {
+  it("renders from the sign-in translations and the equipment module's", async () => {
     const { i18n } = await start();
     window.location.pathname = "/public/attestation/a-token";
     const { default: Root } = await import("./Root");
@@ -234,7 +258,7 @@ describe("the attestation link", () => {
     );
     expect(i18n.exists("equipment:attestation.public.pageTitle")).toBe(true);
     expect([...(i18n.options.ns as string[])].sort()).toEqual(
-      [...CORE, "equipment"].sort(),
+      [...SIGN_IN, "equipment"].sort(),
     );
   });
 });
