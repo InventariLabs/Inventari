@@ -518,6 +518,8 @@ function ProductionList() {
                   <h2 className="min-w-0 font-semibold text-sm">
                     <Link
                       to={`/maker/production/${order.id}`}
+                      // The card's click would go there a second time.
+                      onClick={(e) => e.stopPropagation()}
                       className="min-w-0 max-w-full break-words py-1 hover:text-accent focus-visible:text-accent"
                     >
                       {order.output_template_name ?? (

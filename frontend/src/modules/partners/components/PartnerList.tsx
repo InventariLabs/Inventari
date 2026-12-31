@@ -164,9 +164,17 @@ function PartnerTable({ partners, canWrite, onOpen, ...actions }: Props) {
               <td className="px-4 py-2.5">
                 <div className="flex items-center gap-2 min-w-[12rem]">
                   <Building2 size={16} className="shrink-0 text-primary-600" />
-                  <span className="font-semibold text-on break-words min-w-0">
+                  <Button
+                    variant="ghost"
+                    size="inline"
+                    className="min-w-0 break-words text-left font-semibold text-on hover:bg-transparent active:bg-transparent"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onOpen(partner);
+                    }}
+                  >
                     {partner.name}
-                  </span>
+                  </Button>
                   {!partner.is_active && <InactiveBadge />}
                 </div>
               </td>

@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { BomTreeEditor } from "./BomTreeEditor";
 import { withLanguage } from "@/test/mocks/i18n";
 import type { BomLine, BomTreeNode } from "@/modules/maker/types/maker";
@@ -7,6 +8,7 @@ import type { BomLine, BomTreeNode } from "@/modules/maker/types/maker";
 const mocks = vi.hoisted(() => ({
   useBomTree: vi.fn(),
   updateLine: vi.fn(),
+  moveLine: vi.fn(),
   canManage: true,
 }));
 
@@ -20,7 +22,7 @@ vi.mock("@/modules/maker/hooks/useRecipes", () => ({
 
 vi.mock("@/modules/maker/hooks/useBom", () => ({
   useBomTree: mocks.useBomTree,
-  useMoveBomLine: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useMoveBomLine: () => ({ mutate: mocks.moveLine, isPending: false }),
 }));
 
 vi.mock("sonner", () => ({
@@ -178,6 +180,33 @@ describe("BomTreeEditor", () => {
     });
 
     expect(screen.getByTestId("maker-tree-unit-mismatch")).toBeInTheDocument();
+  });
+
+  it("moves a line under another with the keyboard alone", async () => {
+    const user = userEvent.setup();
+    renderTree({
+      line: null,
+      children: [
+        { line: line("salt"), children: [] },
+        {
+          line: line("dough"),
+          children: [{ line: line("flour"), children: [] }],
+        },
+      ],
+    });
+
+    screen.getByRole("button", { name: "Move Ingredient salt" }).focus();
+    await user.keyboard("{Enter}");
+    const under = await screen.findByRole("button", {
+      name: "Move under Ingredient dough",
+    });
+    await waitFor(() => expect(under).toHaveFocus());
+    await user.keyboard("{Enter}");
+
+    expect(mocks.moveLine).toHaveBeenCalledWith(
+      { lineId: "salt", data: { new_parent_template_id: "tpl-dough" } },
+      expect.anything(),
+    );
   });
 
   describe("an ingredient that has a BOM of its own", () => {

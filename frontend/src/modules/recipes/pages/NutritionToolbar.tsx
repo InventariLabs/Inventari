@@ -63,7 +63,7 @@ export function NutritionToolbar({
               <label
                 className={cn(
                   buttonVariants({ variant: "outline" }),
-                  "inline-flex gap-1 cursor-pointer",
+                  "inline-flex gap-1 cursor-pointer relative has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring",
                 )}
               >
                 <Upload size={15} />
@@ -72,7 +72,7 @@ export function NutritionToolbar({
                   ref={importInputRef}
                   type="file"
                   accept=".json,.csv"
-                  className="hidden"
+                  className="sr-only"
                   onChange={onImport}
                 />
               </label>

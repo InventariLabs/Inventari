@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import PickingItemRow from "./PickingItemRow";
 import type { PickingItem } from "@/modules/recipes/types/core";
 
@@ -147,6 +148,20 @@ describe("PickingItemRow — a partial take", () => {
     fireEvent.click(screen.getByTitle("Undo"));
 
     expect(onUndo).toHaveBeenCalledWith(partial);
+  });
+
+  it("puts the take back from the keyboard without taking more", async () => {
+    const onTap = vi.fn();
+    const onUndo = vi.fn();
+    const user = userEvent.setup();
+    renderRow(partial, onTap, onUndo);
+
+    screen.getByTitle("Undo").focus();
+    await user.keyboard("{Enter}");
+    await user.keyboard(" ");
+
+    expect(onUndo).toHaveBeenCalledTimes(2);
+    expect(onTap).not.toHaveBeenCalled();
   });
 
   it("folds the take, state and undo under the name on a phone", () => {

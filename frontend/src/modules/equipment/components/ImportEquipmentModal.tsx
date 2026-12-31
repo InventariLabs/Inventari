@@ -316,7 +316,7 @@ export default function ImportEquipmentModal({
         <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4 space-y-4">
           {step === "upload" && (
             <>
-              <label className="flex flex-col items-center justify-center gap-3 p-8 border border-dashed border-border rounded-lg cursor-pointer hover:border-primary-400 transition-colors">
+              <label className="relative has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring flex flex-col items-center justify-center gap-3 p-8 border border-dashed border-border rounded-lg cursor-pointer hover:border-primary-400 transition-colors">
                 <Upload size={32} className="text-on-muted" />
                 <span className="text-sm text-on-muted">
                   {t("import.drop_hint", "Click to select CSV or XLSX file")}
@@ -330,7 +330,7 @@ export default function ImportEquipmentModal({
                 <input
                   type="file"
                   accept=".csv,.xlsx,.xls"
-                  className="hidden"
+                  className="sr-only"
                   onChange={handleFileChange}
                 />
               </label>

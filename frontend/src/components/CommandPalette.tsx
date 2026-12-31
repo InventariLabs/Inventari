@@ -17,6 +17,7 @@ import {
   Clock,
   Loader2,
   Receipt,
+  X,
 } from "lucide-react";
 import { useModules } from "@/contexts/ModulesContext";
 import { useModuleLabels } from "@/hooks/useModuleLabels";
@@ -29,6 +30,9 @@ import { useAuthStore } from "@/store/authStore";
 import { makeTDynamic } from "@/lib/i18nHelpers";
 import { useCommandPaletteSearch } from "@/lib/useCommandPaletteSearch";
 import { useNavLeaveGuard } from "@/hooks/useNavLeaveGuard";
+import { useFocusTrap } from "@/hooks/useFocusTrap";
+import { registerOverlaySheet } from "@/components/ui/overlayStack";
+import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { ModuleIcon } from "@/components/ui/ModuleIcon";
 
@@ -215,6 +219,14 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
     forbidden: searchForbidden,
   } = useCommandPaletteSearch(deferredSearch, searchedModules);
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const dialogRef = useFocusTrap(open);
+
+  // On the overlay stack, so a sheet underneath does not take the palette's
+  // Escape.
+  useEffect(() => {
+    if (!open) return;
+    return registerOverlaySheet(dialogRef.current, onClose).release;
+  }, [open, onClose, dialogRef]);
 
   // cmdk highlights the first option when the text changes, before server hits
   // render above it, so move the highlight to the first hit when hits arrive;
@@ -344,6 +356,7 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
       {open &&
         createPortal(
           <div
+            ref={dialogRef}
             role="dialog"
             aria-label={t("commandPalette.title", "Command palette")}
             aria-modal="true"
@@ -385,6 +398,20 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
                   <kbd className="hidden sm:inline-flex px-1.5 py-0.5 rounded text-[10px] font-mono text-on-secondary border border-border bg-surface-raised">
                     ESC
                   </kbd>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="-my-2 -mr-2 shrink-0 text-on-muted hover:text-on"
+                    aria-label={t("actions.close")}
+                    onClick={onClose}
+                    // Else the list takes Enter and opens its highlighted row.
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") e.stopPropagation();
+                    }}
+                  >
+                    <X size={18} />
+                  </Button>
                 </div>
 
                 <Command.List

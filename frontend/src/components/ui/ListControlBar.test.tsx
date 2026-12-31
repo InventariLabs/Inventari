@@ -209,6 +209,20 @@ describe("ListControlBar", () => {
     });
   });
 
+  describe("viewToggle state", () => {
+    it("says which of the two views is pressed", () => {
+      render(
+        <ListControlBar viewToggle={{ mode: "list", onChange: vi.fn() }} />,
+      );
+      expect(
+        screen.getByRole("button", { name: "List view", pressed: true }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: "Grid view", pressed: false }),
+      ).toBeInTheDocument();
+    });
+  });
+
   describe("viewToggle beside scrolling tabs", () => {
     it("leaves no empty scroll track beside the toggle", () => {
       const { container } = render(

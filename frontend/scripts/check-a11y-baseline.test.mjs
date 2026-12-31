@@ -1,9 +1,12 @@
 // @vitest-environment node
 /**
  * The ratchet's judgement, without ESLint in the loop: what counts as growth,
- * as a paid debt and as an entry that silences nothing. ESLint reporting a
- * real violation is the plugin's own job and is not exercised here.
+ * as a paid debt and as an entry that silences nothing. A plugin rule reporting
+ * a violation is the plugin's own job; the local row rule is exercised here on
+ * the real config.
  */
+import { ESLint } from "eslint";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -97,4 +100,72 @@ describe("sortSnapshot", () => {
       "jsx-a11y/b",
     ]);
   });
+});
+
+describe("row-keyboard-route", () => {
+  const eslint = new ESLint({ cwd: resolve(import.meta.dirname, "..") });
+
+  const findings = async (row) => {
+    const [result] = await eslint.lintText(
+      `export function Planted({ rows, open, remove, navigate }) {\n  return rows.map((row) => (\n${row}\n  ));\n}\n`,
+      { filePath: "src/components/Planted.tsx" },
+    );
+    return result.messages.filter(
+      (message) => message.ruleId === "jsx-a11y/row-keyboard-route",
+    ).length;
+  };
+
+  it.each([
+    [
+      "a row with nothing to press",
+      "<tr key={row.id} onClick={() => open(row)}><td>{row.name}</td></tr>",
+    ],
+    [
+      "a row whose only button does something else",
+      "<tr key={row.id} onClick={() => open(row)}><td><button onClick={() => remove(row)}>x</button></td></tr>",
+    ],
+    [
+      "a cell",
+      "<td key={row.id} onClick={() => open(row)}>{row.name}</td>",
+    ],
+    [
+      "a card going where no link of its own goes",
+      "<Card key={row.id} onClick={() => navigate(`/a/${row.id}`)}><Link to={`/b/${row.id}`}>b</Link></Card>",
+    ],
+  ])(
+    "refuses %s",
+    async (_name, row) => {
+      expect(await findings(row)).toBe(1);
+    },
+    30_000,
+  );
+
+  it.each([
+    [
+      "a button calling the same function",
+      "<tr key={row.id} onClick={() => open(row)}><td><Button onClick={() => open(row)}>{row.name}</Button></td></tr>",
+    ],
+    [
+      "a link to the same address",
+      "<Card key={row.id} onClick={() => navigate(`/a/${row.id}`)}><Link to={`/a/${row.id}`}>a</Link></Card>",
+    ],
+    [
+      "a product name link in a row that opens on a click",
+      "<tr key={row.id} onClick={openOnRowClick(() => open(row))}><td><ProductNameLink onOpen={() => open(row)} /></td></tr>",
+    ],
+    [
+      "keys of its own",
+      "<tr key={row.id} tabIndex={0} onKeyDown={open} onClick={() => open(row)} />",
+    ],
+    [
+      "a cell that only keeps the click from its row",
+      "<td key={row.id} onClick={(e) => e.stopPropagation()} />",
+    ],
+  ])(
+    "passes %s",
+    async (_name, row) => {
+      expect(await findings(row)).toBe(0);
+    },
+    30_000,
+  );
 });
