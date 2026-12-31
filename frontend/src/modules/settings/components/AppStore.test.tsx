@@ -1016,6 +1016,30 @@ describe("AppStore required modules", () => {
   });
 });
 
+describe("AppStore link to the level above", () => {
+  it.each([
+    [null, "/launcher"],
+    ["warehouse", "/"],
+  ])("with focus on %s leads to %s", async (focusModule, home) => {
+    vi.spyOn(modulesCtx, "useModules").mockReturnValue({
+      enabledModules: [],
+      isModuleEnabled: () => false,
+      isLoading: false,
+      refreshModules: vi.fn(),
+      focusModule,
+      hiddenModules: [],
+    });
+
+    render(<AppStore />, { wrapper: Wrapper });
+
+    // "/" only redirects where no module has the focus, so it is not a level.
+    expect(await screen.findByRole("link", { name: "Back" })).toHaveAttribute(
+      "href",
+      home,
+    );
+  });
+});
+
 describe("AppStore access", () => {
   beforeEach(() => {
     vi.clearAllMocks();
