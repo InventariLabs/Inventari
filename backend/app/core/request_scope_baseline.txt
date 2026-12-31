@@ -9,6 +9,7 @@ app/api/announcements.py::delete_announcement
 app/api/announcements.py::get_active_announcements
 app/api/announcements.py::get_all_announcements
 app/api/auth/_provider.py::finish_provider_sign_in
+app/api/auth/_provider.py::read_sign_in_refusal
 app/api/auth/_provider.py::start_provider_sign_in
 app/api/auth/_registration.py::create_registration_request
 app/api/auth/_registration.py::get_init_status
