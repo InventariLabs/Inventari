@@ -814,6 +814,23 @@ describe("RecipeNewPage — the rest, behind More", () => {
     expect(toast.success).not.toHaveBeenCalled();
     expect(create).toHaveBeenCalledTimes(1);
   });
+
+  it("says the allergens did not save, and where to set them", async () => {
+    api.setFacts.mockRejectedValue(serverRefusal(400, "No."));
+    renderPage();
+    pickOutput();
+    await pressMore();
+    fireEvent.click(await screen.findByRole("checkbox", { name: "Mustard" }));
+    await save();
+    await answer();
+
+    expect(screen.getByText("recipe page")).toBeInTheDocument();
+    expect(toast.error).toHaveBeenCalledExactlyOnceWith(
+      "The recipe is saved, but the allergens are not. Set them on the recipe's label.",
+    );
+    expect(toast.success).not.toHaveBeenCalled();
+    expect(create).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe("RecipeNewPage — in Polish", () => {
