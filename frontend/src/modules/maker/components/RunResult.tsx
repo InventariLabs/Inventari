@@ -80,7 +80,7 @@ function WeightBar({ weights }: { weights: RunWeights }) {
           />
           {expectedG !== null && (
             <div
-              className="absolute -inset-y-1 w-0.5 -translate-x-1/2 bg-gray-900 dark:bg-gray-100"
+              className="absolute -inset-y-1 w-0.5 -translate-x-1/2 bg-current text-on"
               style={{ left: at(expectedG) }}
               data-testid="maker-run-weight-expected"
             />

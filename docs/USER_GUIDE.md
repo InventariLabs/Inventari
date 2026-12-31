@@ -2545,7 +2545,8 @@ refused and says which.
 A finished batch's page starts with the result beside the recipe's figures:
 how much came out, the weight lost on the way (where what went in and what came
 out are weights) and what one unit cost. **How it was made** lists the steps
-with the day each was done. Beside them on a computer, and below them on a
+with the day each was done and how long it took, beside the recipe's time where
+the two differ. Beside them on a computer, and below them on a
 phone, are the ingredients with their cost, the label's **Number** and **Expiry
 date** — **Add a date** gives one to a batch closed without it — and the note
 with its photos, where **Add a photo** files a photo or a document under the

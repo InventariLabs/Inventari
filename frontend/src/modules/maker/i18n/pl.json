@@ -1150,7 +1150,7 @@
   "goodBatch": {
     "mark": "Oznacz: wyszło wyjątkowo dobrze",
     "makeAgain": "Zrób jeszcze raz",
-    "unmark": "Usuń oznaczenie „wyszło wyjątkowo dobrze”",
+    "unmark": "Usuń „wyjątkowo dobrze”",
     "marked": "Wyszło wyjątkowo dobrze"
   },
   "expectedLoss": {

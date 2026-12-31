@@ -1,8 +1,20 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import { RunTimeline } from "./RunTimeline";
 import { productionOrder, productionOrderLine } from "@/test/factories/maker";
 import type { ProductionOrder } from "@/modules/maker/types/maker";
+
+const zone = vi.hoisted(() => ({
+  current: "Europe/Warsaw" as string | undefined,
+}));
+
+vi.mock("@/hooks/useOrganizationTimezone", () => ({
+  useOrganizationTimezone: () => zone.current,
+}));
+
+beforeEach(() => {
+  zone.current = "Europe/Warsaw";
+});
 
 const bacon = (over: Partial<ProductionOrder> = {}) =>
   productionOrder({
@@ -99,5 +111,119 @@ describe("how a finished run was made", () => {
     );
 
     expect(screen.queryByTestId("maker-run-timeline")).toBeNull();
+  });
+
+  describe("with the time a step was ticked", () => {
+    /** Two steps ticked at *from* and *to*; the first is four hours long. */
+    const smokedThenCooled = (
+      from: [day: string, time?: string | null],
+      to: [day: string, time?: string | null],
+      minutes = "240",
+    ) => {
+      const ticked = ([done_on, done_time]: typeof from) => ({
+        done_on,
+        ...(done_time === undefined ? {} : { done_time }),
+      });
+      render(
+        <RunTimeline
+          order={bacon({
+            steps: [
+              { text: "Smoke", minutes, ...ticked(from) },
+              { text: "Cool", ...ticked(to) },
+            ],
+          })}
+          outputKind="weight"
+          isPhone={false}
+        />,
+      );
+      const [, smoke, cool, finish] = entries();
+      return { smoke, cool, finish };
+    };
+
+    it("times a step across midnight, beside the recipe", () => {
+      const { smoke, cool } = smokedThenCooled(
+        ["2021-01-06", "21:40"],
+        ["2021-01-07", "02:50:00"],
+      );
+
+      expect(smoke).toContain("Jan 6, 2021, 21:40");
+      expect(smoke).toContain("5 h, recipe: 4 h");
+      expect(cool).toMatch(/Jan 7, 2021, 02:50$/);
+    });
+
+    it("leaves the recipe out where both round to the same time", () => {
+      const { smoke } = smokedThenCooled(
+        ["2021-01-06", "10:00"],
+        ["2021-01-06", "14:01"],
+      );
+
+      expect(smoke).toContain("4 h");
+      expect(smoke).not.toContain("recipe");
+    });
+
+    it("counts the hour the clocks went forward", () => {
+      const { smoke } = smokedThenCooled(
+        ["2021-03-27", "23:00"],
+        ["2021-03-28", "05:00"],
+      );
+
+      expect(smoke).toContain("5 h, recipe: 4 h");
+    });
+
+    it("counts whole days where only one of two steps has a time", () => {
+      const { smoke, cool } = smokedThenCooled(
+        ["2021-01-06", "21:40"],
+        ["2021-01-07", null],
+      );
+
+      expect(smoke).toContain("1 day, recipe: 4 h");
+      expect(cool).toMatch(/Jan 7, 2021$/);
+    });
+
+    it("times nothing where the next step was ticked earlier", () => {
+      const { smoke } = smokedThenCooled(
+        ["2021-01-07", "14:00"],
+        ["2021-01-06", "13:00"],
+        "10080",
+      );
+
+      expect(smoke).toMatch(/^Smoke.*14:00$/);
+      expect(smoke).not.toContain("recipe");
+    });
+  });
+
+  describe("the time it was finished", () => {
+    const finishOf = (over: Partial<ProductionOrder>) => {
+      render(
+        <RunTimeline order={bacon(over)} outputKind="weight" isPhone={false} />,
+      );
+      return entries().at(-1);
+    };
+
+    it("is read on the organization's clock", () => {
+      // The UTC day is still the 6th.
+      expect(finishOf({ completed_at: "2021-01-06T23:20:00Z" })).toMatch(
+        /Jan 7, 2021, 00:20$/,
+      );
+    });
+
+    it("is left out for a run closed on another day than it was made", () => {
+      expect(finishOf({ completed_at: "2021-01-09T08:00:00Z" })).toMatch(
+        /Jan 7, 2021$/,
+      );
+    });
+
+    it("is left out for a run recorded in one go", () => {
+      expect(
+        finishOf({ started_on: null, completed_at: "2021-01-07T10:50:00Z" }),
+      ).toMatch(/Jan 7, 2021$/);
+    });
+
+    it("is left out while the organization's clock is unknown", () => {
+      zone.current = undefined;
+      expect(finishOf({ completed_at: "2021-01-07T10:50:00Z" })).toMatch(
+        /Jan 7, 2021$/,
+      );
+    });
   });
 });

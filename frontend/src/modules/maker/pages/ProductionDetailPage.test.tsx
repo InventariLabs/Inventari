@@ -1495,7 +1495,7 @@ describe("ProductionDetailPage — a finished run", () => {
     openDots();
 
     const item = screen.getByTestId("maker-detail-good-batch");
-    expect(item).toHaveTextContent("Remove the “especially good” mark");
+    expect(item).toHaveTextContent("Remove “especially good”");
     fireEvent.click(item);
 
     expect(updateMutate).toHaveBeenCalledWith({

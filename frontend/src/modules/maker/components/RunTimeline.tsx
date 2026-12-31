@@ -1,7 +1,7 @@
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { Check } from "lucide-react";
-import { cn } from "@/module-sdk";
+import { cn, useOrganizationTimezone } from "@/module-sdk";
 import { formatQuantityLocalized } from "@/lib/i18nHelpers";
 import { MarkdownView } from "@/modules/shared/components/MarkdownView";
 import { formatDuration } from "@/modules/maker/lib/duration";
@@ -15,26 +15,34 @@ import type { ProductionOrder } from "@/modules/maker/types/maker";
 
 const DAY_MINUTES = 1440;
 
+/** A time as a person would say it: minutes, then hours, from two days up days. */
+function spoken(minutes: number): number {
+  let unit = 1;
+  if (minutes >= 2 * DAY_MINUTES) unit = DAY_MINUTES;
+  else if (minutes >= 120) unit = 60;
+  return Math.round(minutes / unit) * unit;
+}
+
 /**
  * How long a step took, beside the recipe's time where the two read
- * differently. A step keeps the day it was done and no hour, so one the next
- * step followed the same day is compared only with a recipe time of days.
+ * differently. A step the next one followed on the same day, with no time kept,
+ * is compared only with a recipe time of days.
  */
 function stepDuration(
   t: TFunction<"maker">,
-  { tookDays, recipeMinutes }: TimelineEntry,
+  { tookMinutes, recipeMinutes }: TimelineEntry,
 ): string | null {
-  if (tookDays === null) return null;
-  const took = tookDays > 0 ? formatDuration(t, tookDays * DAY_MINUTES) : null;
-  const recipe =
-    recipeMinutes === null ? null : formatDuration(t, recipeMinutes);
+  if (tookMinutes === null) return null;
+  const took = tookMinutes > 0 ? formatDuration(t, spoken(tookMinutes)) : null;
   const compared =
     recipeMinutes !== null &&
-    (took === null ? recipeMinutes >= DAY_MINUTES : took !== recipe);
+    (took === null
+      ? recipeMinutes >= DAY_MINUTES
+      : spoken(tookMinutes) !== spoken(recipeMinutes));
   return compared
     ? t("finished.besideRecipe", {
         took: took ?? t("finished.sameDay"),
-        recipe,
+        recipe: formatDuration(t, recipeMinutes),
       })
     : took;
 }
@@ -59,7 +67,8 @@ export function RunTimeline({
   isPhone: boolean;
 }) {
   const { t, i18n } = useTranslation("maker");
-  const entries = runTimeline(order);
+  const timezone = useOrganizationTimezone();
+  const entries = runTimeline(order, timezone);
   if (entries.length === 0) return null;
 
   function words(entry: TimelineEntry) {
@@ -89,7 +98,7 @@ export function RunTimeline({
       };
     }
     return {
-      title: <MarkdownView text={entry.text ?? ""} />,
+      title: <MarkdownView text={entry.text ?? ""} className="text-on" />,
       note: [stepDuration(t, entry), !entry.done && t("progress.stepNotDone")],
     };
   }
@@ -109,7 +118,11 @@ export function RunTimeline({
       <ol>
         {entries.map((entry) => {
           const { title, note } = words(entry);
-          const day = entry.day && weekDay(entry.day, i18n.language);
+          const day =
+            entry.day &&
+            [weekDay(entry.day, i18n.language), entry.time]
+              .filter(Boolean)
+              .join(", ");
           // A phone's line has no room for a column of days.
           const shown = [isPhone && day, ...note].filter(Boolean).join(" · ");
           return (
@@ -127,7 +140,7 @@ export function RunTimeline({
                 className={cn(
                   "flex h-8 w-8 shrink-0 items-center justify-center rounded-full",
                   entry.done
-                    ? "bg-success-100 text-on-success"
+                    ? "bg-success-600 text-white"
                     : "border border-border bg-surface-card",
                 )}
               >

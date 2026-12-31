@@ -208,8 +208,8 @@
       "unshelvedValue": "Output sold or used before the finish left at {{amount}} more than it came to cost.",
       "totalCostGap_one": "{{count}} ingredient was drawn from stock with no cost, so it is missing from this total: {{names}}. The preview before saving can show a higher figure, because it may estimate a missing cost from other stock or supplier offers.",
       "totalCostGap_other": "{{count}} ingredients were drawn from stock with no cost, so they are missing from this total: {{names}}. The preview before saving can show a higher figure, because it may estimate a missing cost from other stock or supplier offers.",
-      "closedRunCostGap_one": "{{count}} ingredient was drawn from stock with no cost, so it is missing from this total: {{names}}. This is closed, so its cost stays unknown.",
-      "closedRunCostGap_other": "{{count}} ingredients were drawn from stock with no cost, so they are missing from this total: {{names}}. This is closed, so their cost stays unknown.",
+      "closedRunCostGap_one": "{{count}} ingredient was drawn from stock with no cost, so it is missing from this total: {{names}}. This production is closed, so its cost stays unknown.",
+      "closedRunCostGap_other": "{{count}} ingredients were drawn from stock with no cost, so they are missing from this total: {{names}}. This production is closed, so their cost stays unknown.",
       "estimatedAtCompletion": "Estimated at completion",
       "takenSoFar": "Ingredient cost"
     },
@@ -1086,7 +1086,7 @@
   "goodBatch": {
     "mark": "Mark as especially good",
     "makeAgain": "Make again",
-    "unmark": "Remove the “especially good” mark",
+    "unmark": "Remove “especially good”",
     "marked": "Turned out especially well"
   },
   "expectedLoss": {

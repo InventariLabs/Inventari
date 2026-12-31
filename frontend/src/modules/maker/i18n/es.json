@@ -1092,7 +1092,7 @@
   "goodBatch": {
     "mark": "Marcar como especialmente bueno",
     "makeAgain": "Volver a hacer",
-    "unmark": "Quitar la marca de «especialmente bueno»",
+    "unmark": "Quitar «especialmente bueno»",
     "marked": "Salió especialmente bien"
   },
   "expectedLoss": {
