@@ -32,6 +32,7 @@ export function FocusModeMarker() {
     "flex items-center gap-1.5 min-w-0 rounded-lg px-1.5 py-1 text-xs text-on-muted";
   // The module comes first and the sentence second, so a narrow header
   // truncates the sentence and never the one thing the marker names.
+  // The space between them is drawn nowhere; it keeps the two apart as text.
   const body = (note: string, noteClassName?: string) => (
     <>
       <Focus
@@ -40,12 +41,14 @@ export function FocusModeMarker() {
         aria-hidden="true"
       />
       <span className="flex min-w-0 flex-col leading-tight">
-        <span className="line-clamp-2 font-medium text-on">{moduleName}</span>
+        <span className="line-clamp-2 font-medium text-on">{moduleName}</span>{" "}
         <span className={cn("truncate", noteClassName)}>{note}</span>
       </span>
     </>
   );
 
+  // An action is named by the words on it, so a voice command reaches it.
+  const actionLabel = (note: string) => `${moduleName}. ${note}`;
   const actionClassName = `${className} min-h-touch md:min-h-0 hover:bg-surface-raised hover:text-on transition-colors`;
 
   if (focusIsPersonal) {
@@ -54,7 +57,7 @@ export function FocusModeMarker() {
         type="button"
         onClick={() => personal?.choose(null)}
         disabled={personal?.saving}
-        aria-label={t("focusMarker.personalLabel", { module: moduleName })}
+        aria-label={actionLabel(t("focusMarker.showAll"))}
         title={t("focusLock.showAll")}
         className={`${actionClassName} text-left`}
       >
@@ -67,7 +70,7 @@ export function FocusModeMarker() {
     return (
       <Link
         to="/settings/my-modules"
-        aria-label={t("focusMarker.label", { module: moduleName })}
+        aria-label={actionLabel(t("focusMarker.mode"))}
         title={t("focusLock.exit")}
         className={actionClassName}
       >

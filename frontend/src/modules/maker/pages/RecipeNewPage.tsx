@@ -8,12 +8,14 @@ import { toast } from "sonner";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import {
   AccessRefused,
+  ConfirmDialog,
   hasHistoryToPop,
   PageActions,
   PHONE_QUERY,
   useFormGuard,
   useHasPermission,
   useMediaQuery,
+  useNavLeaveGuard,
 } from "@/module-sdk";
 import { useCanManage, useCanWrite } from "@/hooks/useCanWrite";
 import { queryKeys } from "@/hooks/queries/keys";
@@ -413,11 +415,12 @@ export default function RecipeNewPage() {
     steps.some((step) => step.text.trim() !== "") ||
     moreChanged(more);
   useFormGuard(dirty && !createMutation.isSuccess, t("newRecipe.title"));
+  const { guardNavigate, confirmDialogProps } = useNavLeaveGuard();
   useRecipeHeader(
     backTo,
     saving,
     canSave,
-    () => leaveFor("/maker"),
+    () => guardNavigate(() => leaveFor("/maker")),
     () => void save(),
   );
 
@@ -664,6 +667,7 @@ export default function RecipeNewPage() {
           {saveError}
         </p>
       )}
+      <ConfirmDialog {...confirmDialogProps} />
     </div>
   );
 }

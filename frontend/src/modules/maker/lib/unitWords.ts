@@ -8,13 +8,13 @@
  */
 export const UNIT_ALIASES: Record<string, string> = {
   g: "g|gr|gram|grams|gramy|gramów|grama|gramm|gramme|grammes|gramo|gramos|gramas",
-  kg: "kg|kilo|kilos|kila|kilogram|kilograms|kilogramy|kilogramów|kilograma|kilogramm|kilogramme|kilogrammes|kilogramo|kilogramos|quilo|quilos|quilograma|quilogramas",
-  mg: "mg|milligram|milligrams|miligram|miligramy|miligramów|milligramm|milligramme|milligrammes|miligramo|miligramos|miligrama|miligramas",
+  kg: "kg|kgs|kilo|kilos|kila|kilogram|kilograms|kilogramy|kilogramów|kilograma|kilogramm|kilogramme|kilogrammes|kilogramo|kilogramos|quilo|quilos|quilograma|quilogramas",
+  mg: "mg|mgs|milligram|milligrams|miligram|miligramy|miligramów|milligramm|milligramme|milligrammes|miligramo|miligramos|miligrama|miligramas",
   ml: "ml|milliliter|milliliters|millilitre|millilitres|mililitr|mililitry|mililitrów|mililitra|mililitro|mililitros",
   l: "l|liter|liters|litre|litres|litr|litry|litrów|litra|litro|litros",
   m: "m|mb|lfm|metr|metry|metrów|metra|meter|meters|metre|metres|mètre|mètres|metro|metros",
   cm: "cm|centymetr|centymetry|centymetrów|centimeter|centimeters|centimetre|centimetres|zentimeter|centimètre|centimètres|centímetro|centímetros",
-  pcs: "pcs|pc|piece|pieces|szt|sztuka|sztuki|sztuk|sztukę|stk|stück|stueck|pièce|pièces|pce|pces|ud|uds|unidad|unidades|un|unid|unidade|peça|peças",
+  pcs: "pcs|pc|piece|pieces|unit|units|unit(s)|ea|each|szt|sztuka|sztuki|sztuk|sztukę|stk|stück|stueck|pièce|pièces|pce|pces|unité|unités|ud|uds|unidad|unidades|un|unid|unidade|peça|peças",
   pack: "pack|packs|package|packages|opak|opakowanie|opakowania|opakowań|paczka|paczki|paczek|paczkę|packung|packungen|pck|päckchen|paquet|paquets|paquete|paquetes|pacote|pacotes",
   can: "can|cans|tin|tins|puszka|puszki|puszek|puszkę|dose|dosen|boîte|boîtes|lata|latas",
   bottle:

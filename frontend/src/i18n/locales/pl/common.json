@@ -1620,11 +1620,9 @@
     "personalBody": "Masz wybrany jeden moduł, więc lista aplikacji i strona Moduły są schowane."
   },
   "focusMarker": {
-    "label": "Widzisz tylko {{module}}",
     "memberLabel": "Widzisz tylko {{module}} — ustawione przez administratora",
     "mode": "Tylko ten moduł",
     "memberMode": "Ustawił administrator",
-    "personalLabel": "Tylko {{module}}. Pokaż wszystko",
     "showAll": "Pokaż wszystko"
   },
   "appStore": {
