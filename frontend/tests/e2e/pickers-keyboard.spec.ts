@@ -12,8 +12,8 @@ import { startSeed } from "./helpers/receive-seed";
  * neither the focus a browser gives nor a row scrolled out of view.
  */
 
-/** Enough places that the list scrolls on both widths. */
-const PLACES = 14;
+/** More places than either width shows at once: a phone's sheet holds 15 rows. */
+const PLACES = 20;
 const DAY = isoDay(-40);
 
 async function expectNoViolations(page: Page, except: string[] = []) {
