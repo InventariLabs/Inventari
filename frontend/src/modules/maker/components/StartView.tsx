@@ -251,15 +251,18 @@ function StartDay({ form }: { form: StartForm }) {
   // A finished run is dated by its recording.
   if (form.kind === "made") return null;
   return (
-    <div className="space-y-1 max-md:w-full">
+    <>
       <DateInput
         id="maker-create-day"
         label={t("start.day")}
         value={form.day}
         onChange={(day) => form.setDay(day || form.today)}
-        wrapperClassName="md:w-56"
+        wrapperClassName="max-md:w-full md:w-56"
       />
-      {form.kind === "started" && <PastDayNote day={form.day} />}
-    </div>
+      {/* Its own line, so the date and the buttons stay on one. */}
+      <div className="w-full empty:hidden md:order-last">
+        {form.kind === "started" && <PastDayNote day={form.day} />}
+      </div>
+    </>
   );
 }

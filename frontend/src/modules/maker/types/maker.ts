@@ -121,8 +121,6 @@ export type CostBreakdownEntry = components["schemas"]["CostBreakdownEntry"];
 
 export type CostBreakdownResponse =
   components["schemas"]["CostBreakdownResponse"];
-/** What the production sheet records: a run already made, or one planned. */
-export type ProductionMode = "made" | "planned";
 
 /** What the form asks the preview: the run, plus what it really used. */
 export type ProductionPreviewInput =

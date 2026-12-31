@@ -6,8 +6,7 @@ import {
 } from "axios";
 import { fireEvent, render, screen } from "@/test/utils";
 import { ClassSplit } from "./IngredientParts";
-import { StartQuestion } from "./StartQuestion";
-import type { StartForm } from "@/modules/maker/hooks/useStartForm";
+import { StartQuestion, type QuestionForm } from "./StartQuestion";
 import type {
   IngredientRunForm,
   StatedRow,
@@ -84,12 +83,19 @@ const run: IngredientRunForm = {
 
 /** The first question of a run counted from what goes in. */
 function Question({ run }: { run: IngredientRunForm }) {
-  const form = {
+  const form: QuestionForm = {
     source: "ingredients",
+    setSource: vi.fn(),
     kind: "started",
+    weighed: true,
     canAskMain: false,
     ingredients: run,
-  } as unknown as StartForm;
+    qty: "",
+    setQty: vi.fn(),
+    unit: "g",
+    cameOut: "",
+    setCameOut: vi.fn(),
+  };
   return <StartQuestion form={form} overproduction={null} />;
 }
 
@@ -121,6 +127,10 @@ describe("a run counted from its meat classes", () => {
       />,
     );
 
+    // Each way back says whose it is.
+    expect(
+      screen.getByTestId("maker-ingredient-follow-t-1"),
+    ).toHaveAccessibleName("Follow the proportion again: Class I · Pork belly");
     fireEvent.click(screen.getByTestId("maker-ingredient-follow-t-2"));
     expect(follow).toHaveBeenCalledWith("t-2");
   });

@@ -112,7 +112,6 @@
     "submitNeedsIngredients": "Fügen Sie der Formel zuerst Zutaten hinzu",
     "successMade": "Produktion erfasst",
     "needs": {
-      "short": "{{have}} auf Lager, {{short}} fehlen",
       "unnamed": "Zutat ohne Namen",
       "unitFallback": "Einheit",
       "cost": "Kostet Sie {{unitCost}} pro {{unit}} · insgesamt {{total}}",
@@ -671,7 +670,6 @@
     "missingNames": "Es fehlt: {{names}}"
   },
   "progress": {
-    "start": "Charge starten",
     "startSuccess": "Charge gestartet — die Zutaten sind entnommen",
     "startedOn": "Gestartet",
     "finish": "Charge abschließen",
@@ -982,6 +980,7 @@
     "percent": "{{value}} %",
     "classLabel": "{{group}} · {{name}}",
     "follow": "Wieder im Verhältnis rechnen",
+    "followNamed": "Wieder im Verhältnis rechnen: {{name}}",
     "fillClass": "Anderes Produkt für {{group}}",
     "fillClassLabel": "Produkt für {{group}}",
     "fillWithOwn": "Zurück zu {{name}}",

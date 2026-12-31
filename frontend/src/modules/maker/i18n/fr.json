@@ -112,7 +112,6 @@
     "submitNeedsIngredients": "Ajoutez d'abord des ingrédients à la formule",
     "successMade": "Production enregistrée",
     "needs": {
-      "short": "{{have}} en stock, il manque {{short}}",
       "unnamed": "Ingrédient sans nom",
       "unitFallback": "unité",
       "cost": "Vous coûte {{unitCost}} par {{unit}} · {{total}} au total",
@@ -672,7 +671,6 @@
     "missingNames": "Il manque : {{names}}"
   },
   "progress": {
-    "start": "Démarrer le lot",
     "startSuccess": "Lot démarré — les ingrédients sont prélevés",
     "startedOn": "Démarré",
     "finish": "Terminer le lot",
@@ -988,6 +986,7 @@
     "percent": "{{value}} %",
     "classLabel": "{{group}} · {{name}}",
     "follow": "Suivre à nouveau la proportion",
+    "followNamed": "Suivre à nouveau la proportion : {{name}}",
     "fillClass": "Un autre produit pour {{group}}",
     "fillClassLabel": "Produit pour {{group}}",
     "fillWithOwn": "Revenir à {{name}}",

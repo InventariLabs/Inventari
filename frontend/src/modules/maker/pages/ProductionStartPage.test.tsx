@@ -66,6 +66,7 @@ const mocks = vi.hoisted(() => ({
   scope: vi.fn(),
   navigate: vi.fn(),
   again: undefined as unknown,
+  recipe: { data: undefined } as Record<string, unknown>,
   settings: { reference_direction: "MARGIN" },
 }));
 
@@ -84,16 +85,12 @@ vi.mock("@/components/LocationCombobox", async () => {
     LocationCombobox: ({
       scope,
       ...props
-    }: { scope?: unknown } & Record<string, unknown>) => {
+    }: { scope?: unknown } & Omit<
+      import("react").ComponentProps<typeof SearchableCombobox>,
+      "options"
+    >) => {
       mocks.scope(scope);
-      return (
-        <SearchableCombobox
-          {...(props as unknown as import("react").ComponentProps<
-            typeof SearchableCombobox
-          >)}
-          options={mocks.places as never}
-        />
-      );
+      return <SearchableCombobox {...props} options={mocks.places} />;
     },
   };
 });
@@ -125,7 +122,7 @@ vi.mock("@/modules/maker/hooks/useRecipes", async (importOriginal) => ({
     typeof import("@/modules/maker/hooks/useRecipes")
   >()),
   useMakerSettings: () => ({ data: mocks.settings }),
-  useMakerRecipe: () => ({ data: undefined }),
+  useMakerRecipe: () => mocks.recipe,
 }));
 
 const header = vi.hoisted(() => ({ setHeader: () => {} }));
@@ -404,6 +401,29 @@ describe("ProductionStartPage — shortage strategy flows", () => {
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(mocks.mutate).toHaveBeenCalledTimes(1);
     expect(mocks.navigate).not.toHaveBeenCalled();
+  });
+});
+
+describe("ProductionStartPage — the steps did not load", () => {
+  afterEach(() => {
+    mocks.recipe = { data: undefined };
+  });
+
+  it("says so, with a retry, instead of listing only the weighing", async () => {
+    const refetch = vi.fn();
+    mocks.recipe = {
+      data: undefined,
+      isError: true,
+      error: new Error("unreachable"),
+      refetch,
+    };
+    await openStart();
+
+    fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
+    expect(refetch).toHaveBeenCalled();
+    expect(
+      screen.queryByTestId("maker-step-ahead-finish"),
+    ).not.toBeInTheDocument();
   });
 });
 

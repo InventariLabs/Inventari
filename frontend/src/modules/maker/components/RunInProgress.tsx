@@ -113,9 +113,11 @@ function ShutStep({
             variant="ghost"
             size="sm"
             onClick={onOpen}
-            aria-label={t(done ? "making.correctStep" : "making.openStep", {
-              step: step.text,
-            })}
+            aria-label={
+              done
+                ? t("making.correctStep", { step: step.text })
+                : t("making.openStep", { step: step.text })
+            }
             data-testid={`maker-step-${index}-open`}
           >
             {done ? <Pencil size={16} /> : <Check size={16} />}

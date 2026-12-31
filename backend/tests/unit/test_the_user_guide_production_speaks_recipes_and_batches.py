@@ -107,7 +107,6 @@ _LABELS = {
     'Allow overproduction': ('maker', 'settings.allowOverproduction'),
     'Ingredients used': ('maker', 'used.heading'),
     'Close the batch with these quantities': ('maker', 'used.confirm'),
-    'Start batch': ('maker', 'progress.start'),
     'In progress': ('maker', 'productionList.status.in_progress'),
     'Output so far': ('maker', 'progress.portions'),
     'Add a ready part': ('maker', 'progress.addPortion'),

@@ -26,6 +26,7 @@ import { productionApi } from "@/modules/maker/api/production";
 import { batchesApi } from "@/modules/maker/api/batches";
 import { recipeApi } from "@/modules/maker/api/recipes";
 import { bomApi } from "@/modules/maker/api/bom";
+import { makeStorageSummary } from "@/test/factories/storage";
 import type {
   EstimateRead,
   EstimateRequest,
@@ -45,7 +46,6 @@ vi.mock("@/hooks/useCanWrite", () => ({
   useCanManage: () => true,
 }));
 
-const OFFER = { total: 1, first: [{ id: "loc-1" }] };
 const PRODUCT = { output_template_id: "jars", name: "Passata" };
 
 const AT = "2026-01-15T10:00:00Z";
@@ -186,9 +186,15 @@ function withProviders(children: ReactNode) {
 }
 
 /** What the location picker offers: the one place there is. */
-const LOCATIONS = { ...OFFER } as unknown as ReturnType<
-  typeof useLocationOffer
->;
+const LOCATIONS: ReturnType<typeof useLocationOffer> = {
+  total: 1,
+  first: [makeStorageSummary({ id: "loc-1" })],
+  emptyReason: null,
+  isLoading: false,
+  isError: false,
+  error: null,
+  refetch: () => {},
+};
 
 /** The first step of a run, as planned for tomorrow or recorded as made. */
 function Start({

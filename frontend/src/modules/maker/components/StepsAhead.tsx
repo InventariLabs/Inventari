@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { InlineQueryError } from "@/components/ui/QueryResult";
 import { useUoms } from "@/modules/shared/hooks/useUoms";
 import { MarkdownView } from "@/modules/shared/components/MarkdownView";
 import { StepItem } from "@/modules/maker/components/StepLine";
@@ -28,7 +29,13 @@ export function StepsAhead({
   unit: string | null;
 }) {
   const { t, i18n } = useTranslation("maker");
-  const { data: recipe } = useMakerRecipe(recipeId ?? undefined);
+  const {
+    data: recipe,
+    isLoading,
+    isError,
+    error,
+    refetch,
+  } = useMakerRecipe(recipeId ?? undefined);
   const { data: categories } = useUoms();
   const now = useOrgNow();
   const steps = recipe?.process_steps ?? [];
@@ -39,6 +46,23 @@ export function StepsAhead({
   });
   const when = (moment: (typeof schedule)["finish"]) =>
     momentWords(t, moment, today, i18n.language, true);
+  // Without the recipe the line would read as one that has no steps.
+  if (isError && !recipe) {
+    return (
+      <StepItem state="ahead">
+        <InlineQueryError error={error} onRetry={() => void refetch()} />
+      </StepItem>
+    );
+  }
+  if (isLoading) {
+    return (
+      <StepItem state="ahead">
+        <p className="text-on-muted" role="status">
+          {t("detail.loading")}
+        </p>
+      </StepItem>
+    );
+  }
   return (
     <>
       {steps.map((step, index) => {

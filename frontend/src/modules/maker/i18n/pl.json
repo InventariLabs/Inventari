@@ -118,7 +118,6 @@
     "submitNeedsIngredients": "Najpierw dodaj składniki do receptury",
     "successMade": "Produkcja zapisana",
     "needs": {
-      "short": "w systemie jest {{have}}, brakuje {{short}}",
       "unnamed": "Składnik bez nazwy",
       "unitFallback": "jednostkę",
       "cost": "Kosztuje Cię {{unitCost}} za {{unit}} · razem {{total}}",
@@ -715,7 +714,6 @@
     "missingNames": "Brakuje: {{names}}"
   },
   "progress": {
-    "start": "Zacznij partię",
     "startSuccess": "Zaczęte — składniki pobrane",
     "startedOn": "Rozpoczęte",
     "finish": "Zakończ",
@@ -1014,8 +1012,8 @@
     "today": "Dzisiaj"
   },
   "overproduction": {
-    "warning": "To {{extra}} więcej niż zaplanowane {{planned}}. Jeśli nie zmienisz składników niżej, koszt jednostkowy wyjdzie dużo niższy niż w prawdziwej partii.",
-    "estimateWarning": "To {{extra}} więcej niż szacunek {{estimate}} ze składników. Jeśli naprawdę wyszło tyle, koszt jednostkowy wyjdzie niższy niż w prawdziwej partii.",
+    "warning": "To {{extra}} więcej niż zaplanowane {{planned}}. Jeśli nie zmienisz składników niżej, koszt jednostkowy wyjdzie dużo niższy, niż jest naprawdę.",
+    "estimateWarning": "To {{extra}} więcej niż szacunek {{estimate}} ze składników. Jeśli naprawdę wyszło tyle, koszt jednostkowy wyjdzie niższy, niż jest naprawdę.",
     "inputWarning": "To {{extra}} więcej niż {{input}} składników wpisanych jako wchodzące. Sprawdź ilość i jednostkę; receptura może nie wymieniać wszystkiego, co wchodzi, na przykład wody.",
     "confirm": "Tak, tyle wyszło"
   },
@@ -1046,6 +1044,7 @@
     "percent": "{{value}}%",
     "classLabel": "{{group}} · {{name}}",
     "follow": "Przeliczaj znowu w proporcji",
+    "followNamed": "Przeliczaj znowu w proporcji: {{name}}",
     "fillClass": "Inny produkt na: {{group}}",
     "fillClassLabel": "Produkt na: {{group}}",
     "fillWithOwn": "Wróć do: {{name}}",

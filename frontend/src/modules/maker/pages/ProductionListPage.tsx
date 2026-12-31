@@ -417,7 +417,7 @@ function ProductionList() {
               icon: <Plus size={16} aria-hidden="true" />,
               role: "create",
               variant: "primary",
-              onSelect: () => navigate(startPath()),
+              onSelect: () => navigate("/maker/production/new"),
             },
           ]}
         />
@@ -474,7 +474,7 @@ function ProductionList() {
             <Button
               // Outline: the header's button is the view's one filled action.
               variant="outline"
-              onClick={() => navigate(startPath())}
+              onClick={() => navigate("/maker/production/new")}
               leftIcon={<Plus size={16} />}
             >
               {t("productionList.newProduction")}

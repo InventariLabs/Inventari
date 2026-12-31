@@ -112,7 +112,6 @@
     "submitNeedsIngredients": "Add ingredients to the recipe first",
     "successMade": "Production recorded",
     "needs": {
-      "short": "{{have}} in stock, {{short}} short",
       "unnamed": "Unnamed ingredient",
       "unitFallback": "unit",
       "cost": "Costs you {{unitCost}} per {{unit}} · {{total}} in total",
@@ -671,7 +670,6 @@
     "missingNames": "Missing: {{names}}"
   },
   "progress": {
-    "start": "Start batch",
     "startSuccess": "Batch started — the ingredients are taken",
     "startedOn": "Started",
     "finish": "Finish batch",
@@ -982,6 +980,7 @@
     "percent": "{{value}}%",
     "classLabel": "{{group}} · {{name}}",
     "follow": "Follow the proportion again",
+    "followNamed": "Follow the proportion again: {{name}}",
     "fillClass": "Another product for {{group}}",
     "fillClassLabel": "Product for {{group}}",
     "fillWithOwn": "Back to {{name}}",

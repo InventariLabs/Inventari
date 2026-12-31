@@ -46,11 +46,12 @@ export function StepItem({
       <span
         aria-hidden="true"
         className={cn(
-          "flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums",
+          "flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-medium tabular-nums",
           state === "done" && "bg-success-600 text-surface-card",
-          state === "current" && "bg-primary-700 text-white",
+          state === "current" &&
+            "bg-primary-700 text-primary-foreground dark:bg-primary-800",
           state === "ahead" &&
-            "border-2 border-border bg-surface-card text-on-secondary",
+            "border border-border bg-surface-card text-on-secondary",
         )}
       >
         {state === "done" ? <Check size={16} /> : number}
@@ -103,17 +104,17 @@ export function StepCard({
   return (
     <section
       ref={anchorRef}
-      className="rounded-xl border-2 border-primary-700 bg-surface-card [overflow-wrap:anywhere] dark:border-primary-500"
+      className="rounded-xl border border-primary-700 bg-surface-card [overflow-wrap:anywhere] dark:border-primary-500"
       data-testid={testId}
     >
-      <div className="space-y-2 rounded-t-[10px] bg-primary-50 p-4 dark:bg-primary-950/30 md:p-6">
+      <div className="space-y-2 rounded-t-[11px] bg-primary-50 p-4 dark:bg-primary-950/30 md:p-6">
         <h2 className="text-base font-semibold text-on md:text-lg">{title}</h2>
         {lead}
       </div>
       {children && <div className="space-y-4 p-4 md:p-6">{children}</div>}
       {/* A phone pins the buttons to the bottom; an emptied footer is not drawn. */}
       {footer && (
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-4 py-3 empty:hidden md:px-6 md:py-4 [&:has(>div:only-child:empty)]:hidden">
+        <div className="flex flex-wrap items-end justify-between gap-3 border-t border-border px-4 py-3 empty:hidden md:px-6 md:py-4 [&:has(>div:only-child:empty)]:hidden">
           {footer}
         </div>
       )}

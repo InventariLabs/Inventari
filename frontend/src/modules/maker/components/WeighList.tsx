@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/Input";
 import { unitLabel } from "@/lib/i18nHelpers";
 import { Checkbox, cn } from "@/module-sdk";
 import { decimalForInput } from "@/utils/formatters";
-import { IngredientRow } from "@/modules/maker/components/IngredientParts";
+import { IngredientRow } from "@/modules/maker/components/IngredientRow";
 import {
   UsedConfirmation,
   usedChange,
@@ -17,15 +17,15 @@ import { parseUsed } from "@/modules/maker/lib/usedIngredients";
 import type { StartForm } from "@/modules/maker/hooks/useStartForm";
 import type { ProductionPreviewResponse } from "@/modules/maker/types/maker";
 
-type Availability = NonNullable<
-  ProductionPreviewResponse["ingredients"]
->[number];
+/** What the preview says about one ingredient of the run. */
+type Found = NonNullable<ProductionPreviewResponse["ingredients"]>[number];
 
 /** One line to weigh out, and how it is corrected where it can be. */
 interface WeighLine {
   id: string;
   name: string;
-  amount: string;
+  /** The figure to weigh, with its unit. */
+  shown: string;
   /** What the records say about it, when they do not cover it. */
   short: string | null;
   editor: (() => ReactNode) | null;
@@ -34,7 +34,7 @@ interface WeighLine {
 /** "You have 60 g", "none in stock", or a unit the records cannot compare. */
 function shortageWords(
   t: TFunction<"maker">,
-  found: Availability | undefined,
+  found: Found | undefined,
 ): string | null {
   if (!found) return null;
   if (found.shortage === null) return t("start.unitMismatch");
@@ -63,7 +63,7 @@ function amountText(
 function statedLines(
   t: TFunction<"maker">,
   form: StartForm,
-  found: Map<string, Availability>,
+  found: Map<string, Found>,
 ): WeighLine[] {
   const run = form.ingredients;
   return run.rows
@@ -82,7 +82,7 @@ function statedLines(
       return {
         id,
         name,
-        amount: amountText(t, row.qty, unit),
+        shown: amountText(t, row.qty, unit),
         short: shortageWords(t, found.get(row.product?.id ?? id)),
         editor: () => (
           <IngredientRow row={row} run={run} canFollow={row.edited} />
@@ -98,7 +98,7 @@ function statedLines(
 function takenLines(
   t: TFunction<"maker">,
   form: StartForm,
-  ingredients: Availability[],
+  ingredients: Found[],
 ): WeighLine[] {
   const { used } = form;
   return ingredients.map((ingredient) => {
@@ -107,15 +107,15 @@ function takenLines(
     const row = used.rows.find((each) => each.templateId === id);
     const short = shortageWords(t, ingredient);
     if (!row || used.rule === "BLOCK") {
-      const amount = amountText(t, ingredient.needed, ingredient.uom_symbol);
-      return { id, name, amount, short, editor: null };
+      const shown = amountText(t, ingredient.needed, ingredient.uom_symbol);
+      return { id, name, shown, short, editor: null };
     }
     const typed = used.values[id];
     const value = typed ?? decimalForInput(row.taken, 4);
     return {
       id,
       name,
-      amount: quantityText(t, parseUsed(typed) ?? row.taken, row.unit),
+      shown: quantityText(t, parseUsed(typed) ?? row.taken, row.unit),
       short,
       editor: () => (
         <Input
@@ -183,14 +183,14 @@ export function WeighList({ form }: { form: StartForm }) {
             className="py-1"
             data-testid={`maker-weigh-${line.id}`}
           >
-            <div className="flex min-h-control-lg items-center gap-3">
+            <div className="flex min-h-control-lg flex-wrap items-center gap-x-3">
               <Checkbox
                 touchTarget
                 aria-label={t("start.weighed", { name: line.name })}
                 checked={ticked.has(line.id)}
                 onChange={(e) => tick(line.id, e.target.checked)}
               />
-              <span className="w-20 shrink-0 text-right font-semibold tabular-nums text-on">
+              <span className="min-w-20 shrink-0 whitespace-nowrap text-right font-semibold tabular-nums text-on">
                 {line.editor ? (
                   <Button
                     variant="link"
@@ -199,35 +199,35 @@ export function WeighList({ form }: { form: StartForm }) {
                     aria-expanded={editing === line.id}
                     aria-label={t("start.correct", {
                       name: line.name,
-                      quantity: line.amount,
+                      quantity: line.shown,
                     })}
                     onClick={() =>
                       setEditing(editing === line.id ? null : line.id)
                     }
                     data-testid={`maker-weigh-amount-${line.id}`}
                   >
-                    {line.amount}
+                    {line.shown}
                   </Button>
                 ) : (
-                  line.amount
+                  line.shown
                 )}
               </span>
-              {/* On a narrow screen what is short goes under the name. */}
-              <span className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-3 gap-y-1">
-                <span
-                  className={cn(
-                    "max-w-full text-sm [overflow-wrap:anywhere]",
-                    ticked.has(line.id) ? "text-on-muted" : "text-on",
-                  )}
-                >
-                  {line.name}
-                </span>
-                {line.short && (
-                  <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs text-on-warning dark:bg-amber-950/30">
+              <span
+                className={cn(
+                  "min-w-0 flex-1 text-sm [overflow-wrap:anywhere]",
+                  ticked.has(line.id) ? "text-on-muted" : "text-on",
+                )}
+              >
+                {line.name}
+              </span>
+              {/* On a narrow screen what is short goes under the line. */}
+              {line.short && (
+                <span className="max-sm:basis-full max-sm:pl-8">
+                  <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs text-on-warning">
                     {line.short}
                   </span>
-                )}
-              </span>
+                </span>
+              )}
             </div>
             {editing === line.id && (
               <div className="pb-2 pl-8">{line.editor?.()}</div>

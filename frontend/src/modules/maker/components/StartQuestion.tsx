@@ -11,15 +11,32 @@ import {
 } from "@/lib/errors";
 import { unitLabel } from "@/lib/i18nHelpers";
 import { QUANTITY_STEP } from "@/module-sdk";
-import {
-  Estimate,
-  IngredientRow,
-} from "@/modules/maker/components/IngredientParts";
+import { Estimate } from "@/modules/maker/components/IngredientParts";
+import { IngredientRow } from "@/modules/maker/components/IngredientRow";
 import type { StartForm } from "@/modules/maker/hooks/useStartForm";
 import type { StatedRow } from "@/modules/maker/hooks/useIngredientRun";
 
+/** What the first question reads and writes of the start. */
+export type QuestionForm = Pick<
+  StartForm,
+  | "source"
+  | "setSource"
+  | "kind"
+  | "weighed"
+  | "canAskMain"
+  | "ingredients"
+  | "qty"
+  | "setQty"
+  | "unit"
+  | "cameOut"
+  | "setCameOut"
+>;
+
 /** The one thing the page asks first. */
-export function startQuestion(t: TFunction<"maker">, form: StartForm): string {
+export function startQuestion(
+  t: TFunction<"maker">,
+  form: QuestionForm,
+): string {
   if (form.source === "ingredients") {
     const base = form.ingredients.rows.filter((row) => row.isBase);
     return base.length === 1
@@ -38,7 +55,7 @@ export function StartQuestion({
   form,
   overproduction,
 }: {
-  form: StartForm;
+  form: QuestionForm;
   /** The question a finished run that gave more than it could asks. */
   overproduction: ReactNode;
 }) {
@@ -106,7 +123,7 @@ function plain(row: StatedRow): boolean {
  * The main ingredient, or one per class, and what will come out of everything
  * that goes in.
  */
-function FromIngredients({ form }: { form: StartForm }) {
+function FromIngredients({ form }: { form: QuestionForm }) {
   const { t } = useTranslation("maker");
   const run = form.ingredients;
   if (run.error) {

@@ -183,8 +183,8 @@ export function StepAtWork({
       data-testid="maker-step-card"
     >
       {canWrite && (
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="flex items-end gap-2">
+        <div className="field-row grid gap-4 sm:grid-cols-2">
+          <div className="field-row flex gap-2">
             <DateInput
               label={t("making.when")}
               value={fields.day}
