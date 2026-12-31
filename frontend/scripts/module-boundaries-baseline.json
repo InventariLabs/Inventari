@@ -265,7 +265,6 @@
     "maker → @/lib/errors",
     "maker → @/lib/i18nHelpers",
     "maker → @/lib/moduleRegistry",
-    "maker → @/lib/readableSku",
     "maker → @/lib/utils",
     "maker → @/types",
     "maker → @/types/api-generated",

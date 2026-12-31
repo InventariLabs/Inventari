@@ -188,14 +188,14 @@ test.describe.serial("Maker exploratory", () => {
       await expect(newBtn).toHaveCount(1);
       await newBtn.click();
 
-      const dialog = page.locator('[role="dialog"]').first();
-      const search = dialog.getByTestId("maker-create-search-input");
+      const search = page.getByTestId("maker-create-search-input");
       await search.fill("E2E-Maker-Cake");
-      // Portalled to document.body, outside the dialog.
+      // The suggestions are portalled to document.body.
       const result = page.getByTestId("maker-create-search-result").first();
       await expect(result).toBeVisible({ timeout: 5000 });
       await result.click();
-      await dialog.getByTestId("maker-create-pricing-button").click();
+      await page.getByTestId("maker-create-more-toggle").click();
+      await page.getByTestId("maker-create-pricing-button").click();
       const slider = page.getByTestId("maker-pricing-slider");
       await expect(slider).toBeVisible({ timeout: 3000 });
       await slider.evaluate((el: HTMLInputElement) => {

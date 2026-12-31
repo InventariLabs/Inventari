@@ -1,5 +1,6 @@
 import { test, expect, type APIRequestContext } from "./fixtures/auth";
 import { ApiHelper } from "./helpers/api";
+import { isoDay, pickDay } from "./helpers/date-picker";
 import { ADMIN_EMAIL, ADMIN_PASSWORD } from "./fixtures/credentials";
 
 /**
@@ -177,7 +178,7 @@ test.describe("Maker — production list page", () => {
   });
 });
 
-test.describe("Maker — create production order (UI sheet)", () => {
+test.describe("Maker — create production order (UI page)", () => {
   let api: ApiHelper;
   let ctx: APIRequestContext;
   let token: string;
@@ -202,7 +203,7 @@ test.describe("Maker — create production order (UI sheet)", () => {
     await ctx.dispose();
   });
 
-  test("plans a draft via the UI sheet end-to-end", async ({
+  test("plans a run on its page end-to-end", async ({
     page,
     authenticatedPage,
   }) => {
@@ -214,20 +215,11 @@ test.describe("Maker — create production order (UI sheet)", () => {
     const newBtn = page.getByRole("button", { name: /new batch/i }).first();
     await expect(newBtn).toBeVisible({ timeout: 10000 });
     await newBtn.click();
+    await expect(page).toHaveURL(/\/maker\/production\/new/);
 
-    const dialog = page.locator('[role="dialog"]').first();
-    await expect(dialog).toBeVisible({ timeout: 5000 });
-
-    // 1. Submit starts disabled
-    const submit = dialog.getByTestId("maker-create-submit-button");
-    await expect(submit).toBeDisabled({ timeout: 3000 });
-
-    // 2. Search for the parent product we seeded
-    const search = dialog.getByTestId("maker-create-search-input");
+    // 1. Search for the parent product we seeded
+    const search = page.getByTestId("maker-create-search-input");
     await search.fill(parent.name);
-
-    // The suggestion list is portalled to document.body to escape the
-    // sheet's overflow — scope it to the page, not to the dialog.
     const result = page
       .getByTestId("maker-create-search-result")
       .filter({ hasText: parent.name })
@@ -235,16 +227,18 @@ test.describe("Maker — create production order (UI sheet)", () => {
     await expect(result).toBeVisible({ timeout: 5000 });
     await result.click();
 
-    // 3. A draft is a plan: "Already made" would record and complete it.
-    await dialog.getByRole("radio", { name: /planning to make/i }).click();
-    const qty = dialog.getByTestId("maker-create-qty-input");
-    await qty.fill("3");
+    // 2. A recipe with no ingredients cannot be started today.
+    await page.getByTestId("maker-create-qty-input").fill("3");
+    const submit = page.getByTestId("maker-create-submit-button");
+    await expect(submit).toBeDisabled({ timeout: 5000 });
 
-    // 4. Pick storage. The plain <select> became a SearchableCombobox: a
-    // trigger button plus a portalled popover, so the options are not
-    // descendants of the dialog. The field was renamed after its
-    // destination — it is "To location" now.
-    await dialog.getByRole("combobox", { name: /to location/i }).click();
+    // 3. A later day plans it.
+    await pickDay(page, page.locator("#maker-create-day"), isoDay(1));
+
+    // 4. The place and the note. The place is asked for on the card, or waits
+    // under "More" when one is known.
+    await page.getByTestId("maker-create-more-toggle").click();
+    await page.getByRole("combobox", { name: /to location/i }).click();
     const storageSearch = page.getByPlaceholder(/search by name or path/i);
     await expect(storageSearch).toBeVisible({ timeout: 5000 });
     await storageSearch.fill(outputStorage.name);
@@ -252,13 +246,9 @@ test.describe("Maker — create production order (UI sheet)", () => {
       .getByRole("button", { name: outputStorage.name, exact: false })
       .last()
       .click();
+    await page.getByTestId("maker-create-notes").fill("e2e-created");
 
-    // 5. Type notes, folded with the batch number.
-    await dialog.getByTestId("maker-create-more-toggle").click();
-    const notes = dialog.locator("textarea").first();
-    await notes.fill("e2e-created");
-
-    // 6. Submit. Wait for the response so we know the create succeeded.
+    // 5. Save. Wait for the response so we know the create succeeded.
     await expect(submit).toBeEnabled({ timeout: 5000 });
     const responsePromise = page.waitForResponse(
       (r) =>
@@ -268,17 +258,11 @@ test.describe("Maker — create production order (UI sheet)", () => {
       { timeout: 15000 },
     );
     await submit.click();
-    const response = await responsePromise;
-    const body = await response.json();
+    const body = await (await responsePromise).json();
     createdOrderId = body.id;
 
-    // 7. Sheet should close after success — this is the actual UX.
-    await expect(dialog).toBeHidden({ timeout: 5000 });
-
-    // 8. Note: production code does NOT auto-navigate to detail page
-    //    when an onSuccess callback is provided (see explore notes).
-    //    Capture which order was created via the API response so the
-    //    afterAll cleanup is reliable.
+    // 6. The page of the new run follows.
+    await expect(page).toHaveURL(new RegExp(`/maker/production/${body.id}$`));
   });
 
   test("search input remains empty when no product found", async ({
@@ -292,8 +276,7 @@ test.describe("Maker — create production order (UI sheet)", () => {
 
     const newBtn = page.getByRole("button", { name: /new batch/i }).first();
     await newBtn.click();
-    const dialog = page.locator('[role="dialog"]').first();
-    const search = dialog.getByTestId("maker-create-search-input");
+    const search = page.getByTestId("maker-create-search-input");
 
     // Below the threshold (2 chars), no search fires
     const searched: string[] = [];
@@ -320,7 +303,7 @@ test.describe("Maker — create production order (UI sheet)", () => {
     expect(searched).toContain("ab");
     expect(searched).not.toContain("a");
 
-    // Clear with Escape and close
+    // Clear with Escape
     await page.keyboard.press("Escape");
   });
 });

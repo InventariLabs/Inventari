@@ -202,10 +202,9 @@ defineStepTask({
       .last()
       .getByRole("button", { name: "Produce" })
       .click();
-    const sheet = page.getByRole("dialog", { name: "New batch" });
-    await sheet.getByTestId("maker-create-qty-input").fill("2");
+    await page.getByTestId("maker-create-qty-input").fill("2");
     await openPickerField(
-      sheet.getByRole("combobox", { name: /to location/i }),
+      page.getByRole("combobox", { name: /to location/i }),
       seed.shelfName,
       steps,
     );
@@ -213,7 +212,8 @@ defineStepTask({
       .getByRole("button", { name: new RegExp(seed.shelfName) })
       .last()
       .click();
-    await sheet.getByRole("button", { name: "Save as made" }).click();
+    await page.getByRole("button", { name: "Already made" }).click();
+    await page.getByTestId("maker-create-submit-button").click();
     await expect(page.getByText("Production recorded").first()).toBeVisible();
   },
   async verify(env, seed) {

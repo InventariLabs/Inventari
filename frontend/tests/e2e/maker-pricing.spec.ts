@@ -67,13 +67,12 @@ test.describe("Maker — pricing calculator (UI)", () => {
       .first()
       .click();
 
-    const dialog = page.locator('[role="dialog"]').first();
-    await dialog.getByTestId("maker-create-search-input").fill(parent.name);
+    await page.getByTestId("maker-create-search-input").fill(parent.name);
     await page.getByTestId("maker-create-search-result").first().click();
+    await page.getByTestId("maker-create-more-toggle").click();
+    await page.getByTestId("maker-create-pricing-button").click();
 
-    await dialog.getByTestId("maker-create-pricing-button").click();
-
-    // Pricing sheet is now a separate modal; the create sheet sits beneath.
+    // The calculator is a sheet over the start page.
     // Wait for the slider to be visible.
     const slider = page.getByTestId("maker-pricing-slider");
     await expect(slider).toBeVisible({ timeout: 5000 });
@@ -115,10 +114,10 @@ test.describe("Maker — pricing calculator (UI)", () => {
       .getByRole("button", { name: /new batch/i })
       .first()
       .click();
-    const dialog = page.locator('[role="dialog"]').first();
-    await dialog.getByTestId("maker-create-search-input").fill(parent.name);
+    await page.getByTestId("maker-create-search-input").fill(parent.name);
     await page.getByTestId("maker-create-search-result").first().click();
-    await dialog.getByTestId("maker-create-pricing-button").click();
+    await page.getByTestId("maker-create-more-toggle").click();
+    await page.getByTestId("maker-create-pricing-button").click();
 
     const slider = page.getByTestId("maker-pricing-slider");
     await expect(slider).toBeVisible({ timeout: 5000 });
@@ -158,10 +157,10 @@ test.describe("Maker — pricing calculator (UI)", () => {
       .getByRole("button", { name: /new batch/i })
       .first()
       .click();
-    const dialog = page.locator('[role="dialog"]').first();
-    await dialog.getByTestId("maker-create-search-input").fill(parent.name);
+    await page.getByTestId("maker-create-search-input").fill(parent.name);
     await page.getByTestId("maker-create-search-result").first().click();
-    await dialog.getByTestId("maker-create-pricing-button").click();
+    await page.getByTestId("maker-create-more-toggle").click();
+    await page.getByTestId("maker-create-pricing-button").click();
 
     // Force slider to 100 → should display 95% cap
     const slider = page.getByTestId("maker-pricing-slider");
