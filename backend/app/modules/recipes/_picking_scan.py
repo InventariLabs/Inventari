@@ -34,6 +34,7 @@ from ._picking_progress import (
 from ._picking_session_helpers import _get_session_or_404
 from ._picking_uom_bridge import bridge_needed_quantity
 from ._schemas_recipe import INGREDIENT_QUANTITY_MAX
+from ._substitutes import load_substitutes
 from ._types import HasId
 from .schemas import PickingScanResponse, UnitMismatch
 
@@ -67,7 +68,11 @@ async def scan_item_in_picking(
     else:
         raise ServiceRejectionError('barcode_or_item_id_required')
 
-    matched = match_ingredient_or_not_in_recipe(scanned_item, recipe_ingredients)
+    matched = match_ingredient_or_not_in_recipe(
+        scanned_item,
+        recipe_ingredients,
+        await load_substitutes(db, org_id, recipe_ingredients),
+    )
     if isinstance(matched, PickingScanResponse):
         return matched
     matched_ingredient = matched

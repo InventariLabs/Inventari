@@ -47,7 +47,7 @@ RECIPE_URL = '/api/v1/recipes'
 #: inserts. The shape this replaced resolved the unit with its own query
 #: per merged line (measured 49 on this build): a hundred-ingredient
 #: recipe paid a hundred reads.
-_QUERY_BOUND = 35
+_QUERY_BOUND = 36
 
 
 def _real_image(fmt: str = 'PNG') -> bytes:
@@ -2439,7 +2439,7 @@ class TestRecipeShoppingList:
         when the same query moves anywhere else on the line. The bound
         below is on the request's own statements, counted on the engine the
         request runs on and nothing else. It sits at the count the path spends
-        today (35, measured), so a read added at any step of the path fails
+        today (36, measured), so a read added at any step of the path fails
         it, not only this exact function; when the path gets cheaper the
         bound must come down with it, or the room left spends the next
         addition unseen.

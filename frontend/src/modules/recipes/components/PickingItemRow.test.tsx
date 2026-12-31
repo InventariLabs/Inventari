@@ -203,4 +203,17 @@ describe("PickingItemRow — status badge case", () => {
       "FlourShelf A2 kgTo pick",
     );
   });
+
+  it("asks for the substitute, and says what it stands in for", () => {
+    renderRow({
+      ...baseItem,
+      substitute_name: "Spelt flour",
+      template_name: "Wheat flour 1 kg",
+    });
+
+    expect(screen.getByText("Spelt flour")).toBeInTheDocument();
+    expect(screen.getByText("instead of: Flour")).toBeInTheDocument();
+    // The linked product is not what is taken.
+    expect(screen.queryByTestId("linked-product")).not.toBeInTheDocument();
+  });
 });

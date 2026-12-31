@@ -16,7 +16,7 @@ from app.core.exceptions import NotFoundException, ServiceRejectionError
 from app.core.public_api import core_api
 from app.modules.shopping_lists.shopping_lists_api import shopping_lists_api
 
-from ._availability import build_stock_context, resolve_template
+from ._availability import StockContext, build_stock_context, resolve_template
 from ._constants import localized
 from ._helpers import _round_shopping_qty
 from ._shopping_overlap import lines_listed_elsewhere
@@ -35,6 +35,8 @@ if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
 
     from app.i18n import Language
+
+    from .models import Recipe
 
 # Shopping-list item notes per request language: the fallback for a reader without
 # ``note_data['for_recipe']``, which the list renders in its own language.
@@ -67,6 +69,7 @@ async def collect_shopping_items(
     scale: Decimal | None,
     lang: Language,
     ingredient_id: UUID | None = None,
+    substitute_id: UUID | None = None,
 ) -> tuple[dict[GoodsKey, WantedLine], list[str]]:
     """Aggregate what the given recipes need, keyed by the goods (``goods_key``).
 
@@ -90,6 +93,10 @@ async def collect_shopping_items(
     that asks for them, so the need recorded on the list is the recipe's whole need.
     The cook asked for those goods by name, so a measure that cannot be compared does
     not leave them out: the shelf then counts for nothing.
+
+    A line with a chosen substitute stands for that product: its name, its shelf and
+    its "Always at home" mark. *substitute_id* chooses one for *ingredient_id* for
+    this reading only, to buy it.
     """
     merged: dict[GoodsKey, WantedLine] = {}
     shelves: dict[GoodsKey, dict[UUID, Decimal]] = {}
@@ -106,6 +113,8 @@ async def collect_shopping_items(
     stock = await build_stock_context(
         db, [ing for recipe in recipes for ing in recipe.ingredients], org_id
     )
+    if substitute_id is not None:
+        _buy_instead(recipes, ingredient_id, substitute_id, stock)
 
     for recipe in recipes:
         recipe_names.append(recipe.name)
@@ -121,7 +130,9 @@ async def collect_shopping_items(
         ingredients = {ing.id: ing for ing in recipe.ingredients}
         for ing in _asked_for(avail.ingredients, ingredient_id, stock.uoms_by_id):
             source = ingredients[ing.ingredient_id]
-            if exclusions.excludes(ing.name, source.template_id):
+            name = _goods_name(ing)
+            chosen = ing.substitute.template_id if ing.substitute else None
+            if exclusions.excludes(name, chosen or source.template_id):
                 continue
             # On the shelf, but the measures do not meet (200 g asked, 2 pieces held).
             # Neither a shortage nor cover is known, and buying the whole requirement
@@ -129,11 +140,11 @@ async def collect_shopping_items(
             comparable = ing.status != 'incomparable'
             if not comparable and ingredient_id is None:
                 continue
-            key = goods_key(ing.name, ing.required_uom_id, stock.uoms_by_id)
+            key = goods_key(name, ing.required_uom_id, stock.uoms_by_id)
             line = merged.setdefault(
                 key,
                 {
-                    'name': ing.name,
+                    'name': name,
                     'uom_id': ing.required_uom_id,
                     'by_recipe': {},
                     'available': Decimal(0),
@@ -150,7 +161,11 @@ async def collect_shopping_items(
             by_recipe[recipe.name] = by_recipe.get(recipe.name, Decimal(0)) + need
             # Keyed by product: read again for a second recipe, it is the same goods
             # and not more of them. Goods found by name count like linked ones.
-            product = resolve_template(source, stock)
+            product = (
+                stock.templates_by_id.get(chosen)
+                if chosen
+                else resolve_template(source, stock)
+            )
             if product is not None and comparable:
                 shelves.setdefault(key, {})[product.id] = in_unit(
                     Decimal(str(ing.available_quantity or 0)),
@@ -165,6 +180,27 @@ async def collect_shopping_items(
     return merged, recipe_names
 
 
+def _buy_instead(
+    recipes: list[Recipe],
+    ingredient_id: UUID | None,
+    substitute_id: UUID,
+    stock: StockContext,
+) -> None:
+    """Read the named line as its substitute, which has to be one somebody named."""
+    line = next(
+        (i for r in recipes for i in r.ingredients if i.id == ingredient_id), None
+    )
+    if line is None:
+        raise NotFoundException('ingredient')
+    if substitute_id not in stock.substitutes.known_for(line):
+        raise NotFoundException('template')
+    stock.substitutes.choices[line.id] = substitute_id
+
+
+def _goods_name(line: IngredientAvailability) -> str:
+    return line.substitute.name if line.substitute else line.name
+
+
 def _asked_for(
     lines: list[IngredientAvailability],
     ingredient_id: UUID | None,
@@ -176,11 +212,11 @@ def _asked_for(
     named = next((ing for ing in lines if ing.ingredient_id == ingredient_id), None)
     if named is None:
         raise NotFoundException('ingredient')
-    wanted = goods_key(named.name, named.required_uom_id, uoms_by_id)
+    wanted = goods_key(_goods_name(named), named.required_uom_id, uoms_by_id)
     return [
         ing
         for ing in lines
-        if goods_key(ing.name, ing.required_uom_id, uoms_by_id) == wanted
+        if goods_key(_goods_name(ing), ing.required_uom_id, uoms_by_id) == wanted
     ]
 
 
@@ -466,13 +502,15 @@ async def add_recipes_to_shopping_list(
     lang: Language,
     list_name: str | None = None,
     ingredient_id: UUID | None = None,
+    substitute_id: UUID | None = None,
 ) -> AddToShoppingListResponse:
     """Add the recipes' outstanding ingredients to a list, creating one if needed.
 
-    With *ingredient_id*, of the one recipe given, only that ingredient's goods.
+    With *ingredient_id*, of the one recipe given, only that ingredient's goods, and
+    with *substitute_id* that substitute in their place.
     """
     merged, _recipe_names = await collect_shopping_items(
-        db, org_id, recipe_ids, servings, scale, lang, ingredient_id
+        db, org_id, recipe_ids, servings, scale, lang, ingredient_id, substitute_id
     )
 
     if not shopping_list_id and not any(

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { signInWith, signOut } from "@/test/auth";
 import { renderWithProviders } from "@/test/utils";
@@ -15,6 +15,10 @@ const mocks = vi.hoisted(() => ({
   include: vi.fn(),
   addToList: vi.fn(),
   shoppingLists: true,
+  nameSubstitute: vi.fn(),
+  chooseSubstitute: vi.fn(),
+  dropSubstitute: vi.fn(),
+  closed: vi.fn(),
 }));
 
 vi.mock("../hooks/useMealPlans", () => ({
@@ -40,6 +44,17 @@ vi.mock("../hooks/useRecipes", () => ({
   }),
   useOpenShoppingLists: () => ({ data: [{ id: "list-1", name: "Week" }] }),
   useRecipeAvailability: () => ({ data: undefined }),
+  useSubstituteActions: () => ({
+    name: { mutateAsync: mocks.nameSubstitute, isPending: false },
+    choose: { mutateAsync: mocks.chooseSubstitute, isPending: false },
+    drop: { mutateAsync: mocks.dropSubstitute, isPending: false },
+  }),
+}));
+vi.mock("@/lib/api/productTemplateOptions", () => ({
+  createProductTemplate: vi.fn(),
+  searchProductTemplates: vi.fn(async () => [
+    { product_template_id: "t-kombu", name: "Kombu stock" },
+  ]),
 }));
 vi.mock("@/contexts/ModulesContext", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/contexts/ModulesContext")>()),
@@ -108,7 +123,7 @@ function show(ingredient: Partial<IngredientAvailability>) {
       ingredient={{ ...base, ...ingredient }}
       recipeId="r1"
       activeServings={4}
-      onClose={vi.fn()}
+      onClose={mocks.closed}
     />,
   );
   return screen.getByTestId("ingredient-details");
@@ -313,5 +328,129 @@ describe("IngredientDetailsSheet — what it offers", () => {
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
     expect(screen.getAllByRole("button")).toHaveLength(1);
     expect(button(/close/i)).toBeInTheDocument();
+  });
+});
+
+/** Named for the line: one on a shelf, one there is none of. */
+const substitutes: IngredientAvailability["substitutes"] = [
+  {
+    template_id: "t-veg",
+    name: "Vegetable stock",
+    at_home: true,
+    available_quantity: 1,
+    uom_symbol: "l",
+    location: "Pantry",
+  },
+  { template_id: "t-chicken", name: "Chicken stock cubes", at_home: false },
+];
+
+const missing: Partial<IngredientAvailability> = {
+  status: "missing",
+  match_type: null,
+  is_linked: false,
+};
+
+/** The card of one substitute, found by its name. */
+const card = (name: string) => within(screen.getByText(name).closest("li")!);
+
+describe("IngredientDetailsSheet — substitutes", () => {
+  it("shows what stands in at home, what does not, and the ways on", () => {
+    const details = show({ ...missing, substitutes });
+
+    expect(details).toHaveTextContent("You have at home");
+    expect(card("Vegetable stock").getByText(/you have/)).toHaveTextContent(
+      "you have 1 l · Pantry",
+    );
+    expect(details).toHaveTextContent("Also fits, but you don't have it");
+    expect(
+      card("Chicken stock cubes").getByRole("button", {
+        name: "Buy: Chicken stock cubes",
+      }),
+    ).toBeInTheDocument();
+    expect(button(/^add dashi stock to shopping$/i)).toBeInTheDocument();
+    expect(button(/^name another substitute$/i)).toBeInTheDocument();
+  });
+
+  it("cooks with the one picked and closes", async () => {
+    show({ ...missing, substitutes });
+
+    await userEvent.click(button(/^use: vegetable stock$/i)!);
+
+    expect(mocks.chooseSubstitute).toHaveBeenCalledWith({
+      ingredientId: "i1",
+      templateId: "t-veg",
+    });
+    await waitFor(() => expect(mocks.closed).toHaveBeenCalled());
+  });
+
+  it("buys a substitute in place of the ingredient", async () => {
+    mocks.addToList.mockResolvedValue({
+      shopping_list_id: "list-1",
+      added_count: 1,
+    });
+    show({ ...missing, substitutes });
+
+    await userEvent.click(button(/^buy: chicken stock cubes$/i)!);
+
+    await waitFor(() =>
+      expect(mocks.addToList).toHaveBeenCalledWith({
+        servings: 4,
+        shopping_list_id: "list-1",
+        ingredient_id: "i1",
+        substitute_template_id: "t-chicken",
+      }),
+    );
+  });
+
+  it("offers a line with none the shopping list and naming one", () => {
+    const details = show(missing);
+
+    expect(details).not.toHaveTextContent("You have at home");
+    expect(button(/^add dashi stock to shopping$/i)).toBeInTheDocument();
+    expect(button(/^name a substitute$/i)).toBeInTheDocument();
+  });
+
+  it("remembers the product named for a line linked to none", async () => {
+    show(missing);
+    await userEvent.click(button(/^name a substitute$/i)!);
+    const search = screen.getByTestId("ingredient-substitute-search-input");
+    expect(search).toHaveValue("");
+
+    await userEvent.type(search, "Kombu");
+    await userEvent.click(await screen.findByText("Kombu stock"));
+
+    await waitFor(() =>
+      expect(mocks.nameSubstitute).toHaveBeenCalledWith({
+        ingredientId: "i1",
+        templateId: "t-kombu",
+      }),
+    );
+  });
+
+  it("says what a line is cooked with instead, and takes it back", async () => {
+    const details = show({
+      substitute: { template_id: "t-veg", name: "Vegetable stock" },
+      substitutes,
+    });
+    expect(details).toHaveTextContent("instead of: dashi stock");
+    // The line is covered: nothing else to pick or to buy.
+    expect(details).not.toHaveTextContent("Chicken stock cubes");
+
+    await userEvent.click(button(/^undo$/i)!);
+
+    expect(mocks.dropSubstitute).toHaveBeenCalledWith("i1");
+  });
+
+  it("names none for a line that is covered", () => {
+    show({});
+    expect(button(/substitute/i)).not.toBeInTheDocument();
+  });
+
+  it("shows a reader the substitutes and nothing to press on them", () => {
+    signInWith(["recipes:read"]);
+    const details = show({ ...missing, substitutes });
+
+    expect(details).toHaveTextContent("Vegetable stock");
+    expect(screen.getAllByRole("button")).toHaveLength(1);
   });
 });

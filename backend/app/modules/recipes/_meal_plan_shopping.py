@@ -30,6 +30,7 @@ from app.modules.shopping_lists.shopping_lists_api import shopping_lists_api
 from ._availability import (
     StockContext,
     build_stock_context,
+    chosen_product,
     resolve_template,
     total_available,
     usable_items,
@@ -348,6 +349,8 @@ class _Need:
     template_id: UUID | None
     product: ProductTemplateDTO | None
     needed_by: date
+    #: The wording of the line, which names its household measures.
+    line_name: str
 
     @property
     def matched_by_name(self) -> str | None:
@@ -392,21 +395,10 @@ async def _needs_of(
             scaled_qty = core_api.uoms.round_up(
                 Decimal(str(ing.quantity)) * multiplier, ing_uom
             )
-            # Aggregate on the product the ingredient resolves to, so two wordings of
-            # the same goods share one line, but only within one measure: "500 g" and
-            # "2 pcs" added together are a number in no unit at all.
-            resolved = resolve_template(ing, stock)
             await _add_need(
                 db,
                 needs,
-                _Need(
-                    name=ing.name,
-                    needed_qty=scaled_qty,
-                    uom_id=ing.uom_id,
-                    template_id=ing.template_id,
-                    product=resolved,
-                    needed_by=entry.date,
-                ),
+                _need_of(ing, scaled_qty, entry.date, stock),
                 uoms_by_id,
                 canonical,
             )
@@ -422,11 +414,28 @@ async def _needs_of(
                 template_id=line.template_id,
                 product=stock.templates_by_id.get(line.template_id),
                 needed_by=line.date,
+                line_name=line.name,
             ),
             uoms_by_id,
             canonical,
         )
     return needs
+
+
+def _need_of(
+    ing: RecipeIngredient, needed_qty: Decimal, needed_by: date, stock: StockContext
+) -> _Need:
+    """What one meal's line asks to have: the chosen substitute, else its own goods."""
+    substitute = chosen_product(ing, stock)
+    return _Need(
+        name=substitute.name if substitute else ing.name,
+        needed_qty=needed_qty,
+        uom_id=ing.uom_id,
+        template_id=substitute.id if substitute else ing.template_id,
+        product=substitute or resolve_template(ing, stock),
+        needed_by=needed_by,
+        line_name=ing.name,
+    )
 
 
 async def _add_need(
@@ -436,7 +445,11 @@ async def _add_need(
     uoms_by_id: dict[UUID, UomDTO],
     canonical: dict[UUID | None, tuple[Decimal, str] | None],
 ) -> None:
-    """Put one meal's requirement on the line of its product and measure."""
+    """Put one meal's requirement on the line of its product and measure.
+
+    Two wordings of the same goods share a line, but only within one measure:
+    "500 g" and "2 pcs" added together are a number in no unit at all.
+    """
     uom = uoms_by_id.get(need.uom_id) if need.uom_id else None
     product_key = str(need.product.id) if need.product else match_key(need.name)
     key = (product_key, await _measure_key(db, uom, canonical))
@@ -600,7 +613,7 @@ async def generate_shopping_list_async(
             uom,
             uoms_by_id,
             stock,
-            stock.conversion_for(need.name, uom),
+            stock.conversion_for(need.line_name, uom),
         )
         if verdict.covered:
             available_count += 1

@@ -58,7 +58,7 @@ describe("IngredientRow — one line", () => {
 
     await userEvent.click(within(row).getByRole("button"));
 
-    expect(onOpen).toHaveBeenCalledWith("i1");
+    expect(onOpen).toHaveBeenCalledWith("i1", expect.any(HTMLElement));
     expect(within(row).queryByRole("link")).not.toBeInTheDocument();
   });
 
@@ -112,5 +112,39 @@ describe("IngredientRow — the status mark", () => {
     expect(
       screen.getByRole("img", { name: "Always at home" }),
     ).toBeInTheDocument();
+  });
+});
+
+describe("IngredientRow — substitutes", () => {
+  const standIn = (at_home: boolean) => [
+    { template_id: "t1", name: "Honey", at_home },
+  ];
+
+  it("says a lacking line has one at home, in the colour of a warning", () => {
+    const row = show({ status: "missing", substitutes: standIn(true) });
+
+    expect(row).toHaveTextContent("has a substitute");
+    expect(screen.getByRole("img", { name: "Missing" })).toHaveClass(
+      "text-on-warning",
+    );
+  });
+
+  it.each([
+    ["none is at home", { substitutes: standIn(false) }],
+    ["it is always at home", { substitutes: standIn(true), excluded: true }],
+  ])("says nothing of substitutes where %s", (_, ingredient) => {
+    const row = show({ status: "missing", ...ingredient });
+    expect(row).not.toHaveTextContent("substitute");
+  });
+
+  it("names what it is cooked with, and what that replaces", () => {
+    const row = show({
+      substitute: { template_id: "t1", name: "Honey" },
+      substitutes: standIn(true),
+    });
+
+    expect(screen.getByTestId("ingredient-name")).toHaveTextContent(/^Honey$/);
+    expect(row).toHaveTextContent("instead of: Sugar");
+    expect(row).not.toHaveTextContent("has a substitute");
   });
 });

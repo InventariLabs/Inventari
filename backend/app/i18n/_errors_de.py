@@ -1412,6 +1412,7 @@ ERRORS_DE: ErrorMessages = {
     'recipe_ingredient_price_above_ceiling': "Der Preis der Zutat '{ingredient}' ist größer, als ein Rezept fasst — höchstens {ceiling}",
     'recipe_ingredient_calories_above_ceiling': "Die Kalorien der Zutat '{ingredient}' sind mehr, als ein Rezept fasst — höchstens {ceiling}",
     'picking_quantity_above_ceiling': "Die umgerechnete Menge der Zutat '{ingredient}' ist größer, als eine Kommissionierungssitzung fasst — höchstens {ceiling}. Wähle weniger Portionen",
+    'substitute_same_product': 'Eine Zutat kann sich nicht selbst ersetzen. Wählen Sie ein anderes Produkt',
     'picking_servings_out_of_range': 'Wähle zwischen 1 und {maximum} Portionen',
     'leftovers_more_than_cooked': 'Von den {cooked} gekochten Portionen sind nur noch {left} zum Wegräumen übrig',
     'leftovers_product_required': 'Gib das Produkt an, als das die Reste eingelagert werden',

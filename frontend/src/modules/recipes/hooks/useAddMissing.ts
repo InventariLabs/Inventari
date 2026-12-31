@@ -81,7 +81,7 @@ export function useAddMissing(recipeId: string, activeServings: number) {
   const canWrite = useCanWrite("recipes");
   const count = availability.data?.ingredients.filter(needsBuying).length ?? 0;
 
-  const add = async (ingredientId?: string) => {
+  const add = async (ingredientId?: string, substituteId?: string) => {
     // Read at the press: the list may have been picked elsewhere on the page.
     const targetId = targetOf(
       lists,
@@ -94,6 +94,7 @@ export function useAddMissing(recipeId: string, activeServings: number) {
         // none is open.
         ...(targetId ? { shopping_list_id: targetId } : {}),
         ...(ingredientId ? { ingredient_id: ingredientId } : {}),
+        ...(substituteId ? { substitute_template_id: substituteId } : {}),
       });
       // Nothing written because it is all on the list already: "Added 0 items"
       // would read as "nothing was missing" or as a failure.

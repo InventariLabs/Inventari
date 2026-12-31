@@ -15,10 +15,12 @@ import { useAlwaysAtHome } from "../hooks/useAlwaysAtHome";
 import {
   ingredientAmount,
   isFractionalCountable,
+  offersSubstitute,
   recipeAmount,
 } from "../utils";
 import { ExclusionGate } from "./ExclusionGate";
 import { IngredientProductSearch } from "./IngredientProductSearch";
+import { IngredientSubstitutes, NameSubstitute } from "./IngredientSubstitutes";
 import { StatusMark, useStatusLabel } from "./IngredientRow";
 
 /**
@@ -188,11 +190,47 @@ function AmountFacts({
   );
 }
 
-interface ActionsProps {
+export interface IngredientDetailsProps {
   ingredient: IngredientAvailability;
   recipeId: string;
   activeServings: number;
+  onClose: () => void;
+}
+
+type ActionsProps = Omit<IngredientDetailsProps, "onClose"> & {
   fix: MeasureFix;
+};
+
+/**
+ * The press that puts a lacking line's own goods on the list; it says their
+ * name, which stands apart from the substitutes offered above it.
+ */
+function AddToList({
+  ingredient,
+  recipeId,
+  activeServings,
+  variant,
+}: Omit<ActionsProps, "fix"> & { variant: "primary" | "outline" }) {
+  const { t } = useTranslation("recipes");
+  const shopping = useAddMissing(recipeId, activeServings);
+  const ownGoods = needsBuying(ingredient) && !ingredient.substitute;
+
+  return (
+    <Button
+      type="button"
+      size="content"
+      variant={variant}
+      // A name can be long: the button grows with it.
+      className="w-full min-h-control py-2 md:min-h-10 [overflow-wrap:anywhere]"
+      onClick={() => void shopping.add(ingredient.ingredient_id)}
+      disabled={shopping.busy}
+      isLoading={shopping.pending}
+    >
+      {ownGoods
+        ? t("substitutes.add_to_shopping", { name: ingredient.name })
+        : t("shopping.add_one")}
+    </Button>
+  );
 }
 
 /** What a writer can do about the ingredient, the likeliest answer first. */
@@ -209,6 +247,9 @@ function IngredientActions({
   const home = useAlwaysAtHome(ingredient.name);
 
   const fixItemId = canWriteItems ? fix.itemId : undefined;
+  // The press that uses a substitute leads where there is one to use.
+  const addVariant =
+    fixItemId || offersSubstitute(ingredient) ? "outline" : "primary";
   const canBuy =
     shopping.offered &&
     (needsBuying(ingredient) || (fix.incomparable && !ingredient.excluded));
@@ -227,16 +268,15 @@ function IngredientActions({
         </Link>
       )}
       {canBuy && (
-        <Button
-          type="button"
-          variant={fixItemId ? "outline" : "primary"}
-          className="w-full"
-          onClick={() => void shopping.add(ingredient.ingredient_id)}
-          disabled={shopping.busy}
-          isLoading={shopping.pending}
-        >
-          {t("shopping.add_one")}
-        </Button>
+        <AddToList
+          ingredient={ingredient}
+          recipeId={recipeId}
+          activeServings={activeServings}
+          variant={addVariant}
+        />
+      )}
+      {needsBuying(ingredient) && (
+        <NameSubstitute ingredient={ingredient} recipeId={recipeId} />
       )}
       {linking ? (
         <IngredientProductSearch
@@ -285,24 +325,32 @@ function Facts({ children }: { children: ReactNode }) {
   );
 }
 
-/** Everything about one ingredient that its line does not say. */
-export function IngredientDetailsSheet({
+/**
+ * Everything about one ingredient that its line does not say, under its name:
+ * the contents of the sheet, and of the panel beside the line.
+ */
+export function IngredientDetails({
   ingredient,
   recipeId,
   activeServings,
   onClose,
-}: Omit<ActionsProps, "fix"> & { onClose: () => void }) {
+  titleId,
+}: IngredientDetailsProps & { titleId: string }) {
   const { i18n } = useTranslation("recipes");
-  const titleId = useId();
   const statusLabel = useStatusLabel(ingredient);
   const fix = useMeasureFix(ingredient);
   // Linking, the shopping list and "always at home" are all `recipes:write`;
   // offered to a reader, they would end in a 403.
   const canWrite = useCanWrite("recipes");
   const amount = ingredientAmount(i18n, ingredient);
+  // Of goods that were never here, the substitutes say what there is to say.
+  const nothingOnShelf =
+    ingredient.status === "missing" &&
+    !ingredient.best_item &&
+    !!ingredient.substitutes?.length;
 
   return (
-    <Sheet open onClose={onClose} aria-labelledby={titleId}>
+    <>
       <SheetHeader
         title={
           <span id={titleId}>
@@ -315,14 +363,22 @@ export function IngredientDetailsSheet({
         className="flex flex-col gap-4 p-5"
         data-testid="ingredient-details"
       >
-        <Facts>
-          <p className="flex items-center gap-2 font-medium">
-            <StatusMark ingredient={ingredient} />
-            {statusLabel}
-          </p>
-          <StockFacts ingredient={ingredient} />
-          <AmountFacts ingredient={ingredient} fix={fix} />
-        </Facts>
+        {!nothingOnShelf && (
+          <Facts>
+            <p className="flex items-center gap-2 font-medium">
+              <StatusMark ingredient={ingredient} />
+              {statusLabel}
+            </p>
+            <StockFacts ingredient={ingredient} />
+            <AmountFacts ingredient={ingredient} fix={fix} />
+          </Facts>
+        )}
+        <IngredientSubstitutes
+          ingredient={ingredient}
+          recipeId={recipeId}
+          activeServings={activeServings}
+          onUsed={onClose}
+        />
         {canWrite && (
           <IngredientActions
             ingredient={ingredient}
@@ -332,6 +388,16 @@ export function IngredientDetailsSheet({
           />
         )}
       </SheetBody>
+    </>
+  );
+}
+
+/** The details as the application's usual sheet. */
+export function IngredientDetailsSheet(props: IngredientDetailsProps) {
+  const titleId = useId();
+  return (
+    <Sheet open onClose={props.onClose} aria-labelledby={titleId}>
+      <IngredientDetails {...props} titleId={titleId} />
     </Sheet>
   );
 }

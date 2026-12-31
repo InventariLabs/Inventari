@@ -162,7 +162,11 @@ export {
   useScannerInput,
 } from "@/hooks/useScannerInput";
 export { foldHyphens, scannedCode } from "@/lib/scan/scannedCode";
-export { hasModalLayerOpen } from "@/components/ui/overlayStack";
+export {
+  hasAlertDialogOpen,
+  hasListboxOpen,
+  hasModalLayerOpen,
+} from "@/components/ui/overlayStack";
 export { placeListPanel, type ListPanelPlace } from "@/lib/listPanelPlacement";
 // Arrow Down past a list's last row, onto the control that adds below it.
 export { focusPanelAction } from "@/components/ui/focusPanelAction";

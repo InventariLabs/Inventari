@@ -192,6 +192,33 @@ export function useLinkIngredientTemplate(recipeId: string) {
   );
 }
 
+interface SubstituteOfLine {
+  ingredientId: string;
+  templateId: string;
+}
+
+/** Naming a substitute for a line, cooking with it, and taking that back. */
+export function useSubstituteActions(recipeId: string) {
+  const refresh = (qc: Parameters<typeof invalidation.recipes>[0]) => {
+    invalidation.recipes(qc, recipeId);
+  };
+  const name = useAppMutation(
+    ({ ingredientId, templateId }: SubstituteOfLine) =>
+      recipesApi.nameSubstitute(recipeId, ingredientId, templateId),
+    refresh,
+  );
+  const choose = useAppMutation(
+    ({ ingredientId, templateId }: SubstituteOfLine) =>
+      recipesApi.chooseSubstitute(recipeId, ingredientId, templateId),
+    refresh,
+  );
+  const drop = useAppMutation(
+    (ingredientId: string) => recipesApi.dropSubstitute(recipeId, ingredientId),
+    refresh,
+  );
+  return { name, choose, drop };
+}
+
 export function useRecipeNutrition(id: string | undefined, servings?: number) {
   return useQuery({
     queryKey: queryKeys.recipes.nutrition(id!, servings!),

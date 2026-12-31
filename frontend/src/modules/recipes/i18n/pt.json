@@ -86,6 +86,25 @@
     "unknown_hint": "Sem vínculo com o estoque: não dá para saber se você tem.",
     "choose_other_product": "Escolher outro produto"
   },
+  "substitutes": {
+    "has_one": "há um substituto",
+    "count_one": "{{count}} tem substituto",
+    "count_other": "{{count}} têm substituto",
+    "instead_of": "em vez de: {{name}}",
+    "at_home": "Você tem em casa",
+    "not_at_home": "Também serve, mas você não tem",
+    "you_have": "você tem {{amount}}",
+    "use": "Usar",
+    "use_named": "Usar: {{name}}",
+    "buy": "Comprar",
+    "buy_named": "Comprar: {{name}}",
+    "add_to_shopping": "Adicionar às compras: {{name}}",
+    "name": "Indicar um substituto",
+    "name_another": "Indicar outro substituto",
+    "search_placeholder": "Que produto pode substituí-lo?",
+    "named": "Substituto salvo para todas as receitas",
+    "failed": "Não foi possível salvar o substituto"
+  },
   "linking": {
     "title": "Ingredientes sem produto",
     "subtitle": "Ingredientes de receitas que nenhum produto representa. Vincule-os para que disponibilidade, custo e separação cubram todo o livro de receitas.",

@@ -8103,6 +8103,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/recipes/{recipe_id}/ingredients/{ingredient_id}/substitute": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Use Ingredient Substitute
+         * @description Cook this line with a named substitute, until it is cooked or undone.
+         */
+        put: operations["use_ingredient_substitute_api_v1_recipes__recipe_id__ingredients__ingredient_id__substitute_put"];
+        post?: never;
+        /** Drop Ingredient Substitute */
+        delete: operations["drop_ingredient_substitute_api_v1_recipes__recipe_id__ingredients__ingredient_id__substitute_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/recipes/{recipe_id}/ingredients/{ingredient_id}/substitutes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Name Ingredient Substitute
+         * @description Remember that a product stands in for what this line asks for.
+         *
+         *     It holds for every recipe of the organization.
+         */
+        post: operations["name_ingredient_substitute_api_v1_recipes__recipe_id__ingredients__ingredient_id__substitutes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/recipes/{recipe_id}/nutrition": {
         parameters: {
             query?: never;
@@ -14597,6 +14640,8 @@ export interface components {
             scale?: number | string | null;
             /** Ingredient Id */
             ingredient_id?: string | null;
+            /** Substitute Template Id */
+            substitute_template_id?: string | null;
         };
         /** AddToShoppingListResponse */
         AddToShoppingListResponse: {
@@ -18288,6 +18333,16 @@ export interface components {
             /** Expected Return At */
             expected_return_at?: string | null;
         };
+        /** ChosenSubstitute */
+        ChosenSubstitute: {
+            /**
+             * Template Id
+             * Format: uuid
+             */
+            template_id: string;
+            /** Name */
+            name: string;
+        };
         /**
          * ClassShare
          * @description One class's share of the classes' weight, in percent, in the recipe and
@@ -21609,6 +21664,9 @@ export interface components {
             template_name?: string | null;
             /** Stock Product Name */
             stock_product_name?: string | null;
+            substitute?: components["schemas"]["ChosenSubstitute"] | null;
+            /** Substitutes */
+            substitutes?: components["schemas"]["SubstituteSchema"][];
             /**
              * Is Spice
              * @default false
@@ -29314,6 +29372,8 @@ export interface components {
             is_linked: boolean;
             /** Template Name */
             template_name?: string | null;
+            /** Substitute Name */
+            substitute_name?: string | null;
         };
         /** PickingScanRequest */
         PickingScanRequest: {
@@ -37845,6 +37905,30 @@ export interface components {
             field_definitions?: {
                 [key: string]: unknown;
             }[] | null;
+        };
+        /**
+         * SubstituteSchema
+         * @description A product somebody named as standing in for a line's goods.
+         */
+        SubstituteSchema: {
+            /**
+             * Template Id
+             * Format: uuid
+             */
+            template_id: string;
+            /** Name */
+            name: string;
+            /**
+             * At Home
+             * @default false
+             */
+            at_home: boolean;
+            /** Available Quantity */
+            available_quantity?: number | null;
+            /** Uom Symbol */
+            uom_symbol?: string | null;
+            /** Location */
+            location?: string | null;
         };
         /** SuggestedRecipe */
         SuggestedRecipe: {
@@ -56351,6 +56435,104 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Recipe"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    use_ingredient_substitute_api_v1_recipes__recipe_id__ingredients__ingredient_id__substitute_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                recipe_id: string;
+                ingredient_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LinkIngredientTemplateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    drop_ingredient_substitute_api_v1_recipes__recipe_id__ingredients__ingredient_id__substitute_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                recipe_id: string;
+                ingredient_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    name_ingredient_substitute_api_v1_recipes__recipe_id__ingredients__ingredient_id__substitutes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                recipe_id: string;
+                ingredient_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LinkIngredientTemplateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

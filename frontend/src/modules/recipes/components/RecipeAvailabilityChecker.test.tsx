@@ -8,10 +8,16 @@ import {
   type Mock,
 } from "vitest";
 import type { ComponentProps } from "react";
-import { render, screen, fireEvent, within } from "@testing-library/react";
+import {
+  render,
+  screen,
+  fireEvent,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { signInWith, signOut } from "@/test/auth";
-import { mockPhoneViewport } from "@/test/viewport";
+import { mockPhoneViewport, mockWideViewport } from "@/test/viewport";
 import RecipeAvailabilityChecker from "./RecipeAvailabilityChecker";
 import { AddMissingToList } from "./AddMissingToList";
 import { toast } from "sonner";
@@ -84,6 +90,11 @@ vi.mock("../hooks/useRecipes", () => ({
     isPending: false,
   }),
   useOpenShoppingLists: () => mockUseOpenShoppingLists(),
+  useSubstituteActions: () => ({
+    name: { mutateAsync: vi.fn(), isPending: false },
+    choose: { mutateAsync: vi.fn(), isPending: false },
+    drop: { mutateAsync: vi.fn(), isPending: false },
+  }),
 }));
 
 const modulesMock = vi.hoisted(() => ({ shoppingListsEnabled: true }));
@@ -862,6 +873,115 @@ describe("RecipeAvailabilityChecker — shopping list toast", () => {
       within(details).getByRole("button", { name: /close/i }),
     );
     expect(screen.queryByTestId("ingredient-details")).not.toBeInTheDocument();
+  });
+
+  it("counts the lacking lines something at home can stand in for", () => {
+    const [tomatoes] = availabilityData.ingredients;
+    availabilityData.ingredients = [
+      {
+        ...tomatoes,
+        substitutes: [{ template_id: "t1", name: "Passata", at_home: true }],
+      },
+      {
+        ...tomatoes,
+        ingredient_id: "i2",
+        name: "Mirin",
+        substitutes: [{ template_id: "t2", name: "Sake", at_home: false }],
+      },
+    ];
+    render(
+      <RecipeAvailabilityChecker
+        recipeId="r1"
+        activeServings={4}
+        onServingsChange={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByTestId("have-of")).toHaveTextContent(
+      /^You have 0 of 2 · 1 has a substitute$/,
+    );
+  });
+
+  it("keeps a seasoning cooked with a substitute out of the fold", () => {
+    availabilityData.ingredients = [
+      {
+        ...availabilityData.ingredients[0],
+        name: "Fresh basil",
+        status: "available",
+        is_spice: true,
+        substitute: { template_id: "t1", name: "Dried basil" },
+      },
+    ];
+    render(
+      <RecipeAvailabilityChecker
+        recipeId="r1"
+        activeServings={4}
+        onServingsChange={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByTestId("ingredient-line")).toHaveTextContent(
+      "instead of: Fresh basil",
+    );
+  });
+
+  it("opens beside the line where the steps have a column of their own", async () => {
+    mockWideViewport("(min-width: 1280px)");
+    render(
+      <RecipeAvailabilityChecker
+        recipeId="r1"
+        activeServings={4}
+        onServingsChange={vi.fn()}
+        instructions="Chop the tomatoes."
+      />,
+    );
+    const press = within(screen.getByTestId("ingredient-line")).getByRole(
+      "button",
+    );
+
+    await userEvent.click(press);
+
+    const panel = screen.getByRole("dialog", { name: "Tomatoes · 2 kg" });
+    // No sheet: the page stays in use behind it, the line still marked.
+    expect(panel).not.toHaveAttribute("aria-modal");
+    expect(press).toHaveAttribute("aria-expanded", "true");
+
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByTestId("ingredient-details")).not.toBeInTheDocument();
+    await waitFor(() => expect(press).toHaveFocus());
+
+    await userEvent.click(press);
+    await userEvent.click(
+      within(screen.getByRole("dialog")).getByRole("button", {
+        name: /close/i,
+      }),
+    );
+    expect(screen.queryByTestId("ingredient-details")).not.toBeInTheDocument();
+
+    await userEvent.click(press);
+    await userEvent.click(screen.getByText("Chop the tomatoes."));
+    expect(screen.queryByTestId("ingredient-details")).not.toBeInTheDocument();
+
+    await userEvent.click(press);
+    await userEvent.click(press);
+    expect(screen.queryByTestId("ingredient-details")).not.toBeInTheDocument();
+  });
+
+  it("opens the usual sheet where there are no steps to stand beside", async () => {
+    mockWideViewport("(min-width: 1280px)");
+    render(
+      <RecipeAvailabilityChecker
+        recipeId="r1"
+        activeServings={4}
+        onServingsChange={vi.fn()}
+      />,
+    );
+
+    await userEvent.click(
+      within(screen.getByTestId("ingredient-line")).getByRole("button"),
+    );
+
+    expect(screen.getByRole("dialog")).toHaveAttribute("aria-modal", "true");
   });
 });
 

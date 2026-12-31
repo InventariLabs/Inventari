@@ -1238,6 +1238,7 @@ class ErrorMessages(TypedDict):
     recipe_ingredient_calories_above_ceiling: str
     picking_quantity_above_ceiling: str
     picking_servings_out_of_range: str
+    substitute_same_product: str
     leftovers_more_than_cooked: str
     leftovers_product_required: str
     leftovers_amount_required: str

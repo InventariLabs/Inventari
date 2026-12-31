@@ -86,6 +86,25 @@
     "unknown_hint": "Nicht mit dem Bestand verknüpft, daher ist unklar, ob es vorhanden ist.",
     "choose_other_product": "Anderes Produkt wählen"
   },
+  "substitutes": {
+    "has_one": "Ersatz vorhanden",
+    "count_one": "{{count}} mit Ersatz",
+    "count_other": "{{count}} mit Ersatz",
+    "instead_of": "statt: {{name}}",
+    "at_home": "Haben Sie zu Hause",
+    "not_at_home": "Passt auch, haben Sie aber nicht",
+    "you_have": "{{amount}} vorhanden",
+    "use": "Nehmen",
+    "use_named": "Nehmen: {{name}}",
+    "buy": "Kaufen",
+    "buy_named": "Kaufen: {{name}}",
+    "add_to_shopping": "{{name}} auf die Einkaufsliste",
+    "name": "Ersatz angeben",
+    "name_another": "Anderen Ersatz angeben",
+    "search_placeholder": "Welches Produkt kann es ersetzen?",
+    "named": "Ersatz für alle Rezepte gespeichert",
+    "failed": "Ersatz konnte nicht gespeichert werden"
+  },
   "linking": {
     "title": "Zutaten ohne Produkt",
     "subtitle": "Rezeptzutaten, für die kein Produkt steht. Verknüpfen Sie sie, damit Verfügbarkeit, Kosten und Kommissionierung für das ganze Rezeptbuch funktionieren.",
