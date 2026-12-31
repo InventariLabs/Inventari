@@ -6,7 +6,8 @@ that ends either turns passwords back on. ``manage.py user allow-passwords``
 is the way back when nobody can sign in.
 """
 
-from datetime import UTC, datetime
+from collections.abc import Mapping
+from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
 from sqlalchemy import delete, func, select
@@ -44,6 +45,14 @@ logger = get_logger(__name__)
 
 _AUTH = '/api/v1/auth/provider'
 
+#: How long one sign-in carries a session the provider vouches for, however
+#: often it is renewed: somebody blocked there is out within this.
+SIGN_IN_LASTS = timedelta(days=7)
+#: What a refresh token says of the sign-in that opened its session, carried
+#: unchanged through every renewal.
+SIGNED_IN_AT = 'auth_time'
+THROUGH_PROVIDER = 'via_provider'
+
 
 def _address(path: str) -> str:
     """On the installation's own address, never the request's host: the provider
@@ -75,6 +84,24 @@ async def sign_in_option_async(db: AsyncSession) -> SignInOption | None:
 async def passwords_are_off_async(db: AsyncSession) -> bool:
     provider = await enabled_provider_async(db)
     return provider is not None and provider.passwords_disabled
+
+
+async def sign_in_is_too_old_async(
+    db: AsyncSession, session: Mapping[str, object]
+) -> bool:
+    """Whether a refresh token's session waits for a new sign-in.
+
+    That is a session opened through the provider, or any session while
+    passwords are off, :data:`SIGN_IN_LASTS` after its sign-in. One that says
+    nothing of its start counts as too old.
+    """
+    signed_in_at = session.get(SIGNED_IN_AT)
+    if isinstance(signed_in_at, int):
+        age = datetime.now(UTC) - datetime.fromtimestamp(signed_in_at, tz=UTC)
+        if age < SIGN_IN_LASTS:
+            # Asks nothing of the database: every picture on a page comes here.
+            return False
+    return bool(session.get(THROUGH_PROVIDER)) or await passwords_are_off_async(db)
 
 
 async def refuse_while_passwords_are_off_async(db: AsyncSession) -> None:

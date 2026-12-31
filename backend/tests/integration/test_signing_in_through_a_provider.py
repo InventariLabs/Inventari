@@ -31,6 +31,7 @@ from app.models.sign_in_provider import SignInProvider
 from app.models.user import UNUSABLE_HASH, User
 from app.models.user_identity import UserIdentity
 from app.services import oidc_client
+from app.services.token_service import create_refresh_token
 from tests.integration._fake_token_store import FakeTokenStore
 
 pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
@@ -526,14 +527,21 @@ class TestTheFlowBelongsToOneBrowser:
 
     def test_a_replayed_code_is_refused_by_the_provider(self, set_up, test_user2):
         address = set_up.at_the_provider(set_up.start(), test_user2.email)
-        cookie = set_up.client.cookies.get('sign_in_flow')
+        kept = next(
+            cookie
+            for cookie in set_up.client.cookies.jar
+            if cookie.name.startswith('sign_in_flow_')
+        )
         assert set_up.back(address) == '/'
-        set_up.client.cookies.set('sign_in_flow', cookie, path='/api/v1/auth/provider')
+        set_up.client.cookies.set(
+            kept.name, kept.value, domain=kept.domain, path=kept.path
+        )
         assert 'sign_in_answer_invalid' in set_up.back(address)
 
     def test_an_answer_somebody_else_asked_for_is_refused(self, set_up, test_user2):
         """A link carrying the attacker's own answer must not sign the reader in."""
         address = set_up.at_the_provider(set_up.start(), test_user2.email)
+        set_up.client.cookies.clear()  # the reader's browser, with a flow of its own
         set_up.start()
         assert 'sign_in_expired' in set_up.back(address)
         assert set_up.session() is None
@@ -710,6 +718,139 @@ class TestPasswordsAreTurnedOff:
         off.save(superuser, client_id='another')
         db_session.expire_all()
         assert db_session.scalar(select(func.count(UserIdentity.id))) == 0
+
+
+class TestASessionNeedsAFreshSignIn:
+    """Somebody blocked at the provider is not asked about again until they sign
+    in there, so a session does not outlast that sign-in by more than 7 days."""
+
+    DAY = timedelta(days=1)
+    SECOND = timedelta(seconds=1)
+
+    @staticmethod
+    def refresh(browser: Browser) -> tuple[int, str | None]:
+        answer = browser.client.post(f'{AUTH}/refresh')
+        detail = answer.json().get('detail') or {}
+        return answer.status_code, detail.get('code')
+
+    @staticmethod
+    def signed_in_with_a_password(browser: Browser, user: User) -> str:
+        """The refresh cookie of a password session."""
+        answer = browser.client.post(
+            f'{AUTH}/login',
+            data={'username': user.email, 'password': 'testpassword123'},
+        )
+        assert answer.status_code == 200, answer.text
+        return answer.cookies['refresh_token']
+
+    @staticmethod
+    def holding(browser: Browser, cookie: str) -> Browser:
+        browser.client.cookies.clear()
+        browser.client.cookies.set(
+            'refresh_token', cookie, domain='testserver.local', path='/'
+        )
+        return browser
+
+    def turn_passwords_off(self, browser: Browser, superuser: User) -> None:
+        browser.sign_in(superuser.email)
+        saved = browser.save(superuser, passwords_enabled=False)
+        assert saved.json()['passwords_enabled'] is False
+
+    def test_through_the_provider_it_is_renewed_for_seven_days(
+        self, set_up, test_user2, frozen_clock
+    ):
+        set_up.sign_in(test_user2.email)
+        for _ in range(3):
+            frozen_clock.shift(2 * self.DAY)
+            assert set_up.session()['id'] == str(test_user2.id)
+        frozen_clock.shift(self.DAY - self.SECOND)
+        assert self.refresh(set_up) == (200, None)
+
+        frozen_clock.shift(self.SECOND)
+        refused = set_up.client.post(f'{AUTH}/refresh')
+
+        assert refused.status_code == 401
+        assert refused.json()['detail']['code'] == 'SIGN_IN_AGAIN'
+        assert refused.json()['detail']['start_url'] == (
+            f'{settings.FRONTEND_URL}{AUTH}/provider/start'
+        )
+
+    def test_the_cookie_alone_opens_no_files_after_them(
+        self, set_up, test_user2, frozen_clock
+    ):
+        set_up.sign_in(test_user2.email)
+        # No such file: 404 is the answer to somebody let in, 401 to anybody else.
+        frozen_clock.shift(7 * self.DAY - self.SECOND)
+        assert set_up.client.get('/uploads/nothing.png').status_code == 404
+
+        frozen_clock.shift(self.SECOND)
+        assert set_up.client.get('/uploads/nothing.png').status_code == 401
+
+    def test_a_new_sign_in_starts_the_seven_days_again(
+        self, set_up, superuser, test_user2, frozen_clock
+    ):
+        set_up.sign_in(test_user2.email)
+        frozen_clock.shift(8 * self.DAY)
+        set_up.sign_in(superuser.email)
+        frozen_clock.shift(6 * self.DAY)
+        assert set_up.session()['id'] == str(superuser.id)
+
+    def test_with_the_button_hidden_there_is_no_way_there_to_name(
+        self, set_up, superuser, test_user2, frozen_clock
+    ):
+        set_up.sign_in(test_user2.email)
+        set_up.save(superuser, is_enabled=False)
+        frozen_clock.shift(8 * self.DAY)
+
+        refused = set_up.client.post(f'{AUTH}/refresh')
+
+        assert refused.json()['detail']['code'] == 'SIGN_IN_AGAIN'
+        assert 'start_url' not in refused.json()['detail']
+
+    def test_with_passwords_off_a_password_session_ends_the_same_way(
+        self, set_up, superuser, test_user2, frozen_clock
+    ):
+        cookie = self.signed_in_with_a_password(set_up, test_user2)
+        self.turn_passwords_off(set_up, superuser)
+        self.holding(set_up, cookie)
+
+        frozen_clock.shift(7 * self.DAY - self.SECOND)
+        assert self.refresh(set_up) == (200, None)
+        frozen_clock.shift(self.SECOND)
+        assert self.refresh(set_up) == (401, 'SIGN_IN_AGAIN')
+
+    def test_with_passwords_on_a_password_session_goes_on(
+        self, set_up, test_user2, frozen_clock
+    ):
+        self.signed_in_with_a_password(set_up, test_user2)
+        for _ in range(15):
+            frozen_clock.shift(25 * self.DAY)
+            assert set_up.session()['id'] == str(test_user2.id)
+
+    def test_a_session_that_says_nothing_of_its_start_is_old_once_they_are_off(
+        self, set_up, superuser, test_user2
+    ):
+        cookie = create_refresh_token({'sub': str(test_user2.id), 'sid': 'earlier'})
+        assert self.refresh(self.holding(set_up, cookie)) == (200, None)
+        renewed = set_up.client.cookies['refresh_token']
+        self.turn_passwords_off(set_up, superuser)
+
+        answer = self.refresh(self.holding(set_up, renewed))
+
+        assert answer == (401, 'SIGN_IN_AGAIN')
+
+    def test_two_tabs_sent_to_the_provider_at_once_both_get_in(
+        self, set_up, superuser, test_user2
+    ):
+        first = set_up.start(next='/items')
+        second = set_up.start(next='/warehouse')
+
+        landed = [
+            set_up.back(set_up.at_the_provider(address, person.email))
+            for address, person in ((first, test_user2), (second, superuser))
+        ]
+
+        assert landed == ['/items', '/warehouse']
 
 
 def _invitation(inviter: User, **changes) -> OrganizationInvitation:

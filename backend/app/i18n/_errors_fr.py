@@ -1012,6 +1012,7 @@ ERRORS_FR: ErrorMessages = {
     'outside_identity_several_invitations': "Plusieurs organisations ont invité cette adresse e-mail. Ouvrez le lien de l'invitation voulue et créez-y votre compte.",
     'outside_identity_other_subject': 'Ce compte est déjà relié à un autre compte chez ce fournisseur de connexion. Connectez-vous avec votre mot de passe, ou définissez-en un avec « Mot de passe oublié ? ».',
     'passwords_turned_off': 'La connexion par mot de passe est désactivée ici. Utilisez le bouton du fournisseur sur l’écran de connexion.',
+    'sign_in_again': 'Veuillez vous reconnecter.',
     'sign_in_issuer_insecure': 'L’adresse du fournisseur doit commencer par https://. Le simple http:// n’est accepté que pour un serveur de votre propre réseau.',
     'sign_in_issuer_unreachable': 'Le fournisseur de connexion n’a pas répondu comme prévu. Vérifiez son adresse ou réessayez dans un instant.',
     'sign_in_issuer_unsuitable': 'Ce fournisseur ne propose pas le type de connexion utilisé par Inventari (OpenID Connect avec code d’autorisation).',

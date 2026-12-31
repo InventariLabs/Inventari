@@ -143,6 +143,21 @@ who is signing in:
 This follows **Sign out**, in that browser. A session that merely ran out asks
 for nothing new, and neither does a browser whose cookies were cleared.
 
+## Blocking somebody
+
+The provider is asked about a person when they sign in. A sign-in through it
+therefore lasts 7 days, however much Inventari is used. Then Inventari takes the
+person to the provider again and back to the page they were on; somebody still
+signed in there types nothing. While a long form holds something unsaved,
+Inventari stays on the page and offers the sign-in in a new tab; after it, the
+form can be saved. A short form, or a change just being saved, is lost on the
+way, and Inventari says so on return.
+
+So **somebody blocked at the provider loses access here within 7 days**. While
+passwords are allowed, they can still get in with a password of their own. **To
+shut somebody out at once, block them in Inventari**, which ends their sessions
+and stops their API keys. Blocking them at the provider stops no API key.
+
 ## Turning passwords off
 
 Passwords keep working until you turn off **Allow signing in with a password**.
@@ -155,9 +170,10 @@ button, turns passwords back on until you have signed in through the provider
 again. A new issuer or client ID also makes Inventari recognize everybody by
 their email address once more.
 
-Turning passwords off ends no session that is already open. Neither does
-blocking a person at the provider: block them in Inventari too, which ends their
-sessions there.
+While passwords are off, a session opened with a password lasts 7 days from its
+sign-in too. Turning them off therefore ends, within half an hour, every password
+session older than that, and every session that an earlier version of Inventari
+opened without noting when.
 
 ## When nobody can sign in
 

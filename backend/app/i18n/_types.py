@@ -842,6 +842,7 @@ class ErrorMessages(TypedDict):
     outside_identity_several_invitations: str
     outside_identity_other_subject: str
     passwords_turned_off: str
+    sign_in_again: str
     sign_in_issuer_insecure: str
     sign_in_issuer_unreachable: str
     sign_in_issuer_unsuitable: str

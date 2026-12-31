@@ -28,6 +28,7 @@ import { AccessRefused } from "./components/ui/AccessRefused";
 import { loadModuleCatalogs } from "./i18n/config";
 import { FocusLockGate } from "./components/FocusLockGate";
 import { SignInRefusal } from "./components/signIn/SignInRefusal";
+import { goToProvider } from "./lib/signInAgain";
 import {
   moduleRegistry,
   type FrontendModule,
@@ -125,8 +126,15 @@ function relPath(absolutePath: string, basePath: string): string {
  */
 let hadSession = false;
 
+/** The page waits while the browser goes to the provider, to come back to it. */
+function ToProvider({ url }: { url: string }) {
+  useEffect(() => goToProvider(url), [url]);
+  return <LoadingSpinner fullScreen />;
+}
+
 function PrivateRoute({ children }: { children: React.ReactNode }) {
-  const { isAuthenticated, isLoading, authUnavailable } = useAuthStore();
+  const { isAuthenticated, isLoading, authUnavailable, signInAgainAt } =
+    useAuthStore();
   const location = useLocation();
 
   // The outage outranks the spinner: during a retry both are true, and the busy
@@ -141,6 +149,9 @@ function PrivateRoute({ children }: { children: React.ReactNode }) {
   }
 
   if (!isAuthenticated) {
+    // Only from here: the sign-in screen, where a refusal at the provider
+    // lands, must not send the reader back.
+    if (signInAgainAt) return <ToProvider url={signInAgainAt} />;
     // The address asked for rides along, so signing in continues to it (a
     // printed label opened signed out keeps its code). Not the bare root, which
     // must not outrank the demo launcher, and not the page a session ended on
