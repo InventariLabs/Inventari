@@ -100,7 +100,7 @@ export function MealPlanDayList({
               isToday ? "border-primary-500" : "border-border",
             )}
           >
-            <h3
+            <h2
               aria-current={isToday ? "date" : undefined}
               className={cn(
                 "flex items-baseline justify-between gap-2 rounded-t-2xl px-3 py-2 text-sm font-semibold text-on",
@@ -115,7 +115,7 @@ export function MealPlanDayList({
                   {t("common:datePresets.today")}
                 </span>
               )}
-            </h3>
+            </h2>
             {slots.map((slot) => (
               <MealRow
                 key={slot}

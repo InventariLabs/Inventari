@@ -50,6 +50,7 @@ export function ConversionPhoneRow({
 
   return (
     <PhoneListRow
+      titleAs="h3"
       title={row.ingredient_name}
       value={`${formatQuantityValue(row.metric_quantity)} ${row.metric_unit}`}
       {...opening}

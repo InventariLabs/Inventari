@@ -449,7 +449,7 @@ test.describe("Phone lists: six ordinary records on one screen", () => {
       await main.getByRole("textbox").first().fill(tag);
       const listed = main
         .getByRole("listitem")
-        .filter({ has: page.getByRole("heading", { level: 3 }) });
+        .filter({ has: page.getByRole("heading") });
       await expect(listed.filter({ hasText: tag })).toHaveCount(
         HOW_MANY.length,
         { timeout: 15000 },
@@ -467,7 +467,7 @@ test.describe("Phone lists: six ordinary records on one screen", () => {
       const listed = page
         .getByRole("main")
         .getByRole("listitem")
-        .filter({ has: page.getByRole("heading", { level: 3 }) });
+        .filter({ has: page.getByRole("heading") });
       await expect(listed).toHaveCount(Math.max(HOW_MANY.length, rows), {
         timeout: 15000,
       });
@@ -495,7 +495,7 @@ test.describe("Phone lists: six ordinary records on one screen", () => {
     const listed = page
       .getByRole("tabpanel")
       .getByRole("listitem")
-      .filter({ has: page.getByRole("heading", { level: 3 }) });
+      .filter({ has: page.getByRole("heading") });
     // The first two tabs hold the dictionary the system comes with.
     for (const tab of [
       "Ingredient Defaults",
@@ -514,7 +514,7 @@ test.describe("Phone lists: six ordinary records on one screen", () => {
     const listed = page
       .getByRole("main")
       .getByRole("listitem")
-      .filter({ has: page.getByRole("heading", { level: 3 }) });
+      .filter({ has: page.getByRole("heading") });
     await expect(listed.nth(6)).toBeVisible({ timeout: 15000 });
     await expectRowsAboveFold(page, "/apps", listed, 6);
   });

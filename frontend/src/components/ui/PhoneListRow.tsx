@@ -31,6 +31,9 @@ export type PhoneListRowProps = Omit<
   PhoneListRowTarget & {
     /** The record's name: the row's link or button, stretched over the row. */
     title: React.ReactNode;
+    /** `h3` where the list stands inside a section with its own `h2`
+     *  (UI_GUIDELINES §2.11). */
+    titleAs?: "h2" | "h3";
     /**
      * Beside the name; the name line then spans the row and the value sits beside
      * the quiet lines only.
@@ -107,6 +110,7 @@ export const PhoneListRow = React.forwardRef<HTMLLIElement, PhoneListRowProps>(
   function PhoneListRow(
     {
       title,
+      titleAs: Name = "h2",
       to,
       onOpen,
       badges,
@@ -132,7 +136,7 @@ export const PhoneListRow = React.forwardRef<HTMLLIElement, PhoneListRowProps>(
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         {/* The name is the row's button (§2.3a): its overlay covers the
           row, and the checkbox and the action stand above it. */}
-        <h3 className="flex min-w-0 text-sm font-semibold text-on">
+        <Name className="flex min-w-0 text-sm font-semibold text-on">
           <RowName
             to={selection ? undefined : to}
             onOpen={to && selection ? selection.onChange : onOpen}
@@ -140,7 +144,7 @@ export const PhoneListRow = React.forwardRef<HTMLLIElement, PhoneListRowProps>(
           >
             {title}
           </RowName>
-        </h3>
+        </Name>
         {badges}
       </div>
     );

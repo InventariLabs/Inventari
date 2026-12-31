@@ -170,9 +170,9 @@ export function MakerSettingsPanel() {
       <p className="text-xs text-on-muted">{t("settings.immediateNote")}</p>
 
       <Card className="p-4">
-        <h3 className="text-sm font-semibold text-on mb-1">
+        <h2 className="text-sm font-semibold text-on mb-1">
           {t("settings.referenceDirection")}
-        </h3>
+        </h2>
         <p className="text-xs text-on-muted mb-1">
           {t("settings.referenceDirectionHint")}
         </p>
@@ -224,9 +224,9 @@ export function MakerSettingsPanel() {
       {/* The rate prices every formula, so it stays outside the Advanced
           disclosure. Saved when the field is left. */}
       <Card className="p-4">
-        <h3 className="text-sm font-semibold text-on mb-1">
+        <h2 className="text-sm font-semibold text-on mb-1">
           {t("settings.laborHourlyRate")}
-        </h3>
+        </h2>
         <p className="text-xs text-on-muted mb-3">
           {t("settings.laborHourlyRateHint")}
         </p>
@@ -254,9 +254,9 @@ export function MakerSettingsPanel() {
         <Card className="p-4">
           <div className="flex items-start justify-between gap-4">
             <div>
-              <h3 className="text-sm font-semibold text-on mb-1">
+              <h2 className="text-sm font-semibold text-on mb-1">
                 {t("settings.allowOverproduction")}
-              </h3>
+              </h2>
               <p className="text-xs text-on-muted">
                 {t("settings.allowOverproductionHint")}
               </p>
@@ -296,9 +296,9 @@ export function MakerSettingsPanel() {
         </Card>
 
         <Card className="p-4">
-          <h3 className="text-sm font-semibold text-on mb-1">
+          <h2 className="text-sm font-semibold text-on mb-1">
             {t("settings.availabilityCheckScope")}
-          </h3>
+          </h2>
           <p className="text-xs text-on-muted mb-3">
             {t("settings.availabilityCheckScopeHint")}
           </p>
@@ -339,9 +339,9 @@ export function MakerSettingsPanel() {
         </Card>
 
         <Card className="p-4">
-          <h3 className="text-sm font-semibold text-on mb-1">
+          <h2 className="text-sm font-semibold text-on mb-1">
             {t("settings.createOnShortageStrategy")}
-          </h3>
+          </h2>
           <p className="text-xs text-on-muted mb-3">
             {t("settings.createOnShortageStrategyHint")}
           </p>

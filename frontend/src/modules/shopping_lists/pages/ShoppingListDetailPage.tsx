@@ -394,9 +394,9 @@ export default function ShoppingListDetailPage() {
           {list.items?.length === 0 && (
             <div className="col-span-full bg-surface-card rounded-3xl p-12 text-center border border-dashed border-border">
               <ShoppingCart size={48} className="mx-auto mb-4 text-on-muted" />
-              <h3 className="text-base md:text-xl font-semibold text-on mb-2">
+              <h2 className="text-base md:text-xl font-semibold text-on mb-2">
                 {t("detail.empty")}
-              </h3>
+              </h2>
               {canWrite && (
                 <p className="text-on-secondary mb-5 md:mb-8">
                   {recipesEnabled

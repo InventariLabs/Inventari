@@ -143,9 +143,9 @@
   "addCategory": "Kategorie hinzufügen",
   "itemsCount_one": "Artikel",
   "itemsCount_other": "Artikel",
-  "itemsCountAria": "{{count}} Produkte in dieser Kategorie",
-  "itemsCountAria_one": "{{count}} Produkt in dieser Kategorie",
-  "itemsCountAria_other": "{{count}} Produkte in dieser Kategorie",
+  "itemsCountAria": "{{count}} Artikel in dieser Kategorie",
+  "itemsCountAria_one": "{{count}} Artikel in dieser Kategorie",
+  "itemsCountAria_other": "{{count}} Artikel in dieser Kategorie",
   "filterAllGroups": "Alle Gruppen",
   "filterGroupLabel": "Gruppe",
   "groups_manage": {

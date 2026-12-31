@@ -15,6 +15,8 @@ import { ADMIN_EMAIL, ADMIN_PASSWORD } from "./fixtures/credentials";
  * Runs axe-core (WCAG 2.0/2.1 A and AA rules) on each screen, and WCAG 2.2's
  * target size rule in the phone pass at 390 px, and fails on any serious or
  * critical violation the baseline does not already cover for that screen.
+ * The heading rules (one `h1`, no skipped level) fail it too, although axe
+ * calls them moderate: a screen reader user moves through a page by them.
  * The baseline (`a11y-baseline.json`, next to this spec) freezes, per rule,
  * the kinds of element that were flagged when the scan was switched on,
  * so the suite is green on the code that exists and red on a screen that gets
@@ -43,6 +45,8 @@ import { ADMIN_EMAIL, ADMIN_PASSWORD } from "./fixtures/credentials";
 const BASELINE_PATH = new URL("./a11y-baseline.json", import.meta.url);
 const WRITE_BASELINE = process.env.A11Y_WRITE_BASELINE === "1";
 const BLOCKING = new Set(["serious", "critical"]);
+// Best-practice rules to axe: no WCAG tag selects them, and they are moderate.
+const HEADING_RULES = ["heading-order", "page-has-heading-one"];
 
 type Baseline = { screens: Record<string, Record<string, string[]>> };
 
@@ -91,24 +95,29 @@ async function scan(
         .map((a) => a.finished.catch(() => undefined)),
     ),
   );
-  let builder = new AxeBuilder({ page }).withTags(
-    wcag22
-      ? ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22a", "wcag22aa"]
-      : ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"],
-  );
-  if (wcag22) {
-    // axe ships `target-size` disabled by default; a tag alone does not turn
-    // it on. Asking for it explicitly is the whole point of the phone pass:
-    // a 16 px checkbox beside a 10 px dead zone is not a 24 px target, and
-    // WCAG 2.2 AA asks for one.
-    builder = builder.options({
-      rules: { "target-size": { enabled: true } },
-    });
-  }
-  const results = await builder.analyze();
+  // axe ships `target-size` disabled by default; a tag alone does not turn
+  // it on. Asking for it explicitly is the whole point of the phone pass:
+  // a 16 px checkbox beside a 10 px dead zone is not a 24 px target, and
+  // WCAG 2.2 AA asks for one.
+  const asked = [...HEADING_RULES, ...(wcag22 ? ["target-size"] : [])];
+  // `options` replaces what `withTags` sets, so both go in one call. The
+  // phone pass names no tags: it runs every rule axe turns on by default.
+  const results = await new AxeBuilder({ page })
+    .options({
+      ...(wcag22
+        ? {}
+        : {
+            runOnly: {
+              type: "tag",
+              values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"],
+            },
+          }),
+      rules: Object.fromEntries(asked.map((id) => [id, { enabled: true }])),
+    })
+    .analyze();
 
-  const blocking = results.violations.filter((v) =>
-    BLOCKING.has(v.impact ?? ""),
+  const blocking = results.violations.filter(
+    (v) => BLOCKING.has(v.impact ?? "") || HEADING_RULES.includes(v.id),
   );
   const found = Object.fromEntries(
     blocking
@@ -168,7 +177,7 @@ async function scan(
   );
   expect(
     fresh,
-    `${screen}: serious or critical accessibility violations beyond the baseline`,
+    `${screen}: accessibility violations beyond the baseline`,
   ).toEqual([]);
 }
 

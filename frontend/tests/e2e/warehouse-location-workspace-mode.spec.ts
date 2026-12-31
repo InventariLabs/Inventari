@@ -64,7 +64,8 @@ async function currentProfileName(page: Page): Promise<string> {
   const badge = page.getByText(/^current$/i).first();
   await expect(badge).toBeVisible({ timeout: 15000 });
   const radio = page
-    .locator("li", { has: badge })
+    .getByRole("radiogroup")
+    .locator(":scope > div", { has: badge })
     .locator('input[type="radio"]');
   const name = await radio.getAttribute("aria-label");
   if (!name) throw new Error("Current profile radio has no aria-label");
@@ -86,7 +87,8 @@ async function switchProfile(page: Page, targetName: string) {
   const badge = page.getByText(/^current$/i).first();
   await expect(
     page
-      .locator("li", { has: badge })
+      .getByRole("radiogroup")
+      .locator(":scope > div", { has: badge })
       .locator(`input[aria-label="${targetName}"]`),
   ).toBeVisible({ timeout: 20000 });
 }

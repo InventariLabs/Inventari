@@ -197,11 +197,10 @@ function TermCards({
                 size="row"
                 className="min-w-0 flex-1 flex-wrap gap-y-1 rounded-none pl-0 font-normal focus-visible:ring-inset"
                 onClick={() => onRecord(term)}
-                aria-label={t("inspections.record_named", {
-                  name: controlName(term),
-                })}
               >
                 {body(term)}
+                {/* The name is what the row shows, then what a tap does. */}
+                <span className="sr-only">{t("inspections.record")}</span>
               </Button>
             </>
           ) : (

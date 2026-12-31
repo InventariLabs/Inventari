@@ -180,7 +180,7 @@ test.describe("Phone lists — nothing sits beyond the screen edge", () => {
         const hits = await row.evaluate((li) => {
           // The last row sits under the phone's bottom bar until scrolled.
           li.scrollIntoView({ block: "center" });
-          const button = li.querySelector("h3 button");
+          const button = li.querySelector("h2 button");
           const r = li.getBoundingClientRect();
           return [0.05, 0.5, 0.95].map((at) => {
             const hit = document.elementFromPoint(

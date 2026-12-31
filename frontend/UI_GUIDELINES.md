@@ -854,6 +854,8 @@ missing one.
 | `h2`  | The first level of content: a card/section title, a list row's name. |
 | `h3`  | Only inside a section that already has an `h2`.                      |
 
+- Every screen has exactly one `h1`. A screen the shell draws no title for names
+  itself with `<CardTitle as="h1">`, `sr-only` where the name is a field.
 - `<CardTitle>` renders `h2` by default. Pass `as="h3"` only for a card nested
   inside a section with its own `h2`.
 - A raw `<h3>` directly under the page title is the bug this rule exists for.
@@ -2179,7 +2181,8 @@ next step, "select" among them, are in the menu.
 **The row** (`PhoneListRow`), inside one frame with dividers and the 12px corner of a card. The name
 and the value are 14px, the quiet lines 12px:
 
-- Left: the name, which is the row's heading and what a tap on the row opens (§2.3a): a link with
+- Left: the name, which is the row's heading (an `h2`; `titleAs="h3"` for a list under a section
+  heading, §2.11) and what a tap on the row opens (§2.3a): a link with
   `to` where the record has a page, a button with `onOpen` where it opens a sheet or a form, plain
   words where there is nothing to open. The name wraps whole and is never cut: similar names must
   stay apart in the list. Then one or two quiet lines, each fact only where it has a value.

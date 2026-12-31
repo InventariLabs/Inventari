@@ -143,9 +143,9 @@ export default function ShoppingListsPage() {
         {!Array.isArray(lists) || lists.length === 0 ? (
           <div className="col-span-full flex flex-col items-center justify-center py-16 text-center">
             <ShoppingCart size={48} className="text-on-muted/40 mb-4" />
-            <h3 className="text-base md:text-lg font-semibold text-on mb-1">
+            <h2 className="text-base md:text-lg font-semibold text-on mb-1">
               {t("empty.title")}
-            </h3>
+            </h2>
             <p className="text-sm text-on-muted mb-4 md:mb-6 max-w-md">
               {canWrite ? t("addFirst") : t("addFirstReadOnly")}
             </p>

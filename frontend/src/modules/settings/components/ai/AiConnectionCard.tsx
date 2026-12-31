@@ -42,9 +42,9 @@ export function AiConnectionCard({
           />
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <h3 className="row-name font-semibold text-on">
+              <h2 className="row-name font-semibold text-on">
                 {connection.name}
-              </h3>
+              </h2>
               {isBoundHere && (
                 <Star
                   size={14}

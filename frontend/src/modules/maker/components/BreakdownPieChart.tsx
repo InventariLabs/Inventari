@@ -70,9 +70,9 @@ export function BreakdownPieChart({ breakdown }: BreakdownPieChartProps) {
 
   return (
     <Card className="p-4 space-y-3">
-      <h3 className="text-xs uppercase tracking-widest text-on-muted font-medium px-1">
+      <h2 className="text-xs uppercase tracking-widest text-on-muted font-medium px-1">
         {t("preview.chart.title")}
-      </h3>
+      </h2>
       <div className="h-56 w-full">
         <Suspense fallback={null}>
           <BreakdownDonut slices={slices} />

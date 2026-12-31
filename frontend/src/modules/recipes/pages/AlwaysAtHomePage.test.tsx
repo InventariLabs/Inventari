@@ -63,3 +63,15 @@ describe("AlwaysAtHomePage on a phone", () => {
     expect(exclusions.remove).toHaveBeenCalledWith("e1", expect.anything());
   });
 });
+
+describe("AlwaysAtHomePage table", () => {
+  it("names every column header, the actions one included", () => {
+    signInWith(["recipes:read", "recipes:write"]);
+    exclusions.rows = [{ id: "e1", name: "Salt" }];
+    render(<AlwaysAtHomePage />, { wrapper: PageHeaderShell });
+
+    for (const header of screen.getAllByRole("columnheader")) {
+      expect(header).toHaveAccessibleName();
+    }
+  });
+});

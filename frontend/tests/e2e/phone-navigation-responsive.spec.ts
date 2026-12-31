@@ -107,7 +107,7 @@ test.describe("Phone — a new screen opens at its top and Back returns", () => 
       ),
     );
     // The row opens the product's card, which links to its page.
-    await page.getByRole("heading", { name, level: 3 }).click();
+    await page.getByRole("heading", { name, level: 2 }).click();
     const tappedAt = Number(
       await page.evaluate(() => document.body.dataset.tappedAt),
     );
@@ -182,7 +182,7 @@ test.describe("Phone — a new screen opens at its top and Back returns", () => 
     const tappedAt = await page.evaluate(() => {
       window.scrollBy(0, -400);
       const y = window.scrollY;
-      [...document.querySelectorAll<HTMLElement>("h3 button")].at(-1)!.click();
+      [...document.querySelectorAll<HTMLElement>("h2 button")].at(-1)!.click();
       return y;
     });
     await page.getByRole("link", { name: "Details and history" }).click();
@@ -216,7 +216,7 @@ test.describe("Phone — a new screen opens at its top and Back returns", () => 
 
     // The query is the product's whole name: its row, once the list has
     // narrowed to it, opens the product's card, which links to its page.
-    await page.getByRole("heading", { name: query, level: 3 }).click();
+    await page.getByRole("heading", { name: query, level: 2 }).click();
     await page.getByRole("link", { name: "Details and history" }).click();
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 

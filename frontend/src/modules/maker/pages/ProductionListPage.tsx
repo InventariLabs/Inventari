@@ -464,11 +464,11 @@ function ProductionList() {
       {listState === "empty" && (
         <Card className="p-12 text-center border border-dashed border-border bg-surface-card">
           <Hammer size={48} className="mx-auto text-on-muted mb-4" />
-          <h3 className="text-base md:text-xl font-semibold text-on mb-2">
+          <h2 className="text-base md:text-xl font-semibold text-on mb-2">
             {isNarrowed
               ? t("productionList.noMatches.title")
               : t("productionList.empty.title")}
-          </h3>
+          </h2>
           <p className="text-on-secondary mb-5 md:mb-8">
             <EmptyListSubtitle isNarrowed={isNarrowed} canWrite={canWrite} />
           </p>
