@@ -103,7 +103,11 @@
     "name_another": "Indicar otro sustituto",
     "search_placeholder": "¿Qué producto puede sustituirlo?",
     "named": "Sustituto guardado para todas las recetas",
-    "failed": "No se pudo guardar el sustituto"
+    "failed": "No se pudo guardar el sustituto",
+    "remove_named": "Quitar sustituto: {{name}}",
+    "remove_title": "¿Quitar este sustituto?",
+    "remove_message": "{{name}} y {{ingredient}} dejarán de sustituirse entre sí en todas las recetas. El producto se conserva.",
+    "remove_failed": "No se pudo quitar el sustituto"
   },
   "linking": {
     "title": "Ingredientes sin producto",

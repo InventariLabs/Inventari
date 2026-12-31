@@ -228,6 +228,15 @@ CASES = [
         )
     ),
     Case(
+        f'DELETE {_API}/{{recipe_id}}/ingredients/{{ingredient_id}}'
+        '/substitutes/{template_id}',
+        at={
+            'recipe_id': 'stew_recipe',
+            'ingredient_id': 'substituted_ingredient',
+            'template_id': 'product2',
+        },
+    ),
+    Case(
         f'POST {_API}/meal-plans/exclusions',
         {'name': 'Flour', 'template_id': R('product')},
     ),

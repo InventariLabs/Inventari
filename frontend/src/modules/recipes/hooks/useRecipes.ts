@@ -197,7 +197,7 @@ interface SubstituteOfLine {
   templateId: string;
 }
 
-/** Naming a substitute for a line, cooking with it, and taking that back. */
+/** Naming a substitute for a line, cooking with it, and taking either back. */
 export function useSubstituteActions(recipeId: string) {
   const refresh = (qc: Parameters<typeof invalidation.recipes>[0]) => {
     invalidation.recipes(qc, recipeId);
@@ -216,7 +216,12 @@ export function useSubstituteActions(recipeId: string) {
     (ingredientId: string) => recipesApi.dropSubstitute(recipeId, ingredientId),
     refresh,
   );
-  return { name, choose, drop };
+  const remove = useAppMutation(
+    ({ ingredientId, templateId }: SubstituteOfLine) =>
+      recipesApi.removeSubstitute(recipeId, ingredientId, templateId),
+    refresh,
+  );
+  return { name, choose, drop, remove };
 }
 
 export function useRecipeNutrition(id: string | undefined, servings?: number) {

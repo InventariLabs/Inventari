@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Plus } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/Button";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { useCanWrite } from "@/hooks/useCanWrite";
 import {
   createProductTemplate,
@@ -39,7 +40,9 @@ function ProductCard({
         <p className="row-name text-sm text-on">{name}</p>
         {note && <p className="text-xs text-on-muted">{note}</p>}
       </div>
-      {action && <div className="shrink-0">{action}</div>}
+      {action && (
+        <div className="flex shrink-0 items-center gap-2">{action}</div>
+      )}
     </li>
   );
 }
@@ -57,6 +60,57 @@ function CardList({
       <ul className="flex flex-col gap-2">{children}</ul>
     </section>
   );
+}
+
+/** Forgets a substitute named by mistake, after saying how far that reaches. */
+function RemoveSubstitute({
+  ingredient,
+  recipeId,
+  product,
+}: LineProps & { product: IngredientSubstitute }) {
+  const { t } = useTranslation("recipes");
+  const [asking, setAsking] = useState(false);
+  const { remove } = useSubstituteActions(recipeId);
+  const label = t("substitutes.remove_named", { name: product.name });
+
+  return (
+    <>
+      <Button
+        type="button"
+        variant="ghostDanger"
+        size="icon"
+        onClick={() => setAsking(true)}
+        aria-label={label}
+        title={label}
+      >
+        <Trash2 size={16} aria-hidden="true" />
+      </Button>
+      <ConfirmDialog
+        open={asking}
+        variant="danger"
+        title={t("substitutes.remove_title")}
+        message={t("substitutes.remove_message", {
+          name: product.name,
+          ingredient: ingredient.name,
+        })}
+        confirmLabel={t("common:actions.remove")}
+        errorFallback={t("substitutes.remove_failed")}
+        onCancel={() => setAsking(false)}
+        onConfirm={async () => {
+          await remove.mutateAsync({
+            ingredientId: ingredient.ingredient_id,
+            templateId: product.template_id,
+          });
+          setAsking(false);
+        }}
+      />
+    </>
+  );
+}
+
+/** Between the press a card is for and the one that takes it away. */
+function Divider() {
+  return <span aria-hidden="true" className="h-5 w-px bg-border" />;
 }
 
 /** The substitute the line is cooked with, and the way back. */
@@ -135,17 +189,25 @@ function AtHome({
               .join(" · ")}
             action={
               canWrite && (
-                <Button
-                  type="button"
-                  variant={index === 0 ? "primary" : "outline"}
-                  onClick={() => void use(product.template_id)}
-                  disabled={choose.isPending}
-                  aria-label={t("substitutes.use_named", {
-                    name: product.name,
-                  })}
-                >
-                  {t("substitutes.use")}
-                </Button>
+                <>
+                  <Button
+                    type="button"
+                    variant={index === 0 ? "primary" : "outline"}
+                    onClick={() => void use(product.template_id)}
+                    disabled={choose.isPending}
+                    aria-label={t("substitutes.use_named", {
+                      name: product.name,
+                    })}
+                  >
+                    {t("substitutes.use")}
+                  </Button>
+                  <Divider />
+                  <RemoveSubstitute
+                    ingredient={ingredient}
+                    recipeId={recipeId}
+                    product={product}
+                  />
+                </>
               )
             }
           />
@@ -163,6 +225,7 @@ function NotAtHome({
   products,
 }: LineProps & { activeServings: number; products: IngredientSubstitute[] }) {
   const { t } = useTranslation("recipes");
+  const canWrite = useCanWrite("recipes");
   const shopping = useAddMissing(recipeId, activeServings);
   // The list buys what the recipe is short of, so a covered line has nothing.
   const offered = shopping.offered && needsBuying(ingredient);
@@ -174,21 +237,35 @@ function NotAtHome({
           key={product.template_id}
           name={product.name}
           action={
-            offered && (
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() =>
-                  void shopping.add(
-                    ingredient.ingredient_id,
-                    product.template_id,
-                  )
-                }
-                disabled={shopping.busy}
-                aria-label={t("substitutes.buy_named", { name: product.name })}
-              >
-                {t("substitutes.buy")}
-              </Button>
+            canWrite && (
+              <>
+                {offered && (
+                  <>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() =>
+                        void shopping.add(
+                          ingredient.ingredient_id,
+                          product.template_id,
+                        )
+                      }
+                      disabled={shopping.busy}
+                      aria-label={t("substitutes.buy_named", {
+                        name: product.name,
+                      })}
+                    >
+                      {t("substitutes.buy")}
+                    </Button>
+                    <Divider />
+                  </>
+                )}
+                <RemoveSubstitute
+                  ingredient={ingredient}
+                  recipeId={recipeId}
+                  product={product}
+                />
+              </>
             )
           }
         />

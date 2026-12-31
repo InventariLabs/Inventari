@@ -1042,6 +1042,9 @@ lines.
   the recipe is cooked, and the recipe itself never changes.
 - **Buy**, beside a substitute you do not have, puts that one on the shopping
   list in place of the ingredient.
+- **Remove**, the bin beside either, forgets a substitute named by mistake. No
+  recipe proposes it or counts it from then on; the product itself stays. To
+  remove one a line is using, **Undo** it first.
 
 Amounts are taken one for one — 400 ml of one for 400 ml of the other. Where the
 two measures cannot be compared, the line says so.

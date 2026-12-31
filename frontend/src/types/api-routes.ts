@@ -397,6 +397,7 @@ export const API_ROUTES = [
   "/api/v1/recipes/{recipe_id}/ingredients/{ingredient_id}/link-template",
   "/api/v1/recipes/{recipe_id}/ingredients/{ingredient_id}/substitute",
   "/api/v1/recipes/{recipe_id}/ingredients/{ingredient_id}/substitutes",
+  "/api/v1/recipes/{recipe_id}/ingredients/{ingredient_id}/substitutes/{template_id}",
   "/api/v1/recipes/{recipe_id}/nutrition",
   "/api/v1/recipes/{recipe_id}/picking/start",
   "/api/v1/recipes/{recipe_id}/picking/{session_id}",

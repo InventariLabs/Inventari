@@ -18,6 +18,7 @@ const mocks = vi.hoisted(() => ({
   nameSubstitute: vi.fn(),
   chooseSubstitute: vi.fn(),
   dropSubstitute: vi.fn(),
+  removeSubstitute: vi.fn(),
   closed: vi.fn(),
 }));
 
@@ -48,6 +49,7 @@ vi.mock("../hooks/useRecipes", () => ({
     name: { mutateAsync: mocks.nameSubstitute, isPending: false },
     choose: { mutateAsync: mocks.chooseSubstitute, isPending: false },
     drop: { mutateAsync: mocks.dropSubstitute, isPending: false },
+    remove: { mutateAsync: mocks.removeSubstitute, isPending: false },
   }),
 }));
 vi.mock("@/lib/api/productTemplateOptions", () => ({
@@ -439,6 +441,68 @@ describe("IngredientDetailsSheet — substitutes", () => {
     await userEvent.click(button(/^undo$/i)!);
 
     expect(mocks.dropSubstitute).toHaveBeenCalledWith("i1");
+  });
+
+  it.each([
+    ["at home", "Vegetable stock", "t-veg"],
+    ["not at home", "Chicken stock cubes", "t-chicken"],
+  ])("removes a substitute %s once confirmed", async (_, name, templateId) => {
+    show({ ...missing, substitutes });
+
+    await userEvent.click(card(name).getByRole("button", { name: /remove/i }));
+    const question = screen.getByRole("alertdialog");
+    expect(question).toHaveTextContent(
+      `${name} and dashi stock will no longer stand in for each other, in any recipe.`,
+    );
+    expect(mocks.removeSubstitute).not.toHaveBeenCalled();
+
+    await userEvent.click(
+      within(question).getByRole("button", { name: /^remove$/i }),
+    );
+
+    expect(mocks.removeSubstitute).toHaveBeenCalledWith({
+      ingredientId: "i1",
+      templateId,
+    });
+    await waitFor(() =>
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument(),
+    );
+    expect(mocks.closed).not.toHaveBeenCalled();
+  });
+
+  it("removes nothing when the question is cancelled", async () => {
+    show({ ...missing, substitutes });
+
+    await userEvent.click(
+      screen.getByRole("button", {
+        name: "Remove substitute: Vegetable stock",
+      }),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    expect(mocks.removeSubstitute).not.toHaveBeenCalled();
+  });
+
+  it("keeps the question open with the reason when removing fails", async () => {
+    mocks.removeSubstitute.mockRejectedValue(new Error("offline"));
+    show({ ...missing, substitutes });
+
+    await userEvent.click(button(/^remove substitute: vegetable stock$/i)!);
+    await userEvent.click(button(/^remove$/i)!);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Could not remove the substitute",
+    );
+  });
+
+  it("removes a substitute while the shopping lists are off", () => {
+    mocks.shoppingLists = false;
+    show({ ...missing, substitutes });
+
+    expect(
+      button(/^remove substitute: chicken stock cubes$/i),
+    ).toBeInTheDocument();
   });
 
   it("names none for a line that is covered", () => {
