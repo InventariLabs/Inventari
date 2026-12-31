@@ -482,7 +482,7 @@ export default function IngredientDefaultsPage() {
       )}
 
       {!isPhone ? (
-        <div className="rounded-xl border border-border bg-surface-card overflow-x-auto">
+        <div className="relative overflow-x-auto rounded-xl border border-border bg-surface-card">
           <table className="w-full text-sm">
             {/* Every figure in this table shares one denominator: "Protein 12"
                 is a number without a measure. */}

@@ -287,7 +287,7 @@ export default function UnitConversionsPage() {
                 ))}
               </PhoneList>
             ) : (
-              <div className="overflow-x-auto rounded-lg border border-border">
+              <div className="relative overflow-x-auto rounded-lg border border-border">
                 {/* One set of column widths for every category, so the same
                     column stands in one place down the page. The name takes
                     what is left; on a phone the unit and badges columns fold

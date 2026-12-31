@@ -303,7 +303,8 @@ export default function CalendarPage() {
                   role="region"
                   aria-label={t("tabs.calendar")}
                   tabIndex={0}
-                  className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-500"
+                  // The card clips: the track keeps inside it, and so does its ring.
+                  className="m-0 p-0 -outline-offset-2"
                 >
                   <div className="min-w-[980px]">
                     <div className="flex border-b border-border">
