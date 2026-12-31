@@ -2,7 +2,6 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, renderHook } from "@testing-library/react";
 import { addDays, format } from "date-fns";
 import { RunPortions } from "./RunPortions";
-import { RunSteps } from "./RunSteps";
 import { ProductionStatusBadge } from "./ProductionStatusBadge";
 import { signInWith } from "@/test/auth";
 import { formatDate, formatLocale, todayIso } from "@/utils/formatters";
@@ -13,12 +12,10 @@ import { useRecordOnPhone } from "@/hooks/useRecordOnPhone";
 
 const mocks = vi.hoisted(() => ({
   addPortion: vi.fn(),
-  tickStep: vi.fn(),
 }));
 
 vi.mock("@/modules/maker/hooks/useProduction", () => ({
   useAddPortion: () => ({ mutate: mocks.addPortion, isPending: false }),
-  useTickStep: () => ({ mutate: mocks.tickStep, isPending: false }),
 }));
 
 vi.mock("@/hooks/useActiveProfile", () => ({
@@ -231,65 +228,6 @@ describe("RunPortions", () => {
   it("offers no form to someone who cannot write", () => {
     render(<RunPortions order={order()} canWrite={false} />);
     expect(screen.queryByTestId("maker-portion-add-button")).toBeNull();
-  });
-});
-
-describe("RunSteps", () => {
-  const steps = [
-    { text: "Rack", minutes: null, done_on: null },
-    { text: "Filter", minutes: null, done_on: "2026-11-11" },
-  ];
-
-  it("ticks a step with today's day and clears it with null", () => {
-    render(<RunSteps order={order({ steps })} canWrite />);
-
-    fireEvent.click(screen.getByTestId("maker-step-0-checkbox"));
-    expect(mocks.tickStep.mock.calls[0][0]).toEqual({
-      orderId: "ord-1",
-      index: 0,
-      doneOn: todayIso(),
-    });
-
-    fireEvent.click(screen.getByTestId("maker-step-1-checkbox"));
-    expect(mocks.tickStep.mock.calls[1][0]).toEqual({
-      orderId: "ord-1",
-      index: 1,
-      doneOn: null,
-    });
-  });
-
-  it("shows a step written in Markdown formatted, and names its box by the words", () => {
-    render(
-      <RunSteps
-        order={order({
-          steps: [
-            {
-              text: "**Rack** into a clean carboy",
-              minutes: null,
-              done_on: null,
-            },
-          ],
-        })}
-        canWrite
-      />,
-    );
-    expect(screen.getByText("Rack").tagName).toBe("STRONG");
-    expect(
-      screen.getByRole("checkbox", { name: "Rack into a clean carboy" }),
-    ).toBeTruthy();
-  });
-
-  it("renders nothing for a formula with no steps", () => {
-    const { container } = render(<RunSteps order={order()} canWrite />);
-    expect(container.firstChild).toBeNull();
-  });
-
-  it("does not let a reader without write access tick", () => {
-    render(<RunSteps order={order({ steps })} canWrite={false} />);
-    expect(
-      (screen.getByTestId("maker-step-0-checkbox") as HTMLInputElement)
-        .disabled,
-    ).toBe(true);
   });
 });
 

@@ -105,31 +105,14 @@ vi.mock("@/modules/maker/hooks/useProduction", () => ({
   }),
 }));
 
-interface ProductionSheetProps {
-  open: boolean;
-  onClose: () => void;
-  onSuccess?: (orderId: string) => void;
-  preselectedProduct?: {
-    output_template_id: string;
-    name: string;
-    recipe_id?: string | null;
-  };
-}
-
-const productionSheetCalls: ProductionSheetProps[] = [];
-
-vi.mock("@/modules/maker/components/ProductionCreateSheet", () => ({
-  ProductionCreateSheet: (props: ProductionSheetProps) => {
-    productionSheetCalls.push(props);
-    return null;
-  },
-}));
-
 /** Where the page last sent the reader. */
 let pathname = "/maker";
+let search = "";
 
 function PathProbe() {
-  pathname = useLocation().pathname;
+  const location = useLocation();
+  pathname = location.pathname;
+  search = location.search;
   return null;
 }
 
@@ -150,7 +133,6 @@ function renderPage(address = "/maker") {
 describe("RecipeCatalogPage produce + create wiring", () => {
   beforeEach(() => {
     signInWith(["maker:read", "maker:write", "maker:manage"]);
-    productionSheetCalls.length = 0;
     catalogCalls.length = 0;
     catalogState = { isLoading: false, isError: false };
     refetch.mockReset();
@@ -163,17 +145,12 @@ describe("RecipeCatalogPage produce + create wiring", () => {
     };
   });
 
-  it("prefills the production sheet when a card's Produce action is used", () => {
+  it("opens the start page for the product when a card's Produce action is used", () => {
     renderPage();
     fireEvent.click(screen.getByRole("button", { name: "Produce" }));
 
-    const last = productionSheetCalls[productionSheetCalls.length - 1];
-    expect(last.open).toBe(true);
-    expect(last.preselectedProduct).toEqual({
-      output_template_id: "tpl-1",
-      name: "Granola Bars 500g",
-      recipe_id: "recipe-1",
-    });
+    expect(pathname).toBe("/maker/production/new");
+    expect(search).toBe("?product=tpl-1&recipe=recipe-1");
   });
 
   it("opens the new recipe page from the empty-state CTA", () => {
@@ -400,20 +377,14 @@ describe("RecipeCatalogPage view toggle", () => {
     fireEvent.click(screen.getByRole("button", { name: "List view" }));
     fireEvent.click(screen.getByRole("button", { name: "Produce" }));
 
-    const last = productionSheetCalls[productionSheetCalls.length - 1];
-    expect(last.open).toBe(true);
-    expect(last.preselectedProduct).toEqual({
-      output_template_id: "tpl-1",
-      name: "Granola Bars 500g",
-      recipe_id: "recipe-1",
-    });
+    expect(pathname).toBe("/maker/production/new");
+    expect(search).toBe("?product=tpl-1&recipe=recipe-1");
   });
 });
 
 describe("RecipeCatalogPage — a read-only account", () => {
   beforeEach(() => {
     signInWith(["maker:read"]);
-    productionSheetCalls.length = 0;
     catalogState = { isLoading: false, isError: false };
     catalogData = {
       items: [recipe],
@@ -435,7 +406,6 @@ describe("RecipeCatalogPage — a read-only account", () => {
       screen.queryByTestId("maker-recipe-card-add-ingredients"),
     ).not.toBeInTheDocument();
     // The sheet is mounted closed; what must not happen is it opening.
-    expect(productionSheetCalls.every((call) => !call.open)).toBe(true);
   });
 
   it("is told the list is view only, and not to create the first recipe", () => {

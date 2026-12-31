@@ -13,6 +13,8 @@ import type {
   ProductionOrderFinish,
   ProductionOrderStart,
   ProductionPortionCreate,
+  ProductionStartedCreateInput,
+  ProductionStepTick,
   ProductionOrderListResponse,
   ProductionOrderUpdate,
   StockMove,
@@ -98,6 +100,16 @@ export const productionApi = {
     return response.data;
   },
 
+  /** A run begun as it is opened: created and started in one request. */
+  startNew: async (
+    data: ProductionStartedCreateInput,
+  ): Promise<ProductionOrder> => {
+    return writeOnce.post<ProductionOrder>(
+      "/maker/production/orders/started",
+      data,
+    );
+  },
+
   /** Puts part of an in-progress run's output on the shelf. */
   addPortion: async (
     orderId: string,
@@ -125,11 +137,11 @@ export const productionApi = {
   tickStep: async (
     orderId: string,
     index: number,
-    doneOn: string | null,
+    step: ProductionStepTick,
   ): Promise<ProductionOrder> => {
     const response = await api.put<ProductionOrder>(
       `/maker/production/orders/${orderId}/steps/${index}`,
-      { done_on: doneOn },
+      step,
     );
     return response.data;
   },

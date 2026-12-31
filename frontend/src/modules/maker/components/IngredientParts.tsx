@@ -1,146 +1,24 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
-import { ChoiceGroup } from "@/components/ui/ChoiceGroup";
 import { Input } from "@/components/ui/Input";
-import { InlineQueryError, QueryFailure } from "@/components/ui/QueryResult";
-import {
-  extractApiError,
-  extractApiErrorCode,
-  isServerRefusal,
-} from "@/lib/errors";
 import { formatQuantityLocalized, unitLabel } from "@/lib/i18nHelpers";
 import { NativeSelect, QUANTITY_STEP } from "@/module-sdk";
 import { formatDecimalQty, formatQuantityValue } from "@/utils/formatters";
-import { EmptyBomNotice } from "@/modules/maker/components/EmptyBomNotice";
-import { MissingRecipeNotice } from "@/modules/maker/components/MissingRecipeNotice";
 import { ProductSearchInput } from "@/modules/maker/components/ProductSearchInput";
 import { plannedYieldQty } from "@/modules/maker/lib/plannedYield";
 import { weight } from "@/modules/maker/lib/weight";
-import type { ProductOption } from "@/modules/maker/api/products";
 import type {
   IngredientRunForm,
   StatedRow,
 } from "@/modules/maker/hooks/useIngredientRun";
-import type {
-  ClassShare,
-  EstimateMethod,
-  EstimateRead,
-} from "@/modules/maker/types/maker";
-
-/**
- * "What went in": every ingredient, starting at one batch, how to estimate the
- * output from them, and the estimate with how it was reached. A product without
- * a recipe is told the way out; another refusal says the server's reason, and
- * only a failure offers a retry.
- */
-export function IngredientRunFields({
-  run,
-  product = null,
-}: {
-  run: IngredientRunForm;
-  /** The product the run makes: a missing recipe is named after it. */
-  product?: ProductOption | null;
-}) {
-  const { t } = useTranslation("maker");
-  if (run.error) {
-    if (extractApiErrorCode(run.error) === "PRODUCTION_NO_RECIPE") {
-      return <MissingRecipeNotice product={product} />;
-    }
-    return isServerRefusal(run.error) ? (
-      <QueryFailure
-        error={run.error}
-        message={extractApiError(run.error, t("preview.loadFailed"))}
-      />
-    ) : (
-      <QueryFailure error={run.error} onRetry={run.retry} />
-    );
-  }
-  if (run.isEmptyRecipe) {
-    return <EmptyBomNotice recipeId={run.recipeId} />;
-  }
-  if (run.rows.length === 0) return null;
-
-  const base = run.rows.filter((row) => row.isBase);
-  const classes = base.some((row) => row.line.group_name);
-  // The only base line typed is what the whole run is counted from; with others
-  // typed too, it can go back to following them.
-  const baseTyped = base.filter((row) => row.edited).length;
-  return (
-    <div className="space-y-4">
-      <fieldset className="space-y-3">
-        <legend className="text-sm font-semibold text-on">
-          {t("fromIngredients.wentIn")}
-        </legend>
-        <p className="text-xs text-on-muted">
-          {classes
-            ? t("fromIngredients.scaleFromClasses")
-            : t("fromIngredients.scaleFrom", {
-                name: base[0]?.line.name ?? "",
-              })}
-        </p>
-        {run.rows.map((row) => (
-          <IngredientRow
-            key={row.line.template_id}
-            row={row}
-            run={run}
-            canFollow={row.edited && (!row.isBase || baseTyped > 1)}
-          />
-        ))}
-        <ClassSplit split={run.estimate?.class_split ?? []} />
-      </fieldset>
-
-      <ChoiceGroup
-        label={t("fromIngredients.method.label")}
-        layout="grid2"
-        options={[
-          {
-            id: "WEIGHT",
-            label: t("fromIngredients.method.weight"),
-            description: t("fromIngredients.method.weightHint"),
-          },
-          {
-            id: "LIMITING",
-            label: t("fromIngredients.method.limiting"),
-            description: t("fromIngredients.method.limitingHint"),
-          },
-        ]}
-        value={run.method}
-        onChange={(id) => run.setMethod(id as EstimateMethod)}
-      />
-
-      {run.estimateError ? (
-        <InlineQueryError error={run.estimateError} onRetry={run.retry} />
-      ) : null}
-      <Card
-        className="p-3 space-y-1 bg-surface-raised"
-        role="status"
-        data-testid="maker-run-estimate"
-        hidden={!!run.estimateError}
-      >
-        {run.estimate ? (
-          <Estimate
-            estimate={run.estimate}
-            onUseLimiting={() => run.setMethod("LIMITING")}
-          />
-        ) : (
-          <p className="text-sm text-on-secondary">
-            {run.isComplete
-              ? t("fromIngredients.estimating")
-              : t("fromIngredients.incomplete")}
-          </p>
-        )}
-      </Card>
-    </div>
-  );
-}
+import type { ClassShare, EstimateRead } from "@/modules/maker/types/maker";
 
 /**
  * One ingredient: its quantity and unit, the product filling a class, and the
  * way back to following the base for a line typed by hand.
  */
-function IngredientRow({
+export function IngredientRow({
   row,
   run,
   canFollow,
@@ -247,7 +125,7 @@ function IngredientRow({
 }
 
 /** The classes' split as put in beside the recipe's: a hint, not a refusal. */
-function ClassSplit({ split }: { split: ClassShare[] }) {
+export function ClassSplit({ split }: { split: ClassShare[] }) {
   const { t } = useTranslation("maker");
   if (split.length === 0) return null;
   return (
@@ -280,12 +158,15 @@ function ClassSplit({ split }: { split: ClassShare[] }) {
   );
 }
 
-function Estimate({
+export function Estimate({
   estimate,
   onUseLimiting,
+  brief = false,
 }: {
   estimate: EstimateRead;
   onUseLimiting: () => void;
+  /** The figure and what it does not count, without how it was reached. */
+  brief?: boolean;
 }) {
   const { t } = useTranslation("maker");
   const unit = estimate.output_uom_symbol;
@@ -336,21 +217,23 @@ function Estimate({
           qty: formatQuantityLocalized(t, estimate.planned_qty, unit),
         })}
       </p>
-      <p className="text-sm text-on-secondary">
-        {estimate.method === "WEIGHT"
-          ? t("fromIngredients.byWeight", {
-              putIn: weight(t, estimate.weight_in_g),
-              output: formatQuantityLocalized(t, estimate.planned_qty, unit),
-              batch: weight(t, estimate.batch_weight_g),
-              batches,
-              yield: batchYield,
-            })
-          : t("fromIngredients.byLimiting", {
-              name: estimate.limiting_name,
-              batches,
-              yield: batchYield,
-            })}
-      </p>
+      {!brief && (
+        <p className="text-sm text-on-secondary">
+          {estimate.method === "WEIGHT"
+            ? t("fromIngredients.byWeight", {
+                putIn: weight(t, estimate.weight_in_g),
+                output: formatQuantityLocalized(t, estimate.planned_qty, unit),
+                batch: weight(t, estimate.batch_weight_g),
+                batches,
+                yield: batchYield,
+              })
+            : t("fromIngredients.byLimiting", {
+                name: estimate.limiting_name,
+                batches,
+                yield: batchYield,
+              })}
+        </p>
+      )}
       {skipped.length > 0 && (
         <p className="text-xs text-on-muted">
           {t("fromIngredients.skipped", { names: skipped.join(", ") })}

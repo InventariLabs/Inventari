@@ -5,6 +5,7 @@ import { cn, useOrganizationTimezone } from "@/module-sdk";
 import { formatQuantityLocalized } from "@/lib/i18nHelpers";
 import { MarkdownView } from "@/modules/shared/components/MarkdownView";
 import { formatDuration } from "@/modules/maker/lib/duration";
+import { finishTitle } from "@/modules/maker/lib/finishTitle";
 import {
   runTimeline,
   type TimelineEntry,
@@ -45,15 +46,6 @@ function stepDuration(
         recipe: formatDuration(t, recipeMinutes),
       })
     : took;
-}
-
-function finishTitle(
-  t: TFunction<"maker">,
-  kind: "weight" | "volume" | "count",
-) {
-  if (kind === "weight") return t("finished.weighOutput");
-  if (kind === "volume") return t("finished.measureOutput");
-  return t("finished.countOutput");
 }
 
 /** "How it was made": the start, the recipe's steps and the finish, in a line. */

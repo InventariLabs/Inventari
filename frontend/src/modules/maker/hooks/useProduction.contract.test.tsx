@@ -216,7 +216,7 @@ describe("production writes", () => {
     [
       "useTickStep",
       useTickStep,
-      { orderId: "o1", index: 1, doneOn: "2026-11-11" },
+      { orderId: "o1", index: 1, step: { done_on: "2026-11-11" } },
       {
         method: "PUT",
         path: "/maker/production/orders/o1/steps/1",

@@ -3,34 +3,21 @@ import { act, render } from "@testing-library/react";
 import { createRef } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { GoodBatchActions, type GoodBatchHandle } from "./GoodBatchActions";
-import { productionOrder, productionOrderLine } from "@/test/factories/maker";
-import type { PreselectedProduct } from "@/modules/maker/hooks/useProductionSheet";
+import { productionOrder } from "@/test/factories/maker";
 
-const mocks = vi.hoisted(() => ({
-  update: vi.fn(),
-  opened: [] as (PreselectedProduct | undefined)[],
-}));
+const mocks = vi.hoisted(() => ({ update: vi.fn(), navigate: vi.fn() }));
 
 vi.mock("@/modules/maker/hooks/useProduction", () => ({
   useUpdateProductionOrder: () => ({ mutate: mocks.update, isPending: false }),
 }));
-
-vi.mock("@/modules/maker/components/ProductionCreateSheet", () => ({
-  ProductionCreateSheet: ({
-    open,
-    preselectedProduct,
-  }: {
-    open: boolean;
-    preselectedProduct?: PreselectedProduct;
-  }) => {
-    if (open) mocks.opened.push(preselectedProduct);
-    return null;
-  },
+vi.mock("react-router-dom", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("react-router-dom")>()),
+  useNavigate: () => mocks.navigate,
 }));
 
 beforeEach(() => {
   mocks.update.mockClear();
-  mocks.opened.length = 0;
+  mocks.navigate.mockClear();
 });
 
 function renderActions(goodBatch: boolean) {
@@ -44,15 +31,6 @@ function renderActions(goodBatch: boolean) {
           good_batch: goodBatch,
           recipe_id: "recipe-1",
           output_template_name: "Sausage",
-          from_ingredients: {
-            method: "WEIGHT",
-            batches: "4",
-            recipe_yield_qty: "0.76",
-            ingredients: [
-              { template_id: "belly", qty: "2.4", uom_id: "kg" },
-              { template_id: "salt", qty: "72", uom_id: "g" },
-            ],
-          },
         })}
       />
     </MemoryRouter>,
@@ -83,55 +61,13 @@ describe("a closed run's batch", () => {
     });
   });
 
-  it("is made again from its recipe and what it put in", () => {
+  it("opens the start page to make it again", () => {
     const handle = renderActions(true);
 
     act(() => handle.current?.open());
 
-    expect(mocks.opened.at(-1)).toEqual({
-      output_template_id: "tpl-output",
-      name: "Sausage",
-      recipe_id: "recipe-1",
-      like: {
-        belly: { qty: 2.4, uomId: "kg" },
-        salt: { qty: 72, uomId: "g" },
-      },
-    });
-  });
-
-  it("is made again sized by its output when that is how it was made", () => {
-    // Its rows hold the flour of a starter made on the way, summed with the
-    // bread's own: the form opens at the 4 kg everything was counted from.
-    const handle = createRef<GoodBatchHandle>();
-    render(
-      <MemoryRouter>
-        <GoodBatchActions
-          handle={handle}
-          order={productionOrder({
-            status: "COMPLETED",
-            recipe_id: "recipe-1",
-            output_template_name: "Bread",
-            planned_qty: "4.000",
-            actual_qty: "3.900",
-            from_ingredients: null,
-            lines: [
-              productionOrderLine({
-                child_template_id: "flour",
-                consumed_qty: "2.8",
-              }),
-            ],
-          })}
-        />
-      </MemoryRouter>,
+    expect(mocks.navigate).toHaveBeenCalledWith(
+      "/maker/production/new?again=ord-1",
     );
-
-    act(() => handle.current?.open());
-
-    expect(mocks.opened.at(-1)).toEqual({
-      output_template_id: "tpl-output",
-      name: "Bread",
-      recipe_id: "recipe-1",
-      quantity: "4",
-    });
   });
 });

@@ -1,15 +1,14 @@
-import { useEffect, useRef, useState, type ComponentProps } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { useNavigate, useParams } from "react-router-dom";
-import { Hammer, ExternalLink } from "lucide-react";
+import { ExternalLink, Hammer } from "lucide-react";
 import { toast } from "sonner";
 import {
   PHONE_QUERY,
   TypedSlot,
   StaleRecordNotice,
   useMediaQuery,
-  useRecordOnPhone,
 } from "@/module-sdk";
 import { isNotFoundError } from "@/lib/errors";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
@@ -22,32 +21,30 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Textarea } from "@/components/ui/Textarea";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
 import { ClosedRun } from "@/modules/maker/components/ClosedRun";
-import { ProductionRunActions } from "@/modules/maker/components/ProductionRunActions";
-import { PhoneRunActions } from "@/modules/maker/components/PhoneRunActions";
+import { RunPageActions } from "@/modules/maker/components/RunPageActions";
 import { createRunHandles } from "@/modules/maker/lib/runActionHandle";
 import { ProductionStatusBadge } from "@/modules/maker/components/ProductionStatusBadge";
 import { RunNotesCard } from "@/modules/maker/components/RunNotesCard";
 import { RunPortions } from "@/modules/maker/components/RunPortions";
-import { RunSteps } from "@/modules/maker/components/RunSteps";
-import { OrderEditForm } from "@/modules/maker/components/OrderEditForm";
+import { PlannedRun } from "@/modules/maker/components/PlannedRun";
+import { PlannedRunReadOnly } from "@/modules/maker/components/PlannedRunReadOnly";
+import {
+  RunInProgress,
+  inProgressSubtitle,
+} from "@/modules/maker/components/RunInProgress";
 import { ProductionIngredientsTable } from "@/modules/maker/components/ProductionIngredientsTable";
 import { RunCoverageCard } from "@/modules/maker/components/RunCoverageCard";
 import { OrderStockMoves } from "@/modules/maker/components/OrderStockMoves";
-import { PhoneRunBody } from "@/modules/maker/components/PhoneRunBody";
-import { ProductionOrderStats } from "@/modules/maker/components/ProductionOrderStats";
 import { OrderMissingButton } from "@/modules/maker/components/OrderMissingButton";
 import { ShortageModal } from "@/modules/maker/components/ShortageModal";
 import { CompleteRunDialog } from "@/modules/maker/components/CompleteRunDialog";
 import { OutputBatchCard } from "@/modules/maker/components/OutputBatchCard";
 import { RunAttachmentsSection } from "@/modules/maker/components/RunAttachmentsSection";
-import { formatDecimalQty } from "@/utils/formatters";
-import { formatDate } from "@/utils/helpers";
 import { Disclosure } from "@/modules/shared/components/Disclosure";
 import {
   useCancelProduction,
   useProductionOrder,
 } from "@/modules/maker/hooks/useProduction";
-import { useDuplicateOrderNavigation } from "@/modules/maker/hooks/useDuplicateOrderNavigation";
 import { useCompleteRun } from "@/modules/maker/hooks/useCompleteRun";
 import { isClosedRun } from "@/modules/maker/lib/closedRun";
 import { usePlannedConsumption } from "@/modules/maker/hooks/usePlannedConsumption";
@@ -93,77 +90,76 @@ function UnderWay({
   );
 }
 
-/** The row above an open run's cards. A phone's header has the status and the
- * actions, so there the row only names a run without a number; it stays mounted
- * for the dialogs it holds. */
-function RunToolbar(props: ComponentProps<typeof ProductionRunActions>) {
-  const { order, headless } = props;
-  const gone = headless && Boolean(order.number);
-  return (
-    <div
-      className={
-        gone
-          ? "contents [&:first-child+*]:!mt-0"
-          : "flex flex-wrap items-start justify-between gap-4"
-      }
-    >
-      {/* The page title names the product and the batch number. A run without a
-          number is told apart by its shortened id; the tooltip has the full
-          one. */}
-      {order.number ? null : (
-        <div
-          className="flex items-center gap-2 text-on-muted text-xs font-mono"
-          title={order.id}
-        >
-          <Hammer size={14} />
-          {order.id.slice(0, 8)}
-        </div>
-      )}
-      <ProductionRunActions {...props} />
-    </div>
-  );
-}
-
-/** What an open run's header says about it. */
+/**
+ * What an open run's header says about it. A phone's one line has room for the
+ * product alone.
+ */
 function openRunHeading(
   t: TFunction<"maker">,
   order: ProductionOrder | undefined,
+  locale: string,
   isPhone: boolean,
 ): { title: string; subtitle: string } {
-  const qty =
-    order &&
-    formatQuantityLocalized(t, order.planned_qty, order.output_uom_symbol);
-  const planned = order && { qty };
   const name = order?.output_template_name ?? t("detail.title");
-  const plannedSummary = order?.from_ingredients
-    ? t("fromIngredients.estimateSummary", planned)
-    : t("detail.plannedSummary", planned);
-  let summary = plannedSummary;
-  if (order?.status === "IN_PROGRESS" && order.started_on) {
-    summary = t("progress.summary", {
-      qty,
-      day: formatDate(order.started_on),
-    });
+  if (!order) return { title: name, subtitle: t("detail.subtitle") };
+  const title =
+    order.number && !isPhone
+      ? t("detail.titleNumbered", { name, number: order.number })
+      : name;
+  let subtitle: string;
+  if (order.status === "IN_PROGRESS") {
+    subtitle = inProgressSubtitle(t, order, locale, isPhone);
+  } else {
+    const qty = formatQuantityLocalized(
+      t,
+      order.planned_qty,
+      order.output_uom_symbol,
+    );
+    subtitle = order.from_ingredients
+      ? t("fromIngredients.estimateSummary", { qty })
+      : t("detail.plannedSummary", { qty });
   }
-  // Name the run by what is being produced, not by a quantity, or three
-  // screens of the module are all titled by their amount.
-  let title = order?.number
-    ? t("detail.titleNumbered", { name, number: order.number })
-    : name;
-  let subtitle = order ? summary : t("detail.subtitle");
-  // A phone's one line holds the number; the product stands under it, and the
-  // day the run started is one of the figures below.
-  if (isPhone && order?.number) {
-    title = order.number;
-    subtitle = `${name} · ${plannedSummary}`;
-  }
+  if (isPhone && order.number) subtitle = `${order.number} · ${subtitle}`;
   return { title, subtitle };
 }
 
-export default function ProductionDetailPage() {
+/** The stock item the run's output went into. */
+function ProducedItem({ order }: { order: ProductionOrder }) {
   const { t } = useTranslation("maker");
-  const { orderId } = useParams<{ orderId: string }>();
   const navigate = useNavigate();
+  return (
+    <Card className="p-4 flex items-center justify-between gap-3">
+      <div className="min-w-0">
+        <div className="text-xs uppercase tracking-widest text-on-muted font-medium">
+          {t("detail.producedItem")}
+        </div>
+        <p
+          className="text-sm text-on-secondary mt-1 break-words"
+          title={order.produced_item_id ?? undefined}
+        >
+          {order.produced_item_name ?? order.output_template_name ?? "—"}
+        </p>
+      </div>
+      <Button
+        variant="outline"
+        size="sm"
+        leftIcon={<ExternalLink size={14} />}
+        onClick={() =>
+          navigate(
+            `/inventory/items/${encodeURIComponent(order.produced_item_id!)}`,
+          )
+        }
+        data-testid="maker-detail-produced-item-link"
+      >
+        {t("detail.viewProducedItem")}
+      </Button>
+    </Card>
+  );
+}
+
+export default function ProductionDetailPage() {
+  const { t, i18n } = useTranslation("maker");
+  const { orderId } = useParams<{ orderId: string }>();
   const { setHeader } = useModulePageHeader();
   // Taking a run back is the manager's call, as cancelling a document is. Edit,
   // Complete and Duplicate belong to the floor and stay with maker:write.
@@ -172,7 +168,6 @@ export default function ProductionDetailPage() {
 
   const [showCancelConfirm, setShowCancelConfirm] = useState(false);
   const [cancelReason, setCancelReason] = useState("");
-  const [isEditing, setIsEditing] = useState(false);
 
   const {
     data: order,
@@ -187,58 +182,55 @@ export default function ProductionDetailPage() {
     shortages,
   } = usePlannedConsumption(order);
   const cancelMutation = useCancelProduction();
-  const { duplicate, isDuplicating } = useDuplicateOrderNavigation();
   const completeRun = useCompleteRun(order);
-  // Shared by the phone's header and the row that holds the dialogs.
+  // How the header reaches the run's last step.
   const [runHandles] = useState(createRunHandles);
   const {
     setShowConfirm: setShowCompleteConfirm,
     shortages: completeShortages,
     setShortages: setCompleteShortages,
     shortAtCreate,
-    refusedAt,
-    showShortage,
   } = completeRun;
 
-  // Opening the closing dialog reads the form's current defaults, so the
-  // header calls through to the latest one.
-  const openComplete = useRef(() => {});
-  useEffect(() => {
-    openComplete.current = () => setShowCompleteConfirm(true);
-  });
-
-  // A phone has the run's status and actions in the header's one row.
   const isPhone = useMediaQuery(PHONE_QUERY);
-  // The body holds its shape while a dialog of it is open.
-  const rowsOnPhone = useRecordOnPhone();
   useEffect(() => {
     // A closed run's page sets its own header.
     if (order && isClosedRun(order.status)) return;
-    const { title, subtitle } = openRunHeading(t, order, isPhone);
+    const { title, subtitle } = openRunHeading(
+      t,
+      order,
+      i18n.language,
+      isPhone,
+    );
     setHeader({
       title,
       subtitle,
-      // On a phone nothing else says how many pieces the batch is for.
+      // On a phone nothing else says when the run is due.
       subtitleOnPhone: !!order,
       backTo: "/maker/production",
-      statusBadge:
-        isPhone && order ? (
-          <ProductionStatusBadge status={order.status} />
-        ) : undefined,
-      actions:
-        isPhone && order ? (
-          <PhoneRunActions
-            order={order}
-            canManage={canManage}
-            canWrite={canWrite}
-            onEdit={() => setIsEditing((v) => !v)}
-            onCancel={() => setShowCancelConfirm(true)}
-            onComplete={() => openComplete.current()}
-            handles={runHandles}
-          />
-        ) : undefined,
+      statusBadge: order ? (
+        <ProductionStatusBadge status={order.status} />
+      ) : undefined,
+      actions: order ? (
+        <RunPageActions
+          order={order}
+          canManage={canManage}
+          canWrite={canWrite}
+          onCancel={() => setShowCancelConfirm(true)}
+          handles={runHandles}
+        />
+      ) : undefined,
     });
-  }, [order, t, setHeader, isPhone, canManage, canWrite, runHandles]);
+  }, [
+    order,
+    t,
+    i18n.language,
+    setHeader,
+    isPhone,
+    canManage,
+    canWrite,
+    runHandles,
+  ]);
 
   // A deleted order is not a failed request: "failed to load" over it sends the
   // reader looking for a fault that is not there.
@@ -281,20 +273,8 @@ export default function ProductionDetailPage() {
     );
   }
 
-  const isDraft = order.status === "DRAFT";
   const underWay = order.status === "IN_PROGRESS";
-  const completedLines = order.lines ?? [];
 
-  const materials = (
-    <ProductionIngredientsTable
-      lines={completedLines}
-      planned={plannedEntries}
-      isPlanned={isPlanned}
-      stated={!!order.from_ingredients}
-      shortages={shortages}
-      shortageCount={order.shortage_count}
-    />
-  );
   // The dialog waits: a refusal stays inside it with the reason as typed.
   async function handleCancel() {
     if (!order) return;
@@ -313,91 +293,51 @@ export default function ProductionDetailPage() {
     <div className="space-y-4 md:space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
       <ReadOnlyNotice module="maker" />
       <StaleRecordNotice error={error} onRetry={() => void refetch()} />
-      <RunToolbar
-        headless={isPhone}
-        handles={runHandles}
-        order={order}
-        canManage={canManage}
-        canWrite={canWrite}
-        isDuplicating={isDuplicating}
-        onEdit={() => setIsEditing((v) => !v)}
-        onCancel={() => setShowCancelConfirm(true)}
-        onComplete={() => setShowCompleteConfirm(true)}
-        onDuplicate={() => duplicate(order.id)}
-        onShortage={showShortage}
-      />
-
-      {rowsOnPhone && !(isEditing && isDraft) ? (
-        <PhoneRunBody order={order} canWrite={canWrite} materials={materials} />
+      {/* A run without a number is told apart by its shortened id. */}
+      {!order.number && (
+        <p
+          className="flex items-center gap-2 font-mono text-xs text-on-muted"
+          title={order.id}
+        >
+          <Hammer size={14} />
+          {order.id.slice(0, 8)}
+        </p>
+      )}
+      {underWay ? (
+        <RunInProgress
+          key={order.id}
+          order={order}
+          canWrite={canWrite}
+          finishHandle={runHandles.finish}
+        >
+          <OutputBatchCard order={order} />
+          {order.produced_item_id && <ProducedItem order={order} />}
+          <UnderWay order={order} canWrite={canWrite} />
+        </RunInProgress>
       ) : (
         <>
-          {isEditing && isDraft ? (
-            <OrderEditForm
-              orderId={order.id}
-              initial={{
-                // Trimmed, as the rest of the module shows quantities, not a
-                // raw "1.0000".
-                planned_qty: order.from_ingredients
-                  ? null
-                  : formatDecimalQty(order.planned_qty),
-                production_date: order.production_date,
-                notes: order.notes,
-              }}
-              onDone={() => setIsEditing(false)}
+          {canWrite ? (
+            <PlannedRun
+              key={order.id}
+              order={order}
+              onAlreadyMade={() => setShowCompleteConfirm(true)}
             />
           ) : (
-            <>
-              <ProductionOrderStats order={order} />
-              <OutputBatchCard order={order} />
-              {!underWay && <RunNotesCard order={order} canWrite={canWrite} />}
-            </>
+            <PlannedRunReadOnly order={order} />
           )}
-
-          <RunSteps order={order} canWrite={canWrite} />
-
           <RunCoverageCard order={order} />
-
-          {materials}
-
-          {order.produced_item_id && (
-            <Card className="p-4 flex items-center justify-between gap-3">
-              <div className="min-w-0">
-                <div className="text-xs uppercase tracking-widest text-on-muted font-medium">
-                  {t("detail.producedItem", { defaultValue: "Produced item" })}
-                </div>
-                <p
-                  className="text-sm text-on-secondary mt-1 break-words"
-                  title={order.produced_item_id}
-                >
-                  {order.produced_item_name ??
-                    order.output_template_name ??
-                    "—"}
-                </p>
-              </div>
-              <Button
-                variant="outline"
-                size="sm"
-                leftIcon={<ExternalLink size={14} />}
-                onClick={() =>
-                  navigate(
-                    `/inventory/items/${encodeURIComponent(order.produced_item_id!)}`,
-                  )
-                }
-                data-testid="maker-detail-produced-item-link"
-              >
-                {t("detail.viewProducedItem", { defaultValue: "View item" })}
-              </Button>
-            </Card>
+          <RunNotesCard order={order} canWrite={canWrite} />
+          {!canWrite && (
+            <ProductionIngredientsTable
+              lines={order.lines ?? []}
+              planned={plannedEntries}
+              isPlanned={isPlanned}
+              stated={!!order.from_ingredients}
+              shortages={shortages}
+              shortageCount={order.shortage_count}
+            />
           )}
-
-          {underWay ? (
-            <UnderWay order={order} canWrite={canWrite} />
-          ) : (
-            <>
-              <OrderStockMoves orderId={orderId} />
-              <RunAttachmentsSection orderId={order.id} />
-            </>
-          )}
+          <RunAttachmentsSection orderId={order.id} />
         </>
       )}
 
@@ -414,24 +354,17 @@ export default function ProductionDetailPage() {
         variant="danger"
         shortages={completeShortages ?? []}
         canConfirm={false}
-        title={
-          refusedAt === "start"
-            ? t("availability.startShortage")
-            : t("availability.completeShortage")
-        }
+        title={t("availability.completeShortage")}
         // One refusal, two facts: the run was short when created (the order
         // recorded it), or the stock has moved since. Each has its own
-        // sentence, or readers look for a theft that never happened. A refused
-        // finish also says why, when a batch recorded as already made meets the
-        // same shortage.
+        // sentence, or readers look for a theft that never happened. It also
+        // says why a batch recorded as already made meets the same shortage.
         hint={[
           shortAtCreate
             ? t("availability.completeShortageHintNever")
             : t("availability.completeShortageHint"),
-          refusedAt === "complete" && t("availability.completeNeedsStock"),
-        ]
-          .filter(Boolean)
-          .join(" ")}
+          t("availability.completeNeedsStock"),
+        ].join(" ")}
         onCancel={() => setCompleteShortages(null)}
         action={<OrderMissingButton scope={{ order_id: order.id }} />}
       />
@@ -442,7 +375,7 @@ export default function ProductionDetailPage() {
           defaultValue: "Cancel batch?",
         })}
         message={
-          order.status === "IN_PROGRESS"
+          underWay
             ? t("progress.cancelConfirm")
             : t("detail.cancelConfirm.description", {
                 defaultValue:

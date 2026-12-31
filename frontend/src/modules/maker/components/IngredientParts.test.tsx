@@ -5,7 +5,9 @@ import {
   type InternalAxiosRequestConfig,
 } from "axios";
 import { fireEvent, render, screen } from "@/test/utils";
-import { IngredientRunFields } from "./IngredientRunFields";
+import { ClassSplit } from "./IngredientParts";
+import { StartQuestion } from "./StartQuestion";
+import type { StartForm } from "@/modules/maker/hooks/useStartForm";
 import type {
   IngredientRunForm,
   StatedRow,
@@ -80,9 +82,20 @@ const run: IngredientRunForm = {
   },
 };
 
+/** The first question of a run counted from what goes in. */
+function Question({ run }: { run: IngredientRunForm }) {
+  const form = {
+    source: "ingredients",
+    kind: "started",
+    canAskMain: false,
+    ingredients: run,
+  } as unknown as StartForm;
+  return <StartQuestion form={form} overproduction={null} />;
+}
+
 describe("a run counted from its meat classes", () => {
   it("reads each class's share beside the BOM's, as a hint", () => {
-    render(<IngredientRunFields run={run} />);
+    render(<ClassSplit split={run.estimate?.class_split ?? []} />);
 
     const split = screen.getByTestId("maker-class-split");
     expect(split).toHaveTextContent("Split of the classes");
@@ -93,7 +106,7 @@ describe("a run counted from its meat classes", () => {
   it("lets a class typed beside another follow the meat again", () => {
     const follow = vi.fn();
     render(
-      <IngredientRunFields
+      <Question
         run={{
           ...run,
           follow,
@@ -114,7 +127,7 @@ describe("a run counted from its meat classes", () => {
 
   it("offers no way back on the only class typed: the meat is counted from it", () => {
     render(
-      <IngredientRunFields
+      <Question
         run={{
           ...run,
           rows: [
@@ -145,7 +158,7 @@ describe("a run counted from its meat classes", () => {
       },
     });
     render(
-      <IngredientRunFields
+      <Question
         run={{
           ...run,
           rows: [
@@ -187,39 +200,25 @@ function refusal(code: string, message: string): AxiosError {
   );
 }
 
-const rawBacon = {
-  product_template_id: "t-raw",
-  name: "Raw bacon",
-  sku: null,
-  barcode: null,
-  brand: null,
-  uom_id: "kg",
-  uom_symbol: "kg",
-  image_url: null,
-  is_stub: false,
-};
-
 describe("a run whose ingredients cannot be read", () => {
-  it("names a product without a recipe and the way out", () => {
+  it("leaves a missing recipe to the page, which names the way out", () => {
     render(
-      <IngredientRunFields
+      <Question
         run={{
           ...run,
           rows: [],
           error: refusal("PRODUCTION_NO_RECIPE", "No recipe."),
         }}
-        product={rawBacon}
       />,
     );
 
-    expect(screen.getByText("“Raw bacon” has no recipe yet")).toBeVisible();
-    expect(screen.getByText("Add one, or pick another product.")).toBeVisible();
     expect(screen.queryByText("An error occurred")).not.toBeInTheDocument();
+    expect(screen.queryByText("No recipe.")).not.toBeInTheDocument();
   });
 
   it("says the server's own reason for any other refusal", () => {
     render(
-      <IngredientRunFields
+      <Question
         run={{
           ...run,
           rows: [],
@@ -228,7 +227,6 @@ describe("a run whose ingredients cannot be read", () => {
             "This recipe makes another product.",
           ),
         }}
-        product={rawBacon}
       />,
     );
 

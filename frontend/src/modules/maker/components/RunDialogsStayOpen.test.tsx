@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createRef } from "react";
-import { act, fireEvent, render, screen, waitFor, within } from "@/test/utils";
+import { act, fireEvent, render, screen, waitFor } from "@/test/utils";
 import i18n from "@/i18n/config";
-import { FinishRunAction } from "@/modules/maker/components/FinishRunAction";
+import { FinishRunStep } from "@/modules/maker/components/FinishRunStep";
 import { ReverseRunAction } from "@/modules/maker/components/ReverseRunAction";
 import type { RunActionHandle } from "@/modules/maker/lib/runActionHandle";
 import type { ProductionOrder } from "@/modules/maker/types/maker";
@@ -48,24 +48,22 @@ function refusal(detail: string) {
   });
 }
 
-describe("a run's dialogs on a refusal", () => {
+const finishStep = () => (
+  <FinishRunStep order={run} title="Weigh the result" number={2} open />
+);
+
+describe("a run's finish and undo on a refusal", () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it("keeps the finish dialog open, with the refusal and the quantity typed", async () => {
+  it("keeps the finish step as typed, with the refusal beside the button", async () => {
     mocks.finish.mockRejectedValueOnce(
       refusal("The run has already put 7 kg on the shelf."),
     );
-    render(<FinishRunAction order={run} />);
-
-    fireEvent.click(screen.getByTestId("maker-detail-finish-button"));
+    render(finishStep());
     fireEvent.change(screen.getByTestId("maker-finish-actual-qty-input"), {
       target: { value: "5" },
     });
-    fireEvent.click(
-      within(screen.getByRole("alertdialog")).getByRole("button", {
-        name: "Finish batch",
-      }),
-    );
+    fireEvent.click(screen.getByTestId("maker-finish-submit"));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "The run has already put 7 kg on the shelf.",
@@ -76,40 +74,27 @@ describe("a run's dialogs on a refusal", () => {
     expect(mocks.toastSuccess).not.toHaveBeenCalled();
   });
 
-  it("closes the finish dialog once the server accepts the quantity", async () => {
+  it("says the run is finished once the server accepts the quantity", async () => {
     mocks.finish.mockResolvedValueOnce({});
-    render(<FinishRunAction order={run} />);
-
-    fireEvent.click(screen.getByTestId("maker-detail-finish-button"));
+    render(finishStep());
     fireEvent.change(screen.getByTestId("maker-finish-actual-qty-input"), {
       target: { value: "4" },
     });
-    fireEvent.click(
-      within(screen.getByRole("alertdialog")).getByRole("button", {
-        name: "Finish batch",
-      }),
-    );
+    fireEvent.click(screen.getByTestId("maker-finish-submit"));
 
-    await waitFor(() =>
-      expect(screen.queryByTestId("maker-finish-actual-qty-input")).toBeNull(),
-    );
-    expect(mocks.toastSuccess).toHaveBeenCalled();
+    await waitFor(() => expect(mocks.toastSuccess).toHaveBeenCalled());
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
   it("sends a quantity typed with a decimal comma", async () => {
     await act(() => i18n.changeLanguage("pl"));
     try {
       mocks.finish.mockResolvedValueOnce({});
-      render(<FinishRunAction order={run} />);
-
-      fireEvent.click(screen.getByTestId("maker-detail-finish-button"));
+      render(finishStep());
       const output = screen.getByTestId("maker-finish-actual-qty-input");
       fireEvent.change(output, { target: { value: "4,5" } });
       expect(output).toHaveValue("4,5");
-      const buttons = within(screen.getByRole("alertdialog")).getAllByRole(
-        "button",
-      );
-      fireEvent.click(buttons[buttons.length - 1]);
+      fireEvent.click(screen.getByTestId("maker-finish-submit"));
 
       await waitFor(() =>
         expect(mocks.finish).toHaveBeenCalledWith(

@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { signInWith, signOut } from "@/test/auth";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { http, HttpResponse } from "msw";
 import { server } from "@/test/mocks/server";
 import RecipeDetailPage from "./RecipeDetailPage";
@@ -73,19 +73,6 @@ vi.mock("@/modules/maker/components/AvailabilityBadge", () => ({
   AvailabilityBadge: () => <div data-testid="maker-recipe-availability" />,
 }));
 
-vi.mock("@/modules/maker/components/ProductionCreateSheet", () => ({
-  ProductionCreateSheet: ({
-    preselectedProduct,
-  }: {
-    preselectedProduct?: { output_template_id: string; recipe_id?: string };
-  }) => (
-    <div role="dialog">
-      new batch of {preselectedProduct?.output_template_id} by{" "}
-      {preselectedProduct?.recipe_id}
-    </div>
-  ),
-}));
-
 vi.mock("./tabs/CompositionTab", () => ({
   CompositionTab: () => <div />,
 }));
@@ -119,6 +106,12 @@ const baseRecipe: MakerRecipe = {
 // The set-default button lives in the header's actions slot, which a stubbed
 // context would swallow — render what the page hands to setHeader, so the
 // tests see the row the reader gets.
+/** Stands where the start page does, saying what it was opened for. */
+function Address() {
+  const { pathname, search } = useLocation();
+  return <p data-testid="address">{pathname + search}</p>;
+}
+
 function renderPage() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   function HeaderHarness({ children }: { children: React.ReactNode }) {
@@ -151,6 +144,7 @@ function renderPage() {
               path="/maker/recipes/:recipeId"
               element={<RecipeDetailPage />}
             />
+            <Route path="/maker/production/new" element={<Address />} />
           </Routes>
         </HeaderHarness>
       </MemoryRouter>
@@ -223,12 +217,11 @@ describe("RecipeDetailPage — the default formula is a choice, not a birthright
   it("starts a batch of this recipe from its own page", () => {
     currentRecipe = baseRecipe;
     renderPage();
-    expect(screen.queryByRole("dialog")).toBeNull();
 
     fireEvent.click(screen.getByTestId("maker-recipe-make-batch"));
 
-    expect(screen.getByRole("dialog")).toHaveTextContent(
-      "new batch of tpl-jar by rec-1",
+    expect(screen.getByTestId("address")).toHaveTextContent(
+      "/maker/production/new?product=tpl-jar&recipe=rec-1",
     );
   });
 

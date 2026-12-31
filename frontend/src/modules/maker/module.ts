@@ -16,6 +16,7 @@ const RecipeDetailPage = lazy(() => import("./pages/RecipeDetailPage"));
 const RecipeNewPage = lazy(() => import("./pages/RecipeNewPage"));
 const ProductionListPage = lazy(() => import("./pages/ProductionListPage"));
 const ProductionPlanPage = lazy(() => import("./pages/ProductionPlanPage"));
+const ProductionStartPage = lazy(() => import("./pages/ProductionStartPage"));
 const ProductionDetailPage = lazy(() => import("./pages/ProductionDetailPage"));
 const BatchRecordPage = lazy(() => import("./pages/BatchRecordPage"));
 const MakerSettingsPage = lazy(() => import("./pages/MakerSettingsPage"));
@@ -109,6 +110,7 @@ moduleRegistry.register({
     { path: "/maker/recipes/:recipeId", component: RecipeDetailPage },
     { path: "/maker/production", component: ProductionListPage },
     { path: "/maker/production/plan", component: ProductionPlanPage },
+    { path: "/maker/production/new", component: ProductionStartPage },
     { path: "/maker/production/:orderId", component: ProductionDetailPage },
     {
       path: "/maker/production/:orderId/record",

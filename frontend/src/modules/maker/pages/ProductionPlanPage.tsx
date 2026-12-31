@@ -13,7 +13,7 @@ import { ComingDemandList } from "@/modules/maker/components/ComingDemandList";
 import { NeedsTable } from "@/modules/maker/components/NeedsTable";
 import { OrderMissingButton } from "@/modules/maker/components/OrderMissingButton";
 import { PlanCalendar } from "@/modules/maker/components/PlanCalendar";
-import { ProductionCreateSheet } from "@/modules/maker/components/ProductionCreateSheet";
+import { startPath } from "@/modules/maker/lib/startPath";
 import { useProductionOrders } from "@/modules/maker/hooks/useProduction";
 import {
   useNeeds,
@@ -37,7 +37,6 @@ export default function ProductionPlanPage() {
   const { setHeader } = useModulePageHeader();
   const canWrite = useCanWrite("maker");
   const navigate = useNavigate();
-  const [showCreate, setShowCreate] = useState(false);
   const [view, setView] = useState<PlanView>("week");
   const [anchor, setAnchor] = useState(() => new Date());
   const period = useMemo(() => planPeriod(view, anchor), [view, anchor]);
@@ -58,14 +57,14 @@ export default function ProductionPlanPage() {
               icon: <Plus size={16} aria-hidden="true" />,
               role: "create",
               variant: "primary",
-              onSelect: () => setShowCreate(true),
+              onSelect: () => navigate(startPath({ plan: true })),
               testId: "maker-plan-add-production",
             },
           ]}
         />
       ) : undefined,
     });
-  }, [t, setHeader, canWrite]);
+  }, [t, setHeader, canWrite, navigate]);
 
   const runs = useProductionOrders({
     status: "DRAFT",
@@ -217,7 +216,7 @@ export default function ProductionPlanPage() {
               canWrite ? (
                 <Button
                   leftIcon={<Plus size={16} />}
-                  onClick={() => setShowCreate(true)}
+                  onClick={() => navigate(startPath({ plan: true }))}
                   data-testid="maker-plan-new-production"
                 >
                   {t("productionList.newProduction")}
@@ -237,15 +236,6 @@ export default function ProductionPlanPage() {
         )}
       </section>
       <ComingDemandList />
-      <ProductionCreateSheet
-        open={showCreate}
-        startAs="planned"
-        onClose={() => setShowCreate(false)}
-        onSuccess={(orderId) => {
-          setShowCreate(false);
-          navigate(`/maker/production/${orderId}`);
-        }}
-      />
     </div>
   );
 }

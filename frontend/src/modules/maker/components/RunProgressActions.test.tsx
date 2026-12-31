@@ -1,47 +1,17 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import {
-  act,
-  render,
-  screen,
-  fireEvent,
-  waitFor,
-  within,
-} from "@testing-library/react";
+import { act, render, screen, fireEvent } from "@testing-library/react";
 import { addDays, format } from "date-fns";
-import { MemoryRouter } from "react-router-dom";
-import { FinishRunAction } from "./FinishRunAction";
-import { StartRunAction } from "./StartRunAction";
+import { FinishRunStep } from "./FinishRunStep";
 import { todayIso } from "@/utils/formatters";
 import { useFormGuardStore } from "@/store/formGuardStore";
 import type { ProductionOrder } from "@/modules/maker/types/maker";
 import { productionOrder, productionOrderLine } from "@/test/factories/maker";
 
 const mocks = vi.hoisted(() => ({
-  start: vi.fn(),
   finish: vi.fn(),
-  batches: {
-    payload: [] as { template_id: string; lot_id: string; quantity: string }[],
-    short: new Set<string>(),
-  },
-}));
-
-// The plan the server makes is not the subject here: what the dialog does
-// with the choice is.
-vi.mock("@/modules/maker/hooks/useBatchChoice", () => ({
-  useBatchChoice: () => ({
-    plans: [],
-    choices: {},
-    choose: vi.fn(),
-    short: mocks.batches.short,
-    payload: mocks.batches.payload,
-    isError: false,
-    error: null,
-    refetch: vi.fn(),
-  }),
 }));
 
 vi.mock("@/modules/maker/hooks/useProduction", () => ({
-  useStartProduction: () => ({ mutateAsync: mocks.start, isPending: false }),
   useFinishProduction: () => ({ mutateAsync: mocks.finish, isPending: false }),
 }));
 
@@ -85,113 +55,22 @@ const quarantinedRun = productionOrder({
   ],
 });
 
+function Finish({ order }: { order: ProductionOrder }) {
+  return (
+    <FinishRunStep order={order} title="Weigh the result" number={2} open />
+  );
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
-  mocks.start.mockResolvedValue({});
   mocks.finish.mockResolvedValue({});
-  mocks.batches.payload = [];
-  mocks.batches.short = new Set();
 });
 
-describe("StartRunAction", () => {
-  it("asks for the day, then starts the run on it", async () => {
-    render(
-      <MemoryRouter>
-        <StartRunAction order={order} onShortage={vi.fn()} />
-      </MemoryRouter>,
-    );
-    fireEvent.click(screen.getByTestId("maker-detail-start-button"));
-    const dialog = screen.getByRole("alertdialog");
-    await act(async () => {
-      fireEvent.click(
-        within(dialog).getByRole("button", { name: "Start batch" }),
-      );
-    });
-
-    expect(mocks.start.mock.calls[0][0]).toEqual({
-      orderId: "ord-1",
-      data: { started_on: todayIso(), ingredient_lots: undefined },
-    });
-  });
-
-  it("starts the run on the batches the person chose", async () => {
-    const chosen = { template_id: "t1", lot_id: "lot-9", quantity: "6" };
-    mocks.batches.payload = [chosen];
-    render(
-      <MemoryRouter>
-        <StartRunAction order={order} onShortage={vi.fn()} />
-      </MemoryRouter>,
-    );
-    fireEvent.click(screen.getByTestId("maker-detail-start-button"));
-    await act(async () => {
-      fireEvent.click(
-        within(screen.getByRole("alertdialog")).getByRole("button", {
-          name: "Start batch",
-        }),
-      );
-    });
-
-    expect(mocks.start.mock.calls[0][0].data.ingredient_lots).toEqual([chosen]);
-  });
-
-  it("will not start while a chosen batch cannot give what the run needs", async () => {
-    mocks.batches.short = new Set(["t1"]);
-    render(
-      <MemoryRouter>
-        <StartRunAction order={order} onShortage={vi.fn()} />
-      </MemoryRouter>,
-    );
-    fireEvent.click(screen.getByTestId("maker-detail-start-button"));
-
-    const start = within(screen.getByRole("alertdialog")).getByRole("button", {
-      name: "Start batch",
-    });
-    expect((start as HTMLButtonElement).disabled).toBe(true);
-  });
-
-  it("hands a shortage refusal to the page's own dialog", async () => {
-    const onShortage = vi.fn();
-    render(
-      <MemoryRouter>
-        <StartRunAction order={order} onShortage={onShortage} />
-      </MemoryRouter>,
-    );
-    const refusal = {
-      response: {
-        data: {
-          detail: {
-            error: "insufficient_stock",
-            shortages: [{ child_template_id: "t1" }],
-            short_at_create: true,
-          },
-        },
-      },
-    };
-    mocks.start.mockRejectedValueOnce(refusal);
-    fireEvent.click(screen.getByTestId("maker-detail-start-button"));
-    await act(async () => {
-      fireEvent.click(
-        within(screen.getByRole("alertdialog")).getByRole("button", {
-          name: "Start batch",
-        }),
-      );
-    });
-
-    await waitFor(() =>
-      expect(onShortage).toHaveBeenCalledWith(
-        [{ child_template_id: "t1" }],
-        true,
-      ),
-    );
-  });
-});
-
-describe("FinishRunAction", () => {
+describe("FinishRunStep", () => {
   afterEach(() => useFormGuardStore.getState().setDirtyForm(null));
 
-  it("asks before a navigation throws away what was typed into the finish dialog", () => {
-    render(<FinishRunAction order={order} />);
-    fireEvent.click(screen.getByTestId("maker-detail-finish-button"));
+  it("asks before a navigation throws away what was typed into the finish step", () => {
+    render(<Finish order={order} />);
     expect(useFormGuardStore.getState().dirtyForm).toBeNull();
 
     fireEvent.change(screen.getByTestId("maker-finish-actual-qty-input"), {
@@ -199,26 +78,19 @@ describe("FinishRunAction", () => {
     });
     expect(useFormGuardStore.getState().dirtyForm).toBe("The batch");
 
-    fireEvent.click(
-      within(screen.getByRole("alertdialog")).getByRole("button", {
-        name: "Cancel",
-      }),
-    );
+    fireEvent.change(screen.getByTestId("maker-finish-actual-qty-input"), {
+      target: { value: "" },
+    });
     expect(useFormGuardStore.getState().dirtyForm).toBeNull();
   });
 
   it("finishes with what the whole run made and the day it closed", async () => {
-    render(<FinishRunAction order={order} />);
-    fireEvent.click(screen.getByTestId("maker-detail-finish-button"));
+    render(<Finish order={order} />);
     fireEvent.change(screen.getByTestId("maker-finish-actual-qty-input"), {
       target: { value: "9" },
     });
     await act(async () => {
-      fireEvent.click(
-        within(screen.getByRole("alertdialog")).getByRole("button", {
-          name: "Finish batch",
-        }),
-      );
+      fireEvent.click(screen.getByTestId("maker-finish-submit"));
     });
 
     expect(mocks.finish.mock.calls[0][0]).toEqual({
@@ -234,20 +106,13 @@ describe("FinishRunAction", () => {
 
   it("dates the closing quantity from the product's shelf life, as the server would", async () => {
     render(
-      <FinishRunAction
-        order={{ ...order, shelf_life_days: 30 } as ProductionOrder}
-      />,
+      <Finish order={{ ...order, shelf_life_days: 30 } as ProductionOrder} />,
     );
-    fireEvent.click(screen.getByTestId("maker-detail-finish-button"));
     fireEvent.change(screen.getByTestId("maker-finish-actual-qty-input"), {
       target: { value: "9" },
     });
     await act(async () => {
-      fireEvent.click(
-        within(screen.getByRole("alertdialog")).getByRole("button", {
-          name: "Finish batch",
-        }),
-      );
+      fireEvent.click(screen.getByTestId("maker-finish-submit"));
     });
 
     expect(mocks.finish.mock.calls[0][0].data.best_before).toBe(
@@ -256,18 +121,13 @@ describe("FinishRunAction", () => {
   });
 
   it("asks how much the run made instead of taking the plan", () => {
-    render(<FinishRunAction order={order} />);
-    fireEvent.click(screen.getByTestId("maker-detail-finish-button"));
+    render(<Finish order={order} />);
 
     const qty = screen.getByTestId(
       "maker-finish-actual-qty-input",
     ) as HTMLInputElement;
     expect(qty.placeholder).toBe("");
-    expect(
-      within(screen.getByRole("alertdialog")).getByRole("button", {
-        name: "Finish batch",
-      }),
-    ).toBeDisabled();
+    expect(screen.getByTestId("maker-finish-submit")).toBeDisabled();
   });
 
   it.each([
@@ -281,25 +141,23 @@ describe("FinishRunAction", () => {
     "says what was expected while nothing is on the shelf (%s)",
     (_, fromIngredients, expected) => {
       render(
-        <FinishRunAction
+        <Finish
           order={
             { ...order, from_ingredients: fromIngredients } as ProductionOrder
           }
         />,
       );
-      fireEvent.click(screen.getByTestId("maker-detail-finish-button"));
 
-      expect(screen.getByRole("alertdialog")).toHaveTextContent(expected);
+      expect(screen.getByTestId("maker-finish-card")).toHaveTextContent(
+        expected,
+      );
     },
   );
 
   it("says what the button waits for: a quantity, and one above zero", () => {
-    render(<FinishRunAction order={order} />);
-    fireEvent.click(screen.getByTestId("maker-detail-finish-button"));
+    render(<Finish order={order} />);
     const field = screen.getByTestId("maker-finish-actual-qty-input");
-    const finish = within(screen.getByRole("alertdialog")).getByRole("button", {
-      name: "Finish batch",
-    });
+    const finish = screen.getByTestId("maker-finish-submit");
     expect(finish).toBeDisabled();
     expect(finish).toHaveAccessibleDescription(
       "Fill in: How much the whole batch made.",
@@ -320,7 +178,7 @@ describe("FinishRunAction", () => {
 
   it("leaves the quantity out after portions, saying it is what they add up to", async () => {
     render(
-      <FinishRunAction
+      <Finish
         order={
           {
             ...order,
@@ -332,7 +190,6 @@ describe("FinishRunAction", () => {
         }
       />,
     );
-    fireEvent.click(screen.getByTestId("maker-detail-finish-button"));
 
     const sentence = screen.getByText(/they add up to: 1\.5/);
     // The number and its unit stay on one line, and the field, which names
@@ -343,11 +200,7 @@ describe("FinishRunAction", () => {
         .placeholder,
     ).toBe("1.5");
     await act(async () => {
-      fireEvent.click(
-        within(screen.getByRole("alertdialog")).getByRole("button", {
-          name: "Finish batch",
-        }),
-      );
+      fireEvent.click(screen.getByTestId("maker-finish-submit"));
     });
 
     expect(mocks.finish.mock.calls[0][0].data.actual_qty).toBeUndefined();
@@ -355,20 +208,15 @@ describe("FinishRunAction", () => {
 
   it("opens on the run's own batch", async () => {
     render(
-      <FinishRunAction
+      <Finish
         order={{ ...order, output_lot_name: "Barn smoke" } as ProductionOrder}
       />,
     );
-    fireEvent.click(screen.getByTestId("maker-detail-finish-button"));
     fireEvent.change(screen.getByTestId("maker-finish-actual-qty-input"), {
       target: { value: "9" },
     });
     await act(async () => {
-      fireEvent.click(
-        within(screen.getByRole("alertdialog")).getByRole("button", {
-          name: "Finish batch",
-        }),
-      );
+      fireEvent.click(screen.getByTestId("maker-finish-submit"));
     });
 
     expect(mocks.finish.mock.calls[0][0].data.output_lot_name).toBe(
@@ -377,8 +225,7 @@ describe("FinishRunAction", () => {
   });
 
   it("names a quarantined batch and waits for the person to choose it or another", () => {
-    render(<FinishRunAction order={quarantinedRun} />);
-    fireEvent.click(screen.getByTestId("maker-detail-finish-button"));
+    render(<Finish order={quarantinedRun} />);
     fireEvent.change(screen.getByTestId("maker-finish-actual-qty-input"), {
       target: { value: "1.82" },
     });
@@ -387,9 +234,8 @@ describe("FinishRunAction", () => {
     expect(notice).toHaveTextContent("Słoiki 400 g");
     expect(notice).toHaveTextContent("On hold");
     expect(notice).toHaveTextContent("one lid did not seal");
-    const finishButton = within(screen.getByRole("alertdialog")).getByRole(
-      "button",
-      { name: "Finish batch" },
+    const finishButton = screen.getByTestId(
+      "maker-finish-submit",
     ) as HTMLButtonElement;
     expect(finishButton).toBeDisabled();
 
@@ -406,14 +252,12 @@ describe("FinishRunAction", () => {
   });
 
   it("keeps the warning when the field is emptied, because empty keeps the run's batch", () => {
-    render(<FinishRunAction order={quarantinedRun} />);
-    fireEvent.click(screen.getByTestId("maker-detail-finish-button"));
+    render(<Finish order={quarantinedRun} />);
     fireEvent.change(screen.getByTestId("maker-finish-actual-qty-input"), {
       target: { value: "1.82" },
     });
-    const finishButton = within(screen.getByRole("alertdialog")).getByRole(
-      "button",
-      { name: "Finish batch" },
+    const finishButton = screen.getByTestId(
+      "maker-finish-submit",
     ) as HTMLButtonElement;
 
     fireEvent.change(screen.getByTestId("maker-finish-batch"), {
@@ -426,7 +270,7 @@ describe("FinishRunAction", () => {
 
   it("reads the run's own batch state from the single-batch fields", () => {
     render(
-      <FinishRunAction
+      <Finish
         order={
           {
             ...order,
@@ -446,7 +290,6 @@ describe("FinishRunAction", () => {
         }
       />,
     );
-    fireEvent.click(screen.getByTestId("maker-detail-finish-button"));
     fireEvent.change(screen.getByTestId("maker-finish-actual-qty-input"), {
       target: { value: "1.82" },
     });
@@ -457,14 +300,12 @@ describe("FinishRunAction", () => {
   });
 
   it("does not finish into a quarantined batch until the person ticks it", async () => {
-    render(<FinishRunAction order={quarantinedRun} />);
-    fireEvent.click(screen.getByTestId("maker-detail-finish-button"));
+    render(<Finish order={quarantinedRun} />);
     fireEvent.change(screen.getByTestId("maker-finish-actual-qty-input"), {
       target: { value: "1.82" },
     });
-    const finishButton = within(screen.getByRole("alertdialog")).getByRole(
-      "button",
-      { name: "Finish batch" },
+    const finishButton = screen.getByTestId(
+      "maker-finish-submit",
     ) as HTMLButtonElement;
 
     await act(async () => {
@@ -476,18 +317,13 @@ describe("FinishRunAction", () => {
   });
 
   it("puts what is left into a quarantined batch once the person ticks it", async () => {
-    render(<FinishRunAction order={quarantinedRun} />);
-    fireEvent.click(screen.getByTestId("maker-detail-finish-button"));
+    render(<Finish order={quarantinedRun} />);
     fireEvent.change(screen.getByTestId("maker-finish-actual-qty-input"), {
       target: { value: "1.82" },
     });
     fireEvent.click(screen.getByTestId("maker-finish-held-confirm"));
     await act(async () => {
-      fireEvent.click(
-        within(screen.getByRole("alertdialog")).getByRole("button", {
-          name: "Finish batch",
-        }),
-      );
+      fireEvent.click(screen.getByTestId("maker-finish-submit"));
     });
 
     expect(mocks.finish.mock.calls[0][0].data.output_lot_name).toBe(
@@ -496,12 +332,10 @@ describe("FinishRunAction", () => {
   });
 
   it("says nothing about the hold when the portions already hold the whole output", () => {
-    render(<FinishRunAction order={quarantinedRun} />);
-    fireEvent.click(screen.getByTestId("maker-detail-finish-button"));
+    render(<Finish order={quarantinedRun} />);
 
-    const finishButton = within(screen.getByRole("alertdialog")).getByRole(
-      "button",
-      { name: "Finish batch" },
+    const finishButton = screen.getByTestId(
+      "maker-finish-submit",
     ) as HTMLButtonElement;
     expect(screen.queryByTestId("maker-finish-held-batch")).toBeNull();
     expect(screen.queryByTestId("maker-finish-held-confirm")).toBeNull();
@@ -509,40 +343,33 @@ describe("FinishRunAction", () => {
   });
 
   it("says nothing about the hold when the typed quantity is what the portions add up to", () => {
-    render(<FinishRunAction order={quarantinedRun} />);
-    fireEvent.click(screen.getByTestId("maker-detail-finish-button"));
+    render(<Finish order={quarantinedRun} />);
     fireEvent.change(screen.getByTestId("maker-finish-actual-qty-input"), {
       target: { value: "1.2" },
     });
 
-    const finishButton = within(screen.getByRole("alertdialog")).getByRole(
-      "button",
-      { name: "Finish batch" },
+    const finishButton = screen.getByTestId(
+      "maker-finish-submit",
     ) as HTMLButtonElement;
     expect(screen.queryByTestId("maker-finish-held-batch")).toBeNull();
     expect(finishButton).not.toBeDisabled();
   });
 
   it("warns when the typed quantity leaves output beyond the portions", () => {
-    render(<FinishRunAction order={quarantinedRun} />);
-    fireEvent.click(screen.getByTestId("maker-detail-finish-button"));
+    render(<Finish order={quarantinedRun} />);
     fireEvent.change(screen.getByTestId("maker-finish-actual-qty-input"), {
       target: { value: "1.5" },
     });
 
     expect(screen.getByTestId("maker-finish-held-batch")).toBeInTheDocument();
     expect(
-      (
-        within(screen.getByRole("alertdialog")).getByRole("button", {
-          name: "Finish batch",
-        }) as HTMLButtonElement
-      ).disabled,
+      (screen.getByTestId("maker-finish-submit") as HTMLButtonElement).disabled,
     ).toBe(true);
   });
 
   it("reads the hold of the batch the run was planned with, before it filed output", () => {
     render(
-      <FinishRunAction
+      <Finish
         order={
           {
             status: "IN_PROGRESS",
@@ -554,7 +381,6 @@ describe("FinishRunAction", () => {
         }
       />,
     );
-    fireEvent.click(screen.getByTestId("maker-detail-finish-button"));
     fireEvent.change(screen.getByTestId("maker-finish-actual-qty-input"), {
       target: { value: "1.82" },
     });
@@ -563,17 +389,13 @@ describe("FinishRunAction", () => {
       "Słoiki 400 g — On hold: one lid did not seal",
     );
     expect(
-      (
-        within(screen.getByRole("alertdialog")).getByRole("button", {
-          name: "Finish batch",
-        }) as HTMLButtonElement
-      ).disabled,
+      (screen.getByTestId("maker-finish-submit") as HTMLButtonElement).disabled,
     ).toBe(true);
   });
 
   it("recognises a held batch of the product typed by name", () => {
     render(
-      <FinishRunAction
+      <Finish
         order={
           {
             status: "IN_PROGRESS",
@@ -584,7 +406,6 @@ describe("FinishRunAction", () => {
         }
       />,
     );
-    fireEvent.click(screen.getByTestId("maker-detail-finish-button"));
     fireEvent.change(screen.getByTestId("maker-finish-actual-qty-input"), {
       target: { value: "1.82" },
     });
@@ -595,9 +416,8 @@ describe("FinishRunAction", () => {
     expect(screen.getByTestId("maker-finish-held-batch")).toHaveTextContent(
       "Słoiki 400 g",
     );
-    const finishButton = within(screen.getByRole("alertdialog")).getByRole(
-      "button",
-      { name: "Finish batch" },
+    const finishButton = screen.getByTestId(
+      "maker-finish-submit",
     ) as HTMLButtonElement;
     expect(finishButton).toBeDisabled();
 
@@ -608,48 +428,30 @@ describe("FinishRunAction", () => {
     expect(finishButton).not.toBeDisabled();
   });
 
-  it("keeps a refused finish open as typed, and opens on empty fields the next time", async () => {
+  it("keeps a refused finish as typed, with the reason beside it", async () => {
     mocks.finish.mockRejectedValueOnce(new Error("refused"));
-    render(<FinishRunAction order={order} />);
-    fireEvent.click(screen.getByTestId("maker-detail-finish-button"));
+    render(<Finish order={order} />);
     fireEvent.change(screen.getByTestId("maker-finish-actual-qty-input"), {
       target: { value: "5" },
     });
     await act(async () => {
-      fireEvent.click(
-        within(screen.getByRole("alertdialog")).getByRole("button", {
-          name: "Finish batch",
-        }),
-      );
+      fireEvent.click(screen.getByTestId("maker-finish-submit"));
     });
     expect(await screen.findByRole("alert")).toBeInTheDocument();
     expect(
       (screen.getByTestId("maker-finish-actual-qty-input") as HTMLInputElement)
         .value,
     ).toBe("5");
-
-    fireEvent.click(
-      within(screen.getByRole("alertdialog")).getByRole("button", {
-        name: "Cancel",
-      }),
-    );
-    fireEvent.click(screen.getByTestId("maker-detail-finish-button"));
-    expect(
-      (screen.getByTestId("maker-finish-actual-qty-input") as HTMLInputElement)
-        .value,
-    ).toBe("");
   });
 
   it("asks before closing far above the plan, naming the extra quantity", async () => {
-    render(<FinishRunAction order={order} />);
-    fireEvent.click(screen.getByTestId("maker-detail-finish-button"));
+    render(<Finish order={order} />);
     fireEvent.change(screen.getByTestId("maker-finish-actual-qty-input"), {
       target: { value: "59" },
     });
-    const dialog = screen.getByRole("alertdialog");
-    const finishButton = within(dialog).getByRole("button", {
-      name: "Finish batch",
-    }) as HTMLButtonElement;
+    const finishButton = screen.getByTestId(
+      "maker-finish-submit",
+    ) as HTMLButtonElement;
 
     const notice = screen.getByTestId("maker-overproduction-notice");
     expect(notice.textContent).toContain("49");
@@ -679,8 +481,7 @@ describe("FinishRunAction", () => {
         }),
       ],
     });
-    render(<FinishRunAction order={started} />);
-    fireEvent.click(screen.getByTestId("maker-detail-finish-button"));
+    render(<Finish order={started} />);
     fireEvent.change(screen.getByTestId("maker-finish-actual-qty-input"), {
       target: { value: "9" },
     });
@@ -688,9 +489,8 @@ describe("FinishRunAction", () => {
     expect(field.value).toBe("5");
 
     fireEvent.change(field, { target: { value: "4" } });
-    const finishButton = within(screen.getByRole("alertdialog")).getByRole(
-      "button",
-      { name: "Finish batch" },
+    const finishButton = screen.getByTestId(
+      "maker-finish-submit",
     ) as HTMLButtonElement;
     expect(screen.getByTestId("maker-used-warning").textContent).toContain(
       "−1",
@@ -747,11 +547,7 @@ describe("FinishRunAction", () => {
   });
 
   it("says what went in, what came out and the loss against the one expected", () => {
-    render(<FinishRunAction order={smoked} />);
-    fireEvent.click(screen.getByTestId("maker-detail-finish-button"));
-    const dialog = screen.getByRole("alertdialog");
-    expect(dialog).toHaveTextContent("Smoked bacon · BACON-0001");
-
+    render(<Finish order={smoked} />);
     fireEvent.change(screen.getByTestId("maker-finish-actual-qty-input"), {
       target: { value: "1.45" },
     });
@@ -763,8 +559,7 @@ describe("FinishRunAction", () => {
   });
 
   it("counts the loss from the ingredients as corrected", () => {
-    render(<FinishRunAction order={smoked} />);
-    fireEvent.click(screen.getByTestId("maker-detail-finish-button"));
+    render(<Finish order={smoked} />);
     fireEvent.change(screen.getByTestId("maker-finish-actual-qty-input"), {
       target: { value: "1.45" },
     });
@@ -778,8 +573,7 @@ describe("FinishRunAction", () => {
   });
 
   it("names no expected loss where the recipe states none", () => {
-    render(<FinishRunAction order={{ ...smoked, expected_loss_pct: null }} />);
-    fireEvent.click(screen.getByTestId("maker-detail-finish-button"));
+    render(<Finish order={{ ...smoked, expected_loss_pct: null }} />);
     fireEvent.change(screen.getByTestId("maker-finish-actual-qty-input"), {
       target: { value: "1.45" },
     });
@@ -790,8 +584,7 @@ describe("FinishRunAction", () => {
   });
 
   it("says a gain where more came out than went in, never a negative loss", () => {
-    render(<FinishRunAction order={smoked} />);
-    fireEvent.click(screen.getByTestId("maker-detail-finish-button"));
+    render(<Finish order={smoked} />);
     fireEvent.change(screen.getByTestId("maker-finish-actual-qty-input"), {
       target: { value: "4" },
     });
@@ -804,8 +597,7 @@ describe("FinishRunAction", () => {
   });
 
   it("asks the expiry date right after the quantity and folds the corrections", () => {
-    render(<FinishRunAction order={smoked} />);
-    fireEvent.click(screen.getByTestId("maker-detail-finish-button"));
+    render(<Finish order={smoked} />);
 
     const qty = screen.getByTestId("maker-finish-actual-qty-input");
     const useBy = screen.getByLabelText("Expiry date");
@@ -828,7 +620,7 @@ describe("FinishRunAction", () => {
 
   it("ends the planned hint once when the unit abbreviation ends in a dot", () => {
     render(
-      <FinishRunAction
+      <Finish
         order={{
           ...order,
           planned_qty: "12",
@@ -836,7 +628,6 @@ describe("FinishRunAction", () => {
         }}
       />,
     );
-    fireEvent.click(screen.getByTestId("maker-detail-finish-button"));
 
     const hint = screen.getByText(/the plan was/);
     expect(hint).toHaveTextContent("the plan was 12 pcs.");
@@ -844,8 +635,7 @@ describe("FinishRunAction", () => {
   });
 
   it("does not ask for a quantity within a quarter of the plan", async () => {
-    render(<FinishRunAction order={order} />);
-    fireEvent.click(screen.getByTestId("maker-detail-finish-button"));
+    render(<Finish order={order} />);
     fireEvent.change(screen.getByTestId("maker-finish-actual-qty-input"), {
       target: { value: "12" },
     });
@@ -869,8 +659,7 @@ describe("FinishRunAction", () => {
         { id: "p2", qty: "8.5", made_on: "2026-12-02", created_at: "" },
       ],
     });
-    render(<FinishRunAction order={portionsOrder} />);
-    fireEvent.click(screen.getByTestId("maker-detail-finish-button"));
+    render(<Finish order={portionsOrder} />);
 
     const notice = screen.getByTestId("maker-overproduction-notice");
     expect(notice.textContent).toContain("estimated from the ingredients");
@@ -880,30 +669,13 @@ describe("FinishRunAction", () => {
     // anything more can come out.
     expect(notice.textContent).not.toContain("cannot come out");
     expect(notice.textContent).toContain("may not list everything");
-    const finishButton = within(screen.getByRole("alertdialog")).getByRole(
-      "button",
-      { name: "Finish batch" },
+    const finishButton = screen.getByTestId(
+      "maker-finish-submit",
     ) as HTMLButtonElement;
     expect(finishButton.disabled).toBe(true);
 
     fireEvent.click(screen.getByTestId("maker-overproduction-confirm"));
     expect(finishButton.disabled).toBe(false);
-
-    // Every opening starts from no answer, also when the quantity is still
-    // the portions' sum rather than a typed one.
-    fireEvent.click(
-      within(screen.getByRole("alertdialog")).getByRole("button", {
-        name: "Cancel",
-      }),
-    );
-    fireEvent.click(screen.getByTestId("maker-detail-finish-button"));
-    expect(
-      (
-        within(screen.getByRole("alertdialog")).getByRole("button", {
-          name: "Finish batch",
-        }) as HTMLButtonElement
-      ).disabled,
-    ).toBe(true);
   });
 
   it("asks before finishing a run sized by its ingredients far above the estimate", () => {
@@ -918,8 +690,7 @@ describe("FinishRunAction", () => {
         put_in_qty: "2.36",
       },
     });
-    render(<FinishRunAction order={fromIngredients} />);
-    fireEvent.click(screen.getByTestId("maker-detail-finish-button"));
+    render(<Finish order={fromIngredients} />);
     fireEvent.change(screen.getByTestId("maker-finish-actual-qty-input"), {
       target: { value: "18.5" },
     });
@@ -927,9 +698,8 @@ describe("FinishRunAction", () => {
     const notice = screen.getByTestId("maker-overproduction-notice");
     expect(notice.textContent).toContain("estimated from the ingredients");
     expect(notice.textContent).toContain("went into this batch");
-    const finishButton = within(screen.getByRole("alertdialog")).getByRole(
-      "button",
-      { name: "Finish batch" },
+    const finishButton = screen.getByTestId(
+      "maker-finish-submit",
     ) as HTMLButtonElement;
     expect(finishButton.disabled).toBe(true);
 
@@ -967,8 +737,7 @@ describe("FinishRunAction", () => {
         put_in_qty: "2.36",
       },
     });
-    render(<FinishRunAction order={spent} />);
-    fireEvent.click(screen.getByTestId("maker-detail-finish-button"));
+    render(<Finish order={spent} />);
     fireEvent.change(screen.getByTestId("maker-finish-actual-qty-input"), {
       target: { value: "1.5" },
     });
@@ -980,9 +749,9 @@ describe("FinishRunAction", () => {
     const notice = screen.getByTestId("maker-overproduction-notice");
     expect(notice.textContent).toContain("went into this batch");
     expect(notice.textContent).toContain("1 kg");
-    const finish = within(screen.getByRole("alertdialog")).getByRole("button", {
-      name: "Finish batch",
-    }) as HTMLButtonElement;
+    const finish = screen.getByTestId(
+      "maker-finish-submit",
+    ) as HTMLButtonElement;
     expect(finish.disabled).toBe(true);
 
     fireEvent.click(screen.getByTestId("maker-overproduction-confirm"));
@@ -1019,8 +788,7 @@ describe("FinishRunAction", () => {
         put_in_qty: "2.36",
       },
     });
-    render(<FinishRunAction order={spent} />);
-    fireEvent.click(screen.getByTestId("maker-detail-finish-button"));
+    render(<Finish order={spent} />);
     fireEvent.change(screen.getByTestId("maker-finish-actual-qty-input"), {
       target: { value: "0.8" },
     });
@@ -1048,8 +816,7 @@ describe("FinishRunAction", () => {
         { id: "p2", qty: "2.2", made_on: "2026-12-02", created_at: "" },
       ],
     });
-    render(<FinishRunAction order={portionsOrder} />);
-    fireEvent.click(screen.getByTestId("maker-detail-finish-button"));
+    render(<Finish order={portionsOrder} />);
 
     expect(screen.queryByTestId("maker-overproduction-notice")).toBeNull();
   });
@@ -1066,8 +833,7 @@ describe("FinishRunAction", () => {
         put_in_qty: "1",
       },
     });
-    render(<FinishRunAction order={bread} />);
-    fireEvent.click(screen.getByTestId("maker-detail-finish-button"));
+    render(<Finish order={bread} />);
 
     expect(
       (screen.getByTestId("maker-finish-actual-qty-input") as HTMLInputElement)
@@ -1106,8 +872,7 @@ describe("FinishRunAction", () => {
         put_in_qty: "2.36",
       },
     });
-    render(<FinishRunAction order={spent} />);
-    fireEvent.click(screen.getByTestId("maker-detail-finish-button"));
+    render(<Finish order={spent} />);
     fireEvent.change(screen.getByTestId("maker-used-pork"), {
       target: { value: "1" },
     });

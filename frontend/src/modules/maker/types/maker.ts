@@ -57,6 +57,9 @@ export type ProductionOrderFinish =
 export type ProductionPortionCreate =
   components["schemas"]["ProductionPortionCreate"];
 
+/** One step ticked off: its day and, where kept, the time and the weight. */
+export type ProductionStepTick = components["schemas"]["ProductionStepTick"];
+
 /** A run already made, with the best-before and the ingredient batches its
  * closing decides. */
 export type ProductionMadeCreate =
@@ -211,6 +214,10 @@ export type RecipeCreateInput = WithServerDefaults<
 >;
 export type ProductionOrderCreateInput = WithServerDefaults<
   ProductionOrderCreate,
+  "confirm_shortage"
+>;
+export type ProductionStartedCreateInput = WithServerDefaults<
+  components["schemas"]["ProductionStartedCreate"],
   "confirm_shortage"
 >;
 export type ProductionMadeCreateInput = WithServerDefaults<
