@@ -2,9 +2,10 @@ import { api, getEveryPage } from "@/lib/api/client";
 import type {
   StockTake,
   StockTakeCreateInput,
-  StockTakeItem,
+  StockTakeItemRow,
   StockTakeReport,
   StockTakeListResponse,
+  StockTakeSummary,
   StockTakeStatus,
   ShelfClosed,
   LocationCountState,
@@ -28,8 +29,8 @@ export const stockTakesApi = {
     return response.data;
   },
 
-  create: async (data: StockTakeCreateInput): Promise<StockTake> => {
-    const response = await api.post<StockTake>("/stock-takes", data);
+  create: async (data: StockTakeCreateInput): Promise<StockTakeSummary> => {
+    const response = await api.post<StockTakeSummary>("/stock-takes", data);
     return response.data;
   },
 
@@ -44,8 +45,8 @@ export const stockTakesApi = {
       include_discrepancies?: boolean;
       search?: string;
     },
-  ): Promise<StockTakeItem[]> => {
-    return getEveryPage<StockTakeItem>(
+  ): Promise<StockTakeItemRow[]> => {
+    return getEveryPage<StockTakeItemRow>(
       `/stock-takes/${stockTakeId}/items`,
       params,
     );
@@ -81,8 +82,8 @@ export const stockTakesApi = {
     return response.data;
   },
 
-  cancel: async (stockTakeId: string): Promise<StockTake> => {
-    const response = await api.patch<StockTake>(
+  cancel: async (stockTakeId: string): Promise<StockTakeSummary> => {
+    const response = await api.patch<StockTakeSummary>(
       `/stock-takes/${stockTakeId}/status`,
       { status: "cancelled" },
     );
@@ -99,8 +100,8 @@ export const stockTakesApi = {
       /** The shelf the goods were found on, when it is not the record's own. */
       location_id?: string;
     },
-  ): Promise<StockTakeItem> => {
-    const response = await api.post<StockTakeItem>(
+  ): Promise<StockTakeItemRow> => {
+    const response = await api.post<StockTakeItemRow>(
       `/stock-takes/${stockTakeId}/items`,
       data,
     );
@@ -125,8 +126,8 @@ export const stockTakesApi = {
   requestRecount: async (
     stockTakeId: string,
     stockTakeItemId: string,
-  ): Promise<StockTakeItem> => {
-    const response = await api.post<StockTakeItem>(
+  ): Promise<StockTakeItemRow> => {
+    const response = await api.post<StockTakeItemRow>(
       `/stock-takes/${stockTakeId}/items/${stockTakeItemId}/recount`,
     );
     return response.data;
@@ -142,8 +143,8 @@ export const stockTakesApi = {
       discrepancy_reason?: string | null;
       held_counted?: boolean | null;
     },
-  ): Promise<StockTakeItem> => {
-    const response = await api.patch<StockTakeItem>(
+  ): Promise<StockTakeItemRow> => {
+    const response = await api.patch<StockTakeItemRow>(
       `/stock-takes/${stockTakeId}/items/${stockTakeItemId}/count`,
       data,
     );

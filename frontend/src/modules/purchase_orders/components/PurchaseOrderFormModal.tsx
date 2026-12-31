@@ -11,7 +11,7 @@ import { CURRENCY_CODES, currencyLabel } from "@/lib/currencies";
 import { useOrganizationCurrency } from "@/hooks/useOrganizationCurrency";
 import { useDiscardGuard } from "@/hooks/useDiscardGuard";
 import { usePartnerPicker } from "@/hooks/usePartnerPicker";
-import type { Partner, PartnerType } from "@/types";
+import type { PartnerType, SavedPartner } from "@/types";
 import { SUPPLIER_ROLE_TYPES } from "@/module-sdk";
 import { useDocumentProfile } from "@/modules/warehouse/moduleApi";
 import { PartnerInlineCreate } from "@/modules/partners/moduleApi";
@@ -257,7 +257,7 @@ export default function PurchaseOrderFormModal({
   }, []);
 
   const handlePartnerCreated = useCallback(
-    (partner: Partner) => {
+    (partner: SavedPartner) => {
       // A role the supplier picker does not list would show the placeholder while the
       // form counted it filled; the layer stays open to change the type.
       if (!SUPPLIER_ROLE_TYPES.includes(partner.type as PartnerType)) return;

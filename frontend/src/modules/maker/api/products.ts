@@ -1,5 +1,6 @@
 import { api } from "@/lib/api/client";
 import { clampProductSearch } from "@/module-sdk";
+import type { components } from "@/types/api-generated";
 
 /**
  * A product the maker module can point at, as an output or an ingredient. Same
@@ -26,29 +27,30 @@ export interface ProductOption {
   is_stub: boolean;
 }
 
-interface ProductTemplateResponse {
-  id: string;
-  name: string;
-  sku: string | null;
-  barcode: string | null;
-  brand: string | null;
-  uom_id: string | null;
-  weight_value?: number | null;
-  weight_uom_id?: string | null;
-  volume_value?: number | null;
-  volume_uom_id?: string | null;
-  image_url: string | null;
-  meta_data?: Record<string, unknown> | null;
-}
+type ProductTemplateResponse = Pick<
+  components["schemas"]["ProductTemplateDTO"],
+  | "id"
+  | "name"
+  | "sku"
+  | "barcode"
+  | "brand"
+  | "uom_id"
+  | "weight_value"
+  | "weight_uom_id"
+  | "volume_value"
+  | "volume_uom_id"
+  | "image_url"
+  | "meta_data"
+>;
 
 function toOption(template: ProductTemplateResponse): ProductOption {
   return {
     product_template_id: template.id,
     name: template.name,
-    sku: template.sku,
-    barcode: template.barcode,
-    brand: template.brand,
-    uom_id: template.uom_id,
+    sku: template.sku ?? null,
+    barcode: template.barcode ?? null,
+    brand: template.brand ?? null,
+    uom_id: template.uom_id ?? null,
     // Core returns the UoM id only; callers resolve the symbol from their UoM
     // list.
     uom_symbol: null,
@@ -63,7 +65,7 @@ function toOption(template: ProductTemplateResponse): ProductOption {
             uom_id: template.weight_uom_id,
           }
         : undefined,
-    image_url: template.image_url,
+    image_url: template.image_url ?? null,
     is_stub: template.meta_data?.is_stub === true,
   };
 }

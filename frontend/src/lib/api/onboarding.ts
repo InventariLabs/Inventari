@@ -1,10 +1,12 @@
 import { api, getEveryPage } from "./client";
 import type {
-  Organization,
   ProductProfile,
   ProfileSwitchRequest,
   ProfileSwitchResponse,
 } from "@/types";
+import type { components } from "@/types/api-generated";
+
+type OrganizationDTO = components["schemas"]["OrganizationDTO"];
 
 export const onboardingApi = {
   listProfiles: async (): Promise<ProductProfile[]> => {
@@ -19,8 +21,8 @@ export const onboardingApi = {
     organizationName?: string,
     country?: string,
     useCountryPreset?: boolean,
-  ): Promise<Organization> => {
-    const response = await api.post<Organization>("/onboarding/setup", {
+  ): Promise<OrganizationDTO> => {
+    const response = await api.post<OrganizationDTO>("/onboarding/setup", {
       profile_id: profileId,
       currency,
       modules,

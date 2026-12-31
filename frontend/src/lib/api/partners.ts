@@ -11,6 +11,7 @@ import type {
   PartnerImportResponse,
   PartnerUpdate,
   PartnerListResponse,
+  SavedPartner,
 } from "@/types";
 type SheetAnalysis = components["schemas"]["SheetAnalysisResponse"];
 /** What stands at a partner's places, per product, in quantity and value. */
@@ -50,23 +51,25 @@ export const partnersApi = {
     return response.data;
   },
 
-  create: async (data: PartnerCreate): Promise<Partner> => {
-    const response = await api.post<Partner>("/partners", data);
+  create: async (data: PartnerCreate): Promise<SavedPartner> => {
+    const response = await api.post<SavedPartner>("/partners", data);
     return response.data;
   },
 
-  update: async (id: string, data: PartnerUpdate): Promise<Partner> => {
-    const response = await api.put<Partner>(`/partners/${id}`, data);
+  update: async (id: string, data: PartnerUpdate): Promise<SavedPartner> => {
+    const response = await api.put<SavedPartner>(`/partners/${id}`, data);
     return response.data;
   },
 
-  deactivate: async (id: string): Promise<Partner> => {
-    const response = await api.patch<Partner>(`/partners/${id}/deactivate`);
+  deactivate: async (id: string): Promise<SavedPartner> => {
+    const response = await api.patch<SavedPartner>(
+      `/partners/${id}/deactivate`,
+    );
     return response.data;
   },
 
-  activate: async (id: string): Promise<Partner> => {
-    const response = await api.patch<Partner>(`/partners/${id}/activate`);
+  activate: async (id: string): Promise<SavedPartner> => {
+    const response = await api.patch<SavedPartner>(`/partners/${id}/activate`);
     return response.data;
   },
 

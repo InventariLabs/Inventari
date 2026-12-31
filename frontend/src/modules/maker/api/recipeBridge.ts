@@ -1,6 +1,6 @@
 import { api } from "@/lib/api/client";
+import type { components } from "@/types/api-generated";
 import type {
-  MissingIngredient,
   ProductionOrder,
   ProductionOrderCreate,
   RecipeCatalogItem,
@@ -24,22 +24,12 @@ export interface MakerRecipeFromCulinary {
   batch_yield_uom_id?: string | null;
 }
 
-/** Maker recipe detail subset consumed by the bridge flow. */
-export interface MakerRecipeBridgeResult {
-  id: string;
-  name: string;
-  output_template_id: string;
-  source_recipe_id: string | null;
-  lines: Array<{ id: string }>;
-  /** The ingredients that name no product, so have no line. */
-  missing_ingredients?: MissingIngredient[];
-  /**
-   * Whether this call created the snapshot. The endpoint is idempotent, and a
-   * caller cleaning up an abandoned bridge must not delete a record it did not
-   * make.
-   */
-  created: boolean;
-}
+/**
+ * The maker recipe a bridge call answers. `created` says whether this call made
+ * it: the endpoint is idempotent, and a caller cleaning up an abandoned bridge
+ * must not delete a record it did not make.
+ */
+export type MakerRecipeBridgeResult = components["schemas"]["RecipeBridgeRead"];
 
 /**
  * Create the maker recipe snapshot of a culinary recipe, or reuse it

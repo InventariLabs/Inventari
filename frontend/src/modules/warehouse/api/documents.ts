@@ -43,7 +43,9 @@ export type {
 } from "./documents_products";
 export type { WmsPickLine, WmsPickSession } from "./documents_picking";
 
-type SheetAnalysis = components["schemas"]["SheetAnalysisResponse"];
+type SheetAnalysis = components["schemas"]["DocumentImportAnalyzeResponse"];
+/** Every field a preset may set, null where it sets none. */
+type PresetValues = components["schemas"]["DocumentProfileUpdate-Output"];
 
 /** The posted move of a put-away, and the home-location offer it raised. */
 type PutawayDone = components["schemas"]["PutawayDone"];
@@ -577,8 +579,8 @@ export const documentProfileApi = {
     return response.data.items;
   },
 
-  getPresetValues: async (name: string): Promise<DocumentProfileUpdate> => {
-    const response = await api.get<DocumentProfileUpdate>(
+  getPresetValues: async (name: string): Promise<PresetValues> => {
+    const response = await api.get<PresetValues>(
       `/warehouse/profile/presets/${encodeURIComponent(name)}`,
     );
     return response.data;

@@ -15,6 +15,7 @@ import type {
   ImportPreviewRow,
   MappingField,
   SheetAnalysis,
+  SheetPreview,
 } from "./types";
 
 export interface MappingStepContext {
@@ -41,7 +42,7 @@ export interface ImportWizardSheetProps<R extends ImportOutcome> {
   /** Anything else the entity needs before it can run — a target picked, say. */
   canRun?: boolean;
   /** Headers and the first rows — the mapping step shows both. */
-  analyze: (file: File) => Promise<SheetAnalysis>;
+  analyze: (file: File) => Promise<SheetPreview>;
   suggest: (headers: string[]) => ImportMapping;
   /** `onProgress` is told how many of the sheet's rows a long import has got
    *  through; an entity whose import is never moved to the background ignores it. */
@@ -156,8 +157,8 @@ export function ImportWizardSheet<R extends ImportOutcome>({
       setHeaders(analysis.headers);
       setPreviewRows(analysis.preview_rows);
       setPreviewRowsAsWritten(analysis.preview_rows_as_written);
-      setPreviewNotNumbers(analysis.preview_not_numbers);
-      setFilledCounts(analysis.filled_counts);
+      setPreviewNotNumbers(analysis.preview_not_numbers ?? {});
+      setFilledCounts(analysis.filled_counts ?? {});
       setMapping(suggest(analysis.headers));
       setStep("mapping");
     } catch (error) {

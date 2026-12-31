@@ -40,7 +40,7 @@ export function needsBuying({
   );
 }
 
-type OpenList = { id: string; name: string };
+type OpenList = { id: string; name?: string | null };
 
 /** The newest open list is the default, and stands in once the picked one is
  * not open any more. */

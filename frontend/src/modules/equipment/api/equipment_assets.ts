@@ -57,27 +57,8 @@ type BulkEditRequest = components["schemas"]["BulkEditRequest"];
 
 type BulkEditResult = components["schemas"]["BulkEditResult"];
 
-export interface MyAsset {
-  assignment_id: string;
-  item_id: string;
-  item_name: string;
-  item_barcode: string | null;
-  category_name: string | null;
-  // Stable declaration code so the row label can be translated.
-  category_code?: string | null;
-  checked_out_at: string;
-  expected_return_at: string | null;
-  checkout_notes: string | null;
-  equipment_status: string | null;
-  warranty_until: string | null;
-  serial_number: string | null;
-  image_url: string | null;
-  /** The model's picture, shown when the unit has none of its own. */
-  model_image_url: string | null;
-  /** The holder, resolved by the backend; `holder_kind` words it. */
-  holder_name?: string | null;
-  holder_kind?: "person" | "location" | null;
-}
+/** `category_code` is the declaration code the row label is translated by. */
+export type MyAsset = components["schemas"]["MyAssetItem"];
 
 interface MyAssetHistory {
   assignment_id: string;

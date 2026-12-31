@@ -11,8 +11,11 @@ export type PartnerType =
 
 export type PartnerAddress = components["schemas"]["PartnerAddress"];
 
-/** A partner as the list answers it, with the collaboration counters that a
- *  detail response does not carry. */
+/** A partner as a write answers it, without the collaboration counters. */
+export type SavedPartner = components["schemas"]["PartnerSchema"];
+
+/** A partner as the list and the detail read answer it, with the collaboration
+ *  counters. */
 export type Partner = components["schemas"]["PartnerListItem"];
 
 export type PartnerCreate = components["schemas"]["PartnerCreate"];

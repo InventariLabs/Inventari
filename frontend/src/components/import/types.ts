@@ -60,5 +60,12 @@ export interface MappingField {
 /** What the analyze step gives the mapping step about the sheet. */
 export type SheetAnalysis = components["schemas"]["SheetAnalysisResponse"];
 
+/** The same, from a source that may count neither filled cells nor unread numbers. */
+export type SheetPreview = Omit<
+  SheetAnalysis,
+  "filled_counts" | "preview_not_numbers"
+> &
+  Partial<Pick<SheetAnalysis, "filled_counts" | "preview_not_numbers">>;
+
 /** One row of the source, as the analyze step read it: column name → cell. */
 export type ImportPreviewRow = components["schemas"]["ImportPreviewRow"];

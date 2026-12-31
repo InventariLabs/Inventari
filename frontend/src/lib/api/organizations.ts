@@ -9,35 +9,12 @@ import type { Organization, OrganizationMember } from "@/types";
 /** A freshly issued code, and what the account redeeming it becomes. */
 export type InvitationCode = components["schemas"]["InvitationCodeResponse"];
 
-export interface Invitation {
-  id: string;
-  code: string;
-  role: string;
-  role_id: string | null;
-  is_used: boolean;
-  expires_at: string;
-  created_at: string;
-  invited_email: string | null;
-  used_by_user_id: string | null;
-  used_at: string | null;
-  /** How the mail carrying this code ended: "sent", "failed", or still in
-   *  flight ("pending" / "sending"). Null when there was no mail to send —
-   *  a bearer code, or an installation without SMTP where the administrator
-   *  hands the link over themselves. */
-  email_status: string | null;
-}
+/** `email_status` says how the mail carrying the code ended: "sent", "failed",
+ *  or in flight ("pending" / "sending"); null when there was none to send. */
+export type Invitation = components["schemas"]["InvitationSummary"];
 
 /** One message the queue gave up on, as the email screen lists them. */
-export interface FailedEmail {
-  id: string;
-  to_email: string;
-  subject: string;
-  attempts: number;
-  max_attempts: number;
-  /** What the relay said on the last attempt. */
-  last_error: string | null;
-  created_at: string;
-}
+export type FailedEmail = components["schemas"]["FailedEmailSummary"];
 
 /** What a member becomes: a built-in level (`role`) or one org-scoped custom
  *  role (`roleId`). Exactly one — the backend refuses both and neither. */

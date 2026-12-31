@@ -81,6 +81,8 @@
     "check:mirrors": "node scripts/check-mirrored-types.mjs --quiet",
     "check:api-types-mirror": "node scripts/check-api-types-mirror.mjs --baseline",
     "check:api-types-mirror:baseline": "node scripts/check-api-types-mirror.mjs --write-baseline",
+    "check:api-response-types": "node scripts/check-api-response-types.mjs --baseline",
+    "check:api-response-types:baseline": "node scripts/check-api-response-types.mjs --write-baseline",
     "check:suppressions": "node scripts/check-suppressions.mjs",
     "check:function-baseline": "node scripts/check-function-baseline.mjs",
     "check:a11y-baseline": "node scripts/check-a11y-baseline.mjs",

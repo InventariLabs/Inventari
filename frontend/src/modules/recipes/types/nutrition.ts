@@ -20,17 +20,5 @@ export type TagMergeResponse = components["schemas"]["TagMergeResponse"];
 export type RecipeImportRequest = components["schemas"]["RecipeImportRequest"];
 export type PreviewIngredient = components["schemas"]["PreviewIngredient"];
 
-/** The parsed preview behind the import confirmation. The backend answers this
- * shape inline, never as a named model, so there is nothing to alias. */
-export interface RecipeImportPreview {
-  name: string;
-  description: string | null;
-  instructions: string | null;
-  servings: number;
-  prep_time_minutes: number | null;
-  image_source_url: string | null;
-  source_url: string | null;
-  tags: string[];
-  ingredients: PreviewIngredient[];
-  parse_warning: string | null;
-}
+/** The parsed preview behind the import confirmation. */
+export type RecipeImportPreview = components["schemas"]["RecipePreview"];

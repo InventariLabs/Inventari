@@ -8,6 +8,9 @@ export type StockTakeCount = NonNullable<StockTakeItem["counts"]>[number];
 
 export type StockTakeItem = components["schemas"]["StockTakeItemWithDetails"];
 
+/** A row as the item routes answer it: no unit, difference or expiry date. */
+export type StockTakeItemRow = components["schemas"]["StockTakeItemResponse"];
+
 /** A location the count covers, with its whole path. */
 export type CountedLocation = components["schemas"]["CountedLocation"];
 
@@ -20,7 +23,7 @@ export type ShelfClosed = components["schemas"]["ShelfClosed"];
 /** A stock take with its items — what the detail read answers. */
 export type StockTake = components["schemas"]["StockTakeWithDetails"];
 
-/** A stock take as the list answers it: no items, no storage type. */
+/** A stock take as the list and the writes answer it: no items, no storage type. */
 export type StockTakeSummary = components["schemas"]["StockTakeResponse"];
 
 export type StockTakeCreate = components["schemas"]["StockTakeCreate"];
