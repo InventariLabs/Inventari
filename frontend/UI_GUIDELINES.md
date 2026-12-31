@@ -1411,7 +1411,7 @@ it from the background class in the manifest (`launcher.color`):
 ```
 
 - The tint is 32% of the colour over white, and in the dark theme 24% over the
-  surface behind it. The icon is the same colour, darkened or lightened until it
+  card's surface, opaque in both. The icon is the same colour, darkened or lightened until it
   has 4.5:1 on the tint.
 - A module names one background class (`bg-module-blue`) and nothing else. A missing
   class, or one that paints nothing, gives the primary colour.

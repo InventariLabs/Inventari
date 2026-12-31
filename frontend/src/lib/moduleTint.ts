@@ -55,8 +55,8 @@ export function readModuleTint(probe: Element): ModuleTint | null {
   if (!base) return null;
 
   const dark = document.documentElement.classList.contains("dark");
-  // A dark tint is see-through. The card is the lighter of the surfaces a
-  // tile rests on, so an icon that reads there reads on the page too.
+  // Painted opaque: a highlighted row of the search is green in the dark theme,
+  // and would show through the tint the icon's colour was worked out for.
   const under = dark ? (token("--surface-card") ?? BLACK) : WHITE;
   const share = dark ? DARK_TINT : LIGHT_TINT;
   const tint = mix(base, under, share);
@@ -69,9 +69,7 @@ export function readModuleTint(probe: Element): ModuleTint | null {
     icon = mix(target, base, step / 50);
   }
   return {
-    backgroundColor: dark
-      ? `rgba(${base.map(Math.round).join(", ")}, ${DARK_TINT})`
-      : css(tint),
+    backgroundColor: css(tint),
     color: css(icon),
   };
 }

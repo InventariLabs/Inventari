@@ -102,9 +102,7 @@ describe("ModuleIcon", () => {
     );
     cleanup();
     setTheme("dark");
-    expect(square("bg-t-teal").style.backgroundColor).toBe(
-      "rgba(20, 184, 166, 0.24)",
-    );
+    expect(square("bg-t-teal").style.backgroundColor).toBe("rgb(34, 74, 72)");
   });
 
   it.each([undefined, "bg-no-such-colour"])(
