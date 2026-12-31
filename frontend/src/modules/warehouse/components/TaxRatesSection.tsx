@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { memo, useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
@@ -33,13 +33,69 @@ function useMissingCountryRates(rows: RateRow[]) {
   return { country: data?.country ?? null, missing, offerFailed: isError };
 }
 
+/** One rate's line, drawn again only when what it shows changes. */
+const RateLine = memo(function RateLine({
+  row,
+  canManage,
+  onEdit,
+  onRemove,
+}: {
+  row: RateRow;
+  canManage: boolean;
+  onEdit: (key: string, change: Partial<RateRow>) => void;
+  onRemove: (key: string) => void;
+}) {
+  const { t, i18n } = useTranslation("warehouse");
+  return (
+    <div className="field-row grid grid-cols-[1fr_6rem_auto] gap-2">
+      <Input
+        label={t("taxRates.name")}
+        value={row.name}
+        maxLength={100}
+        required
+        onChange={(e) => onEdit(row.key, { name: e.target.value })}
+      />
+      <Input
+        label={t("taxRates.rate")}
+        type="number"
+        min={0}
+        max={100}
+        step={0.01}
+        required
+        value={row.rate}
+        onChange={(e) => onEdit(row.key, { rate: e.target.value })}
+        rightIcon={<span className="text-xs font-medium">%</span>}
+      />
+      {canManage && (
+        <Button
+          variant="ghostDanger"
+          size="icon"
+          aria-label={t("taxRates.remove", {
+            rate: rateLabel(row, i18n.language),
+          })}
+          onClick={() => onRemove(row.key)}
+        >
+          <Trash2 size={16} />
+        </Button>
+      )}
+    </div>
+  );
+});
+
 function RateRows({ d, canManage }: { d: Draft; canManage: boolean }) {
   const { t, i18n } = useTranslation("warehouse");
   const [next, setNext] = useState(0);
   const rows = d.rates ?? [];
   const { country, missing, offerFailed } = useMissingCountryRates(rows);
-  const edit = (key: string, change: Partial<RateRow>) =>
-    d.setRates(rows.map((r) => (r.key === key ? { ...r, ...change } : r)));
+  const { setRates, setCategories } = d;
+  const edit = useCallback(
+    (key: string, change: Partial<RateRow>) =>
+      setRates(
+        (held) =>
+          held && held.map((r) => (r.key === key ? { ...r, ...change } : r)),
+      ),
+    [setRates],
+  );
   const add = (added: Omit<RateRow, "key">[]) => {
     d.setRates([
       ...rows,
@@ -47,10 +103,13 @@ function RateRows({ d, canManage }: { d: Draft; canManage: boolean }) {
     ]);
     setNext(next + added.length);
   };
-  const remove = (key: string) => {
-    d.setRates(rows.filter((r) => r.key !== key));
-    d.setCategories((d.categories ?? []).filter((c) => c.rateKey !== key));
-  };
+  const remove = useCallback(
+    (key: string) => {
+      setRates((held) => held && held.filter((r) => r.key !== key));
+      setCategories((held) => held && held.filter((c) => c.rateKey !== key));
+    },
+    [setRates, setCategories],
+  );
 
   return (
     <div className="space-y-3">
@@ -58,41 +117,13 @@ function RateRows({ d, canManage }: { d: Draft; canManage: boolean }) {
         <p className="text-sm text-on-secondary">{t("taxRates.none")}</p>
       )}
       {rows.map((row) => (
-        <div
+        <RateLine
           key={row.key}
-          className="field-row grid grid-cols-[1fr_6rem_auto] gap-2"
-        >
-          <Input
-            label={t("taxRates.name")}
-            value={row.name}
-            maxLength={100}
-            required
-            onChange={(e) => edit(row.key, { name: e.target.value })}
-          />
-          <Input
-            label={t("taxRates.rate")}
-            type="number"
-            min={0}
-            max={100}
-            step={0.01}
-            required
-            value={row.rate}
-            onChange={(e) => edit(row.key, { rate: e.target.value })}
-            rightIcon={<span className="text-xs font-medium">%</span>}
-          />
-          {canManage && (
-            <Button
-              variant="ghostDanger"
-              size="icon"
-              aria-label={t("taxRates.remove", {
-                rate: rateLabel(row, i18n.language),
-              })}
-              onClick={() => remove(row.key)}
-            >
-              <Trash2 size={16} />
-            </Button>
-          )}
-        </div>
+          row={row}
+          canManage={canManage}
+          onEdit={edit}
+          onRemove={remove}
+        />
       ))}
       {canManage && (
         <div className="flex flex-wrap gap-2">

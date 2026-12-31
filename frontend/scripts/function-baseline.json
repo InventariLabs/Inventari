@@ -784,14 +784,6 @@
         21
       ]
     },
-    "src/modules/warehouse/hooks/useDocumentProfileDraft.ts": {
-      "Arrow function": [
-        21
-      ],
-      "draftDiffers": [
-        21
-      ]
-    },
     "src/modules/warehouse/hooks/useDocumentScanner.ts": {
       "Async arrow function": [
         25

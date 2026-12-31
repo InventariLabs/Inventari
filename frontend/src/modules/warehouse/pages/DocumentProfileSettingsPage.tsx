@@ -22,10 +22,7 @@ import {
   useApplyDocumentPreset,
 } from "@/modules/warehouse/hooks/useDocumentProfile";
 import { usePresetApply } from "@/modules/warehouse/hooks/usePresetApply";
-import {
-  buildProfileUpdate,
-  useDocumentProfileDraft,
-} from "@/modules/warehouse/hooks/useDocumentProfileDraft";
+import { useDocumentProfileDraft } from "@/modules/warehouse/hooks/useDocumentProfileDraft";
 import {
   ApprovalsPanel,
   FloorPanel,
@@ -130,6 +127,7 @@ function ConfigurationPage() {
 
   const draft = useDocumentProfileDraft(profile);
   const { selectedPreset, setSelectedPreset, isDirty, syncLocalState } = draft;
+  const { pricing, numbering, approvals, rules } = draft;
 
   // A counter in their `key` restarts sections keeping their own state (print
   // layout), which `syncLocalState` does not reach, when the row is rewritten.
@@ -167,9 +165,7 @@ function ConfigurationPage() {
 
   // The bar reports the refusal.
   usePageSavePart("profile", isDirty, async () => {
-    const saved = await updateMutation.mutateAsync(
-      buildProfileUpdate(draft.draft, profile?.type_labels),
-    );
+    const saved = await updateMutation.mutateAsync(draft.update);
     syncLocalState(saved);
   });
 
@@ -197,12 +193,19 @@ function ConfigurationPage() {
   };
 
   const panels: Record<Section, React.ReactNode> = {
-    receiving: <ReceivingPanel d={draft} />,
+    receiving: <ReceivingPanel rules={rules} />,
     putaway: <PutawayPanel canWrite={canWrite} />,
     printouts: <PrintoutsPanel key={rowRewrites} />,
-    numbering: <NumberingPanel d={draft} />,
-    approvals: <ApprovalsPanel d={draft} />,
-    floor: <FloorPanel d={draft} />,
+    numbering: (
+      <NumberingPanel pricing={pricing} numbering={numbering} rules={rules} />
+    ),
+    approvals: (
+      <ApprovalsPanel
+        approvals={approvals}
+        currency={pricing.values.defaultCurrency}
+      />
+    ),
+    floor: <FloorPanel rules={rules} />,
     tracking: <TrackingPanel />,
     presets: (
       <PresetsPanel

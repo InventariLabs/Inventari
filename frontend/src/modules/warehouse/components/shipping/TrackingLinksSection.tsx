@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { memo, useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Plus, Trash2, Truck } from "lucide-react";
 import { Button } from "@/components/ui/Button";
@@ -36,6 +36,53 @@ const toTemplates = (rows: Row[]): Record<string, string> =>
 const sameTemplates = (a: Record<string, string>, b: Record<string, string>) =>
   JSON.stringify(Object.entries(a)) === JSON.stringify(Object.entries(b));
 
+/** One carrier's line, drawn again only when what it shows changes. */
+const CarrierLine = memo(function CarrierLine({
+  row,
+  canManage,
+  onEdit,
+  onRemove,
+}: {
+  row: Row;
+  canManage: boolean;
+  onEdit: (key: number, change: Partial<Row>) => void;
+  onRemove: (key: number) => void;
+}) {
+  const { t } = useTranslation("warehouse");
+  return (
+    <div className="field-row grid grid-cols-1 gap-2 sm:grid-cols-[12rem_1fr_auto]">
+      <Input
+        label={t("shipping.carrier")}
+        value={row.carrier}
+        maxLength={100}
+        disabled={!canManage}
+        onChange={(e) => onEdit(row.key, { carrier: e.target.value })}
+      />
+      <Input
+        label={t("shipping.linkTemplate")}
+        value={row.url}
+        maxLength={500}
+        inputMode="url"
+        placeholder="https://…?number={tracking_number}"
+        disabled={!canManage}
+        onChange={(e) => onEdit(row.key, { url: e.target.value })}
+      />
+      {canManage && (
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label={t("shipping.linkRemove", {
+            carrier: row.carrier || "—",
+          })}
+          onClick={() => onRemove(row.key)}
+        >
+          <Trash2 size={16} />
+        </Button>
+      )}
+    </div>
+  );
+});
+
 /**
  * The organization's own tracking links, read before the ones the app knows: a
  * carrier name and its tracking page, with `{tracking_number}` where the number
@@ -70,10 +117,22 @@ export function TrackingLinksSection() {
   };
   usePageSavePart("trackingLinks", dirty, save);
 
-  if (!profile || rows === null) return null;
+  const edit = useCallback(
+    (key: number, change: Partial<Row>) =>
+      setRows(
+        (held) =>
+          held &&
+          held.map((row) => (row.key === key ? { ...row, ...change } : row)),
+      ),
+    [],
+  );
+  const remove = useCallback(
+    (key: number) =>
+      setRows((held) => held && held.filter((row) => row.key !== key)),
+    [],
+  );
 
-  const edit = (key: number, change: Partial<Row>) =>
-    setRows(rows.map((row) => (row.key === key ? { ...row, ...change } : row)));
+  if (!profile || rows === null) return null;
 
   const addCarrier = canManage && (
     <Button
@@ -105,41 +164,13 @@ export function TrackingLinksSection() {
         <Card>
           <CardContent className="p-4 sm:p-6 space-y-3">
             {rows.map((row) => (
-              <div
+              <CarrierLine
                 key={row.key}
-                className="field-row grid grid-cols-1 gap-2 sm:grid-cols-[12rem_1fr_auto]"
-              >
-                <Input
-                  label={t("shipping.carrier")}
-                  value={row.carrier}
-                  maxLength={100}
-                  disabled={!canManage}
-                  onChange={(e) => edit(row.key, { carrier: e.target.value })}
-                />
-                <Input
-                  label={t("shipping.linkTemplate")}
-                  value={row.url}
-                  maxLength={500}
-                  inputMode="url"
-                  placeholder="https://…?number={tracking_number}"
-                  disabled={!canManage}
-                  onChange={(e) => edit(row.key, { url: e.target.value })}
-                />
-                {canManage && (
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label={t("shipping.linkRemove", {
-                      carrier: row.carrier || "—",
-                    })}
-                    onClick={() =>
-                      setRows(rows.filter((other) => other.key !== row.key))
-                    }
-                  >
-                    <Trash2 size={16} />
-                  </Button>
-                )}
-              </div>
+                row={row}
+                canManage={canManage}
+                onEdit={edit}
+                onRemove={remove}
+              />
             ))}
             {canManage && (
               <p className="text-xs text-on-secondary">

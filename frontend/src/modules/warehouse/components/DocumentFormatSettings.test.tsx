@@ -7,24 +7,19 @@ const baseProps = {
   numberingFormat: "{TYPE}/{YEAR}/{SEQ:03d}",
   numberPadding: 3,
   splitsSeries: false,
-  typeLabelIN: "PZ",
-  typeLabelOUT: "WZ",
-  typeLabelINT: "MM",
-  typeLabelInternalIn: "PW",
-  typeLabelInternalOut: "RW",
-  typeLabelCORR: "KOR",
-  typeLabelSCRAP: "ZL",
-  typeLabelADJ: "",
+  typeLabels: {
+    IN: "PZ",
+    OUT: "WZ",
+    INT: "MM",
+    INTERNAL_IN: "PW",
+    INTERNAL_OUT: "RW",
+    CORRECTION: "KOR",
+    SCRAP: "ZL",
+    ADJUSTMENT: "",
+  },
   onNumberingFormatChange: vi.fn(),
   onNumberPaddingChange: vi.fn(),
-  onTypeLabelINChange: vi.fn(),
-  onTypeLabelOUTChange: vi.fn(),
-  onTypeLabelINTChange: vi.fn(),
-  onTypeLabelInternalInChange: vi.fn(),
-  onTypeLabelInternalOutChange: vi.fn(),
-  onTypeLabelCORRChange: vi.fn(),
-  onTypeLabelSCRAPChange: vi.fn(),
-  onTypeLabelADJChange: vi.fn(),
+  onTypeLabelChange: vi.fn(),
 };
 
 describe("DocumentFormatSettings — number padding", () => {
@@ -64,36 +59,36 @@ describe("DocumentFormatSettings — number padding", () => {
   });
 
   it("lets scrap documents be named like every other type", async () => {
-    const onTypeLabelSCRAPChange = vi.fn();
+    const onTypeLabelChange = vi.fn();
     const user = userEvent.setup();
 
     render(
       <DocumentFormatSettings
         {...baseProps}
-        typeLabelSCRAP=""
-        onTypeLabelSCRAPChange={onTypeLabelSCRAPChange}
+        typeLabels={{ ...baseProps.typeLabels, SCRAP: "" }}
+        onTypeLabelChange={onTypeLabelChange}
       />,
     );
 
     await user.type(screen.getByPlaceholderText("SCR"), "Z");
 
-    expect(onTypeLabelSCRAPChange).toHaveBeenCalledWith("Z");
+    expect(onTypeLabelChange).toHaveBeenCalledWith("SCRAP", "Z");
   });
 
   it("lets stock adjustments be named too", async () => {
-    const onTypeLabelADJChange = vi.fn();
+    const onTypeLabelChange = vi.fn();
     const user = userEvent.setup();
 
     render(
       <DocumentFormatSettings
         {...baseProps}
-        onTypeLabelADJChange={onTypeLabelADJChange}
+        onTypeLabelChange={onTypeLabelChange}
       />,
     );
 
     await user.type(screen.getByLabelText("Label for Adjustment"), "A");
 
-    expect(onTypeLabelADJChange).toHaveBeenCalledWith("A");
+    expect(onTypeLabelChange).toHaveBeenCalledWith("ADJUSTMENT", "A");
   });
 
   it("offers 3..6 digit options", () => {
@@ -184,7 +179,7 @@ describe("DocumentFormatSettings — the example under the format", () => {
       <DocumentFormatSettings
         {...baseProps}
         numberingFormat="{TYPE_LABEL}/{YEAR}/{SEQ:03d}"
-        typeLabelIN=""
+        typeLabels={{ ...baseProps.typeLabels, IN: "" }}
       />,
     );
 
@@ -197,7 +192,7 @@ describe("DocumentFormatSettings — the example under the format", () => {
         {...baseProps}
         numberingFormat="{TYPE_LABEL}/{YEAR}/{MONTH}/{SEQ:04d}"
         numberPadding={4}
-        typeLabelIN="PZ"
+        typeLabels={{ ...baseProps.typeLabels, IN: "PZ" }}
       />,
     );
 

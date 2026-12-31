@@ -6,6 +6,10 @@ import {
   documentTypeShortCode,
   exampleReceiptNumber,
 } from "@/modules/warehouse/lib/exampleNumber";
+import type {
+  LabelledType,
+  TypeLabels,
+} from "@/modules/warehouse/hooks/useDocumentProfileDraft";
 
 const SEQ_TOKEN_REGEX = /\{SEQ:0*(\d+)d\}/;
 
@@ -19,24 +23,10 @@ interface DocumentFormatSettingsProps {
   splitsSeries: boolean;
   /** The receipt's own format, which numbers it ahead of `numberingFormat`. */
   receiptSequenceFormat?: string;
-  typeLabelIN: string;
-  typeLabelOUT: string;
-  typeLabelINT: string;
-  typeLabelInternalIn: string;
-  typeLabelInternalOut: string;
-  typeLabelCORR: string;
-  typeLabelSCRAP: string;
-  typeLabelADJ: string;
+  typeLabels: TypeLabels;
   onNumberingFormatChange: (format: string) => void;
   onNumberPaddingChange: (padding: number) => void;
-  onTypeLabelINChange: (label: string) => void;
-  onTypeLabelOUTChange: (label: string) => void;
-  onTypeLabelINTChange: (label: string) => void;
-  onTypeLabelInternalInChange: (label: string) => void;
-  onTypeLabelInternalOutChange: (label: string) => void;
-  onTypeLabelCORRChange: (label: string) => void;
-  onTypeLabelSCRAPChange: (label: string) => void;
-  onTypeLabelADJChange: (label: string) => void;
+  onTypeLabelChange: (type: LabelledType, label: string) => void;
 }
 
 function rewriteSeqToken(format: string, padding: number): string {
@@ -54,24 +44,10 @@ export function DocumentFormatSettings({
   numberPadding,
   splitsSeries,
   receiptSequenceFormat,
-  typeLabelIN,
-  typeLabelOUT,
-  typeLabelINT,
-  typeLabelInternalIn,
-  typeLabelInternalOut,
-  typeLabelCORR,
-  typeLabelSCRAP,
-  typeLabelADJ,
+  typeLabels,
   onNumberingFormatChange,
   onNumberPaddingChange,
-  onTypeLabelINChange,
-  onTypeLabelOUTChange,
-  onTypeLabelINTChange,
-  onTypeLabelInternalInChange,
-  onTypeLabelInternalOutChange,
-  onTypeLabelCORRChange,
-  onTypeLabelSCRAPChange,
-  onTypeLabelADJChange,
+  onTypeLabelChange,
 }: DocumentFormatSettingsProps) {
   const { t } = useTranslation("warehouse");
 
@@ -108,7 +84,7 @@ export function DocumentFormatSettings({
             example: exampleReceiptNumber({
               numberingFormat,
               numberPadding,
-              receiptLabel: typeLabelIN,
+              receiptLabel: typeLabels.IN,
               receiptSequenceFormat,
             }),
           })}
@@ -138,50 +114,50 @@ export function DocumentFormatSettings({
         <div className="field-row grid grid-cols-2 md:grid-cols-3 gap-4">
           <Input
             label={t("profile.typeLabelFor", { type: t("types.IN") })}
-            value={typeLabelIN}
-            onChange={(e) => onTypeLabelINChange(e.target.value)}
+            value={typeLabels.IN}
+            onChange={(e) => onTypeLabelChange("IN", e.target.value)}
             placeholder={documentTypeShortCode("IN")}
           />
           <Input
             label={t("profile.typeLabelFor", { type: t("types.OUT") })}
-            value={typeLabelOUT}
-            onChange={(e) => onTypeLabelOUTChange(e.target.value)}
+            value={typeLabels.OUT}
+            onChange={(e) => onTypeLabelChange("OUT", e.target.value)}
             placeholder={documentTypeShortCode("OUT")}
           />
           <Input
             label={t("profile.typeLabelFor", { type: t("types.INT") })}
-            value={typeLabelINT}
-            onChange={(e) => onTypeLabelINTChange(e.target.value)}
+            value={typeLabels.INT}
+            onChange={(e) => onTypeLabelChange("INT", e.target.value)}
             placeholder={documentTypeShortCode("INT")}
           />
           <Input
             label={t("profile.typeLabelFor", { type: t("types.INTERNAL_IN") })}
-            value={typeLabelInternalIn}
-            onChange={(e) => onTypeLabelInternalInChange(e.target.value)}
+            value={typeLabels.INTERNAL_IN}
+            onChange={(e) => onTypeLabelChange("INTERNAL_IN", e.target.value)}
             placeholder={documentTypeShortCode("INTERNAL_IN")}
           />
           <Input
             label={t("profile.typeLabelFor", { type: t("types.INTERNAL_OUT") })}
-            value={typeLabelInternalOut}
-            onChange={(e) => onTypeLabelInternalOutChange(e.target.value)}
+            value={typeLabels.INTERNAL_OUT}
+            onChange={(e) => onTypeLabelChange("INTERNAL_OUT", e.target.value)}
             placeholder={documentTypeShortCode("INTERNAL_OUT")}
           />
           <Input
             label={t("profile.typeLabelFor", { type: t("types.CORRECTION") })}
-            value={typeLabelCORR}
-            onChange={(e) => onTypeLabelCORRChange(e.target.value)}
+            value={typeLabels.CORRECTION}
+            onChange={(e) => onTypeLabelChange("CORRECTION", e.target.value)}
             placeholder={documentTypeShortCode("CORRECTION")}
           />
           <Input
             label={t("profile.typeLabelFor", { type: t("types.SCRAP") })}
-            value={typeLabelSCRAP}
-            onChange={(e) => onTypeLabelSCRAPChange(e.target.value)}
+            value={typeLabels.SCRAP}
+            onChange={(e) => onTypeLabelChange("SCRAP", e.target.value)}
             placeholder={documentTypeShortCode("SCRAP")}
           />
           <Input
             label={t("profile.typeLabelFor", { type: t("types.ADJUSTMENT") })}
-            value={typeLabelADJ}
-            onChange={(e) => onTypeLabelADJChange(e.target.value)}
+            value={typeLabels.ADJUSTMENT}
+            onChange={(e) => onTypeLabelChange("ADJUSTMENT", e.target.value)}
             placeholder={documentTypeShortCode("ADJUSTMENT")}
           />
         </div>
