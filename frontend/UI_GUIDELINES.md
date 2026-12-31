@@ -1352,6 +1352,12 @@ goes to `scripts/screen-layout-exceptions.json` with its reason; a control with
 no box of its own, a tile and two cards side by side are never compared as one
 row.
 
+Run `make compare-screens BASE=origin/dev` after changing what many screens
+share, such as `Sheet`, `Button`, `FormSheetFooter` or a theme colour: it
+photographs what the layout check opens at 1440 and 390 px in Polish, before and
+after, and lists the screens that look different. It also names the windows no
+visit opens, about which it says nothing.
+
 ### 5.3 Error display
 
 ```tsx

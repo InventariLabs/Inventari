@@ -1,0 +1,211 @@
+// @vitest-environment node
+/**
+ * What the screen comparison does with its pictures and with the sources: where
+ * two differ, whose screen an address is, and which windows nothing opens.
+ */
+import { join } from "node:path";
+import { crc32, deflateSync } from "node:zlib";
+
+import { describe, expect, it } from "vitest";
+
+import {
+  changedAreas,
+  decodePng,
+  moduleOf,
+  moduleRoutes,
+  sourcesOf,
+  unopenedReport,
+  unopenedWindows,
+  windowsOf,
+} from "./screen-compare.mjs";
+import { DIALOGS } from "./screen-layout-screens.mjs";
+
+/** A picture of one grey, with the pixels of `dots` black. */
+function grey(width, height, dots = []) {
+  const data = Buffer.alloc(width * height * 3, 200);
+  for (const [x, y] of dots) {
+    const at = (y * width + x) * 3;
+    data.fill(0, at, at + 3);
+  }
+  return { width, height, channels: 3, data };
+}
+
+/** A PNG of `rows`, each a filter type and the bytes it filtered. */
+function png(width, rows) {
+  const chunk = (type, body) => {
+    const head = Buffer.alloc(8);
+    head.writeUInt32BE(body.length);
+    head.write(type, 4, "latin1");
+    const sum = Buffer.alloc(4);
+    sum.writeUInt32BE(crc32(Buffer.concat([head.subarray(4), body])));
+    return Buffer.concat([head, body, sum]);
+  };
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(width);
+  header.writeUInt32BE(rows.length, 4);
+  header.set([8, 2], 8);
+  return Buffer.concat([
+    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+    chunk("IHDR", header),
+    chunk("IDAT", deflateSync(Buffer.from(rows.flat()))),
+    chunk("IEND", Buffer.alloc(0)),
+  ]);
+}
+
+describe("decodePng", () => {
+  it("undoes each of the five row filters", () => {
+    // Two pixels a row. Every row reads back as 10 20 30 / 13 24 35.
+    const file = png(2, [
+      [0, 10, 20, 30, 13, 24, 35],
+      [1, 10, 20, 30, 3, 4, 5],
+      [2, 0, 0, 0, 0, 0, 0],
+      [3, 5, 10, 15, 2, 2, 3],
+      [4, 0, 0, 0, 0, 0, 0],
+    ]);
+
+    const { width, height, data } = decodePng(file);
+
+    expect([width, height]).toEqual([2, 5]);
+    for (let y = 0; y < height; y++) {
+      expect([...data.subarray(y * 6, y * 6 + 6)]).toEqual([
+        10, 20, 30, 13, 24, 35,
+      ]);
+    }
+  });
+
+  it("refuses a picture it would read wrongly", () => {
+    const file = png(1, [[0, 1, 2, 3]]);
+    file[8 + 8 + 8] = 16;
+
+    expect(() => decodePng(file)).toThrow(/8-bit/);
+  });
+});
+
+describe("changedAreas", () => {
+  it("is empty for the same pixels", () => {
+    expect(changedAreas(grey(40, 40), grey(40, 40))).toEqual([]);
+  });
+
+  it("boxes each changed place apart", () => {
+    const after = grey(100, 100, [
+      [2, 3],
+      [60, 70],
+      [61, 71],
+    ]);
+
+    expect(changedAreas(grey(100, 100), after)).toEqual([
+      [2, 3, 1, 1],
+      [60, 70, 2, 2],
+    ]);
+  });
+
+  it("joins changes that nearly touch, through a later row too", () => {
+    // Two columns 20px apart, bridged only by the row under them.
+    const dots = [
+      [10, 10],
+      [30, 10],
+      [10, 16],
+      [16, 16],
+      [23, 16],
+      [30, 16],
+    ];
+
+    expect(changedAreas(grey(50, 50), grey(50, 50, dots))).toEqual([
+      [10, 10, 21, 7],
+    ]);
+  });
+
+  it("counts what only the larger picture covers", () => {
+    expect(changedAreas(grey(30, 30), grey(30, 45))).toEqual([[0, 30, 30, 15]]);
+    expect(changedAreas(grey(50, 30), grey(30, 30))).toEqual([[30, 0, 20, 30]]);
+  });
+});
+
+const src = join(import.meta.dirname, "..", "src");
+
+describe("moduleOf", () => {
+  const routes = moduleRoutes(src);
+
+  it("names the module that declares the route, whatever its parameters", () => {
+    expect(moduleOf("/sales/orders/:offer", routes)).toBe("sales");
+    expect(moduleOf("/inventory/items?search=x", routes)).toBe("inventory");
+  });
+
+  it("calls a screen no module declares core", () => {
+    expect(moduleOf("/launcher-of-nothing", routes)).toBe("core");
+  });
+});
+
+describe("unopenedWindows", () => {
+  const windows = windowsOf([
+    {
+      file: "modules/a/components/Panel.tsx",
+      text: `
+export function EditSheet() {
+  return <Sheet open><ConfirmDialog open /></Sheet>;
+}
+const AskFirst = () => <ConfirmDialog open />;
+function Drawer() {
+  return <div role="dialog" />;
+}
+`,
+    },
+  ]);
+  const names = (dialogs) =>
+    unopenedWindows(windows, dialogs).map((w) => `${w.name} ${w.kind}`);
+
+  it("lists every window and confirmation when nothing is opened", () => {
+    expect(names([])).toEqual([
+      "EditSheet window",
+      "EditSheet confirmation",
+      "AskFirst confirmation",
+      "Drawer window",
+    ]);
+  });
+
+  it("takes a named component's window as opened, not its confirmation", () => {
+    expect(names([{ shows: ["EditSheet", "AskFirst"] }])).toEqual([
+      "EditSheet confirmation",
+      "Drawer window",
+    ]);
+  });
+
+  it("names them by module", () => {
+    expect(unopenedReport(unopenedWindows(windows, []))).toEqual([
+      "  a: EditSheet, EditSheet (confirmation), AskFirst (confirmation), Drawer",
+    ]);
+  });
+});
+
+describe("the windows the entries say they show", () => {
+  const sources = sourcesOf(src);
+  const componentsWith = (tag) =>
+    sources.flatMap(({ text }) => {
+      const components = [
+        ...text.matchAll(
+          /^(?:export\s+)?(?:default\s+)?(?:function|const)\s+([A-Z]\w*)/gm,
+        ),
+      ];
+      return [...text.matchAll(tag)].map(
+        (use) => components.findLast((c) => c.index < use.index)?.[1],
+      );
+    });
+  const shown = new Set(DIALOGS.flatMap((dialog) => dialog.shows));
+
+  it("include every form that uses the shared sheet footer", () => {
+    const forms = componentsWith(/<FormSheetFooter\b/g);
+
+    expect(forms.length).toBeGreaterThan(20);
+    expect(forms.filter((name) => !shown.has(name))).toEqual([]);
+  });
+
+  it("are components that exist", () => {
+    const text = sources.map((source) => source.text).join("\n");
+
+    expect(
+      [...shown].filter(
+        (name) => !new RegExp(`(function|const) ${name}\\b`).test(text),
+      ),
+    ).toEqual([]);
+  });
+});

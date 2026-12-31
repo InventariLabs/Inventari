@@ -4,6 +4,10 @@
  * size the browser can no longer give must not be what ends the measurement.
  */
 import { EventEmitter } from "node:events";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { createServer, get } from "node:http";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -12,6 +16,7 @@ import {
   ONE_RUN_MARGIN,
   oneRunSettles,
   scriptBytes,
+  serve,
 } from "./phone-profile.mjs";
 
 const script = (sizes) => ({ resourceType: () => "script", sizes });
@@ -159,5 +164,38 @@ describe("oneRunSettles", () => {
 
   it("measures a screen over its budget again", () => {
     expect(oneRunSettles(8000, 8100)).toBe(false);
+  });
+});
+
+describe("serve", () => {
+  const read = (server, path, accept) =>
+    new Promise((resolve, reject) => {
+      const { port } = server.address();
+      get({ port, path, headers: { accept } }, (res) => {
+        let body = "";
+        res.on("data", (chunk) => (body += chunk));
+        res.on("end", () => resolve(body));
+      }).on("error", reject);
+    });
+
+  it("hands a public page's call to the backend and a navigation to the app", async () => {
+    const dist = mkdtempSync(join(tmpdir(), "serve-"));
+    writeFileSync(join(dist, "index.html"), "the app");
+    const backend = createServer((_, res) => res.end("the backend"));
+    await new Promise((resolve) => backend.listen(0, "127.0.0.1", resolve));
+    const server = await serve(
+      dist,
+      `http://127.0.0.1:${backend.address().port}`,
+    );
+    const path = "/public/order-link/page";
+
+    expect(await read(server, path, "application/json, */*")).toBe(
+      "the backend",
+    );
+    expect(await read(server, path, "text/html,*/*")).toBe("the app");
+
+    server.close();
+    backend.close();
+    rmSync(dist, { recursive: true });
   });
 });

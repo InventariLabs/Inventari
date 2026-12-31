@@ -182,6 +182,26 @@ async function seedStates({ call, list, customer, location }) {
       quantity: 5,
       location_id: location.id,
     }));
+  // A product nothing was ever received of: its definition can still be edited.
+  const unstocked = "Etikettenrolle";
+  const known = await list(
+    `/api/v1/items/product-templates?search=${unstocked}`,
+  );
+  const label =
+    known.find((row) => row.name === unstocked) ??
+    (await call("POST", "/api/v1/items/product-templates", {
+      name: unstocked,
+    }));
+  // A recipe for the ordered product: its short line can then be promised from
+  // a run.
+  const recipes = await list("/api/v1/maker/recipes?limit=200");
+  if (!recipes.some((row) => row.name === name)) {
+    await call("POST", "/api/v1/maker/recipes", {
+      output_template_id: item.template_id,
+      name,
+      lines: [{ child_template_id: label.id, qty_per_batch: "1", unit: "pcs" }],
+    });
+  }
   const order = async (reference, quantity, body = {}) =>
     (await list("/api/v1/sales/orders?limit=200")).find(
       (row) =>
@@ -745,9 +765,17 @@ export const DIALOGS = [
     shows: ["DeleteReasonDialog"],
   },
   {
+    // The search finds only the definition, and offers to edit it.
+    path: "/inventory/items?search=Etikettenrolle",
+    button: "Edit the product",
+    // Waited for: the list asks the catalogue after the search has settled.
+    press: [(page) => page.getByRole("button", { name: "Edit the product" })],
+    shows: ["ProductDefinitionSheet", "DefinitionForm"],
+  },
+  {
     path: "/inventory/categories",
     button: "Add Category",
-    shows: ["CategoryFormModal"],
+    shows: ["CategoryForm"],
   },
   {
     path: "/inventory/labels",
@@ -757,7 +785,7 @@ export const DIALOGS = [
   {
     path: "/inventory/locations",
     button: "Add location",
-    shows: ["NewLocationSheet"],
+    shows: ["StorageWizard"],
   },
   {
     path: "/inventory/stock-takes",
@@ -773,7 +801,7 @@ export const DIALOGS = [
   {
     path: "/partners",
     button: "Import",
-    shows: ["PartnerImportModal"],
+    shows: ["ImportWizardSheet"],
   },
   {
     path: "/partners/:partner",
@@ -783,7 +811,7 @@ export const DIALOGS = [
   {
     path: "/warehouse/all",
     button: "Opening stock",
-    shows: ["OpeningStockImportModal"],
+    shows: ["ImportWizardSheet"],
   },
   {
     path: "/warehouse/requests",
@@ -833,7 +861,7 @@ export const DIALOGS = [
   {
     path: "/order-link",
     button: "Issue a link",
-    shows: ["PartnerDetailSheet"],
+    shows: ["PickCustomer"],
   },
   {
     path: "/rentals/kits",
@@ -864,13 +892,13 @@ export const DIALOGS = [
     path: "/equipment/categories",
     button: "Add Category",
     phoneButton: "Add",
-    shows: ["CategoryFormModal"],
+    shows: ["CategoryForm"],
   },
   {
     path: "/equipment/locations",
     button: "Add Location",
     phoneButton: "Add",
-    shows: ["NewLocationSheet"],
+    shows: [],
   },
   {
     path: "/equipment/campaigns",
@@ -973,7 +1001,7 @@ export const DIALOGS = [
       (page) => page.getByRole("button", { name: /^QA Product/ }),
       /^Edit product QA Product/,
     ],
-    shows: ["ProductDefinitionSheet", "DefinitionForm"],
+    shows: ["ProductDefinitionSheet"],
   },
   {
     path: "/equipment/inspections",

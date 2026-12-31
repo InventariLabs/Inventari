@@ -20,7 +20,7 @@ _REPO_ROOT = Path(
 )
 
 
-@pytest.mark.parametrize('target', ['perf-phone', 'check-layout'])
+@pytest.mark.parametrize('target', ['perf-phone', 'check-layout', 'compare-screens'])
 def test_the_check_upgrades_the_database_before_it_runs(target: str) -> None:
     makefile = (_REPO_ROOT / 'Makefile').read_text(encoding='utf-8')
     rule = re.search(rf'^{target}:([^#\n]*)', makefile, re.MULTILINE)

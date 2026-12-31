@@ -90,7 +90,7 @@ describe("the screens the check opens", () => {
     "/public/example-widgets/picture": "the example module's public page",
     "/public/order": "opened from an issued link, by the check itself",
   };
-  const shape = (path) => path.replace(/:\w+/g, ":");
+  const shape = (path) => path.replace(/\?.*/, "").replace(/:\w+/g, ":");
 
   const routesOf = () => {
     const modules = join(import.meta.dirname, "..", "src", "modules");

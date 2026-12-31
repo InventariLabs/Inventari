@@ -1,4 +1,4 @@
-.PHONY: help setup setup-hooks dev-up dev-up-full up down deploy backup-key backup-verify backup-status status logs logs-backend logs-frontend lint check-commit-messages audit lint-frontend check-frontend perf-phone raise-phone-budget check-layout check-audit-fields-fresh lint-architecture typecheck validate-module module-smoke new-module new-community-module format frontend-format test test-backend test-frontend test-e2e test-e2e-affected e2e-example-module test-e2e-ui test-unit test-integration test-coverage check-diff-coverage mutate-stock test-fast test-stress test-profile clean clean-test db-migrate db-upgrade db-reset db-seed db-seed-demo db-seed-clean demo-reset release-db-snapshot shell db-shell scan-dead create-admin off-import off-count generate-api-docs check-openapi-fresh loadtest-seed seed-scale measure-scale
+.PHONY: help setup setup-hooks dev-up dev-up-full up down deploy backup-key backup-verify backup-status status logs logs-backend logs-frontend lint check-commit-messages audit lint-frontend check-frontend perf-phone raise-phone-budget check-layout compare-screens check-audit-fields-fresh lint-architecture typecheck validate-module module-smoke new-module new-community-module format frontend-format test test-backend test-frontend test-e2e test-e2e-affected e2e-example-module test-e2e-ui test-unit test-integration test-coverage check-diff-coverage mutate-stock test-fast test-stress test-profile clean clean-test db-migrate db-upgrade db-reset db-seed db-seed-demo db-seed-clean demo-reset release-db-snapshot shell db-shell scan-dead create-admin off-import off-count generate-api-docs check-openapi-fresh loadtest-seed seed-scale measure-scale
 
 # Default goal
 .DEFAULT_GOAL := help
@@ -652,6 +652,17 @@ raise-phone-budget: ## Set every size limit in frontend/scripts/phone-budget.jso
 	$(DOCKER_COMPOSE) exec -T frontend npm run build
 	@$(MAKE) --no-print-directory perf-phone PERF_PHONE_ARGS=--record
 
+# The QA organization the two screen checks work in.
+define SEED_LAYOUT_ORG
+@out=$$($(DOCKER_COMPOSE) exec -T backend uv run python manage.py qa fixture --variant one 2>&1); \
+	status=$$?; \
+	if [ $$status -ne 0 ]; then \
+		echo "$(RED)[ERROR]$(NC) QA fixture failed (exit $$status):"; \
+		printf '%s\n' "$$out"; \
+		exit $$status; \
+	fi
+endef
+
 # The backend's reload picks up new code but not new migrations (only a start
 # runs those), so each check that uses the stack's database upgrades it first.
 perf-phone: db-upgrade ## Measure the core screens on a mid Android over slow 4G and fail past the load-time budget (needs a built dist/ and a running stack; puts it on the warehouse profile)
@@ -661,15 +672,16 @@ perf-phone: db-upgrade ## Measure the core screens on a mid Android over slow 4G
 
 check-layout: db-upgrade ## Open every screen and form at 1440, 1024, 768, 390 and 320 px, with long and with half-empty records, and fail on controls out of line, a label on a second line, a cut control or text, a phone field under 16 px, or a text under the minimum contrast in a light palette (needs a built dist/ and a running stack; works in its own QA organization)
 	@echo "$(BLUE)[INFO]$(NC) Measuring the screen layout (QA organization, every module on)..."
-	@out=$$($(DOCKER_COMPOSE) exec -T backend uv run python manage.py qa fixture --variant one 2>&1); \
-		status=$$?; \
-		if [ $$status -ne 0 ]; then \
-			echo "$(RED)[ERROR]$(NC) QA fixture failed (exit $$status):"; \
-			printf '%s\n' "$$out"; \
-			exit $$status; \
-		fi
+	$(SEED_LAYOUT_ORG)
 	@api="$${LAYOUT_API:-http://$$($(DOCKER_COMPOSE) port backend 8000)}"; \
 		cd frontend && LAYOUT_API="$$api" node scripts/check-screen-layout.mjs
+
+compare-screens: db-upgrade ## Photograph what the layout check opens, at BASE=<commit> and in the working tree, and list the screens that look different (OUT=<folder>, ONLY=<part of an address>; needs a running stack)
+	@echo "$(BLUE)[INFO]$(NC) Comparing the screens with $(BASE) (QA organization, every module on)..."
+	$(SEED_LAYOUT_ORG)
+	@api="$${LAYOUT_API:-http://$$($(DOCKER_COMPOSE) port backend 8000)}"; \
+		cd frontend && LAYOUT_API="$$api" node scripts/compare-screens.mjs --base "$(BASE)" \
+			$(if $(OUT),--out "$(abspath $(OUT))") $(if $(ONLY),--only "$(ONLY)")
 
 test-e2e-isolated: ## Run Playwright E2E on the secondary dev2 stack (dev DB stays clean)
 	@echo "$(BLUE)[INFO]$(NC) Running E2E on the isolated dev2 stack (ports +100)..."
