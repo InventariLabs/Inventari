@@ -99,6 +99,18 @@ describe("changedAreas", () => {
     ]);
   });
 
+  it("keeps two places of one row apart", () => {
+    const after = grey(100, 20, [
+      [5, 10],
+      [80, 10],
+    ]);
+
+    expect(changedAreas(grey(100, 20), after)).toEqual([
+      [5, 10, 1, 1],
+      [80, 10, 1, 1],
+    ]);
+  });
+
   it("joins changes that nearly touch, through a later row too", () => {
     // Two columns 20px apart, bridged only by the row under them.
     const dots = [
