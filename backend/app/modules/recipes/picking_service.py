@@ -30,6 +30,7 @@ from ._picking_session_helpers import (
     _match_ingredient,
 )
 from ._picking_undo import undo_pick
+from ._substitutes import drop_recipe_choices
 from .events import RecipeEvent
 from .models import PickingSession, PickingSessionItem
 
@@ -96,6 +97,7 @@ async def complete_picking_session(
         return {'status': 'cancelled', 'session_id': str(session_id)}
     session.status = 'completed'
     session.completed_at = datetime.now(UTC)
+    await drop_recipe_choices(db, org_id, session.recipe_id)
     await core_api.events.emit_transactional_async(
         db,
         RecipeEvent.PICKING_COMPLETED,

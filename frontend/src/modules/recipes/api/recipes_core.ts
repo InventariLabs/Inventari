@@ -238,6 +238,8 @@ export const recipesCoreApi = {
       servings?: number;
       /** Only this ingredient's goods; without it, all the recipe lacks. */
       ingredient_id?: string;
+      /** A named substitute to buy for that ingredient, in place of its own. */
+      substitute_template_id?: string;
     },
   ): Promise<{
     shopping_list_id: string;
@@ -259,6 +261,32 @@ export const recipesCoreApi = {
       data,
     );
     return response.data;
+  },
+
+  /** Remembers a product as standing in for this line, in every recipe. */
+  nameSubstitute: async (
+    id: string,
+    ingredientId: string,
+    templateId: string,
+  ): Promise<void> => {
+    await api.post(`/recipes/${id}/ingredients/${ingredientId}/substitutes`, {
+      template_id: templateId,
+    });
+  },
+
+  /** Cooks this line with a named substitute, until it is cooked or undone. */
+  chooseSubstitute: async (
+    id: string,
+    ingredientId: string,
+    templateId: string,
+  ): Promise<void> => {
+    await api.put(`/recipes/${id}/ingredients/${ingredientId}/substitute`, {
+      template_id: templateId,
+    });
+  },
+
+  dropSubstitute: async (id: string, ingredientId: string): Promise<void> => {
+    await api.delete(`/recipes/${id}/ingredients/${ingredientId}/substitute`);
   },
 
   getHistory: async (

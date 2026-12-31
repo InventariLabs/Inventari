@@ -20,6 +20,7 @@ from ._router_crud import register_crud_routes
 from ._router_extras import register_extras_routes
 from ._router_ingredient_matching import register_ingredient_matching_routes
 from ._router_picking import register_picking_routes
+from ._router_substitutes import register_substitute_routes
 from .ingredient_defaults_router import router as ingredient_defaults_router
 from .meal_planner.router import router as meal_planner_router
 from .schemas import (
@@ -211,6 +212,7 @@ register_collection_routes(router)
 register_crud_routes(router)
 register_picking_routes(router)
 register_extras_routes(router)
+register_substitute_routes(router)
 register_ingredient_matching_routes(router)
 
 

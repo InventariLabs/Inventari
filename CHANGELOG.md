@@ -30,6 +30,11 @@ under each release's tag:
   counts in neither. The calories of each day sit under the week, and the other
   nutrients are folded below. In the API, a meal-plan entry has a `kind`, and
   its `recipe_id` is empty for a product or a note.
+- **Substitutes** in Recipes: name a product that can stand in for an
+  ingredient, and every recipe that lacks it proposes it. **Use** counts the
+  line as at home, and taking from stock then takes the substitute; **Buy** puts
+  it on the shopping list instead. Nothing is guessed: only what you named is
+  proposed, and the recipe itself does not change.
 - **Ingredient groups** in Recipes: split the ingredients under headings such as
   Dough and Filling. They show on the recipe page, in cooking mode and in print,
   survive export, import and copying, and an import from a web address brings

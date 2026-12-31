@@ -1182,6 +1182,7 @@ ERRORS_PT: ErrorMessages = {
     'recipe_ingredient_price_above_ceiling': "O preço do ingrediente '{ingredient}' ultrapassa o que uma receita comporta — no máximo {ceiling}",
     'recipe_ingredient_calories_above_ceiling': "As calorias do ingrediente '{ingredient}' ultrapassam o que uma receita comporta — no máximo {ceiling}",
     'picking_quantity_above_ceiling': "A quantidade recalculada do ingrediente '{ingredient}' ultrapassa o que uma sessão de separação comporta — no máximo {ceiling}. Escolha menos porções",
+    'substitute_same_product': 'Um ingrediente não pode substituir a si mesmo. Escolha outro produto',
     'picking_servings_out_of_range': 'Escolha entre 1 e {maximum} porções',
     'leftovers_more_than_cooked': 'Restam apenas {left} das {cooked} porções cozinhadas para guardar',
     'leftovers_product_required': 'Indique o produto com que as sobras entram no estoque',

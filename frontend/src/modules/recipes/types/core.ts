@@ -50,6 +50,9 @@ export type IngredientAvailability =
 
 export type RecipeAvailability = components["schemas"]["RecipeAvailability"];
 
+/** A product somebody named as standing in for a line's goods. */
+export type IngredientSubstitute = components["schemas"]["SubstituteSchema"];
+
 /** One line of an open picking session; the wire types `status` a string. */
 export type PickingItem = components["schemas"]["PickingItemSchema"];
 

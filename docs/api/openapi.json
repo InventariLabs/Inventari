@@ -29901,6 +29901,188 @@
         }
       }
     },
+    "/api/v1/recipes/{recipe_id}/ingredients/{ingredient_id}/substitute": {
+      "put": {
+        "tags": [
+          "Recipes"
+        ],
+        "summary": "Use Ingredient Substitute",
+        "description": "Cook this line with a named substitute, until it is cooked or undone.",
+        "operationId": "use_ingredient_substitute_api_v1_recipes__recipe_id__ingredients__ingredient_id__substitute_put",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "recipe_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Recipe Id"
+            }
+          },
+          {
+            "name": "ingredient_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Ingredient Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkIngredientTemplateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Recipes"
+        ],
+        "summary": "Drop Ingredient Substitute",
+        "operationId": "drop_ingredient_substitute_api_v1_recipes__recipe_id__ingredients__ingredient_id__substitute_delete",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "recipe_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Recipe Id"
+            }
+          },
+          {
+            "name": "ingredient_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Ingredient Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/recipes/{recipe_id}/ingredients/{ingredient_id}/substitutes": {
+      "post": {
+        "tags": [
+          "Recipes"
+        ],
+        "summary": "Name Ingredient Substitute",
+        "description": "Remember that a product stands in for what this line asks for.\n\nIt holds for every recipe of the organization.",
+        "operationId": "name_ingredient_substitute_api_v1_recipes__recipe_id__ingredients__ingredient_id__substitutes_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "recipe_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Recipe Id"
+            }
+          },
+          {
+            "name": "ingredient_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Ingredient Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkIngredientTemplateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/recipes/{recipe_id}/nutrition": {
       "get": {
         "tags": [
@@ -54863,6 +55045,18 @@
               }
             ],
             "title": "Ingredient Id"
+          },
+          "substitute_template_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Substitute Template Id"
           }
         },
         "type": "object",
@@ -65474,6 +65668,25 @@
         "title": "CheckoutApprovalAsk",
         "description": "The checkout an approval request asks for.\n\nThe approval covers a checkout to this holder only; another holder needs a\nrequest of its own."
       },
+      "ChosenSubstitute": {
+        "properties": {
+          "template_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Template Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "template_id",
+          "name"
+        ],
+        "title": "ChosenSubstitute"
+      },
       "ClassShare": {
         "properties": {
           "group_name": {
@@ -75542,6 +75755,23 @@
               }
             ],
             "title": "Stock Product Name"
+          },
+          "substitute": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ChosenSubstitute"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "substitutes": {
+            "items": {
+              "$ref": "#/components/schemas/SubstituteSchema"
+            },
+            "type": "array",
+            "title": "Substitutes"
           },
           "is_spice": {
             "type": "boolean",
@@ -97384,6 +97614,17 @@
               }
             ],
             "title": "Template Name"
+          },
+          "substitute_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Substitute Name"
           }
         },
         "type": "object",
@@ -121963,6 +122204,64 @@
         "type": "object",
         "title": "StorageTypeUpdateDTO",
         "description": "Input DTO for CoreStorageTypesAPI.update \u2014 all fields optional (PATCH-style).\n\nUnset fields are left as they are."
+      },
+      "SubstituteSchema": {
+        "properties": {
+          "template_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Template Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "at_home": {
+            "type": "boolean",
+            "title": "At Home",
+            "default": false
+          },
+          "available_quantity": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Available Quantity"
+          },
+          "uom_symbol": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uom Symbol"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location"
+          }
+        },
+        "type": "object",
+        "required": [
+          "template_id",
+          "name"
+        ],
+        "title": "SubstituteSchema",
+        "description": "A product somebody named as standing in for a line's goods."
       },
       "SuggestedRecipe": {
         "properties": {

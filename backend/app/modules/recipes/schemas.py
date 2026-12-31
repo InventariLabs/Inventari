@@ -60,6 +60,7 @@ from ._schemas_meal_planner import (  # noqa: F401
 )
 from ._schemas_picking import (  # noqa: F401
     BestItemSchema,
+    ChosenSubstitute,
     DisambiguationCandidate,
     IngredientAvailability,
     LeftoversRequest,
@@ -71,6 +72,7 @@ from ._schemas_picking import (  # noqa: F401
     PickingStartRequest,
     PickingStartResponse,
     RecipeAvailability,
+    SubstituteSchema,
     UndoPickRequest,
     UndoPickResponse,
     UnitMismatch,

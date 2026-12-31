@@ -100,6 +100,25 @@
     "unknown_hint": "Bez powiązania z zapasami, więc nie wiadomo, czy to masz.",
     "choose_other_product": "Wybierz inny produkt"
   },
+  "substitutes": {
+    "has_one": "jest zamiennik",
+    "count_one": "{{count}} ma zamiennik",
+    "count_few": "{{count}} mają zamiennik",
+    "count_many": "{{count}} ma zamiennik",
+    "count_other": "{{count}} ma zamiennik",
+    "instead_of": "zamiast: {{name}}",
+    "at_home": "Masz w domu",
+    "not_at_home": "Też pasuje, ale nie masz",
+    "you_have": "masz {{amount}}",
+    "use": "Użyj",
+    "buy": "Kup",
+    "add_to_shopping": "Dodaj do zakupów: {{name}}",
+    "name": "Wskaż zamiennik",
+    "name_another": "Wskaż inny zamiennik",
+    "search_placeholder": "Który produkt może go zastąpić?",
+    "named": "Zamiennik zapisany dla wszystkich przepisów",
+    "failed": "Nie udało się zapisać zamiennika"
+  },
   "linking": {
     "title": "Składniki bez produktu",
     "subtitle": "Składniki przepisów, którym nie odpowiada żaden produkt. Powiąż je, aby dostępność, koszt i kompletacja działały dla całej książki przepisów.",

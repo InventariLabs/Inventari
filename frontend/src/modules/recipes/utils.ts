@@ -129,6 +129,20 @@ export function ingredientStanding({
   return status === "missing" ? "missing" : "check";
 }
 
+/** A lacking line that something at home was named as standing in for. */
+export function offersSubstitute({
+  substitute,
+  substitutes,
+  excluded,
+}: Pick<
+  IngredientAvailability,
+  "substitute" | "substitutes" | "excluded"
+>): boolean {
+  return (
+    !substitute && !excluded && !!substitutes?.some((other) => other.at_home)
+  );
+}
+
 export const isFractionalCountable = (
   qty: number,
   uom: string | null,

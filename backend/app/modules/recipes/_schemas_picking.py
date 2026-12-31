@@ -26,6 +26,24 @@ class BestItemSchema(BaseModel):
     expired: bool = False
 
 
+class SubstituteSchema(BaseModel):
+    """A product somebody named as standing in for a line's goods."""
+
+    template_id: UUID
+    name: str
+    #: True when stock of it, fit to cook with, is on a shelf; the readings below
+    #: are null otherwise.
+    at_home: bool = False
+    available_quantity: float | None = None
+    uom_symbol: str | None = None
+    location: str | None = None
+
+
+class ChosenSubstitute(BaseModel):
+    template_id: UUID
+    name: str
+
+
 class IngredientAvailability(BaseModel):
     ingredient_id: UUID
     name: str
@@ -72,6 +90,12 @@ class IngredientAvailability(BaseModel):
     #: The product whose stock is read below, linked or found by the line's name;
     #: null when nothing is on the shelf.
     stock_product_name: str | None = None
+    #: The substitute this line is to be cooked with: the status and the readings
+    #: above are then that product's.
+    substitute: ChosenSubstitute | None = None
+    #: Named substitutes not chosen, those at home first. Listed for a line that
+    #: lacks something or already has one chosen.
+    substitutes: list[SubstituteSchema] = Field(default_factory=list)
     #: The cook marked it as a spice in the import review, whatever the amount says.
     #: The card folds its seasonings section from this and the amount.
     is_spice: bool = False
@@ -142,6 +166,8 @@ class PickingItemSchema(BaseModel):
     #: The linked product's name, even when the checklist line was renamed: the
     #: recommendation was read from its shelf.
     template_name: str | None = None
+    #: The substitute to take in the line's place, when one is chosen.
+    substitute_name: str | None = None
 
 
 class PickingStartResponse(BaseModel):

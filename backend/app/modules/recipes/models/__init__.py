@@ -20,6 +20,7 @@ from .recipe import (
     Recipe,
     RecipeIngredient,
 )
+from .substitutes import RecipeSubstitute, RecipeSubstituteChoice
 
 __all__ = [
     'IngredientNutritionDefault',
@@ -32,6 +33,8 @@ __all__ = [
     'RecipeCollection',
     'RecipeCollectionMember',
     'RecipeIngredient',
+    'RecipeSubstitute',
+    'RecipeSubstituteChoice',
     'RecipeTagConfig',
     'ShoppingExclusion',
     'UnitConversion',

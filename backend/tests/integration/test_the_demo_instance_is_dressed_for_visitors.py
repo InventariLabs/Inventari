@@ -33,7 +33,7 @@ from app.models.organization import Organization
 from app.models.partner import Partner
 from app.models.user import User
 from app.modules.warehouse.models import WmsPickLine, WmsPickSession
-from seed_demo_data import DEMO_RECIPES, SEED_PREFIX
+from seed_demo_data import DEMO_RECIPES, DEMO_SUBSTITUTES, SEED_PREFIX
 from seed_demo_showcase import DEMO_ORGANIZATION_NAME, dress_for_visitors
 from tests.integration._demo_world import ids, seeded_organization
 
@@ -651,6 +651,23 @@ class TestTheRecipesScaleWithServings:
         )
         assert compared, 'no line was compared with any stock'
         assert self.UNCATALOGUED <= gone, 'a near miss stopped missing its ingredient'
+
+    def test_a_near_miss_is_offered_something_from_the_pantry(
+        self, client, dressed
+    ) -> None:
+        """A visitor sees a substitute without naming one first."""
+        _org_id, admin_id = dressed
+        ids = self._recipes(client, admin_id)
+        offered = set()
+        for name, _description, servings, _minutes, _tags, _lines, _how in DEMO_RECIPES:
+            lines = self._availability(client, admin_id, ids[name], servings)
+            offered |= {
+                (line['name'], substitute['name'])
+                for line in lines.values()
+                for substitute in line['substitutes']
+                if substitute['at_home']
+            }
+        assert offered == set(DEMO_SUBSTITUTES)
 
     def test_a_serving_is_a_plausible_plate_and_a_recipe_has_a_plausible_price(
         self, client, dressed

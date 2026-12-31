@@ -42,6 +42,23 @@ async def _loose_ingredient(org: Org) -> Any:
     return (await _ingredients(org, 'kitchen_recipe'))[1]
 
 
+@record('stew_recipe')
+async def _stew_recipe(org: Org) -> Any:
+    return (await _recipe(org, 'Stew'))['id']
+
+
+@record('substituted_ingredient')
+async def _substituted_ingredient(org: Org) -> Any:
+    """A line with ``product2`` named as its substitute."""
+    recipe_id = await org.get('stew_recipe')
+    line = (await _ingredients(org, 'stew_recipe'))[1]
+    await org.post(
+        f'{_API}/{recipe_id}/ingredients/{line}/substitutes',
+        {'template_id': await org.get('product2')},
+    )
+    return line
+
+
 @record('collection')
 async def _collection(org: Org) -> Any:
     return (await org.post(f'{_API}/collections', {'name': 'Breakfast'}))['id']
@@ -182,6 +199,33 @@ CASES = [
             ]
         },
         quiet='linking answers how many of the links it could make',
+    ),
+    Case(
+        f'POST {_API}/{{recipe_id}}/ingredients/{{ingredient_id}}/substitutes',
+        {'template_id': R('product2')},
+        at={'recipe_id': 'kitchen_recipe', 'ingredient_id': 'loose_ingredient'},
+    ),
+    *(
+        Case(
+            f'{method} {_API}/{{recipe_id}}/{path}',
+            body,
+            at={'recipe_id': 'stew_recipe', 'ingredient_id': 'substituted_ingredient'},
+        )
+        for method, path, body in (
+            (
+                'PUT',
+                'ingredients/{ingredient_id}/substitute',
+                {'template_id': R('product2')},
+            ),
+            (
+                'POST',
+                'add-to-shopping-list',
+                {
+                    'ingredient_id': R('substituted_ingredient'),
+                    'substitute_template_id': R('product2'),
+                },
+            ),
+        )
     ),
     Case(
         f'POST {_API}/meal-plans/exclusions',

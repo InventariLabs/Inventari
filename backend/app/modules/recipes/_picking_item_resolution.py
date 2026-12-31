@@ -29,6 +29,8 @@ from .schemas import PickingScanResponse
 if TYPE_CHECKING:
     from app.core.contracts import ItemDTO
 
+    from ._substitutes import Substitutes
+
 
 async def load_recipe_ingredients(
     db: AsyncSession, recipe_id: UUID
@@ -117,9 +119,16 @@ def not_in_stock_response(
 
 
 def match_ingredient_or_not_in_recipe(
-    scanned_item: ItemDTO, recipe_ingredients: list[RecipeIngredient]
+    scanned_item: ItemDTO,
+    recipe_ingredients: list[RecipeIngredient],
+    substitutes: Substitutes,
 ) -> RecipeIngredient | PickingScanResponse:
-    matched = _match_ingredient(scanned_item, recipe_ingredients)
+    chosen = {
+        ingredient.id: product
+        for ingredient in recipe_ingredients
+        if (product := substitutes.chosen_for(ingredient))
+    }
+    matched = _match_ingredient(scanned_item, recipe_ingredients, chosen)
     if not matched:
         return PickingScanResponse(
             status='not_in_recipe',

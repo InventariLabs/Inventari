@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Mapping
 from datetime import date
 from decimal import Decimal
 from uuid import UUID
@@ -21,6 +22,7 @@ from ._picking_fefo import (
     fefo_order,
     select_best_item,
 )
+from ._substitutes import load_substitutes
 from .models import PickingSession, RecipeIngredient
 from .schemas import (
     DisambiguationCandidate,
@@ -134,22 +136,38 @@ async def _ingredient_to_checklist_item(
         status=initial_status,
         is_linked=ingredient.template_id is not None,
         template_name=ingredient.template_name,
+        substitute_name=await _substitute_name(db, org_id, ingredient),
     )
+
+
+async def _substitute_name(
+    db: AsyncSession, org_id: UUID, ingredient: RecipeIngredient
+) -> str | None:
+    chosen = (await load_substitutes(db, org_id, [ingredient])).chosen_for(ingredient)
+    if chosen is None:
+        return None
+    product = await core_api.product_templates.get_async(db, org_id, chosen)
+    return product.name if product else None
 
 
 def _match_ingredient(
     item: ItemDTO,
     ingredients: list[RecipeIngredient],
+    chosen: Mapping[UUID, UUID] | None = None,
 ) -> RecipeIngredient | None:
     """Match a scanned item to a recipe ingredient.
 
-    The ingredient's own template first, then the matcher availability uses, on the
-    item's name. An ingredient the item is named after wins over one that merely
+    The ingredient's own template first, then the line the item was *chosen* to
+    stand in for (product by ingredient id), then the matcher availability uses, on
+    the item's name. An ingredient the item is named after wins over one that merely
     mentions it.
     """
     if item.template_id:
         for ing in ingredients:
             if ing.template_id and ing.template_id == item.template_id:
+                return ing
+        for ing in ingredients:
+            if chosen and chosen.get(ing.id) == item.template_id:
                 return ing
 
     mentioned: RecipeIngredient | None = None

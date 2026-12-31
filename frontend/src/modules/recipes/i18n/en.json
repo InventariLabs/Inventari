@@ -86,6 +86,23 @@
     "unknown_hint": "Not linked to stock, so nobody can say whether you have it.",
     "choose_other_product": "Choose another product"
   },
+  "substitutes": {
+    "has_one": "has a substitute",
+    "count_one": "{{count}} has a substitute",
+    "count_other": "{{count}} have a substitute",
+    "instead_of": "instead of: {{name}}",
+    "at_home": "You have at home",
+    "not_at_home": "Also fits, but you don't have it",
+    "you_have": "you have {{amount}}",
+    "use": "Use",
+    "buy": "Buy",
+    "add_to_shopping": "Add {{name}} to shopping",
+    "name": "Name a substitute",
+    "name_another": "Name another substitute",
+    "search_placeholder": "Which product can stand in for it?",
+    "named": "Substitute saved for all recipes",
+    "failed": "Could not save the substitute"
+  },
   "linking": {
     "title": "Ingredients without a product",
     "subtitle": "Recipe ingredients no product answers for. Link them so availability, cost and picking cover the whole recipe book.",

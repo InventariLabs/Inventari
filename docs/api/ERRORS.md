@@ -1083,6 +1083,7 @@ apart.
 | `STORAGE_TYPE_IN_USE` | Storage location type is in use by {count} locations |
 | `STORAGE_USAGE_IMMUTABLE` | A storage location's purpose is set by the system and cannot be changed. |
 | `STORAGE_VANISHED_DURING_BATCH` | Storage location {location} vanished during the batch. |
+| `SUBSTITUTE_SAME_PRODUCT` | An ingredient cannot stand in for itself. Choose another product |
 | `TEMPLATE_IMPORT_INVALID_FIELD` | The field "{field}" is missing or is not valid. |
 | `TEMPLATE_IMPORT_NOT_JSON` | The file could not be read as a template export — it is not valid JSON. |
 | `TEMPLATE_IMPORT_NOT_RENDERABLE` | The template could not be rendered: line {line}: {problem} |

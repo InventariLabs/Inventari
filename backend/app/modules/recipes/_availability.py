@@ -33,7 +33,7 @@ from app.core.uom_resolver import canonical_unit_symbol
 from app.i18n.service import get_current_lang
 
 from ._crud import list_recipes
-from ._helpers import _item_to_schema
+from ._helpers import _item_to_schema, _location_name, _uom_symbol
 from ._ingredient_matching import (
     IngredientMatch,
     match_templates,
@@ -41,9 +41,16 @@ from ._ingredient_matching import (
     narrowing_fragment,
 )
 from ._picking_fefo import fefo_days_left, fefo_order, is_past
+from ._substitutes import Substitutes, load_substitutes
 from ._uom_helpers import convert_line_qty_for_template, original_unit_symbol
 from .models import Recipe, RecipeIngredient
-from .schemas import IngredientAvailability, RecipeAvailability, RecipeList
+from .schemas import (
+    ChosenSubstitute,
+    IngredientAvailability,
+    RecipeAvailability,
+    RecipeList,
+    SubstituteSchema,
+)
 from .unit_conversion_service import (
     MetricConversion,
     conversion_for_line,
@@ -81,6 +88,8 @@ class StockContext:
     conversions: dict[tuple[str, str], MetricConversion] = field(default_factory=dict)
     #: Finds the DTO of a conversion row's metric unit.
     uoms_by_symbol: dict[str, UomDTO] = field(default_factory=dict)
+    #: What may stand in for a line, and what was chosen to.
+    substitutes: Substitutes = field(default_factory=Substitutes)
 
     def conversion_for(
         self, ingredient_name: str, uom: Any | None
@@ -123,6 +132,8 @@ async def build_stock_context(
     template_ids = {ing.template_id for ing in ingredients if ing.template_id}
     for matches in candidates_by_key.values():
         template_ids.update(match.template_id for match in matches)
+    substitutes = await load_substitutes(db, organization_id, ingredients)
+    template_ids.update(substitutes.products(ingredients))
 
     # Read before the early return: without the units a requirement rounds to the
     # column scale, and an empty pantry would ask for 0.334 of an egg.
@@ -148,6 +159,7 @@ async def build_stock_context(
             today=today,
             conversions=conversions,
             uoms_by_symbol=uoms_by_symbol,
+            substitutes=substitutes,
         )
 
     ids = list(template_ids)
@@ -172,6 +184,7 @@ async def build_stock_context(
         at_partner=at_partner,
         conversions=conversions,
         uoms_by_symbol=uoms_by_symbol,
+        substitutes=substitutes,
     )
 
 
@@ -268,25 +281,26 @@ async def get_recipe_availability(
             scaled_orig_qty = float(
                 core_api.uoms.quantize(ingredient.original_quantity * multiplier, None)
             )
-        ingredients_result.append(
-            _check_ingredient_availability(
-                ingredient=ingredient,
-                required_qty=required_qty,
-                context=context,
-                household=context.conversion_for(ingredient.name, ingredient_uom),
-                household_uom=ingredient_uom,
-                original_quantity=scaled_orig_qty,
-                unrounded_quantity=unrounded_reported,
-                # The rule by which `collect_shopping_items` skips a line: by the
-                # ingredient's product link first, by its name otherwise. Both come
-                # from the recipe row, not from the matched stock.
-                excluded=(
-                    exclusions.excludes(ingredient.name, ingredient.template_id)
-                    if exclusions is not None
-                    else False
-                ),
-            )
+        line = _check_ingredient_availability(
+            ingredient=ingredient,
+            required_qty=required_qty,
+            context=context,
+            household=context.conversion_for(ingredient.name, ingredient_uom),
+            household_uom=ingredient_uom,
+            original_quantity=scaled_orig_qty,
+            unrounded_quantity=unrounded_reported,
+            # The rule by which `collect_shopping_items` skips a line: by the
+            # ingredient's product link first, by its name otherwise. Both come
+            # from the recipe row, not from the matched stock.
+            excluded=(
+                exclusions.excludes(ingredient.name, ingredient.template_id)
+                if exclusions is not None
+                else False
+            ),
         )
+        if line.substitute or line.status in _LACKING and not line.excluded:
+            line.substitutes = _proposals(ingredient, context)
+        ingredients_result.append(line)
 
     optional_ids = {i.id for i in recipe.ingredients if i.is_optional}
     non_optional = [
@@ -304,6 +318,61 @@ async def get_recipe_availability(
         scale=float(multiplier),
         match_percentage=round(match_pct, 2),
         ingredients=ingredients_result,
+    )
+
+
+#: The statuses that leave the cook short of a line's goods.
+_LACKING: frozenset[str] = frozenset({'missing', 'insufficient', 'unknown'})
+
+
+def _proposals(
+    ingredient: RecipeIngredient, context: StockContext
+) -> list[SubstituteSchema]:
+    """The named substitutes of a line but the chosen one, those at home first."""
+    chosen = context.substitutes.chosen_for(ingredient)
+    proposals = [
+        _proposal(template, context)
+        for template_id in context.substitutes.known_for(ingredient)
+        if template_id != chosen
+        and (template := context.templates_by_id.get(template_id)) is not None
+    ]
+    return sorted(proposals, key=lambda p: (not p.at_home, p.name.casefold()))
+
+
+def _proposal(template: ProductTemplateDTO, context: StockContext) -> SubstituteSchema:
+    """How much of one substitute is at home, in its own measure, and where."""
+    usable = usable_items(
+        fefo_order(context.items_by_template.get(template.id, []), context.today),
+        context.today,
+    )
+    if not sum(Decimal(str(item.quantity or 0)) for item in usable):
+        return SubstituteSchema(template_id=template.id, name=template.name)
+    first = usable[0]
+    unit = context.uoms_by_id.get(first.uom_id) if first.uom_id else None
+    total = total_available(usable, unit, template, context.uoms_by_id)
+    held = Decimal(str(first.quantity or 0)) if total is None else total
+    return SubstituteSchema(
+        template_id=template.id,
+        name=template.name,
+        at_home=True,
+        # Records in measures that do not meet are not added up.
+        available_quantity=float(held),
+        uom_symbol=_uom_symbol(first),
+        location=_location_name(first),
+    )
+
+
+def _line_stock(
+    ingredient: RecipeIngredient, context: StockContext
+) -> tuple[list[ItemDTO], str | None, ProductTemplateDTO | None]:
+    """The stock a line is cooked from: the chosen substitute's, else its own."""
+    chosen = context.substitutes.chosen_for(ingredient)
+    if chosen is None:
+        return _resolve_stock(ingredient, context)
+    return (
+        context.items_by_template.get(chosen, []),
+        'exact',
+        context.templates_by_id.get(chosen),
     )
 
 
@@ -459,7 +528,10 @@ def _check_ingredient_availability(
         'excluded': excluded,
     }
 
-    items, match_type, template = _resolve_stock(ingredient, context)
+    items, match_type, template = _line_stock(ingredient, context)
+    chosen = context.substitutes.chosen_for(ingredient)
+    if chosen is not None and template is not None:
+        base['substitute'] = ChosenSubstitute(template_id=chosen, name=template.name)
 
     if not items:
         nameable = bool(ingredient.template_id) or matching_key(ingredient) is not None
@@ -551,7 +623,7 @@ async def _find_available_items(
     Stock past its date is left out: a picker must not be sent to fetch it.
     """
     context = await build_stock_context(db, [ingredient], organization_id)
-    items, _, _ = _resolve_stock(ingredient, context)
+    items, _, _ = _line_stock(ingredient, context)
     return fefo_order(
         (item for item in items if not is_past(item, context.today)), context.today
     )

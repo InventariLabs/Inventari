@@ -106,8 +106,16 @@ function RowDetails({
         />
       </span>
       <div className="min-w-0 flex-1">
-        <p className="text-sm font-medium text-on break-words">{item.name}</p>
+        <p className="text-sm font-medium text-on break-words">
+          {item.substitute_name ?? item.name}
+        </p>
+        {item.substitute_name && (
+          <p className="text-xs text-on-muted break-words mt-0.5">
+            {t("substitutes.instead_of", { name: item.name })}
+          </p>
+        )}
         {item.is_linked &&
+          !item.substitute_name &&
           item.template_name &&
           item.template_name.trim() !== item.name.trim() && (
             <p

@@ -56,6 +56,8 @@ class AddToShoppingListRequest(BaseModel):
     ingredient_id: UUID | None = None
     """Add only this ingredient's goods, also when their measure cannot be compared
     with the shelf's. Every ingredient the recipe lacks when null."""
+    substitute_template_id: UUID | None = None
+    """Buy this named substitute for ``ingredient_id`` instead of its own goods."""
 
 
 class LinkIngredientTemplateRequest(BaseModel):

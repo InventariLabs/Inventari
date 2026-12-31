@@ -1,8 +1,9 @@
-import { Fragment, useState, type ReactNode } from "react";
+import { Fragment, useCallback, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Loader2, RefreshCw, ChevronDown } from "lucide-react";
 import { useRecipeAvailability } from "../hooks/useRecipes";
 import { cookbookRows, type CookbookRow } from "../instructionLayout";
+import { IngredientDetailsPopover } from "./IngredientDetailsPopover";
 import { IngredientDetailsSheet } from "./IngredientDetailsSheet";
 import IngredientRow from "./IngredientRow";
 import { AddMissingToList } from "./AddMissingToList";
@@ -10,6 +11,7 @@ import { InstructionsView } from "./InstructionsView";
 import { hasMarkdown } from "@/modules/shared/components/MarkdownView";
 import { Button } from "@/components/ui/Button";
 import { FoldRow, RecordFrame, useRecordOnPhone } from "@/module-sdk";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 import ServingsSelector from "./ServingsSelector";
 import { Card } from "@/components/ui/Card";
 import type { IngredientAvailability } from "@/modules/recipes/types/core";
@@ -17,17 +19,20 @@ import {
   groupBySection,
   ingredientStanding,
   isSpiceQuantity,
+  offersSubstitute,
   SECTION_HEADING_CLASS,
 } from "../utils";
 
 /**
  * A seasoning folded away. The fold is by portion size, not by need: one that is
  * not at home stays in view, or the summary counts something found only behind a
- * section labelled for its size. A line of a named group stays under its heading.
+ * section labelled for its size. A line of a named group stays under its heading,
+ * and one cooked with a substitute stays where its note is read.
  */
 function isFolded(ing: IngredientAvailability): boolean {
   return (
     !ing.section_name &&
+    !ing.substitute &&
     ingredientStanding(ing) === "have" &&
     (ing.is_spice || isSpiceQuantity(ing.required_quantity, ing.required_uom))
   );
@@ -39,6 +44,7 @@ function Summary({ ingredients }: { ingredients: IngredientAvailability[] }) {
   const standings = ingredients.map(ingredientStanding);
   const have = standings.filter((standing) => standing === "have").length;
   const check = standings.filter((standing) => standing === "check").length;
+  const substitutable = ingredients.filter(offersSubstitute).length;
   return (
     <p className="text-xs text-on-muted" data-testid="have-of">
       {t("availability.have_of", { have, total: ingredients.length })}
@@ -47,6 +53,14 @@ function Summary({ ingredients }: { ingredients: IngredientAvailability[] }) {
           {" · "}
           <span className="font-semibold text-on-warning">
             {t("availability.to_check", { number: check })}
+          </span>
+        </>
+      )}
+      {substitutable > 0 && (
+        <>
+          {" · "}
+          <span className="font-semibold text-on-warning">
+            {t("substitutes.count", { count: substitutable })}
           </span>
         </>
       )}
@@ -93,16 +107,27 @@ function SpiceFold({
   );
 }
 
+/** The press that opens a line, and the line whose details stand beside it. */
+interface LineActions {
+  onOpen: (ingredientId: string, line: HTMLElement) => void;
+  openId?: string;
+}
+
 /** One row's ingredients under their group headings. */
 function RowIngredients({
   onOpen,
+  openId,
   sections,
-}: {
-  onOpen: (ingredientId: string) => void;
+}: LineActions & {
   sections: CookbookRow<IngredientAvailability>["sections"];
 }) {
   const line = (ing: IngredientAvailability) => (
-    <IngredientRow key={ing.ingredient_id} ingredient={ing} onOpen={onOpen} />
+    <IngredientRow
+      key={ing.ingredient_id}
+      ingredient={ing}
+      onOpen={onOpen}
+      open={ing.ingredient_id === openId}
+    />
   );
   return sections.map(({ name, items }) => {
     const spices = items.filter(isFolded);
@@ -118,8 +143,7 @@ function RowIngredients({
   });
 }
 
-interface CookbookProps {
-  onOpen: (ingredientId: string) => void;
+interface CookbookProps extends LineActions {
   rows: CookbookRow<IngredientAvailability>[];
   /** What stands for the ingredients while there are none to list. */
   placeholder: ReactNode;
@@ -156,6 +180,7 @@ function PhoneRows({ onOpen, rows, placeholder, markdown }: CookbookProps) {
  * too narrow for both. */
 function WideRows({
   onOpen,
+  openId,
   rows,
   placeholder,
   markdown,
@@ -193,7 +218,11 @@ function WideRows({
         >
           <div className="bg-surface-inset/40 px-5 py-1">
             {index === 0 && placeholder}
-            <RowIngredients onOpen={onOpen} sections={row.sections} />
+            <RowIngredients
+              onOpen={onOpen}
+              openId={openId}
+              sections={row.sections}
+            />
           </div>
           {row.steps.trim() && (
             <div className="min-w-0 px-5 py-4">
@@ -204,6 +233,21 @@ function WideRows({
       ))}
     </>
   );
+}
+
+/** The width from which the ingredients and their steps make two columns. */
+const TWO_COLUMNS = "(min-width: 1280px)";
+
+/** The line whose details are open; a second press on it closes them. */
+function useOpenLine() {
+  const [open, setOpen] = useState<{ id: string; line: HTMLElement } | null>(
+    null,
+  );
+  const openLine = useCallback((id: string, line: HTMLElement) => {
+    setOpen((shown) => (shown?.id === id ? null : { id, line }));
+  }, []);
+  const close = useCallback(() => setOpen(null), []);
+  return { open, openLine, close };
 }
 
 interface RecipeAvailabilityCheckerProps {
@@ -229,9 +273,12 @@ export default function RecipeAvailabilityChecker({
 
   const rows = cookbookRows(instructions ?? "", groupBySection(ingredients));
   const markdown = hasMarkdown(instructions ?? "");
+  const { open, openLine, close } = useOpenLine();
   // Read from the list on every render, so the open details follow a new link.
-  const [openId, setOpenId] = useState<string | null>(null);
-  const opened = ingredients.find((i) => i.ingredient_id === openId);
+  const opened = ingredients.find((i) => i.ingredient_id === open?.id);
+  // Beside the line only where the steps stand beside the list.
+  const twoColumns = useMediaQuery(TWO_COLUMNS);
+  const beside = !isPhone && twoColumns && rows.some((row) => row.steps.trim());
 
   const servings = (
     <ServingsSelector
@@ -268,15 +315,23 @@ export default function RecipeAvailabilityChecker({
   const summary = ingredients.length > 0 && (
     <Summary ingredients={ingredients} />
   );
-  const details = opened && (
-    <IngredientDetailsSheet
-      key={opened.ingredient_id}
-      ingredient={opened}
-      recipeId={recipeId}
-      activeServings={activeServings}
-      onClose={() => setOpenId(null)}
-    />
-  );
+  const shown = opened && {
+    ingredient: opened,
+    recipeId,
+    activeServings,
+    onClose: close,
+  };
+  const details =
+    shown &&
+    (beside && open ? (
+      <IngredientDetailsPopover
+        key={shown.ingredient.ingredient_id}
+        anchor={open.line}
+        {...shown}
+      />
+    ) : (
+      <IngredientDetailsSheet key={shown.ingredient.ingredient_id} {...shown} />
+    ));
 
   if (isPhone) {
     return (
@@ -286,7 +341,7 @@ export default function RecipeAvailabilityChecker({
           {summary}
         </div>
         <PhoneRows
-          onOpen={setOpenId}
+          onOpen={openLine}
           rows={rows}
           placeholder={placeholder}
           markdown={markdown}
@@ -305,7 +360,8 @@ export default function RecipeAvailabilityChecker({
     <>
       <Card className="p-0 overflow-hidden shadow-sm">
         <WideRows
-          onOpen={setOpenId}
+          onOpen={openLine}
+          openId={beside ? open?.id : undefined}
           rows={rows}
           placeholder={placeholder}
           markdown={markdown}

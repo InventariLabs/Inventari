@@ -16,6 +16,7 @@ from ._picking_session_helpers import (
     _ingredient_to_checklist_item,
 )
 from ._schemas_recipe import INGREDIENT_QUANTITY_MAX
+from ._substitutes import drop_recipe_choices
 from .models import PickingSession, PickingSessionItem
 from .schemas import (
     PickingStartResponse,
@@ -42,6 +43,7 @@ async def record_cooking_session(
     recipe = await get_recipe(db, recipe_id, org_id)
     if not recipe:
         raise NotFoundException('recipe', lang)
+    await drop_recipe_choices(db, org_id, recipe_id)
 
     finished_at = datetime.now(UTC)
     if session_id is not None:

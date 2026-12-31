@@ -1019,13 +1019,32 @@ the recipe writes it, and the name. The line above the ingredients says how many
 you have and how many to check. The servings control rescales the view,
 nutrition and cost without changing the recipe.
 
-Tap an ingredient for the rest. Its details say how it stands — **Available**,
+Tap an ingredient for the rest; on a wide screen they open beside its line, over
+the instructions. Its details say how it stands — **Available**,
 **Similar**, **Not enough**, **Missing**, **Unknown**, or **Cannot be compared**
 (the shelf counts the ingredient in another measure, so no comparison is made) —
 which product you have, how much, on which shelf and until when, with a warning
 when the pack due first is within 30 days of its date and a later-dated one is
 in stock too. An amount given in cups or spoons also shows what it counts as in
 stock. The buttons under it are described below.
+
+**Substitutes.** When an ingredient is missing, its details let you **Name a
+substitute**: any product that can stand in for it. Inventari remembers the pair
+for every recipe, and it works the other way round too where the ingredient is
+linked to a product. It proposes only what somebody has named. A line with one
+at home says *has a substitute*, and the line above the ingredients counts such
+lines.
+
+- **Use**, beside a substitute you have at home, counts the line as at home. The
+  line then shows the substitute, *instead of* the ingredient, and taking from
+  stock takes the substitute. **Undo**, in the same details, puts the ingredient
+  back. The choice ends once the recipe is cooked, and the recipe itself never
+  changes.
+- **Buy**, beside a substitute you do not have, puts that one on the shopping
+  list in place of the ingredient.
+
+Amounts are taken one for one — 400 ml of one for 400 ml of the other. Where the
+two measures cannot be compared, the line says so.
 
 The page reads like a cookbook. A heading in the instructions that carries the
 name of an ingredient group (letter case aside) puts the steps under it beside
@@ -1042,7 +1061,8 @@ the ingredients stand together, beside the whole instructions.
 - **Always at home**, in the same details, marks something you never want on a
   meal-plan shopping list.
 - **Add to shopping list**, in the same details, adds that one ingredient, also
-  when its amount cannot be compared with the shelf's.
+  when its amount cannot be compared with the shelf's. On an ingredient you
+  lack, the button names it: **Add eggs to shopping**.
 - **Record the weight or volume per piece** opens the product, so that pieces on
   the shelf can be compared with the grams or millilitres a recipe asks for.
 - **Add missing** (**To shopping list** on a phone) adds the ingredients you

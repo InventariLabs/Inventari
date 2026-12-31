@@ -5525,6 +5525,15 @@ DEMO_RECIPES = [
 ]
 
 
+#: What the pantry holds that stands in for a near miss's missing ingredient:
+#: (ingredient name, catalogue name).
+DEMO_SUBSTITUTES = [
+    ('Coconut Milk', 'Cream 30%'),
+    ('Parmesan', 'Gouda Cheese'),
+    ('Fresh Basil', 'Dried Basil'),
+]
+
+
 def _create_recipes_demo(db, org_id, created_by) -> int:
     """Recipes cooked from the shelf this seed just filled, and a few near misses,
     for the "I can cook" filter.
@@ -5596,8 +5605,26 @@ def _create_recipes_demo(db, org_id, created_by) -> int:
             )
         created += 1
 
+    _name_demo_substitutes(db, org_id, templates)
     db.flush()
     return created
+
+
+def _name_demo_substitutes(db, org_id, templates) -> None:
+    from app.modules.recipes._name_matching import match_key
+    from app.modules.recipes.models import RecipeSubstitute
+
+    for ingredient_name, substitute_name in DEMO_SUBSTITUTES:
+        if substitute_name not in templates:
+            continue
+        db.add(
+            RecipeSubstitute(
+                organization_id=org_id,
+                name_key=match_key(ingredient_name),
+                substitute_template_id=templates[substitute_name][0],
+                substitute_name_key=match_key(substitute_name),
+            )
+        )
 
 
 DEMO_MEAL_PLAN_NAME = 'This week'

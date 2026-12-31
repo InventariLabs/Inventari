@@ -86,6 +86,23 @@
     "unknown_hint": "Sin vincular a las existencias: no se sabe si lo tienes.",
     "choose_other_product": "Elegir otro producto"
   },
+  "substitutes": {
+    "has_one": "hay un sustituto",
+    "count_one": "{{count}} tiene sustituto",
+    "count_other": "{{count}} tienen sustituto",
+    "instead_of": "en lugar de: {{name}}",
+    "at_home": "Tienes en casa",
+    "not_at_home": "También sirve, pero no lo tienes",
+    "you_have": "tienes {{amount}}",
+    "use": "Usar",
+    "buy": "Comprar",
+    "add_to_shopping": "Añadir a la compra: {{name}}",
+    "name": "Indicar un sustituto",
+    "name_another": "Indicar otro sustituto",
+    "search_placeholder": "¿Qué producto puede sustituirlo?",
+    "named": "Sustituto guardado para todas las recetas",
+    "failed": "No se pudo guardar el sustituto"
+  },
   "linking": {
     "title": "Ingredientes sin producto",
     "subtitle": "Ingredientes de recetas sin producto correspondiente. Vincúlalos para que disponibilidad, coste y preparación cubran todo el recetario.",

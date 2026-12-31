@@ -86,6 +86,23 @@
     "unknown_hint": "Non lié au stock : impossible de savoir si vous en avez.",
     "choose_other_product": "Choisir un autre produit"
   },
+  "substitutes": {
+    "has_one": "un substitut existe",
+    "count_one": "{{count}} avec un substitut",
+    "count_other": "{{count}} avec un substitut",
+    "instead_of": "à la place de : {{name}}",
+    "at_home": "Vous avez à la maison",
+    "not_at_home": "Convient aussi, mais vous n'en avez pas",
+    "you_have": "vous avez {{amount}}",
+    "use": "Utiliser",
+    "buy": "Acheter",
+    "add_to_shopping": "Ajouter aux courses : {{name}}",
+    "name": "Indiquer un substitut",
+    "name_another": "Indiquer un autre substitut",
+    "search_placeholder": "Quel produit peut le remplacer ?",
+    "named": "Substitut enregistré pour toutes les recettes",
+    "failed": "Impossible d'enregistrer le substitut"
+  },
   "linking": {
     "title": "Ingrédients sans produit",
     "subtitle": "Des ingrédients de recettes sans produit correspondant. Liez-les pour que la disponibilité, le coût et la préparation couvrent tout le livre de recettes.",

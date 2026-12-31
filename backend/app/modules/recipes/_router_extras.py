@@ -175,6 +175,7 @@ def register_extras_routes(router: APIRouter) -> None:  # noqa: C901 - route reg
             shopping_list_id=data.shopping_list_id,
             lang=get_current_lang(),
             ingredient_id=data.ingredient_id,
+            substitute_id=data.substitute_template_id,
         )
 
     @router.post('/{recipe_id}/image', response_model=RecipeImageResponse)
