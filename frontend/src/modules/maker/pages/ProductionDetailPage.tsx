@@ -103,12 +103,8 @@ function openRunHeading(
   isPhone: boolean,
   now: Moment,
 ): { title: string; subtitle: string } {
-  const name = order?.output_template_name ?? t("detail.title");
-  if (!order) return { title: name, subtitle: t("detail.subtitle") };
-  const title =
-    order.number && !isPhone
-      ? t("detail.titleNumbered", { name, number: order.number })
-      : name;
+  const title = order?.output_template_name ?? t("detail.title");
+  if (!order) return { title, subtitle: t("detail.subtitle") };
   let subtitle: string;
   if (order.status === "IN_PROGRESS") {
     subtitle = inProgressSubtitle(t, order, locale, isPhone, now);
@@ -122,8 +118,18 @@ function openRunHeading(
       ? t("fromIngredients.estimateSummary", { qty })
       : t("detail.plannedSummary", { qty });
   }
-  if (isPhone && order.number) subtitle = `${order.number} · ${subtitle}`;
   return { title, subtitle };
+}
+
+/** The number the run is filed and printed under. */
+function DocumentNumber({ order }: { order: ProductionOrder }) {
+  const { t } = useTranslation("maker");
+  if (!order.number) return null;
+  return (
+    <p className="text-xs text-on-muted" data-testid="maker-detail-number">
+      {t("detail.documentNumber", { number: order.number })}
+    </p>
+  );
 }
 
 /** The stock item the run's output went into. */
@@ -276,6 +282,7 @@ export default function ProductionDetailPage() {
         <StaleRecordNotice error={error} onRetry={() => void refetch()} />
         <ClosedRun key={order.id} order={order} />
         {addOns}
+        <DocumentNumber order={order} />
       </div>
     );
   }
@@ -349,6 +356,7 @@ export default function ProductionDetailPage() {
       )}
 
       {addOns}
+      <DocumentNumber order={order} />
 
       <CompleteRunDialog
         order={order}

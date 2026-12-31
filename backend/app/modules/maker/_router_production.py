@@ -365,7 +365,7 @@ async def list_production_orders(
     status: str | None = Query(
         None, pattern='^(DRAFT|IN_PROGRESS|COMPLETED|CANCELLED|REVERSED)$'
     ),
-    sort: str = Query('newest', pattern='^(newest|oldest|cost_desc)$'),
+    sort: str = Query('newest', pattern='^(newest|oldest|cost_desc|stage)$'),
     date_from: date_type | None = Query(None),
     date_to: date_type | None = Query(None),
     planned_from: date_type | None = Query(None),

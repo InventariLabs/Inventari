@@ -127,7 +127,7 @@ describe("closing a run asks what it needs", () => {
   it("calls the goods' batch by a name the run does not already wear", () => {
     openDialog();
 
-    expect(screen.getByLabelText("Output batch")).toBe(
+    expect(screen.getByLabelText("Label number")).toBe(
       screen.getByTestId("maker-complete-batch"),
     );
   });
@@ -213,7 +213,7 @@ describe("closing a run asks what it needs", () => {
 
     expect(screen.getByTestId("maker-complete-batch")).toHaveValue("");
     expect(
-      screen.getByText(/named after the day it was made, such as \d{8}-1/),
+      screen.getByText(/the number is the day it was made, such as \d{8}-1/),
     ).toBeInTheDocument();
   });
 

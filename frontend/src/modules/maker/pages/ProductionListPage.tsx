@@ -20,6 +20,7 @@ import {
 import { useProductionOrders } from "@/modules/maker/hooks/useProduction";
 import { useDuplicateOrderNavigation } from "@/modules/maker/hooks/useDuplicateOrderNavigation";
 import { DuplicateOrderButton } from "@/modules/maker/components/DuplicateOrderButton";
+import { NextStepLine } from "@/modules/maker/components/NextStepLine";
 import { useCanWrite } from "@/hooks/useCanWrite";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
 import { startPath } from "@/modules/maker/lib/startPath";
@@ -47,6 +48,9 @@ const STATUS_FILTERS: (ProductionStatus | "ALL")[] = [
   "COMPLETED",
   "CANCELLED",
 ];
+
+/** What is being made, then what is planned, then what is finished. */
+const DEFAULT_SORT = "stage";
 
 /** Cards or rows, remembered per list. */
 const VIEW_STORAGE_KEY = "maker:production-view";
@@ -208,7 +212,7 @@ function useRunListAddress() {
   const list = useFilteredList(
     {
       status: { default: "ALL" },
-      sort: { default: "newest", narrows: false },
+      sort: { default: DEFAULT_SORT, narrows: false },
       dateFrom: { default: "", urlKey: "date_from" },
       dateTo: { default: "", urlKey: "date_to" },
     },
@@ -224,7 +228,7 @@ function activeFilterCountOf(values: {
   dateFrom: string;
   dateTo: string;
 }) {
-  return [values.sort !== "newest", values.dateFrom, values.dateTo].filter(
+  return [values.sort !== DEFAULT_SORT, values.dateFrom, values.dateTo].filter(
     Boolean,
   ).length;
 }
@@ -240,9 +244,9 @@ function RunListTop({
   onViewMode,
 }: {
   address: ReturnType<typeof useRunListAddress>;
-  /** Every batch the filters leave, on all pages. */
+  /** Everything the filters leave, on all pages. */
   total: number;
-  /** The batches of this page, and those of them the search leaves. */
+  /** The rows of this page, and those of them the search leaves. */
   onPage: number;
   found: number;
   /** The list is loading or failed, so there is nothing to count. */
@@ -279,7 +283,7 @@ function RunListTop({
     onDateToChange: (value: string) => list.setFilter("dateTo", value),
   };
   const resetFilters = () => {
-    list.setFilter("sort", "newest");
+    list.setFilter("sort", DEFAULT_SORT);
     list.setFilter("dateFrom", "");
     list.setFilter("dateTo", "");
   };
@@ -499,7 +503,7 @@ function ProductionList() {
             isDuplicating={isDuplicating}
             sort={sort}
             onSortByCost={() =>
-              setSort(sort === "cost_desc" ? "newest" : "cost_desc")
+              setSort(sort === "cost_desc" ? DEFAULT_SORT : "cost_desc")
             }
           />
         ) : (
@@ -511,11 +515,7 @@ function ProductionList() {
                 onClick={() => navigate(`/maker/production/${order.id}`)}
               >
                 <div className="flex items-start justify-between gap-3">
-                  <h2 className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5 font-semibold text-sm">
-                    {/* The number tells two runs of one product apart. A legacy
-                        run without one shows its short UUID. On a phone the
-                        number wraps whole under the name instead of being cut
-                        mid-figure. */}
+                  <h2 className="min-w-0 font-semibold text-sm">
                     <Link
                       to={`/maker/production/${order.id}`}
                       className="min-w-0 max-w-full break-words py-1 hover:text-accent focus-visible:text-accent"
@@ -526,18 +526,11 @@ function ProductionList() {
                         </span>
                       )}
                     </Link>
-                    {order.number && (
-                      <span
-                        className="shrink-0 whitespace-nowrap font-mono text-xs text-on-muted font-normal"
-                        data-testid="maker-order-number"
-                      >
-                        {order.number}
-                      </span>
-                    )}
                   </h2>
                   <ProductionStatusBadge status={order.status} />
                 </div>
                 <div className="mt-3 text-sm">
+                  <NextStepLine order={order} />
                   <div className="font-semibold">
                     <CardSize order={order} />
                   </div>
@@ -559,9 +552,19 @@ function ProductionList() {
                       })}
                     </div>
                   )}
-                  <div className="text-on-muted text-xs mt-1 flex items-center gap-1">
-                    <Calendar size={12} />
-                    <RunDayText order={order} />
+                  <div className="text-on-muted text-xs mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                    <span className="flex items-center gap-1">
+                      <Calendar size={12} />
+                      <RunDayText order={order} />
+                    </span>
+                    {order.number && (
+                      <span
+                        className="whitespace-nowrap font-mono"
+                        data-testid="maker-order-number"
+                      >
+                        {order.number}
+                      </span>
+                    )}
                   </div>
                 </div>
                 <div className="mt-2 flex justify-end gap-2">

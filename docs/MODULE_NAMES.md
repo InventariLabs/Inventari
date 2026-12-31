@@ -298,11 +298,15 @@ Rules:
   them. The two modules are told apart by their names, *Production* and *Recipes*, and by the
   workspace-mode screen that describes each, not by a second noun for the same thing.
 - A dialog that closes a batch also names the batch the goods are filed under. That field is
-  the **output batch** (Polish **partia wyrobu**), so the two are told apart where they meet.
-- Polish `maker` UI uses **receptura** and **partia**, consistently; **receptura** stays in
-  opposition to **przepis** (`recipes`). German, French, Spanish and Portuguese keep one term
-  per module (Formel, formule, fórmula, fórmula), because there the kitchen module's word is
-  a different one.
+  the **label number** (Polish **numer na etykietę**), so the two are told apart where they meet.
+- Polish `maker` UI says **receptura** and, for one making of it, **wyrób**, consistently;
+  **receptura** stays in opposition to **przepis** (`recipes`). German, French, Spanish and
+  Portuguese keep one term per module for the recipe (Formel, formule, fórmula, fórmula),
+  because there the kitchen module's word is a different one, and call the making *Ansatz*,
+  *préparation*, *tanda* and *preparo*.
+- In those five languages the word for a lot of goods (*partia*, *Charge*, *lot*, *lote*)
+  never names the making: it names goods in stock, their numbers and their best-before
+  dates, in Production as in the warehouse.
 - Rescue adjectives like "culinary" in `maker` copy ("Based on a culinary recipe") are a
   smell of this collision; where a screen shows both, it names the source module instead.
 - Technical names stay: the `/maker/recipes` route, `recipe_service.py`, `RecipeCard`,

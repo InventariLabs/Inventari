@@ -56,7 +56,7 @@ describe("the figures of an open run", () => {
   it("names the batch the run put its output into, beside its day", () => {
     render(<ProductionOrderStats order={order({ output_lot_name: "B-01" })} />);
 
-    expect(screen.getByText("Output batch: B-01")).toBeInTheDocument();
+    expect(screen.getByText("Label number: B-01")).toBeInTheDocument();
   });
 
   it("renders an em dash when there is no production date", () => {

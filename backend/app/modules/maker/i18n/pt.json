@@ -1,7 +1,7 @@
 {
-  "event.maker.batch_cancelled": "Um lote foi cancelado",
-  "event.maker.batch_finished": "Um lote foi concluído",
-  "event.maker.batch_moved": "Um lote planejado foi movido para outro dia ou teve o tamanho alterado",
-  "event.maker.batch_started": "Um lote foi iniciado",
-  "event.maker.portion_added": "Uma parte pronta de um lote foi adicionada ao estoque"
+  "event.maker.batch_cancelled": "Um preparo foi cancelado",
+  "event.maker.batch_finished": "Um preparo foi concluído",
+  "event.maker.batch_moved": "Um preparo planejado foi movido para outro dia ou teve o tamanho alterado",
+  "event.maker.batch_started": "Um preparo foi iniciado",
+  "event.maker.portion_added": "Uma parte pronta de um preparo foi adicionada ao estoque"
 }

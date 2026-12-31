@@ -184,7 +184,7 @@ test.describe.serial("Maker exploratory", () => {
         .waitForLoadState("networkidle", { timeout: 15000 })
         .catch(() => {});
 
-      const newBtn = page.getByRole("button", { name: /new batch/i }).first();
+      const newBtn = page.getByRole("button", { name: /start making/i }).first();
       await expect(newBtn).toHaveCount(1);
       await newBtn.click();
 

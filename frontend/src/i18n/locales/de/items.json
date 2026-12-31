@@ -614,7 +614,7 @@
     "backToList": "Zurück zu den Produkten",
     "removalStrategy": "Ausgabereihenfolge",
     "batch": "Charge",
-    "productionBatch": "Produktionscharge",
+    "productionBatch": "Produktionsnummer",
     "productionCost": "Herstellungskosten",
     "previousPlace": "Vorher: {{lastLocation}}",
     "virtualStorageHintUsedUp": "{{location}}: Das System hat diesen Datensatz hier abgelegt, als sein Bestand aufgebraucht war — er zählt nicht mehr zum Bestand. „Zurückbringen“ bringt ihn nach {{lastLocation}} zurück; danach können Sie die Menge wieder hinzufügen."

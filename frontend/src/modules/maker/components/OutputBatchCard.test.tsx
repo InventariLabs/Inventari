@@ -169,7 +169,7 @@ describe("OutputBatchCard", () => {
 
     expect(screen.getByText("Jars from this batch")).toBeInTheDocument();
     expect(screen.getByTestId("maker-output-batch-code")).toHaveTextContent(
-      "Batch code 20261102-1",
+      "Number 20261102-1",
     );
     fireEvent.click(screen.getByTestId("maker-print-batch-labels"));
     expect(screen.getByTestId("label-sheet")).toHaveTextContent("Jar labels");
@@ -231,9 +231,7 @@ describe("OutputBatchCard for a run filled in portions", () => {
 
     // The label sheet takes one batch: each one has its own button.
     expect(screen.getAllByTestId("maker-print-batch-labels")).toHaveLength(3);
-    fireEvent.click(
-      screen.getByRole("button", { name: "Print batch labels: WB" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Print labels: WB" }));
 
     expect(screen.getByTestId("label-sheet")).toHaveTextContent("lot-b|4|");
   });

@@ -827,8 +827,8 @@ about its state.
 **Came in**, the receipts that brought the batch in, and under **Went out**,
 the deliveries and batches that sent it out — each with its document,
 partner and address, date and quantity. Moves between your own locations are
-left out. A batch that named an **Output batch** leads to that batch, and its
-own deliveries follow below. **Export** downloads the
+left out. Where it went into something made in Production, the trace goes on to the
+goods made, and their own deliveries follow below. **Export** downloads the
 same trace as a spreadsheet to hand to an inspector.
 
 Which batch leaves first is set on the product, under **Which stock leaves
@@ -2459,7 +2459,7 @@ two or the recipe says the labour may be counted twice.
 
 ### 12.2 Making a batch
 
-Start from a recipe's card with **Produce**, or from **Batches → New batch**
+Start from a recipe's card with **Produce**, or from **Batches → Start making**
 (which uses the product's main recipe). Both open one page that asks one thing
 first: where the output is a weight or a volume, how much you have of the main
 ingredient (the heaviest line, or the classes together); where it is counted,
@@ -2475,7 +2475,7 @@ day plans it (**Plan it**), an earlier day records a start in the past.
 **Already made** records a finished batch in one go (**Save as made**); a role
 that may not change stock can only plan. **More** holds the rest, filled in
 already: where the output goes (asked on the page while no place is known), the
-batch of the output, notes, the batches the ingredients are taken from,
+number for the label, notes, the batches the ingredients are taken from,
 **Preview cost** and **Sale price**.
 
 Where you start from what you have, the lines begin at one batch of the recipe;
@@ -2489,7 +2489,7 @@ the recipe's, with the loss in percent and in money. The recipe's page lists
 what recent such batches gave, and **Use the average** makes that average the
 recipe's own yield.
 
-![The list of batches as cards, under the Recipes, Batches, Plan and Settings tabs and with a New batch button: three planned batches of plum butter covered and one partly covered, one batch in progress with $79.47 of ingredients taken so far in the batch DAMSON-A, and one completed batch with 11.4 kg made, its cost of $95.36 and a margin of $109.84](images/production-runs.webp)
+![The list of batches as cards, under the Recipes, Batches, Plan and Settings tabs and with a button that starts a new one: three planned batches of plum butter covered and one partly covered, one batch in progress with $79.47 of ingredients taken so far under the label number DAMSON-A, and one completed batch with 11.4 kg made, its cost of $95.36 and a margin of $109.84](images/production-runs.webp)
 
 **Production → Plan** shows the planned batches of a week or a month by day (a
 list by day on a phone). **Move** puts a batch on another day. Each batch says
@@ -2547,7 +2547,7 @@ came out, also for a recipe without steps, and **Finish** in the header opens
 it. Beside the steps are the weight that went in and the weight expected, and
 the ingredients with their cost. Under **Part already ready? Add it to stock
 now — the batch stays open**, **Add a ready part** puts part of the output on the shelf with its own
-day and batch (bottling part of a vat).
+day and label number (bottling part of a vat).
 
 **Finish batch** takes the quantity the whole batch made, ready parts included,
 the day it closed, and under **Ingredients used** what each ingredient really
@@ -2574,11 +2574,11 @@ its page (under **Stock changes, photos and notes** while the batch is under
 way). **Edit notes** changes them while the batch is open, and **Change** once
 it is closed. Each change is kept in the audit log and moves no stock.
 
-![A batch in progress: 10 kg of plum butter started on 21 December with an ingredient cost of $79.47, the buttons Cancel batch, Finish batch and Duplicate, two of its four steps ticked with the day each was done, the first 4 kg already on a shelf in the batch DAMSON-A, and the damson plums, sugar and cinnamon it took at their FIFO cost](images/production-run-in-progress.webp)
+![A batch in progress: 10 kg of plum butter started on 21 December with an ingredient cost of $79.47, the buttons Cancel batch, Finish batch and Duplicate, two of its four steps ticked with the day each was done, the first 4 kg already on a shelf under the label number DAMSON-A, and the damson plums, sugar and cinnamon it took at their FIFO cost](images/production-run-in-progress.webp)
 
 ![The same batch in progress in dark mode](images/production-run-in-progress-dark.webp)
 
-![A batch in progress on a phone: the plum butter batch with its cost so far, its output batch DAMSON-A and the buttons to finish, cancel or duplicate it](images/production-run-in-progress-phone.webp)
+![A batch in progress on a phone: the plum butter batch with its cost so far, its label number DAMSON-A and the buttons to finish, cancel or duplicate it](images/production-run-in-progress-phone.webp)
 
 ![A finished batch in dark mode: 11.4 kg of plum butter made from a 12 kg plan, a total cost of $95.36 and a margin of $109.84, the buttons Undo finish, Especially good batch, Make again like this and Duplicate, the damson plums, sugar and cinnamon it consumed at their FIFO cost, and the stock moves it made](images/production-run-dark.webp)
 
@@ -2588,15 +2588,15 @@ you made.
 
 ### 12.3 Batches, dates and labels
 
-Every batch you finish puts what it made into an output batch. Name it in
-**Batch of the output (optional)**, under **More**, when you start or plan the
+Every batch you finish puts what it made into stock under a label number. Type it
+in **Number for the label (optional)**, under **More**, when you start or plan the
 batch, or leave the field
-empty and the batch names one itself from its day and a counter — `20261115-1`,
-then `20261115-2` for the second batch of that product that day. The output
-batch carries the day the batch was made and an **Expiry date**: the product's
+empty and the batch makes one itself from its day and a counter — `20261115-1`,
+then `20261115-2` for the second batch of that product that day. The goods under
+that number carry the day the batch was made and an **Expiry date**: the product's
 **Keeps for** days — set under **Shelf life** in the product's **Edit product**
 form (chapter 3.5) — added to that day. Closing a batch, or saving one as
-already made, proposes that date; change it if this output batch keeps for less
+already made, proposes that date; change it if what you made keeps for less
 or longer. The stock the batch puts away carries the same date, so the expiry
 lists, To do and the earliest-date-first order treat it like goods you
 received.
@@ -2621,7 +2621,7 @@ batch, up to 10 MB, in the types a product's attachments take.
 
 The header has **Print labels** and **Make again**; the rest is in the ⋯ menu.
 
-- **Print labels** prints the labels — the product, the batch code in bars, the
+- **Print labels** prints the labels — the product, the number in bars, the
   production date and the best-before — on a printer or as a PNG. It starts at
   one label per unit made, or at one label where the output is a weight or a
   volume; the number can be changed.
@@ -2631,24 +2631,24 @@ The header has **Print labels** and **Make again**; the rest is in the ⋯ menu.
   **Print** sends it to A4.
 - **Hold** stops the batch from being used — no other batch, pick or dispatch
   takes from it — until **Release**. The reason goes into the batch's history.
-  A batch that has added ready parts can have several output batches, one per
-  name its ready parts were put under: the page lists them all, each with a
+  A batch that has added ready parts can have several label numbers, one per
+  number its ready parts were put under: the page lists them all, each with a
   button for its own labels, and a hold and a release act on all of them.
 
 While a batch is in progress, what its ready parts put on the shelf has the same
 labels, record and hold, and **Photos and files** takes files with **Add a
 file**.
 
-![A finished batch: 11.4 kg of plum butter made from a 12 kg plan, a total cost of $95.36 and a margin of $109.84, the buttons Undo finish, Especially good batch, Make again like this and Duplicate, and the output batch 20261223-1 with the day it was made, its expiry date and the buttons Print batch labels, Batch record and Hold](images/production-run.webp)
+![A finished batch: 11.4 kg of plum butter made from a 12 kg plan, a total cost of $95.36 and a margin of $109.84, the buttons Undo finish, Especially good batch, Make again like this and Duplicate, and the label number 20261223-1 with the day it was made, its expiry date and the buttons Print batch labels, Batch record and Hold](images/production-run.webp)
 
-![The Batch labels dialog of the plum butter batch with Ingredients and allergens ticked: the ingredient list and may contain nuts under the name, the batch code in bars, the day it was made and the best-before date](images/production-batch-labels.webp)
+![The Batch labels dialog of the plum butter batch with Ingredients and allergens ticked: the ingredient list and may contain nuts under the name, the label number in bars, the day it was made and the best-before date](images/production-batch-labels.webp)
 
 ![The batch record of the plum butter batch PR/2026/0001: the batch, the day it was made, planned and made quantity, each ingredient with the quantity taken and its cost, the costs, who planned and who closed the batch and the notes](images/production-batch-record.webp)
 
 At home the batch speaks of jars: a batch in progress has **Print jar labels**,
-and a best-before date. The batch code is still assigned and printed. Planning or recording a batch does
-not ask for it; **Finish batch** and **Add a ready part** have an **Output
-batch** field that can be left empty.
+and a best-before date. The number is still assigned and printed. Planning or recording a batch does
+not ask for it; **Finish batch** and **Add a ready part** have a **Label
+number** field that can be left empty.
 
 ### 12.4 Ingredients, allergens and nutrition on the label
 
@@ -2763,7 +2763,7 @@ stock, the batch and the cost of each size are right:
 1. **The bulk product.** Give the jam itself a product counted by the
    kilogram — *Plum jam (bulk)* — and a recipe for it: the fruit, the sugar,
    and a yield of what one pot gives, say 10 kg. Its batch puts the kilograms
-   that came out on a shelf, under a batch of their own.
+   that came out on a shelf, under a number of their own.
 2. **A packing recipe per size.** *Plum jam 250 g* takes 0.25 kg of the bulk
    product, one 250 ml jar and one lid, and yields one jar; *Plum jam 500 g*
    takes 0.5 kg, a 500 ml jar and a lid. Each size has its own price, label
@@ -2776,7 +2776,7 @@ made of — and twenty jars and lids. If only 4.8 kg went into the jars, write
 what really went into them. A packing recipe often allows such differences
 (**Allowed** under *Another amount than in the recipe*), since the last
 spoonfuls never divide evenly. What is left of the bulk jam stays on its shelf
-for the next packing batch, with the batch and best-before of the pot it came
+for the next packing batch, with the number and best-before of the pot it came
 from.
 
 ---

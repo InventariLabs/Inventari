@@ -182,7 +182,7 @@
     "needCustomer": "Wählen Sie zuerst den Kunden.",
     "saveOffer": "Als Angebot speichern",
     "saveAndConfirm": "Speichern und bestätigen",
-    "needRunDay": "Wählen Sie den Tag der geplanten Charge.",
+    "needRunDay": "Wählen Sie den Tag des geplanten Ansatzes.",
     "fromMessage": "Entwurf aus einer Nachricht. Prüfen Sie jede Position: Noch ist nichts gespeichert.",
     "sender": "Die Nachricht ist von „{{name}}“ – prüfen Sie den Kunden.",
     "fixLines": "Wählen Sie in jeder markierten Position Produkt und Menge oder entfernen Sie sie.",
@@ -520,7 +520,7 @@
       "approval": "Eine von Genehmigungen gehaltene Auslieferung erscheint als reserviert und wartet auf Genehmigung.",
       "import": "Ein Import antwortet einmal mit dem Angelegten und Abgelehnten; pro Zeile wird nichts gemailt.",
       "link": "Ein Auftrag vom Kunden wartet auf Sie; bis zur Bestätigung wird nichts für ihn gehalten.",
-      "promise": "Eine fehlende Menge kann aus einer terminierten Produktionscharge oder einer offenen Bestellung zugesagt werden. Die Auslieferung entsteht von selbst, wenn die Ware eintrifft; eine verschobene oder zu kleine Quelle erscheint in der Bestellung und auf Start.",
+      "promise": "Eine fehlende Menge kann aus einem terminierten Ansatz oder einer offenen Bestellung zugesagt werden. Die Auslieferung entsteht von selbst, wenn die Ware eintrifft; eine verschobene oder zu kleine Quelle erscheint in der Bestellung und auf Start.",
       "urgent": "Wer eintreffende Ware bekommt, entscheiden: dringend, dann Liefertermin, dann Bestelldatum. Was eine Auslieferung schon hält, wird nie weggenommen.",
       "message": "Eine Bestellung aus E-Mail, Textnachricht oder fotografierter Liste: Ist dafür in den KI-Einstellungen eine Verbindung gewählt, entwirft „Aus Nachricht“ die Positionen. Eine Position, zu der nicht genau ein Produkt passt, sagt das, und gespeichert wird erst, wenn Sie die Bestellung speichern.",
       "cost": "Ein Versand mit unbekannten Kosten oder in anderer Währung zählt zum Umsatz, aber nicht zur Marge. Leistungen und Gebühren erhöhen die Marge nie.",
@@ -562,20 +562,20 @@
     "short": "{{available}} verfügbar, es fehlen {{missing}}",
     "choices": "Woher der Rest von {{name}} kommt",
     "source": {
-      "run": "Charge {{number}}, {{date}}",
+      "run": "Ansatz {{number}}, {{date}}",
       "purchase": "Bestellung {{number}}, {{date}}"
     },
     "partNow": "{{now}} jetzt, {{rest}} aus: {{from}}",
     "from": "{{rest}} aus: {{from}}",
     "leftover": "(weitere {{left}} warten auf Ware)",
-    "planRun": "Charge planen",
-    "planRunNamed": "Charge planen: {{name}}",
+    "planRun": "Ansatz planen",
+    "planRunNamed": "Ansatz planen: {{name}}",
     "only": "Nur {{available}}",
     "backorder": "{{missing}} wartet auf Ware",
-    "runDay": "Tag der Charge",
+    "runDay": "Tag des Ansatzes",
     "onConfirm": "Wirkt mit der Bestätigung der Bestellung; ein Angebot sagt nichts zu.",
     "home": {
-      "run": "Charge vom {{date}} ({{number}})",
+      "run": "Ansatz vom {{date}} ({{number}})",
       "purchase": "Lieferung vom {{date}} ({{number}})",
       "partNow": "{{now}} jetzt, {{rest}} später: {{from}}",
       "from": "{{rest}} später: {{from}}",
@@ -590,11 +590,11 @@
   },
   "promise": {
     "from": {
-      "run": "{{quantity}} aus Charge {{number}}, {{date}}",
+      "run": "{{quantity}} aus Ansatz {{number}}, {{date}}",
       "purchase": "{{quantity}} aus Bestellung {{number}}, {{date}}"
     },
     "option": {
-      "run": "Charge {{number}} · {{date}} · verfügbar {{free}}",
+      "run": "Ansatz {{number}} · {{date}} · verfügbar {{free}}",
       "purchase": "Bestellung {{number}} · {{date}} · verfügbar {{free}}"
     },
     "moved": "Verschoben: war für {{date}} vorgesehen",
@@ -608,9 +608,9 @@
     "find": "Quelle für {{quantity}} suchen",
     "sheetTitle": "Quelle für {{name}}",
     "sourceLabel": "Woher",
-    "newRun": "Neue Charge planen",
-    "none": "Nichts ist unterwegs und keine Charge planbar, daher lässt sich noch nichts zusagen. Die Position wartet weiter: Kommen Sie hierher zurück, wenn Ware bestellt ist, oder reservieren Sie sie, sobald sie eintrifft.",
-    "noneOrder": "Nichts ist unterwegs und keine Charge planbar. Bestellen Sie die fehlende Ware beim Lieferanten: Es entsteht ein Bestellentwurf, und die Position wartet auf dessen Lieferung.",
+    "newRun": "Neuen Ansatz planen",
+    "none": "Nichts ist unterwegs und kein Ansatz planbar, daher lässt sich noch nichts zusagen. Die Position wartet weiter: Kommen Sie hierher zurück, wenn Ware bestellt ist, oder reservieren Sie sie, sobald sie eintrifft.",
+    "noneOrder": "Nichts ist unterwegs und kein Ansatz planbar. Bestellen Sie die fehlende Ware beim Lieferanten: Es entsteht ein Bestellentwurf, und die Position wartet auf dessen Lieferung.",
     "save": "Zusagen",
     "order": "{{quantity}} beim Lieferanten bestellen",
     "orderNamed": "Beim Lieferanten bestellen: {{name}}"

@@ -90,7 +90,7 @@
     },
     "maker": {
       "name": "Fabricación",
-      "description": "Fabrica algo y quiere conocer su coste y su stock: fórmulas, plan semanal, lotes de varios días, etiquetas, trazabilidad."
+      "description": "Fabrica algo y quiere conocer su coste y su stock: fórmulas, plan semanal, tandas de varios días, etiquetas, trazabilidad."
     },
     "items": {
       "name": "Inventario"

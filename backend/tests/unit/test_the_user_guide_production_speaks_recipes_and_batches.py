@@ -49,7 +49,6 @@ _LABELS = {
     'Plan': ('maker', 'navigation.plan'),
     'Settings': ('maker', 'navigation.settings'),
     'New recipe': ('maker', 'catalog.newRecipe'),
-    'New batch': ('maker', 'productionList.newProduction'),
     'Main': ('maker', 'catalog.default'),
     'Produce': ('maker', 'catalog.produce'),
     'Ingredients': ('maker', 'detail.tabs.composition'),
@@ -116,7 +115,7 @@ _LABELS = {
     'Notes': ('maker', 'detail.notes'),
     'Add a note': ('maker', 'notes.add'),
     'Edit notes': ('maker', 'notes.edit'),
-    'Batch of the output (optional)': ('maker', 'create.outputLotLabel'),
+    'Number for the label (optional)': ('maker', 'create.outputLotLabel'),
     'Expiry date': ('maker', 'batches.bestBeforeLabel'),
     'Keeps for': ('maker', 'batches.bestBeforeShortcuts'),
     'Ingredient batches': ('maker', 'batches.heading'),
@@ -164,7 +163,7 @@ _LABELS = {
     'Make it the main recipe': ('maker', 'detail.setAsDefault'),
     'Shop price': ('maker', 'detail.cost.shopPrice'),
     'How much came out': ('maker', 'detail.completeConfirm.actualQtyLabel'),
-    'Output batch': ('maker', 'closing.batch'),
+    'Label number': ('maker', 'closing.batch'),
     'Declared on this product': ('maker', 'labelling.card.ownAllergens'),
 }
 

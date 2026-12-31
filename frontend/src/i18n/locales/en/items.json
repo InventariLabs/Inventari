@@ -614,7 +614,7 @@
     "backToList": "Back to products",
     "removalStrategy": "Issue order",
     "batch": "Batch",
-    "productionBatch": "Production batch",
+    "productionBatch": "Production number",
     "productionCost": "Production cost",
     "previousPlace": "Previously: {{lastLocation}}",
     "virtualStorageHintUsedUp": "{{location}}: the system filed this record here when its stock was emptied — it no longer counts toward stock. \"Bring back\" returns it to {{lastLocation}}; after that you can add the quantity back."
