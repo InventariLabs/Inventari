@@ -88,7 +88,10 @@ by job, into a framework for managing things. That is why the core stays
 neutral: it has already had to serve more than one purpose.
 
 **For Home** — stop throwing away expired food, cook from what you already
-have, and scan a label instead of typing it.
+have, and scan a label instead of typing it. Found a recipe on a web page in a
+language you do not read? [Give Recipes its address](#recipes-from-a-web-page):
+it comes back in your language, its ingredients matched to what you keep, for
+you to check before saving.
 
 **For IT** — laptops, monitors and phones with serials, warranties,
 maintenance and who signed for what, and bookings for the equipment that is
@@ -190,6 +193,7 @@ The table below compares the included functionality. The examples in
 | License | AGPL-3.0 | MIT | AGPL-3.0 | MIT | proprietary | AGPL-3.0 |
 | Expiry dates & alerts | ✅ | ✅ | licence and warranty expiry, daily alert emails | expiry dates; stale-stock emails (opt-in) | custom date field + alerts (Ultra plan and up) | — |
 | Recipes & meal planning | ✅ | ✅ | — | — | — | — |
+| Recipe import from a web page | ✅ translated; needs an AI connection | third-party only | — | — | — | — |
 | IT assets, check-out & maintenance | ✅ | — | ✅ | — | basic | basic |
 | Numbered warehouse documents (GRN · DN · transfer) | ✅ | — | — | orders: purchase · sales · return · transfer | — | — |
 | Purchase orders | ✅ | — | — | ✅ | Ultra plan and up | — |
@@ -241,8 +245,8 @@ spreads them over a delivery that is still open — it has no general ledger to
 book the difference to afterwards.
 
 The rows above are compiled from each project's own code and documentation,
-October 2026, and they will go stale. If one is wrong, it is a bug like any
-other — please [open an issue](https://github.com/InventariLabs/Inventari/issues/new).
+October 2026 (recipe import: December 2026), and they will go stale. If one is
+wrong, it is a bug like any other — please [open an issue](https://github.com/InventariLabs/Inventari/issues/new).
 
 ---
 
@@ -375,8 +379,9 @@ rather than a narrowed table.
   spreadsheet, with columns suggested for the exports of Odoo, Sortly, inFlow,
   Zoho, Katana, BoxHero and Homebox, and a Grocy household moved from Grocy's
   database file.
-- **Kitchen** — recipes that know what is on the shelf and where, a weekly
-  meal planner, shopping lists, and nutrition from Open Food Facts.
+- **Kitchen** — recipes that know what is on the shelf and where, typed in or
+  imported from a web page, a weekly meal planner, shopping lists, and nutrition
+  from Open Food Facts.
 - **Equipment** — serials, warranties, check-out to people with handover
   protocols, maintenance, attestation campaigns and depreciation.
 - **Warehouse** — receipts, deliveries, transfers and corrections as numbered
@@ -410,6 +415,21 @@ rather than a narrowed table.
 
 The [User Guide](docs/USER_GUIDE.md) walks through every one of them, screen by
 screen.
+
+### Recipes from a web page
+
+In **Recipes**, choose **Import recipe**, then **Import from URL**, and paste
+the address of a page in any language. The import asks your AI to write the
+title, the instructions and the ingredient names in the language of your
+interface, to convert cups and similar measures to metric units, and to match
+the ingredients to your products, so the recipe says what you have and what is
+missing. You review all of it, and correct it, before it is saved.
+
+It needs an AI connection that you set up, to a hosted service or a local model,
+and nothing else. The page itself is fetched by
+[Jina Reader](https://jina.ai/reader/), an outside service. A Jina Reader key is
+optional: without one Jina allows a low rate per address, enough for occasional
+use. A site that blocks the reader cannot be imported.
 
 ### Product recognition from a photograph
 
@@ -569,7 +589,7 @@ guide:
 ### Prerequisites
 - [Docker](https://docs.docker.com/get-docker/) & [Docker Compose](https://docs.docker.com/compose/install/)
 - `make`, `curl` and `openssl` — the one-command bootstrap (`make dev-up`) needs all of them: it generates `.env` secrets with `openssl` and verifies the running app with `curl` (`git` is only what the clone below needs)
-- An API key of your AI provider — [OpenRouter](https://openrouter.ai) is the default *(optional — only needed for AI label scanning)*
+- An API key of your AI provider — [OpenRouter](https://openrouter.ai) is the default *(optional — only needed for AI features such as label scanning and recipe import)*
 
 The path is developed and tested on Linux. On Windows it runs under WSL2 —
 where `make` and `openssl` live — and macOS is untested.
@@ -605,11 +625,11 @@ it reports success. Run `make help` to see all available commands.
 > [`.env.production.example`](.env.production.example) with every secret
 > generated.
 
-**Optional — AI label scanning.** Put the API key of your AI provider
-into `.env` as `LLM_API_KEY=...` and run `docker compose up -d backend`.
-Everything else works without it. OpenRouter is the default; `.env.example`
-shows its settings beside DeepSeek's and MiMo's, and for another provider set
-`LLM_PROVIDER` and `LLM_API_BASE_URL` as well.
+**Optional — AI.** For features such as label scanning and recipe import from a
+web page, put the API key of your AI provider into `.env` as `LLM_API_KEY=...`
+and run `docker compose up -d backend`. The rest of the app works without it.
+OpenRouter is the default; `.env.example` shows its settings beside DeepSeek's
+and MiMo's, and for another provider set `LLM_PROVIDER` and `LLM_API_BASE_URL` as well.
 
 > 💡 **Label printing:** if you have a Brother P710BT (or similar) label printer, see [`print-agent/`](print-agent/) for the standalone print agent setup. The main app does not need printer configuration.
 

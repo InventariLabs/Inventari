@@ -18,6 +18,14 @@ under each release's tag:
 
 ## Unreleased
 
+### Highlights
+
+- **A recipe from a web page in any language, in yours**: give Recipes the
+  address, and it comes back in the language of your interface, in metric units
+  and matched to the products you keep, for you to check before saving. It needs
+  an AI connection you set up and nothing else; a Jina Reader key is optional
+  ([the guide](docs/USER_GUIDE.md#81-recipes)).
+
 ### Added
 
 - **Requests from a public page**, for modules: visitors without an account say
