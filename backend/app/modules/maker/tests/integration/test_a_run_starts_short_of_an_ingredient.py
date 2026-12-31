@@ -7,11 +7,12 @@ run recorded after the fact does. Only what was really taken ever goes back.
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 from typing import Any
 
 import pytest
+import time_machine
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -29,7 +30,7 @@ from .test_a_run_is_started_filled_in_portions_and_finished import (
 
 __all__ = ['winery']
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 #: Ten grapes at 3.00 are on the shelf; the run takes fourteen.
 SHORT: dict[str, object] = {'allow_shortfall': True}
@@ -250,11 +251,17 @@ def test_undoing_a_finished_short_run_returns_only_what_was_taken(
     assert _counts(winery) == []
 
 
-def _two_prices_scoped_to_the_cellar(
-    winery: _Winery, db_session: Session, org: Organization
+@pytest.fixture
+def two_prices(
+    winery: _Winery,
+    db_session: Session,
+    mk_org: Organization,
+    frozen_clock: time_machine.Traveller,
 ) -> None:
     """The run draws only on the cellar, and the books give up the oldest layer:
     a unit taken costs 3.00, a unit short is estimated at the average, 4.50."""
+    # The dearer layer is the later one; on a held clock the two would tie.
+    frozen_clock.shift(timedelta(seconds=1))
     post_on_shelf(
         winery.client,
         winery.headers,
@@ -265,16 +272,16 @@ def _two_prices_scoped_to_the_cellar(
     )
     db_session.merge(
         MakerModuleSettings(
-            organization_id=org.id, availability_check_scope='PER_LOCATION'
+            organization_id=mk_org.id, availability_check_scope='PER_LOCATION'
         )
     )
     db_session.commit()
 
 
+@pytest.mark.usefixtures('two_prices')
 def test_what_goes_back_is_worth_what_was_taken_not_what_was_missing(
-    winery: _Winery, db_session: Session, mk_org: Organization
+    winery: _Winery,
 ) -> None:
-    _two_prices_scoped_to_the_cellar(winery, db_session, mk_org)
     before = winery.stock_value()
     order_id, run = _start_short(winery)
     assert _short_of(run) == Decimal('4')
@@ -286,10 +293,10 @@ def test_what_goes_back_is_worth_what_was_taken_not_what_was_missing(
     assert winery.stock_value() == before
 
 
+@pytest.mark.usefixtures('two_prices')
 def test_what_was_not_used_goes_back_at_what_it_cost_when_taken(
-    winery: _Winery, db_session: Session, mk_org: Organization
+    winery: _Winery,
 ) -> None:
-    _two_prices_scoped_to_the_cellar(winery, db_session, mk_org)
     before = winery.stock_value()
     order_id, _ = _start_short(winery)
 
@@ -307,10 +314,10 @@ def test_what_was_not_used_goes_back_at_what_it_cost_when_taken(
     assert winery.stock_value() == before
 
 
+@pytest.mark.usefixtures('two_prices')
 def test_undoing_a_short_run_recorded_after_the_fact_leaves_the_stock_value(
-    winery: _Winery, db_session: Session, mk_org: Organization
+    winery: _Winery,
 ) -> None:
-    _two_prices_scoped_to_the_cellar(winery, db_session, mk_org)
     before = winery.stock_value()
     made = winery.client.post(
         f'{API}/orders/made',
