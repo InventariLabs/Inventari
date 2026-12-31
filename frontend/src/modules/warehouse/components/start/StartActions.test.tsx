@@ -45,6 +45,7 @@ describe("StartActions", () => {
     for (const tile of screen.getAllByRole("button")) {
       // As high as its words: a floor by name, no column and no taller step.
       expect(tile).toHaveClass("min-h-record-row", "items-center");
+      expect(tile).toHaveClass("lg:px-[1.125rem]", "md:py-3.5");
       expect(tile.className).not.toMatch(/md:(flex-col|min-h-)/);
       const [icon, words] = tile.children;
       expect(icon.tagName).toBe("svg");
