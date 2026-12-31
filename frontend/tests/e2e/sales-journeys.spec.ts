@@ -27,6 +27,9 @@ async function seedShop(request: APIRequestContext) {
   const customer = await api.createPartner(token, {
     name: customerName,
     type: "CUSTOMER",
+    // A customer with no tax id has to be a private person, or the order
+    // cannot be confirmed.
+    is_consumer: true,
   });
   const shipFrom = await request.put("/api/v1/sales/settings", {
     headers: { Authorization: `Bearer ${token}` },
