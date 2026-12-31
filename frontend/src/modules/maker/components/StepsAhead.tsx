@@ -1,5 +1,4 @@
 import { useTranslation } from "react-i18next";
-import { format } from "date-fns";
 import { useUoms } from "@/modules/shared/hooks/useUoms";
 import { MarkdownView } from "@/modules/shared/components/MarkdownView";
 import { StepItem } from "@/modules/maker/components/StepLine";
@@ -9,6 +8,7 @@ import { finishTitle } from "@/modules/maker/lib/finishTitle";
 import { momentWords } from "@/modules/maker/lib/momentWords";
 import { outputKind } from "@/modules/maker/lib/outputUnit";
 import { runSchedule } from "@/modules/maker/lib/runSchedule";
+import { useOrgNow } from "@/modules/maker/hooks/useOrgNow";
 
 /**
  * The recipe's steps as they will follow the start, with the day each falls on,
@@ -30,11 +30,12 @@ export function StepsAhead({
   const { t, i18n } = useTranslation("maker");
   const { data: recipe } = useMakerRecipe(recipeId ?? undefined);
   const { data: categories } = useUoms();
+  const now = useOrgNow();
   const steps = recipe?.process_steps ?? [];
   const schedule = runSchedule(steps, {
     day: day || today,
     // A run starting another day has no hour to count from.
-    time: day === today ? format(new Date(), "HH:mm") : null,
+    time: day === today ? now.time : null,
   });
   const when = (moment: (typeof schedule)["finish"]) =>
     momentWords(t, moment, today, i18n.language, true);

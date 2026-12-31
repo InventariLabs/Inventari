@@ -1,13 +1,12 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { format } from "date-fns";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/Button";
 import { DateInput } from "@/components/ui/DateInput";
 import { Input } from "@/components/ui/Input";
 import { extractApiError } from "@/lib/errors";
 import { ActionBar, useFormGuard } from "@/module-sdk";
-import { todayIso, typedDecimal } from "@/utils/formatters";
+import { typedDecimal } from "@/utils/formatters";
 import { MarkdownView } from "@/modules/shared/components/MarkdownView";
 import { StepCard } from "@/modules/maker/components/StepLine";
 import { useTickStep } from "@/modules/maker/hooks/useProduction";
@@ -18,6 +17,7 @@ import {
   waitEnd,
   type Moment,
 } from "@/modules/maker/lib/runSchedule";
+import { useOrgNow } from "@/modules/maker/hooks/useOrgNow";
 import type { ProductionOrder } from "@/modules/maker/types/maker";
 
 type Step = NonNullable<ProductionOrder["steps"]>[number];
@@ -119,9 +119,10 @@ export function StepAtWork({
   const { t, i18n } = useTranslation("maker");
   const step = (order.steps ?? [])[index];
   const done = Boolean(step.done_on);
-  const today = todayIso();
-  const [opened] = useState(() => format(new Date(), "HH:mm"));
-  const fields = useStepFields(step, today, opened);
+  const [openedAt] = useState(() => new Date());
+  const opened = useOrgNow(openedAt);
+  const today = opened.day;
+  const fields = useStepFields(step, today, opened.time ?? "");
   const tick = useSaveStep(order.id, index, onSaved);
 
   function markDone() {
@@ -135,10 +136,7 @@ export function StepAtWork({
 
   useFormGuard(fields.weighed && !tick.isPending, t("making.guardName"));
 
-  const sentence = useWaitSentence(step, waitsUntil, {
-    day: today,
-    time: opened,
-  });
+  const sentence = useWaitSentence(step, waitsUntil, opened);
   const headingDay = step.done_on ?? waitsUntil?.day ?? today;
 
   return (
@@ -199,7 +197,7 @@ export function StepAtWork({
               aria-label={t("making.time")}
               value={fields.time}
               onChange={(e) => fields.setTime(e.target.value)}
-              className="w-28"
+              wrapperClassName="w-28 shrink-0"
             />
           </div>
           <Input

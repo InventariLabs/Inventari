@@ -6,11 +6,9 @@ import {
   type Ref,
 } from "react";
 import { useTranslation } from "react-i18next";
-import { format } from "date-fns";
 import { Check, Pencil } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { useCanWrite } from "@/hooks/useCanWrite";
-import { todayIso } from "@/utils/formatters";
 import { useUoms } from "@/modules/shared/hooks/useUoms";
 import { MarkdownView } from "@/modules/shared/components/MarkdownView";
 import { FinishRunStep } from "@/modules/maker/components/FinishRunStep";
@@ -28,6 +26,7 @@ import {
   waitEnd,
   type Moment,
 } from "@/modules/maker/lib/runSchedule";
+import { useOrgNow } from "@/modules/maker/hooks/useOrgNow";
 import type { RunActionHandle } from "@/modules/maker/lib/runActionHandle";
 import { weight } from "@/modules/maker/lib/weight";
 import type { ProductionOrder } from "@/modules/maker/types/maker";
@@ -148,8 +147,8 @@ export function RunInProgress({
   const { t, i18n } = useTranslation("maker");
   const canMoveStock = useCanWrite("items");
   const { data: categories } = useUoms();
-  const today = todayIso();
-  const now: Moment = { day: today, time: format(new Date(), "HH:mm") };
+  const now = useOrgNow();
+  const today = now.day;
   const steps = order.steps ?? [];
   const schedule = runSchedule(steps, now);
   const due = steps.findIndex((step) => !step.done_on);
@@ -253,8 +252,8 @@ export function inProgressSubtitle(
   order: ProductionOrder,
   locale: string,
   phone: boolean,
+  now: Moment,
 ): string {
-  const now: Moment = { day: todayIso(), time: format(new Date(), "HH:mm") };
   if (phone && (order.steps ?? []).some((step) => !step.done_on)) {
     const { finish } = runSchedule(order.steps ?? [], now);
     return t("making.readyOn", {

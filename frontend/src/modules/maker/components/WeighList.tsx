@@ -212,19 +212,22 @@ export function WeighList({ form }: { form: StartForm }) {
                   line.amount
                 )}
               </span>
-              <span
-                className={cn(
-                  "min-w-0 flex-1 text-sm [overflow-wrap:anywhere]",
-                  ticked.has(line.id) ? "text-on-muted" : "text-on",
-                )}
-              >
-                {line.name}
-              </span>
-              {line.short && (
-                <span className="shrink-0 rounded-full bg-amber-50 px-2 py-0.5 text-xs text-on-warning dark:bg-amber-950/30">
-                  {line.short}
+              {/* On a narrow screen what is short goes under the name. */}
+              <span className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                <span
+                  className={cn(
+                    "max-w-full text-sm [overflow-wrap:anywhere]",
+                    ticked.has(line.id) ? "text-on-muted" : "text-on",
+                  )}
+                >
+                  {line.name}
                 </span>
-              )}
+                {line.short && (
+                  <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs text-on-warning dark:bg-amber-950/30">
+                    {line.short}
+                  </span>
+                )}
+              </span>
             </div>
             {editing === line.id && (
               <div className="pb-2 pl-8">{line.editor?.()}</div>

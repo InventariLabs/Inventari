@@ -46,6 +46,8 @@ import {
   useProductionOrder,
 } from "@/modules/maker/hooks/useProduction";
 import { useCompleteRun } from "@/modules/maker/hooks/useCompleteRun";
+import { useOrgNow } from "@/modules/maker/hooks/useOrgNow";
+import type { Moment } from "@/modules/maker/lib/runSchedule";
 import { isClosedRun } from "@/modules/maker/lib/closedRun";
 import { usePlannedConsumption } from "@/modules/maker/hooks/usePlannedConsumption";
 import type { ProductionOrder } from "@/modules/maker/types/maker";
@@ -99,6 +101,7 @@ function openRunHeading(
   order: ProductionOrder | undefined,
   locale: string,
   isPhone: boolean,
+  now: Moment,
 ): { title: string; subtitle: string } {
   const name = order?.output_template_name ?? t("detail.title");
   if (!order) return { title: name, subtitle: t("detail.subtitle") };
@@ -108,7 +111,7 @@ function openRunHeading(
       : name;
   let subtitle: string;
   if (order.status === "IN_PROGRESS") {
-    subtitle = inProgressSubtitle(t, order, locale, isPhone);
+    subtitle = inProgressSubtitle(t, order, locale, isPhone, now);
   } else {
     const qty = formatQuantityLocalized(
       t,
@@ -193,6 +196,7 @@ export default function ProductionDetailPage() {
   } = completeRun;
 
   const isPhone = useMediaQuery(PHONE_QUERY);
+  const { day: orgDay, time: orgTime } = useOrgNow();
   useEffect(() => {
     // A closed run's page sets its own header.
     if (order && isClosedRun(order.status)) return;
@@ -201,6 +205,7 @@ export default function ProductionDetailPage() {
       order,
       i18n.language,
       isPhone,
+      { day: orgDay, time: orgTime },
     );
     setHeader({
       title,
@@ -227,6 +232,8 @@ export default function ProductionDetailPage() {
     i18n.language,
     setHeader,
     isPhone,
+    orgDay,
+    orgTime,
     canManage,
     canWrite,
     runHandles,

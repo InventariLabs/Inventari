@@ -1,4 +1,4 @@
-import { addMinutes, format, max, parseISO } from "date-fns";
+import { addMinutes, format, parseISO } from "date-fns";
 
 const DAY_MINUTES = 1440;
 
@@ -52,19 +52,17 @@ export function isAhead(end: Moment, now: Moment): boolean {
   return clock({ ...end, time: end.time ?? "00:00" }) > clock(now);
 }
 
-/** Until when the steps already done keep the next one waiting. */
+/**
+ * Until when the furthest step done keeps the next one waiting. A wait before
+ * it is over: the run has moved past it, however early.
+ */
 function readyAfter(steps: ScheduleStep[]): Date | null {
-  const ready = steps.flatMap((step) =>
-    step.done_on
-      ? [
-          addMinutes(
-            clock({ day: step.done_on, time: step.done_time ?? null }),
-            Number(step.wait_minutes ?? 0),
-          ),
-        ]
-      : [],
+  const last = steps.filter((step) => step.done_on).pop();
+  if (!last?.done_on) return null;
+  return addMinutes(
+    clock({ day: last.done_on, time: last.done_time ?? null }),
+    Number(last.wait_minutes ?? 0),
   );
-  return ready.length > 0 ? max(ready) : null;
 }
 
 /**

@@ -120,12 +120,20 @@ export function RunSideCards({ order }: { order: ProductionOrder }) {
   const { t, i18n } = useTranslation("maker");
   const currency = useOrganizationCurrency();
   const isPhone = useRecordOnPhone();
+  const lines = order.lines ?? [];
+  // A dash where nothing was priced: a zero would read as free to make.
+  const nothingPriced =
+    lines.length > 0 && unpricedLinesOf(order).length === lines.length;
 
   if (isPhone) {
     return (
       <Disclosure
         title={t("making.ingredientsAndCost")}
-        hint={formatMoney(order.material_cost, currency, i18n.language)}
+        hint={
+          nothingPriced
+            ? "—"
+            : formatMoney(order.material_cost, currency, i18n.language)
+        }
         data-testid="maker-run-side"
       >
         <Weights order={order} />

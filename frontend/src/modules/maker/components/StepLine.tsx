@@ -111,8 +111,9 @@ export function StepCard({
         {lead}
       </div>
       {children && <div className="space-y-4 p-4 md:p-6">{children}</div>}
+      {/* A phone pins the buttons to the bottom; an emptied footer is not drawn. */}
       {footer && (
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-4 py-3 md:px-6 md:py-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-4 py-3 empty:hidden md:px-6 md:py-4 [&:has(>div:only-child:empty)]:hidden">
           {footer}
         </div>
       )}
