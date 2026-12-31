@@ -225,6 +225,11 @@ CASES = [
         at={'recipe_id': 'kitchen_recipe'},
     ),
     Case(
+        f'POST {_API}/{{recipe_id}}/add-to-shopping-list',
+        {'ingredient_id': R('loose_ingredient')},
+        at={'recipe_id': 'kitchen_recipe'},
+    ),
+    Case(
         f'POST {_API}/{{recipe_id}}/history',
         {'session_id': R('cooking_session')},
         at={'recipe_id': 'kitchen_recipe'},
