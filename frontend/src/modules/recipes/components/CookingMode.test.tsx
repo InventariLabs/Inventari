@@ -227,6 +227,20 @@ describe("CookingMode timer detection — Polish declined forms", () => {
   });
 });
 
+describe("CookingMode timer detection — the unit next to the number", () => {
+  it.each([
+    ["Simmer with water for 10 minutes", "10:00"],
+    ["1. **Prepare the dough:** Knead for 10 minutes", "10:00"],
+    ["Boil with salt for 30 seconds", "0:30"],
+    ["Rest a minute, then bake for 2 hours", "2:00:00"],
+    ["Cook with the lid on for 2 h", "2:00:00"],
+    ["Bake for 25 minutes", "25:00"],
+  ])("reads '%s' as %s", (instructions, time) => {
+    renderCookingMode(instructions);
+    expect(screen.getByText(`Timer — ${time}`)).toBeInTheDocument();
+  });
+});
+
 describe("CookingMode dialog semantics", () => {
   it("exposes the overlay as a modal dialog named after the recipe", () => {
     renderCookingMode("1. Boil water\n2. Fry onions");
