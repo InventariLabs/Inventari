@@ -9,10 +9,16 @@ export interface CountRowsQuery {
   locationLevelFilter: string;
   /** The shelf being counted: only its rows are shown. */
   shelfId: string | null;
-  getItemById: (id: string) => Item | undefined;
-  getStockTakeItem: (id: string) => StockTakeItem | undefined;
-  hasDiscrepancy: (id: string) => boolean;
+  /** Both by item id: the sort looks a row up in every comparison. */
+  itemById: ReadonlyMap<string, Item>;
+  lineByItemId: ReadonlyMap<string, StockTakeItem>;
 }
+
+/** The server's flag: a tolerance may let a difference pass. */
+export const isDiscrepancy = (line: StockTakeItem | undefined): boolean =>
+  line?.is_discrepancy === 1;
+
+export type CountedRows = ReturnType<typeof countRows>;
 
 /** The rows of a count the filters leave, in the order they are walked. */
 export function countRows(
@@ -22,13 +28,14 @@ export function countRows(
     showDiscrepancies,
     locationLevelFilter,
     shelfId,
-    getItemById,
-    getStockTakeItem,
-    hasDiscrepancy,
+    itemById,
+    lineByItemId,
   }: CountRowsQuery,
 ) {
+  const getItemById = (itemId: string) => itemById.get(itemId);
+  const getStockTakeItem = (itemId: string) => lineByItemId.get(itemId);
   const filteredIds = showDiscrepancies
-    ? allItemIds.filter(hasDiscrepancy)
+    ? allItemIds.filter((itemId) => isDiscrepancy(getStockTakeItem(itemId)))
     : allItemIds;
 
   const addedAt = (itemId: string) => getItemById(itemId)?.created_at ?? "";

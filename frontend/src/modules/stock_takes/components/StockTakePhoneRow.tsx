@@ -1,4 +1,11 @@
-import { useRef, useState, type ComponentProps, type ReactNode } from "react";
+import {
+  forwardRef,
+  memo,
+  useRef,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { RotateCcw } from "lucide-react";
 import type { StockTakeItem } from "@/modules/stock_takes/types/stock-takes";
@@ -34,6 +41,8 @@ interface Props extends StockTakeRowProps {
   open: boolean;
   onToggle: (itemId: string) => void;
   onSaveAndNext: (itemId: string) => void;
+  /** Where a windowed list has the row, to measure it. */
+  "data-index"?: number;
 }
 
 /** Expected and, once saved, counted; a blind count shows the counted alone. */
@@ -150,121 +159,127 @@ function NoteField({
 }
 
 /** One product of a phone's count: a line, plus box and buttons for the one being counted. */
-export default function StockTakePhoneRow(props: Props) {
-  const {
-    itemId,
-    item,
-    stockTakeItem,
-    countedPlace,
-    counted,
-    savedCount,
-    discrepancy,
-    twin,
-    isUnsaved,
-    awaitingRecount,
-    blindMode,
-    saveError,
-    reasonCode,
-    reasonRequired = true,
-    isInProgress,
-    onAnswerHeld,
-    open,
-    onToggle,
-  } = props;
-  const { t } = useTranslation(["stock_takes"]);
-  const name = item?.name ?? stockTakeItem?.item_name ?? itemId;
-  const marks = recordMarks(t, item, stockTakeItem, twin);
-  const details = [rowPlace(stockTakeItem, countedPlace), ...marks].filter(
-    Boolean,
-  );
-  const figures = rowFigures(t, stockTakeItem, savedCount, blindMode);
+const StockTakePhoneRow = memo(
+  forwardRef<HTMLLIElement, Props>(function StockTakePhoneRow(props, ref) {
+    const {
+      itemId,
+      item,
+      stockTakeItem,
+      countedPlace,
+      counted,
+      savedCount,
+      discrepancy,
+      twin,
+      isUnsaved,
+      awaitingRecount,
+      blindMode,
+      saveError,
+      reasonCode,
+      reasonRequired = true,
+      isInProgress,
+      onAnswerHeld,
+      open,
+      onToggle,
+    } = props;
+    const { t } = useTranslation(["stock_takes"]);
+    const name = item?.name ?? stockTakeItem?.item_name ?? itemId;
+    const marks = recordMarks(t, item, stockTakeItem, twin);
+    const details = [rowPlace(stockTakeItem, countedPlace), ...marks].filter(
+      Boolean,
+    );
+    const figures = rowFigures(t, stockTakeItem, savedCount, blindMode);
 
-  const badges: ReactNode[] = [];
-  if (savedCount === 0 && !discrepancy) {
-    badges.push(
-      <Badge key="zero" variant="warning">
-        {t("countedZero")}
-      </Badge>,
-    );
-  }
-  if (isUnsaved) {
-    const needsCount = countedAmount(counted) === null;
-    badges.push(
-      <Badge key="unsaved">
-        {t(needsCount ? "item.unsavedNeedsCount" : "item.unsaved")}
-      </Badge>,
-    );
-  }
-  if (awaitingRecount) {
-    badges.push(
-      <Badge key="recount" variant="info">
-        {t("item.awaitingRecount")}
-      </Badge>,
-    );
-  }
-  if (discrepancy) {
-    badges.push(
-      <DifferenceBadge
-        key="difference"
-        discrepancy={discrepancy}
-        figures={figures}
-      />,
-    );
-  }
-  if (discrepancy && reasonRequired && reasonCode === "") {
-    badges.push(
-      <Badge key="reason" variant="warning">
-        {t("item.reasonNeeded")}
-      </Badge>,
-    );
-  }
+    const badges: ReactNode[] = [];
+    if (savedCount === 0 && !discrepancy) {
+      badges.push(
+        <Badge key="zero" variant="warning">
+          {t("countedZero")}
+        </Badge>,
+      );
+    }
+    if (isUnsaved) {
+      const needsCount = countedAmount(counted) === null;
+      badges.push(
+        <Badge key="unsaved">
+          {t(needsCount ? "item.unsavedNeedsCount" : "item.unsaved")}
+        </Badge>,
+      );
+    }
+    if (awaitingRecount) {
+      badges.push(
+        <Badge key="recount" variant="info">
+          {t("item.awaitingRecount")}
+        </Badge>,
+      );
+    }
+    if (discrepancy) {
+      badges.push(
+        <DifferenceBadge
+          key="difference"
+          discrepancy={discrepancy}
+          figures={figures}
+        />,
+      );
+    }
+    if (discrepancy && reasonRequired && reasonCode === "") {
+      badges.push(
+        <Badge key="reason" variant="warning">
+          {t("item.reasonNeeded")}
+        </Badge>,
+      );
+    }
 
-  return (
-    <PhoneListRow
-      data-testid="stock-take-item-card"
-      data-item-id={itemId}
-      title={
-        <>
-          {name}
-          {/* Twin records share a name; the button says the marks too. */}
-          {marks.length > 0 && (
-            <span className="sr-only">, {marks.join(", ")}</span>
-          )}
-        </>
-      }
-      onOpen={() => onToggle(itemId)}
-      expanded={open}
-      badges={badges.length > 0 ? badges : undefined}
-      value={figures.value}
-      subValue={figures.subValue}
-      footer={
-        <>
-          <StockTakeAway
-            line={stockTakeItem}
-            productName={[name, ...marks].join(", ")}
-            onAnswer={
-              isInProgress
-                ? (heldCounted) => onAnswerHeld(itemId, heldCounted)
-                : undefined
-            }
-          />
-          {!open && saveError && (
-            <p role="alert" className="text-xs font-medium text-red-600">
-              {saveError}
-            </p>
-          )}
-        </>
-      }
-      panel={<OpenRow {...props} productName={[name, ...marks].join(", ")} />}
-    >
-      {details.length > 0 && (
-        <p className="break-words text-xs text-on-secondary">
-          {details.join(" · ")}
-        </p>
-      )}
-    </PhoneListRow>
-  );
-}
+    return (
+      <PhoneListRow
+        ref={ref}
+        data-index={props["data-index"]}
+        data-testid="stock-take-item-card"
+        data-item-id={itemId}
+        title={
+          <>
+            {name}
+            {/* Twin records share a name; the button says the marks too. */}
+            {marks.length > 0 && (
+              <span className="sr-only">, {marks.join(", ")}</span>
+            )}
+          </>
+        }
+        onOpen={() => onToggle(itemId)}
+        expanded={open}
+        badges={badges.length > 0 ? badges : undefined}
+        value={figures.value}
+        subValue={figures.subValue}
+        footer={
+          <>
+            <StockTakeAway
+              line={stockTakeItem}
+              productName={[name, ...marks].join(", ")}
+              onAnswer={
+                isInProgress
+                  ? (heldCounted) => onAnswerHeld(itemId, heldCounted)
+                  : undefined
+              }
+            />
+            {!open && saveError && (
+              <p role="alert" className="text-xs font-medium text-red-600">
+                {saveError}
+              </p>
+            )}
+          </>
+        }
+        panel={<OpenRow {...props} productName={[name, ...marks].join(", ")} />}
+      >
+        {details.length > 0 && (
+          <p className="break-words text-xs text-on-secondary">
+            {details.join(" · ")}
+          </p>
+        )}
+      </PhoneListRow>
+    );
+  }),
+);
+
+export default StockTakePhoneRow;
 
 /** What the row being counted adds under its line. */
 function OpenRow({
