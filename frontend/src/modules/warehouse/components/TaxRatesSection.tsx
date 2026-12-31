@@ -47,7 +47,7 @@ const RateLine = memo(function RateLine({
 }) {
   const { t, i18n } = useTranslation("warehouse");
   return (
-    <div className="field-row grid grid-cols-[1fr_6rem_auto] gap-2">
+    <div className="field-row grid grid-cols-[1fr_6.5rem_auto] gap-2">
       <Input
         label={t("taxRates.name")}
         value={row.name}
@@ -64,7 +64,7 @@ const RateLine = memo(function RateLine({
         required
         value={row.rate}
         onChange={(e) => onEdit(row.key, { rate: e.target.value })}
-        rightIcon={<span className="text-xs font-medium">%</span>}
+        suffix="%"
       />
       {canManage && (
         <Button
