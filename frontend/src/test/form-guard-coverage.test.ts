@@ -348,7 +348,7 @@ describe("the nav-leave guard covers the multi-field forms", () => {
       // NewBookingPage arms through useDraftGuard, which lives in this hook.
       // The booking's fields are spread over components the scan passes over.
       "src/modules/rentals/hooks/useBookingDraft.ts",
-      "src/modules/stock_takes/hooks/useStockTakeCounting.ts",
+      "src/modules/stock_takes/hooks/useCountSaving.ts",
       // Two dirty cards on one screen; their flags meet one useFormGuard at
       // the page.
       "src/modules/settings/components/OrganizationSettings.tsx",
