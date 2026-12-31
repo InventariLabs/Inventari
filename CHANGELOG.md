@@ -349,7 +349,9 @@ under each release's tag:
   **Discard** stands where other rows name the person. An own task is ticked
   done with a round mark, so it is not mistaken for the box that selects a
   dispatch, and the bar for selected dispatches is inside the list. Where the
-  window is too narrow for both, the day's activity moves below the list.
+  window is too narrow for both, the day's activity moves below the list. The
+  rows and the four actions above them are lower, so ten tasks fit on a Full HD
+  screen.
 - A product opens the same way from the product list, from a place's contents
   and after a scan: as a card with its quantity, place, batch and date and its
   actions in words. The rows carry no action buttons any more. On a wide

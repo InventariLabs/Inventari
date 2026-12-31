@@ -711,6 +711,25 @@ describe("DocumentsTodoPage", () => {
     ).toHaveClass("md:min-w-0");
   });
 
+  it("draws a row's controls small and keeps the new task's at a field's height", () => {
+    answer(queue([task({ assignee_id: "user-ann", assignee_name: "Ann" })]));
+    render(<DocumentsTodoPage />);
+
+    const small = ["h-control-sm", "md:h-8", "text-xs"];
+    const row = within(screen.getByTestId("work-item"));
+    expect(row.getByRole("button")).toHaveClass(...small);
+    expect(row.getByRole("combobox", { name: /^Person: / })).toHaveClass(
+      ...small,
+    );
+
+    const form = within(screen.getByRole("form", { name: "Add a task" }));
+    expect(form.getByLabelText("New task")).toHaveClass("h-control", "md:h-10");
+    expect(form.getByRole("button", { name: "Add" })).toHaveClass(
+      "h-control",
+      "md:h-10",
+    );
+  });
+
   it("offers a draft's way out before its step, and asks first", async () => {
     answer(
       queue([

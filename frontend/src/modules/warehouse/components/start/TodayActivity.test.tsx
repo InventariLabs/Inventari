@@ -82,6 +82,19 @@ describe("Today in the warehouse", () => {
     );
   });
 
+  it("draws the link to the history as the small link of a card's header", () => {
+    answer();
+    render(<TodayActivity warehouseId={null} />);
+
+    expect(screen.getByRole("link", { name: "Full history" })).toHaveClass(
+      "text-xs",
+      "min-h-touch",
+    );
+    expect(
+      screen.getByRole("heading", { name: "Today's activity" }),
+    ).toHaveClass("md:text-base");
+  });
+
   it("counts the lines a receipt received, not the ones it kept at nought", () => {
     answer({
       data: {

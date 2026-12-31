@@ -20,14 +20,15 @@ export interface NativeSelectProps extends React.SelectHTMLAttributes<HTMLSelect
    *  `Input line`. */
   line?: boolean;
   /**
-   * A frameless list-row picker (icon, chosen words, chevron), content-sized;
+   * A frameless list-row picker (a 14px icon, chosen words, chevron) at the
+   * height of a row's small button (UI_GUIDELINES §2.10), content-sized;
    * without `field-sizing` support it is as wide as the longest option.
    */
   rowIcon?: React.ReactNode;
 }
 
-/** Nearer the edge where the select has no box. */
-function Chevron({ tight }: { tight: boolean }) {
+/** Nearer the edge where the select has no box, and smaller in a list's row. */
+function Chevron({ tight, small }: { tight: boolean; small: boolean }) {
   return (
     <ChevronDown
       size={18}
@@ -35,6 +36,7 @@ function Chevron({ tight }: { tight: boolean }) {
       className={cn(
         "pointer-events-none absolute top-1/2 -translate-y-1/2 shrink-0 text-on-muted max-md:size-4",
         tight ? "right-2" : "right-3",
+        small && "size-4",
       )}
     />
   );
@@ -110,7 +112,7 @@ const NativeSelect = React.forwardRef<HTMLSelectElement, NativeSelectProps>(
               "w-auto max-w-full py-0 md:h-8 [field-sizing:content]",
             ),
             rowIcon &&
-              "w-auto max-w-full border-0 bg-transparent pl-8 pr-8 hover:bg-surface-raised focus:ring-ring [field-sizing:content] [&>option]:text-on",
+              "h-control-sm md:h-8 w-auto max-w-full border-0 bg-transparent pl-7 pr-7 text-xs hover:bg-surface-raised focus:ring-ring [field-sizing:content] [&>option]:text-on",
             invalid &&
               "border-red-500 focus:ring-red-500/20 focus:border-red-500",
             className,
@@ -128,7 +130,9 @@ const NativeSelect = React.forwardRef<HTMLSelectElement, NativeSelectProps>(
             {rowIcon}
           </span>
         )}
-        {!line && <Chevron tight={plain || Boolean(rowIcon)} />}
+        {!line && (
+          <Chevron tight={plain || Boolean(rowIcon)} small={Boolean(rowIcon)} />
+        )}
       </div>
     );
 
