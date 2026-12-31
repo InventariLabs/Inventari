@@ -24,13 +24,6 @@ import { AxiosError, type AxiosResponse } from "axios";
 import i18n from "i18next";
 import { queryKeys } from "@/hooks/queries/keys";
 
-// Mock API
-vi.mock("@/lib/api", () => ({
-  authApi: {
-    getInitStatus: vi.fn().mockResolvedValue({ is_initialized: true }),
-  },
-}));
-
 // Mock sonner toast
 vi.mock("sonner", () => ({
   toast: {

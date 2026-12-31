@@ -23,7 +23,7 @@ describe("the silent refresh speaks the app's language", () => {
     await i18next.changeLanguage("pl");
     let refreshLanguage: string | null = null;
     server.use(
-      http.get("*/api/v1/things", () =>
+      http.get("*/api/v1/categories", () =>
         HttpResponse.json(
           { detail: { message: "stale token" } },
           {
@@ -41,7 +41,7 @@ describe("the silent refresh speaks the app's language", () => {
     // First GET answers 401 → silent refresh fires → the retry answers 401
     // again and the guarded _retry stops the loop: the call rejects, the
     // refresh has already been observed.
-    await api.get("/things").catch(() => undefined);
+    await api.get("/categories").catch(() => undefined);
 
     expect(refreshLanguage).toBe("pl");
     tokenStore.clear();
@@ -78,7 +78,7 @@ describe("a refresh that answers 204 has no session to give", () => {
   it("clears the token and ends the session", async () => {
     const dispatchSpy = vi.spyOn(window, "dispatchEvent");
     server.use(
-      http.get("*/api/v1/things", () =>
+      http.get("*/api/v1/categories", () =>
         HttpResponse.json({ detail: "stale token" }, { status: 401 }),
       ),
       http.post(
@@ -88,7 +88,7 @@ describe("a refresh that answers 204 has no session to give", () => {
     );
     tokenStore.set("expired-token");
 
-    await api.get("/things").catch(() => undefined);
+    await api.get("/categories").catch(() => undefined);
 
     expect(tokenStore.get()).toBeNull();
     expect(dispatchSpy.mock.calls.some(([e]) => e.type === "auth:logout")).toBe(
@@ -102,14 +102,14 @@ describe("a silent refresh that never got an answer is an outage, not a logout",
   it("keeps the token when the refresh call dies unanswered", async () => {
     const dispatchSpy = vi.spyOn(window, "dispatchEvent");
     server.use(
-      http.get("*/api/v1/things", () =>
+      http.get("*/api/v1/categories", () =>
         HttpResponse.json({ detail: "stale token" }, { status: 401 }),
       ),
       http.post("*/api/v1/auth/refresh", () => HttpResponse.error()),
     );
     tokenStore.set("token-that-may-still-be-good");
 
-    await api.get("/things").catch(() => undefined);
+    await api.get("/categories").catch(() => undefined);
 
     // The server never answered the refresh: the credential may still be
     // good the moment it returns, so the session is not torn down.
@@ -123,7 +123,7 @@ describe("a silent refresh that never got an answer is an outage, not a logout",
   it("the server's own refusal still ends the session", async () => {
     const dispatchSpy = vi.spyOn(window, "dispatchEvent");
     server.use(
-      http.get("*/api/v1/things", () =>
+      http.get("*/api/v1/categories", () =>
         HttpResponse.json({ detail: "stale token" }, { status: 401 }),
       ),
       http.post("*/api/v1/auth/refresh", () =>
@@ -132,7 +132,7 @@ describe("a silent refresh that never got an answer is an outage, not a logout",
     );
     tokenStore.set("expired-token");
 
-    await api.get("/things").catch(() => undefined);
+    await api.get("/categories").catch(() => undefined);
 
     expect(tokenStore.get()).toBeNull();
     expect(dispatchSpy.mock.calls.some(([e]) => e.type === "auth:logout")).toBe(
@@ -148,7 +148,7 @@ describe("a refresh failure that is the server's own error", () => {
     async (status) => {
       const dispatchSpy = vi.spyOn(window, "dispatchEvent");
       server.use(
-        http.get("*/api/v1/things", () =>
+        http.get("*/api/v1/categories", () =>
           HttpResponse.json({ detail: "stale token" }, { status: 401 }),
         ),
         http.post(
@@ -158,7 +158,7 @@ describe("a refresh failure that is the server's own error", () => {
       );
       tokenStore.set("token-that-may-still-be-good");
 
-      const rejected = await api.get("/things").then(
+      const rejected = await api.get("/categories").then(
         () => null,
         (e: unknown) => apiErrorStatus(e),
       );
@@ -192,7 +192,7 @@ describe("a 401 against a refresh that keeps failing", () => {
       burstArrived = resolve;
     });
     server.use(
-      http.get("*/api/v1/things", () => {
+      http.get("*/api/v1/categories", () => {
         asks += 1;
         if (asks === 3) burstArrived();
         return HttpResponse.json({ detail: "stale token" }, { status: 401 });
@@ -207,7 +207,7 @@ describe("a 401 against a refresh that keeps failing", () => {
 
     const burst = await Promise.all(
       ["a", "b", "c"].map(() =>
-        api.get("/things").then(
+        api.get("/categories").then(
           () => "resolved",
           (e: unknown) => apiErrorStatus(e),
         ),
@@ -225,7 +225,7 @@ describe("a 401 against a refresh that keeps failing", () => {
     // that fails is not re-sent, so the probe rate is the app's request rate,
     // not a loop the client drives by itself. The token stays, because the
     // 503 never answered the question.
-    const next = await api.get("/things").then(
+    const next = await api.get("/categories").then(
       () => "resolved",
       (e: unknown) => apiErrorStatus(e),
     );
@@ -250,14 +250,14 @@ describe("a session that ended under a request says so", () => {
     "reads as the session's end, not a generic failure, when the refresh %s",
     async (_name, refreshAnswer) => {
       server.use(
-        http.post("*/api/v1/things", () =>
+        http.post("*/api/v1/categories", () =>
           HttpResponse.json({ detail: "stale token" }, { status: 401 }),
         ),
         http.post("*/api/v1/auth/refresh", refreshAnswer),
       );
       tokenStore.set("expired-token");
 
-      const message = await api.post("/things", {}).then(
+      const message = await api.post("/categories", {}).then(
         () => null,
         (e: unknown) => extractApiError(e, "Failed to add"),
       );
@@ -269,10 +269,10 @@ describe("a session that ended under a request says so", () => {
 
   it("does not tell a read that it saved nothing", async () => {
     server.use(
-      http.get("*/api/v1/things", () =>
+      http.get("*/api/v1/categories", () =>
         HttpResponse.json({ detail: "stale token" }, { status: 401 }),
       ),
-      http.post("*/api/v1/things", () =>
+      http.post("*/api/v1/categories", () =>
         HttpResponse.json({ detail: "stale token" }, { status: 401 }),
       ),
       http.post(
@@ -282,12 +282,12 @@ describe("a session that ended under a request says so", () => {
     );
     tokenStore.set("expired-token");
 
-    const read = await api.get("/things").then(
+    const read = await api.get("/categories").then(
       () => null,
       (e: unknown) => extractApiError(e, "Failed to load"),
     );
     tokenStore.set("expired-token");
-    const write = await api.post("/things", {}).then(
+    const write = await api.post("/categories", {}).then(
       () => null,
       (e: unknown) => extractApiError(e, "Failed to add"),
     );
@@ -299,10 +299,10 @@ describe("a session that ended under a request says so", () => {
 
   it("hands a request queued behind the refresh the session's end, not the refresh's raw refusal", async () => {
     server.use(
-      http.get("*/api/v1/things", () =>
+      http.get("*/api/v1/categories", () =>
         HttpResponse.json({ detail: "stale token" }, { status: 401 }),
       ),
-      http.get("*/api/v1/others", () =>
+      http.get("*/api/v1/partners", () =>
         HttpResponse.json({ detail: "stale token" }, { status: 401 }),
       ),
       http.post("*/api/v1/auth/refresh", async () => {
@@ -314,7 +314,7 @@ describe("a session that ended under a request says so", () => {
     tokenStore.set("expired-token");
 
     const [first, queued] = await Promise.all(
-      ["/things", "/others"].map((url) =>
+      ["/categories", "/partners"].map((url) =>
         api.get(url).then(
           () => null,
           (e: unknown) => extractApiError(e, "Failed to load"),
@@ -336,7 +336,7 @@ describe("a session that ended under a request says so", () => {
     "announces the sign-out once when the refresh %s",
     async (_name, refreshAnswer) => {
       server.use(
-        http.get("*/api/v1/things", () =>
+        http.get("*/api/v1/categories", () =>
           HttpResponse.json({ detail: "stale token" }, { status: 401 }),
         ),
         http.post("*/api/v1/auth/refresh", refreshAnswer),
@@ -348,7 +348,7 @@ describe("a session that ended under a request says so", () => {
       };
       window.addEventListener("auth:logout", count);
       try {
-        await api.get("/things").catch(() => null);
+        await api.get("/categories").catch(() => null);
       } finally {
         window.removeEventListener("auth:logout", count);
       }
@@ -395,21 +395,17 @@ describe("the sentence follows what the request was doing", () => {
 
   it("lets a module declare its own POST read-only, whatever its path ends in", async () => {
     server.use(
-      http.post("*/api/v1/some-module/work-out-price", refuse),
-      http.post("*/api/v1/some-module/work-out-price-and-save", refuse),
+      http.post("*/api/v1/categories", refuse),
+      http.post("*/api/v1/partners", refuse),
       http.post("*/api/v1/auth/refresh", ended),
     );
     tokenStore.set("expired-token");
 
-    expect(
-      await message(
-        api.post("/some-module/work-out-price", {}, { readOnly: true }),
-      ),
-    ).toBe(readSentence());
+    expect(await message(api.post("/categories", {}, { readOnly: true }))).toBe(
+      readSentence(),
+    );
     // The declaration is the module's to make: without it the route is a write.
-    expect(
-      await message(api.post("/some-module/work-out-price-and-save", {})),
-    ).toBe(writeSentence());
+    expect(await message(api.post("/partners", {}))).toBe(writeSentence());
   });
 
   it("still tells a POST that saves, with a query string, that it did not", async () => {
@@ -429,8 +425,8 @@ describe("the sentence follows what the request was doing", () => {
     "words %s by its own method, not by the request that started the refresh",
     async (_name, starter, queued) => {
       server.use(
-        http.all("*/api/v1/things", refuse),
-        http.all("*/api/v1/others", refuse),
+        http.all("*/api/v1/categories", refuse),
+        http.all("*/api/v1/partners", refuse),
         http.post("*/api/v1/auth/refresh", async () => {
           await nextTurn(10);
           return new HttpResponse(null, { status: 204 });
@@ -439,8 +435,8 @@ describe("the sentence follows what the request was doing", () => {
       tokenStore.set("expired-token");
 
       const [first, second] = await Promise.all([
-        message(api.request({ url: "/things", method: starter })),
-        message(api.request({ url: "/others", method: queued })),
+        message(api.request({ url: "/categories", method: starter })),
+        message(api.request({ url: "/partners", method: queued })),
       ]);
 
       const sentence = (method: string) =>
@@ -453,7 +449,7 @@ describe("the sentence follows what the request was doing", () => {
   it("announces the sign-out once for 401s that arrive after the refresh round closed", async () => {
     let refreshes = 0;
     server.use(
-      http.all("*/api/v1/things", refuse),
+      http.all("*/api/v1/categories", refuse),
       http.post("*/api/v1/auth/refresh", () => {
         refreshes += 1;
         return ended();
@@ -466,11 +462,11 @@ describe("the sentence follows what the request was doing", () => {
     };
     window.addEventListener("auth:logout", count);
     try {
-      await message(api.get("/things"));
+      await message(api.get("/categories"));
       // Requests sent before the round ended, answered after it.
       const late = await Promise.all([
-        message(api.get("/things")),
-        message(api.post("/things", {})),
+        message(api.get("/categories")),
+        message(api.post("/categories", {})),
       ]);
       expect(late).toEqual([readSentence(), writeSentence()]);
     } finally {
@@ -484,16 +480,16 @@ describe("the sentence follows what the request was doing", () => {
   it("refreshes again once a new token has been issued", async () => {
     let refreshes = 0;
     server.use(
-      http.all("*/api/v1/things", refuse),
+      http.all("*/api/v1/categories", refuse),
       http.post("*/api/v1/auth/refresh", () => {
         refreshes += 1;
         return ended();
       }),
     );
     tokenStore.set("expired-token");
-    await message(api.get("/things"));
+    await message(api.get("/categories"));
     tokenStore.set("signed-in-again");
-    await message(api.get("/things"));
+    await message(api.get("/categories"));
 
     expect(refreshes).toBe(2);
   });
@@ -512,14 +508,14 @@ describe("a read that meets the end of the session while a form holds unsaved wo
   afterEach(() => useFormGuardStore.getState().setDirtyForm(null));
 
   it.each([
-    ["a GET", () => api.get("/things")],
+    ["a GET", () => api.get("/categories")],
     [
       "a read-only POST",
       () => api.post("/warehouse/import/analyze", {}, { readOnly: true }),
     ],
   ])("tells %s that the work on screen was not kept", async (_name, run) => {
     server.use(
-      http.get("*/api/v1/things", refuse),
+      http.get("*/api/v1/categories", refuse),
       http.post("*/api/v1/warehouse/import/analyze", refuse),
       http.post("*/api/v1/auth/refresh", ended),
     );
@@ -534,7 +530,7 @@ describe("a read that meets the end of the session while a form holds unsaved wo
 
   it("says it to a read answered after the sign-in took the form away", async () => {
     server.use(
-      http.get("*/api/v1/things", refuse),
+      http.get("*/api/v1/categories", refuse),
       http.post("*/api/v1/auth/refresh", ended),
     );
     tokenStore.set("expired-token");
@@ -542,28 +538,28 @@ describe("a read that meets the end of the session while a form holds unsaved wo
     // The shell's listener signs out, and the redirect unmounts the form.
     const signOut = () => useFormGuardStore.getState().setDirtyForm(null);
     window.addEventListener("auth:logout", signOut, { once: true });
-    await message(api.get("/things"));
+    await message(api.get("/categories"));
 
     expect(useFormGuardStore.getState().dirtyForm).toBeNull();
-    expect(await message(api.get("/things"))).toBe(
+    expect(await message(api.get("/categories"))).toBe(
       i18next.t("common:errors.sessionEndedReadUnsaved"),
     );
 
     // The next session starts with nothing lost.
     tokenStore.set("fresh-token");
-    expect(await message(api.get("/things"))).toBe(
+    expect(await message(api.get("/categories"))).toBe(
       i18next.t("common:errors.sessionEndedRead"),
     );
   });
 
   it("keeps the plain sentence when nothing is unsaved", async () => {
     server.use(
-      http.get("*/api/v1/things", refuse),
+      http.get("*/api/v1/categories", refuse),
       http.post("*/api/v1/auth/refresh", ended),
     );
     tokenStore.set("expired-token");
 
-    expect(await message(api.get("/things"))).toBe(
+    expect(await message(api.get("/categories"))).toBe(
       i18next.t("common:errors.sessionEndedRead"),
     );
   });
@@ -589,7 +585,7 @@ describe("a session that owes the sign-in provider a new sign-in", () => {
   const signOut = vi.fn();
 
   beforeEach(() => {
-    server.use(http.all("*/api/v1/things", refuse));
+    server.use(http.all("*/api/v1/categories", refuse));
     vi.stubGlobal("location", {
       ...window.location,
       pathname: "/inventory",
@@ -612,7 +608,7 @@ describe("a session that owes the sign-in provider a new sign-in", () => {
   it("goes to the provider and back to the page, without signing out", async () => {
     server.use(owed("/api/v1/auth/provider/start"));
 
-    await api.get("/things").catch(() => undefined);
+    await api.get("/categories").catch(() => undefined);
 
     expect(replace).toHaveBeenCalledExactlyOnceWith(
       "/api/v1/auth/provider/start?next=%2Finventory%3Fpage%3D2",
@@ -626,7 +622,7 @@ describe("a session that owes the sign-in provider a new sign-in", () => {
   it("notes for the way back that a save was lost", async () => {
     server.use(owed("/api/v1/auth/provider/start"));
 
-    await api.post("/things", {}).catch(() => undefined);
+    await api.post("/categories", {}).catch(() => undefined);
 
     expect(takeUnsavedNote()).toBe(true);
     expect(takeUnsavedNote()).toBe(false);
@@ -635,8 +631,8 @@ describe("a session that owes the sign-in provider a new sign-in", () => {
   it("leaves once, whatever is still answered on the way out", async () => {
     server.use(owed("/api/v1/auth/provider/start"));
 
-    await api.get("/things").catch(() => undefined);
-    await api.get("/things").catch(() => undefined);
+    await api.get("/categories").catch(() => undefined);
+    await api.get("/categories").catch(() => undefined);
 
     expect(replace).toHaveBeenCalledOnce();
   });
@@ -644,7 +640,7 @@ describe("a session that owes the sign-in provider a new sign-in", () => {
   it("signs out where the provider's button is hidden", async () => {
     server.use(owed());
 
-    await api.post("/things", {}).catch(() => undefined);
+    await api.post("/categories", {}).catch(() => undefined);
 
     expect(replace).not.toHaveBeenCalled();
     expect(signOut).toHaveBeenCalledOnce();
@@ -674,11 +670,11 @@ describe("a page holding unsaved work when the provider is owed a sign-in", () =
   const signedIn = (sub: string) => () =>
     HttpResponse.json({ access_token: tokenOf(sub, 2) });
   const save = () =>
-    api.post("/things", { name: "Flour" }).then(
+    api.post("/categories", { name: "Flour" }).then(
       () => null,
       (e: unknown) => extractApiError(e, "Failed"),
     );
-  const read = () => api.get("/things").catch(() => undefined);
+  const read = () => api.get("/categories").catch(() => undefined);
   const notSavedYet = () => i18next.t("common:errors.sessionEndedHeld");
   const messages = () =>
     toast.getToasts().filter((shown) => !("dismiss" in shown)) as (ToastT & {
@@ -698,7 +694,7 @@ describe("a page holding unsaved work when the provider is owed a sign-in", () =
     saved = [];
     answer = owed;
     server.use(
-      http.all("*/api/v1/things", async ({ request }) => {
+      http.all("*/api/v1/categories", async ({ request }) => {
         const bearer = request.headers.get("Authorization");
         if (!bearer || bearer === `Bearer ${tokenOf("anna")}`) {
           return HttpResponse.json({ detail: "stale token" }, { status: 401 });

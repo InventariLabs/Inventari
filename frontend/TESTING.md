@@ -45,6 +45,8 @@ cd frontend && VITE_API_URL=http://127.0.0.1:5273 npx playwright test --ui
 
 All API requests are intercepted by Mock Service Worker. Handler definitions are located in `src/test/mocks/handlers.ts`. If you add a new endpoint, remember to add it to the handlers.
 
+`npm run check:test-mocks` (part of `make check-frontend`) refuses a handler for a method and path the API does not have, and a `vi.mock` of a module or export that does not exist. A test of the client itself, with no endpoint of its own in mind, borrows a real route.
+
 ## Mock data
 
 Build a response from the factories in `src/test/factories/` (a record, a

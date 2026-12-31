@@ -7,41 +7,6 @@ import { ModulesProvider } from "@/contexts/ModulesContext";
 import * as modulesCtx from "@/contexts/ModulesContext";
 import { signInWith, signOut } from "@/test/auth";
 
-// Mock API
-vi.mock("../lib/api", () => ({
-  labelsApi: {
-    assign: vi.fn().mockResolvedValue({
-      id: "new-item",
-      location_id: "1",
-      category_id: "1",
-    }),
-  },
-  storagesApi: {
-    getAll: vi.fn().mockResolvedValue([
-      {
-        id: "1",
-        name: "Fridge",
-        location_type: { icon: "Snowflake", type_code: "FRIDGE" },
-      },
-    ]),
-  },
-  categoriesApi: {
-    getAll: vi.fn().mockResolvedValue([{ id: "1", name: "Food", icon: "🍎" }]),
-  },
-  visionApi: {
-    extract: vi.fn(),
-  },
-  storageTypesApi: {
-    getAll: vi.fn().mockResolvedValue([]),
-  },
-  organizationsApi: {
-    getMe: vi.fn().mockResolvedValue({}),
-  },
-  uomsApi: {
-    getAll: vi.fn().mockResolvedValue([]),
-  },
-}));
-
 const createQueryClient = () =>
   new QueryClient({
     defaultOptions: {

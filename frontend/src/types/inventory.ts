@@ -82,17 +82,6 @@ export type ArchivedItem = components["schemas"]["ArchivedItemSchema"];
 export type ArchivedItemListResponse =
   components["schemas"]["ArchivedItemListResponse"];
 
-export interface ProductLookupResult {
-  name: string;
-  brand?: string;
-  weight?: number;
-  image_url?: string;
-  category_code?: string;
-  sku?: string;
-  is_raw_material: boolean;
-  metadata: Record<string, unknown>;
-}
-
 /** A nutrition table as read off a package — the nutrition module's group. */
 export interface VisionNutritionFields {
   energy_kcal?: number | null;

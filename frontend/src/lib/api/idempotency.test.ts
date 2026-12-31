@@ -34,13 +34,13 @@ afterEach(() => {
 
 describe("writeOnce", () => {
   it("sends every write under a new key, identical ones and ones still on their way included", async () => {
-    const keys = route("/scan");
+    const keys = route("/categories");
 
     await Promise.all([
-      writeOnce.post("/scan", { code: "A" }),
-      writeOnce.post("/scan", { code: "A" }),
+      writeOnce.post("/categories", { code: "A" }),
+      writeOnce.post("/categories", { code: "A" }),
     ]);
-    await writeOnce.post("/scan", { code: "A" });
+    await writeOnce.post("/categories", { code: "A" });
 
     expect(keys).toHaveLength(3);
     expect(keys.every((key) => key && key.length >= 8)).toBe(true);
@@ -48,24 +48,26 @@ describe("writeOnce", () => {
   });
 
   it("writes on a page served over plain http, which has no randomUUID", async () => {
-    const keys = route("/scan");
+    const keys = route("/categories");
     vi.stubGlobal("crypto", {
       getRandomValues: crypto.getRandomValues.bind(crypto),
     });
 
-    await writeOnce.post("/scan", { code: "A" });
+    await writeOnce.post("/categories", { code: "A" });
 
     expect(keys).toEqual([expect.stringMatching(/^[0-9a-f-]{36}$/)]);
   });
 
   it("sends the same request again under the key whose answer was lost", async () => {
     const lost = { now: true };
-    const keys = route("/scan", lost);
+    const keys = route("/categories", lost);
 
-    await expect(writeOnce.post("/scan", { code: "A" })).rejects.toThrow();
+    await expect(
+      writeOnce.post("/categories", { code: "A" }),
+    ).rejects.toThrow();
     lost.now = false;
-    await writeOnce.post("/scan", { code: "A" });
-    await writeOnce.post("/scan", { code: "A" });
+    await writeOnce.post("/categories", { code: "A" });
+    await writeOnce.post("/categories", { code: "A" });
 
     expect(keys[1]).toBe(keys[0]);
     expect(keys[2]).not.toBe(keys[0]);
@@ -73,12 +75,14 @@ describe("writeOnce", () => {
 
   it("gives another request a new key even while a lost one waits", async () => {
     const lost = { now: true };
-    const keys = route("/scan", lost);
+    const keys = route("/categories", lost);
 
-    await expect(writeOnce.post("/scan", { code: "A" })).rejects.toThrow();
+    await expect(
+      writeOnce.post("/categories", { code: "A" }),
+    ).rejects.toThrow();
     lost.now = false;
-    await writeOnce.post("/scan", { code: "B" });
-    await writeOnce.post("/scan", { code: "A" }, { confirm: true });
+    await writeOnce.post("/categories", { code: "B" });
+    await writeOnce.post("/categories", { code: "A" }, { confirm: true });
 
     expect(new Set(keys).size).toBe(3);
   });
@@ -86,14 +90,18 @@ describe("writeOnce", () => {
   it("retires the key on any answer, a refusal included", async () => {
     const keys: (string | null)[] = [];
     server.use(
-      http.post("*/api/v1/scan", ({ request }) => {
+      http.post("*/api/v1/categories", ({ request }) => {
         keys.push(request.headers.get("Idempotency-Key"));
         return HttpResponse.json({ detail: "no" }, { status: 400 });
       }),
     );
 
-    await expect(writeOnce.post("/scan", { code: "A" })).rejects.toThrow();
-    await expect(writeOnce.post("/scan", { code: "A" })).rejects.toThrow();
+    await expect(
+      writeOnce.post("/categories", { code: "A" }),
+    ).rejects.toThrow();
+    await expect(
+      writeOnce.post("/categories", { code: "A" }),
+    ).rejects.toThrow();
 
     expect(keys[1]).not.toBe(keys[0]);
   });
@@ -101,24 +109,28 @@ describe("writeOnce", () => {
   it("lets a lost key go after a few minutes, long before the server forgets it", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     const lost = { now: true };
-    const keys = route("/scan", lost);
+    const keys = route("/categories", lost);
 
-    await expect(writeOnce.post("/scan", { code: "A" })).rejects.toThrow();
+    await expect(
+      writeOnce.post("/categories", { code: "A" }),
+    ).rejects.toThrow();
     lost.now = false;
     vi.setSystemTime(Date.now() + 11 * 60 * 1000);
-    await writeOnce.post("/scan", { code: "A" });
+    await writeOnce.post("/categories", { code: "A" });
 
     expect(keys[1]).not.toBe(keys[0]);
   });
 
   it("forgets the lost keys when the session ends", async () => {
     const lost = { now: true };
-    const keys = route("/scan", lost);
+    const keys = route("/categories", lost);
 
-    await expect(writeOnce.post("/scan", { code: "A" })).rejects.toThrow();
+    await expect(
+      writeOnce.post("/categories", { code: "A" }),
+    ).rejects.toThrow();
     forgetLostAnswers();
     lost.now = false;
-    await writeOnce.post("/scan", { code: "A" });
+    await writeOnce.post("/categories", { code: "A" });
 
     expect(keys[1]).not.toBe(keys[0]);
   });

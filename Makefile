@@ -310,6 +310,7 @@ FRONTEND_CHECKS := \
 	"Checking no new table is built by hand (baseline)...|docker compose exec frontend npm run check:hand-built-tables" \
 	"Checking test code casts no more than it did (baseline)...|docker compose exec frontend npm run check:test-casts" \
 	"Checking unit tests wait on a real timer no more than they did (baseline)...|docker compose exec frontend npm run check:test-real-timers" \
+	"Checking every test mock names a route, module and export that exist...|docker compose exec frontend npm run check:test-mocks" \
 	"Checking every E2E test opens a page...|docker compose exec frontend npm run check:e2e-opens-page" \
 	"Checking E2E specs do not sleep more than they did (baseline)...|docker compose exec frontend npm run check:e2e-waits" \
 	"Checking no E2E spec still looks for a catalog text the branch removed...|node frontend/scripts/check-e2e-catalog-text.mjs" \
@@ -345,7 +346,7 @@ check-frontend: ## Run frontend eslint + prettier, typecheck + production build,
 	@$(MAKE) --no-print-directory perf-phone
 	@$(MAKE) --no-print-directory check-layout
 # ─── frontend/package.json targets NO make target calls ───────────────────
-# Measured: 92 scripts, 56 called above/here, the rest are deliberate and
+# Measured: 93 scripts, 57 called above/here, the rest are deliberate and
 # each of these has a reason to stay out of the automated gates:
 #   dev / preview                    — interactive sessions, not gates.
 #   test / test:run                  — the Makefile drives vitest inside the

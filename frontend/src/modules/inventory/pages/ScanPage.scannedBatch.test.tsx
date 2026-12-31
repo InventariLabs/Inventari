@@ -24,7 +24,6 @@ vi.mock("sonner", () => ({
 }));
 
 vi.mock("@/hooks/useScanCamera", () => ({
-  useTorchAvailable: () => false,
   useScanCamera: (options: { onCodeScanned: (code: string) => void }) => {
     camera.read = options.onCodeScanned;
     return {
