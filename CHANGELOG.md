@@ -209,17 +209,31 @@ under each release's tag:
 
 ### Changed
 
-- **A new recipe in Production is written like a card**: ingredients are typed
-  line by line (`allspice 3 g`, Enter), a name nobody has yet becomes a new
-  product on saving, and the steps are written the same way. Under **More** the
-  card also takes the sale price, how long the product keeps and its own
-  allergens. In the API, `PATCH /api/v1/items/product-templates/{id}` now takes
-  `shelf_life_days` for a product without records.
-- **The page of a finished batch starts with the result**: what came out, the
-  weight lost and what one unit cost, each beside the recipe's figure, then how
-  it was made step by step. Each ingredient is listed once. **Print labels** and
-  **Make again** stand in the header; the production record (formerly the batch
-  record), hold, stock moves and **Undo finish** are in the ⋯ menu.
+- **Production is redrawn**, from the recipe to the finished goods:
+  - A new recipe is written like a card: ingredients are typed line by line
+    (`allspice 3 g`, Enter), a name nobody has yet becomes a new product on
+    saving, and the steps are written the same way. Under **More** the card
+    also takes the sale price, how long the product keeps and its own
+    allergens. In the API, `PATCH /api/v1/items/product-templates/{id}` now
+    takes `shelf_life_days` for a product without records.
+  - Making something is one page, in place of the new-batch window. It asks how
+    much you have of the main ingredient, or how many you are making, and lists
+    what to weigh out, each line with a box to tick. A shortage warns and no
+    longer stops the start: what is in stock is taken and the rest is recorded
+    as missing. One date starts the batch, plans it or records an earlier
+    start, and **Already made** records it in one go. In the API, `POST
+    /api/v1/maker/production/orders/started` creates and starts a batch at
+    once, starting takes `used`, and a planned batch can be sized again with
+    `from_ingredients`.
+  - A batch under way shows its steps in a line, each with the day it was done
+    or falls on. Today's step stands open with **Done** and a place for the
+    weight, and the last one asks what came out.
+  - The page of a finished batch starts with the result: what came out, the
+    weight lost and what one unit cost, each beside the recipe's figure, then
+    how it was made step by step. Each ingredient is listed once. **Print
+    labels** and **Make again** stand in the header; the production record
+    (formerly the batch record), hold, stock moves and **Undo finish** are in
+    the ⋯ menu.
 - **Smaller letters and bigger figures on a computer**, the same in every screen
   and module. A phone keeps its sizes. A module takes the new look by itself;
   for a headline figure of its own it can use `StatStrip` or the new
@@ -382,7 +396,7 @@ under each release's tag:
 - The other modules' screens follow the same order on a phone. A header is one
   row, with a three-dots menu and, on a list, the button that adds one. On a
   single record the step that is due stands in a bar at the bottom of the
-  screen: **Confirm** or **Hand over** on a sales order, **Finish batch** on a
+  screen: **Confirm** or **Hand over** on a sales order, the current step on a
   production run, **Check out** or **Check in** on a piece of equipment,
   **Add 1** and **Remove 1** on a product, **Confirm** or **Receive delivery**
   on a purchase order, **Cook step by step** on a recipe. No action is gone:

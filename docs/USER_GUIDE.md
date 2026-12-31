@@ -2437,23 +2437,34 @@ two or the recipe says the labour may be counted twice.
 ### 12.2 Making a batch
 
 Start from a recipe's card with **Produce**, or from **Batches → New batch**
-(which uses the product's main recipe). The sheet first asks *What are you
-recording?* — **Already made** or **Planning to make** (the question is skipped,
-and the batch is planned, when your role may not change stock) — then the
-product, the quantity, where the output goes and the day. **Preview cost**,
-further down, shows the cost before anything moves. **Save as made** or **Plan
-the batch** saves it.
+(which uses the product's main recipe). Both open one page that asks one thing
+first: where the output is a weight or a volume, how much you have of the main
+ingredient (the heaviest line, or the classes together); where it is counted,
+how many you are making. **Enter how much should come out instead** asks the
+other way round. Under **Weigh out** every ingredient stands with its amount
+and a box to tick while you weigh; press an amount to change it to what really
+went in. An ingredient the shelf holds too little of is marked and listed under
+**Not in stock**, with **Add what you have**, and does not stop you: what is
+there is taken and the rest is recorded as missing.
 
-When you know what went in rather than what will come out, set **Size the batch
-by** to **What goes in**. The lines start at one batch of the recipe; change
-each to what you used, in any unit that converts to the line's, and enter 0 for
-one you left out. The output is estimated as you type, **By weight** or **By the
-limiting ingredient** (the one there is least of), and the recipe remembers
-which. What you entered is what leaves stock, unless you correct it when the
-batch closes, and coming out above the estimate is never refused. A closed batch
-of this kind shows its yield beside the recipe's, with the loss in percent and
-in money. The recipe's page lists what recent such batches gave, and **Use the
-average** makes that average the recipe's own yield.
+**Starting** is one date: today starts the batch (**Start making**), a later
+day plans it (**Plan it**), an earlier day records a start in the past.
+**Already made** records a finished batch in one go (**Save as made**); a role
+that may not change stock can only plan. **More** holds the rest, filled in
+already: where the output goes (asked on the page while no place is known), the
+batch of the output, notes, the batches the ingredients are taken from,
+**Preview cost** and **Sale price**.
+
+Where you start from what you have, the lines begin at one batch of the recipe;
+change any to what you used, in any unit that converts to the line's, and enter
+0 for one you left out. The output is estimated as you type, **By weight** or
+**By the limiting ingredient** (the one there is least of), chosen under
+**More**, and the recipe remembers which. What you entered is what leaves
+stock, unless you correct it when the batch closes, and coming out above the
+estimate is never refused. A closed batch of this kind shows its yield beside
+the recipe's, with the loss in percent and in money. The recipe's page lists
+what recent such batches gave, and **Use the average** makes that average the
+recipe's own yield.
 
 ![The list of batches as cards, under the Recipes, Batches, Plan and Settings tabs and with a New batch button: three planned batches of plum butter covered and one partly covered, one batch in progress with $79.47 of ingredients taken so far in the batch DAMSON-A, and one completed batch with 11.4 kg made, its cost of $95.36 and a margin of $109.84](images/production-runs.webp)
 
@@ -2476,24 +2487,24 @@ batch's page say **Covered**, **Partly covered** or **Short** (see 12.5), and
 ingredient after the batches planned before it. 12.5 describes the screen that
 shows all planned batches together.
 
-**Finish batch** takes the materials off the shelves and puts the product into
-stock at the target location. It asks **How much came out**, and the batch is
-not finished until you say. Unless the batch was sized by what goes in, a
-quantity above the plan is refused when **Allow overproduction** is off in the
-Production settings. Under **Ingredients used** every ingredient is filled in
-with what the batch takes (for a batch sized by what goes in, what you
-entered); change a line to what really went in — 6 kg of tomatoes where the
-recipe says 5 — and that is what leaves stock, and what the batches chosen
-below add up to. A changed line says by how much. When the recipe warns, the
-dialog lists every changed line with its amounts before the batch closes and
-asks you to tick **Close the batch with these quantities**; when it refuses,
-the quantities are shown without a field. The batch's cost is what those exact
-materials cost when they came in (FIFO), plus the fixed costs, and the product
-enters stock at that cost per unit. On the finished batch each ingredient's
-line shows what it used and what that cost, beside the estimate for what the
-recipe would have taken for what came out, so the difference reads as a
-quantity effect. **Save as made** asks the same of a batch you record
-afterwards.
+Recording a planned batch as finished (**Already made** on its page) takes the
+materials off the shelves and puts the product into stock at the target
+location. It asks **How much came out**, and the batch is not finished until
+you say. Unless the batch was sized by what goes in, a quantity above the plan
+is refused when **Allow overproduction** is off in the Production settings.
+Under **Ingredients used** every ingredient is filled in with what the batch
+takes (for a batch sized by what goes in, what you entered); change a line to
+what really went in — 6 kg of tomatoes where the recipe says 5 — and that is
+what leaves stock, and what the batches chosen below add up to. A changed line
+says by how much. When the recipe warns, the dialog lists every changed line
+with its amounts before the batch closes and asks you to tick **Close the batch
+with these quantities**; when it refuses, the quantities are shown without a
+field. The batch's cost is what those exact materials cost when they came in
+(FIFO), plus the fixed costs, and the product enters stock at that cost per
+unit. On the finished batch each ingredient's line shows what it used and what
+that cost, beside the estimate for what the recipe would have taken for what
+came out, so the difference reads as a quantity effect. **Save as made** asks
+the same of a batch you record in one go.
 
 An ingredient that has a recipe of its own — the dough in the bread, a sauce in
 a dish — is taken from its own stock first, and only what the stock does not
@@ -2502,34 +2513,43 @@ itself all work out the same split, so a batch is not short of flour for dough
 that is already on the shelf. Tick **Always make fresh** on the line in
 **Recipes inside recipes** to make that ingredient every time.
 
-**Start batch** is for work that takes days — wine, cheese, beer, ferments. It
-takes the materials off the shelves on the day you name and leaves the batch
-**In progress**; the batch shows in To do until it is finished. Under **Output
-so far**, **Add a ready part** puts part of the output on the shelf with its own
-day and batch (bottling part of a vat), and the **Steps** of the recipe are
-ticked with the day each was done. **Finish batch** takes the quantity the whole
-batch made, ready parts included, the day it closed, and under **Ingredients
-used** what each ingredient really went in at, starting at what the start took:
-more is taken from stock at the finish, less goes back to the batch it came
-from. The batch's cost is what the materials it kept cost plus the fixed costs,
-divided by everything that came out; the cost the ready parts did not carry
-lands on what is put on the shelf at the finish, or on the ready parts already
-on the shelf when they hold the whole output. Ready parts made of ingredients
-that were never priced read as not yet valued until the finish, which puts the
-batch's cost on them; they are not valued at what older bottles of the same
-product cost. A part of the cost whose bottles were sold before the batch
-closed has nowhere to go; the batch says under its cost how much of it is no
-longer in stock, and closes anyway. What a batch in progress took is still
+**Start making** takes the materials off the shelves on the day you named and
+leaves the batch **In progress**, on a page of its own that leads with the next
+thing to do; the batch shows in To do until it is finished. The steps of the
+recipe stand in a line: done ones with their day, today's open with **When**,
+an optional **Weight now, if you weigh it** and **Done**, and the next ones
+with the day they fall on, counted from what was really done. While a step is
+waiting, the page says until when. The last step is weighing or counting what
+came out, also for a recipe without steps, and **Finish** in the header opens
+it. Beside the steps are the weight that went in and the weight expected, and
+the ingredients with their cost. Under **Part already ready? Add it to stock
+now**, **Add a ready part** puts part of the output on the shelf with its own
+day and batch (bottling part of a vat).
+
+**Finish batch** takes the quantity the whole batch made, ready parts included,
+the day it closed, and under **Ingredients used** what each ingredient really
+went in at, starting at what the start took (they are folded under the
+quantity): more is taken from stock at the finish, less goes back to the batch
+it came from. The batch's cost is what the materials it kept cost plus the
+fixed costs, divided by everything that came out; the cost the ready parts did
+not carry lands on what is put on the shelf at the finish, or on the ready
+parts already on the shelf when they hold the whole output. Ready parts made of
+ingredients that were never priced read as not yet valued until the finish,
+which puts the batch's cost on them; they are not valued at what older bottles
+of the same product cost. A part of the cost whose bottles were sold before the
+batch closed has nowhere to go; the batch says under its cost how much of it is
+no longer in stock, and closes anyway. What a batch in progress took is still
 counted in the stock value, so the warehouse does not look poorer while the
-batch matures. **Cancel batch** on a batch in progress gives the materials back
-to the batches they came from — unless it has already put ready parts on the
-shelf, in which case finish it instead. **Undo finish**, in the ⋯ menu of a
-finished batch, gives back what it really took.
+batch matures. **Stop** on a batch in progress gives the materials back to the
+batches they came from — unless it has already put ready parts on the shelf, in
+which case finish it instead. **Undo finish**, in the ⋯ menu of a finished
+batch, gives back what it really took.
 
 **Notes** on a batch can be written while it is in progress and after it closes
 — the reading on day two, the jars that did not seal — with **Add a note** on
-its page. **Edit notes** changes them while the batch is open, and **Change**
-once it is closed. Each change is kept in the audit log and moves no stock.
+its page (under **Stock changes, photos and notes** while the batch is under
+way). **Edit notes** changes them while the batch is open, and **Change** once
+it is closed. Each change is kept in the audit log and moves no stock.
 
 ![A batch in progress: 10 kg of plum butter started on 21 December with an ingredient cost of $79.47, the buttons Cancel batch, Finish batch and Duplicate, two of its four steps ticked with the day each was done, the first 4 kg already on a shelf in the batch DAMSON-A, and the damson plums, sugar and cinnamon it took at their FIFO cost](images/production-run-in-progress.webp)
 
@@ -2546,7 +2566,8 @@ you made.
 ### 12.3 Batches, dates and labels
 
 Every batch you finish puts what it made into an output batch. Name it in
-**Batch of the output (optional)** when you plan the batch, or leave the field
+**Batch of the output (optional)**, under **More**, when you start or plan the
+batch, or leave the field
 empty and the batch names one itself from its day and a counter — `20261115-1`,
 then `20261115-2` for the second batch of that product that day. The output
 batch carries the day the batch was made and an **Expiry date**: the product's
@@ -2663,7 +2684,7 @@ larger size.
 
 ### 12.5 Planning batches ahead
 
-A batch planned with **Plan the batch** and a production day shows on
+A batch planned with **Plan it** for a later day shows on
 **Production → Plan**.
 
 - **The period** — **Week** or **Month**, with arrows for the previous and the
