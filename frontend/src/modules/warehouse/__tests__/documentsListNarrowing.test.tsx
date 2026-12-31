@@ -170,8 +170,8 @@ describe("Documents list — the two empties are told apart", () => {
     const from = screen.getAllByLabelText(/^from$/i)[0]!;
     await user.click(from);
 
-    // Day cells are labelled with the full date, not the numeral.
-    const days = await screen.findAllByRole("button", { name: /2026/ });
+    // By role alone: a day's name carries the year the test runs in.
+    const days = await screen.findAllByRole("gridcell");
     await user.click(days[0]!);
 
     await waitFor(() =>
