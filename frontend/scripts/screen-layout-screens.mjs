@@ -1006,7 +1006,9 @@ export const DIALOGS = [
   {
     path: "/equipment/inspections",
     button: "Record inspection",
-    press: [/^Record inspection/],
+    // A plan's button starts with these words on a wide screen and ends with
+    // them on a phone, where the whole row is the button.
+    press: [/Record inspection/],
     shows: ["RecordInspectionSheet"],
   },
   {
