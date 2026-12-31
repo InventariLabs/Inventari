@@ -15,9 +15,9 @@ const catalog = Object.values(
   }),
 )[0] as string[];
 
-const backgrounds = resolveConfig(
+const backgrounds: Record<string, unknown> = resolveConfig(
   loadConfig(resolve(process.cwd(), "tailwind.config.js")),
-).theme.backgroundColor as unknown as Record<string, unknown>;
+).theme.backgroundColor;
 
 /** Whether `bg-<name>-<shade>` paints a colour of the theme. */
 function paints(className: string) {
