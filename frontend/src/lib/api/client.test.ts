@@ -10,6 +10,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import i18next from "i18next";
+import { toast, type ToastT } from "sonner";
 import { server } from "@/test/mocks/server";
 import { apiErrorStatus, extractApiError } from "@/lib/errors";
 import { takeUnsavedNote } from "@/lib/signInAgain";
@@ -622,17 +623,22 @@ describe("a session that owes the sign-in provider a new sign-in", () => {
     expect(takeUnsavedNote()).toBe(false);
   });
 
-  it.each([
-    ["a save", () => api.post("/things", {}), null],
-    ["a read under a typed form", () => api.get("/things"), "Goods receipt"],
-  ])("notes for the way back that %s was lost", async (_name, run, form) => {
+  it("notes for the way back that a save was lost", async () => {
     server.use(owed("/api/v1/auth/provider/start"));
-    useFormGuardStore.getState().setDirtyForm(form);
 
-    await run().catch(() => undefined);
+    await api.post("/things", {}).catch(() => undefined);
 
     expect(takeUnsavedNote()).toBe(true);
     expect(takeUnsavedNote()).toBe(false);
+  });
+
+  it("leaves once, whatever is still answered on the way out", async () => {
+    server.use(owed("/api/v1/auth/provider/start"));
+
+    await api.get("/things").catch(() => undefined);
+    await api.get("/things").catch(() => undefined);
+
+    expect(replace).toHaveBeenCalledOnce();
   });
 
   it("signs out where the provider's button is hidden", async () => {
@@ -643,5 +649,170 @@ describe("a session that owes the sign-in provider a new sign-in", () => {
     expect(replace).not.toHaveBeenCalled();
     expect(signOut).toHaveBeenCalledOnce();
     expect(takeUnsavedNote()).toBe(false);
+  });
+});
+
+describe("a page holding unsaved work when the provider is owed a sign-in", () => {
+  const START = "/api/v1/auth/provider/start";
+  const tokenOf = (sub: string, issue = 1) =>
+    `h.${btoa(JSON.stringify({ sub, issue }))}.s`;
+  const replace = vi.fn();
+  const signOut = vi.fn();
+  /** What the server answers a refresh with, changed as the story goes. */
+  let answer: () => Response;
+  let refreshes = 0;
+  /** The bodies saved, each under the account that saved it. */
+  let saved: unknown[] = [];
+
+  const owed = () =>
+    HttpResponse.json(
+      {
+        detail: { code: "SIGN_IN_AGAIN", message: "Again.", start_url: START },
+      },
+      { status: 401 },
+    );
+  const signedIn = (sub: string) => () =>
+    HttpResponse.json({ access_token: tokenOf(sub, 2) });
+  const save = () =>
+    api.post("/things", { name: "Flour" }).then(
+      () => null,
+      (e: unknown) => extractApiError(e, "Failed"),
+    );
+  const read = () => api.get("/things").catch(() => undefined);
+  const notSavedYet = () => i18next.t("common:errors.sessionEndedHeld");
+  const messages = () =>
+    toast.getToasts().filter((shown) => !("dismiss" in shown)) as (ToastT & {
+      title: string;
+    })[];
+  const offerTitle = () => i18next.t("common:errors.signInBesideTitle");
+  /** The newest message, which covers the rest, once it is the offer. */
+  const offerOnTop = () =>
+    vi.waitFor(() => {
+      expect(messages().at(-1)?.title).toBe(offerTitle());
+      return messages().at(-1)!;
+    });
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    refreshes = 0;
+    saved = [];
+    answer = owed;
+    server.use(
+      http.all("*/api/v1/things", async ({ request }) => {
+        const bearer = request.headers.get("Authorization");
+        if (!bearer || bearer === `Bearer ${tokenOf("anna")}`) {
+          return HttpResponse.json({ detail: "stale token" }, { status: 401 });
+        }
+        if (request.method === "POST") {
+          saved.push([bearer, await request.json()]);
+        }
+        return HttpResponse.json({});
+      }),
+      http.post("*/api/v1/auth/refresh", () => {
+        refreshes += 1;
+        return answer();
+      }),
+    );
+    vi.stubGlobal("location", { ...window.location, replace });
+    window.addEventListener("auth:logout", signOut);
+    tokenStore.set(tokenOf("anna"));
+    useFormGuardStore.getState().setDirtyForm("New product");
+  });
+
+  afterEach(() => {
+    window.removeEventListener("auth:logout", signOut);
+    useFormGuardStore.getState().setDirtyForm(null);
+    tokenStore.clear();
+    toast.dismiss();
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    vi.clearAllMocks();
+  });
+
+  it("stays, and offers the sign-in in a new tab for as long as it takes", async () => {
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+
+    expect(await save()).toBe(notSavedYet());
+
+    expect(replace).not.toHaveBeenCalled();
+    expect(signOut).not.toHaveBeenCalled();
+    // Nothing was lost, so no later page may say that it was.
+    expect(takeUnsavedNote()).toBe(false);
+    const shown = await offerOnTop();
+    expect(shown.duration).toBe(Infinity);
+    const press = { preventDefault: vi.fn() };
+    (shown.action as { onClick: (event: unknown) => void }).onClick(press);
+    expect(open).toHaveBeenCalledExactlyOnceWith(START, "_blank", "noopener");
+    expect(press.preventDefault).toHaveBeenCalledOnce();
+  });
+
+  it("saves the form once somebody has signed in beside it", async () => {
+    await save();
+    await offerOnTop();
+    // Pressed again too early: the offer comes back over the save's message.
+    expect(await save()).toBe(notSavedYet());
+    toast.error(notSavedYet());
+    await offerOnTop();
+    expect(messages().map((shown) => shown.title)).toEqual([
+      notSavedYet(),
+      offerTitle(),
+    ]);
+
+    answer = signedIn("anna");
+    expect(await save()).toBeNull();
+
+    expect(saved).toEqual([
+      [`Bearer ${tokenOf("anna", 2)}`, { name: "Flour" }],
+    ]);
+    expect(messages().map((shown) => shown.title)).toEqual([notSavedYet()]);
+  });
+
+  it("does not save the form in the name of somebody else", async () => {
+    await save();
+    answer = signedIn("bob");
+
+    expect(await save()).toBe(notSavedYet());
+
+    expect(saved).toEqual([]);
+    expect(tokenStore.get()).toBeNull();
+    // Signing out here would end the session Bob has just opened.
+    expect(signOut).not.toHaveBeenCalled();
+    await offerOnTop();
+  });
+
+  it("goes to the provider once the form has been given up", async () => {
+    await save();
+    useFormGuardStore.getState().setDirtyForm(null);
+
+    await read();
+    await read();
+
+    expect(replace).toHaveBeenCalledOnce();
+  });
+
+  it("asks for a read only now and then, and for a save every time", async () => {
+    await read();
+    await read();
+    expect(refreshes).toBe(1);
+
+    await save();
+    expect(refreshes).toBe(2);
+
+    vi.setSystemTime(Date.now() + 10_000);
+    answer = signedIn("anna");
+    await read();
+    expect(refreshes).toBe(3);
+    expect(tokenStore.get()).toBe(tokenOf("anna", 2));
+  });
+
+  it("keeps the form when the server refuses the pace of the asking", async () => {
+    await save();
+    answer = () => HttpResponse.json({ detail: "Slow down." }, { status: 429 });
+
+    await save();
+
+    expect(signOut).not.toHaveBeenCalled();
+    answer = signedIn("anna");
+    expect(await save()).toBeNull();
   });
 });

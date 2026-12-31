@@ -120,8 +120,10 @@ An address the provider does not call verified is never used to find an account.
 The provider is asked about a person when they sign in. A sign-in through it
 therefore lasts 7 days, however much Inventari is used. Then Inventari takes the
 person to the provider again and back to the page they were on; somebody still
-signed in there types nothing. What a form holds unsaved is lost on the way; the
-browser asks first where it can.
+signed in there types nothing. While a long form holds something unsaved,
+Inventari stays on the page and offers the sign-in in a new tab; after it, the
+form can be saved. A short form, or a change just being saved, is lost on the
+way, and Inventari says so on return.
 
 So **somebody blocked at the provider loses access here within 7 days**. While
 passwords are allowed, they can still get in with a password of their own. **To
