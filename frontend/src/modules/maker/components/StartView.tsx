@@ -172,7 +172,12 @@ function isBlocked(form: StartForm): boolean {
   if (form.kind === "planned") {
     return form.order !== undefined && !form.changed.any;
   }
-  return form.used.invalid || form.used.blocked || form.batches.short.size > 0;
+  return (
+    form.settling ||
+    form.used.invalid ||
+    form.used.blocked ||
+    form.batches.short.size > 0
+  );
 }
 
 /** The day it starts and the button that saves it. */

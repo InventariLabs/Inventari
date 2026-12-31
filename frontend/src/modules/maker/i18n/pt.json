@@ -178,10 +178,10 @@
       "unitCost": "{{amount}} por {{unit}}",
       "unshelvedCost": "{{amount}} deste custo não está no estoque: o que saiu foi vendido ou usado antes da conclusão.",
       "unshelvedValue": "O que foi vendido ou usado antes da conclusão saiu do estoque com {{amount}} a mais do que acabou custando.",
-      "totalCostGap_one": "{{count}} ingrediente saiu de estoque sem custo, então fica fora deste total: {{names}}. A prévia antes de salvar pode mostrar um valor maior, porque pode estimar um custo ausente a partir de outro estoque ou de ofertas de fornecedores.",
-      "totalCostGap_other": "{{count}} ingredientes saíram de estoque sem custo, então ficam fora deste total: {{names}}. A prévia antes de salvar pode mostrar um valor maior, porque pode estimar um custo ausente a partir de outro estoque ou de ofertas de fornecedores.",
-      "closedRunCostGap_one": "{{count}} ingrediente saiu de estoque sem custo, então fica fora deste total: {{names}}. A produção está fechada, então o custo dele continuará desconhecido.",
-      "closedRunCostGap_other": "{{count}} ingredientes saíram de estoque sem custo, então ficam fora deste total: {{names}}. A produção está fechada, então o custo deles continuará desconhecido.",
+      "totalCostGap_one": "{{count}} ingrediente não tem custo registrado, então fica fora deste total: {{names}}. A prévia antes de salvar pode mostrar um valor maior, porque pode estimar um custo ausente a partir de outro estoque ou de ofertas de fornecedores.",
+      "totalCostGap_other": "{{count}} ingredientes não têm custo registrado, então ficam fora deste total: {{names}}. A prévia antes de salvar pode mostrar um valor maior, porque pode estimar um custo ausente a partir de outro estoque ou de ofertas de fornecedores.",
+      "closedRunCostGap_one": "{{count}} ingrediente não tem custo registrado, então fica fora deste total: {{names}}. A produção está fechada, então o custo dele continuará desconhecido.",
+      "closedRunCostGap_other": "{{count}} ingredientes não têm custo registrado, então ficam fora deste total: {{names}}. A produção está fechada, então o custo deles continuará desconhecido.",
       "estimatedAtCompletion": "Estimativa na conclusão",
       "takenSoFar": "Custo dos ingredientes"
     },
@@ -611,7 +611,7 @@
   },
   "costSource": {
     "last_purchase": "preço da última compra",
-    "none": "sem custo registrado neste estoque"
+    "none": "sem custo registrado"
   },
   "cost": {
     "gap": {

@@ -178,10 +178,10 @@
       "unitCost": "{{amount}} pro {{unit}}",
       "unshelvedCost": "{{amount}} dieser Kosten liegen nicht im Lager: Die Ware wurde vor dem Abschluss verkauft oder verbraucht.",
       "unshelvedValue": "Ware, die vor dem Abschluss verkauft oder verbraucht wurde, ging mit {{amount}} mehr ab, als sie am Ende gekostet hat.",
-      "totalCostGap_one": "{{count}} Zutat wurde aus Bestand ohne Kosten entnommen und fehlt daher in dieser Summe: {{names}}. Die Vorschau vor dem Speichern kann einen höheren Wert zeigen, weil sie fehlende Kosten aus anderem Bestand oder Lieferantenangeboten schätzen kann.",
-      "totalCostGap_other": "{{count}} Zutaten wurden aus Bestand ohne Kosten entnommen und fehlen daher in dieser Summe: {{names}}. Die Vorschau vor dem Speichern kann einen höheren Wert zeigen, weil sie fehlende Kosten aus anderem Bestand oder Lieferantenangeboten schätzen kann.",
-      "closedRunCostGap_one": "{{count}} Zutat wurde aus Bestand ohne Kosten entnommen und fehlt daher in dieser Summe: {{names}}. Der Vorgang ist abgeschlossen, ihre Kosten bleiben unbekannt.",
-      "closedRunCostGap_other": "{{count}} Zutaten wurden aus Bestand ohne Kosten entnommen und fehlen daher in dieser Summe: {{names}}. Der Vorgang ist abgeschlossen, ihre Kosten bleiben unbekannt.",
+      "totalCostGap_one": "{{count}} Zutat hat keine erfassten Kosten und fehlt daher in dieser Summe: {{names}}. Die Vorschau vor dem Speichern kann einen höheren Wert zeigen, weil sie fehlende Kosten aus anderem Bestand oder Lieferantenangeboten schätzen kann.",
+      "totalCostGap_other": "{{count}} Zutaten haben keine erfassten Kosten und fehlen daher in dieser Summe: {{names}}. Die Vorschau vor dem Speichern kann einen höheren Wert zeigen, weil sie fehlende Kosten aus anderem Bestand oder Lieferantenangeboten schätzen kann.",
+      "closedRunCostGap_one": "{{count}} Zutat hat keine erfassten Kosten und fehlt daher in dieser Summe: {{names}}. Der Vorgang ist abgeschlossen, ihre Kosten bleiben unbekannt.",
+      "closedRunCostGap_other": "{{count}} Zutaten haben keine erfassten Kosten und fehlen daher in dieser Summe: {{names}}. Der Vorgang ist abgeschlossen, ihre Kosten bleiben unbekannt.",
       "estimatedAtCompletion": "Schätzung bei Abschluss",
       "takenSoFar": "Kosten der Zutaten"
     },
@@ -611,7 +611,7 @@
   },
   "costSource": {
     "last_purchase": "Preis vom letzten Einkauf",
-    "none": "für diesen Bestand ist kein Preis erfasst"
+    "none": "keine Kosten erfasst"
   },
   "cost": {
     "gap": {

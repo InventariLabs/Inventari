@@ -73703,7 +73703,7 @@
           "output_template_id"
         ],
         "title": "EstimateRequest",
-        "description": "Input for POST /production/orders/estimate.\n\nWithout ``ingredients`` the answer is for one batch of the recipe; without\n``method`` it uses the recipe's own."
+        "description": "Input for POST /production/orders/estimate.\n\nWithout ``ingredients`` the answer is for one batch of the recipe; without\n``method`` it uses the recipe's own, or the limiting ingredient where that is\nthe weight and an ingredient has none to count by."
       },
       "ExpectedDeliveryRead": {
         "properties": {
@@ -102457,6 +102457,13 @@
                 "type": "null"
               }
             ]
+          },
+          "unweighed_ingredients": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Unweighed Ingredients"
           },
           "good_batch": {
             "type": "boolean",

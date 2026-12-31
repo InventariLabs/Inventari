@@ -6,6 +6,7 @@ import { formatQuantityLocalized } from "@/lib/i18nHelpers";
 import { formatMoney } from "@/utils/formatters";
 import { Disclosure } from "@/modules/shared/components/Disclosure";
 import { CostFigure } from "@/modules/maker/components/CostFigure";
+import { WeightLeavesOut } from "@/modules/maker/components/WeightLeavesOut";
 import { putInGrams } from "@/modules/maker/lib/putIn";
 import { unpricedLinesOf } from "@/modules/maker/lib/runLines";
 import { weight } from "@/modules/maker/lib/weight";
@@ -99,16 +100,19 @@ function Weights({ order }: { order: ProductionOrder }) {
     },
   ].filter((row) => row !== false);
   return (
-    <dl className="space-y-2 text-sm" data-testid="maker-run-weights">
-      {rows.map((row) => (
-        <div key={row.label} className="flex justify-between gap-3">
-          <dt className="text-on-secondary">{row.label}</dt>
-          <dd className="text-right font-semibold text-on tabular-nums">
-            {row.value}
-          </dd>
-        </div>
-      ))}
-    </dl>
+    <div className="space-y-2">
+      <dl className="space-y-2 text-sm" data-testid="maker-run-weights">
+        {rows.map((row) => (
+          <div key={row.label} className="flex justify-between gap-3">
+            <dt className="text-on-secondary">{row.label}</dt>
+            <dd className="text-right font-semibold text-on tabular-nums">
+              {row.value}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      {putIn !== null && <WeightLeavesOut order={order} />}
+    </div>
   );
 }
 

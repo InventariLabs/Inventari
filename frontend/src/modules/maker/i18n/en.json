@@ -178,10 +178,10 @@
       "unitCost": "{{amount}} per {{unit}}",
       "unshelvedCost": "{{amount}} of this cost is not in stock: what was made was sold or used before the finish.",
       "unshelvedValue": "Output sold or used before the finish left at {{amount}} more than it came to cost.",
-      "totalCostGap_one": "{{count}} ingredient was drawn from stock with no cost, so it is missing from this total: {{names}}. The preview before saving can show a higher figure, because it may estimate a missing cost from other stock or supplier offers.",
-      "totalCostGap_other": "{{count}} ingredients were drawn from stock with no cost, so they are missing from this total: {{names}}. The preview before saving can show a higher figure, because it may estimate a missing cost from other stock or supplier offers.",
-      "closedRunCostGap_one": "{{count}} ingredient was drawn from stock with no cost, so it is missing from this total: {{names}}. This production is closed, so its cost stays unknown.",
-      "closedRunCostGap_other": "{{count}} ingredients were drawn from stock with no cost, so they are missing from this total: {{names}}. This production is closed, so their cost stays unknown.",
+      "totalCostGap_one": "{{count}} ingredient has no recorded cost, so it is missing from this total: {{names}}. The preview before saving can show a higher figure, because it may estimate a missing cost from other stock or supplier offers.",
+      "totalCostGap_other": "{{count}} ingredients have no recorded cost, so they are missing from this total: {{names}}. The preview before saving can show a higher figure, because it may estimate a missing cost from other stock or supplier offers.",
+      "closedRunCostGap_one": "{{count}} ingredient has no recorded cost, so it is missing from this total: {{names}}. This production is closed, so its cost stays unknown.",
+      "closedRunCostGap_other": "{{count}} ingredients have no recorded cost, so they are missing from this total: {{names}}. This production is closed, so their cost stays unknown.",
       "estimatedAtCompletion": "Estimated at completion",
       "takenSoFar": "Ingredient cost"
     },
@@ -611,7 +611,7 @@
   },
   "costSource": {
     "last_purchase": "price from the last purchase",
-    "none": "no cost recorded for this stock"
+    "none": "no cost recorded"
   },
   "cost": {
     "gap": {

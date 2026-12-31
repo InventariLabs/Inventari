@@ -58,6 +58,29 @@ describe("how a finished run was made", () => {
     expect(finish).toContain("Jan 7, 2021");
   });
 
+  it("names what the weight put in leaves out", () => {
+    render(
+      <RunTimeline
+        order={bacon({
+          processing_loss: {
+            weight_in_g: "2000",
+            weight_out_g: "3800",
+            lost_g: "-1800",
+            percent: "-90.0",
+            expected: true,
+          },
+          unweighed_ingredients: ["Water"],
+        })}
+        outputKind="weight"
+        isPhone={false}
+      />,
+    );
+
+    expect(entries()[0]).toContain(
+      "went in · Without weight, so not counted: Water.",
+    );
+  });
+
   it("shows a run made in one go with only what it has", () => {
     render(
       <RunTimeline

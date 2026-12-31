@@ -6,6 +6,7 @@ import { formatQuantityLocalized } from "@/lib/i18nHelpers";
 import { MarkdownView } from "@/modules/shared/components/MarkdownView";
 import { formatDuration } from "@/modules/maker/lib/duration";
 import { finishTitle } from "@/modules/maker/lib/finishTitle";
+import { leftOutOfWeight } from "@/modules/maker/lib/putIn";
 import {
   runTimeline,
   type TimelineEntry,
@@ -66,10 +67,13 @@ export function RunTimeline({
   function words(entry: TimelineEntry) {
     if (entry.kind === "start") {
       const loss = order.processing_loss;
+      const leftOut = leftOutOfWeight(order);
       return {
         title: t("finished.weighIngredients"),
         note: [
           loss && t("finished.wentIn", { weight: weight(t, loss.weight_in_g) }),
+          leftOut.length > 0 &&
+            t("expectedLoss.leavesOut", { names: leftOut.join(", ") }),
           order.planned_for &&
             `${t("detail.card.plannedFor")}: ${weekDay(order.planned_for, i18n.language)}`,
         ],

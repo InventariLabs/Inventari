@@ -1,11 +1,12 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
+import type { ProductionOrder } from "@/modules/maker/types/maker";
 import { QueryWrapper } from "@/test/queryWrapper";
 import { toast } from "sonner";
 import { RunInProgress } from "./RunInProgress";
 import { signInWith } from "@/test/auth";
-import { productionOrder } from "@/test/factories/maker";
+import { productionOrder, productionOrderLine } from "@/test/factories/maker";
 
 const mocks = vi.hoisted(() => ({ tick: vi.fn() }));
 
@@ -46,11 +47,15 @@ type Step = typeof smoked | typeof cured | typeof dried;
 const run = (steps: Step[]) =>
   productionOrder({ status: "IN_PROGRESS", started_on: "2026-03-02", steps });
 
-function renderRun(steps: Step[] = [cured, smoked, dried], canWrite = true) {
+function renderRun(
+  steps: Step[] = [cured, smoked, dried],
+  canWrite = true,
+  over: Partial<ProductionOrder> = {},
+) {
   return render(
     <QueryWrapper>
       <MemoryRouter>
-        <RunInProgress order={run(steps)} canWrite={canWrite} />
+        <RunInProgress order={{ ...run(steps), ...over }} canWrite={canWrite} />
       </MemoryRouter>
     </QueryWrapper>,
   );
@@ -73,6 +78,14 @@ describe("a run under way, step by step", () => {
     expect(screen.getByTestId("maker-step-0")).toHaveTextContent(
       /Waited 7 days, until .*Mar 9/,
     );
+  });
+
+  it("shows the step at work formatted, as the recipe wrote it", () => {
+    renderRun([{ ...cured, done_on: null, text: "**Cure** in the fridge" }]);
+
+    expect(
+      within(screen.getByTestId("maker-step-card")).getByText("Cure").tagName,
+    ).toBe("STRONG");
   });
 
   it("records when a step was done and what the run weighed then", () => {
@@ -111,6 +124,46 @@ describe("a run under way, step by step", () => {
       { orderId: "ord-1", index: 0, step: { done_on: null } },
       expect.anything(),
     );
+  });
+
+  it("names what went in without a weight or a cost, wherever it adds up", () => {
+    renderRun([cured], true, {
+      planned_qty: "10",
+      output_uom_symbol: "kg",
+      output_grams_per_unit: "1000",
+      lines: [
+        productionOrderLine({
+          child_template_name: "Flour",
+          consumed_qty: "6.1",
+          unit_cost_snapshot: "2",
+          grams_per_unit: "1000",
+        }),
+        productionOrderLine({
+          id: "line-2",
+          child_template_id: "tpl-water",
+          child_template_name: "Water",
+          consumed_qty: "3.4",
+          unit: "l",
+          grams_per_unit: null,
+        }),
+      ],
+    });
+    const leftOut = "Without weight, so not counted: Water.";
+
+    const weighed = screen.getByTestId("maker-step-weigh");
+    expect(weighed).toHaveTextContent("6.1 kg");
+    expect(weighed).toHaveTextContent(leftOut);
+    expect(
+      screen.getByTestId("maker-run-weights").parentElement,
+    ).toHaveTextContent(leftOut);
+    const gap = screen.getByText(/missing from this total/);
+    expect(gap).toHaveTextContent("1 ingredient has no recorded cost");
+    expect(gap).not.toHaveTextContent("drawn from stock");
+
+    fireEvent.change(screen.getByTestId("maker-finish-actual-qty-input"), {
+      target: { value: "9" },
+    });
+    expect(screen.getByTestId("maker-finish-loss")).toHaveTextContent(leftOut);
   });
 
   it("says why a step was not saved", () => {

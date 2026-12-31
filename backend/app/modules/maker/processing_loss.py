@@ -32,7 +32,7 @@ from app.core.money import quantise
 from app.core.public_api import core_api
 
 from . import bom_service, labelling
-from ._schemas_production import ProcessingLossRead
+from ._schemas_production import ProcessingLossRead, ProductionOrderLineRead
 from .models import MakerRecipe, ProductionOrder, ProductionOrderLine
 
 _HUNDRED = Decimal('100')
@@ -382,6 +382,35 @@ async def record_closing_weights(
         if recipe is not None
         else None
     )
+
+
+async def left_out_of_weight(
+    db: AsyncSession,
+    organization_id: UUID,
+    order: ProductionOrder,
+    lines: list[ProductionOrderLineRead],
+) -> list[str]:
+    """The ingredients a closed run took that its weight put in leaves out.
+
+    Told by what the products weigh now, so it names none once a weight set
+    after the closing makes the lines add up to another figure than the run kept.
+    """
+    weights = await run_unit_weights(
+        db,
+        organization_id,
+        [(line.child_template_id, line.unit) for line in lines],
+        order.output_template_id,
+    )
+    unweighed: list[str] = []
+    weighed_g = Decimal('0')
+    for line, per_unit in zip(lines, weights.per_line_g, strict=True):
+        if per_unit is not None:
+            weighed_g += line.consumed_qty * per_unit
+        elif line.consumed_qty and line.child_template_name:
+            unweighed.append(line.child_template_name)
+    if quantise(weighed_g, 2) != order.weight_in_g:
+        return []
+    return list(dict.fromkeys(unweighed))
 
 
 def loss_read(order: ProductionOrder) -> ProcessingLossRead | None:

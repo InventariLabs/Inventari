@@ -321,6 +321,9 @@ class ProductionOrderRead(BaseModel):
     #: What the closed run lost by weight; null before it closed and when
     #: something it took or made has no weight.
     processing_loss: ProcessingLossRead | None = None
+    #: The ingredients a closed run took that nothing weighs, so its loss leaves
+    #: them out. The read of one run fills it, a list of runs does not.
+    unweighed_ingredients: list[str] = Field(default_factory=list)
     #: Marked as an especially good batch, one to make again the same way.
     good_batch: bool = False
     #: The output put on the shelf so far, portion by portion.

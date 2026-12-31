@@ -178,10 +178,10 @@
       "unitCost": "{{amount}} / {{unit}}",
       "unshelvedCost": "{{amount}} de ce coût ne figure pas en stock : ce qui a été fait a été vendu ou utilisé avant la clôture.",
       "unshelvedValue": "Ce qui a été vendu ou utilisé avant la clôture est sorti du stock à {{amount}} de plus que son coût final.",
-      "totalCostGap_one": "{{count}} ingrédient a été prélevé sur un stock sans coût, il manque donc dans ce total : {{names}}. L'aperçu avant l'enregistrement peut afficher un montant plus élevé, car il peut estimer un coût manquant d'après un autre stock ou des offres de fournisseurs.",
-      "totalCostGap_other": "{{count}} ingrédients ont été prélevés sur un stock sans coût, ils manquent donc dans ce total : {{names}}. L'aperçu avant l'enregistrement peut afficher un montant plus élevé, car il peut estimer un coût manquant d'après un autre stock ou des offres de fournisseurs.",
-      "closedRunCostGap_one": "{{count}} ingrédient a été prélevé sur un stock sans coût, il manque donc dans ce total : {{names}}. La fabrication est clôturée, son coût restera donc inconnu.",
-      "closedRunCostGap_other": "{{count}} ingrédients ont été prélevés sur un stock sans coût, ils manquent donc dans ce total : {{names}}. La fabrication est clôturée, leur coût restera donc inconnu.",
+      "totalCostGap_one": "{{count}} ingrédient n'a pas de coût enregistré, il manque donc dans ce total : {{names}}. L'aperçu avant l'enregistrement peut afficher un montant plus élevé, car il peut estimer un coût manquant d'après un autre stock ou des offres de fournisseurs.",
+      "totalCostGap_other": "{{count}} ingrédients n'ont pas de coût enregistré, ils manquent donc dans ce total : {{names}}. L'aperçu avant l'enregistrement peut afficher un montant plus élevé, car il peut estimer un coût manquant d'après un autre stock ou des offres de fournisseurs.",
+      "closedRunCostGap_one": "{{count}} ingrédient n'a pas de coût enregistré, il manque donc dans ce total : {{names}}. La fabrication est clôturée, son coût restera donc inconnu.",
+      "closedRunCostGap_other": "{{count}} ingrédients n'ont pas de coût enregistré, ils manquent donc dans ce total : {{names}}. La fabrication est clôturée, leur coût restera donc inconnu.",
       "estimatedAtCompletion": "Estimation à la clôture",
       "takenSoFar": "Coût des ingrédients"
     },
@@ -611,7 +611,7 @@
   },
   "costSource": {
     "last_purchase": "prix du dernier achat",
-    "none": "aucun coût enregistré pour ce stock"
+    "none": "aucun coût enregistré"
   },
   "cost": {
     "gap": {

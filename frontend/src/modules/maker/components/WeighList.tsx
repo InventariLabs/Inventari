@@ -118,20 +118,33 @@ function takenLines(
       shown: quantityText(t, parseUsed(typed) ?? row.taken, row.unit),
       short,
       editor: () => (
-        <Input
-          aria-label={name}
-          inputMode="decimal"
-          wrapperClassName="max-w-60"
-          suffix={unitLabel(t, row.unit) || undefined}
-          value={value}
-          onChange={(e) => used.setValue(id, e.target.value)}
-          error={
-            typed !== undefined && parseUsed(typed) === null
-              ? t("used.invalid")
-              : undefined
-          }
-          data-testid={`maker-used-${id}`}
-        />
+        <div className="space-y-1">
+          <Input
+            aria-label={name}
+            inputMode="decimal"
+            wrapperClassName="max-w-60"
+            suffix={unitLabel(t, row.unit) || undefined}
+            value={value}
+            onChange={(e) => used.setValue(id, e.target.value)}
+            error={
+              typed !== undefined && parseUsed(typed) === null
+                ? t("used.invalid")
+                : undefined
+            }
+            data-testid={`maker-used-${id}`}
+          />
+          {typed !== undefined && (
+            <Button
+              variant="link"
+              size="sm"
+              aria-label={t("fromIngredients.followNamed", { name })}
+              onClick={() => used.carry({ [id]: null })}
+              data-testid={`maker-used-follow-${id}`}
+            >
+              {t("fromIngredients.follow")}
+            </Button>
+          )}
+        </div>
       ),
     };
   });

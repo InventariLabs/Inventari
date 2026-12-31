@@ -304,6 +304,29 @@ class TestTheEstimate:
         )
         assert _dec(limiting['planned_qty']) == Decimal('8')
 
+    def test_an_ingredient_without_weight_does_not_stop_a_run_nobody_asked_to_weigh(
+        self,
+        db_session: Session,
+        client: TestClient,
+        org: Organization,
+        headers: dict[str, str],
+        pantry: StorageLocation,
+    ) -> None:
+        """Asked no method, the recipe is counted by the ingredient that runs out."""
+        passata = Passata(db_session, client, org, headers, pantry, onion_weighs=None)
+
+        one_batch = passata.estimate()
+        assert one_batch['method'] == 'LIMITING'
+        assert one_batch['problem'] is None
+
+        answer = passata.estimate(ingredients=passata.ingredients('5', '5'))
+        assert _dec(answer['planned_qty']) == Decimal('8')
+        passata.stock()
+        order = passata.post(
+            ORDERS, passata.run('5', '5', method=answer['method']), expect=201
+        )
+        assert _dec(order['planned_qty']) == Decimal('8')
+
     def test_another_category_converts_through_the_weight_per_unit(
         self, passata: Passata
     ) -> None:

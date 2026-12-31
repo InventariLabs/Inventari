@@ -19,6 +19,7 @@ import { finishTitle } from "@/modules/maker/lib/finishTitle";
 import { dayWords, momentWords } from "@/modules/maker/lib/momentWords";
 import { formatDuration } from "@/modules/maker/lib/duration";
 import { outputKind } from "@/modules/maker/lib/outputUnit";
+import { WeightLeavesOut } from "@/modules/maker/components/WeightLeavesOut";
 import { putInGrams } from "@/modules/maker/lib/putIn";
 import {
   isAhead,
@@ -197,9 +198,12 @@ export function RunInProgress({
           >
             <p>{t("making.weighStep")}</p>
             {putIn !== null && (
-              <p className="text-xs text-on-secondary tabular-nums">
-                {t("making.wentInFigure", { weight: weight(t, putIn) })}
-              </p>
+              <>
+                <p className="text-xs text-on-secondary tabular-nums">
+                  {t("making.wentInFigure", { weight: weight(t, putIn) })}
+                </p>
+                <WeightLeavesOut order={order} />
+              </>
             )}
           </StepItem>
           {steps.map((step, index) =>

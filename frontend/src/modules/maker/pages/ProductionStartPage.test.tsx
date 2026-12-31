@@ -871,6 +871,42 @@ describe("ProductionStartPage — already made, in one step", () => {
     ]);
   });
 
+  it("does not start while the batch picked cannot give what the run needs", async () => {
+    const batch = (id: string, available: string) => ({
+      lot_id: id,
+      lot_name: id,
+      available,
+    });
+    server.use(
+      http.get("*/api/v1/maker/production/ingredient-batches", () =>
+        HttpResponse.json({
+          ingredients: [
+            {
+              template_id: "tpl-sugar",
+              template_name: "Cane Sugar",
+              uom_symbol: "kg",
+              needed: "9.0000",
+              plan: [],
+              batches: [batch("small", "4.0000"), batch("large", "20.0000")],
+            },
+          ],
+        }),
+      ),
+    );
+    await openStart();
+    typeQuantity("20");
+    pickStorage("Warehouse");
+    fireEvent.click(screen.getByTestId("maker-create-more-toggle"));
+    const picker = await screen.findByTestId("maker-batch-select-tpl-sugar");
+    const start = screen.getByTestId("maker-create-submit-button");
+    await waitFor(() => expect(start).toBeEnabled());
+
+    fireEvent.change(picker, { target: { value: "small" } });
+    expect(start).toBeDisabled();
+    fireEvent.change(picker, { target: { value: "large" } });
+    expect(start).toBeEnabled();
+  });
+
   it("writes the unit as the interface language does", async () => {
     mocks.preview.data = { ...PLUM_PREVIEW, planned_uom_symbol: "pcs" };
     await openStart();
@@ -1306,6 +1342,193 @@ describe("ProductionStartPage — already made, in one step", () => {
       estimates.live = undefined;
       vi.restoreAllMocks();
     }
+  });
+});
+
+describe("ProductionStartPage — an amount corrected by hand", () => {
+  const unit = (symbol: string, factor: string) => ({
+    id: symbol,
+    symbol,
+    factor,
+  });
+  const line = (id: string, name: string, batch: string, own: string) => ({
+    template_id: id,
+    name,
+    batch_qty: batch,
+    uom_id: own,
+    uom_symbol: own,
+    unit_options:
+      own === "l"
+        ? [unit("l", "1"), unit("ml", "0.001"), unit("cup", "0.25")]
+        : [unit(own, "1")],
+    grams_per_unit: own === "kg" ? "1000" : null,
+    qty_step: "0.001",
+  });
+
+  beforeEach(() => {
+    mocks.startMutate.mockReset();
+    estimates.batch = {
+      ...RECIPE_BATCH,
+      method: "LIMITING",
+      batch_yield_qty: "10",
+      output_uom_symbol: "pcs",
+      ingredients: [
+        line("tpl-flour", "Flour", "5", "kg"),
+        line("tpl-water", "Water", "3.4", "l"),
+      ],
+    };
+    estimates.live = { ...(estimates.batch as object), planned_qty: "10" };
+    const need = (id: string, name: string, needed: number, own: string) => ({
+      child_template_id: id,
+      child_template_name: name,
+      needed: String(needed),
+      available: "50",
+      shortage: "0",
+      uom_symbol: own,
+      convertible: true,
+    });
+    mocks.preview.data = {
+      ...PLUM_PREVIEW,
+      planned_uom_symbol: "pcs",
+      consumption_rule: "ALLOW",
+      ingredients: [
+        need("tpl-flour", "Flour", 5, "kg"),
+        need("tpl-water", "Water", 3.4, "l"),
+      ],
+    };
+    // The plan of the quantity asked for: 340 ml of water a loaf.
+    server.use(
+      http.get(
+        "*/api/v1/maker/production/ingredient-batches",
+        ({ request }) => {
+          const loaves = Number(
+            new URL(request.url).searchParams.get("planned_qty"),
+          );
+          const plan = (id: string, name: string, each: number, own: string) =>
+            ({
+              template_id: id,
+              template_name: name,
+              uom_symbol: own,
+              needed: (each * loaves).toFixed(4),
+              plan: [],
+              batches: [],
+            }) as const;
+          return HttpResponse.json({
+            ingredients: [
+              plan("tpl-flour", "Flour", 0.5, "kg"),
+              plan("tpl-water", "Water", 0.34, "l"),
+            ],
+          });
+        },
+      ),
+    );
+  });
+  afterEach(() => {
+    mocks.preview.data = undefined;
+  });
+
+  /** Opens the page for ten loaves and corrects the water. */
+  async function correctWater(litres: string) {
+    await openStart();
+    typeQuantity("10");
+    pickStorage("Warehouse");
+    fireEvent.click(await screen.findByTestId("maker-weigh-amount-tpl-water"));
+    fireEvent.change(screen.getByTestId("maker-used-tpl-water"), {
+      target: { value: litres },
+    });
+  }
+
+  const shownWater = () =>
+    screen
+      .getByTestId("maker-weigh-amount-tpl-water")
+      .textContent?.replace(/\s/g, " ");
+
+  async function startIt() {
+    const submit = screen.getByTestId("maker-create-submit-button");
+    await waitFor(() => expect(submit).toBeEnabled());
+    fireEvent.click(submit);
+    return mocks.startMutate.mock.calls[0][0];
+  }
+
+  it("stands when the run is made another size", async () => {
+    await correctWater("3");
+    typeQuantity("9");
+    // The flour, which nobody corrected, is now of nine loaves.
+    await waitFor(() =>
+      expect(
+        screen.getByTestId("maker-weigh-amount-tpl-flour"),
+      ).toHaveTextContent("4.5 kg"),
+    );
+
+    const started = await startIt();
+    expect(shownWater()).toBe("3 l");
+    expect(started).toMatchObject({
+      planned_qty: "9",
+      used: [{ template_id: "tpl-water", qty: "3.0000" }],
+    });
+  });
+
+  it("is sent even when it is what the size before took", async () => {
+    await correctWater("3");
+    fireEvent.change(screen.getByTestId("maker-used-tpl-water"), {
+      target: { value: "3.4" },
+    });
+    typeQuantity("9");
+    // Not before the page knows what nine loaves take.
+    expect(screen.getByTestId("maker-create-submit-button")).toBeDisabled();
+
+    expect((await startIt()).used).toEqual([
+      { template_id: "tpl-water", qty: "3.4000" },
+    ]);
+  });
+
+  it("keeps its amount when the run becomes small enough for millilitres", async () => {
+    await correctWater("1.2");
+    typeQuantity("2");
+
+    expect((await startIt()).used).toEqual([
+      { template_id: "tpl-water", qty: "1.2000" },
+    ]);
+    expect(shownWater()).toBe("1,200 ml");
+  });
+
+  it("goes back to the recipe's amount when asked to", async () => {
+    await correctWater("3");
+    fireEvent.click(screen.getByTestId("maker-used-follow-tpl-water"));
+
+    expect(shownWater()).toBe("3.4 l");
+    expect((await startIt()).used).toBeUndefined();
+  });
+
+  it("comes along when the question is asked the other way round", async () => {
+    await correctWater("3");
+    fireEvent.click(screen.getByTestId("maker-create-ask-other"));
+
+    expect(shownWater()).toBe("3 l");
+    expect((await startIt()).from_ingredients.ingredients).toEqual([
+      { template_id: "tpl-flour", qty: "5", uom_id: "kg" },
+      { template_id: "tpl-water", qty: "3", uom_id: "l" },
+    ]);
+  });
+
+  it("comes back with the question, in the unit it was typed in", async () => {
+    await openStart();
+    pickStorage("Warehouse");
+    fireEvent.click(await screen.findByTestId("maker-create-ask-other"));
+    fireEvent.click(await screen.findByTestId("maker-weigh-amount-tpl-water"));
+    fireEvent.change(screen.getByLabelText("Unit of Water"), {
+      target: { value: "cup" },
+    });
+    fireEvent.change(screen.getByTestId("maker-ingredient-qty-tpl-water"), {
+      target: { value: "13" },
+    });
+    fireEvent.click(screen.getByTestId("maker-create-ask-other"));
+
+    // Thirteen cups of a quarter of a litre.
+    await waitFor(() => expect(shownWater()).toBe("3.25 l"));
+    expect((await startIt()).used).toEqual([
+      { template_id: "tpl-water", qty: "3.2500" },
+    ]);
   });
 });
 

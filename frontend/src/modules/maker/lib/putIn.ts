@@ -15,3 +15,15 @@ export function putInGrams(order: ProductionOrder): number | null {
   );
   return grams > 0 ? grams : null;
 }
+
+/** The ingredients that went into a run and that its weights leave out. */
+export function leftOutOfWeight(order: ProductionOrder): string[] {
+  // A closed run says it itself; its lines carry no weights.
+  if (order.status !== "IN_PROGRESS") return order.unweighed_ingredients ?? [];
+  const names = (order.lines ?? [])
+    .filter(
+      (line) => line.grams_per_unit == null && Number(line.consumed_qty) > 0,
+    )
+    .flatMap((line) => line.child_template_name ?? []);
+  return [...new Set(names)];
+}

@@ -86,6 +86,32 @@ describe("a finished run against its recipe", () => {
     expect(screen.getByText("15.8%")).toHaveClass("text-on-warning");
   });
 
+  it.each([false, true])(
+    "names what the gain does not count (phone: %s)",
+    (isPhone) => {
+      render(
+        <RunResult
+          order={bacon({
+            processing_loss: {
+              ...bacon().processing_loss!,
+              weight_in_g: "2000",
+              weight_out_g: "3800",
+              percent: "-90.0",
+            },
+            unweighed_ingredients: ["Water"],
+          })}
+          measured
+          isPhone={isPhone}
+        />,
+      );
+
+      expect(strip()).toHaveTextContent("90%");
+      expect(strip()).toHaveTextContent(
+        "Without weight, so not counted: Water.",
+      );
+    },
+  );
+
   it("calls an output heavier than what went in a gain", () => {
     render(
       <RunResult

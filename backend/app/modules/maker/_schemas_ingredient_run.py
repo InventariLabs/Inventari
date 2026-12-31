@@ -59,7 +59,8 @@ class EstimateRequest(BaseModel):
     """Input for POST /production/orders/estimate.
 
     Without ``ingredients`` the answer is for one batch of the recipe; without
-    ``method`` it uses the recipe's own.
+    ``method`` it uses the recipe's own, or the limiting ingredient where that is
+    the weight and an ingredient has none to count by.
     """
 
     output_template_id: UUID

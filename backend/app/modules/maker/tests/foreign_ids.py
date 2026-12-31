@@ -280,6 +280,22 @@ CASES = [
     Case(f'POST {_RUNS}/made', {**_OWN_RUN, 'from_ingredients': _FROM_INGREDIENTS}),
     Case(f'POST {_RUNS}/made', {**_OWN_RUN, 'from_ingredients': _FILLING}),
     Case(
+        f'POST {_RUNS}/started',
+        {**_RUN, **_CONFIRMED, 'ingredient_lots': _LOTS},
+    ),
+    Case(f'POST {_RUNS}/started', {**_OWN_RUN, 'from_ingredients': _FROM_INGREDIENTS}),
+    Case(f'POST {_RUNS}/started', {**_OWN_RUN, 'from_ingredients': _FILLING}),
+    Case(
+        f'PATCH {_RUNS}/{{order_id}}',
+        {'from_ingredients': _FROM_INGREDIENTS},
+        at={'order_id': 'planned_run'},
+    ),
+    Case(
+        f'PATCH {_RUNS}/{{order_id}}',
+        {'from_ingredients': _FILLING},
+        at={'order_id': 'planned_run'},
+    ),
+    Case(
         f'POST {_RUNS}/preview',
         {**_PREVIEWED, 'used': _USED},
         quiet='a preview stores nothing, and answers for an unknown product without '
@@ -298,7 +314,7 @@ CASES = [
     ),
     Case(
         f'POST {_RUNS}/{{order_id}}/start',
-        {'ingredient_lots': _LOTS},
+        {**_CONFIRMED, 'ingredient_lots': _LOTS},
         at={'order_id': 'planned_run'},
     ),
     Case(

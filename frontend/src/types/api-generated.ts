@@ -20815,7 +20815,8 @@ export interface components {
          * @description Input for POST /production/orders/estimate.
          *
          *     Without ``ingredients`` the answer is for one batch of the recipe; without
-         *     ``method`` it uses the recipe's own.
+         *     ``method`` it uses the recipe's own, or the limiting ingredient where that is
+         *     the weight and an ingredient has none to count by.
          */
         EstimateRequest: {
             /**
@@ -30892,6 +30893,8 @@ export interface components {
             /** Steps */
             steps?: components["schemas"]["ProductionStepRead"][];
             processing_loss?: components["schemas"]["ProcessingLossRead"] | null;
+            /** Unweighed Ingredients */
+            unweighed_ingredients?: string[];
             /**
              * Good Batch
              * @default false

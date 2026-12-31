@@ -176,6 +176,10 @@ async def _read_with_uom(
     }
     if order.status == 'IN_PROGRESS':
         batch.update(await _closing_weights(db, org_id, order, read, recipe))
+    if read.processing_loss is not None:
+        batch['unweighed_ingredients'] = await processing_loss.left_out_of_weight(
+            db, org_id, order, read.lines
+        )
     # A closing may name a batch an earlier run opened, since names are reused,
     # and that batch may be on hold already.
     opening = order.status in ('DRAFT', 'IN_PROGRESS')

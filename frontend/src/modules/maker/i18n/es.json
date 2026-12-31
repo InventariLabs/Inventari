@@ -178,10 +178,10 @@
       "unitCost": "{{amount}} por {{unit}}",
       "unshelvedCost": "{{amount}} de este coste no está en el almacén: lo que salió se vendió o se usó antes del cierre.",
       "unshelvedValue": "Lo vendido o usado antes del cierre salió del almacén con {{amount}} más de lo que terminó costando.",
-      "totalCostGap_one": "{{count}} ingrediente salió de un stock sin coste, por lo que falta en este total: {{names}}. La vista previa antes de guardar puede mostrar una cifra mayor, porque puede estimar un coste que falta a partir de otro stock u ofertas de proveedores.",
-      "totalCostGap_other": "{{count}} ingredientes salieron de un stock sin coste, por lo que faltan en este total: {{names}}. La vista previa antes de guardar puede mostrar una cifra mayor, porque puede estimar un coste que falta a partir de otro stock u ofertas de proveedores.",
-      "closedRunCostGap_one": "{{count}} ingrediente salió de un stock sin coste, por lo que falta en este total: {{names}}. La producción está cerrada, así que su coste seguirá siendo desconocido.",
-      "closedRunCostGap_other": "{{count}} ingredientes salieron de un stock sin coste, por lo que faltan en este total: {{names}}. La producción está cerrada, así que su coste seguirá siendo desconocido.",
+      "totalCostGap_one": "{{count}} ingrediente no tiene coste registrado, por lo que falta en este total: {{names}}. La vista previa antes de guardar puede mostrar una cifra mayor, porque puede estimar un coste que falta a partir de otro stock u ofertas de proveedores.",
+      "totalCostGap_other": "{{count}} ingredientes no tienen coste registrado, por lo que faltan en este total: {{names}}. La vista previa antes de guardar puede mostrar una cifra mayor, porque puede estimar un coste que falta a partir de otro stock u ofertas de proveedores.",
+      "closedRunCostGap_one": "{{count}} ingrediente no tiene coste registrado, por lo que falta en este total: {{names}}. La producción está cerrada, así que su coste seguirá siendo desconocido.",
+      "closedRunCostGap_other": "{{count}} ingredientes no tienen coste registrado, por lo que faltan en este total: {{names}}. La producción está cerrada, así que su coste seguirá siendo desconocido.",
       "estimatedAtCompletion": "Estimado al cerrar",
       "takenSoFar": "Coste de los ingredientes"
     },
@@ -611,7 +611,7 @@
   },
   "costSource": {
     "last_purchase": "precio de la última compra",
-    "none": "sin coste registrado para este stock"
+    "none": "sin coste registrado"
   },
   "cost": {
     "gap": {

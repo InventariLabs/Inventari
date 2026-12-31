@@ -41,6 +41,7 @@ import {
 import { rowsFromLines } from "@/modules/maker/lib/usedIngredients";
 import { closingLoss } from "@/modules/maker/lib/closingLoss";
 import { StepCard, StepItem } from "@/modules/maker/components/StepLine";
+import { WeightLeavesOut } from "@/modules/maker/components/WeightLeavesOut";
 import { lossFigure } from "@/modules/maker/lib/lossFigure";
 import { sentenceQuantity } from "@/modules/maker/lib/quantityText";
 import { weight } from "@/modules/maker/lib/weight";
@@ -473,12 +474,13 @@ function ClosingLossNote({
   const loss = closingLoss(order, used, made);
   if (!loss) return null;
   return (
-    <p
-      className="rounded-lg border border-border bg-surface-raised p-3 text-sm text-on"
+    <div
+      className="space-y-1 rounded-lg border border-border bg-surface-raised p-3 text-sm text-on"
       data-testid="maker-finish-loss"
     >
-      {lossSentence(t, loss, order.expected_loss_pct)}
-    </p>
+      <p>{lossSentence(t, loss, order.expected_loss_pct)}</p>
+      <WeightLeavesOut order={order} />
+    </div>
   );
 }
 

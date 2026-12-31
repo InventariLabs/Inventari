@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { textInUnit, type TypedQty } from "@/modules/maker/lib/typedQty";
 import {
   usedAmounts,
   usedDifferences,
@@ -11,29 +12,32 @@ import type { ConsumptionRule } from "@/modules/maker/types/maker";
 
 /**
  * What each ingredient of a closing run really used. Every field starts at what
- * the run takes, and only a field that ends up different is sent. The recipe's
+ * the run takes, and only a field that ends up different is sent. What was typed
+ * stands until it is taken back, whatever the run comes to take. The recipe's
  * rule decides what a difference does: `ALLOW` takes it, `WARN` holds the
  * confirm button until the person ticks the box for those very differences
- * (typing another number asks again), `BLOCK` offers no field.
+ * (another number, or a run of another size, asks again), `BLOCK` offers no field.
  */
 export function useUsedIngredients(
   rows: UsedRow[],
   rule: ConsumptionRule | null | undefined,
 ) {
-  const [values, setValues] = useState<UsedValues>({});
+  const [typed, setTyped] = useState<Record<string, TypedQty>>({});
   const [acknowledged, setAcknowledged] = useState("");
-  // Another run, or the same run asked again, starts from what it takes.
-  const rowsKey = rows.map((row) => `${row.templateId}:${row.taken}`).join("|");
-  useEffect(() => {
-    setValues({});
-    setAcknowledged("");
-  }, [rowsKey]);
+  // A row counts in grams or in kilograms by its size, so what was typed is
+  // read in the unit the row has now.
+  const values: UsedValues = {};
+  for (const row of rows) {
+    const entry = typed[row.templateId];
+    const text = entry ? textInUnit(entry, row.unit) : null;
+    if (text !== null) values[row.templateId] = text;
+  }
 
   const effectiveRule: ConsumptionRule = rule ?? "WARN";
   const editable = effectiveRule !== "BLOCK";
   const differences = editable ? usedDifferences(rows, values) : [];
   const differencesKey = differences
-    .map(({ row, used }) => `${row.templateId}:${used}`)
+    .map(({ row, used }) => `${row.templateId}:${used}:${row.taken}`)
     .join("|");
   const warns = effectiveRule === "WARN" && differences.length > 0;
   const confirmed = warns && acknowledged === differencesKey;
@@ -42,12 +46,29 @@ export function useUsedIngredients(
     rows,
     rule: effectiveRule,
     values,
-    setValue(templateId: string, value: string) {
-      setValues((current) => ({ ...current, [templateId]: value }));
+    setValue(templateId: string, text: string) {
+      const row = rows.find((each) => each.templateId === templateId);
+      setTyped((now) => ({
+        ...now,
+        [templateId]: { text, unit: row?.unit ?? null },
+      }));
+    },
+    /** What was typed, by ingredient, in the unit it was typed in. */
+    typed,
+    /** Take over quantities typed elsewhere; null lets a line follow the run. */
+    carry(lines: Record<string, TypedQty | null>) {
+      setTyped((now) => {
+        const next = { ...now };
+        for (const [templateId, entry] of Object.entries(lines)) {
+          if (entry) next[templateId] = entry;
+          else delete next[templateId];
+        }
+        return next;
+      });
     },
     /** Every field back at what the run takes, for a dialog opened afresh. */
     reset() {
-      setValues({});
+      setTyped({});
       setAcknowledged("");
     },
     differences,

@@ -184,14 +184,14 @@
       "unitCost": "{{amount}} za {{unit}}",
       "unshelvedCost": "{{amount}} tego kosztu nie ma na półce: wyrób sprzedano lub zużyto przed zakończeniem.",
       "unshelvedValue": "Wyrób sprzedany lub zużyty przed zakończeniem zszedł z półki o {{amount}} drożej, niż ostatecznie kosztował.",
-      "totalCostGap_one": "{{count}} składnik zszedł z zapasu bez kosztu, więc nie ma go w tej kwocie: {{names}}. Podgląd przed zapisem może pokazać wyższą kwotę, bo brakujący koszt potrafi oszacować z innego zapasu lub ofert dostawców.",
-      "totalCostGap_few": "{{count}} składniki zeszły z zapasu bez kosztu, więc nie ma ich w tej kwocie: {{names}}. Podgląd przed zapisem może pokazać wyższą kwotę, bo brakujący koszt potrafi oszacować z innego zapasu lub ofert dostawców.",
-      "totalCostGap_many": "{{count}} składników zeszło z zapasu bez kosztu, więc nie ma ich w tej kwocie: {{names}}. Podgląd przed zapisem może pokazać wyższą kwotę, bo brakujący koszt potrafi oszacować z innego zapasu lub ofert dostawców.",
-      "totalCostGap_other": "{{count}} składnika zeszło z zapasu bez kosztu, więc nie ma go w tej kwocie: {{names}}. Podgląd przed zapisem może pokazać wyższą kwotę, bo brakujący koszt potrafi oszacować z innego zapasu lub ofert dostawców.",
-      "closedRunCostGap_one": "{{count}} składnik zszedł z zapasu bez kosztu, więc nie ma go w tej kwocie: {{names}}. Produkcja jest zamknięta, więc jego koszt pozostanie nieznany.",
-      "closedRunCostGap_few": "{{count}} składniki zeszły z zapasu bez kosztu, więc nie ma ich w tej kwocie: {{names}}. Produkcja jest zamknięta, więc ich koszt pozostanie nieznany.",
-      "closedRunCostGap_many": "{{count}} składników zeszło z zapasu bez kosztu, więc nie ma ich w tej kwocie: {{names}}. Produkcja jest zamknięta, więc ich koszt pozostanie nieznany.",
-      "closedRunCostGap_other": "{{count}} składnika zeszło z zapasu bez kosztu, więc nie ma go w tej kwocie: {{names}}. Produkcja jest zamknięta, więc jego koszt pozostanie nieznany.",
+      "totalCostGap_one": "{{count}} składnik nie ma zapisanego kosztu, więc nie ma go w tej kwocie: {{names}}. Podgląd przed zapisem może pokazać wyższą kwotę, bo brakujący koszt potrafi oszacować z innego zapasu lub ofert dostawców.",
+      "totalCostGap_few": "{{count}} składniki nie mają zapisanego kosztu, więc nie ma ich w tej kwocie: {{names}}. Podgląd przed zapisem może pokazać wyższą kwotę, bo brakujący koszt potrafi oszacować z innego zapasu lub ofert dostawców.",
+      "totalCostGap_many": "{{count}} składników nie ma zapisanego kosztu, więc nie ma ich w tej kwocie: {{names}}. Podgląd przed zapisem może pokazać wyższą kwotę, bo brakujący koszt potrafi oszacować z innego zapasu lub ofert dostawców.",
+      "totalCostGap_other": "{{count}} składnika nie ma zapisanego kosztu, więc nie ma go w tej kwocie: {{names}}. Podgląd przed zapisem może pokazać wyższą kwotę, bo brakujący koszt potrafi oszacować z innego zapasu lub ofert dostawców.",
+      "closedRunCostGap_one": "{{count}} składnik nie ma zapisanego kosztu, więc nie ma go w tej kwocie: {{names}}. Produkcja jest zamknięta, więc jego koszt pozostanie nieznany.",
+      "closedRunCostGap_few": "{{count}} składniki nie mają zapisanego kosztu, więc nie ma ich w tej kwocie: {{names}}. Produkcja jest zamknięta, więc ich koszt pozostanie nieznany.",
+      "closedRunCostGap_many": "{{count}} składników nie ma zapisanego kosztu, więc nie ma ich w tej kwocie: {{names}}. Produkcja jest zamknięta, więc ich koszt pozostanie nieznany.",
+      "closedRunCostGap_other": "{{count}} składnika nie ma zapisanego kosztu, więc nie ma go w tej kwocie: {{names}}. Produkcja jest zamknięta, więc jego koszt pozostanie nieznany.",
       "estimatedAtCompletion": "Planowano przy zakończeniu",
       "takenSoFar": "Koszt składników"
     },
@@ -645,7 +645,7 @@
   },
   "costSource": {
     "last_purchase": "cena z ostatniego zakupu",
-    "none": "brak kosztu tego zapasu"
+    "none": "brak zapisanego kosztu"
   },
   "cost": {
     "gap": {

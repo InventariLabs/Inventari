@@ -14,6 +14,7 @@ import { useUsedIngredients } from "@/modules/maker/hooks/useUsedIngredients";
 import { useIngredientRun } from "@/modules/maker/hooks/useIngredientRun";
 import { useRunEstimate } from "@/modules/maker/hooks/useEstimate";
 import { withUsedAmounts } from "@/modules/maker/lib/batchChoice";
+import { asLine, asUsed } from "@/modules/maker/lib/typedQty";
 import { rowsFromPlans } from "@/modules/maker/lib/usedIngredients";
 import { plannedYieldQty } from "@/modules/maker/lib/plannedYield";
 import { outputKind } from "@/modules/maker/lib/outputUnit";
@@ -22,6 +23,7 @@ import { baseLines, type Reference } from "@/modules/maker/lib/scaleRun";
 import { useUoms } from "@/modules/shared/hooks/useUoms";
 import type { IngredientBatchQuery } from "@/modules/maker/api/batches";
 import type {
+  EstimateIngredient,
   IngredientRunInput,
   ProductionOrder,
   ProductionOrderCreateInput,
@@ -74,6 +76,7 @@ function useRecipeShape(templateId: string, recipeId: string | null) {
   const { data: categories } = useUoms();
   const noRecipe = extractApiErrorCode(batch.error) === "PRODUCTION_NO_RECIPE";
   const shape = {
+    lines: batch.data?.ingredients ?? [],
     noRecipe,
     recipeId: batch.data?.recipe_id ?? recipeId,
     batchYield: batch.data?.batch_yield_qty ?? null,
@@ -370,9 +373,8 @@ function useTaking({
     kind === "made" ? madeQty : "",
   );
   // A plan decides its batches when it closes.
-  const plannedBatches = useBatchChoice(
-    kind === "planned" ? null : batchQueryOf(previewPayload, order, resized),
-  );
+  const batchQuery = batchQueryOf(previewPayload, order, resized);
+  const plannedBatches = useBatchChoice(kind === "planned" ? null : batchQuery);
   // What each ingredient really used, starting at what the run takes. A run
   // from ingredients states that already, line by line.
   const used = useUsedIngredients(
@@ -391,7 +393,56 @@ function useTaking({
   return {
     batches: withUsedAmounts(plannedBatches, used.amounts),
     used,
+    // Until the plan is of the run as it stands, an amount typed by hand is
+    // compared with what another size would take.
+    settling:
+      Object.keys(used.values).length > 0 &&
+      (plannedBatches.isStale ||
+        JSON.stringify(batchQueryOf(payload, order, resized)) !==
+          JSON.stringify(batchQuery)),
     preview: useProductionPreview(previewRequest),
+  };
+}
+
+/**
+ * Asking the other way round. The figure asked for is another one, but what was
+ * corrected of the other ingredients is what goes in either way, so it comes
+ * along.
+ */
+function useSwitchSource(
+  lines: EstimateIngredient[],
+  reference: Reference | undefined,
+  ingredients: ReturnType<typeof useIngredientRun>,
+  used: ReturnType<typeof useUsedIngredients>,
+  setSource: (source: RunSource) => void,
+) {
+  return (source: RunSource) => {
+    const main = new Set(
+      baseLines(lines, reference).map((line) => line.template_id),
+    );
+    if (source === "ingredients") {
+      ingredients.carry(
+        Object.fromEntries(
+          lines.flatMap((line) => {
+            const typed = used.typed[line.template_id];
+            if (!typed && main.has(line.template_id)) return [];
+            return [[line.template_id, typed ? asLine(line, typed) : null]];
+          }),
+        ),
+      );
+    } else {
+      used.carry(
+        Object.fromEntries(
+          ingredients.rows
+            .filter((row) => !row.isBase)
+            .map((row) => [
+              row.line.template_id,
+              row.edited ? asUsed(row.line, row) : null,
+            ]),
+        ),
+      );
+    }
+    setSource(source);
   };
 }
 
@@ -520,7 +571,7 @@ export function useStartForm(
     lot,
   });
   const madeQty = source === "ingredients" ? cameOut : qty;
-  const { batches, used, preview } = useTaking({
+  const { batches, used, preview, settling } = useTaking({
     payload,
     kind,
     source,
@@ -528,6 +579,14 @@ export function useStartForm(
     resized: changed.resized,
     madeQty,
   });
+
+  const switchSource = useSwitchSource(
+    shape.lines,
+    request.like,
+    ingredients,
+    used,
+    setSource,
+  );
 
   const facts = factsOf(preview.data, shape, ingredients);
   const { noRecipe, emptyRecipe } = facts;
@@ -544,7 +603,7 @@ export function useStartForm(
     canTakeStock,
     source,
     /** Ask the other way round: what goes in, or how much should come out. */
-    setSource,
+    setSource: switchSource,
     canAskMain: order === undefined && shape.hasMain,
     /** The output is weighed or measured, not counted. */
     weighed: shape.asksMain === true,
@@ -557,6 +616,8 @@ export function useStartForm(
       keepsUntil(preview.data?.shelf_life_days, today),
     batches,
     used,
+    /** What the run takes is still being read for its new size. */
+    settling,
     payload,
     preview,
     ...facts,

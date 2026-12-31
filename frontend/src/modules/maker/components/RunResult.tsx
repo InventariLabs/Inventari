@@ -5,6 +5,7 @@ import { formatUnitCost } from "@/hooks/useMoney";
 import { formatDecimalQty } from "@/utils/formatters";
 import { useOrganizationCurrency } from "@/hooks/useOrganizationCurrency";
 import { formatQuantityLocalized, unitLabel } from "@/lib/i18nHelpers";
+import { WeightLeavesOut } from "@/modules/maker/components/WeightLeavesOut";
 import { lossFigure } from "@/modules/maker/lib/lossFigure";
 import { runResult, type RunWeights } from "@/modules/maker/lib/runResult";
 import { unpricedLinesOf } from "@/modules/maker/lib/runLines";
@@ -164,7 +165,14 @@ export function RunResult({
     <div data-testid="maker-run-result">
       <StatStrip
         items={items}
-        footer={weights && <WeightBar weights={weights} />}
+        footer={
+          weights && (
+            <div className="space-y-2">
+              <WeightBar weights={weights} />
+              <WeightLeavesOut order={order} />
+            </div>
+          )
+        }
       />
     </div>
   );

@@ -9,6 +9,7 @@ import {
   type StandIn,
   type Typed,
 } from "@/modules/maker/lib/scaleRun";
+import type { TypedLine } from "@/modules/maker/lib/typedQty";
 import type {
   EstimateIngredient,
   EstimateMethod,
@@ -175,6 +176,21 @@ export function useIngredientRun(
         const rest = { ...now[id] };
         delete rest.qty;
         return { ...now, [id]: rest };
+      }),
+    /** Take over quantities typed elsewhere; null lets a line follow the base. */
+    carry: (lines: Record<string, TypedLine | null>) =>
+      setTyped((now) => {
+        const next = { ...now };
+        for (const [id, line] of Object.entries(lines)) {
+          if (line) {
+            next[id] = { ...next[id], ...line };
+          } else if (next[id]) {
+            const rest = { ...next[id] };
+            delete rest.qty;
+            next[id] = rest;
+          }
+        }
+        return next;
       }),
     /** The recipe answered with no ingredients to state. */
     isEmptyRecipe: batch !== undefined && rows.length === 0,

@@ -34,6 +34,18 @@ export function readableQty(
   };
 }
 
+/** How many of *to* one *from* is, for a unit and its finer one; else null. */
+export function ratioBetween(
+  from: string | null,
+  to: string | null,
+): number | null {
+  if (from === to) return 1;
+  const finer = from ? FINER[from] : undefined;
+  if (finer && finer.symbol === to) return finer.factor;
+  const coarser = to ? FINER[to] : undefined;
+  return coarser && coarser.symbol === from ? 1 / coarser.factor : null;
+}
+
 /** The finer unit of ``coarse`` (grams for kilograms), or null. */
 export function finerUnitOf(coarse: string | null): string | null {
   return (coarse && FINER[coarse]?.symbol) || null;

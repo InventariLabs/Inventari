@@ -83,8 +83,8 @@ export function costBeyondLines(
 }
 
 /**
- * The lines that took stock with no recorded cost, which the run's total leaves
- * out. A draft has consumed nothing, so it has none.
+ * The lines with no recorded cost, which the run's total leaves out: stock with
+ * no price, or an ingredient not kept in stock. A draft has consumed nothing, so it has none.
  */
 export function unpricedLinesOf(order: ProductionOrder) {
   if (order.status === "DRAFT") return [];
