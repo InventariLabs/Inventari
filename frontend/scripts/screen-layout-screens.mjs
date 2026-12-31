@@ -14,6 +14,18 @@ const AHEAD = 30;
 const day = (offset) =>
   new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
 
+/** A category group, which the categories screen can filter by and rename. */
+const GROUP = "Lager und Vorräte";
+
+/** The tab of a partner's page that the sales module fills. */
+const salesTab = (page) => page.getByRole("tab", { name: /^Sales/ });
+
+/** The `name` button that follows the heading `title`. */
+const under = (title, name) => (page) =>
+  page
+    .getByRole("heading", { name: title, exact: true })
+    .locator(`xpath=following::button[normalize-space(.)="${name}"][1]`);
+
 /**
  * Put one record of each kind in the organization and return their ids.
  * `call(method, path, body)` is an authorized request answering the JSON.
@@ -149,7 +161,79 @@ export async function seed(call) {
 
   const long = await seedLong({ call, list, shortItem: item });
   const empty = await seedEmpty({ call, list });
-  return { ...long, ...empty };
+  const states = await seedStates({ call, list, customer, location });
+  return { ...long, ...empty, ...states };
+}
+
+/**
+ * What a window needs before its button shows: orders in the states that offer
+ * each step, a price list, a role of the organization's own and a category
+ * group.
+ */
+async function seedStates({ call, list, customer, location }) {
+  // A product of their own: what these orders reserve and hand over would
+  // change what the other screens say of the shared one.
+  const name = "Kühlakku 400 g";
+  const search = `/api/v1/items?search=${encodeURIComponent(name)}`;
+  const item =
+    (await list(search))[0] ??
+    (await call("POST", "/api/v1/items", {
+      name,
+      quantity: 5,
+      location_id: location.id,
+    }));
+  const order = async (reference, quantity, body = {}) =>
+    (await list("/api/v1/sales/orders?limit=200")).find(
+      (row) =>
+        row.customer_reference === reference && row.status !== "CANCELLED",
+    ) ??
+    (await call("POST", "/api/v1/sales/orders", {
+      partner_id: customer.id,
+      customer_reference: reference,
+      dispatch_location_id: location.id,
+      lines: [
+        {
+          product_template_id: item.template_id,
+          quantity,
+          unit_price: "12.50",
+        },
+      ],
+      ...body,
+    }));
+  // Past its date, an offer asks for a new one before it is confirmed.
+  const offer = await order("LAYOUT-OFFER", "1", {
+    as_offer: true,
+    valid_until: day(-AHEAD),
+  });
+  // Handed over: it can take a return and waits for an invoice number.
+  let shipped = await order("LAYOUT-SHIPPED", "1");
+  shipped = await call("GET", `/api/v1/sales/orders/${shipped.id}`);
+  if (shipped.lines.every((row) => Number(row.quantity_shipped) === 0)) {
+    await call("POST", `/api/v1/sales/orders/${shipped.id}/handover`, {
+      version: shipped.version,
+    });
+  }
+  // More than any stock holds, so a line asks where the rest comes from.
+  const short = await order("LAYOUT-BACKORDER", "5000");
+  const [incoming] = await list("/api/v1/sales/orders?status=AWAITING");
+
+  const named = async (path, name, body = {}) =>
+    (await list(path)).find((row) => row.name === name) ??
+    (await call("POST", path, { name, ...body }));
+  await named("/api/v1/sales/price-lists", "Großabnehmer und Betriebsküchen", {
+    rule_percent: "-10",
+  });
+  await named("/api/v1/roles", "Lagerleitung Kühlhaus");
+  await named("/api/v1/categories?limit=200", "Trockenware", {
+    group_label: GROUP,
+  });
+
+  return {
+    offer: offer.id,
+    shipped: shipped.id,
+    short: short.id,
+    incoming: incoming.id,
+  };
 }
 
 /**
@@ -627,51 +711,354 @@ export const SCREENS = [
 ];
 
 /**
- * The forms behind a screen's own buttons: the address, the English name of
- * the button that opens the dialog or the sheet, and the shorter name a phone
- * gives that button, where it has one.
+ * The windows behind a screen's own buttons. `button` is the English name of the
+ * button that opens the dialog or the sheet and names the window in a report;
+ * `phoneButton` is the shorter name a phone gives it, where it has one.
+ *
+ * A window behind more than one click, or behind a button named by a record,
+ * takes `press` (and `phonePress`): the steps in order, each a button's English
+ * name, a pattern of it, a function that returns the element, or
+ * `{ select, option }` for a choice in a native select.
+ *
+ * `shows` names the components the window is made of, by which the screen
+ * comparison tells what is still not opened.
  */
 export const DIALOGS = [
-  ["/inventory/items", "Import"],
-  ["/inventory/items/:item", "Move"],
-  ["/inventory/items/:item", "Edit"],
-  ["/inventory/items/:item", "Delete"],
-  ["/inventory/categories", "Add Category"],
-  ["/inventory/labels", "Generate Labels"],
-  ["/inventory/locations", "Add location"],
-  ["/inventory/stock-takes", "New stock take"],
-  ["/partners", "New partner", "New"],
-  ["/partners", "Import"],
-  ["/partners/:partner", "Edit"],
-  ["/warehouse/all", "Opening stock"],
-  ["/warehouse/requests", "Ask for goods"],
-  ["/warehouse/templates", "Add template"],
-  ["/warehouse/putaway-rules", "Add rule"],
-  ["/warehouse/documents/:document", "Edit"],
-  ["/purchase-orders", "Create order"],
-  ["/purchase-orders/reorder-rules", "Add rule"],
-  ["/sales/orders/:order", "Record a payment"],
-  ["/sales/orders/:order", "Add lines"],
-  ["/sales/orders/:order", "Edit details"],
-  ["/order-link", "Issue a link"],
-  ["/rentals/kits", "New kit"],
-  ["/rentals/blocks", "New block"],
-  ["/rentals/bookings/:booking", "Extend"],
-  ["/equipment/:asset", "Check Out"],
-  ["/equipment/inspections", "Add plan"],
-  ["/equipment/categories", "Add Category", "Add"],
-  ["/equipment/locations", "Add Location", "Add"],
-  ["/equipment/campaigns", "New attestation", "Add"],
-  ["/recipes", "Import recipe"],
-  ["/recipes", "New collection"],
-  ["/recipes/meal-planner", "New Plan"],
-  ["/shopping-lists", "New list"],
-  ["/shopping-lists/:shopping", "Add"],
-  ["/approvals/workflows", "Create Workflow"],
-  ["/settings/ai", "Add connection"],
-  ["/settings/roles", "Create role"],
-  ["/settings/api-keys", "Generate New Key"],
-  ["/settings/webhooks", "Add webhook"],
+  {
+    path: "/inventory/items",
+    button: "Import",
+    shows: ["ImportWizardSheet"],
+  },
+  {
+    path: "/inventory/items/:item",
+    button: "Move",
+    shows: ["MoveItemModal"],
+  },
+  {
+    path: "/inventory/items/:item",
+    button: "Edit",
+    shows: ["ItemEditModal", "ItemEditFooter"],
+  },
+  {
+    path: "/inventory/items/:item",
+    button: "Delete",
+    shows: ["DeleteReasonDialog"],
+  },
+  {
+    path: "/inventory/categories",
+    button: "Add Category",
+    shows: ["CategoryFormModal"],
+  },
+  {
+    path: "/inventory/labels",
+    button: "Generate Labels",
+    shows: ["LabelGenerateModal"],
+  },
+  {
+    path: "/inventory/locations",
+    button: "Add location",
+    shows: ["NewLocationSheet"],
+  },
+  {
+    path: "/inventory/stock-takes",
+    button: "New stock take",
+    shows: ["StockTakeCreateModal"],
+  },
+  {
+    path: "/partners",
+    button: "New partner",
+    phoneButton: "New",
+    shows: ["PartnerFormModal"],
+  },
+  {
+    path: "/partners",
+    button: "Import",
+    shows: ["PartnerImportModal"],
+  },
+  {
+    path: "/partners/:partner",
+    button: "Edit",
+    shows: ["PartnerFormModal"],
+  },
+  {
+    path: "/warehouse/all",
+    button: "Opening stock",
+    shows: ["OpeningStockImportModal"],
+  },
+  {
+    path: "/warehouse/requests",
+    button: "Ask for goods",
+    shows: ["RequestSheet"],
+  },
+  {
+    path: "/warehouse/templates",
+    button: "Add template",
+    shows: ["TemplateEditorModal"],
+  },
+  {
+    path: "/warehouse/putaway-rules",
+    button: "Add rule",
+    shows: ["PutawayRuleEditorDialog"],
+  },
+  {
+    path: "/warehouse/documents/:document",
+    button: "Edit",
+    shows: ["DocumentFormModal"],
+  },
+  {
+    path: "/purchase-orders",
+    button: "Create order",
+    shows: ["PurchaseOrderFormModal"],
+  },
+  {
+    path: "/purchase-orders/reorder-rules",
+    button: "Add rule",
+    shows: ["ReorderRuleFormModal"],
+  },
+  {
+    path: "/sales/orders/:order",
+    button: "Record a payment",
+    shows: ["PaymentSheet"],
+  },
+  {
+    path: "/sales/orders/:order",
+    button: "Add lines",
+    shows: ["AddLinesSheet"],
+  },
+  {
+    path: "/sales/orders/:order",
+    button: "Edit details",
+    shows: ["HeaderSheet"],
+  },
+  {
+    path: "/order-link",
+    button: "Issue a link",
+    shows: ["PartnerDetailSheet"],
+  },
+  {
+    path: "/rentals/kits",
+    button: "New kit",
+    shows: ["KitSheet"],
+  },
+  {
+    path: "/rentals/blocks",
+    button: "New block",
+    shows: ["BlockSheet"],
+  },
+  {
+    path: "/rentals/bookings/:booking",
+    button: "Extend",
+    shows: ["ExtendSheet"],
+  },
+  {
+    path: "/equipment/:asset",
+    button: "Check Out",
+    shows: ["CheckoutModal"],
+  },
+  {
+    path: "/equipment/inspections",
+    button: "Add plan",
+    shows: ["InspectionPlanSheet"],
+  },
+  {
+    path: "/equipment/categories",
+    button: "Add Category",
+    phoneButton: "Add",
+    shows: ["CategoryFormModal"],
+  },
+  {
+    path: "/equipment/locations",
+    button: "Add Location",
+    phoneButton: "Add",
+    shows: ["NewLocationSheet"],
+  },
+  {
+    path: "/equipment/campaigns",
+    button: "New attestation",
+    phoneButton: "Add",
+    shows: ["CreateCampaignModal"],
+  },
+  {
+    path: "/recipes",
+    button: "Import recipe",
+    shows: ["ImportModal"],
+  },
+  {
+    path: "/recipes",
+    button: "New collection",
+    shows: ["CollectionNameSheet"],
+  },
+  {
+    path: "/recipes/meal-planner",
+    button: "New Plan",
+    shows: ["MealPlannerPage"],
+  },
+  {
+    path: "/shopping-lists",
+    button: "New list",
+    shows: ["CreateShoppingListModal"],
+  },
+  {
+    path: "/shopping-lists/:shopping",
+    button: "Add",
+    shows: ["AddItemModal"],
+  },
+  {
+    path: "/approvals/workflows",
+    button: "Create Workflow",
+    shows: [],
+  },
+  {
+    path: "/settings/ai",
+    button: "Add connection",
+    shows: ["AiConnectionFormModal"],
+  },
+  {
+    path: "/settings/roles",
+    button: "Create role",
+    shows: ["RolesPage"],
+  },
+  {
+    path: "/settings/api-keys",
+    button: "Generate New Key",
+    shows: ["CreateApiKeyModal"],
+  },
+  {
+    path: "/settings/webhooks",
+    button: "Add webhook",
+    shows: ["WebhookFormSheet"],
+  },
+  {
+    path: "/inventory/items/:item",
+    button: "Merge",
+    press: ["Merge with another product"],
+    shows: ["MergeProductSheet"],
+  },
+  {
+    path: "/inventory/items/add",
+    button: "Add category",
+    shows: ["CategoryCreateModal"],
+  },
+  {
+    path: "/inventory/categories",
+    button: "Rename or remove group",
+    press: [
+      (page) => page.getByRole("combobox", { name: "Group" }),
+      (page) => page.getByRole("option", { name: GROUP }),
+      "Rename or remove this group",
+    ],
+    phonePress: [
+      "Filters and sorting",
+      { select: "Group", option: GROUP },
+      "Show",
+      "Rename or remove this group",
+    ],
+    shows: ["CategoryGroupSheet"],
+  },
+  {
+    path: "/purchase-orders/pricelist",
+    button: "Add price",
+    press: [
+      (page) => page.locator("#pricelist-supplier"),
+      (page) => page.getByRole("option", { name: /^Przedsiębiorstwo/ }),
+      "Add price",
+    ],
+    shows: ["PricelistFormModal"],
+  },
+  {
+    path: "/maker/recipes/:bom",
+    button: "Edit product",
+    press: [/^Edit product QA Product/],
+    phonePress: [
+      (page) => page.getByRole("button", { name: /^QA Product/ }),
+      /^Edit product QA Product/,
+    ],
+    shows: ["ProductDefinitionSheet", "DefinitionForm"],
+  },
+  {
+    path: "/equipment/inspections",
+    button: "Record inspection",
+    press: [/^Record inspection/],
+    shows: ["RecordInspectionSheet"],
+  },
+  {
+    path: "/partners/:partner",
+    button: "Edit terms",
+    press: [salesTab, under("Terms", "Edit")],
+    shows: ["TermsForm"],
+  },
+  {
+    path: "/partners/:partner",
+    button: "New standing order",
+    press: [salesTab, "New standing order"],
+    shows: ["StandingSheet"],
+  },
+  {
+    path: "/sales/prices",
+    button: "Edit price list",
+    press: [
+      (page) => page.getByText("Price lists", { exact: true }),
+      /^Edit the list /,
+    ],
+    shows: ["EditListSheet"],
+  },
+  {
+    path: "/sales/orders/:order",
+    button: "Edit line",
+    press: [/^Edit line /],
+    phonePress: [
+      (page) => page.getByRole("button", { name: /typed by hand/ }),
+      /^Edit line /,
+    ],
+    shows: ["LineSheet"],
+  },
+  {
+    path: "/sales/orders/:order",
+    button: "Cancel the order",
+    shows: ["EndSheet"],
+  },
+  {
+    path: "/sales/orders/:offer",
+    button: "Confirm",
+    shows: ["ConfirmSheet"],
+  },
+  {
+    path: "/sales/orders/:shipped",
+    button: "Record a return",
+    shows: ["ReturnSheet"],
+  },
+  {
+    path: "/sales/orders/:shipped",
+    button: "Enter invoice number",
+    phonePress: [
+      (page) => page.getByRole("button", { name: /Ready to invoice/ }),
+      "Enter invoice number",
+    ],
+    shows: ["NumberSheet"],
+  },
+  {
+    path: "/sales/orders/:short",
+    button: "Find a source",
+    press: [/^Find a source for /],
+    shows: ["PromiseSheet", "PromiseForm"],
+  },
+  {
+    path: "/sales/orders/:incoming",
+    button: "Refuse",
+    shows: ["RefuseSheet"],
+  },
+  {
+    path: "/sales/orders/:incoming",
+    button: "Add delivery",
+    shows: ["DeliverySheet"],
+  },
+  {
+    path: "/settings/roles",
+    button: "Edit permissions",
+    press: ["Edit"],
+    phonePress: [/^Lagerleitung Kühlhaus/],
+    shows: ["RolePermissionsSheet"],
+  },
 ];
 
 /** What a visitor with no account meets. The order link adds its own page. */
