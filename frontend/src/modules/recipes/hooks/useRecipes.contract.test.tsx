@@ -386,6 +386,19 @@ describe("recipe writes", () => {
     ).toBe(true);
   });
 
+  it("reads the availability again after a cook, which drops the substitute choices", async () => {
+    recordRequests();
+    seed(queryKeys.recipes.availability("r1", 4), {});
+    const { result } = renderHook(() => useCreateCookingHistory("r1"), {
+      wrapper,
+    });
+    await act(() => result.current.mutateAsync({}));
+    expect(
+      client.getQueryState(queryKeys.recipes.availability("r1", 4))
+        ?.isInvalidated,
+    ).toBe(true);
+  });
+
   it("sends no servings or session when a cook is recorded without them", async () => {
     const log = recordRequests();
     const { result } = renderHook(() => useCreateCookingHistory("r1"), {

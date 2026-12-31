@@ -241,6 +241,10 @@ export function useCreateCookingHistory(recipeId: string) {
       recipesApi.recordCooking(recipeId, options),
     (qc) => {
       qc.invalidateQueries({ queryKey: queryKeys.recipes.history(recipeId) });
+      // Recording a cook drops the substitute choices its lines were read with.
+      qc.invalidateQueries({
+        queryKey: queryKeys.recipes.availabilityAll(recipeId),
+      });
     },
   );
 }

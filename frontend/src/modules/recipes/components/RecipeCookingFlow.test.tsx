@@ -16,7 +16,22 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { RecipeCookingFlow } from "./RecipeCookingFlow";
 
-const seen = vi.hoisted(() => ({ sessionIds: [] as (string | undefined)[] }));
+const seen = vi.hoisted(() => ({
+  sessionIds: [] as (string | undefined)[],
+  substitutes: [] as (Record<string, string> | undefined)[],
+}));
+
+/** The lines of the recipe as the server has them now. */
+const server = vi.hoisted(() => ({
+  ingredients: [] as {
+    ingredient_id: string;
+    substitute: { name: string } | null;
+  }[],
+}));
+
+vi.mock("@/modules/recipes/hooks/useRecipes", () => ({
+  useRecipeAvailability: () => ({ data: server }),
+}));
 
 vi.mock("./PickingView", () => ({
   default: ({
@@ -31,14 +46,17 @@ vi.mock("./PickingView", () => ({
 vi.mock("./CookingMode", () => ({
   default: ({
     pickingSessionId,
+    substitutes,
     onSessionConsumed,
     onClose,
   }: {
     pickingSessionId?: string;
+    substitutes?: Record<string, string>;
     onSessionConsumed?: () => void;
     onClose: () => void;
   }) => {
     seen.sessionIds.push(pickingSessionId);
+    seen.substitutes.push(substitutes);
     return (
       <div>
         <button
@@ -56,12 +74,13 @@ vi.mock("./CookingMode", () => ({
 }));
 
 /** Mirrors what the recipe page does with the two screens. */
-function Harness() {
-  const [picking, setPicking] = useState(true);
+function Harness({ startPicking = true }: { startPicking?: boolean }) {
+  const [picking, setPicking] = useState(startPicking);
   const [cooking, setCooking] = useState(false);
 
   return (
     <>
+      <button onClick={() => setPicking(true)}>pick</button>
       <button onClick={() => setCooking(true)}>cook</button>
       <RecipeCookingFlow
         recipeId="r1"
@@ -87,8 +106,17 @@ function pickThenCook() {
   fireEvent.click(screen.getByRole("button", { name: "cook" }));
 }
 
+const margarine = [
+  { ingredient_id: "butter", substitute: { name: "Margarine" } },
+  { ingredient_id: "flour", substitute: null },
+];
+
+const shownSubstitutes = () => seen.substitutes[seen.substitutes.length - 1];
+
 beforeEach(() => {
   seen.sessionIds = [];
+  seen.substitutes = [];
+  server.ingredients = [];
 });
 
 describe("RecipeCookingFlow — the thread is pulled once", () => {
@@ -121,5 +149,31 @@ describe("RecipeCookingFlow — the thread is pulled once", () => {
     // Nothing was written, so the picked dinner is still uncooked — dropping
     // the thread here would record it twice.
     expect(seen.sessionIds[seen.sessionIds.length - 1]).toBe("picked-1");
+  });
+});
+
+describe("RecipeCookingFlow — the substitutes the cook reads", () => {
+  it("hands over the ones chosen for the recipe's lines", () => {
+    server.ingredients = margarine;
+    render(<Harness startPicking={false} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "cook" }));
+
+    expect(shownSubstitutes()).toEqual({ butter: "Margarine" });
+  });
+
+  it("keeps the ones a run was picked with until that dinner is recorded", () => {
+    server.ingredients = margarine;
+    render(<Harness startPicking={false} />);
+    fireEvent.click(screen.getByRole("button", { name: "pick" }));
+    // A finished picking drops the choices.
+    server.ingredients = [];
+
+    pickThenCook();
+
+    expect(shownSubstitutes()).toEqual({ butter: "Margarine" });
+    fireEvent.click(screen.getByRole("button", { name: "record and close" }));
+    fireEvent.click(screen.getByRole("button", { name: "cook" }));
+    expect(shownSubstitutes()).toEqual({});
   });
 });

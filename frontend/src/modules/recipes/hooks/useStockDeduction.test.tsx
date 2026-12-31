@@ -509,3 +509,32 @@ describe("useStockDeduction — the stock views the walk moved", () => {
     });
   });
 });
+
+describe("useStockDeduction — a line cooked with a substitute", () => {
+  it("names the substitute on a row that came back untaken", async () => {
+    mocks.startPicking.mockResolvedValue(
+      startResponse([
+        row({
+          name: "Parmesan",
+          substitute_name: "Gouda",
+          recommended_item_id: null,
+        }),
+      ]),
+    );
+    mocks.completePicking.mockResolvedValue({});
+    const { result } = renderHook(() => useStockDeduction("r1"), {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <QueryClientProvider client={new QueryClient()}>
+          {children}
+        </QueryClientProvider>
+      ),
+    });
+
+    const done = await act(() => result.current.deduct(4, "failed"));
+
+    expect(done).toMatchObject({
+      kind: "done",
+      outcome: { notTaken: [{ name: "Gouda", reason: "nothing_on_shelf" }] },
+    });
+  });
+});

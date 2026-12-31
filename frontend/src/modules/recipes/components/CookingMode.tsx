@@ -39,6 +39,8 @@ export interface CookingModeProps {
   recipeName: string;
   instructions: string;
   ingredients?: RecipeIngredient[];
+  /** The product cooked with in a line's place, by ingredient id. */
+  substitutes?: Record<string, string>;
   /** Servings this run cooks — the number its history entry carries. */
   servings?: number;
   /** The picking run this cook continues, when it follows one. Picking and then
@@ -277,6 +279,33 @@ function CookingStepCard({
   );
 }
 
+/** One line of the list, under the name of what is cooked with. */
+function IngredientLine({
+  ingredient: { name, quantity, uom_symbol },
+  substitute,
+  t,
+}: {
+  ingredient: RecipeIngredient;
+  substitute?: string;
+  t: TFunction;
+}) {
+  return (
+    <li className="flex items-baseline justify-between gap-3 text-sm">
+      <span className="text-on min-w-0 break-words">
+        {substitute ?? name}
+        {substitute && (
+          <span className="block text-xs text-on-muted">
+            {t("substitutes.instead_of", { name })}
+          </span>
+        )}
+      </span>
+      <span className="text-on-secondary whitespace-nowrap">
+        {formatQty(quantity)} {unitLabel(t, uom_symbol)}
+      </span>
+    </li>
+  );
+}
+
 /**
  * The history entry this cook records, and the one request that writes it.
  *
@@ -326,6 +355,7 @@ export default function CookingMode({
   recipeName,
   instructions,
   ingredients,
+  substitutes,
   servings,
   pickingSessionId,
   onSessionConsumed,
@@ -569,15 +599,12 @@ export default function CookingMode({
                     </li>
                   )}
                   {section.items.map((ing) => (
-                    <li
+                    <IngredientLine
                       key={ing.id ?? ing.name}
-                      className="flex items-baseline justify-between gap-3 text-sm"
-                    >
-                      <span className="text-on min-w-0">{ing.name}</span>
-                      <span className="text-on-secondary whitespace-nowrap">
-                        {formatQty(ing.quantity)} {unitLabel(t, ing.uom_symbol)}
-                      </span>
-                    </li>
+                      ingredient={ing}
+                      substitute={substitutes?.[ing.id]}
+                      t={t}
+                    />
                   ))}
                 </Fragment>
               ))}

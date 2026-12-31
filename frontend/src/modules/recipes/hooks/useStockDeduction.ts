@@ -129,7 +129,7 @@ async function takeRow(
   }
   const taken = Math.max(0, row.quantity_to_pick - left);
   return {
-    name: row.name,
+    name: row.substitute_name ?? row.name,
     taken,
     missing: left,
     uom: row.uom_symbol,

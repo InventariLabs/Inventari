@@ -1,6 +1,7 @@
 import PickingView from "./PickingView";
 import CookingMode from "./CookingMode";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useRecipeAvailability } from "../hooks/useRecipes";
 import type { RecipeIngredient } from "@/modules/recipes/types/core";
 
 interface RecipeCookingFlowProps {
@@ -35,9 +36,21 @@ export function RecipeCookingFlow({
   onPickingClose,
   onCookingClose,
 }: RecipeCookingFlowProps) {
-  const [pickedSessionId, setPickedSessionId] = useState<string | undefined>(
-    undefined,
+  const [picked, setPicked] = useState<{
+    sessionId?: string;
+    substitutes: Record<string, string>;
+  }>();
+  const availability = useRecipeAvailability(recipeId, activeServings);
+  const chosen = Object.fromEntries(
+    (availability.data?.ingredients ?? []).flatMap((line) =>
+      line.substitute ? [[line.ingredient_id, line.substitute.name]] : [],
+    ),
   );
+  // A finished picking drops the choices, so the run's are noted before it starts.
+  const beforePicking = useRef(chosen);
+  useEffect(() => {
+    if (!picking) beforePicking.current = chosen;
+  });
 
   return (
     <>
@@ -49,7 +62,9 @@ export function RecipeCookingFlow({
           baseServings={baseServings}
           ingredients={ingredients}
           onClose={(completed, sessionId) => {
-            if (completed) setPickedSessionId(sessionId);
+            if (completed) {
+              setPicked({ sessionId, substitutes: beforePicking.current });
+            }
             onPickingClose(completed);
           }}
         />
@@ -62,8 +77,9 @@ export function RecipeCookingFlow({
           instructions={instructions}
           ingredients={ingredients}
           servings={activeServings}
-          pickingSessionId={pickedSessionId}
-          onSessionConsumed={() => setPickedSessionId(undefined)}
+          substitutes={{ ...picked?.substitutes, ...chosen }}
+          pickingSessionId={picked?.sessionId}
+          onSessionConsumed={() => setPicked(undefined)}
           onClose={onCookingClose}
         />
       )}
