@@ -39,6 +39,22 @@ describe("StartActions", () => {
     expect(tiles).toHaveLength(1);
   });
 
+  it("puts the icon beside a small title and a smaller sentence", () => {
+    signInWith(["warehouse:write", "stock_takes:write"]);
+    renderActions();
+    for (const tile of screen.getAllByRole("button")) {
+      // As high as its words: a floor by name, no column and no taller step.
+      expect(tile).toHaveClass("min-h-record-row", "items-center");
+      expect(tile.className).not.toMatch(/md:(flex-col|min-h-)/);
+      const [icon, words] = tile.children;
+      expect(icon.tagName).toBe("svg");
+      const [title, sentence] = words.children;
+      expect(title).toHaveClass("text-sm", "font-semibold");
+      expect(title.className).not.toContain("md:text-");
+      expect(sentence).toHaveClass("text-xs", "max-md:hidden");
+    }
+  });
+
   it("offers nothing to a read-only account", () => {
     signInWith(["warehouse:read", "stock_takes:read"]);
     const { container } = renderActions();

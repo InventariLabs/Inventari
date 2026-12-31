@@ -838,10 +838,11 @@ Controls that do the same job must **look** like they do the same job. Every for
   says how a native `<select>` and a section header follow it.
 
 - **A picker without a frame is for a row of a list, and only there**: a choice every row repeats,
-  such as who the work is for. `NativeSelect rowIcon={…}` draws an icon, the chosen words and the
-  chevron, as wide as they are, at the height of every other control. The row shows no label, so the
-  `aria-label` names the choice and the record ("Person: …"); an empty choice is
-  `text-on-secondary`. In a form, a filter bar or a page header the field keeps its frame.
+  such as who the work is for. `NativeSelect rowIcon={…}` draws an icon (14), the chosen words and the
+  chevron (16), as wide as they are, at the small height of the row's button (`h-control-sm md:h-8`,
+  `text-xs`). The row shows no label, so the `aria-label` names the choice and the record
+  ("Person: …"); an empty choice is `text-on-secondary`. In a form, a filter bar or a page header
+  the field keeps its frame.
 
 ### 2.11 Heading levels — never skip one
 
@@ -1927,7 +1928,7 @@ card per figure or per line spend the screen on frames.
 
 ---
 
-### 11.10 A module's start screen on a phone
+### 11.10 A module's start screen
 
 Below `md` the start screens of the modules read the same way:
 
@@ -1940,6 +1941,15 @@ Below `md` the start screens of the modules read the same way:
   arrow where the whole row opens the record. A row's other actions are behind its three dots
   (`ActionMenu`). The filled button stays the screen's one main action.
 - **A section with nothing in it is not drawn.** One sentence says that nothing is due.
+
+From `md` up the start screen of the warehouse takes these sizes:
+
+- **A row of work** has `py-2.5`: 56px with one line of sentence and one small line, higher when the
+  sentence wraps. The sentence is a record name (§1.2) and the line under it `text-xs`. Everything
+  pressed in the row is `Button size="sm"` or the picker without a frame (§2.10), and the step buttons
+  are `outline`, all as wide as the longest.
+- **An action tile** has its icon (20) beside its words, a `text-sm font-semibold` title over a
+  `text-xs` sentence, `px-4 py-3.5`, and is as high as its words; the tiles of one row are equally high.
 
 ## 12. Quick Decision Matrix
 

@@ -46,7 +46,7 @@ export function TodayActivity({
           {t("start.feed.title")}
         </h2>
         <span className="flex-1" />
-        <CardLink to="/warehouse/history" arrow>
+        <CardLink to="/warehouse/history" arrow className="text-xs">
           {t("start.feed.history")}
         </CardLink>
       </div>

@@ -37,8 +37,7 @@ function ActionTile({
       size="row"
       onClick={onClick}
       className={cn(
-        "items-center gap-2.5 rounded-xl border p-3 text-left whitespace-normal shadow-sm transition-shadow hover:shadow-md md:flex-col md:items-start md:gap-1.5 md:p-5",
-        "min-h-record-row md:min-h-32",
+        "min-h-record-row items-center gap-2.5 rounded-xl border p-3 text-left whitespace-normal shadow-sm transition-shadow hover:shadow-md md:gap-3.5 md:px-4 md:py-3.5",
         primary
           ? "border-primary-700 bg-primary-700 text-white hover:bg-primary-800"
           : "border-border bg-surface-card text-on hover:bg-surface-card",
@@ -47,20 +46,20 @@ function ActionTile({
       <Icon
         aria-hidden="true"
         className={cn(
-          "size-5 shrink-0 md:size-6",
+          "size-5 shrink-0",
           primary ? "text-white" : "text-on-primary",
         )}
       />
-      <span className="min-w-0 break-words text-sm font-semibold tracking-tight md:text-base">
-        {title}
-      </span>
-      <span
-        className={cn(
-          "max-md:hidden text-sm",
-          primary ? "text-white" : "text-on-secondary",
-        )}
-      >
-        {subtitle}
+      <span className="flex min-w-0 flex-col gap-px break-words">
+        <span className="text-sm font-semibold tracking-tight">{title}</span>
+        <span
+          className={cn(
+            "max-md:hidden text-xs",
+            primary ? "text-white" : "text-on-secondary",
+          )}
+        >
+          {subtitle}
+        </span>
       </span>
     </Button>
   );
