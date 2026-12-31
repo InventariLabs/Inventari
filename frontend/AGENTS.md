@@ -148,7 +148,7 @@ Replace each pattern on the left with the one on the right:
 | ❌ Anti-Pattern | ✅ Correct Pattern |
 |---|---|
 | Unconditional `useModuleHook()` (e.g. `useStatsOverview`) | Guard with `enabledModules.includes('module_name')` first |
-| Own page header or ad-hoc `<ArrowLeft>` back link in a module page | Use `useModulePageHeader()` (with `backTo`) — the shell renders title, actions, and the link to the level above |
+| Own page header or ad-hoc `<ArrowLeft>` back link in a module page | Use `useModulePageHeader()` (with `backTo`) — the shell renders title, actions and a link to the level above |
 | `<Tabs>`+`<Input>` combos or custom per-page filter bars | Use `<ListControlBar>` (`search`, `primaryTabs`, `secondaryFilters`, `filterButton`) |
 
 `<h1>`, `<PageContainer>` and raw `<input>`/`<select>`/`<button>` in a module page are refused by eslint
