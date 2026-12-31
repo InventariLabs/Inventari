@@ -9,7 +9,8 @@
  * labels); 1024, 768 and 320px in German only. Records are long or have nothing
  * optional filled in (`screen-layout-screens.mjs`). Contrast
  * (`screen-contrast.mjs`) is measured at 1440 and 390px, in every light palette
- * and one language: the words do not change a colour.
+ * and one language: the words do not change a colour. A text axe cannot decide is
+ * a fault too, `unmeasured`.
  *
  * Serves the built `dist/` against the running stack and signs in to the QA
  * organization of `manage.py qa fixture --variant one`, switching every module
@@ -233,7 +234,7 @@ const resize = ({ page, device }, width) =>
 
 /** One screen, or one dialog of it, at every width of the device. */
 async function visit(worker, job) {
-  const { page, pending, origin, ids, device, contrast } = worker;
+  const { page, pending, origin, ids, device, palettes } = worker;
   const address = job.path.replace(/:(\w+)/g, (_, name) => ids[name]);
   await resize(worker, device.widths[0]);
   if (job.signedOut) {
@@ -252,12 +253,13 @@ async function visit(worker, job) {
   if (button) await openForm(page, button);
   if (button) await settle(page, pending);
   const faults = new Map();
-  const texts = await measureContrast(page, contrast.palettes);
-  for (const fault of texts.faults) {
+  const texts = await measureContrast(page, palettes, {
+    inForm: Boolean(button),
+  });
+  for (const fault of texts) {
     const key = faultKey(job.screen, device.widths[0], fault);
     faults.set(key, fault.detail);
   }
-  contrast.undecided += texts.undecided;
   for (const [i, width] of device.widths.entries()) {
     if (i > 0) {
       await resize(worker, width);
@@ -345,10 +347,7 @@ const { token } = await login({
 const call = caller(token);
 await switchEveryModuleOn(call);
 const ids = await seed(call);
-const contrast = {
-  palettes: lightPalettes((await call("GET", "/api/v1/profiles")).items),
-  undecided: 0,
-};
+const palettes = lightPalettes((await call("GET", "/api/v1/profiles")).items);
 const orderHash = await orderLinkFragment({ api: API, token });
 
 const jobs = [
@@ -383,7 +382,7 @@ try {
         if (list.length === 0) continue;
         const workers = await openWorker(
           browser,
-          { origin, ids, contrast },
+          { origin, ids, palettes },
           device,
           signedOut,
         );
@@ -406,10 +405,7 @@ console.log(
   `check:layout: ${count} screens and forms at ${WIDTHS.join(", ")} px ` +
     `in ${LANGUAGES.join(", ")}: ${seconds} s, ${verdict.faults.length} faults.`,
 );
-console.log(
-  `Contrast in ${contrast.palettes.map(([id]) => id).join(", ")}: axe left ` +
-    `${contrast.undecided} readings open (another layer over the text, or one letter).`,
-);
+console.log(`Contrast measured in ${palettes.map(([id]) => id).join(", ")}.`);
 
 if (!only) {
   for (const entry of verdict.idle) {
@@ -433,7 +429,8 @@ if (verdict.faults.length > 0) {
     "\nLine the controls up, shorten or make room for the label, or — where the " +
       "layout is meant to differ — add it to scripts/screen-layout-exceptions.json. " +
       "A `contrast` fault takes the text token measured on that surface " +
-      "(UI_GUIDELINES §1.1).",
+      "(UI_GUIDELINES §1.1). An `unmeasured` text is one axe could not judge: " +
+      "uncover it, or measure it by hand and say so in the exception's reason.",
   );
 }
 process.exit(

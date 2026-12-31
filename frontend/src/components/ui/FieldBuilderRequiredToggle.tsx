@@ -21,7 +21,7 @@ export default function FieldBuilderRequiredToggle({
           className="peer sr-only"
         />
         <div
-          className={`h-5 w-9 rounded-full transition-colors ${checked ? "bg-primary-500" : "bg-surface-raised"}`}
+          className={`h-5 w-9 rounded-full transition-colors ${checked ? "bg-primary-600" : "bg-gray-500"}`}
         >
           <div
             className={`absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform ${checked ? "translate-x-4" : ""}`}

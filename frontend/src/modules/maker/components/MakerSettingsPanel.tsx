@@ -282,7 +282,7 @@ export function MakerSettingsPanel() {
                 );
               }}
               className={`relative inline-flex h-6 w-11 shrink-0 rounded-full border-2 border-transparent transition-colors disabled:cursor-not-allowed disabled:opacity-60 touch:after:absolute touch:after:inset-x-0 touch:after:-inset-y-3 ${
-                allowOver ? "bg-accent-600" : "bg-surface-hover-dark"
+                allowOver ? "bg-accent-600" : "bg-gray-500"
               }`}
               data-testid="maker-settings-overproduction-toggle"
             >

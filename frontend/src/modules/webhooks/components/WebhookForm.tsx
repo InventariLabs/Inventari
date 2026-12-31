@@ -337,7 +337,7 @@ export default function WebhookForm({
               }
             }}
             className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors focus:outline-none focus:ring-2 focus:ring-ring touch:after:absolute touch:after:inset-x-0 touch:after:-inset-y-3 ${
-              isActive ? "bg-primary-600" : "bg-surface-inset"
+              isActive ? "bg-primary-600" : "bg-gray-500"
             }`}
           >
             <span

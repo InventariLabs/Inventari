@@ -1338,7 +1338,8 @@ or badge label on a second line, a control or table cell cut at the edge of its
 container, a field under 16px below `md` (an iPhone zooms the page on it), and
 a text that leaves its box, is cut without an ellipsis or is
 squeezed into a column a few letters wide. At 1440 and 390 px it also runs axe's
-`color-contrast` in the light palette of every product profile.
+`color-contrast` in the light palette of every product profile; a text axe cannot
+judge, such as one over a blurred shape, fails as `unmeasured`.
 Every such fault fails; there is no baseline. A layout that is meant to differ
 goes to `scripts/screen-layout-exceptions.json` with its reason; a control with
 no box of its own, a tile and two cards side by side are never compared as one
@@ -1375,7 +1376,8 @@ A raw `<input type="checkbox">` or a hand-styled toggle `<button>` is not the `<
 
 `<Switch label checked onCheckedChange />` (`@/components/ui/Switch`) is for a view option that takes
 effect as it is flipped, such as the switches in a phone list's filter sheet (§14.7). A field of a
-form, saved with the form, stays a `<Checkbox>`.
+form, saved with the form, stays a `<Checkbox>`. A switch that is off has a `gray-500` track: the
+surface tokens are under the 3:1 a control needs against a card.
 
 ---
 

@@ -5,13 +5,15 @@ import {
   NAME_ATTRIBUTE,
   nameElements,
 } from "../../scripts/screen-layout.mjs";
+import { measureContrast } from "../../scripts/screen-contrast.mjs";
 
 /**
  * The screen layout check itself, on pages written by hand: it must go red on
  * a field shifted out of its row, a label on a second line, a control or a
  * text cut at the edge of its box, a phone header whose actions wrap, and a
  * phone field an iPhone zooms on, and stay quiet on a layout that is meant to
- * differ.
+ * differ. Its contrast rule must go red on a faint text, and on one it cannot
+ * judge.
  */
 
 interface Fault {
@@ -286,5 +288,113 @@ test.describe("the screen layout check", () => {
           row(field("title"), area),
       ),
     ).toEqual([]);
+  });
+});
+
+test.describe("the contrast rule of the screen layout check", () => {
+  const PALETTES = [
+    ["faint", { "--brand": "170 170 170" }],
+    ["strong", { "--brand": "0 0 0" }],
+  ];
+  const GREY = "color: #aaa; background: #fff";
+
+  const contrastOf = async (page: Page, body: string, inForm = false) => {
+    await page.setContent(`<body style="margin: 0">${body}</body>`);
+    const faults: (Fault & { detail: string })[] = await measureContrast(
+      page,
+      PALETTES,
+      { inForm },
+    );
+    return faults.map(({ kind, elements }) => `${kind}: ${elements[0]}`);
+  };
+
+  test("fails a faint text, a single letter and a symbol included", async ({
+    page,
+  }) => {
+    expect(
+      await contrastOf(
+        page,
+        `<div style="position: fixed; top: 0; ${GREY}"><button style="${GREY}">Filter</button></div>
+         <main style="margin-top: 60px">
+           <p>Readable</p>
+           <p style="${GREY}">Q</p>
+           <p style="${GREY}">\u2212</p>
+         </main>`,
+      ),
+    ).toEqual([
+      'contrast: button "Filter"',
+      'contrast: p "Q"',
+      'contrast: p "\u2212"',
+    ]);
+  });
+
+  test("measures every palette and puts the page back", async ({ page }) => {
+    const text = `<p style="color: rgb(var(--brand)); background: #fff">Brand</p>`;
+    await page.setContent(text);
+    await page.evaluate(() =>
+      document.documentElement.setAttribute("style", "--brand: 1 2 3"),
+    );
+    expect(await measureContrast(page, PALETTES)).toEqual([
+      {
+        kind: "contrast",
+        elements: ['p "Brand"'],
+        detail: "faint: #aaaaaa on #ffffff is 2.32:1, needs 4.5:1",
+      },
+    ]);
+    expect(
+      await page.evaluate(() => document.documentElement.getAttribute("style")),
+    ).toBe("--brand: 1 2 3");
+  });
+
+  test("fails a text axe cannot judge", async ({ page }) => {
+    expect(
+      await contrastOf(
+        page,
+        `<style>.painted { position: relative }
+           .painted::before { content: ""; position: absolute; inset: 0; background: #ddd; z-index: -1 }</style>
+         <p class="painted">On a painted layer</p>`,
+      ),
+    ).toEqual(['unmeasured: p "On a painted layer"']);
+  });
+
+  test("brings a covered text into view before it judges it", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 400, height: 300 });
+    const day = (style = "") =>
+      `<span style="flex: none; width: 150px; ${style}">Day</span>`;
+    await page.setContent(`<body style="margin: 0">
+      <div id="days" style="display: flex; width: 400px; overflow-x: auto">
+        <b style="position: sticky; left: 0; flex: none; width: 210px; background: #fff">Name</b>
+        ${day(GREY)}${day()}${day()}${day()}
+      </div>
+      <p style="margin-top: 200px; ${GREY}">Faint</p>
+      <div style="height: 600px"></div>
+      <div style="position: sticky; bottom: 0; height: 90px; background: #fff">Save</div>
+    </body>`);
+    const scroll = () =>
+      page.evaluate(() => [
+        document.scrollingElement?.scrollTop,
+        document.querySelector("#days")?.scrollLeft,
+      ]);
+    await page.evaluate(() =>
+      document.querySelector("#days")?.scrollTo({ left: 150 }),
+    );
+
+    const faults: Fault[] = await measureContrast(page, PALETTES);
+
+    expect(faults.map(({ kind, elements }) => [kind, elements[0]])).toEqual([
+      ["contrast", 'span "Day"'],
+      ["contrast", 'p "Faint"'],
+    ]);
+    expect(await scroll()).toEqual([0, 150]);
+  });
+
+  test("measures the open form and not the page it covers", async ({
+    page,
+  }) => {
+    const body = `<p style="${GREY}">Behind</p>
+      <div role="dialog" style="position: fixed; inset: 0; background: #fff"><p style="${GREY}">Lot</p></div>`;
+    expect(await contrastOf(page, body, true)).toEqual(['contrast: p "Lot"']);
   });
 });
