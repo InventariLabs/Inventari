@@ -1,4 +1,10 @@
-import { useState, useCallback, useEffect } from "react";
+import {
+  useState,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+} from "react";
 import type { TFunction } from "i18next";
 import type {
   DocumentCompletePayload,
@@ -213,6 +219,12 @@ export function useDocumentExecution({
     "neutral",
   );
   const [error, setError] = useState<string | null>(null);
+  // The line cards' handlers read the quantities from here: a handler made anew
+  // on each keystroke would render every line.
+  const latest = useRef({ values, heldValues });
+  useLayoutEffect(() => {
+    latest.current = { values, heldValues };
+  }, [values, heldValues]);
 
   useEffect(() => {
     setValues(buildInitialDoneValues(document));
@@ -364,7 +376,7 @@ export function useDocumentExecution({
         return { ...current, [lineId]: String(clampedQuantity) };
       });
 
-      const heldQuantity = Number(heldValues[lineId] ?? "0");
+      const heldQuantity = Number(latest.current.heldValues[lineId] ?? "0");
       if (clampedQuantity >= expectedQuantity && !heldQuantity) {
         clearLineState(lineId);
       }
@@ -374,7 +386,7 @@ export function useDocumentExecution({
       setScannedLineId(null);
       setError(null);
     },
-    [document.lines, heldValues, clearLineState],
+    [document.lines, clearLineState],
   );
 
   const handleScanModeToggle = useCallback(() => {
@@ -437,6 +449,54 @@ export function useDocumentExecution({
     onSubmit({ lines: draft.lines });
   }, [document, values, heldValues, codes, reasons, onSubmit, t]);
 
+  const setCodeForLine = useCallback(
+    (lineId: string, code: DocumentDiscrepancyCode | "") => {
+      setCodes((current) => ({ ...current, [lineId]: code }));
+      if (code) {
+        setCodeErrors((current) => {
+          if (!(lineId in current)) return current;
+          const next = { ...current };
+          delete next[lineId];
+          return next;
+        });
+      }
+    },
+    [],
+  );
+
+  const toggleReasonEditor = useCallback((lineId: string) => {
+    setReasonEditorOpen((current) => ({
+      ...current,
+      [lineId]: !current[lineId],
+    }));
+  }, []);
+
+  const setReasonForLine = useCallback((lineId: string, reason: string) => {
+    setReasons((current) => ({ ...current, [lineId]: reason }));
+  }, []);
+
+  const setHeldForLine = useCallback(
+    (lineId: string, quantity: number) => {
+      const line = document.lines.find((l) => l.id === lineId);
+      if (!line) return;
+      const done = Number(typedDoneQuantity(latest.current.values, lineId));
+      const clamped = Math.min(Math.max(quantity, 0), done);
+      setHeldValues((current) => ({ ...current, [lineId]: String(clamped) }));
+      if (clamped > 0) {
+        // The server accepts only these codes beside a held quantity.
+        setCodes((current) =>
+          DOCUMENT_HELD_CODES.includes(
+            current[lineId] as DocumentDiscrepancyCode,
+          )
+            ? current
+            : { ...current, [lineId]: "DAMAGE" },
+        );
+      }
+      setError(null);
+    },
+    [document.lines],
+  );
+
   const lineStatusCounts = countLineStatuses(document, values, codes);
 
   return {
@@ -465,44 +525,10 @@ export function useDocumentExecution({
     handleScanModeToggle,
     handleCameraToggle,
     handleSubmit,
-    setCodeForLine: (lineId: string, code: DocumentDiscrepancyCode | "") => {
-      setCodes((current) => ({ ...current, [lineId]: code }));
-      if (code) {
-        setCodeErrors((current) => {
-          if (!(lineId in current)) return current;
-          const next = { ...current };
-          delete next[lineId];
-          return next;
-        });
-      }
-    },
-    toggleReasonEditor: (lineId: string) => {
-      setReasonEditorOpen((current) => ({
-        ...current,
-        [lineId]: !current[lineId],
-      }));
-    },
-    setReasonForLine: (lineId: string, reason: string) => {
-      setReasons((current) => ({ ...current, [lineId]: reason }));
-    },
-    setHeldForLine: (lineId: string, quantity: number) => {
-      const line = document.lines.find((l) => l.id === lineId);
-      if (!line) return;
-      const done = getCurrentDoneQuantity(lineId);
-      const clamped = Math.min(Math.max(quantity, 0), done);
-      setHeldValues((current) => ({ ...current, [lineId]: String(clamped) }));
-      if (clamped > 0) {
-        // The server accepts only these codes beside a held quantity.
-        setCodes((current) =>
-          DOCUMENT_HELD_CODES.includes(
-            current[lineId] as DocumentDiscrepancyCode,
-          )
-            ? current
-            : { ...current, [lineId]: "DAMAGE" },
-        );
-      }
-      setError(null);
-    },
+    setCodeForLine,
+    toggleReasonEditor,
+    setReasonForLine,
+    setHeldForLine,
     setScanMode,
     setScanValue,
     setCameraOpen,

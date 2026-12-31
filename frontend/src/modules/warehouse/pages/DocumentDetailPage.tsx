@@ -820,37 +820,44 @@ export default function DocumentDetailPage() {
       actions: (
         <DocumentHeaderActions
           doc={doc}
-          isApplyCorrectionPending={
-            confirmDocument.isPending || completeDocument.isPending
-          }
-          isCompletePending={completeDocument.isPending}
-          isPostNowPending={postDocumentNow.isPending}
-          isPlanned={mayBePlanned(doc.type, doc.scheduled_date, todayIso())}
-          decidedOnThePage={decidesHere}
-          approvalRequired={facts.required}
-          approvalUnknown={approvalUnknown}
-          isPdfDownloading={isPdfDownloading}
+          offers={{
+            isPlanned: mayBePlanned(doc.type, doc.scheduled_date, todayIso()),
+            canUndo,
+          }}
           // Any non-terminal approval request blocks execution, not only
           // PENDING.
-          {...gate}
-          onApplyCorrection={handleApplyCorrection}
-          onEdit={() => setEditOpen(true)}
-          onConfirm={() => setConfirmAction("confirm")}
-          onPostNow={() => setConfirmAction("postNow")}
-          onCancel={() => setConfirmAction("cancel")}
-          onDelete={() => setConfirmAction("delete")}
-          onExecute={door.execute}
+          approval={{
+            ...gate,
+            approvalRequired: facts.required,
+            approvalUnknown,
+            decidedOnThePage: decidesHere,
+          }}
+          pending={{
+            isApplyCorrectionPending:
+              confirmDocument.isPending || completeDocument.isPending,
+            isCompletePending: completeDocument.isPending,
+            isPostNowPending: postDocumentNow.isPending,
+            isPdfDownloading,
+            isDuplicatePending: duplicateMutation.isPending,
+            isUndoPending,
+          }}
+          handlers={{
+            onApplyCorrection: handleApplyCorrection,
+            onEdit: () => setEditOpen(true),
+            onConfirm: () => setConfirmAction("confirm"),
+            onPostNow: () => setConfirmAction("postNow"),
+            onCancel: () => setConfirmAction("cancel"),
+            onDelete: () => setConfirmAction("delete"),
+            onExecute: door.execute,
+            onReturn: () => setReturnOpen(true),
+            onNewCorrection: openCorrection,
+            onUndo: () => setConfirmAction("undo"),
+            onDownloadPdf: handleDownloadPdf,
+            onStartPicking: () => setPickingOpen(true),
+            onStartReceiving: () => setReceivingOpen(true),
+            onDuplicate: handleDuplicate,
+          }}
           onSessionComplete={handleSessionComplete}
-          onReturn={() => setReturnOpen(true)}
-          onNewCorrection={openCorrection}
-          onUndo={() => setConfirmAction("undo")}
-          canUndo={canUndo}
-          isUndoPending={isUndoPending}
-          onDownloadPdf={handleDownloadPdf}
-          onStartPicking={() => setPickingOpen(true)}
-          onStartReceiving={() => setReceivingOpen(true)}
-          onDuplicate={handleDuplicate}
-          isDuplicatePending={duplicateMutation.isPending}
           t={t}
         />
       ),

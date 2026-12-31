@@ -17,6 +17,7 @@ import {
 import {
   executionBlocked,
   executionHintKey,
+  type ApprovalGate,
 } from "@/modules/warehouse/components/documentApprovalGate";
 import { PageActions, type PageAction } from "@/module-sdk";
 import { useCanManage, useCanWrite } from "@/hooks/useCanWrite";
@@ -75,6 +76,110 @@ const RETURNABLE_TYPES = new Set(["IN", "OUT", "INT"]);
 
 type Translate = (key: string, options?: Record<string, unknown>) => string;
 
+/** The document's own facts: they change when it is read again. */
+export interface ActionDocument {
+  isDraft: boolean;
+  isConfirmed: boolean;
+  docStatus: string;
+  docType: string;
+  /** A document with an issued number cannot be deleted. */
+  number?: string;
+  /** The member who wrote the document may delete their own draft. */
+  createdBy?: string;
+  /**
+   * An empty receipt this member started (`mayCancelOwnEmptyReceipt`): they may
+   * cancel it without the right to manage documents.
+   */
+  isOwnEmptyReceipt?: boolean;
+  /** The document this draft continues, when the application raised it. */
+  backorderId?: string | null;
+  /** The module that created this document through its API, if any. */
+  createdByModule?: string | null;
+  /**
+   * The document only records a movement another step made: its draft action
+   * moves no stock, and the button says so.
+   */
+  stockAlreadyApplied?: boolean;
+  /** Who asked for the goods, when the document is somebody's request. */
+  requestedBy?: string | null;
+  /** The draft may be planned instead of posted now: see `mayBePlanned`. */
+  isPlanned?: boolean;
+  /**
+   * A posted receipt, issue or move whose stock is still there to take back.
+   */
+  canUndo?: boolean;
+  /** Undo already put everything back, so there is nothing left to return. */
+  isReversed?: boolean;
+  /** A correction is not corrected, returned or undone: its original is. */
+  isItselfACorrection?: boolean;
+}
+
+/**
+ * What approvals allow. A pending request, or a required one not yet raised,
+ * disables execution, as the backend refuses it anyway.
+ */
+export interface ActionApproval extends Partial<ApprovalGate> {
+  /**
+   * The profile requires an approval: the one-step action asks for it instead
+   * of posting.
+   */
+  approvalRequired?: boolean;
+  /**
+   * The server could not say whether an approval is required: a draft offers
+   * neither posting nor planning until it has.
+   */
+  approvalUnknown?: boolean;
+  /**
+   * The page itself asks for the decision on this draft (approve, correct or
+   * reject), so the row leads with none of them.
+   */
+  decidedOnThePage?: boolean;
+}
+
+/** Where the scanning walks over a confirmed document stand. */
+export interface ActionScan {
+  canStartPicking: boolean;
+  canStartReceiving: boolean;
+  /**
+   * Picking has ended and the Pack step carries on: no way of picking is
+   * offered.
+   */
+  pickingDone?: boolean;
+  /**
+   * An open scan session keeps the manual form closed until it is continued,
+   * completed or discarded.
+   */
+  scanSessionOpen?: boolean;
+}
+
+/** The requests in flight. */
+export interface ActionPending {
+  isApplyCorrectionPending: boolean;
+  isCompletePending: boolean;
+  isPostNowPending?: boolean;
+  isPdfDownloading: boolean;
+  isDuplicatePending?: boolean;
+  isUndoPending?: boolean;
+}
+
+/** What a press does. */
+export interface ActionHandlers {
+  onApplyCorrection: () => void;
+  onEdit: () => void;
+  onConfirm: () => void;
+  onPostNow: () => void;
+  onCancel: () => void;
+  onDelete: () => void;
+  onExecute: () => void;
+  onReturn: () => void;
+  onNewCorrection?: () => void;
+  onUndo?: () => void;
+  onDownloadPdf: () => void;
+  onStartPicking?: () => void;
+  onStartReceiving?: () => void;
+  onDuplicate?: () => void;
+}
+
 /** A document's own actions carry the same three icons in every state. */
 function applyCorrectionAction(
   t: Translate,
@@ -114,23 +219,21 @@ function deleteAction(t: Translate, onSelect: () => void): PageAction {
 }
 
 interface DraftActionsProps {
-  isCorrection: boolean;
-  isNumbered: boolean;
-  canManage: boolean;
-  canDeleteDraft: boolean;
-  docType: string;
-  stockAlreadyApplied?: boolean;
-  decidedOnThePage?: boolean;
-  approvalRequired: boolean;
-  approvalUnknown?: boolean;
-  isPostNowPending: boolean;
-  isCompletePending: boolean;
-  isApplyCorrectionPending: boolean;
-  onApplyCorrection: () => void;
-  onEdit: () => void;
-  onPostNow: () => void;
-  onCancel: () => void;
-  onDelete: () => void;
+  doc: Pick<ActionDocument, "docType" | "number" | "stockAlreadyApplied">;
+  /** What this account may do with the draft. */
+  rights: { canManage: boolean; canDeleteDraft: boolean };
+  approval: Pick<
+    ActionApproval,
+    "approvalRequired" | "approvalUnknown" | "decidedOnThePage"
+  >;
+  pending: Pick<
+    ActionPending,
+    "isPostNowPending" | "isCompletePending" | "isApplyCorrectionPending"
+  >;
+  handlers: Pick<
+    ActionHandlers,
+    "onApplyCorrection" | "onEdit" | "onPostNow" | "onCancel" | "onDelete"
+  >;
   t: Translate;
 }
 
@@ -140,25 +243,15 @@ interface DraftActionsProps {
  * for an issue to be picked first.
  */
 function draftActions({
-  isCorrection,
-  isNumbered,
-  canManage,
-  canDeleteDraft,
-  docType,
-  stockAlreadyApplied,
-  decidedOnThePage,
-  approvalRequired,
-  approvalUnknown,
-  isPostNowPending,
-  isCompletePending,
-  isApplyCorrectionPending,
-  onApplyCorrection,
-  onEdit,
-  onPostNow,
-  onCancel,
-  onDelete,
+  doc: { docType, number, stockAlreadyApplied },
+  rights: { canManage, canDeleteDraft },
+  approval: { approvalRequired, approvalUnknown, decidedOnThePage },
+  pending: { isPostNowPending, isCompletePending, isApplyCorrectionPending },
+  handlers: { onApplyCorrection, onEdit, onPostNow, onCancel, onDelete },
   t,
 }: DraftActionsProps): PageAction[] {
+  const isCorrection = docType === "CORRECTION";
+  const isNumbered = isNumberedDocument({ number });
   const cancel =
     canManage && (!isCorrection || isNumbered)
       ? [cancelAction(t("warehouse:actions.cancelDocument"), onCancel)]
@@ -205,16 +298,13 @@ function draftActions({
 
 interface ConfirmedActionsProps {
   docType: string;
-  blocked: boolean;
-  executionHint: string | undefined;
-  /** An open scan session keeps the manual form closed until it is resolved. */
-  scanSessionOpen?: boolean;
-  canStartReceiving: boolean;
-  canStartPicking: boolean;
-  pickingDone?: boolean;
-  onStartReceiving?: () => void;
-  onStartPicking?: () => void;
-  onExecute: () => void;
+  /** Why the server would refuse to execute it, if it would. */
+  gate: { blocked: boolean; executionHint: string | undefined };
+  scan: ActionScan;
+  handlers: Pick<
+    ActionHandlers,
+    "onStartReceiving" | "onStartPicking" | "onExecute"
+  >;
   t: Translate;
 }
 
@@ -226,15 +316,9 @@ interface ConfirmedActionsProps {
  */
 function confirmedActions({
   docType,
-  blocked,
-  executionHint,
-  scanSessionOpen,
-  canStartReceiving,
-  canStartPicking,
-  pickingDone,
-  onStartReceiving,
-  onStartPicking,
-  onExecute,
+  gate: { blocked, executionHint },
+  scan: { scanSessionOpen, canStartReceiving, canStartPicking, pickingDone },
+  handlers: { onStartReceiving, onStartPicking, onExecute },
   t,
 }: ConfirmedActionsProps): PageAction[] {
   if (pickingDone) return [];
@@ -399,30 +483,31 @@ function cancelInPlace({
 }
 
 interface CompletedActionsProps {
-  docType: string;
-  docStatus: string;
-  stockAlreadyApplied?: boolean;
-  isReversed?: boolean;
-  isItselfACorrection?: boolean;
-  canUndo?: boolean;
+  doc: Pick<
+    ActionDocument,
+    | "docType"
+    | "docStatus"
+    | "stockAlreadyApplied"
+    | "isReversed"
+    | "isItselfACorrection"
+    | "canUndo"
+  >;
   isUndoPending?: boolean;
-  onUndo?: () => void;
-  onNewCorrection?: () => void;
-  onReturn: () => void;
+  handlers: Pick<ActionHandlers, "onUndo" | "onNewCorrection" | "onReturn">;
   t: Translate;
 }
 
 function completedActions({
-  docType,
-  docStatus,
-  stockAlreadyApplied,
-  isReversed,
-  isItselfACorrection,
-  canUndo,
+  doc: {
+    docType,
+    docStatus,
+    stockAlreadyApplied,
+    isReversed,
+    isItselfACorrection,
+    canUndo,
+  },
   isUndoPending,
-  onUndo,
-  onNewCorrection,
-  onReturn,
+  handlers: { onUndo, onNewCorrection, onReturn },
   t,
 }: CompletedActionsProps): PageAction[] {
   if (isItselfACorrection) return [];
@@ -472,7 +557,7 @@ interface CopyActionsProps {
   /** A draft and a cancelled document have no PDF. */
   isPrintable: boolean;
   isPdfDownloading: boolean;
-  isDuplicatePending: boolean;
+  isDuplicatePending?: boolean;
   onDownloadPdf: () => void;
   onDuplicate?: () => void;
   t: Translate;
@@ -512,97 +597,81 @@ function copyActions({
   return actions;
 }
 
+/** Execution the server would refuse says why instead of failing at the click. */
+function useExecutionGate(approval: ActionApproval, t: Translate) {
+  const canConfigureApprovals = useHasPermission("approvals:configure");
+  const gate = {
+    hasPendingApproval: !!approval.hasPendingApproval,
+    approvalRequiredNoRequest: !!approval.approvalRequiredNoRequest,
+    approvalWorkflowMissing: !!approval.approvalWorkflowMissing,
+    canConfigureApprovals,
+  };
+  const hintKey = executionHintKey(gate);
+  return {
+    blocked: executionBlocked(gate),
+    executionHint: hintKey ? t(hintKey) : undefined,
+  };
+}
+
+/**
+ * A correction whose first completion failed stays CONFIRMED; applying retries
+ * it. One that is stuck (its item left the catalog) is cancelled instead, which
+ * the backend allows.
+ */
+function correctionRetryActions({
+  canManage,
+  pending: { isApplyCorrectionPending, isCompletePending },
+  handlers: { onApplyCorrection, onCancel },
+  t,
+}: {
+  canManage: boolean;
+  pending: Pick<
+    ActionPending,
+    "isApplyCorrectionPending" | "isCompletePending"
+  >;
+  handlers: Pick<ActionHandlers, "onApplyCorrection" | "onCancel">;
+  t: Translate;
+}): PageAction[] {
+  const apply = applyCorrectionAction(
+    t,
+    isApplyCorrectionPending || isCompletePending,
+    onApplyCorrection,
+  );
+  return canManage
+    ? [apply, cancelAction(t("warehouse:actions.cancel"), onCancel)]
+    : [apply];
+}
+
+/** Confirming a draft for later, kept in the menu. */
+function planActions(
+  {
+    isDraft,
+    docType,
+    isPlanned,
+  }: Pick<ActionDocument, "isDraft" | "docType" | "isPlanned">,
+  { approvalUnknown }: Pick<ActionApproval, "approvalUnknown">,
+  onConfirm: () => void,
+  t: Translate,
+): PageAction[] {
+  if (!isDraft || docType === "CORRECTION") return [];
+  if (!isPlanned || approvalUnknown) return [];
+  return [
+    {
+      id: "plan",
+      label: t("warehouse:actions.plan"),
+      icon: <CalendarClock size={15} />,
+      folded: true,
+      onSelect: onConfirm,
+    },
+  ];
+}
+
 interface DocumentActionButtonsProps {
-  isDraft: boolean;
-  isConfirmed: boolean;
-  docStatus: string;
-  docType: string;
-  /** A document with an issued number cannot be deleted. */
-  number?: string;
-  /** The member who wrote the document may delete their own draft. */
-  createdBy?: string;
-  /**
-   * An empty receipt this member started (`mayCancelOwnEmptyReceipt`): they may
-   * cancel it without the right to manage documents.
-   */
-  isOwnEmptyReceipt?: boolean;
-  /** The document this draft continues, when the application raised it. */
-  backorderId?: string | null;
-  /** The module that created this document through its API, if any. */
-  createdByModule?: string | null;
-  /**
-   * The document only records a movement another step made: its draft action
-   * moves no stock, and the button says so.
-   */
-  stockAlreadyApplied?: boolean;
-  /** Who asked for the goods, when the document is somebody's request. */
-  requestedBy?: string | null;
-  /**
-   * The page itself asks for the decision on this draft (approve, correct or
-   * reject), so the row leads with none of them.
-   */
-  decidedOnThePage?: boolean;
-  isApplyCorrectionPending: boolean;
-  isCompletePending: boolean;
-  isPostNowPending?: boolean;
-  isPdfDownloading: boolean;
-  canStartPicking: boolean;
-  canStartReceiving: boolean;
-  /**
-   * Picking has ended and the Pack step carries on: no way of picking is
-   * offered.
-   */
-  pickingDone?: boolean;
-  /**
-   * An open scan session keeps the manual form closed until it is continued,
-   * completed or discarded.
-   */
-  scanSessionOpen?: boolean;
-  isDuplicatePending?: boolean;
-  /** The draft may be planned instead of posted now: see `mayBePlanned`. */
-  isPlanned?: boolean;
-  /**
-   * The profile requires an approval: the one-step action asks for it instead
-   * of posting.
-   */
-  approvalRequired?: boolean;
-  /**
-   * The server could not say whether an approval is required: a draft offers
-   * neither posting nor planning until it has.
-   */
-  approvalUnknown?: boolean;
-  /**
-   * An approval request is PENDING: execution is disabled until it is resolved,
-   * as the backend refuses it anyway.
-   */
-  hasPendingApproval?: boolean;
-  /** Approval is required, none is open or granted: only requesting it is accepted. */
-  approvalRequiredNoRequest?: boolean;
-  /** No approval workflow is active either, so a request cannot be raised. */
-  approvalWorkflowMissing?: boolean;
-  /**
-   * A posted receipt, issue or move whose stock is still there to take back.
-   */
-  canUndo?: boolean;
-  /** Undo already put everything back, so there is nothing left to return. */
-  isReversed?: boolean;
-  /** A correction is not corrected, returned or undone: its original is. */
-  isItselfACorrection?: boolean;
-  isUndoPending?: boolean;
-  onApplyCorrection: () => void;
-  onEdit: () => void;
-  onConfirm: () => void;
-  onPostNow: () => void;
-  onCancel: () => void;
-  onDelete: () => void;
-  onExecute: () => void;
-  onReturn: () => void;
-  onNewCorrection?: () => void;
-  onUndo?: () => void;
-  onDownloadPdf: () => void;
-  onStartPicking?: () => void;
-  onStartReceiving?: () => void;
-  onDuplicate?: () => void;
+  doc: ActionDocument;
+  approval?: ActionApproval;
+  scan: ActionScan;
+  pending: ActionPending;
+  handlers: ActionHandlers;
   /**
    * Actions beside the document's own: the scan session's, the pick list, an
    * enabled module's. A session's step comes before the document's own.
@@ -612,158 +681,56 @@ interface DocumentActionButtonsProps {
 }
 
 export function DocumentActionButtons({
-  isDraft,
-  isConfirmed,
-  docStatus,
-  docType,
-  number,
-  createdBy,
-  isOwnEmptyReceipt,
-  backorderId,
-  createdByModule,
-  stockAlreadyApplied,
-  requestedBy,
-  decidedOnThePage,
-  isApplyCorrectionPending,
-  isCompletePending,
-  isPostNowPending = false,
-  isPdfDownloading,
-  canStartPicking,
-  canStartReceiving,
-  pickingDone,
-  scanSessionOpen,
-  isDuplicatePending = false,
-  isPlanned = false,
-  approvalRequired = false,
-  approvalUnknown,
-  hasPendingApproval = false,
-  approvalRequiredNoRequest,
-  approvalWorkflowMissing,
-  canUndo,
-  isReversed,
-  isItselfACorrection,
-  isUndoPending,
-  onApplyCorrection,
-  onEdit,
-  onConfirm,
-  onPostNow,
-  onCancel,
-  onDelete,
-  onExecute,
-  onReturn,
-  onNewCorrection,
-  onUndo,
-  onDownloadPdf,
-  onStartPicking,
-  onStartReceiving,
-  onDuplicate,
+  doc,
+  approval = {},
+  scan,
+  pending,
+  handlers,
   others = [],
   t,
 }: DocumentActionButtonsProps) {
+  const { isDraft, isConfirmed, docStatus, docType } = doc;
   const isCorrection = docType === "CORRECTION";
-  // Execution the server would refuse says why instead of failing at the
-  // last click.
-  const canConfigureApprovals = useHasPermission("approvals:configure");
-  const gate = {
-    hasPendingApproval,
-    approvalRequiredNoRequest: !!approvalRequiredNoRequest,
-    approvalWorkflowMissing: !!approvalWorkflowMissing,
-    canConfigureApprovals,
-  };
-  const blocked = executionBlocked(gate);
-  const hintKey = executionHintKey(gate);
-  const executionHint = hintKey ? t(hintKey) : undefined;
-  // A correction whose first completion failed stays CONFIRMED; the apply
-  // button lets the user retry.
-  const showCorrectionApply =
-    isCorrection && (isDraft || docStatus === "CONFIRMED");
+  const gate = useExecutionGate(approval, t);
   const canWrite = useCanWrite("warehouse");
   // The API checks warehouse:manage, and a member may also discard the
   // hand-typed draft they wrote; a backorder, a module's draft or a record of
   // stock already applied stays a manager's. Gated on permissions, not role
   // names, so a custom role gets what the API accepts (backend/AGENTS.md §7).
   const canManage = useCanManage("warehouse");
-  const canDeleteDraft = useCanDeleteDraft({
-    number,
-    createdBy,
-    backorderId,
-    createdByModule,
-    stockAlreadyApplied,
-    requestedBy,
-  });
-  const isNumbered = isNumberedDocument({ number });
-  // Offered past the draft too: a document stuck at execution holds the stock
-  // it reserved until it is cancelled.
-  const canCancelInPlace = cancelOffersItself(
-    isCorrection,
-    isConfirmed,
-    docStatus,
-  );
+  const canDeleteDraft = useCanDeleteDraft(doc);
 
   const actions: PageAction[] = [];
-  if (canWrite && showCorrectionApply && !isDraft) {
+  if (canWrite && isCorrection && !isDraft && docStatus === "CONFIRMED") {
     actions.push(
-      applyCorrectionAction(
-        t,
-        isApplyCorrectionPending || isCompletePending,
-        onApplyCorrection,
-      ),
+      ...correctionRetryActions({ canManage, pending, handlers, t }),
     );
-    // A CONFIRMED correction can be stuck (its item left the catalog);
-    // cancelling, which the backend allows, is the way out.
-    if (canManage) {
-      actions.push(cancelAction(t("warehouse:actions.cancel"), onCancel));
-    }
   }
   if (canWrite && isDraft) {
     actions.push(
       ...draftActions({
-        isCorrection,
-        isNumbered,
-        canManage,
-        canDeleteDraft,
-        docType,
-        stockAlreadyApplied,
-        decidedOnThePage,
-        approvalRequired,
-        approvalUnknown,
-        isPostNowPending,
-        isCompletePending,
-        isApplyCorrectionPending,
-        onApplyCorrection,
-        onEdit,
-        onPostNow,
-        onCancel,
-        onDelete,
+        doc,
+        rights: { canManage, canDeleteDraft },
+        approval,
+        pending,
+        handlers,
         t,
       }),
     );
   }
   if (canWrite && isConfirmed && !isCorrection) {
-    actions.push(
-      ...confirmedActions({
-        pickingDone,
-        scanSessionOpen,
-        docType,
-        blocked,
-        executionHint,
-        canStartReceiving,
-        canStartPicking,
-        onStartReceiving,
-        onStartPicking,
-        onExecute,
-        t,
-      }),
-    );
+    actions.push(...confirmedActions({ docType, gate, scan, handlers, t }));
   }
-  if (canCancelInPlace) {
+  // Offered past the draft too: a document stuck at execution holds the stock
+  // it reserved until it is cancelled.
+  if (cancelOffersItself(isCorrection, isConfirmed, docStatus)) {
     actions.push(
       ...cancelInPlace({
         canManage,
         canWrite,
-        isOwnEmptyReceipt,
+        isOwnEmptyReceipt: doc.isOwnEmptyReceipt,
         managerOnlyHint: t(cancelNeedsManagerKey(docType, docStatus)),
-        onCancel,
+        onCancel: handlers.onCancel,
         t,
       }),
     );
@@ -771,16 +738,9 @@ export function DocumentActionButtons({
   if (canWrite) {
     actions.push(
       ...completedActions({
-        docType,
-        docStatus,
-        stockAlreadyApplied,
-        isReversed,
-        isItselfACorrection,
-        canUndo,
-        isUndoPending,
-        onUndo,
-        onNewCorrection,
-        onReturn,
+        doc,
+        isUndoPending: pending.isUndoPending,
+        handlers,
         t,
       }),
     );
@@ -788,21 +748,15 @@ export function DocumentActionButtons({
   actions.push(
     ...copyActions({
       isPrintable: isConfirmed || docStatus === "COMPLETED",
-      isPdfDownloading,
-      isDuplicatePending,
-      onDownloadPdf,
-      onDuplicate: canWrite && !isCorrection ? onDuplicate : undefined,
+      isPdfDownloading: pending.isPdfDownloading,
+      isDuplicatePending: pending.isDuplicatePending,
+      onDownloadPdf: handlers.onDownloadPdf,
+      onDuplicate: canWrite && !isCorrection ? handlers.onDuplicate : undefined,
       t,
     }),
   );
-  if (canWrite && isDraft && !isCorrection && isPlanned && !approvalUnknown) {
-    actions.push({
-      id: "plan",
-      label: t("warehouse:actions.plan"),
-      icon: <CalendarClock size={15} />,
-      folded: true,
-      onSelect: onConfirm,
-    });
+  if (canWrite) {
+    actions.push(...planActions(doc, approval, handlers.onConfirm, t));
   }
   // One step is due at a time, and the scan session's goes first.
   const own = others.some((action) => action.role)

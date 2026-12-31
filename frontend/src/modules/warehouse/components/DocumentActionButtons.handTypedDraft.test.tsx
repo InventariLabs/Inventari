@@ -2,7 +2,11 @@ import { render as renderBare, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import type { ReactElement } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { DocumentActionButtons } from "./DocumentActionButtons";
+import { DocumentActionButtons as ActionRow } from "./DocumentActionButtons";
+import {
+  groupActionProps,
+  type FlatActionProps,
+} from "@/test/factories/documentActions";
 import { tFor } from "@/test/mocks/i18n";
 
 const mockAuthState: {
@@ -62,6 +66,10 @@ const baseProps = {
 };
 
 const render = (ui: ReactElement) => renderBare(ui, { wrapper: MemoryRouter });
+
+function DocumentActionButtons(props: FlatActionProps) {
+  return <ActionRow {...groupActionProps(props)} />;
+}
 
 describe("DocumentActionButtons on the author's hand-typed drafts", () => {
   beforeEach(() => {
