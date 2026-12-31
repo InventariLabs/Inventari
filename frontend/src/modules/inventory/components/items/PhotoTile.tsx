@@ -44,11 +44,11 @@ export function PhotoTile({
     );
   }
   return (
-    <label className="w-full h-16 sm:w-24 sm:h-24 rounded-xl border border-dashed border-border bg-surface flex flex-col items-center justify-center cursor-pointer hover:bg-primary-50 hover:border-primary-300 transition-all overflow-hidden shrink-0">
+    <label className="relative has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring w-full h-16 sm:w-24 sm:h-24 rounded-xl border border-dashed border-border bg-surface flex flex-col items-center justify-center cursor-pointer hover:bg-primary-50 hover:border-primary-300 transition-all overflow-hidden shrink-0">
       {photo}
       <input
         type="file"
-        className="hidden"
+        className="sr-only"
         accept="image/*"
         onChange={(e) => {
           const file = e.target.files?.[0];

@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { Link, useParams, useNavigate } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
 import { Card } from "@/components/ui/Card";
@@ -55,7 +55,6 @@ function NothingReceived({
 
 export default function LinkedReceiptsPage() {
   const { id } = useParams<{ id: string }>();
-  const navigate = useNavigate();
   const { t } = useTranslation("purchase_orders");
   const { setHeader } = useModulePageHeader();
 
@@ -124,10 +123,10 @@ export default function LinkedReceiptsPage() {
               {t("receiptsNote")}
             </div>
             {receipts.map((receipt) => (
-              <div
+              <Link
                 key={receipt.id}
-                className="flex items-center justify-between gap-3 py-3 border-b border-border last:border-0 cursor-pointer hover:bg-surface-raised/50 rounded-lg px-2"
-                onClick={() => navigate(`/warehouse/documents/${receipt.id}`)}
+                to={`/warehouse/documents/${receipt.id}`}
+                className="flex items-center justify-between gap-3 py-3 border-b border-border last:border-0 hover:bg-surface-raised/50 rounded-lg px-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <div className="min-w-0 flex-1">
                   <div className="row-name font-medium">{receipt.number}</div>
@@ -139,7 +138,7 @@ export default function LinkedReceiptsPage() {
                   {/* Warehouse documents, so the document status badge. */}
                   <DocumentStatusBadge status={receipt.status} />
                 </div>
-              </div>
+              </Link>
             ))}
           </div>
         ) : (

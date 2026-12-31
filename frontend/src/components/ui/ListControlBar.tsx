@@ -198,6 +198,7 @@ function ViewToggle({ toggle }: { toggle: ListControlBarViewToggleProps }) {
           type="button"
           onClick={() => toggle.onChange(mode)}
           aria-label={label}
+          aria-pressed={toggle.mode === mode}
           className={cn(
             // 44x44 for a finger: the pair sits in a thumb's reach.
             "inline-flex items-center justify-center p-1.5 rounded-lg transition-colors min-h-control min-w-touch md:min-h-0 md:min-w-0",

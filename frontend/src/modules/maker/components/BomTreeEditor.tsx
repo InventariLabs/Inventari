@@ -8,6 +8,7 @@ import {
   Move,
 } from "lucide-react";
 import { toast } from "sonner";
+import { ActionMenu } from "@/module-sdk";
 import { Card } from "@/components/ui/Card";
 import { extractApiError } from "@/lib/errors";
 import { formatQuantityLocalized } from "@/lib/i18nHelpers";
@@ -33,6 +34,9 @@ interface NodeRowProps {
   depth: number;
   onDragStart: (lineId: string) => void;
   onDropOnNode: (targetLineId: string) => void;
+  /** Every line of the tree, where a line can be moved to from a menu. */
+  lines: BomTreeNode[];
+  onMove: (lineId: string, newParentTemplateId: string) => void;
   collapsed: Record<string, boolean>;
   toggleCollapse: (lineId: string) => void;
   canManage: boolean;
@@ -43,6 +47,8 @@ function NodeRow({
   depth,
   onDragStart,
   onDropOnNode,
+  lines,
+  onMove,
   collapsed,
   toggleCollapse,
   canManage,
@@ -56,6 +62,8 @@ function NodeRow({
   const isCollapsed = collapsed[line.id] ?? false;
   const dropTargetNewParent =
     hasChildren && !isCollapsed ? line.child_template_id : null;
+  const name = line.child_template_name ?? shortId(line.child_template_id);
+  const targets = canManage ? moveTargets(node, lines) : [];
 
   return (
     <div className="space-y-1">
@@ -103,9 +111,7 @@ function NodeRow({
         ) : (
           <span className="w-4" />
         )}
-        <span className="font-medium text-sm text-on truncate">
-          {line.child_template_name ?? shortId(line.child_template_id)}
-        </span>
+        <span className="font-medium text-sm text-on truncate">{name}</span>
         <span className="text-on-secondary">
           {formatQuantityLocalized(
             t,
@@ -128,11 +134,30 @@ function NodeRow({
         )}
         <YieldLossNote pct={line.yield_loss_pct} />
         {hasChildren && <MakeFreshToggle line={line} canManage={canManage} />}
-        <Move
-          size={12}
-          className={`${hasChildren ? "" : "ml-auto "}text-on-muted opacity-40`}
-          aria-label={t("tree.dropHint")}
-        />
+        {targets.length > 0 ? (
+          // Dragging is a mouse's; the menu does the same from the keyboard.
+          <span className={hasChildren ? undefined : "ml-auto"}>
+            <ActionMenu
+              label={t("tree.moveLine", { name })}
+              triggerClassName="h-6 w-6 p-1 touch:h-touch touch:w-touch"
+              actions={targets.map((target) => ({
+                id: target.templateId,
+                label: t("tree.moveUnder", { name: target.name }),
+                icon: <Move size={14} className="shrink-0" />,
+                // A product's name can run to several lines.
+                className:
+                  "h-auto min-h-control py-2 max-md:h-auto md:h-auto md:min-h-10",
+                onSelect: () => onMove(line.id, target.templateId),
+              }))}
+            />
+          </span>
+        ) : (
+          <Move
+            size={12}
+            className={`${hasChildren ? "" : "ml-auto "}text-on-muted opacity-40`}
+            aria-label={t("tree.dropHint")}
+          />
+        )}
       </div>
       {!isCollapsed &&
         node.children.map((child) => (
@@ -142,6 +167,8 @@ function NodeRow({
             depth={depth + 1}
             onDragStart={onDragStart}
             onDropOnNode={onDropOnNode}
+            lines={lines}
+            onMove={onMove}
             collapsed={collapsed}
             toggleCollapse={toggleCollapse}
             canManage={canManage}
@@ -181,9 +208,13 @@ export function BomTreeEditor({ templateId, recipeId }: BomTreeEditorProps) {
       setDraggedLineId(null);
       return;
     }
-    const newParentId = targetNode.line.child_template_id;
+    handleMove(draggedLineId, targetNode.line.child_template_id);
+    setDraggedLineId(null);
+  }
+
+  function handleMove(lineId: string, newParentTemplateId: string) {
     moveMutation.mutate(
-      { lineId: draggedLineId, data: { new_parent_template_id: newParentId } },
+      { lineId, data: { new_parent_template_id: newParentTemplateId } },
       {
         onSuccess: () => {
           toast.success(t("tree.moved"));
@@ -193,7 +224,6 @@ export function BomTreeEditor({ templateId, recipeId }: BomTreeEditorProps) {
         },
       },
     );
-    setDraggedLineId(null);
   }
 
   function toggleCollapse(lineId: string) {
@@ -244,6 +274,8 @@ export function BomTreeEditor({ templateId, recipeId }: BomTreeEditorProps) {
               depth={0}
               onDragStart={handleDragStart}
               onDropOnNode={handleDropOnNode}
+              lines={data?.root.children ?? []}
+              onMove={handleMove}
               collapsed={collapsed}
               toggleCollapse={toggleCollapse}
               canManage={canManage}
@@ -253,6 +285,32 @@ export function BomTreeEditor({ templateId, recipeId }: BomTreeEditorProps) {
       )}
     </Card>
   );
+}
+
+function flatten(nodes: BomTreeNode[]): BomTreeNode[] {
+  return nodes.flatMap((node) => [node, ...flatten(node.children)]);
+}
+
+/**
+ * The recipes a line can move into: those shown with lines of their own, not
+ * the one it is in, nor one inside the line itself.
+ */
+function moveTargets(node: BomTreeNode, lines: BomTreeNode[]) {
+  const skip = new Set([
+    node.line?.parent_template_id,
+    ...flatten([node]).map((n) => n.line?.child_template_id),
+  ]);
+  const targets = new Map<string, string>();
+  for (const { line, children } of flatten(lines)) {
+    if (!line || children.length === 0 || skip.has(line.child_template_id)) {
+      continue;
+    }
+    targets.set(
+      line.child_template_id,
+      line.child_template_name ?? shortId(line.child_template_id),
+    );
+  }
+  return [...targets].map(([templateId, name]) => ({ templateId, name }));
 }
 
 function findNode(children: BomTreeNode[], lineId: string): BomTreeNode | null {

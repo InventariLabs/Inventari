@@ -61,14 +61,14 @@ function Photo({ url, emptyText, present, ...actions }: Props["photo"]) {
       <div className="flex items-center gap-2">
         <label
           htmlFor="recipe-form-image"
-          className="inline-flex min-h-control flex-1 cursor-pointer items-center justify-center rounded-lg border border-border bg-surface-card px-3 text-sm font-medium text-on-secondary hover:text-on"
+          className="relative has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring inline-flex min-h-control flex-1 cursor-pointer items-center justify-center rounded-lg border border-border bg-surface-card px-3 text-sm font-medium text-on-secondary hover:text-on"
         >
           {present ? t("form.change_photo") : t("image.upload")}
           <input
             id="recipe-form-image"
             type="file"
             accept="image/*"
-            className="hidden"
+            className="sr-only"
             onChange={(e) => {
               const file = e.target.files?.[0];
               if (file) actions.onPick(file);

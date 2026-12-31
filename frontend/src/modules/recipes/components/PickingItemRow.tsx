@@ -247,8 +247,6 @@ function RowActions({
             e.stopPropagation();
             onChangeAmount(item);
           }}
-          // Enter and Space on the button are its own, not the row's tap.
-          onKeyDown={(e) => e.stopPropagation()}
         >
           <Pencil size={16} />
         </Button>
@@ -324,6 +322,8 @@ const PickingItemRow = memo(function PickingItemRow({
         isDisabled
           ? undefined
           : (e) => {
+              // A control inside the row keeps its own keys.
+              if (e.target !== e.currentTarget) return;
               if (e.key === "Enter" || e.key === " ") {
                 e.preventDefault();
                 activate();

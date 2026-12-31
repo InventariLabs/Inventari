@@ -383,6 +383,8 @@ function CollectionNode({
         role="button"
         tabIndex={0}
         onKeyDown={(e) => {
+          // A button inside the row keeps its own keys.
+          if (e.target !== e.currentTarget) return;
           if (e.key === "Enter" || e.key === " ") {
             e.preventDefault();
             onSelect(collection.id);

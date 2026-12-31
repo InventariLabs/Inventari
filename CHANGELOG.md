@@ -538,6 +538,10 @@ under each release's tag:
 
 ### Fixed
 
+- **The keyboard now reaches what only a mouse could.** A partner can be
+  opened from the list, a file or photo can be chosen, a line of a multi-level
+  recipe can be moved, and focus stays in an open window and follows you to the
+  next page, which a screen reader now names.
 - **Undoing a production run recorded as already made**, when it was short of
   an ingredient, put the goods back at a price that counted the missing part
   too, so the stock value could end up wrong. They now go back at what was

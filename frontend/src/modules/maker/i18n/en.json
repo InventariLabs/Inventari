@@ -426,6 +426,8 @@
     "moved": "Ingredient moved",
     "moveError": "Move failed",
     "dropHint": "Drag to move",
+    "moveLine": "Move {{name}}",
+    "moveUnder": "Move under {{name}}",
     "expand": "Expand",
     "collapse": "Collapse",
     "onHand": "{{qty}} on hand",

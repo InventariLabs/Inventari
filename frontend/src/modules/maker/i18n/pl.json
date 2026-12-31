@@ -438,6 +438,8 @@
     "moved": "Składnik przeniesiony",
     "moveError": "Przeniesienie nie powiodło się",
     "dropHint": "Przeciągnij, aby przenieść",
+    "moveLine": "Przenieś: {{name}}",
+    "moveUnder": "Przenieś pod: {{name}}",
     "expand": "Rozwiń",
     "collapse": "Zwiń",
     "onHand": "{{qty}} na stanie",

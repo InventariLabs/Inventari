@@ -355,7 +355,7 @@ export function DocumentImportModal(props: DocumentImportModalProps) {
   );
 
   const handleDrop = useCallback(
-    async (event: React.DragEvent<HTMLDivElement>) => {
+    async (event: React.DragEvent<HTMLElement>) => {
       event.preventDefault();
       const droppedFile = event.dataTransfer.files?.[0];
       if (!droppedFile) return;
@@ -513,26 +513,24 @@ export function DocumentImportModal(props: DocumentImportModalProps) {
                 sheet would jump on every switch. */}
             <TabsPanels className="mt-4">
               <TabsContent value="file" stacked className="mt-0">
-                <div
-                  className="border border-dashed border-border rounded-xl p-8 text-center cursor-pointer hover:border-primary-300 transition-colors"
+                <label
+                  htmlFor="document-import-file-input"
+                  className="relative has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring block border border-dashed border-border rounded-xl p-8 text-center cursor-pointer hover:border-primary-300 transition-colors"
                   onDragOver={(e) => e.preventDefault()}
                   onDrop={handleDrop}
-                  onClick={() =>
-                    document
-                      .getElementById("document-import-file-input")
-                      ?.click()
-                  }
                 >
                   <Upload size={48} className="mx-auto text-on-muted mb-4" />
-                  <p className="text-on-secondary">{t("import.dropFile")}</p>
+                  <span className="block text-on-secondary">
+                    {t("import.dropFile")}
+                  </span>
                   <input
                     id="document-import-file-input"
                     type="file"
                     accept=".csv,.xlsx,.xls"
-                    className="hidden"
+                    className="sr-only"
                     onChange={handleFileChange}
                   />
-                </div>
+                </label>
               </TabsContent>
               <TabsContent value="paste" stacked className="mt-0">
                 <ImportPastePanel

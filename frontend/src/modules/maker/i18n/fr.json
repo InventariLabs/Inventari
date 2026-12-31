@@ -426,6 +426,8 @@
     "moved": "Ligne déplacée",
     "moveError": "Échec du déplacement",
     "dropHint": "Glisser pour déplacer",
+    "moveLine": "Déplacer {{name}}",
+    "moveUnder": "Déplacer sous : {{name}}",
     "expand": "Développer",
     "collapse": "Réduire",
     "onHand": "{{qty}} en stock",

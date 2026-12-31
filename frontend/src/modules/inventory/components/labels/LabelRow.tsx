@@ -48,7 +48,9 @@ export function LabelRow({
       // A tap on the checkbox's 44px square is already the box's click (the label
       // forwards it); counting it too toggled twice.
       onClick={(e) => {
-        if (!(e.target as HTMLElement).closest("label")) onToggleSelect();
+        if (!(e.target as HTMLElement).closest("label, button")) {
+          onToggleSelect();
+        }
       }}
       className={`group cursor-pointer transition-colors ${
         isSelected

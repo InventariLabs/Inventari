@@ -37,7 +37,10 @@ export const LabelCard = memo(function LabelCard({
   return (
     <div
       data-testid="label-card"
-      onClick={onToggleSelect}
+      // A button on the card keeps its own click.
+      onClick={(e) => {
+        if (!(e.target as HTMLElement).closest("button")) onToggleSelect();
+      }}
       className={`relative bg-surface-card rounded-2xl p-4 border transition-all cursor-pointer group ${
         isSelected
           ? "border-accent-200 bg-accent-50/30"
@@ -76,7 +79,19 @@ export const LabelCard = memo(function LabelCard({
       </div>
 
       <h3 className="font-mono font-semibold text-sm md:text-lg text-on">
-        {label.short_code}
+        {/* The card's keyboard route to selecting it. */}
+        <Button
+          variant="ghost"
+          size="inline"
+          className="font-semibold text-on hover:bg-transparent active:bg-transparent"
+          aria-pressed={isSelected}
+          aria-label={t("labels:actions.selectLabel", {
+            code: label.short_code,
+          })}
+          onClick={onToggleSelect}
+        >
+          {label.short_code}
+        </Button>
       </h3>
       <p className="text-xs text-on-secondary mt-1 line-clamp-1">
         {label.is_assigned && label.assigned_item_name ? (

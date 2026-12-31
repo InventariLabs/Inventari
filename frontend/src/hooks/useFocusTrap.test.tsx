@@ -107,3 +107,60 @@ describe("useFocusTrap", () => {
     expect(opener).toHaveFocus();
   });
 });
+
+describe("useFocusTrap — focus stays in the open panel", () => {
+  it("brings focus back once it has got behind the panel", () => {
+    render(
+      <>
+        <button>Behind</button>
+        <TrapContainer isActive={true} />
+      </>,
+    );
+    screen.getByRole("button", { name: "Behind" }).focus();
+
+    fireEvent.keyDown(document, { key: "Tab" });
+
+    expect(screen.getByRole("button", { name: "First" })).toHaveFocus();
+  });
+
+  it("wraps at the last control Tab can reach, not at one it skips", () => {
+    function TrapWithSkipped() {
+      const ref = useFocusTrap(true);
+      return (
+        <div ref={ref as React.RefObject<HTMLDivElement>}>
+          <button>First</button>
+          <button>Last reached</button>
+          <button tabIndex={-1}>Skipped</button>
+        </div>
+      );
+    }
+    render(<TrapWithSkipped />);
+    screen.getByRole("button", { name: "Last reached" }).focus();
+
+    fireEvent.keyDown(document, { key: "Tab" });
+
+    expect(screen.getByRole("button", { name: "First" })).toHaveFocus();
+  });
+
+  it("leaves a stray focus to the newest of two panels", () => {
+    function Panel({ name }: { name: string }) {
+      const ref = useFocusTrap(true);
+      return (
+        <div ref={ref as React.RefObject<HTMLDivElement>} role="dialog">
+          <button>{name}</button>
+        </div>
+      );
+    }
+    render(
+      <>
+        <Panel name="Under" />
+        <Panel name="On top" />
+      </>,
+    );
+    (document.activeElement as HTMLElement).blur();
+
+    fireEvent.keyDown(document, { key: "Tab" });
+
+    expect(screen.getByRole("button", { name: "On top" })).toHaveFocus();
+  });
+});
