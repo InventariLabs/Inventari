@@ -41,7 +41,7 @@ export default function ModuleShell({ moduleName }: ModuleShellProps) {
   const tDyn = makeTDynamic(t);
   const location = useLocation();
   const [headerData, setHeaderData] = useState<PageHeaderData>({});
-  const levelName = useLevelName(headerData.backTo);
+  const backLabel = useLevelName(headerData.backTo, headerData.backLabel);
   const { enabledModules, focusModule } = useModules();
   const canSee = useRoleCheck();
   const user = useAuthStore((s) => s.user);
@@ -225,7 +225,7 @@ export default function ModuleShell({ moduleName }: ModuleShellProps) {
           headerData.subtitleOnPhone ?? exactItem?.subtitleOnPhone
         }
         backTo={headerData.backTo}
-        backLabel={headerData.backLabel ?? levelName}
+        backLabel={backLabel}
         parent={headerData.parent}
         statusBadge={headerData.statusBadge}
         steps={headerData.steps}

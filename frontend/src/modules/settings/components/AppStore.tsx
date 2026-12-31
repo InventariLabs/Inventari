@@ -88,12 +88,16 @@ const CATEGORY_LABEL_KEY: Record<ModuleCategory, string> = {
   other: "appStore.categoryOther",
 };
 
+/** A one-module workspace sets the launcher aside: its root is home. */
+const homeOf = (focusModule: string | null) =>
+  focusModule ? "/" : "/launcher";
+
 /** Module marketplace page at /apps, admin-only. */
 export default function AppStore() {
   const { t, i18n } = useTranslation(["common", "modules"]);
   const { isModuleEnabled, refreshModules, hiddenModules, focusModule } =
     useModules();
-  const homePath = focusModule ? "/" : "/launcher";
+  const homePath = homeOf(focusModule);
   const {
     data: allAvailableModules = [],
     isLoading,

@@ -141,6 +141,23 @@ function cancelPath(editItemId: string | undefined): string {
   return editItemId ? `/equipment/${editItemId}` : "/equipment/assets";
 }
 
+/**
+ * What the header names above the form: the edited asset, or the list when
+ * there is no asset to go back to, one that did not load included. The list's
+ * name is left to the menu.
+ */
+function levelAbove(
+  editItemId: string | undefined,
+  loadError: unknown,
+  saved: { name: string } | null,
+): { backTo: string; backLabel: string | undefined } {
+  const assetId = loadError ? undefined : editItemId;
+  return {
+    backTo: cancelPath(assetId),
+    backLabel: assetId ? saved?.name : undefined,
+  };
+}
+
 /** What a scan hands over when it opens this page for a label it did not know. */
 interface ScanPrefill {
   labelCode?: string;
@@ -321,23 +338,25 @@ export default function AddEquipmentPage() {
   });
 
   const { setHeader } = useModulePageHeader();
-  const savedName = pristineForm.current?.name;
-  // An asset that did not load is no level to go back to.
-  const above = cancelPath(loadError ? undefined : editItemId);
+  const { backTo, backLabel } = levelAbove(
+    editItemId,
+    loadError,
+    pristineForm.current,
+  );
   useEffect(() => {
     setHeader({
       title: isEditMode
         ? t("form.editTitle", "Edit Asset")
         : t("form.addTitle", "Add Asset"),
-      backTo: above,
-      backLabel: above === cancelPath(undefined) ? undefined : savedName,
+      backTo,
+      backLabel,
       statusBadge: state.labelCode ? (
         <span className="text-xs font-mono text-on-secondary bg-surface-raised px-2 py-1 rounded">
           {state.labelCode}
         </span>
       ) : undefined,
     });
-  }, [above, isEditMode, savedName, setHeader, state.labelCode, t]);
+  }, [backLabel, backTo, isEditMode, setHeader, state.labelCode, t]);
 
   const {
     data: allCategories = [],
