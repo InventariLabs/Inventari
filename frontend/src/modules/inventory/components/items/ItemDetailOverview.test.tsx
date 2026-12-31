@@ -316,7 +316,7 @@ describe("ItemDetailOverview — the price of one product", () => {
     expect(screen.queryByText(/purchase price/i)).not.toBeInTheDocument();
     expect(screen.getByText("Batch")).toBeInTheDocument();
     expect(screen.getByText("2026-12-17-1")).toBeInTheDocument();
-    expect(screen.getByText("Production batch")).toBeInTheDocument();
+    expect(screen.getByText("Production number")).toBeInTheDocument();
     expect(screen.getByText("PR/2026/0001")).toBeInTheDocument();
   });
 

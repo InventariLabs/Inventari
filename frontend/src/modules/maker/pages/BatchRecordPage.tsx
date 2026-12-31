@@ -13,6 +13,7 @@ import {
 } from "@/lib/errors";
 import { BatchRecordSheet } from "@/modules/maker/components/BatchRecordSheet";
 import { useBatchRecord } from "@/modules/maker/hooks/useBatches";
+import { formatDate } from "@/utils/helpers";
 import { ActionBar, PHONE_QUERY, useMediaQuery } from "@/module-sdk";
 
 /**
@@ -25,19 +26,21 @@ export default function BatchRecordPage() {
   const { setHeader } = useModulePageHeader();
   const isPhone = useMediaQuery(PHONE_QUERY);
   const { data: record, isLoading, error, refetch } = useBatchRecord(orderId);
-  const batchNames = record?.output_batches?.length
-    ? record.output_batches.map((batch) => batch.lot_name).join(", ")
-    : record?.output_lot_name;
+  // What was made and on which day, as a person would name it.
+  const madeAndWhen = [
+    record?.output_template_name,
+    record?.production_date && formatDate(record.production_date),
+  ]
+    .filter(Boolean)
+    .join(", ");
 
   useEffect(() => {
     setHeader({
       title: t("record.title"),
-      subtitle: batchNames
-        ? t("record.subtitle", { batch: batchNames })
-        : undefined,
+      subtitle: madeAndWhen || undefined,
       backTo: orderId ? `/maker/production/${orderId}` : "/maker/production",
     });
-  }, [batchNames, orderId, t, setHeader]);
+  }, [madeAndWhen, orderId, t, setHeader]);
 
   if (error && isNotFoundError(error) && !record) {
     return (

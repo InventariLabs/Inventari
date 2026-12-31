@@ -1003,7 +1003,7 @@ describe("ProductionStartPage — already made, in one step", () => {
     fireEvent.click(screen.getByTestId("maker-create-submit-button"));
     expect(mocks.madeMutate.mock.calls[0][0].output_lot_name).toBeNull();
 
-    fireEvent.change(screen.getByLabelText("Batch of the output (optional)"), {
+    fireEvent.change(screen.getByLabelText("Number for the label (optional)"), {
       target: { value: "  B-01 " },
     });
     fireEvent.click(screen.getByTestId("maker-create-submit-button"));
@@ -1020,7 +1020,7 @@ describe("ProductionStartPage — already made, in one step", () => {
       pickStorage("Warehouse");
 
       expect(
-        screen.queryByLabelText("Batch of the output (optional)"),
+        screen.queryByLabelText("Number for the label (optional)"),
       ).toBeNull();
       fireEvent.click(screen.getByTestId("maker-create-submit-button"));
 

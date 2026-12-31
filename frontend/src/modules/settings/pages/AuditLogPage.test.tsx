@@ -138,7 +138,7 @@ describe("AuditLogPage — the maker journal reads in the reader's words", () =>
       const qtyLines = await screen.findAllByText((_, element) => {
         return (
           element?.tagName === "DIV" &&
-          (element as HTMLElement).textContent === "Ilość na partię: 2 → 5"
+          (element as HTMLElement).textContent === "Ilość na jeden raz: 2 → 5"
         );
       });
       expect(qtyLines.length).toBeGreaterThanOrEqual(1);

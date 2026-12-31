@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ProductionTable } from "./ProductionTable";
 import type { ProductionOrder } from "@/modules/maker/types/maker";
 
@@ -162,9 +163,11 @@ describe("ProductionTable — what a completed run made", () => {
 describe("ProductionTable — the day under a run", () => {
   const renderRows = (orders: ProductionOrder[]) =>
     render(
-      <MemoryRouter>
-        <ProductionTable orders={orders} isDuplicating={false} />
-      </MemoryRouter>,
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter>
+          <ProductionTable orders={orders} isDuplicating={false} />
+        </MemoryRouter>
+      </QueryClientProvider>,
     );
 
   it("calls an estimated output estimated, not planned", () => {
@@ -241,5 +244,20 @@ describe("ProductionTable — the day under a run", () => {
     renderRows([{ ...order, status: "IN_PROGRESS", started_on: "2026-03-24" }]);
 
     expect(screen.getByText(/Started/)).toHaveTextContent(/24/);
+  });
+
+  it("says what to do next with what is being made, and nothing elsewhere", () => {
+    const steps = [
+      { text: "Rub in the salt", done_on: "2026-03-24" },
+      { text: "Rinse and dry", done_on: null },
+    ];
+    renderRows([
+      { ...order, status: "IN_PROGRESS", started_on: "2026-03-24", steps },
+      { ...order, id: "ord-2", steps },
+    ]);
+
+    const lines = screen.getAllByTestId("maker-order-next-step");
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toHaveTextContent(/^Next: Rinse and dry · /);
   });
 });

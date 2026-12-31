@@ -272,7 +272,7 @@ class TestRunRefusals:
 
         assert resp.status_code == 400, resp.text
         assert _message(resp) == (
-            'Ta partia ma już status Anulowane — zakończyć można tylko zaplanowaną.'
+            'Ten wyrób ma już status Anulowane — zakończyć można tylko zaplanowany.'
         )
 
     def test_completing_a_started_run_names_its_status_in_words(
@@ -302,7 +302,7 @@ class TestRunRefusals:
 
         assert resp.status_code == 400, resp.text
         assert _message(resp) == (
-            'Ta partia ma już status W toku — zakończyć można tylko zaplanowaną.'
+            'Ten wyrób ma już status W robocie — zakończyć można tylko zaplanowany.'
         )
 
     def test_cancelling_a_cancelled_order_speaks_polish(
@@ -333,8 +333,8 @@ class TestRunRefusals:
 
         assert resp.status_code == 400, resp.text
         assert _message(resp) == (
-            'Ta partia ma już status Anulowane — anulować można '
-            'tylko zaplanowaną albo w toku.'
+            'Ten wyrób ma już status Anulowane — anulować można '
+            'tylko zaplanowany albo w robocie.'
         )
 
     def test_editing_a_cancelled_order_speaks_polish(
@@ -365,8 +365,8 @@ class TestRunRefusals:
 
         assert resp.status_code == 400, resp.text
         assert _message(resp) == (
-            'Ta partia ma już status Anulowane — ilość i dzień '
-            'można zmienić tylko w zaplanowanej; notatki da się edytować.'
+            'Ten wyrób ma już status Anulowane — ilość i dzień '
+            'można zmienić tylko w zaplanowanym; notatki da się edytować.'
         )
 
     def test_completing_with_a_zero_output_speaks_polish(
@@ -418,8 +418,8 @@ class TestRunRefusals:
 
         assert resp.status_code == 400, resp.text
         assert _message(resp) == (
-            'Nadprodukcja jest wyłączona w ustawieniach — ta partia nie może '
-            'wyprodukować więcej niż zaplanowano.'
+            'Nadprodukcja jest wyłączona w ustawieniach — nie można zrobić '
+            'więcej, niż zaplanowano.'
         )
 
 

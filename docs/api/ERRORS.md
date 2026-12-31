@@ -769,7 +769,7 @@ apart.
 | `PRODUCTION_NEEDS_PERIOD_REVERSED` | The period ends before it starts |
 | `PRODUCTION_NEEDS_SCOPE` | The needs of planned batches are read for one batch, or for both ends of a period |
 | `PRODUCTION_NO_RECIPE` | No recipe for this product — create a recipe first |
-| `PRODUCTION_OUTPUT_BATCH_MISSING` | This batch was saved without a batch number, so there is nothing to hold or release. |
+| `PRODUCTION_OUTPUT_BATCH_MISSING` | This batch was saved without a label number, so there is nothing to hold or release. |
 | `PRODUCTION_OUTPUT_QUARANTINE` | A quarantine location cannot take what a batch makes: goods held back are not kept there. Choose the location they will be kept in. |
 | `PRODUCTION_OUTPUT_RECEIVING` | A receiving area cannot take what a batch makes: goods only wait there. Choose the location they will be kept in. |
 | `PRODUCTION_OVERPRODUCTION_DISABLED` | Overproduction is disabled in settings — this batch cannot produce more than planned. |

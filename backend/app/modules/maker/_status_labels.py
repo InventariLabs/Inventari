@@ -1,4 +1,4 @@
-"""The batch list's own words for a run's stored status, for refusal sentences."""
+"""The production list's own words for a run's stored status, for refusal sentences."""
 
 from __future__ import annotations
 
@@ -7,46 +7,52 @@ from app.core.module_sdk import Language, get_error_message
 
 RUN_STATUS_LABELS: dict[str, dict[str, str]] = {
     'en': {
-        'DRAFT': 'Draft',
+        'DRAFT': 'Planned',
         'IN_PROGRESS': 'In progress',
-        'COMPLETED': 'Completed',
+        'COMPLETED': 'Done',
         'CANCELLED': 'Cancelled',
+        'REVERSED': 'Undone',
     },
     'pl': {
-        'DRAFT': 'Szkic',
-        'IN_PROGRESS': 'W toku',
-        'COMPLETED': 'Zakończone',
+        'DRAFT': 'Zaplanowane',
+        'IN_PROGRESS': 'W robocie',
+        'COMPLETED': 'Gotowe',
         'CANCELLED': 'Anulowane',
+        'REVERSED': 'Cofnięte',
     },
     'de': {
-        'DRAFT': 'Entwurf',
+        'DRAFT': 'Geplant',
         'IN_PROGRESS': 'In Arbeit',
-        'COMPLETED': 'Abgeschlossen',
+        'COMPLETED': 'Fertig',
         'CANCELLED': 'Storniert',
+        'REVERSED': 'Zurückgenommen',
     },
     'fr': {
-        'DRAFT': 'Brouillon',
+        'DRAFT': 'Planifié',
         'IN_PROGRESS': 'En cours',
-        'COMPLETED': 'Terminé',
+        'COMPLETED': 'Prêt',
         'CANCELLED': 'Annulé',
+        'REVERSED': 'Contrepassé',
     },
     'es': {
-        'DRAFT': 'Borrador',
+        'DRAFT': 'Planificado',
         'IN_PROGRESS': 'En curso',
-        'COMPLETED': 'Completado',
+        'COMPLETED': 'Listo',
         'CANCELLED': 'Cancelado',
+        'REVERSED': 'Deshecha',
     },
     'pt': {
-        'DRAFT': 'Rascunho',
+        'DRAFT': 'Planejada',
         'IN_PROGRESS': 'Em andamento',
-        'COMPLETED': 'Concluída',
+        'COMPLETED': 'Pronto',
         'CANCELLED': 'Cancelada',
+        'REVERSED': 'Desfeita',
     },
 }
 
 
 class RunStatusRejectionError(ServiceRejectionError):
-    """A refusal whose sentence names the run's status as the batch screens do.
+    """A refusal whose sentence names the run's status as the production screens do.
 
     ``kwargs['status']`` stays the stored code; only the words are translated,
     in whichever language the sentence is asked for.

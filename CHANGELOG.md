@@ -250,6 +250,12 @@ under each release's tag:
     labels** and **Make again** stand in the header; the production record
     (formerly the batch record), hold, stock moves and **Undo finish** are in
     the ⋯ menu.
+  - The list starts with what is being made, with the next step and its day,
+    then what is planned, then what is finished. The button that starts one
+    says **Start making**, and the number on the goods is the **Label number**.
+    In the other languages Production no longer calls making something by the
+    word for a batch of stock: Polish says *wyrób*, German *Ansatz*, French
+    *préparation*, Spanish *tanda* and Portuguese *preparo*.
 - **Smaller letters and bigger figures on a computer**, the same in every screen
   and module. A phone keeps its sizes. A module takes the new look by itself;
   for a headline figure of its own it can use `StatStrip` or the new

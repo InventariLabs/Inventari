@@ -5,9 +5,10 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta, tzinfo
 from decimal import Decimal
+from typing import Any
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import ColumnExpressionArgument, case, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.db_utils import paginate_async
@@ -83,6 +84,31 @@ async def recipe_name(
     return result.scalar_one_or_none()
 
 
+def _order_by(sort: str) -> tuple[ColumnExpressionArgument[Any], ...]:
+    """The list's order. ``stage`` is what is being made (longest first), then
+    what is planned (soonest day first), then the rest, latest closed first.
+    """
+    order = ProductionOrder
+    if sort == 'oldest':
+        return (order.created_at.asc(),)
+    if sort == 'cost_desc':
+        return (order.total_cost.desc().nullslast(),)
+    if sort != 'stage':
+        return (order.created_at.desc(),)
+    return (
+        case(
+            (order.status == 'IN_PROGRESS', 0),
+            (order.status == 'DRAFT', 1),
+            (order.status == 'COMPLETED', 2),
+            else_=3,
+        ),
+        case((order.status == 'IN_PROGRESS', order.started_on)),
+        case((order.status == 'DRAFT', order.production_date)).nullslast(),
+        func.coalesce(order.completed_at, order.created_at).desc(),
+        order.id,
+    )
+
+
 async def list_orders(
     db: AsyncSession,
     organization_id: UUID,
@@ -99,8 +125,9 @@ async def list_orders(
 ) -> tuple[list[ProductionOrder], int]:
     """List production orders with optional filters, sorting, and pagination.
 
-    ``sort`` is one of: newest, oldest, cost_desc. ``date_from`` / ``date_to``
-    apply to ``created_at``: whole days on the organization's clock, inclusive.
+    ``sort`` is one of: newest, oldest, cost_desc, stage. ``date_from`` /
+    ``date_to`` apply to ``created_at``: whole days on the organization's clock,
+    inclusive.
     ``planned_from`` / ``planned_to`` bound ``production_date``, so a run with no
     planned day is in no such period.
     """
@@ -124,13 +151,7 @@ async def list_orders(
     if planned_to is not None:
         base_where.append(ProductionOrder.production_date <= planned_to)
 
-    stmt = select(ProductionOrder).where(*base_where)
-    if sort == 'oldest':
-        stmt = stmt.order_by(ProductionOrder.created_at.asc())
-    elif sort == 'cost_desc':
-        stmt = stmt.order_by(ProductionOrder.total_cost.desc().nullslast())
-    else:
-        stmt = stmt.order_by(ProductionOrder.created_at.desc())
+    stmt = select(ProductionOrder).where(*base_where).order_by(*_order_by(sort))
 
     return await paginate_async(db, stmt, limit=limit, offset=offset)
 

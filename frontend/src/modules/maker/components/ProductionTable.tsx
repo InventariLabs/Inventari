@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { DuplicateOrderButton } from "./DuplicateOrderButton";
 import { Card } from "@/components/ui/Card";
 import { Table, Th } from "@/module-sdk";
+import { NextStepLine } from "@/modules/maker/components/NextStepLine";
 import { ProductionCoverageBadge } from "@/modules/maker/components/ProductionCoverageBadge";
 import { ProductionShortageSignal } from "@/modules/maker/components/ProductionShortageSignal";
 import { ProductionStatusBadge } from "@/modules/maker/components/ProductionStatusBadge";
@@ -122,6 +123,7 @@ export function ProductionTable({
                         )}
                       </Link>
                     </span>
+                    <NextStepLine order={order} />
                   </td>
                   <td className="px-4 py-2.5">
                     <ProductionStatusBadge status={order.status} />

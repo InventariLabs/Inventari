@@ -71,7 +71,7 @@ ERRORS_FR: ErrorMessages = {
     'product_merge_unsettled': "Les deux produits ont chacun une entrée dans « {table} » dont dépendent d'autres données : ils ne peuvent pas être fusionnés.",
     'product_merge_recipe_has_both': 'La formule « {recipe} » utilise les deux produits. Retirez-en une des deux lignes, puis fusionnez les produits.',
     'product_merge_made_from_other': "L'un de ces produits est fabriqué à partir de l'autre : ils ne peuvent pas former un seul produit.",
-    'product_merge_run_has_both': "L'ordre de fabrication {number} est encore ouvert et utilise les deux produits. Terminez-le ou annulez-le, puis fusionnez les produits.",
+    'product_merge_run_has_both': 'La préparation {number} est encore ouverte et utilise les deux produits. Terminez-la ou annulez-la, puis fusionnez les produits.',
     'product_merge_allergens_differ': "Les deux produits ont une liste d'allergènes confirmée et ces listes diffèrent. Faites-les concorder, puis fusionnez les produits.",
     'unit_weight_of_shared_product': (
         "Ce produit vient du catalogue partagé : le poids d'une pièce "
@@ -127,7 +127,7 @@ ERRORS_FR: ErrorMessages = {
     'storage_update_failed': "Échec de la mise à jour de l'emplacement de stockage",
     'storage_delete_failed': "Échec de la suppression de l'emplacement de stockage",
     'storage_delete_failed_items': "Impossible de supprimer un emplacement contenant des articles ou vers lequel des articles sont sortis. Déplacez-les, retournez-les ou supprimez-les d'abord.",
-    'storage_delete_blocked_by_production_orders': "Impossible de supprimer l'emplacement : il est utilisé par des ordres de production.",
+    'storage_delete_blocked_by_production_orders': 'Impossible de supprimer l’emplacement : il est utilisé par la production.',
     'storage_type_not_found': "Type d'emplacement de stockage introuvable",
     'storage_type_create_failed': "Échec de la création du type d'emplacement",
     'storage_type_update_failed': "Échec de la mise à jour du type d'emplacement",
@@ -484,8 +484,8 @@ ERRORS_FR: ErrorMessages = {
     'document_adjustment_lines_reference_items': "Les lignes d'un document d'ajustement doivent référencer des produits existants",
     'recipe_collection_name_taken': 'Une collection de recettes nommée « {name} » existe déjà dans cette organisation.',
     'recipe_name_taken': 'Une formule portant ce nom existe déjà pour ce produit.',
-    'bridge_yield_differs': 'Une formule issue de cette source existe déjà pour ce produit et donne {qty} par lot ; saisissez cette quantité, ou modifiez d’abord le rendement du lot de la formule.',
-    'bridge_yield_required': 'Ce produit est suivi en {unit} : le nombre de portions ne peut pas tenir lieu de rendement du lot ; indiquez ce que donne un lot en {unit}.',
+    'bridge_yield_differs': 'Une formule issue de cette source existe déjà pour ce produit et donne {qty} par préparation ; saisissez cette quantité, ou modifiez d’abord le rendement de la formule.',
+    'bridge_yield_required': 'Ce produit est suivi en {unit} : le nombre de portions ne peut pas tenir lieu de rendement ; indiquez ce que donne une préparation en {unit}.',
     'recipe_not_found': 'Recette introuvable',
     'picking_active_recipe_locked': "Les ingrédients ne peuvent pas être modifiés tant qu'une session de prélèvement est active. Annulez ou terminez d'abord la session.",
     'meal_plan_dates_exclude_entries': "Supprimez d'abord les entrées des dates exclues.",
@@ -560,11 +560,11 @@ ERRORS_FR: ErrorMessages = {
         'trop profonde pour être résolue.'
     ),
     'cost_line_not_found': 'Ligne de coût introuvable',
-    'production_order_not_found': 'Ordre de production introuvable',
-    'production_needs_scope': "Les besoins des ordres planifiés se lisent pour un ordre, ou pour les deux bornes d'une période",
+    'production_order_not_found': 'Préparation introuvable',
+    'production_needs_scope': 'Les besoins des préparations planifiées se lisent pour une préparation, ou pour les deux bornes d’une période',
     'production_needs_period_reversed': 'La période se termine avant de commencer',
-    'production_output_receiving': "Une zone de réception ne peut pas recevoir ce qu'un ordre produit : la marchandise n'y fait qu'attendre. Choisissez l'emplacement où elle sera rangée.",
-    'production_output_quarantine': "Un emplacement de quarantaine ne peut pas recevoir ce qu'un ordre produit : la marchandise retenue n'y est pas rangée. Choisissez l'emplacement où elle sera rangée.",
+    'production_output_receiving': 'Une zone de réception ne peut pas recevoir ce qu’une préparation donne : la marchandise n’y fait qu’attendre. Choisissez l’emplacement où elle sera rangée.',
+    'production_output_quarantine': 'Un emplacement de quarantaine ne peut pas recevoir ce qu’une préparation donne : la marchandise retenue n’y est pas rangée. Choisissez l’emplacement où elle sera rangée.',
     'production_no_recipe': (
         "Aucune formule pour ce produit — créez d'abord une formule"
     ),
@@ -573,69 +573,64 @@ ERRORS_FR: ErrorMessages = {
     ),
     'production_recipe_product_mismatch': ("La formule n'appartient pas à ce produit"),
     'production_complete_not_draft': (
-        'Cet ordre de fabrication a déjà le statut {status} — seul un '
-        'brouillon peut être terminé.'
+        'Cette préparation a déjà le statut {status} — seule une préparation planifiée peut être terminée.'
     ),
     'production_reverse_not_completed': (
-        "Cette production a le statut {status}, il n'y a donc rien à reprendre — seule une production terminée peut être annulée."
+        'Cette préparation a le statut {status}, il n’y a donc rien à reprendre — seule une préparation terminée peut être annulée.'
     ),
     'production_reverse_output_used': (
-        "Cette production ne peut pas être annulée : une partie de ce qu'elle a fabriqué a déjà quitté son emplacement. Enregistrez plutôt une correction de stock pour ce qui reste."
+        'Cette préparation ne peut pas être annulée : une partie de ce qu’elle a donné a déjà quitté son emplacement. Enregistrez plutôt une correction de stock pour ce qui reste.'
     ),
-    'production_cancel_not_draft': 'Cet ordre de fabrication a déjà le statut {status} — seul un brouillon ou un ordre en cours peut être annulé.',
-    'production_start_not_draft': 'Cet ordre de fabrication a déjà le statut {status} — seul un brouillon peut être démarré.',
-    'production_run_not_in_progress': 'Cet ordre de fabrication a le statut {status} — seul un ordre en cours peut recevoir des portions, des étapes cochées ou être terminé.',
-    'production_finish_below_portions': 'Cet ordre a déjà mis {made} en stock par portions ; il ne peut donc pas se terminer avec moins.',
-    'production_portion_above_plan': "Une portion ne peut pas amener l'ordre au-delà du prévu ({planned}) ; le surplus est mis en stock à la clôture.",
+    'production_cancel_not_draft': 'Cette préparation a déjà le statut {status} — seule une préparation planifiée ou en cours peut être annulée.',
+    'production_start_not_draft': 'Cette préparation a déjà le statut {status} — seule une préparation planifiée peut être démarrée.',
+    'production_run_not_in_progress': 'Cette préparation a le statut {status} — seule une préparation en cours peut recevoir des portions, des étapes cochées ou être terminée.',
+    'production_finish_below_portions': 'Cette préparation a déjà mis {made} en stock par portions ; elle ne peut donc pas se terminer avec moins.',
+    'production_portion_above_plan': 'Une portion ne peut pas amener la préparation au-delà du prévu ({planned}) ; le surplus est mis en stock à la clôture.',
     'production_estimate_not_in_recipe': "{ingredient} n'est pas un ingrédient de cette formule.",
     'production_estimate_ingredient_missing': "Indiquez la quantité de {ingredient} utilisée ; saisissez 0 s'il n'y en a pas.",
     'production_estimate_no_weight': "Impossible d'estimer la sortie au poids : rien n'indique combien pèse {ingredient}. Donnez au produit un poids par unité ou estimez d'après l'ingrédient limitant.",
     'production_estimate_unit': "L'unité saisie pour {ingredient} ne peut pas être convertie dans l'unité de la formule.",
     'production_estimate_fraction': 'La quantité de {ingredient} est plus fine que ne le permet son unité de stock : ce qui se compte en pièces entières sort du stock en pièces entières.',
-    'production_good_batch_not_closed': 'Seule une production terminée peut être marquée comme lot réussi : avant la fin, personne ne sait comment elle a tourné.',
-    'recipe_loss_unweighed': 'La perte de fabrication se mesure sur le poids d’un lot, et le poids de {ingredient} n’est pas connu. Indiquez le poids unitaire du produit ou saisissez plutôt le rendement de la formule.',
-    'recipe_loss_output_unweighed': 'La perte de fabrication se mesure sur le poids d’un lot, et le poids d’une unité du produit fabriqué n’est pas connu. Indiquez son poids unitaire ou saisissez plutôt le rendement de la formule.',
-    'recipe_yield_unknown': 'Le poids de {ingredient} n’est pas connu : impossible de calculer ce que donne un lot. Indiquez ce que donne un lot.',
+    'production_good_batch_not_closed': 'Seule une préparation terminée peut être marquée comme réussie : avant la fin, personne ne sait comment elle a tourné.',
+    'recipe_loss_unweighed': 'La perte de fabrication se mesure sur le poids d’une préparation, et le poids de {ingredient} n’est pas connu. Indiquez le poids unitaire du produit ou saisissez plutôt le rendement de la formule.',
+    'recipe_loss_output_unweighed': 'La perte de fabrication se mesure sur le poids d’une préparation, et le poids d’une unité du produit fabriqué n’est pas connu. Indiquez son poids unitaire ou saisissez plutôt le rendement de la formule.',
+    'recipe_yield_unknown': 'Le poids de {ingredient} n’est pas connu : impossible de calculer ce que donne une préparation. Indiquez ce que donne une préparation.',
     'production_estimate_not_a_group': '{ingredient} n’est pas une classe de la formule : aucun autre produit ne peut le remplacer.',
     'production_estimate_nothing': "Rien n'a été utilisé, il n'y a donc rien à estimer.",
-    'production_estimate_too_large': 'Ces quantités donnent plus que ce qu’un ordre de fabrication peut contenir.',
-    'production_planned_from_ingredients': 'La quantité de cet ordre est estimée à partir de ses ingrédients. Planifiez un nouvel ordre pour changer ce qui entre.',
-    'production_run_one_size': 'La taille de l’ordre se donne d’une seule façon : la quantité à produire ou les ingrédients utilisés.',
-    'production_actual_without_ingredients': 'La quantité obtenue accompagne un ordre lancé à partir de ses ingrédients ; sinon, c’est la quantité à produire.',
+    'production_estimate_too_large': 'Ces quantités donnent plus que ce qu’une préparation peut contenir.',
+    'production_planned_from_ingredients': 'La quantité de cette préparation est estimée à partir de ses ingrédients. Planifiez une nouvelle préparation pour changer ce qui entre.',
+    'production_run_one_size': 'La taille d’une préparation se donne d’une seule façon : la quantité à produire ou les ingrédients utilisés.',
+    'production_actual_without_ingredients': 'La quantité obtenue accompagne une préparation lancée à partir de ses ingrédients ; sinon, c’est la quantité à produire.',
     'production_estimate_ingredient_twice': 'Un ingrédient figure plus d’une fois.',
-    'production_used_not_in_run': '{ingredient} n’est pas un ingrédient que cette fabrication consomme.',
+    'production_used_not_in_run': '{ingredient} n’est pas un ingrédient que cette préparation consomme.',
     'production_used_refused': 'Cette formule consomme ses ingrédients tels qu’écrits, une autre quantité est donc refusée : {lines}. Changez sa règle pour les écarts afin d’enregistrer ce qui a vraiment été utilisé.',
-    'production_used_differs': 'Ce qui a été utilisé diffère de ce que la fabrication consomme : {lines}. Confirmez pour clôturer la fabrication avec ces quantités.',
-    'production_cancel_has_portions': 'Cet ordre a déjà mis une partie de sa production en stock par portions ; il ne peut pas être annulé — terminez-le plutôt.',
-    'production_step_not_found': "Cet ordre n'a pas cette étape.",
+    'production_used_differs': 'Ce qui a été utilisé diffère de ce que la préparation consomme : {lines}. Confirmez pour clôturer la préparation avec ces quantités.',
+    'production_cancel_has_portions': 'Cette préparation a déjà mis une partie de ce qu’elle donne en stock par portions ; elle ne peut pas être annulée — terminez-la plutôt.',
+    'production_step_not_found': 'Cette préparation n’a pas cette étape.',
     'production_update_not_draft': (
-        'Cet ordre de fabrication a déjà le statut {status} — seul un '
-        'brouillon peut changer de quantité ou de jour ; ses notes restent modifiables.'
+        'Cette préparation a déjà le statut {status} — seule une préparation planifiée peut changer de quantité ou de jour ; ses notes restent modifiables.'
     ),
     'production_actual_qty_must_be_positive': (
         'La quantité produite doit être supérieure à zéro.'
     ),
     'production_overproduction_disabled': (
-        'La surproduction est désactivée dans les paramètres — cet ordre ne '
-        'peut pas produire plus que prévu.'
+        'La surproduction est désactivée dans les paramètres — cette préparation ne peut pas donner plus que prévu.'
     ),
     'production_unit_cost_above_ceiling': (
-        'Le lot coûte {cost} par unité de {product}, et un enregistrement de stock '
-        'contient au plus {ceiling}. Enregistrez plus de production ou corrigez ce '
-        'que le lot a coûté avant de le clôturer.'
+        'La préparation coûte {cost} par unité de {product}, et un enregistrement de stock contient au plus {ceiling}. Enregistrez plus de production ou corrigez ce que la préparation a coûté avant de la clôturer.'
     ),
     'production_ingredient_unmeasurable': (
         "L'unité d'un ingrédient ne peut pas être comparée à son stock : on ne sait "
         "pas combien retirer de l'étagère — corrigez d'abord l'unité de la ligne de formule."
     ),
-    'production_short_of_stock': "Pas assez d'ingrédients en stock pour cet ordre de fabrication.",
+    'production_short_of_stock': 'Pas assez d’ingrédients en stock pour cette préparation.',
     'production_best_before_before_made': 'La date de durabilité minimale {best_before} précède le jour de fabrication ({made}).',
-    'production_batch_not_an_ingredient': "{ingredient} n'est pas un ingrédient de cette fabrication.",
+    'production_batch_not_an_ingredient': '{ingredient} n’est pas un ingrédient de cette préparation.',
     'production_batch_of_another_product': "Le lot {batch} n'est pas un lot de {ingredient}.",
     'production_batch_choice_mismatch': 'Les lots choisis pour {ingredient} donnent {chosen}, mais la fabrication en consomme {needed}.',
     'production_batch_short': 'Le lot {batch} de {ingredient} a {available} de libre, et non les {chosen} choisis — il est peut-être bloqué, réservé ou épuisé.',
-    'production_output_batch_missing': "Cette fabrication n'a placé sa production dans aucun lot : il n'y a pas de lot à bloquer ou à libérer.",
-    'production_record_not_completed': "Une fiche de lot n'existe que pour une fabrication terminée.",
+    'production_output_batch_missing': 'Cette préparation n’a pas reçu de numéro : il n’y a rien à bloquer ou à libérer.',
+    'production_record_not_completed': 'Une fiche n’existe que pour une préparation terminée.',
     'output_template_not_found': 'Modèle de sortie introuvable',
     'purchase_order_not_found': 'Bon de commande introuvable',
     'reorder_rule_not_found': 'Règle de réapprovisionnement introuvable',
