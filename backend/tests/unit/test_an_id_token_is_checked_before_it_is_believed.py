@@ -34,6 +34,7 @@ FLOW = oidc_client.Flow('the-state', 'the-nonce', 'the-verifier')
 KEY = rsa.generate_private_key(public_exponent=65537, key_size=2048)
 OTHER_KEY = rsa.generate_private_key(public_exponent=65537, key_size=2048)
 EC_KEY = ec.generate_private_key(ec.SECP256R1())
+MICROSOFT = 'https://login.microsoftonline.com/0b1c/v2.0'
 
 
 def _jwk(key, kid: str, **extra) -> dict:
@@ -255,12 +256,33 @@ class TestTheAddress:
     async def test_microsoft_verifies_it_only_by_its_own_claim(
         self, monkeypatch, claims, verified
     ):
-        provider = _served(
-            monkeypatch,
-            Provider('https://login.microsoftonline.com/0b1c/v2.0'),
-        )
+        provider = _served(monkeypatch, Provider(MICROSOFT))
         answer = await provider.answers(**claims)
         assert answer.identity.email_verified is verified
+
+    @pytest.mark.parametrize(
+        ('claims', 'why'),
+        [
+            ({}, 'no_claim'),
+            ({'email': None}, 'no_address'),
+            ({'email': None, 'xms_edov': True}, 'no_address'),
+            ({'xms_edov': False}, 'domain'),
+        ],
+        ids=['no claim', 'no address', 'no address beside the claim', 'a guest'],
+    )
+    async def test_microsoft_says_which_of_three_things_is_missing(
+        self, monkeypatch, claims, why
+    ):
+        provider = _served(monkeypatch, Provider(MICROSOFT))
+
+        answer = await provider.answers(**claims)
+
+        assert answer.identity.unverified_because == why
+
+    async def test_another_provider_has_one_answer(self, provider):
+        answer = await provider.answers(email=None, email_verified=None)
+
+        assert answer.identity.unverified_because == 'unsaid'
 
     @pytest.mark.parametrize(
         ('email', 'claims', 'verified'),

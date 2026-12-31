@@ -39,7 +39,14 @@ const SAVED: SignInProvider = {
   people_not_connected: 3,
   redirect_uri: "https://app.example.com/api/v1/auth/provider/callback",
   start_url: "/api/v1/auth/provider/start",
+  client_secret_expires_on: null,
 };
+
+const MICROSOFT = "https://login.microsoftonline.com/tenant-id/v2.0";
+
+// Two days of one month still ahead, so the calendar opens on both.
+const EXPIRY_YEAR = new Date().getFullYear() + 1;
+const STORED_EXPIRY = `${EXPIRY_YEAR}-03-10`;
 
 const NOTHING_YET: SignInProvider = {
   ...SAVED,
@@ -86,6 +93,9 @@ function renderPage(saved: SignInProvider) {
 const passwords = () =>
   screen.findByRole("switch", { name: "Allow signing in with a password" });
 const save = () => screen.findByRole("button", { name: "Save" });
+const expiry = () =>
+  screen.findByRole("combobox", { name: "Secret expires on" });
+const microsoftStep = () => screen.queryByText(/Microsoft needs one more step/);
 
 describe("SettingsSignInSection", () => {
   beforeEach(() => {
@@ -249,5 +259,109 @@ describe("SettingsSignInSection", () => {
     await waitFor(() =>
       expect(useFormGuardStore.getState().dirtyForm).toBeNull(),
     );
+  });
+
+  it("says that Microsoft needs one more step while its address is typed", async () => {
+    const user = userEvent.setup();
+    const sent = renderPage(NOTHING_YET);
+    const issuer = await screen.findByLabelText(/Issuer address/);
+    expect(microsoftStep()).toBeNull();
+
+    await user.type(issuer, MICROSOFT);
+
+    expect(microsoftStep()).toHaveTextContent(/Secret expires on/);
+    expect(issuer).toHaveAccessibleDescription(/Microsoft needs one more step/);
+    expect(
+      screen.getByRole("link", { name: "Set-up steps for Microsoft" }),
+    ).toHaveAttribute(
+      "href",
+      expect.stringMatching(/SIGN_IN_PROVIDER\.md#microsoft-entra-id$/),
+    );
+    expect(sent).toEqual([]);
+  });
+
+  it.each([
+    MICROSOFT,
+    "https://login.microsoftonline.us/tenant-id/v2.0",
+    "https://login.partner.microsoftonline.cn/tenant-id/v2.0",
+  ])("says it for the stored address %s", async (issuer) => {
+    renderPage({ ...SAVED, issuer });
+
+    await screen.findByLabelText(/Issuer address/);
+    expect(microsoftStep()).toBeInTheDocument();
+  });
+
+  it("says nothing of Microsoft to another provider", async () => {
+    renderPage({
+      ...SAVED,
+      issuer: "https://sso.example.com/login.microsoftonline.com",
+    });
+
+    await screen.findByLabelText(/Issuer address/);
+    expect(microsoftStep()).toBeNull();
+  });
+
+  it("saves the day the secret expires", async () => {
+    const user = userEvent.setup();
+    const sent = renderPage({
+      ...SAVED,
+      client_secret_expires_on: STORED_EXPIRY,
+    });
+
+    await user.click(await expiry());
+    await user.click(
+      screen.getByRole("button", { name: `March 15, ${EXPIRY_YEAR}` }),
+    );
+    await user.click(await save());
+
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]).toMatchObject({
+      client_secret_expires_on: `${EXPIRY_YEAR}-03-15`,
+    });
+  });
+
+  it("takes the date away when it is cleared", async () => {
+    const user = userEvent.setup();
+    const sent = renderPage({
+      ...SAVED,
+      client_secret_expires_on: STORED_EXPIRY,
+    });
+
+    await user.click(await expiry());
+    await user.click(screen.getByRole("button", { name: "Clear" }));
+    await user.click(await save());
+
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]).toMatchObject({ client_secret_expires_on: null });
+  });
+
+  it("drops the old date from the field when a new secret is typed", async () => {
+    const user = userEvent.setup();
+    const sent = renderPage({
+      ...SAVED,
+      client_secret_expires_on: STORED_EXPIRY,
+    });
+    expect(await expiry()).toHaveTextContent(String(EXPIRY_YEAR));
+
+    await user.type(screen.getByLabelText(/Client secret/), "fresh");
+
+    expect(await expiry()).not.toHaveTextContent(String(EXPIRY_YEAR));
+    await user.click(await save());
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]).not.toHaveProperty("client_secret_expires_on");
+  });
+
+  it("leaves the stored date alone when something else is saved", async () => {
+    const user = userEvent.setup();
+    const sent = renderPage({
+      ...SAVED,
+      client_secret_expires_on: STORED_EXPIRY,
+    });
+
+    await user.type(await screen.findByLabelText(/Name on the button/), " 2");
+    await user.click(await save());
+
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]).not.toHaveProperty("client_secret_expires_on");
   });
 });

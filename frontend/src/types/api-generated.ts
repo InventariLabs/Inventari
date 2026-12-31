@@ -1176,7 +1176,8 @@ export interface paths {
          * @description The sentence for a refusal code the sign-in screen was opened with.
          *
          *     The address carries a code, not the sentence, so a crafted link cannot put
-         *     words of its own on the sign-in screen.
+         *     words of its own on the sign-in screen. *trial* asks for the words meant for
+         *     the administrator who tried the provider from its settings.
          */
         get: operations["read_sign_in_refusal_api_v1_auth_provider_refusal_get"];
         put?: never;
@@ -35784,6 +35785,11 @@ export interface components {
             name: string;
             /** Is Enabled */
             is_enabled: boolean;
+            /**
+             * Client Secret Expires On
+             * @description Left out, the stored date stays unless the secret is new.
+             */
+            client_secret_expires_on?: string | null;
             /** Passwords Enabled */
             passwords_enabled?: boolean;
             /** Creates Members */
@@ -35811,6 +35817,8 @@ export interface components {
             client_id: string;
             /** Has Client Secret */
             has_client_secret: boolean;
+            /** Client Secret Expires On */
+            client_secret_expires_on: string | null;
             /** Is Enabled */
             is_enabled: boolean;
             /** Passwords Enabled */
@@ -42463,6 +42471,7 @@ export interface operations {
         parameters: {
             query: {
                 code: string;
+                trial?: boolean;
             };
             header?: never;
             path?: never;

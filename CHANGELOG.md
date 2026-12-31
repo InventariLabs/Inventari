@@ -117,6 +117,8 @@ under each release's tag:
   [the guide](docs/SIGN_IN_PROVIDER.md) says how to get back in if the provider
   fails. Such a sign-in lasts 7 days, so somebody blocked at the provider loses
   access within that time; while passwords are off, a password sign-in does too.
+  fails. A refusal says what is missing, and if you enter when the client secret
+  expires, the installation's administrators are warned 14 days before.
 - For a module: **a public link to one of its records**, for people without an
   account. `PublicLinks` keeps the link, `PublicLinkCard` shows its address and
   QR code and replaces it or switches it off, and `PublicPageFrame` draws the

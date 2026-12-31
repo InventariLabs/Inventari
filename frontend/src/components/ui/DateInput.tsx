@@ -95,6 +95,8 @@ interface DateInputProps {
   /** Rendered above the trigger, matching the `Input` component's label. */
   label?: string;
   placeholder?: string;
+  /** A hint under the field, read with it, as `Input`'s. */
+  description?: string;
   error?: string;
   disabled?: boolean;
   required?: boolean;
@@ -160,12 +162,52 @@ function refusedDayNote(
   return shown ? unavailable.note : null;
 }
 
+/** The ids that describe the control: the error first, then the hint. */
+function describedBy(...ids: (string | false | undefined)[]) {
+  return ids.filter(Boolean).join(" ") || undefined;
+}
+
+/** What stands under the control. */
+function FieldNotes({
+  id,
+  description,
+  error,
+}: {
+  id: string;
+  description?: string;
+  error?: string;
+}) {
+  return (
+    <>
+      {description && (
+        <p
+          id={`${id}-description`}
+          data-field-note
+          className="text-xs text-on-muted"
+        >
+          {description}
+        </p>
+      )}
+      {error && (
+        <p
+          id={`${id}-error`}
+          role="alert"
+          className="text-xs text-red-600 font-medium"
+        >
+          {error}
+        </p>
+      )}
+    </>
+  );
+}
+
 export function DateInput({
   value,
   onChange,
   presets = [],
   label,
   placeholder,
+  description,
   error,
   disabled,
   required,
@@ -185,7 +227,6 @@ export function DateInput({
   const generatedId = useId();
   const triggerId = id ?? generatedId;
   const panelId = `${triggerId}-panel`;
-  const errorId = `${triggerId}-error`;
 
   const selected = parseValue(value);
   const [focusedDay, setFocusedDay] = useState<Date>(selected ?? today());
@@ -399,7 +440,10 @@ export function DateInput({
       aria-label={ariaLabel}
       aria-required={required}
       aria-invalid={error ? true : undefined}
-      aria-describedby={error ? errorId : undefined}
+      aria-describedby={describedBy(
+        error && `${triggerId}-error`,
+        description && `${triggerId}-description`,
+      )}
       onClick={() => setOpen((o) => !o)}
       className={cn(
         // The shared control height and radius (UI_GUIDELINES §2.10): this
@@ -436,15 +480,7 @@ export function DateInput({
         </label>
       )}
       {control}
-      {error && (
-        <p
-          id={errorId}
-          role="alert"
-          className="text-xs text-red-600 font-medium"
-        >
-          {error}
-        </p>
-      )}
+      <FieldNotes id={triggerId} description={description} error={error} />
     </div>
   );
 

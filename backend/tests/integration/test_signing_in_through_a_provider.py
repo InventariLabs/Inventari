@@ -445,6 +445,76 @@ class TestGoogleVouchesOnlyForItsOwnAddresses:
         assert google.session()['id'] == str(test_user2.id)
 
 
+class TestMicrosoftSaysWhatIsMissing:
+    """The test provider stands in for Microsoft, whose rule goes by the host."""
+
+    @pytest.fixture
+    def microsoft(self, set_up, verified, monkeypatch) -> Browser:
+        host = urlsplit(set_up.iam.url).hostname
+        monkeypatch.setattr(oidc_client, '_MICROSOFT_HOSTS', frozenset({host}))
+        del verified['email_verified']
+        return set_up
+
+    @pytest.fixture
+    def claimed(self, monkeypatch) -> dict[str, Any]:
+        """``xms_edov`` in the token; the test provider sends no such claim."""
+        added: dict[str, Any] = {}
+        read = oidc_client._claims
+        monkeypatch.setattr(
+            oidc_client, '_claims', lambda *given: {**read(*given), **added}
+        )
+        return added
+
+    def _said(self, client, code: str, **query) -> str:
+        return client.get(
+            f'{AUTH}/provider/refusal',
+            params={'code': code, **query},
+            headers={'Accept-Language': 'en'},
+        ).json()['message']
+
+    @pytest.mark.parametrize(
+        ('claims', 'code'),
+        [
+            ({}, 'outside_email_claim_missing'),
+            ({'email': None}, 'outside_email_missing'),
+            ({'xms_edov': False}, 'outside_email_domain_unverified'),
+        ],
+        ids=['no claim', 'no address', 'a guest'],
+    )
+    def test_each_cause_is_refused_and_logged_as_itself(
+        self, microsoft, claimed, test_user2, db_session, caplog, claims, code
+    ):
+        claimed.update(claims)
+
+        landed = microsoft.sign_in(test_user2.email)
+
+        assert landed == f'/login?signInError={code}'
+        assert microsoft.session() is None
+        assert db_session.scalar(select(func.count(UserIdentity.id))) == 0
+        line = next(m for m in caplog.messages if m.startswith('Sign-in through'))
+        assert line.endswith(f'refused: {code}')
+        assert test_user2.email not in line
+
+    def test_a_verified_address_gets_in(self, microsoft, claimed, test_user2):
+        claimed['xms_edov'] = True
+
+        assert microsoft.sign_in(test_user2.email) == '/'
+
+        assert microsoft.session()['id'] == str(test_user2.id)
+
+    def test_the_administrator_is_told_what_to_add_and_the_person_whom_to_tell(
+        self, client
+    ):
+        code = 'outside_email_claim_missing'
+        screen = self._said(client, code)
+        settings_page = self._said(client, code, trial=True)
+
+        assert 'tell your administrator' in screen.lower()
+        assert 'xms_edov' not in screen
+        assert 'manifest' not in screen.lower()
+        assert 'xms_edov' in settings_page
+
+
 class TestNewMembers:
     def test_the_named_domain_lets_a_stranger_in(self, browser, superuser, db_session):
         saved = browser.save(

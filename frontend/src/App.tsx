@@ -484,7 +484,7 @@ export function appRouteTree(
             path="sign-in"
             element={
               <>
-                <SignInRefusal />
+                <SignInRefusal trial />
                 <SettingsSignInSection />
               </>
             }

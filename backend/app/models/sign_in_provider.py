@@ -1,7 +1,7 @@
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 
-from sqlalchemy import DateTime, ForeignKey, String
+from sqlalchemy import Date, DateTime, ForeignKey, String
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -23,6 +23,10 @@ class SignInProvider(Base):
     issuer: Mapped[str] = mapped_column(String(255))
     client_id: Mapped[str] = mapped_column(String(255))
     client_secret_enc: Mapped[str] = mapped_column(String)
+    #: As the administrator gave it; the provider does not tell.
+    client_secret_expires_on: Mapped[date | None] = mapped_column(Date)
+    #: The warning already sent about that date: 'soon' or 'due'.
+    client_secret_warned: Mapped[str | None] = mapped_column(String(8))
     is_enabled: Mapped[bool] = mapped_column(default=False)
     #: When a superuser last proved the current connection by signing in with it.
     proved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
