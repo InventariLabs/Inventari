@@ -18,19 +18,21 @@ import { ValueTrackingSettings } from "./ValueTrackingSettings";
 import { WarehouseReceivingSection } from "./WarehouseReceivingSection";
 import { TrackingLinksSection } from "./shipping/TrackingLinksSection";
 
-export type ProfileDraftState = ReturnType<typeof useDocumentProfileDraft>;
+type Draft = ReturnType<typeof useDocumentProfileDraft>;
 
 const titleClasses = "text-sm font-semibold text-on";
 const descriptionClasses = "text-xs text-on-secondary mt-0.5 mb-4";
 
 /** Receiving tolerance and where held goods are put. */
-export function ReceivingPanel({ d }: { d: ProfileDraftState }) {
+export function ReceivingPanel({ rules }: Pick<Draft, "rules">) {
   return (
     <>
       <ReceivingSettingsSection />
       <QuarantineLocationSection
-        quarantineLocationId={d.quarantineLocationId}
-        onQuarantineLocationIdChange={d.setQuarantineLocationId}
+        quarantineLocationId={rules.values.quarantineLocationId}
+        onQuarantineLocationIdChange={(quarantineLocationId) =>
+          rules.change({ quarantineLocationId })
+        }
         titleClassName={titleClasses}
         descriptionClassName={descriptionClasses}
       />
@@ -87,8 +89,14 @@ export function PrintoutsPanel() {
 }
 
 /** Value and tax, the partner's tax ID, and — set apart — the number format. */
-export function NumberingPanel({ d }: { d: ProfileDraftState }) {
+export function NumberingPanel({
+  pricing,
+  numbering,
+  rules,
+}: Pick<Draft, "pricing" | "numbering" | "rules">) {
   const { t } = useTranslation("warehouse");
+  const price = pricing.values;
+  const format = numbering.values;
   return (
     <>
       <section className="space-y-4 md:space-y-6">
@@ -97,19 +105,27 @@ export function NumberingPanel({ d }: { d: ProfileDraftState }) {
           <p className={descriptionClasses}>{t("profile.valueTrackingHint")}</p>
         </div>
         <ValueTrackingSettings
-          valueTracking={d.valueTracking}
-          taxHandling={d.taxHandling}
-          defaultTaxRate={d.defaultTaxRate}
-          defaultCurrency={d.defaultCurrency}
-          onValueTrackingChange={d.setValueTracking}
-          onTaxHandlingChange={d.setTaxHandling}
-          onDefaultTaxRateChange={d.setDefaultTaxRate}
-          onDefaultCurrencyChange={d.setDefaultCurrency}
+          valueTracking={price.valueTracking}
+          taxHandling={price.taxHandling}
+          defaultTaxRate={price.defaultTaxRate}
+          defaultCurrency={price.defaultCurrency}
+          onValueTrackingChange={(valueTracking) =>
+            pricing.change({ valueTracking })
+          }
+          onTaxHandlingChange={(taxHandling) => pricing.change({ taxHandling })}
+          onDefaultTaxRateChange={(defaultTaxRate) =>
+            pricing.change({ defaultTaxRate })
+          }
+          onDefaultCurrencyChange={(defaultCurrency) =>
+            pricing.change({ defaultCurrency })
+          }
         />
         <Checkbox
-          checked={d.valueTracking && d.requireUnitPrice}
-          disabled={!d.valueTracking}
-          onChange={(e) => d.setRequireUnitPrice(e.target.checked)}
+          checked={price.valueTracking && price.requireUnitPrice}
+          disabled={!price.valueTracking}
+          onChange={(e) =>
+            pricing.change({ requireUnitPrice: e.target.checked })
+          }
           className="h-4 w-4 cursor-pointer"
           label={
             <span className="text-sm font-medium text-on">
@@ -117,7 +133,7 @@ export function NumberingPanel({ d }: { d: ProfileDraftState }) {
             </span>
           }
         />
-        {!d.valueTracking && (
+        {!price.valueTracking && (
           <p className="text-xs text-on-muted -mt-3">
             {t("profile.requireUnitPriceNeedsValueTracking")}
           </p>
@@ -125,8 +141,8 @@ export function NumberingPanel({ d }: { d: ProfileDraftState }) {
       </section>
       <TaxRatesSection />
       <PartnerRequirementsSection
-        requireTaxId={d.requireTaxId}
-        onRequireTaxIdChange={d.setRequireTaxId}
+        requireTaxId={rules.values.requireTaxId}
+        onRequireTaxIdChange={(requireTaxId) => rules.change({ requireTaxId })}
         titleClassName={titleClasses}
         descriptionClassName={descriptionClasses}
       />
@@ -135,36 +151,34 @@ export function NumberingPanel({ d }: { d: ProfileDraftState }) {
         hint={t("configuration.advanced.hint")}
       >
         <DocumentFormatSettings
-          numberingFormat={d.numberingFormat}
-          numberPadding={d.numberPadding}
-          splitsSeries={d.numberingSeriesChange}
-          receiptSequenceFormat={d.receiptSequenceFormat}
-          typeLabelIN={d.typeLabelIN}
-          typeLabelOUT={d.typeLabelOUT}
-          typeLabelINT={d.typeLabelINT}
-          typeLabelInternalIn={d.typeLabelInternalIn}
-          typeLabelInternalOut={d.typeLabelInternalOut}
-          typeLabelCORR={d.typeLabelCORR}
-          typeLabelSCRAP={d.typeLabelSCRAP}
-          typeLabelADJ={d.typeLabelADJ}
-          onNumberingFormatChange={d.setNumberingFormat}
-          onNumberPaddingChange={d.setNumberPadding}
-          onTypeLabelINChange={d.setTypeLabelIN}
-          onTypeLabelOUTChange={d.setTypeLabelOUT}
-          onTypeLabelINTChange={d.setTypeLabelINT}
-          onTypeLabelInternalInChange={d.setTypeLabelInternalIn}
-          onTypeLabelInternalOutChange={d.setTypeLabelInternalOut}
-          onTypeLabelCORRChange={d.setTypeLabelCORR}
-          onTypeLabelSCRAPChange={d.setTypeLabelSCRAP}
-          onTypeLabelADJChange={d.setTypeLabelADJ}
+          numberingFormat={format.numberingFormat}
+          numberPadding={format.numberPadding}
+          splitsSeries={numbering.splitsSeries}
+          receiptSequenceFormat={numbering.receiptSequenceFormat}
+          typeLabels={format.typeLabels}
+          onNumberingFormatChange={(numberingFormat) =>
+            numbering.change({ numberingFormat })
+          }
+          onNumberPaddingChange={(numberPadding) =>
+            numbering.change({ numberPadding })
+          }
+          onTypeLabelChange={(type, label) =>
+            numbering.change({
+              typeLabels: { ...format.typeLabels, [type]: label },
+            })
+          }
         />
       </Disclosure>
     </>
   );
 }
 
-export function ApprovalsPanel({ d }: { d: ProfileDraftState }) {
+export function ApprovalsPanel({
+  approvals,
+  currency,
+}: Pick<Draft, "approvals"> & { currency: string }) {
   const { t } = useTranslation("warehouse");
+  const { approvalThreshold, approvalRequiredTypes } = approvals.values;
   return (
     <section className="space-y-4 md:space-y-6">
       <div>
@@ -174,28 +188,32 @@ export function ApprovalsPanel({ d }: { d: ProfileDraftState }) {
         </p>
       </div>
       <ApprovalWorkflowSettings
-        approvalThreshold={d.approvalThreshold}
-        approvalRequiredTypes={d.approvalRequiredTypes}
-        profileCurrency={d.defaultCurrency || null}
-        onThresholdChange={d.setApprovalThreshold}
+        approvalThreshold={approvalThreshold}
+        approvalRequiredTypes={approvalRequiredTypes}
+        profileCurrency={currency || null}
+        onThresholdChange={(approvalThreshold) =>
+          approvals.change({ approvalThreshold })
+        }
         onTypeToggle={(type, selected) =>
-          d.setApprovalRequiredTypes(
-            selected
-              ? [...d.approvalRequiredTypes, type]
-              : d.approvalRequiredTypes.filter((other) => other !== type),
-          )
+          approvals.change({
+            approvalRequiredTypes: selected
+              ? [...approvalRequiredTypes, type]
+              : approvalRequiredTypes.filter((other) => other !== type),
+          })
         }
       />
     </section>
   );
 }
 
-export function FloorPanel({ d }: { d: ProfileDraftState }) {
+export function FloorPanel({ rules }: Pick<Draft, "rules">) {
   return (
     <>
       <FloorWorkSection
-        confirmShelfByScan={d.confirmShelfByScan}
-        onConfirmShelfByScanChange={d.setConfirmShelfByScan}
+        confirmShelfByScan={rules.values.confirmShelfByScan}
+        onConfirmShelfByScanChange={(confirmShelfByScan) =>
+          rules.change({ confirmShelfByScan })
+        }
         titleClassName={titleClasses}
         descriptionClassName={descriptionClasses}
       />
