@@ -262,6 +262,33 @@ class TestTheAddress:
         answer = await provider.answers(**claims)
         assert answer.identity.email_verified is verified
 
+    @pytest.mark.parametrize(
+        ('email', 'claims', 'verified'),
+        [
+            ('ada@gmail.com', {}, True),
+            ('Ada@GMail.com', {}, True),
+            ('office@company.test', {'hd': 'company.test'}, True),
+            ('office@company.test', {}, False),
+            ('office@company.test', {'hd': ''}, False),
+            ('ada@notgmail.com', {}, False),
+            ('ada@gmail.com.evil.test', {}, False),
+            ('ada@gmail.com', {'email_verified': False}, False),
+            (
+                'office@company.test',
+                {'hd': 'company.test', 'email_verified': False},
+                False,
+            ),
+        ],
+    )
+    async def test_google_answers_only_for_gmail_and_a_workspace(
+        self, monkeypatch, email, claims, verified
+    ):
+        provider = _served(monkeypatch, Provider('https://accounts.google.com'))
+
+        answer = await provider.answers(email=email, **claims)
+
+        assert answer.identity.email_verified is verified
+
     async def test_a_personal_google_account_belongs_to_no_domain(self, monkeypatch):
         provider = _served(monkeypatch, Provider('https://accounts.google.com'))
 
@@ -287,6 +314,27 @@ class TestTheConnection:
             'code_challenge': 'sP6XQ2T7IHwj7eBkdcI9xyC8WxEik0RMQk0tVGDKZPI',
             'code_challenge_method': 'S256',
         }
+
+    @pytest.mark.parametrize(
+        ('issuer', 'prompt'),
+        [
+            ('https://accounts.google.com', 'select_account'),
+            ('https://login.microsoftonline.com/0b1c/v2.0', 'select_account'),
+            ('https://login.microsoftonline.us/0b1c/v2.0', 'select_account'),
+            # Keycloak signs the open session straight in on `select_account`.
+            ('https://id.example.test/realms/home', 'login'),
+        ],
+    )
+    async def test_asking_who_is_signing_in_takes_the_providers_own_word(
+        self, monkeypatch, issuer, prompt
+    ):
+        provider = _served(monkeypatch, Provider(issuer))
+
+        address = await oidc_client.authorization_url_async(
+            provider.client, FLOW, REDIRECT, ask_who=True
+        )
+
+        assert parse_qs(urlsplit(address).query)['prompt'] == [prompt]
 
     async def test_a_secret_the_provider_does_not_know_fails_the_test(self, provider):
         provider.token = httpx.Response(401, json={'error': 'invalid_client'})

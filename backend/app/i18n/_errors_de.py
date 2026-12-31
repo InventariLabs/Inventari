@@ -1009,7 +1009,7 @@ ERRORS_DE: ErrorMessages = {
     'current_password_incorrect': 'Das aktuelle Passwort ist falsch',
     'account_has_no_password': 'Dieses Konto hat noch kein Passwort. Legen Sie eines über „Passwort vergessen?“ auf der Anmeldeseite fest.',
     'account_inactive': 'Dieses Konto ist deaktiviert. Bitten Sie einen Administrator, es zu aktivieren.',
-    'outside_email_unverified': 'Der Anmeldeanbieter hat Ihre E-Mail-Adresse nicht bestätigt, daher kann sie hier mit keinem Konto verbunden werden.',
+    'outside_email_unverified': 'Der Anmeldeanbieter hat Ihre E-Mail-Adresse nicht bestätigt, daher kann sie hier mit keinem Konto verbunden werden. Melden Sie sich mit Ihrem Passwort an oder wenden Sie sich an Ihren Administrator.',
     'outside_email_ambiguous': 'Mehr als ein Konto verwendet diese E-Mail-Adresse. Melden Sie sich mit Ihrem Passwort an.',
     'outside_identity_incomplete': 'Der Anmeldeanbieter hat nicht mitgeteilt, wer Sie sind, daher kann die Anmeldung darüber nicht erfolgen.',
     'outside_identity_not_invited': 'Für diese E-Mail-Adresse gibt es weder ein Konto noch eine Einladung. Bitten Sie einen Administrator, Sie einzuladen.',

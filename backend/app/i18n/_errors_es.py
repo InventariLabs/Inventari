@@ -1006,7 +1006,7 @@ ERRORS_ES: ErrorMessages = {
     'current_password_incorrect': 'La contraseña actual es incorrecta',
     'account_has_no_password': 'Esta cuenta aún no tiene contraseña. Cree una con «¿Olvidó su contraseña?» en la pantalla de inicio de sesión.',
     'account_inactive': 'Esta cuenta está desactivada. Pida a un administrador que la active.',
-    'outside_email_unverified': 'El proveedor de inicio de sesión no ha verificado su correo, así que no se puede vincular a una cuenta aquí.',
+    'outside_email_unverified': 'El proveedor de inicio de sesión no ha verificado su correo, así que no se puede vincular a una cuenta aquí. Inicie sesión con su contraseña o pregunte a su administrador.',
     'outside_email_ambiguous': 'Más de una cuenta usa este correo. Inicie sesión con su contraseña.',
     'outside_identity_incomplete': 'El proveedor de inicio de sesión no ha indicado quién es usted, así que no puede iniciar sesión con él.',
     'outside_identity_not_invited': 'No hay ninguna cuenta ni invitación para este correo. Pida a un administrador que le invite.',

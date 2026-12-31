@@ -1005,7 +1005,7 @@ ERRORS_FR: ErrorMessages = {
     'current_password_incorrect': 'Le mot de passe actuel est incorrect',
     'account_has_no_password': "Ce compte n'a pas encore de mot de passe. Définissez-en un avec « Mot de passe oublié ? » sur l'écran de connexion.",
     'account_inactive': "Ce compte est désactivé. Demandez à un administrateur de l'activer.",
-    'outside_email_unverified': "Le fournisseur de connexion n'a pas vérifié votre adresse e-mail, elle ne peut donc pas être reliée à un compte ici.",
+    'outside_email_unverified': "Le fournisseur de connexion n'a pas vérifié votre adresse e-mail, elle ne peut donc pas être reliée à un compte ici. Connectez-vous avec votre mot de passe ou adressez-vous à votre administrateur.",
     'outside_email_ambiguous': 'Plusieurs comptes utilisent cette adresse e-mail. Connectez-vous avec votre mot de passe.',
     'outside_identity_incomplete': "Le fournisseur de connexion n'a pas indiqué qui vous êtes, vous ne pouvez donc pas vous connecter avec lui.",
     'outside_identity_not_invited': "Il n'existe ni compte ni invitation pour cette adresse e-mail. Demandez à un administrateur de vous inviter.",

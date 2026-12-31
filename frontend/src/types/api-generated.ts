@@ -1020,6 +1020,9 @@ export interface paths {
          *     - Revokes the whole session family: everything else minted under the same
          *       ``sid`` dies with it, which blacklisting the two tokens of this request
          *       does not do.
+         *     - Leaves a cookie that has the next sign-in through a provider ask who is
+         *       signing in. Not with ``session_ended``, which the app sends when a session
+         *       ran out and nobody chose to sign out.
          */
         post: operations["logout_api_v1_auth_logout_post"];
         delete?: never;
@@ -42178,7 +42181,9 @@ export interface operations {
     };
     logout_api_v1_auth_logout_post: {
         parameters: {
-            query?: never;
+            query?: {
+                session_ended?: boolean;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -42192,6 +42197,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LogoutResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

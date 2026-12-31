@@ -173,7 +173,7 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
   logout: async (reason?: SignOutReason) => {
     const leaving = get().user?.id;
     try {
-      await authApi.logout();
+      await authApi.logout(reason === "sessionEnded");
     } catch {
       // Ignore errors on logout
     }

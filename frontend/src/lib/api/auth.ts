@@ -152,8 +152,14 @@ export const authApi = {
     return response.status === 204 ? null : response.data;
   },
 
-  logout: async (): Promise<void> => {
-    await api.post("/auth/logout");
+  /**
+   * `sessionEnded`: nobody chose to sign out, so the next sign-in through the
+   * provider need not ask who it is.
+   */
+  logout: async (sessionEnded = false): Promise<void> => {
+    await api.post("/auth/logout", null, {
+      params: sessionEnded ? { session_ended: true } : undefined,
+    });
     tokenStore.clear();
   },
 

@@ -3041,8 +3041,20 @@
           "Authentication"
         ],
         "summary": "Logout",
-        "description": "User logout.\n\n- Clears the ``refresh_token`` HttpOnly cookie.\n- Adds the Bearer access token, when one is sent, to the Redis blacklist, so\n  it is refused before it expires.\n- Revokes the whole session family: everything else minted under the same\n  ``sid`` dies with it, which blacklisting the two tokens of this request\n  does not do.",
+        "description": "User logout.\n\n- Clears the ``refresh_token`` HttpOnly cookie.\n- Adds the Bearer access token, when one is sent, to the Redis blacklist, so\n  it is refused before it expires.\n- Revokes the whole session family: everything else minted under the same\n  ``sid`` dies with it, which blacklisting the two tokens of this request\n  does not do.\n- Leaves a cookie that has the next sign-in through a provider ask who is\n  signing in. Not with ``session_ended``, which the app sends when a session\n  ran out and nobody chose to sign out.",
         "operationId": "logout_api_v1_auth_logout_post",
+        "parameters": [
+          {
+            "name": "session_ended",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Session Ended"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -3050,6 +3062,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/LogoutResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }

@@ -857,7 +857,7 @@ ERRORS_PT: ErrorMessages = {
     'current_password_incorrect': 'A senha atual está incorreta',
     'account_has_no_password': 'Esta conta ainda não tem senha. Crie uma em “Esqueceu sua senha?” na tela de login.',
     'account_inactive': 'Esta conta está desativada. Peça a um administrador que a ative.',
-    'outside_email_unverified': 'O provedor de login não verificou seu e-mail, por isso ele não pode ser ligado a uma conta aqui.',
+    'outside_email_unverified': 'O provedor de login não verificou seu e-mail, por isso ele não pode ser ligado a uma conta aqui. Entre com sua senha ou fale com o administrador.',
     'outside_email_ambiguous': 'Mais de uma conta usa este e-mail. Entre com sua senha.',
     'outside_identity_incomplete': 'O provedor de login não informou quem você é, por isso não é possível entrar com ele.',
     'outside_identity_not_invited': 'Não há conta nem convite para este e-mail. Peça a um administrador que convide você.',
