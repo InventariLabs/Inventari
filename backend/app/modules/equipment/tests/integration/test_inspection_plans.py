@@ -149,6 +149,7 @@ class TestTerms:
         eq_item: Item,
         frozen_clock: time_machine.Traveller,
     ) -> None:
+        planned_on = date.today()
         plan = _plan(client, eq_auth_headers, category_id=str(eq_category.id))
         assert plan['asset_count'] == 1
         assert plan['category_name'] == 'Laptop'
@@ -161,7 +162,7 @@ class TestTerms:
 
         terms = {t['item_id']: t for t in _terms(client, eq_auth_headers)['items']}
         assert terms[str(eq_item.id)]['due_date'] == str(
-            date.today() - timedelta(days=10)
+            planned_on - timedelta(days=10)
         )
         # It did not exist on the first date, so it is not overdue since then.
         assert terms[str(later.id)]['due_date'] == str(date.today())
