@@ -2,16 +2,27 @@ import type { Locator, Page } from "@playwright/test";
 import { test, expect } from "./fixtures/auth";
 
 /**
- * The rows of the warehouse settings at 390 px: JSDOM has no layout, so only
- * the rendered boxes can say that a figure fits its field and that a row's bin
- * stands at the end of the row. The rows are stubbed; nothing is written.
+ * The rows of the warehouse settings on a narrow screen: JSDOM has no layout, so
+ * only the rendered boxes can say that a figure fits its field and that a row's
+ * bin stands at the end of the row. The rows are stubbed; nothing is written.
  */
 const RATES = ["23.00", "100.00"];
 const CARRIER = "Local courier";
 
-async function openSection(page: Page, section: string) {
-  await page.setViewportSize({ width: 390, height: 844 });
+async function openSection(page: Page, section: string, width = 390) {
+  await page.setViewportSize({ width, height: 844 });
   await page.goto(`/warehouse/settings?section=${section}`);
+}
+
+/** The stored document profile, with these fields answered instead. */
+async function stubProfile(page: Page, fields: Record<string, unknown>) {
+  await page.route(/\/api\/v1\/warehouse\/profile$/, async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({
+      response,
+      json: { ...(await response.json()), ...fields },
+    });
+  });
 }
 
 /** How many pixels the field is short of showing its value whole. */
@@ -53,9 +64,18 @@ test("a tax rate is shown whole, up to 100.00", async ({ page }) => {
       },
     }),
   );
+  // One rate for the whole document puts its own "Default tax rate" field on
+  // the same screen.
+  await stubProfile(page, {
+    tax_handling: "SIMPLE_RATE",
+    default_tax_rate: "23.00",
+  });
   await openSection(page, "numbering");
+  await expect(page.getByLabel("Default tax rate (%)")).toBeVisible({
+    timeout: 15000,
+  });
 
-  const fields = page.getByRole("spinbutton", { name: "Rate" });
+  const fields = page.getByRole("spinbutton", { name: "Rate", exact: true });
   await expect(fields).toHaveCount(RATES.length, { timeout: 15000 });
   await page.evaluate(() => document.fonts.ready);
   for (const [i, rate] of RATES.entries()) {
@@ -67,39 +87,38 @@ test("a tax rate is shown whole, up to 100.00", async ({ page }) => {
   }
 });
 
-test("a carrier's bin ends its row", async ({ page }) => {
-  await page.route(/\/api\/v1\/warehouse\/profile$/, async (route) => {
-    const response = await route.fetch();
-    await route.fulfill({
-      response,
-      json: {
-        ...(await response.json()),
-        tracking_url_templates: {
-          [CARRIER]: "https://courier.example/{tracking_number}",
-        },
+// 768 px leaves the card narrower than a phone held sideways: the app's and the
+// settings' own menus stand beside it.
+for (const width of [390, 768]) {
+  test(`a carrier's bin ends its row at ${width} px`, async ({ page }) => {
+    await stubProfile(page, {
+      tracking_url_templates: {
+        [CARRIER]: "https://courier.example/{tracking_number}",
       },
     });
-  });
-  await openSection(page, "tracking");
+    await openSection(page, "tracking", width);
 
-  const carrier = page.getByLabel("Carrier", { exact: true });
-  await expect(carrier).toHaveValue(CARRIER, { timeout: 15000 });
-  const link = page.getByRole("textbox", { name: "Tracking link" });
-  const bin = page.getByRole("button", {
-    name: `Remove the link for ${CARRIER}`,
-  });
+    const carrier = page.getByLabel("Carrier", { exact: true });
+    await expect(carrier).toHaveValue(CARRIER, { timeout: 15000 });
+    const link = page.getByRole("textbox", { name: "Tracking link" });
+    const bin = page.getByRole("button", {
+      name: `Remove the link for ${CARRIER}`,
+    });
 
-  // Retried whole: the page may still settle between two boxes.
-  await expect(async () => {
-    const [name, url, icon] = await Promise.all(
-      [carrier, link, bin].map(async (part) => (await part.boundingBox())!),
-    );
-    // Beside the carrier's field, not on a line of its own.
-    expect(icon.x).toBeGreaterThanOrEqual(name.x + name.width);
-    const middle = icon.y + icon.height / 2;
-    expect(middle).toBeGreaterThan(name.y);
-    expect(middle).toBeLessThan(name.y + name.height);
-    // On the right edge of the row, which the link's field spans.
-    expect(Math.abs(icon.x + icon.width - (url.x + url.width))).toBeLessThan(2);
-  }).toPass();
-});
+    // Retried whole: the page may still settle between two boxes.
+    await expect(async () => {
+      const [name, url, icon] = await Promise.all(
+        [carrier, link, bin].map(async (part) => (await part.boundingBox())!),
+      );
+      // Beside the carrier's field, not on a line of its own.
+      expect(icon.x).toBeGreaterThanOrEqual(name.x + name.width);
+      const middle = icon.y + icon.height / 2;
+      expect(middle).toBeGreaterThan(name.y);
+      expect(middle).toBeLessThan(name.y + name.height);
+      // On the right edge of the row, which the link's field spans.
+      expect(Math.abs(icon.x + icon.width - (url.x + url.width))).toBeLessThan(
+        2,
+      );
+    }).toPass();
+  });
+}
