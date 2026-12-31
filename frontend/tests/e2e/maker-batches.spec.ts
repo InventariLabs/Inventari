@@ -256,7 +256,7 @@ test.describe("Maker — the batches of a run", () => {
     await page.getByTestId("maker-print-batch-labels").click();
     const sheet = page.getByRole("dialog", { name: /^(Jar l|L)abels$/ });
     await expect(
-      sheet.getByRole("img", { name: "Preview of one batch label" }),
+      sheet.getByRole("img", { name: "Preview of one label" }),
     ).toBeVisible({ timeout: 15000 });
 
     // One label for each unit the run made.
@@ -284,7 +284,7 @@ test.describe("Maker — the batches of a run", () => {
     const previewBody = (await preview).postDataJSON();
     expect(previewBody.lot_ids).toEqual([jamBatch.id]);
     await expect(
-      sheet.getByRole("img", { name: "Preview of one batch label" }),
+      sheet.getByRole("img", { name: "Preview of one label" }),
     ).toBeVisible();
 
     // The same labels, with the same list, go to the printer's queue.

@@ -185,9 +185,7 @@ export function ClosedRun({ order }: { order: ProductionOrder }) {
         <BarcodeLabelSheet
           target={{ lotIds: printing }}
           initialCopies={labelsForRun(order, measured)}
-          title={
-            home ? t("batches.card.jarLabelsTitle") : t("finished.labelsTitle")
-          }
+          title={home ? t("batches.card.jarLabelsTitle") : undefined}
           onClose={() => setPrinting(null)}
         />
       )}

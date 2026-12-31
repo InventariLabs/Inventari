@@ -197,8 +197,8 @@
     "previewAlt": "Visualização das etiquetas de produtos"
   },
   "batchLabel": {
-    "title": "Etiquetas de lote",
-    "previewAlt": "Pré-visualização de uma etiqueta de lote"
+    "title": "Etiquetas",
+    "previewAlt": "Pré-visualização de uma etiqueta"
   },
   "locationLabel": {
     "title": "Etiquetas de locais",
