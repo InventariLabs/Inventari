@@ -747,7 +747,7 @@
       "statusExpiredDesc": "Ce lien d'attestation n'est plus valide. Veuillez contacter votre administrateur informatique.",
       "linkNotFound": "Lien introuvable",
       "linkNotFoundDesc": "Ce lien d'attestation est invalide ou a déjà expiré.",
-      "footer": "Propulsé par Inventari · Il s'agit d'une demande de vérification automatisée.",
+      "footer": "Il s'agit d'une demande de vérification automatisée.",
       "itemsSection": "Vos actifs",
       "selectItem": "Sélectionnez l’actif",
       "linkNotFoundNext": "Demandez un nouveau lien à la personne qui vous a envoyé ce message — celle qui gère les équipements dans votre organisation.",

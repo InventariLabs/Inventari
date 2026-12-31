@@ -382,3 +382,14 @@ describe("AttestationPublicPage — the deadline's date format", () => {
     expect(await screen.findByText(sentence)).toBeInTheDocument();
   });
 });
+
+describe("AttestationPublicPage — its foot", () => {
+  it("names Inventari once, as a link to its website", async () => {
+    const { container } = render(<AttestationPublicPage />);
+
+    expect(
+      await screen.findByRole("link", { name: "Inventari" }),
+    ).toHaveAttribute("href", "https://inventari.app/?utm_source=public-page");
+    expect(container.textContent?.match(/Powered by/g)).toHaveLength(1);
+  });
+});

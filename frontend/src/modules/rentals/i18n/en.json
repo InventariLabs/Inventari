@@ -604,8 +604,7 @@
     "problem": "Report a problem",
     "problemLabel": "What is wrong?",
     "problemSend": "Send",
-    "problemSent": "Your message was sent.",
-    "poweredBy": "Powered by Inventari"
+    "problemSent": "Your message was sent."
   },
   "stages": {
     "label": "Stages of the booking",

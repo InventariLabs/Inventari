@@ -154,8 +154,7 @@
     "resent": "Sent. Check your inbox."
   },
   "footer": {
-    "onlyFor": "This page is only for {{customer}}. Do not pass the link on. If it reaches a stranger, ask {{seller}} for a new one.",
-    "poweredBy": "Runs on Inventari"
+    "onlyFor": "This page is only for {{customer}}. Do not pass the link on. If it reaches a stranger, ask {{seller}} for a new one."
   },
   "state": {
     "active": "Works",

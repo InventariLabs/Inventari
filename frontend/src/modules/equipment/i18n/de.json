@@ -739,7 +739,7 @@
       "statusExpiredDesc": "Dieser Attestierungs-Link ist nicht mehr gültig. Bitte wenden Sie sich an Ihren IT-Administrator.",
       "linkNotFound": "Link nicht gefunden",
       "linkNotFoundDesc": "Dieser Attestierungs-Link ist ungültig oder bereits abgelaufen.",
-      "footer": "Bereitgestellt von Inventari · Dies ist eine automatisierte Verifizierungsanfrage.",
+      "footer": "Dies ist eine automatisierte Verifizierungsanfrage.",
       "itemsSection": "Ihre Geräte",
       "selectItem": "Gerät auswählen",
       "linkNotFoundNext": "Bitten Sie die Person, die Ihnen diese Nachricht geschickt hat, um einen neuen Link — sie verwaltet die Geräte in Ihrer Organisation.",

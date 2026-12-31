@@ -81,7 +81,6 @@ export default function AgreementPublicPage() {
     <PublicPageFrame
       owner={{ name: data.shop_name, theme: data.theme }}
       title={t("public.title", { number: data.number })}
-      footer={<p className="m-0">{t("public.poweredBy")}</p>}
     >
       <div className="mx-auto flex w-full max-w-xl flex-col gap-4">
         <Summary data={data} />

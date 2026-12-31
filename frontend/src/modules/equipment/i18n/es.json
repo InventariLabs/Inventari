@@ -747,7 +747,7 @@
       "statusExpiredDesc": "Este enlace de atestación ya no es válido. Ponte en contacto con tu administrador de TI.",
       "linkNotFound": "Enlace no encontrado",
       "linkNotFoundDesc": "Este enlace de atestación no es válido o ya ha caducado.",
-      "footer": "Desarrollado por Inventari · Esta es una solicitud de verificación automatizada.",
+      "footer": "Esta es una solicitud de verificación automatizada.",
       "itemsSection": "Sus activos",
       "selectItem": "Selecciona el activo",
       "linkNotFoundNext": "Pide un enlace nuevo a quien te envió este mensaje: la persona que gestiona los equipos en tu organización.",

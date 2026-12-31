@@ -152,6 +152,6 @@ describe("a shared widget with a picture", () => {
     await screen.findByRole("heading", { name: "Gear" });
     expect(screen.queryByRole("img")).toBeNull();
     expect(screen.queryByRole("presentation")).toBeNull();
-    expect(screen.queryByRole("link")).toBeNull();
+    expect(screen.queryByRole("link", { name: "Show the picture" })).toBeNull();
   });
 });

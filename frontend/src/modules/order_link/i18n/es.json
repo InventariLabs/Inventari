@@ -155,8 +155,7 @@
     "resent": "Enviado. Revisa tu buzón."
   },
   "footer": {
-    "onlyFor": "Esta página es solo para {{customer}}. No reenvíes el enlace. Si llega a un extraño, pide uno nuevo a {{seller}}.",
-    "poweredBy": "Funciona con Inventari"
+    "onlyFor": "Esta página es solo para {{customer}}. No reenvíes el enlace. Si llega a un extraño, pide uno nuevo a {{seller}}."
   },
   "state": {
     "active": "Activo",

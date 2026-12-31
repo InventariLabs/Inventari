@@ -831,7 +831,7 @@
       "statusExpiredDesc": "Ten link atestacyjny nie jest już ważny. Skontaktuj się z administratorem IT.",
       "linkNotFound": "Nie znaleziono linku",
       "linkNotFoundDesc": "Ten link atestacyjny jest nieprawidłowy lub już wygasł.",
-      "footer": "Obsługiwane przez Inventari · To automatyczne żądanie weryfikacji.",
+      "footer": "To automatyczne żądanie weryfikacji.",
       "itemsSection": "Twoje zasoby",
       "selectItem": "Wybierz zasób",
       "linkNotFoundNext": "Poproś o nowy link osobę, która wysłała tę wiadomość — tę, która zajmuje się sprzętem w Twojej organizacji.",

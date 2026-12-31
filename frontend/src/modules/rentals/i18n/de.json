@@ -604,8 +604,7 @@
     "problem": "Problem melden",
     "problemLabel": "Was stimmt nicht?",
     "problemSend": "Senden",
-    "problemSent": "Ihre Meldung wurde gesendet.",
-    "poweredBy": "Bereitgestellt mit Inventari"
+    "problemSent": "Ihre Meldung wurde gesendet."
   },
   "stages": {
     "label": "Etappen der Buchung",

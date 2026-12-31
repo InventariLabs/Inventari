@@ -605,8 +605,7 @@
     "problem": "Informar de un problema",
     "problemLabel": "¿Qué no está bien?",
     "problemSend": "Enviar",
-    "problemSent": "Tu mensaje se ha enviado.",
-    "poweredBy": "Con la tecnología de Inventari"
+    "problemSent": "Tu mensaje se ha enviado."
   },
   "stages": {
     "label": "Etapas de la reserva",
