@@ -51,7 +51,7 @@
     "status": {
       "all": "Alle",
       "draft": "Geplant",
-      "completed": "Abgeschlossen",
+      "completed": "Fertig",
       "cancelled": "Storniert",
       "reversed": "Zurückgenommen",
       "in_progress": "In Arbeit"
@@ -164,10 +164,10 @@
     }
   },
   "detail": {
-    "title": "Charge",
+    "title": "Erzeugnis",
     "subtitle": "Zutaten, Kosten und Status.",
     "back": "Zurück zur Liste",
-    "loading": "Charge wird geladen…",
+    "loading": "Wird geladen…",
     "complete": "Charge abschließen",
     "cancel": "Charge stornieren",
     "completeSuccess": "Produktion abgeschlossen",
@@ -190,39 +190,31 @@
       "keep": "Charge behalten"
     },
     "reverseConfirm": {
-      "title": "Abschluss dieser Charge zurücknehmen?",
-      "description": "Die Zutaten kehren auf die Lagerplätze und in die Chargen zurück, aus denen sie genommen wurden, und was die Charge ergeben hat, verlässt seinen Lagerplatz. Die Charge bleibt erhalten und ist als zurückgenommen markiert.",
+      "title": "Abschluss zurücknehmen?",
+      "description": "Die Zutaten kehren dorthin zurück, woher sie genommen wurden, und das Ergebnis verlässt den Bestand. Der Eintrag bleibt in der Historie und ist als zurückgenommen markiert.",
       "confirm": "Ja, Abschluss zurücknehmen"
     },
     "card": {
       "outputLot": "Charge des Erzeugnisses",
-      "totalCost": "Gesamtkosten",
-      "totalCostUndone": "Kosten vor dem Zurücknehmen der Charge",
+      "totalCostUndone": "Kosten vor dem Zurücknehmen",
       "created": "Erstellt",
       "productionDate": "Produktionsdatum",
       "plannedFor": "Geplant für",
       "notes": "Notizen",
-      "actualQty": "Tatsächliche Menge",
       "plannedSuffix": "geplant: {{qty}}",
-      "overproduced": "Mehrproduktion",
-      "resultPerUnit": "({{amount}} pro {{unit}})",
       "totalCostAfterClosing": "Gesamtkosten nach Abschluss",
       "unitCost": "{{amount}} pro {{unit}}",
-      "unshelvedCost": "{{amount}} der Kosten dieser Charge liegen nicht im Lager: Die Ware wurde verkauft oder verbraucht, bevor die Charge abgeschlossen wurde.",
-      "unshelvedValue": "Ware, die vor dem Abschluss dieser Charge verkauft oder verbraucht wurde, ging mit {{amount}} mehr ab, als die Charge am Ende gekostet hat.",
+      "unshelvedCost": "{{amount}} dieser Kosten liegen nicht im Lager: Die Ware wurde vor dem Abschluss verkauft oder verbraucht.",
+      "unshelvedValue": "Ware, die vor dem Abschluss verkauft oder verbraucht wurde, ging mit {{amount}} mehr ab, als sie am Ende gekostet hat.",
       "totalCostGap_one": "{{count}} Zutat wurde aus Bestand ohne Kosten entnommen und fehlt daher in dieser Summe: {{names}}. Die Vorschau vor dem Speichern kann einen höheren Wert zeigen, weil sie fehlende Kosten aus anderem Bestand oder Lieferantenangeboten schätzen kann.",
       "totalCostGap_other": "{{count}} Zutaten wurden aus Bestand ohne Kosten entnommen und fehlen daher in dieser Summe: {{names}}. Die Vorschau vor dem Speichern kann einen höheren Wert zeigen, weil sie fehlende Kosten aus anderem Bestand oder Lieferantenangeboten schätzen kann.",
-      "closedRunCostGap_one": "{{count}} Zutat wurde aus Bestand ohne Kosten entnommen und fehlt daher in dieser Summe: {{names}}. Die Charge ist abgeschlossen, ihre Kosten bleiben unbekannt.",
-      "closedRunCostGap_other": "{{count}} Zutaten wurden aus Bestand ohne Kosten entnommen und fehlen daher in dieser Summe: {{names}}. Die Charge ist abgeschlossen, ihre Kosten bleiben unbekannt.",
+      "closedRunCostGap_one": "{{count}} Zutat wurde aus Bestand ohne Kosten entnommen und fehlt daher in dieser Summe: {{names}}. Der Vorgang ist abgeschlossen, ihre Kosten bleiben unbekannt.",
+      "closedRunCostGap_other": "{{count}} Zutaten wurden aus Bestand ohne Kosten entnommen und fehlen daher in dieser Summe: {{names}}. Der Vorgang ist abgeschlossen, ihre Kosten bleiben unbekannt.",
       "estimatedAtCompletion": "Schätzung bei Abschluss",
-      "estimatedOver": "Tatsächliche Kosten: {{amount}} über der Schätzung",
-      "estimatedUnder": "Tatsächliche Kosten: {{amount}} unter der Schätzung",
-      "estimatedOnTarget": "Tatsächliche Kosten entsprechen der Schätzung",
-      "takenSoFar": "Kosten der Zutaten",
-      "belowPlan": "Unter dem Plan"
+      "takenSoFar": "Kosten der Zutaten"
     },
     "ingredients": "Was in diese Charge ging",
-    "emptyLines": "Für diese Charge wurden keine Zutaten erfasst.",
+    "emptyLines": "Es wurden keine Zutaten erfasst.",
     "plannedIngredients": "Geplanter Verbrauch",
     "plannedIngredientsHint": "So viel wird die Charge entnehmen. Noch hat nichts das Lager verlassen. Die Mengen werden erst beim Abschluss aus der Formel gelesen — Änderungen an der Formel wirken sich auf geplante Chargen aus.",
     "emptyLinesPlanned": "Diese Charge würde nichts verbrauchen — ihre Formel nennt keine Zutaten.",
@@ -233,8 +225,8 @@
     "stockMoves": "Bestandsbewegungen",
     "stockMove": {
       "dir": "Bewegung",
-      "product": "Produkt / Charge",
-      "lot": "Charge",
+      "product": "Produkt / Nummer",
+      "lot": "Nummer",
       "unknownProduct": "Unbekanntes Produkt",
       "qty": "Menge"
     },
@@ -242,7 +234,6 @@
       "ingredient": "Zutat",
       "qty": "Verbrauchte Menge",
       "qtyPlanned": "Geplante Menge",
-      "qtyReturned": "Entnommene Menge",
       "unitCost": "Preis",
       "lineCost": "Kosten",
       "otherCosts": "Arbeitszeit und Fixkosten",
@@ -260,11 +251,11 @@
     },
     "edit": "Bearbeiten",
     "save": "Speichern",
-    "saveFailed": "Die Charge konnte nicht gespeichert werden",
+    "saveFailed": "Speichern fehlgeschlagen",
     "cancelEdit": "Änderungen verwerfen",
     "duplicate": "Duplizieren",
-    "duplicated": "Charge dupliziert",
-    "duplicateFailed": "Die Charge konnte nicht dupliziert werden",
+    "duplicated": "Kopie erstellt",
+    "duplicateFailed": "Kopie konnte nicht erstellt werden",
     "plannedQty": "Geplante Menge",
     "productionDate": "Produktionsdatum",
     "notes": "Notizen",
@@ -344,7 +335,7 @@
     "noBomAction": "Formel anlegen",
     "cancelFailed": "Produktion konnte nicht storniert werden",
     "reverse": "Abschluss zurücknehmen",
-    "reverseNeedsManager": "Eine abgeschlossene Charge zurückzunehmen ist Sache der Leitung — wenden Sie sich an jemanden, der die Produktion verwalten darf.",
+    "reverseNeedsManager": "Einen Abschluss zurückzunehmen ist Sache der Leitung — wenden Sie sich an jemanden, der die Produktion verwalten darf.",
     "reverseSuccess": "Abschluss zurückgenommen",
     "reverseFailed": "Der Abschluss konnte nicht zurückgenommen werden",
     "yieldSaved": "Ausbeute aktualisiert",
@@ -362,7 +353,7 @@
       "title": "Diese Formel löschen?",
       "description": "Zutaten und Prozessschritte verschwinden mit ihr. Bereits erfasste Chargen bleiben erhalten."
     },
-    "notFound": "Charge nicht gefunden",
+    "notFound": "Nicht gefunden",
     "plannedShortageHint_one": "Der geplante Verbrauch übersteigt den Bestand — {{count}} Zutat fehlt. Der Abschluss dieser Produktion wird abgelehnt.",
     "plannedShortageHint_other": "Der geplante Verbrauch übersteigt den Bestand — {{count}} Zutaten fehlen. Der Abschluss dieser Produktion wird abgelehnt.",
     "processStepMinutesLabel": "Minuten für Schritt {{number}}",
@@ -776,7 +767,7 @@
     "bestBeforeLabel": "Haltbar bis",
     "bestBeforeFromShelfLife_one": "Vorgeschlagen aus der Haltbarkeit des Produkts von {{count}} Tag.",
     "bestBeforeFromShelfLife_other": "Vorgeschlagen aus der Haltbarkeit des Produkts von {{count}} Tagen.",
-    "bestBeforeNoShelfLife": "Das Produkt hat keine Haltbarkeit auf seiner Karte, daher wird nichts vorgeschlagen. Leer lassen für eine Charge ohne Datum.",
+    "bestBeforeNoShelfLife": "Das Produkt hat keine Haltbarkeit auf seiner Karte, daher wird nichts vorgeschlagen. Leer lassen, wenn es kein Datum gibt.",
     "bestBeforeNoShelfLifeHome": "Tragen Sie auf der Produktkarte ein, wie viele Tage es hält, dann füllt sich das Datum beim nächsten Mal selbst.",
     "card": {
       "title": "Erzeugnischarge",
@@ -788,17 +779,17 @@
       "printLabels": "Chargenetiketten drucken",
       "printJarLabels": "Glasetiketten drucken",
       "jarLabelsTitle": "Glasetiketten",
-      "record": "Chargenprotokoll",
+      "record": "Herstellungsprotokoll",
       "hold": "Sperren",
       "release": "Freigeben",
-      "heldToast_one": "Die Charge ist gesperrt. Nichts wird daraus entnommen, bis sie freigegeben ist.",
-      "heldToast_other": "Die Chargen sind gesperrt. Nichts wird daraus entnommen, bis sie freigegeben sind.",
-      "releasedToast_one": "Die Charge ist freigegeben und kann wieder verwendet werden.",
-      "releasedToast_other": "Die Chargen sind freigegeben und können wieder verwendet werden.",
-      "holdFailed": "Der Zustand der Charge konnte nicht geändert werden.",
-      "holdTitle_one": "Diese Charge sperren?",
-      "holdTitle_other": "Diese Chargen sperren?",
-      "holdMessage": "Eine gesperrte Charge bleibt im Regal, aber keine Produktion, keine Kommissionierung und kein Versand entnimmt daraus, bis sie freigegeben ist.",
+      "heldToast_one": "Gesperrt. Nichts wird daraus entnommen, bis Sie es freigeben.",
+      "heldToast_other": "Gesperrt. Nichts wird daraus entnommen, bis Sie es freigeben.",
+      "releasedToast_one": "Freigegeben und wieder verwendbar.",
+      "releasedToast_other": "Freigegeben und wieder verwendbar.",
+      "holdFailed": "Der Zustand konnte nicht geändert werden.",
+      "holdTitle_one": "Sperren?",
+      "holdTitle_other": "Sperren?",
+      "holdMessage": "Gesperrte Ware bleibt im Regal, aber keine Produktion, keine Kommissionierung und kein Versand entnimmt daraus, bis sie freigegeben ist.",
       "holdReason": "Warum ist sie gesperrt?",
       "state": {
         "quarantined": "Gesperrt",
@@ -812,9 +803,9 @@
     "bestBeforeShortcuts": "Hält sich"
   },
   "record": {
-    "title": "Chargenprotokoll",
+    "title": "Herstellungsprotokoll",
     "subtitle": "Charge {{batch}}",
-    "kicker": "Chargenprotokoll · {{number}}",
+    "kicker": "Herstellungsprotokoll · {{number}}",
     "recipe": "Formel",
     "batch": "Charge",
     "planned": "Geplant",
@@ -849,7 +840,7 @@
     "deleteFailed": "Die Datei konnte nicht entfernt werden.",
     "deleteFile": "{{name}} entfernen",
     "confirmDeleteTitle": "Diese Datei entfernen?",
-    "confirmDeleteMessage": "{{name}} wird aus der Charge gelöscht."
+    "confirmDeleteMessage": "{{name}} wird entfernt und gelöscht."
   },
   "labelling": {
     "contains": "Enthält",
@@ -1039,13 +1030,8 @@
     "plannedHint": "Was diese Charge laut Eingabe verbraucht. Noch ist nichts abgebucht.",
     "estimateSummary": "Geschätzt: {{qty}}",
     "estimateSuffix": "geschätzt: {{qty}}",
-    "batchYield": "Ausbeute dieser Charge",
     "perBatch": "{{qty}} je Charge",
-    "recipeYield": "Formel: {{qty}} je Charge",
-    "aboveYield": "Über der Ausbeute der Formel",
     "percent": "{{value}} %",
-    "lostMoney": "{{amount}} der Chargenkosten stecken im Fehlenden",
-    "gainedMoney": "Wert {{amount}} zu den Kosten der Charge",
     "scaleFrom": "Geben Sie ein, wie viel {{name}} Sie haben; die übrigen Zeilen folgen im selben Verhältnis. Eine Zeile, die Sie ändern, bleibt, wie Sie sie eingeben.",
     "scaleFromClasses": "Geben Sie ein, wie viel Sie von jeder Klasse haben; die übrigen Zeilen folgen dem Gesamtgewicht. Eine Zeile, die Sie ändern, bleibt, wie Sie sie eingeben.",
     "classLabel": "{{group}} · {{name}}",
@@ -1054,8 +1040,7 @@
     "fillClassLabel": "Produkt für {{group}}",
     "fillWithOwn": "Zurück zu {{name}}",
     "split": "Aufteilung der Klassen: was Sie einsetzen (laut Formel)",
-    "splitShare": "{{share}} % ({{planned}} %)",
-    "belowYield": "Unter der Schätzung"
+    "splitShare": "{{share}} % ({{planned}} %)"
   },
   "yields": {
     "title": "Was die letzten Chargen ergaben",
@@ -1089,23 +1074,20 @@
   "notes": {
     "add": "Notiz hinzufügen",
     "edit": "Notizen bearbeiten",
-    "hint": "Während die Charge läuft und nach dem Abschluss bearbeitbar; jede Änderung steht im Audit-Protokoll."
+    "hint": "Während der Arbeit und nach dem Abschluss bearbeitbar; jede Änderung steht im Audit-Protokoll."
   },
   "processingLoss": {
-    "label": "Verarbeitungsverlust",
-    "gainLabel": "Gewichtszunahme",
-    "weights": "{{in}} eingesetzt, {{out}} herausgekommen",
-    "expected": "Erwartet: {{percent}} %",
-    "aboveExpected": "Mehr als die erwarteten {{percent}} %",
-    "expectedLoss": "Erwartet war ein Verlust von {{percent}}%"
+    "label": "Verarbeitungsverlust"
   },
   "closing": {
     "batch": "Charge des Erzeugnisses",
     "batchNamedAfterDay": "Leer gelassen, wird die Charge nach dem Herstellungstag benannt, etwa {{example}}."
   },
   "goodBatch": {
-    "mark": "Besonders gute Charge",
-    "makeAgain": "Noch einmal so machen"
+    "mark": "Als besonders gut markieren",
+    "makeAgain": "Noch einmal machen",
+    "unmark": "„Besonders gut“ entfernen",
+    "marked": "Besonders gut gelungen"
   },
   "expectedLoss": {
     "stated": "Verarbeitungsverlust: {{percent}} % erwartet",

@@ -51,7 +51,7 @@
     "status": {
       "all": "All",
       "draft": "Planned",
-      "completed": "Completed",
+      "completed": "Done",
       "cancelled": "Cancelled",
       "reversed": "Undone",
       "in_progress": "In progress"
@@ -164,10 +164,10 @@
     }
   },
   "detail": {
-    "title": "Batch",
-    "subtitle": "Its ingredients, costs and state.",
+    "title": "Product",
+    "subtitle": "Ingredients, cost and state.",
     "back": "Back to list",
-    "loading": "Loading the batch…",
+    "loading": "Loading…",
     "complete": "Finish batch",
     "cancel": "Cancel batch",
     "completeSuccess": "Production completed",
@@ -190,39 +190,31 @@
       "keep": "Keep batch"
     },
     "reverseConfirm": {
-      "title": "Undo finishing this batch?",
-      "description": "The ingredients go back to the locations and batches they were taken from, and what the batch made leaves its location. The batch stays on record, marked as undone.",
+      "title": "Undo the finish?",
+      "description": "The ingredients go back where they were taken from, and what was made leaves stock. The entry stays in the history, marked as undone.",
       "confirm": "Yes, undo finish"
     },
     "card": {
       "outputLot": "Output batch",
-      "totalCost": "Total cost",
-      "totalCostUndone": "Cost before the batch was undone",
+      "totalCostUndone": "Cost before the finish was undone",
       "created": "Created",
       "productionDate": "Production date",
       "plannedFor": "Planned for",
       "notes": "Notes",
-      "actualQty": "Actual output",
       "plannedSuffix": "planned: {{qty}}",
-      "overproduced": "Overproduced",
-      "resultPerUnit": "({{amount}} per {{unit}})",
       "totalCostAfterClosing": "Total cost after closing",
       "unitCost": "{{amount}} per {{unit}}",
-      "unshelvedCost": "{{amount}} of this batch's cost is not in stock: its output was sold or used before the batch closed.",
-      "unshelvedValue": "Output sold or used before this batch closed left at {{amount}} more than the batch came to cost.",
+      "unshelvedCost": "{{amount}} of this cost is not in stock: what was made was sold or used before the finish.",
+      "unshelvedValue": "Output sold or used before the finish left at {{amount}} more than it came to cost.",
       "totalCostGap_one": "{{count}} ingredient was drawn from stock with no cost, so it is missing from this total: {{names}}. The preview before saving can show a higher figure, because it may estimate a missing cost from other stock or supplier offers.",
       "totalCostGap_other": "{{count}} ingredients were drawn from stock with no cost, so they are missing from this total: {{names}}. The preview before saving can show a higher figure, because it may estimate a missing cost from other stock or supplier offers.",
-      "closedRunCostGap_one": "{{count}} ingredient was drawn from stock with no cost, so it is missing from this total: {{names}}. The batch is closed, so its cost stays unknown.",
-      "closedRunCostGap_other": "{{count}} ingredients were drawn from stock with no cost, so they are missing from this total: {{names}}. The batch is closed, so their cost stays unknown.",
+      "closedRunCostGap_one": "{{count}} ingredient was drawn from stock with no cost, so it is missing from this total: {{names}}. This production is closed, so its cost stays unknown.",
+      "closedRunCostGap_other": "{{count}} ingredients were drawn from stock with no cost, so they are missing from this total: {{names}}. This production is closed, so their cost stays unknown.",
       "estimatedAtCompletion": "Estimated at completion",
-      "estimatedOver": "Actual cost: {{amount}} above the estimate",
-      "estimatedUnder": "Actual cost: {{amount}} below the estimate",
-      "estimatedOnTarget": "Actual cost matches the estimate",
-      "takenSoFar": "Ingredient cost",
-      "belowPlan": "Below the plan"
+      "takenSoFar": "Ingredient cost"
     },
     "ingredients": "What went into this batch",
-    "emptyLines": "No ingredients were recorded for this batch.",
+    "emptyLines": "No ingredients were recorded.",
     "plannedIngredients": "Planned consumption",
     "plannedIngredientsHint": "What this batch will take. Nothing has left stock yet. Quantities are read from the recipe when the batch closes, so recipe edits change a planned batch.",
     "emptyLinesPlanned": "This batch would consume nothing — its recipe lists no ingredients.",
@@ -233,8 +225,8 @@
     "stockMoves": "Stock moves",
     "stockMove": {
       "dir": "Move",
-      "product": "Product / lot",
-      "lot": "Lot",
+      "product": "Product / number",
+      "lot": "Number",
       "unknownProduct": "Unknown product",
       "qty": "Qty"
     },
@@ -242,7 +234,6 @@
       "ingredient": "Ingredient",
       "qty": "Consumed qty",
       "qtyPlanned": "Planned qty",
-      "qtyReturned": "Taken qty",
       "unitCost": "Price",
       "lineCost": "Cost",
       "otherCosts": "Labour and fixed costs",
@@ -260,11 +251,11 @@
     },
     "edit": "Edit",
     "save": "Save",
-    "saveFailed": "Failed to save the batch",
+    "saveFailed": "Could not save",
     "cancelEdit": "Discard changes",
     "duplicate": "Duplicate",
-    "duplicated": "Batch duplicated",
-    "duplicateFailed": "Failed to duplicate the batch",
+    "duplicated": "Copy created",
+    "duplicateFailed": "Could not make a copy",
     "plannedQty": "Planned qty",
     "productionDate": "Production date",
     "notes": "Notes",
@@ -344,7 +335,7 @@
     "noBomAction": "Add a recipe",
     "cancelFailed": "Failed to cancel production",
     "reverse": "Undo finish",
-    "reverseNeedsManager": "Undoing a finished batch is a manager's call — ask someone who can manage production.",
+    "reverseNeedsManager": "Undoing a finish is a manager's call — ask someone who can manage production.",
     "reverseSuccess": "Finish undone",
     "reverseFailed": "Could not undo the finish",
     "yieldSaved": "Yield updated",
@@ -362,7 +353,7 @@
       "title": "Delete this recipe?",
       "description": "Its ingredients and process steps go with it. Batches already recorded are kept."
     },
-    "notFound": "Batch not found",
+    "notFound": "Not found",
     "plannedShortageHint_one": "Planned consumption exceeds stock — {{count}} ingredient short. Completing this production will be refused.",
     "plannedShortageHint_other": "Planned consumption exceeds stock — {{count}} ingredients short. Completing this production will be refused.",
     "processStepMinutesLabel": "Minutes for step {{number}}",
@@ -776,7 +767,7 @@
     "bestBeforeLabel": "Expiry date",
     "bestBeforeFromShelfLife_one": "Proposed from the product’s shelf life of {{count}} day.",
     "bestBeforeFromShelfLife_other": "Proposed from the product’s shelf life of {{count}} days.",
-    "bestBeforeNoShelfLife": "The product has no shelf life on its card, so nothing is proposed. Leave empty for a batch with no date.",
+    "bestBeforeNoShelfLife": "The product has no shelf life on its card, so nothing is proposed. Leave empty if there is no date.",
     "bestBeforeNoShelfLifeHome": "Set how many days it keeps on the product card and the date fills in by itself next time.",
     "card": {
       "title": "Output batch",
@@ -788,17 +779,17 @@
       "printLabels": "Print batch labels",
       "printJarLabels": "Print jar labels",
       "jarLabelsTitle": "Jar labels",
-      "record": "Batch record",
+      "record": "Production record",
       "hold": "Hold",
       "release": "Release",
-      "heldToast_one": "The batch is on hold. Nothing takes from it until you release it.",
-      "heldToast_other": "The batches are on hold. Nothing takes from them until you release them.",
-      "releasedToast_one": "The batch is released and can be used again.",
-      "releasedToast_other": "The batches are released and can be used again.",
-      "holdFailed": "The batch’s state could not be changed.",
-      "holdTitle_one": "Put this batch on hold?",
-      "holdTitle_other": "Put these batches on hold?",
-      "holdMessage": "A batch on hold stays where it is, but nothing — no production, pick or dispatch — takes from it until you release it.",
+      "heldToast_one": "On hold. Nothing takes from it until you release it.",
+      "heldToast_other": "On hold. Nothing takes from them until you release them.",
+      "releasedToast_one": "Released. It can be used again.",
+      "releasedToast_other": "Released. They can be used again.",
+      "holdFailed": "The state could not be changed.",
+      "holdTitle_one": "Put it on hold?",
+      "holdTitle_other": "Put them on hold?",
+      "holdMessage": "What is on hold stays where it is, but nothing — no production, pick or dispatch — takes from it until you release it.",
       "holdReason": "Why is it on hold?",
       "state": {
         "quarantined": "On hold",
@@ -812,9 +803,9 @@
     "bestBeforeShortcuts": "Keeps for"
   },
   "record": {
-    "title": "Batch record",
+    "title": "Production record",
     "subtitle": "Batch {{batch}}",
-    "kicker": "Batch record · {{number}}",
+    "kicker": "Production record · {{number}}",
     "recipe": "Recipe",
     "batch": "Batch",
     "planned": "Planned",
@@ -849,7 +840,7 @@
     "deleteFailed": "The file could not be removed.",
     "deleteFile": "Remove {{name}}",
     "confirmDeleteTitle": "Remove this file?",
-    "confirmDeleteMessage": "{{name}} is deleted from the batch."
+    "confirmDeleteMessage": "{{name}} is detached and deleted."
   },
   "labelling": {
     "contains": "Contains",
@@ -1039,13 +1030,8 @@
     "plannedHint": "What this batch will take, as entered. Nothing has left stock yet.",
     "estimateSummary": "Estimated: {{qty}}",
     "estimateSuffix": "estimated: {{qty}}",
-    "batchYield": "Yield of this batch",
     "perBatch": "{{qty}} per batch",
-    "recipeYield": "Recipe: {{qty}} per batch",
-    "aboveYield": "Above the recipe yield",
     "percent": "{{value}}%",
-    "lostMoney": "{{amount}} of the batch’s cost went into what is missing",
-    "gainedMoney": "Worth {{amount}} at the batch’s cost",
     "scaleFrom": "Enter how much {{name}} you have; the other ingredients follow in proportion. An amount you change stays as you typed it.",
     "scaleFromClasses": "Enter how much of each class you have; the other ingredients follow their total weight. An amount you change stays as you typed it.",
     "classLabel": "{{group}} · {{name}}",
@@ -1054,8 +1040,7 @@
     "fillClassLabel": "Product for {{group}}",
     "fillWithOwn": "Back to {{name}}",
     "split": "Split of the classes: what you put in (the recipe’s)",
-    "splitShare": "{{share}}% ({{planned}}%)",
-    "belowYield": "Below the estimate"
+    "splitShare": "{{share}}% ({{planned}}%)"
   },
   "yields": {
     "title": "What recent batches gave",
@@ -1089,23 +1074,20 @@
   "notes": {
     "add": "Add a note",
     "edit": "Edit notes",
-    "hint": "Writable while the batch is in progress and after it closes; each change is in the audit log."
+    "hint": "Writable during the work and after the finish; each change is in the audit log."
   },
   "processingLoss": {
-    "label": "Processing loss",
-    "gainLabel": "Weight gain",
-    "weights": "{{in}} went in, {{out}} came out",
-    "expected": "Expected: {{percent}}%",
-    "aboveExpected": "More than the expected {{percent}}%",
-    "expectedLoss": "A loss of {{percent}}% was expected"
+    "label": "Processing loss"
   },
   "closing": {
     "batch": "Output batch",
     "batchNamedAfterDay": "Left empty, the batch is named after the day it was made, such as {{example}}."
   },
   "goodBatch": {
-    "mark": "Especially good batch",
-    "makeAgain": "Make again like this"
+    "mark": "Mark as especially good",
+    "makeAgain": "Make again",
+    "unmark": "Remove “especially good”",
+    "marked": "Turned out especially well"
   },
   "expectedLoss": {
     "stated": "Processing loss: {{percent}}% expected",
