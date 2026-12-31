@@ -3198,7 +3198,8 @@ export interface paths {
         head?: never;
         /**
          * Edit Product Template
-         * @description Edit a product that has no records yet: name, unit, weight and volume.
+         * @description Edit a product that has no records yet: its name, unit, weight, volume and
+         *     how many days it keeps.
          *
          *     For a product with nothing on any shelf, such as one made from a recipe line. One
          *     with records answers ``PRODUCT_WITH_RECORDS``: it is edited on them.
@@ -30380,8 +30381,8 @@ export interface components {
          * ProductTemplateDefinitionUpdate
          * @description Request body for PATCH /items/product-templates/{id}.
          *
-         *     Only the fields sent are written; a weight or volume sent as null is
-         *     cleared. A product keeps a name and a unit: neither takes a null, and
+         *     Only the fields sent are written; a weight, a volume or the days sent as
+         *     null are cleared. A product keeps a name and a unit: neither takes a null, and
          *     their defaults only make them optional to send.
          */
         ProductTemplateDefinitionUpdate: {
@@ -30400,6 +30401,8 @@ export interface components {
             volume_value?: number | null;
             /** Volume Uom Id */
             volume_uom_id?: string | null;
+            /** Shelf Life Days */
+            shelf_life_days?: number | null;
         };
         /** ProductTemplateLookupResult */
         ProductTemplateLookupResult: {

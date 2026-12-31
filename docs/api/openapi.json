@@ -11253,7 +11253,7 @@
           "Items"
         ],
         "summary": "Edit Product Template",
-        "description": "Edit a product that has no records yet: name, unit, weight and volume.\n\nFor a product with nothing on any shelf, such as one made from a recipe line. One\nwith records answers ``PRODUCT_WITH_RECORDS``: it is edited on them.",
+        "description": "Edit a product that has no records yet: its name, unit, weight, volume and\nhow many days it keeps.\n\nFor a product with nothing on any shelf, such as one made from a recipe line. One\nwith records answers ``PRODUCT_WITH_RECORDS``: it is edited on them.",
         "operationId": "edit_product_template_api_v1_items_product_templates__template_id__patch",
         "security": [
           {
@@ -100937,11 +100937,24 @@
               }
             ],
             "title": "Volume Uom Id"
+          },
+          "shelf_life_days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 36500.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shelf Life Days"
           }
         },
         "type": "object",
         "title": "ProductTemplateDefinitionUpdate",
-        "description": "Request body for PATCH /items/product-templates/{id}.\n\nOnly the fields sent are written; a weight or volume sent as null is\ncleared. A product keeps a name and a unit: neither takes a null, and\ntheir defaults only make them optional to send."
+        "description": "Request body for PATCH /items/product-templates/{id}.\n\nOnly the fields sent are written; a weight, a volume or the days sent as\nnull are cleared. A product keeps a name and a unit: neither takes a null, and\ntheir defaults only make them optional to send."
       },
       "ProductTemplateLookupResult": {
         "properties": {

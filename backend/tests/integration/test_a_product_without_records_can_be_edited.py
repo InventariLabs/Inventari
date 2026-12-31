@@ -9,13 +9,14 @@ unit stays: the quantities recorded in it would only be relabelled.
 from __future__ import annotations
 
 from decimal import Decimal
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.models.audit_log import AuditLog
 from app.models.organization import Organization
 from app.models.product_template import ProductTemplate
 from app.models.uom import Uom
@@ -233,3 +234,50 @@ def test_a_name_cannot_be_emptied(
     for sent in ({'name': ''}, {'name': '   '}, {'name': None}, {'uom_id': None}):
         answer = client.patch(f'{URL}/{template_id}', headers=auth_headers, json=sent)
         assert answer.status_code == 422, (sent, answer.text)
+
+
+def test_how_many_days_it_keeps_is_set_cleared_and_logged(
+    client: TestClient, auth_headers: dict[str, str], db_session: Session
+) -> None:
+    template_id = _made_from_a_line(
+        client, auth_headers, 'Smoked bacon', _uom(db_session, 'kg')
+    )
+
+    for days in (21, None):
+        answer = client.patch(
+            f'{URL}/{template_id}',
+            headers=auth_headers,
+            json={'shelf_life_days': days},
+        )
+        assert answer.status_code == 200, answer.text
+        assert answer.json()['shelf_life_days'] == days
+        assert answer.json()['name'] == 'Smoked bacon'
+
+    logged = db_session.scalars(
+        select(AuditLog)
+        .where(
+            AuditLog.target_id == UUID(template_id),
+            AuditLog.action == 'UPDATE',
+        )
+        .order_by(AuditLog.created_at)
+    ).all()
+    assert [entry.snapshot['after'] for entry in logged if entry.snapshot] == [
+        {'shelf_life_days': 21},
+        {'shelf_life_days': None},
+    ]
+
+
+def test_days_outside_the_bounds_are_refused(
+    client: TestClient, auth_headers: dict[str, str], db_session: Session
+) -> None:
+    template_id = _made_from_a_line(
+        client, auth_headers, 'Lard', _uom(db_session, 'kg')
+    )
+
+    for days in (0, -1, 36_501):
+        answer = client.patch(
+            f'{URL}/{template_id}',
+            headers=auth_headers,
+            json={'shelf_life_days': days},
+        )
+        assert answer.status_code == 422, (days, answer.text)

@@ -534,7 +534,8 @@ async def edit_product_template(
     db: AsyncSession = Depends(get_async_db, scope='function'),
     _: object = require_permission(SystemPermission.ITEMS_WRITE),
 ) -> Any:
-    """Edit a product that has no records yet: name, unit, weight and volume.
+    """Edit a product that has no records yet: its name, unit, weight, volume and
+    how many days it keeps.
 
     For a product with nothing on any shelf, such as one made from a recipe line. One
     with records answers ``PRODUCT_WITH_RECORDS``: it is edited on them.

@@ -2360,12 +2360,24 @@ cost.
 
 ### 12.1 Recipes
 
-**Production → Recipes → New recipe**: the product it makes, its ingredients,
-the method and, last, how much it makes — **How many does one batch make?**,
-or, for a product kept by weight, an optional **Processing loss**. A name is
-asked for only when the product already has a recipe. Where a product has
-several recipes, one is marked **Main**: the first, until you choose **Make it
-the main recipe** on another.
+**Production → Recipes → New recipe** is a card you write on. Pick the product
+it makes, then type the ingredients one line at a time, for example
+`allspice 3 g`, and press Enter. The amount may stand before or after the name,
+with a decimal comma or point, and the list under the field shows what will be
+added before you press. A name that no product has yet is offered as a new
+ingredient and created when you save. Press a written line to change it or
+remove it. The steps are written the same way, each with optional minutes,
+hours or days of work and of waiting.
+
+At the bottom, a product kept by weight takes an optional **Processing loss**;
+otherwise the card asks **How many does it make at a time?** **More** holds the
+sale price and, once the product is picked, how long it keeps and the allergens
+it declares itself.
+
+A name for the recipe is asked for only when the product already has a recipe.
+Where a product has several recipes, one is marked **Main**: the first, until
+you choose **Make it the main recipe** on another. Once a recipe is saved, its
+own page is where you add and change the rest:
 
 - **Ingredients** — **Add ingredient**: the product, how much per batch, the
   unit, and under **More** a **Yield loss %** for what is lost along the way.

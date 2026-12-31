@@ -20,6 +20,8 @@ export interface ProductOption {
   /** The units the product states one stock unit's weight or volume in; a line
    * may use any unit of their kind. */
   measure_uom_ids?: string[];
+  /** What one stock unit weighs, where the product states it. */
+  unit_weight?: { value: number; uom_id: string };
   image_url: string | null;
   is_stub: boolean;
 }
@@ -54,6 +56,13 @@ function toOption(template: ProductTemplateResponse): ProductOption {
       template.weight_value ? template.weight_uom_id : null,
       template.volume_value ? template.volume_uom_id : null,
     ].filter((id): id is string => !!id),
+    unit_weight:
+      template.weight_value && template.weight_uom_id
+        ? {
+            value: Number(template.weight_value),
+            uom_id: template.weight_uom_id,
+          }
+        : undefined,
     image_url: template.image_url,
     is_stub: template.meta_data?.is_stub === true,
   };

@@ -7,6 +7,7 @@ import {
   moneyForInput,
   setOrganizationCountry,
   typedDecimal,
+  typedDecimalInEitherMark,
   typedNumber,
   typedNumberError,
 } from "../formatters";
@@ -52,6 +53,23 @@ describe("a typed number with a thousands separator", () => {
       });
     },
   );
+
+  it("is asked about in English where either mark may stand", () => {
+    expect(typedDecimalInEitherMark("2,5")).toBe("2.5");
+    expect(typedDecimalInEitherMark("2.5")).toBe("2.5");
+    expect(typedDecimalInEitherMark("0,125")).toBe("0.125");
+    for (const text of ["1,250", "1,250,000", "1,250.50", "two", ""]) {
+      expect(typedDecimalInEitherMark(text)).toBeNull();
+    }
+  });
+
+  it("follows a German reader's own marks where either may stand", async () => {
+    await withLanguage("de", () => {
+      expect(typedDecimalInEitherMark("1,250")).toBe("1.250");
+      expect(typedDecimalInEitherMark("1.250,5")).toBe("1250.5");
+      expect(typedDecimalInEitherMark("2.5")).toBe("2.5");
+    });
+  });
 
   it("is refused in English", () => {
     for (const text of ["1,250", "1 250", "1,250.50"]) {

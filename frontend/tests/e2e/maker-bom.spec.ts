@@ -226,6 +226,55 @@ test.describe("Maker — recipe catalog & formula detail", () => {
     }
   });
 
+  test("a recipe written line by line on a phone keeps the field and saves", async ({
+    page,
+    authenticatedPage,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const product = await api.createProductTemplate(token, {
+      name: `E2E-Maker-Lines-${Date.now()}`,
+    });
+    // Letters no seeded product shares, so the name is offered as new.
+    const part = `Qzxwv ${Date.now().toString(36).replace(/\d/g, "q")}`;
+
+    await page.goto("/maker/recipes/new");
+    await page
+      .getByTestId("maker-new-recipe-product-search-input")
+      .fill(product.name);
+    await page
+      .getByTestId("maker-new-recipe-product-search-result")
+      .filter({ hasText: product.name })
+      .first()
+      .click();
+
+    const line = page.getByTestId("maker-new-recipe-line");
+    await line.fill(`${part} 3 g`);
+    await expect(
+      page.getByTestId("maker-new-recipe-line-choice").last(),
+    ).toContainText("new ingredient", { timeout: 10000 });
+    await line.press("Enter");
+    await expect(line).toBeFocused();
+    await expect(line).toHaveValue("");
+    await expect(page.getByTestId("maker-new-recipe-ingredient")).toContainText(
+      part,
+    );
+
+    const step = page.getByTestId("maker-new-recipe-step-0");
+    await step.fill("Mix");
+    await step.press("Enter");
+    await expect(page.getByTestId("maker-new-recipe-step-1")).toBeFocused();
+
+    await page.getByTestId("maker-new-recipe-pieces").fill("1");
+    await page.getByTestId("maker-new-recipe-save").click();
+    await expect(page).toHaveURL(/\/maker\/recipes\/[0-9a-f-]{36}$/, {
+      timeout: 10000,
+    });
+    await expect(page.getByText(part).first()).toBeVisible({ timeout: 10000 });
+
+    const id = page.url().split("/").pop();
+    if (id) await api.deleteMakerRecipe(token, id).catch(() => {});
+  });
+
   for (const { label, viewport } of [
     { label: "desktop", viewport: { width: 1920, height: 1080 } },
     { label: "phone", viewport: { width: 390, height: 844 } },
@@ -436,7 +485,7 @@ async function saveTakesBackToTheName(
   // The list offers to add the name; the reader walks away from it.
   await expect(addAsNew).toBeVisible({ timeout: 10000 });
   await page.keyboard.press("Escape");
-  await press(page.getByRole("heading", { name: "What are you making?" }));
+  await press(page.getByRole("heading", { name: "What goes in" }));
   await expect(field).not.toBeFocused();
 
   await press(page.getByTestId("maker-new-recipe-save"));

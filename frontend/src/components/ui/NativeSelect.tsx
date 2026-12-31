@@ -3,6 +3,7 @@ import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { isMarkedInvalid } from "./isMarkedInvalid";
 import { FIELD_LABEL_CLASS, RequiredStar } from "./fieldLabel";
+import { writingLineClasses } from "./writingLine";
 
 export interface NativeSelectProps extends React.SelectHTMLAttributes<HTMLSelectElement> {
   label?: string;
@@ -15,11 +16,28 @@ export interface NativeSelectProps extends React.SelectHTMLAttributes<HTMLSelect
   /** Words with a chevron and no box, for a choice that stands on a line of
    *  text over a phone's list. */
   plain?: boolean;
+  /** A line to write on: the chosen words alone, over the dashed rule of
+   *  `Input line`. */
+  line?: boolean;
   /**
    * A frameless list-row picker (icon, chosen words, chevron), content-sized;
    * without `field-sizing` support it is as wide as the longest option.
    */
   rowIcon?: React.ReactNode;
+}
+
+/** Nearer the edge where the select has no box. */
+function Chevron({ tight }: { tight: boolean }) {
+  return (
+    <ChevronDown
+      size={18}
+      aria-hidden="true"
+      className={cn(
+        "pointer-events-none absolute top-1/2 -translate-y-1/2 shrink-0 text-on-muted max-md:size-4",
+        tight ? "right-2" : "right-3",
+      )}
+    />
+  );
 }
 
 const NativeSelect = React.forwardRef<HTMLSelectElement, NativeSelectProps>(
@@ -33,6 +51,7 @@ const NativeSelect = React.forwardRef<HTMLSelectElement, NativeSelectProps>(
       wrapperClassName,
       labelClassName,
       plain = false,
+      line,
       rowIcon,
       id,
       required,
@@ -86,6 +105,10 @@ const NativeSelect = React.forwardRef<HTMLSelectElement, NativeSelectProps>(
             "dark:[color-scheme:dark]",
             plain &&
               "w-auto max-w-full border-0 bg-transparent pl-2 pr-8 text-right text-xs text-on-secondary [text-align-last:right]",
+            writingLineClasses(
+              line,
+              "w-auto max-w-full py-0 md:h-8 [field-sizing:content]",
+            ),
             rowIcon &&
               "w-auto max-w-full border-0 bg-transparent pl-8 pr-8 hover:bg-surface-raised focus:ring-primary-500 [field-sizing:content] [&>option]:text-on",
             invalid &&
@@ -105,14 +128,7 @@ const NativeSelect = React.forwardRef<HTMLSelectElement, NativeSelectProps>(
             {rowIcon}
           </span>
         )}
-        <ChevronDown
-          size={18}
-          aria-hidden="true"
-          className={cn(
-            "pointer-events-none absolute top-1/2 -translate-y-1/2 shrink-0 text-on-muted max-md:size-4",
-            plain || rowIcon ? "right-2" : "right-3",
-          )}
-        />
+        {!line && <Chevron tight={plain || Boolean(rowIcon)} />}
       </div>
     );
 
