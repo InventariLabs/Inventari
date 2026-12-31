@@ -7,7 +7,7 @@ run recorded after the fact does. Only what was really taken ever goes back.
 
 from __future__ import annotations
 
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
@@ -19,7 +19,9 @@ from sqlalchemy.orm import Session
 from app.core.testing import ModuleTestHelper
 from app.models.organization import Organization
 from app.models.uom import Uom
+from app.models.user import User
 from app.modules.maker.models import BoMLine, MakerModuleSettings
+from app.modules.stock_takes.models import StockTake, StockTakeStatus
 from tests.integration._shelf import post_on_shelf
 
 from .test_a_run_is_started_filled_in_portions_and_finished import (
@@ -338,7 +340,7 @@ def test_undoing_a_short_run_recorded_after_the_fact_leaves_the_stock_value(
     assert winery.stock_value() == before
 
 
-def test_a_short_start_asks_for_a_count_until_the_place_is_counted(
+def test_a_short_start_asks_for_a_count_that_outlasts_the_finish(
     winery: _Winery,
 ) -> None:
     order_id, run = _start_short(winery)
@@ -352,3 +354,30 @@ def test_a_short_start_asks_for_a_count_until_the_place_is_counted(
     assert started['number'] == run['number']
     assert finished['key'] == started['key']
     assert finished['due_date'] == started['due_date'] == run['started_on']
+
+
+def test_a_place_counted_while_the_short_run_is_under_way_stays_counted(
+    winery: _Winery,
+    mk_org: Organization,
+    mk_user: User,
+    db_session: Session,
+    frozen_clock: time_machine.Traveller,
+) -> None:
+    order_id, _ = _start_short(winery)
+    frozen_clock.shift(timedelta(seconds=1))
+    db_session.add(
+        StockTake(
+            organization_id=mk_org.id,
+            user_id=mk_user.id,
+            storage_location_id=winery.shelf.id,
+            name='Shelf count',
+            status=StockTakeStatus.COMPLETED,
+            completed_at=datetime.now(UTC),
+        )
+    )
+    db_session.commit()
+
+    assert _counts(winery) == []
+    frozen_clock.shift(timedelta(seconds=1))
+    assert winery.post(order_id, 'finish').status_code == 200
+    assert _counts(winery) == []
