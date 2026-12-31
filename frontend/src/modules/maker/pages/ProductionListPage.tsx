@@ -2,7 +2,7 @@ import { RunDayText } from "@/modules/maker/components/RunDayText";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Calendar, Hammer, Plus } from "lucide-react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import { QueryFailure } from "@/components/ui/QueryResult";
 import { showListControls, useFilteredList } from "@/hooks/useFilteredList";
@@ -22,8 +22,7 @@ import { useDuplicateOrderNavigation } from "@/modules/maker/hooks/useDuplicateO
 import { DuplicateOrderButton } from "@/modules/maker/components/DuplicateOrderButton";
 import { useCanWrite } from "@/hooks/useCanWrite";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
-import { usePlanFromLink } from "@/modules/maker/hooks/usePlanFromLink";
-import { ProductionCreateSheet } from "@/modules/maker/components/ProductionCreateSheet";
+import { startPath } from "@/modules/maker/lib/startPath";
 import { ProductionListFilters } from "@/modules/maker/components/ProductionListFilters";
 import { ProductionPhoneRow } from "@/modules/maker/components/ProductionPhoneRow";
 import { ProductionPhoneTop } from "@/modules/maker/components/ProductionPhoneTop";
@@ -322,7 +321,27 @@ function RunListTop({
   );
 }
 
+/**
+ * A reorder task for a product made here links to the production list with
+ * `?plan=<product>&quantity=<n>`: that asks for a plan, not for the list.
+ */
 export default function ProductionListPage() {
+  const [params] = useSearchParams();
+  const planned = params.get("plan");
+  if (!planned) return <ProductionList />;
+  return (
+    <Navigate
+      replace
+      to={startPath({
+        product: planned,
+        quantity: params.get("quantity") ?? undefined,
+        plan: true,
+      })}
+    />
+  );
+}
+
+function ProductionList() {
   const currency = useOrganizationCurrency();
   const { t, i18n } = useTranslation("maker");
   const navigate = useNavigate();
@@ -334,8 +353,6 @@ export default function ProductionListPage() {
   const setSort = (value: string) => list.setFilter("sort", value);
   // The search narrows the rows already here, so it needs no pause.
   const search = list.searchInput;
-  const [showCreate, setShowCreate] = useState(false);
-  const { planned, clearPlan } = usePlanFromLink();
   const [viewMode, setViewMode] = useLocalStorage<"grid" | "list">(
     VIEW_STORAGE_KEY,
     "grid",
@@ -400,13 +417,13 @@ export default function ProductionListPage() {
               icon: <Plus size={16} aria-hidden="true" />,
               role: "create",
               variant: "primary",
-              onSelect: () => setShowCreate(true),
+              onSelect: () => navigate("/maker/production/new"),
             },
           ]}
         />
       ) : undefined,
     });
-  }, [t, setHeader, canWrite, isPhone]);
+  }, [t, setHeader, canWrite, isPhone, navigate]);
 
   return (
     <div className="space-y-2 md:space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
@@ -457,7 +474,7 @@ export default function ProductionListPage() {
             <Button
               // Outline: the header's button is the view's one filled action.
               variant="outline"
-              onClick={() => setShowCreate(true)}
+              onClick={() => navigate("/maker/production/new")}
               leftIcon={<Plus size={16} />}
             >
               {t("productionList.newProduction")}
@@ -583,19 +600,6 @@ export default function ProductionListPage() {
         total={total}
         onPrev={list.onPrev}
         onNext={list.onNext}
-      />
-
-      <ProductionCreateSheet
-        open={showCreate || planned !== undefined}
-        onClose={() => {
-          setShowCreate(false);
-          clearPlan();
-        }}
-        onSuccess={(orderId) => {
-          setShowCreate(false);
-          navigate(`/maker/production/${orderId}`);
-        }}
-        preselectedProduct={planned}
       />
     </div>
   );

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router-dom";
 import type { TFunction } from "i18next";
@@ -42,7 +42,7 @@ import { CompositionTab } from "@/modules/maker/pages/tabs/CompositionTab";
 import { CostResultTab } from "@/modules/maker/pages/tabs/CostResultTab";
 import { HistoryTab } from "@/modules/maker/pages/tabs/HistoryTab";
 import { LabelTab } from "@/modules/maker/pages/tabs/LabelTab";
-import { ProductionCreateSheet } from "@/modules/maker/components/ProductionCreateSheet";
+import { startPath } from "@/modules/maker/lib/startPath";
 import { productUnderName } from "@/modules/maker/lib/productUnderName";
 import { recipeSummary } from "@/modules/maker/lib/recipeSummary";
 import { formatDate } from "@/utils/helpers";
@@ -118,7 +118,6 @@ export default function RecipeDetailPage() {
   const { data: availability } = useMakerRecipeAvailability(recipeId, "1");
   const [activeTab, setActiveTab] = useState<TabKey>("composition");
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
-  const [making, setMaking] = useState(false);
 
   const { data: recipe, isLoading, error, refetch } = useMakerRecipe(recipeId);
   // One batch of the product is enough to know the recipe is in use.
@@ -168,24 +167,20 @@ export default function RecipeDetailPage() {
                     )
                 : undefined,
             onDelete: canManage ? () => setShowDeleteConfirm(true) : undefined,
-            onMake: canWrite ? () => setMaking(true) : undefined,
+            onMake: canWrite
+              ? () =>
+                  navigate(
+                    startPath({
+                      product: recipe.output_template_id,
+                      recipe: recipe.id,
+                    }),
+                  )
+              : undefined,
           })}
         />
       ),
     });
-  }, [recipe, setHeader, t, canManage, canWrite, setDefaultMutate]);
-
-  // One object per recipe: the sheet takes a new one as a new choice and
-  // would drop what was typed on every refetch of this page.
-  const batchOf = useMemo(
-    () =>
-      recipe && {
-        output_template_id: recipe.output_template_id,
-        name: recipe.output_template_name ?? recipe.name,
-        recipe_id: recipe.id,
-      },
-    [recipe],
-  );
+  }, [recipe, setHeader, t, canManage, canWrite, setDefaultMutate, navigate]);
 
   function handleDelete() {
     if (!recipe) return;
@@ -326,14 +321,6 @@ export default function RecipeDetailPage() {
 
       {/* A trade add-on's calculator, beside the tabs it extends. */}
       <TypedSlot name="maker_recipe_extra" data={{ recipe }} />
-
-      {making && (
-        <ProductionCreateSheet
-          open
-          onClose={() => setMaking(false)}
-          preselectedProduct={batchOf}
-        />
-      )}
 
       <ConfirmDialog
         open={showDeleteConfirm}

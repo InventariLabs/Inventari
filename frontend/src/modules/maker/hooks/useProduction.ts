@@ -11,6 +11,8 @@ import type {
   ProductionOrderFinish,
   ProductionOrderStart,
   ProductionPortionCreate,
+  ProductionStartedCreateInput,
+  ProductionStepTick,
   ProductionOrderUpdate,
   ProductionPreviewInput,
   ProductionStatus,
@@ -88,6 +90,17 @@ export function useRecordMadeProduction() {
       invalidation.items(queryClient);
       queryClient.invalidateQueries({ queryKey: queryKeys.stockQuants.all });
     },
+  });
+}
+
+/** A run begun as it is opened: created, its ingredients taken, in one step. */
+export function useStartNewProduction() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (data: ProductionStartedCreateInput) =>
+      productionApi.startNew(data),
+    onSuccess: (order: ProductionOrder) =>
+      refreshAfterStockWrite(queryClient, order),
   });
 }
 
@@ -226,12 +239,12 @@ export function useTickStep() {
     mutationFn: ({
       orderId,
       index,
-      doneOn,
+      step,
     }: {
       orderId: string;
       index: number;
-      doneOn: string | null;
-    }) => productionApi.tickStep(orderId, index, doneOn),
+      step: ProductionStepTick;
+    }) => productionApi.tickStep(orderId, index, step),
     onError: rereadRefused(queryClient),
     onSuccess: (order: ProductionOrder) => {
       invalidation.maker(queryClient, order.id);

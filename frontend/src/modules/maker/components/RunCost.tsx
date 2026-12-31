@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
-import { AlertTriangle, CheckCircle2, ShoppingCart } from "lucide-react";
+import { ShoppingCart } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -16,154 +16,14 @@ import { useModules } from "@/contexts/ModulesContext";
 import { extractApiError } from "@/lib/errors";
 import { formatQuantityLocalized, unitLabel } from "@/lib/i18nHelpers";
 import { CostFigure, CostGapNote } from "@/modules/maker/components/CostFigure";
-import { EmptyBomNotice } from "@/modules/maker/components/EmptyBomNotice";
-import { MissingRecipeNotice } from "@/modules/maker/components/MissingRecipeNotice";
 import { useAddShortagesToShoppingList } from "@/modules/maker/hooks/useProduction";
 import { useMakerSettings } from "@/modules/maker/hooks/useRecipes";
-import type { ProductOption } from "@/modules/maker/api/products";
 import type {
-  ProductionMode,
   ProductionOrderCreateInput,
   ProductionPreviewResponse,
 } from "@/modules/maker/types/maker";
 
-interface ProductionNeedsPanelProps {
-  mode: ProductionMode;
-  /** The run the form describes, or null while it does not name one yet. */
-  payload: ProductionOrderCreateInput | null;
-  preview: ProductionPreviewResponse | undefined;
-  isLoading: boolean;
-  error: Error | null;
-  outputProduct: ProductOption | null;
-  /** The product has no recipe: known as soon as it is chosen. */
-  noRecipe?: boolean;
-  /** What the form still needs before it names a run, one sentence each. */
-  requirements: string[];
-}
-
 type Ingredient = NonNullable<ProductionPreviewResponse["ingredients"]>[number];
-
-function isShort(ingredient: Ingredient): boolean {
-  return ingredient.shortage == null || Number(ingredient.shortage) > 0;
-}
-
-/**
- * What the run takes off stock (or will need), before anything is saved, so a
- * shortage shows here and not only at completion. Under the list: the cost per
- * unit, what is left of the reference price, and what saving does about a
- * shortfall. It is counted when the goods were already used, bought when the
- * run is a plan.
- */
-export function ProductionNeedsPanel({
-  mode,
-  payload,
-  preview,
-  isLoading,
-  error,
-  outputProduct,
-  noRecipe = false,
-  requirements,
-}: ProductionNeedsPanelProps) {
-  const { t } = useTranslation("maker");
-
-  // Checked before the place and the amount, and before a preview the server
-  // refuses for the same reason.
-  if (noRecipe || preview?.recipe_state === "no_recipe") {
-    return <MissingRecipeNotice product={outputProduct} />;
-  }
-  if (payload === null) {
-    return (
-      <div className="text-sm text-on-secondary space-y-1">
-        {requirements.map((requirement) => (
-          <p key={requirement}>{requirement}</p>
-        ))}
-      </div>
-    );
-  }
-  if (error) {
-    return (
-      <p className="text-sm text-on-danger" role="alert">
-        {extractApiError(error, t("preview.loadFailed"))}
-      </p>
-    );
-  }
-  if (!preview) {
-    return isLoading ? (
-      <p className="text-sm text-on-secondary">{t("create.needs.loading")}</p>
-    ) : null;
-  }
-  const ingredients = preview.ingredients ?? [];
-  if (ingredients.length === 0) {
-    return <EmptyBomNotice recipeId={preview.recipe_id} />;
-  }
-
-  return (
-    <div className="space-y-4" aria-busy={isLoading}>
-      <h3 className="text-sm font-semibold text-on">
-        {mode === "made"
-          ? t("create.needs.headingMade")
-          : t("create.needs.headingPlanned")}
-      </h3>
-      <ul className="divide-y divide-border">
-        {ingredients.map((ingredient) => (
-          <IngredientRow
-            key={ingredient.child_template_id}
-            ingredient={ingredient}
-          />
-        ))}
-      </ul>
-      <CostLine preview={preview} />
-      <ShortageNote mode={mode} preview={preview} payload={payload} />
-    </div>
-  );
-}
-
-function IngredientRow({ ingredient }: { ingredient: Ingredient }) {
-  const { t } = useTranslation("maker");
-  const have = formatQuantityLocalized(
-    t,
-    ingredient.available,
-    ingredient.convertible
-      ? ingredient.uom_symbol
-      : ingredient.available_uom_symbol,
-  );
-  let status: string;
-  if (ingredient.shortage == null) {
-    status = t("create.needs.unknown", { have });
-  } else if (Number(ingredient.shortage) > 0) {
-    status = t("create.needs.short", {
-      have,
-      short: formatQuantityLocalized(
-        t,
-        ingredient.shortage,
-        ingredient.uom_symbol,
-      ),
-    });
-  } else {
-    status = t("create.needs.have", { have });
-  }
-  return (
-    <li className="py-2 flex items-start justify-between gap-3 text-sm">
-      <div className="min-w-0">
-        <div className="text-on break-words">
-          {ingredient.child_template_name ?? t("create.needs.unnamed")}
-        </div>
-        <div
-          className={
-            isShort(ingredient)
-              ? "text-xs text-on-warning"
-              : "text-xs text-on-secondary"
-          }
-        >
-          {status}
-        </div>
-      </div>
-      <div className="text-on font-medium shrink-0 tabular-nums">
-        {formatQuantityLocalized(t, ingredient.needed, ingredient.uom_symbol)}
-      </div>
-    </li>
-  );
-}
 
 /** The result per unit against the reference price: a sale price for a margin,
  * the shop's price for savings. */
@@ -183,7 +43,8 @@ function referenceSentence(
     : t("create.needs.marginLost", values);
 }
 
-function CostLine({ preview }: { preview: ProductionPreviewResponse }) {
+/** What the run costs, per unit where every ingredient has a price. */
+export function CostLine({ preview }: { preview: ProductionPreviewResponse }) {
   const { t, i18n } = useTranslation("maker");
   const currency = useOrganizationCurrency();
   const money = useMoney();
@@ -270,44 +131,8 @@ function CostLine({ preview }: { preview: ProductionPreviewResponse }) {
   );
 }
 
-function ShortageNote({
-  mode,
-  preview,
-  payload,
-}: {
-  mode: ProductionMode;
-  preview: ProductionPreviewResponse;
-  payload: ProductionOrderCreateInput;
-}) {
-  const { t } = useTranslation("maker");
-  const short = (preview.ingredients ?? []).filter(isShort);
-  if (short.length === 0) {
-    return (
-      <p className="text-sm text-on-success flex items-center gap-2">
-        <CheckCircle2 size={16} className="shrink-0" />
-        {t("create.needs.enough")}
-      </p>
-    );
-  }
-  const unmeasurable = short.some((ingredient) => ingredient.shortage == null);
-  let sentence: string;
-  if (unmeasurable) sentence = t("create.needs.unmeasurable");
-  else if (mode === "made") sentence = t("create.needs.shortMade");
-  else sentence = t("create.needs.shortPlanned");
-  return (
-    <Card className="p-3 bg-amber-50 text-on-warning text-sm space-y-2">
-      <p className="flex items-start gap-2">
-        <AlertTriangle size={16} className="mt-0.5 shrink-0" />
-        <span>{sentence}</span>
-      </p>
-      {mode === "planned" && !unmeasurable && (
-        <AddShortfallButton short={short} payload={payload} />
-      )}
-    </Card>
-  );
-}
-
-function AddShortfallButton({
+/** Puts what a planned run lacks on the shopping list. */
+export function AddShortfallButton({
   short,
   payload,
 }: {

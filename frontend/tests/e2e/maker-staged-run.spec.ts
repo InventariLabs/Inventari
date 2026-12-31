@@ -9,7 +9,7 @@ import { ADMIN_EMAIL, ADMIN_PASSWORD } from "./fixtures/credentials";
  * Starting a run chooses its ingredient batches as completing one in one step
  * does, and a portion takes the best-before the person gives it. The syrup
  * the jam is made of sits in two batches, so the choice is a real one: the
- * run takes the batch picked in the Start dialog, not the default draw.
+ * run takes the batch picked on its page, not the default draw.
  */
 
 test.describe.configure({ mode: "serial" });
@@ -104,15 +104,13 @@ test.describe("Maker — a started run chooses its batches", () => {
     await ctx.dispose();
   });
 
-  test("starting the run takes the batch picked in the Start dialog", async ({
+  test("starting the run takes the batch picked on its page", async ({
     page,
     authenticatedPage,
   }) => {
     await page.goto(`/maker/production/${orderId}`);
-    await page.getByTestId("maker-detail-start-button").click();
-
-    const dialog = page.getByRole("alertdialog");
-    const select = dialog.getByTestId(`maker-batch-select-${syrupId}`);
+    await page.getByTestId("maker-create-more-toggle").click();
+    const select = page.getByTestId(`maker-batch-select-${syrupId}`);
     await expect(select).toBeVisible({ timeout: 15000 });
     await expect(select).toHaveValue("");
     await select.selectOption(chosenSyrupBatch.id);
@@ -122,7 +120,7 @@ test.describe("Maker — a started run chooses its batches", () => {
         request.method() === "POST" &&
         request.url().endsWith(`/orders/${orderId}/start`),
     );
-    await dialog.getByRole("button", { name: "Start batch" }).click();
+    await page.getByTestId("maker-detail-start-button").click();
     const body = (await started).postDataJSON();
     expect(body.ingredient_lots).toEqual([
       expect.objectContaining({

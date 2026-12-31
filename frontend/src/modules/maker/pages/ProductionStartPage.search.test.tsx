@@ -8,7 +8,8 @@ import {
 } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { ProductionCreateSheet } from "./ProductionCreateSheet";
+import ProductionStartPage from "./ProductionStartPage";
+import type { StartRequest } from "@/modules/maker/hooks/useStartForm";
 import {
   makerProductsApi,
   type ProductOption,
@@ -22,11 +23,32 @@ vi.mock("@/modules/maker/api/products", async (importOriginal) => {
     makerProductsApi: {
       ...actual.makerProductsApi,
       search: vi.fn(),
+      get: vi.fn(),
     },
   };
 });
 
 const mockedSearch = vi.mocked(makerProductsApi.search);
+
+// What follows a pick is the page's own spec; here the first step is only
+// named after what it was opened for.
+vi.mock("@/modules/maker/hooks/useStartForm", () => ({
+  useStartForm: (request: StartRequest) => ({ ready: true, request }),
+}));
+vi.mock("@/modules/maker/components/StartView", () => ({
+  StartView: ({ form }: { form: { request: StartRequest } }) => (
+    <p>Start of {form.request.name}</p>
+  ),
+}));
+vi.mock("@/module-sdk", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/module-sdk")>()),
+  useLocationOffer: () => ({}),
+}));
+vi.mock("@/hooks/useCanWrite", () => ({ useCanWrite: () => true }));
+const header = vi.hoisted(() => ({ setHeader: () => {} }));
+vi.mock("@/hooks/useModulePageHeader", () => ({
+  useModulePageHeader: () => header,
+}));
 
 // The output search marks products that have a BOM; the marker's one
 // request is not what these tests are about.
@@ -57,30 +79,30 @@ function product(overrides: Partial<ProductOption> = {}): ProductOption {
   };
 }
 
-function renderSheet() {
+function renderPage() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  // No preselected product: the sheet opens on the product search.
+  // No product in the address: the page asks what is being made.
   return render(
     <QueryClientProvider client={qc}>
       <MemoryRouter>
-        <ProductionCreateSheet open onClose={vi.fn()} />
+        <ProductionStartPage />
       </MemoryRouter>
     </QueryClientProvider>,
   );
 }
 
-describe("ProductionCreateSheet — product suggestion semantics", () => {
+describe("ProductionStartPage — product suggestion semantics", () => {
   beforeEach(() => {
     mockedSearch.mockReset();
   });
 
   it("opens a listbox of options under the combobox, like the recipe sheet", async () => {
-    // The sheet answers its search with the shared picker's combobox: after a
+    // The page answers its search with the shared picker's combobox: after a
     // query a screen reader hears the results, and the arrow keys walk them.
     // The shared picker owns the combobox/listbox/option semantics, so the test
-    // pins them on this sheet too.
+    // pins them on this page too.
     mockedSearch.mockResolvedValue([product()]);
-    renderSheet();
+    renderPage();
     const input = screen.getByTestId("maker-create-search-input");
     expect(input).toHaveAttribute("role", "combobox");
     expect(input).toHaveAttribute("aria-expanded", "false");
@@ -102,7 +124,7 @@ describe("ProductionCreateSheet — product suggestion semantics", () => {
       product({ product_template_id: "tpl-1", name: "Candle A", sku: "A-1" }),
       product({ product_template_id: "tpl-2", name: "Candle B", sku: "B-2" }),
     ]);
-    renderSheet();
+    renderPage();
     const input = screen.getByTestId("maker-create-search-input");
     fireEvent.change(input, { target: { value: "can" } });
 
@@ -123,9 +145,10 @@ describe("ProductionCreateSheet — product suggestion semantics", () => {
     expect(options[1]).toHaveAttribute("aria-selected", "true");
   });
 
-  it("picks the suggestion and swaps the search for the selected product card", async () => {
+  it("opens the first step for the picked suggestion", async () => {
     mockedSearch.mockResolvedValue([product()]);
-    renderSheet();
+    vi.mocked(makerProductsApi.get).mockResolvedValue(product());
+    renderPage();
     const input = screen.getByTestId("maker-create-search-input");
     fireEvent.change(input, { target: { value: "lav" } });
 
@@ -136,9 +159,10 @@ describe("ProductionCreateSheet — product suggestion semantics", () => {
     );
     fireEvent.click(option);
 
-    const change = await screen.findByTestId("maker-create-change-product");
-    expect(change).toBeInTheDocument();
-    expect(screen.getByText("Lavender candle")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Start of Lavender candle"),
+    ).toBeInTheDocument();
+    expect(makerProductsApi.get).toHaveBeenCalledWith("tpl-candle");
     expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
   });
 });

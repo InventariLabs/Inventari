@@ -1,22 +1,24 @@
 import type { Locator } from "@playwright/test";
 import { test, expect, type APIRequestContext } from "./fixtures/auth";
 import { ApiHelper } from "./helpers/api";
-import { isoDay } from "./helpers/date-picker";
+import { isoDay, pickDay } from "./helpers/date-picker";
 import { textLines } from "./helpers/text-lines";
 import { ADMIN_EMAIL, ADMIN_PASSWORD } from "./fixtures/credentials";
 
 /**
  * The missing amount stays on a phone, in every table that names a shortage.
  *
- * The shortage list of the create-confirmation dialog and of the refused
+ * The shortage list of the question before a short plan and of the refused
  * completion, and the production plan's ingredient table, keep their figures
  * in table columns only on a desktop. At 390 and 360 px the last column — the
  * amount missing, the answer each of these screens exists to give — would sit
  * behind a sideways scroll, so each ingredient is a card with its figures
  * labelled underneath.
  *
+ * A planned run's page lists the same beside its first step.
+ *
  * JSDOM has no layout, so the component tests can only say the card branch
- * renders. Here a real browser opens all three at both widths with an
+ * renders. Here a real browser opens all four at both widths with an
  * ingredient name long enough to wrap, reads the missing amount, and measures
  * that neither the list nor the figure leaves the viewport.
  */
@@ -94,14 +96,8 @@ async function settle(dialog: Locator) {
 }
 
 /** Every figure of the card stays inside the viewport, and the list does not scroll sideways. */
-async function expectReadable(
-  list: Locator,
-  card: Locator,
-  width: number,
-) {
-  const overflow = await list.evaluate(
-    (el) => el.scrollWidth - el.clientWidth,
-  );
+async function expectReadable(list: Locator, card: Locator, width: number) {
+  const overflow = await list.evaluate((el) => el.scrollWidth - el.clientWidth);
   expect(overflow).toBeLessThanOrEqual(1);
   const missing = card.getByTestId("shortage-card-missing");
   const box = await missing.boundingBox();
@@ -160,7 +156,7 @@ for (const viewport of VIEWPORTS) {
       await ctx.dispose();
     });
 
-    test("the create-confirmation dialog names what is missing", async ({
+    test("the question before a short plan names what is missing", async ({
       page,
       authenticatedPage,
     }) => {
@@ -171,9 +167,11 @@ for (const viewport of VIEWPORTS) {
       const before = await ctx.get("/api/v1/maker/settings", {
         headers: { Authorization: `Bearer ${token}` },
       });
-      const previous = ((await before.json()) as {
-        create_on_shortage_strategy: string;
-      }).create_on_shortage_strategy;
+      const previous = (
+        (await before.json()) as {
+          create_on_shortage_strategy: string;
+        }
+      ).create_on_shortage_strategy;
 
       try {
         await page.goto("/maker/production");
@@ -183,8 +181,7 @@ for (const viewport of VIEWPORTS) {
           .first()
           .click();
 
-        const sheet = page.locator('[role="dialog"]').first();
-        await sheet
+        await page
           .getByTestId("maker-create-search-input")
           .fill(confirm.parent.name);
         await page
@@ -192,11 +189,11 @@ for (const viewport of VIEWPORTS) {
           .filter({ hasText: confirm.parent.name })
           .first()
           .click();
-        await sheet
-          .getByRole("radio", { name: /planning to make/i })
-          .click();
-        await sheet.getByTestId("maker-create-qty-input").fill("1");
-        await sheet.getByRole("combobox", { name: /to location/i }).click();
+        await page.getByTestId("maker-create-qty-input").fill("1");
+        // A later day plans it rather than starting it.
+        await pickDay(page, page.locator("#maker-create-day"), isoDay(1));
+        await page.getByTestId("maker-create-more-toggle").click();
+        await page.getByRole("combobox", { name: /to location/i }).click();
         await page
           .getByPlaceholder(/search by name or path/i)
           .fill(confirm.shelf.name);
@@ -212,7 +209,7 @@ for (const viewport of VIEWPORTS) {
             response.request().method() === "POST" &&
             response.url().endsWith("/maker/production/orders"),
         );
-        await sheet.getByTestId("maker-create-submit-button").click();
+        await page.getByTestId("maker-create-submit-button").click();
         await answered;
       } finally {
         await api.patchMakerSettings(token, {
@@ -284,24 +281,26 @@ for (const viewport of VIEWPORTS) {
       );
     });
 
-    test("a batch's ingredient names what is missing on one line", async ({
+    test("a planned run's page names what is missing", async ({
       page,
       authenticatedPage,
     }) => {
       await page.goto(`/maker/production/${draftIds[1]}`);
-      const row = page
-        .getByTestId("maker-ingredient-row")
+      const card = page.getByTestId("maker-start-shortage");
+      const line = card
+        .getByRole("listitem")
         .filter({ hasText: plan.ingredient.name });
-      const note = row.getByTestId("maker-planned-short");
-      await expect(note).toHaveText("short 2 pcs.", { timeout: 15000 });
+      const missing = line.getByText("2 pcs.", { exact: true });
+      await expect(missing).toBeVisible({ timeout: 15000 });
 
-      // It has the name's column, the wide one, not the quantity's.
-      const [noteBox, rowBox] = await Promise.all([
-        note.boundingBox(),
-        row.boundingBox(),
-      ]);
-      expect(noteBox!.width).toBeGreaterThan(rowBox!.width * 0.5);
-      expect(await textLines(note)).toBe(1);
+      expect(await textLines(missing)).toBe(1);
+      const box = await missing.boundingBox();
+      expect(box!.x).toBeGreaterThanOrEqual(-1);
+      expect(box!.x + box!.width).toBeLessThanOrEqual(viewport.width + 1);
+      const overflow = await card.evaluate(
+        (el) => el.scrollWidth - el.clientWidth,
+      );
+      expect(overflow).toBeLessThanOrEqual(1);
     });
 
     test("the plan's ingredient table names what is missing", async ({

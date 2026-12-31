@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { Factory, FlaskConical, Plus } from "lucide-react";
 import { useNavigate } from "react-router-dom";
@@ -26,7 +26,7 @@ import { RecipeCard } from "@/modules/maker/components/RecipeCard";
 import { RecipePhoneRow } from "@/modules/maker/components/RecipePhoneRow";
 import { RecipeTable } from "@/modules/maker/components/RecipeTable";
 import { productsWithSeveralRecipes } from "@/modules/maker/lib/mainRecipe";
-import { ProductionCreateSheet } from "@/modules/maker/components/ProductionCreateSheet";
+import { startPath } from "@/modules/maker/lib/startPath";
 import type {
   RecipeCatalogItem,
   RecipeCatalogResponse,
@@ -63,10 +63,6 @@ export default function RecipeCatalogPage() {
     VIEW_STORAGE_KEY,
     "grid",
   );
-  const [produceRecipe, setProduceRecipe] = useState<RecipeCatalogItem | null>(
-    null,
-  );
-
   const query = useMakerRecipeCatalog(
     search || undefined,
     sort,
@@ -129,7 +125,15 @@ export default function RecipeCatalogPage() {
     onChange: list.setSearchInput,
     placeholder: t("catalog.searchPlaceholder"),
   };
-  const produce = canWrite ? setProduceRecipe : undefined;
+  const produce = canWrite
+    ? (recipe: RecipeCatalogItem) =>
+        navigate(
+          startPath({
+            product: recipe.output_template_id,
+            recipe: recipe.id,
+          }),
+        )
+    : undefined;
 
   const newRecipeButton = canManage ? (
     <Button
@@ -255,24 +259,6 @@ export default function RecipeCatalogPage() {
         total={total}
         onPrev={list.onPrev}
         onNext={list.onNext}
-      />
-
-      <ProductionCreateSheet
-        open={produceRecipe !== null}
-        onClose={() => setProduceRecipe(null)}
-        onSuccess={(orderId) => {
-          setProduceRecipe(null);
-          navigate(`/maker/production/${orderId}`);
-        }}
-        preselectedProduct={
-          produceRecipe
-            ? {
-                output_template_id: produceRecipe.output_template_id,
-                name: produceRecipe.output_template_name ?? produceRecipe.name,
-                recipe_id: produceRecipe.id,
-              }
-            : undefined
-        }
       />
     </div>
   );

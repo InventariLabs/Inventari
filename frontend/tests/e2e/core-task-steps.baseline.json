@@ -97,14 +97,14 @@
   },
   "record-i-made-it": {
     "desktop": {
-      "clicks": 5,
+      "clicks": 6,
       "fields": 1,
-      "screens": 3
+      "screens": 4
     },
     "phone": {
-      "clicks": 5,
+      "clicks": 6,
       "fields": 1,
-      "screens": 3
+      "screens": 4
     }
   },
   "undo-a-mistake": {

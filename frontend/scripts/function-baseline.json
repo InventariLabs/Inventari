@@ -287,11 +287,6 @@
         25
       ]
     },
-    "src/modules/maker/components/FinishRunAction.tsx": {
-      "FinishRunAction": [
-        25
-      ]
-    },
     "src/modules/maker/components/IngredientPriceEditor.tsx": {
       "IngredientPriceEditor": [
         24
@@ -302,19 +297,9 @@
         25
       ]
     },
-    "src/modules/maker/components/ProductionCreateSheet.tsx": {
-      "ProductionCreateSheet": [
-        23
-      ]
-    },
     "src/modules/maker/components/ProductionPreviewSheet.tsx": {
       "ProductionPreviewSheet": [
         25
-      ]
-    },
-    "src/modules/maker/components/ProductionRunFields.tsx": {
-      "ProductionRunFields": [
-        21
       ]
     },
     "src/modules/maker/components/ProductionTable.tsx": {
@@ -335,21 +320,6 @@
     "src/modules/maker/hooks/useIngredientRun.ts": {
       "useIngredientRun": [
         22
-      ]
-    },
-    "src/modules/maker/hooks/useProductionSheet.ts": {
-      "useProductionForm": [
-        22
-      ]
-    },
-    "src/modules/maker/pages/ProductionDetailPage.tsx": {
-      "ProductionDetailPage": [
-        24
-      ]
-    },
-    "src/modules/maker/pages/ProductionListPage.tsx": {
-      "ProductionListPage": [
-        21
       ]
     },
     "src/modules/maker/pages/ProductionPlanPage.tsx": {

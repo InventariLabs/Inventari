@@ -24,6 +24,8 @@ export interface ActionBarButton {
    *  is filled, the other one is an outline. */
   variant?: ButtonProps["variant"];
   testId?: string;
+  /** The id of the words that say what a disabled button waits for. */
+  describedBy?: string;
 }
 
 interface BarContent {
@@ -112,6 +114,7 @@ function BarButton({
       disabled={button.disabled}
       isLoading={button.isLoading}
       onClick={button.onClick}
+      aria-describedby={button.describedBy}
       data-testid={button.testId}
     >
       {button.label}
@@ -214,6 +217,7 @@ function FlowButton({
       disabled={button.disabled}
       isLoading={button.isLoading}
       onClick={button.onClick}
+      aria-describedby={button.describedBy}
       data-testid={button.testId}
     >
       {button.label}

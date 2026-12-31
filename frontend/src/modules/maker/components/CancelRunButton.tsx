@@ -8,6 +8,8 @@ interface Props {
   canManage: boolean;
   canWrite: boolean;
   onCancel: () => void;
+  /** "Cancel", or "Stop" for a run under way. */
+  label: string;
 }
 
 /**
@@ -15,7 +17,12 @@ interface Props {
  * cancel it reads the reason under the row of actions, since a missing button
  * looks like a missing feature and a tooltip does not reach a phone.
  */
-export function CancelRunButton({ canManage, canWrite, onCancel }: Props) {
+export function CancelRunButton({
+  canManage,
+  canWrite,
+  onCancel,
+  label,
+}: Props) {
   const { t } = useTranslation("maker");
   const reasonId = useId();
 
@@ -25,13 +32,14 @@ export function CancelRunButton({ canManage, canWrite, onCancel }: Props) {
     return (
       <>
         <Button
-          variant="outline"
+          variant="ghost"
+          size="sm"
           leftIcon={<XCircle size={16} />}
           disabled
           aria-describedby={reasonId}
           data-testid="maker-detail-cancel-button"
         >
-          {t("detail.cancel", { defaultValue: "Cancel" })}
+          {label}
         </Button>
         <p
           id={reasonId}
@@ -45,12 +53,13 @@ export function CancelRunButton({ canManage, canWrite, onCancel }: Props) {
 
   return (
     <Button
-      variant="outline"
+      variant="ghost"
+      size="sm"
       onClick={onCancel}
       leftIcon={<XCircle size={16} />}
       data-testid="maker-detail-cancel-button"
     >
-      {t("detail.cancel", { defaultValue: "Cancel" })}
+      {label}
     </Button>
   );
 }

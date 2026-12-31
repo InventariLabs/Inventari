@@ -118,18 +118,20 @@ async def estimate_run(
     """What the ingredients a form states would give; read-only.
 
     By the method asked for, else the one the recipe was last run with, else by
-    weight.
+    weight. A recipe whose weights cannot give the output is estimated by its
+    limiting ingredient, unless the weight was asked for.
     """
     recipe = await recipe_of(
         db, organization_id, data.output_template_id, data.recipe_id
     )
+    method = data.method or cast(EstimateMethod, recipe.estimate_method or 'WEIGHT')
     result = await ingredient_run.estimate(
-        db,
-        organization_id,
-        recipe,
-        data.method or cast(EstimateMethod, recipe.estimate_method or 'WEIGHT'),
-        data.ingredients,
+        db, organization_id, recipe, method, data.ingredients
     )
+    if data.method is None and result.read.problem == 'weight':
+        result = await ingredient_run.estimate(
+            db, organization_id, recipe, 'LIMITING', data.ingredients
+        )
     return result.read
 
 

@@ -16,11 +16,6 @@ const readyAt = (
   waitMinutes: string | number | null | undefined,
 ) => addMinutes(parseISO(doneOn), Number(waitMinutes ?? 0));
 
-/** The day a step done on *doneOn* is through its wait, as `yyyy-MM-dd`. */
-export function waitEndDay(doneOn: string, waitMinutes: string | number) {
-  return day(readyAt(doneOn, waitMinutes));
-}
-
 /**
  * From the day a batch started to the day its steps are through. A step ticked
  * off waits from the day it was done; the steps ahead follow one another from

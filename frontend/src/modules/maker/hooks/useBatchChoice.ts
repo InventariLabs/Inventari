@@ -39,6 +39,8 @@ export function useBatchChoice(query: IngredientBatchQuery | null) {
     /** Ingredients whose chosen batch cannot give what the run needs. */
     short: shortChoices(plans, choices),
     payload: lotChoicesPayload(plans, choices),
+    /** The plans are still of the run as it was before it changed. */
+    isStale: plansQuery.isPlaceholderData,
     isError: plansQuery.isError,
     error: plansQuery.error,
     refetch: plansQuery.refetch,

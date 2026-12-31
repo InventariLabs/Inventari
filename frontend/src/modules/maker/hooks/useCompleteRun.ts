@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
@@ -85,10 +85,6 @@ export function useCompleteRun(order: ProductionOrder | undefined) {
   // the dialog says "never enough" rather than "ran out since the draft was
   // created".
   const [shortAtCreate, setShortAtCreate] = useState<boolean | null>(null);
-  // Which step was refused: starting takes the ingredients off the shelf as
-  // finishing does, and the list then says it could not start.
-  const [refusedAt, setRefusedAt] = useState<"start" | "complete">("complete");
-
   /**
    * Resolves when the run is closed or the refusal has its own surface (the
    * shortage list, the empty-BOM notice). Any other refusal rejects, so the
@@ -116,7 +112,6 @@ export function useCompleteRun(order: ProductionOrder | undefined) {
         setShowConfirm(false);
         setShortages(shortageInfo.shortages);
         setShortAtCreate(shortageInfo.shortAtCreate ?? null);
-        setRefusedAt("complete");
         return;
       }
       // A BOM with no ingredients would create the output against zero
@@ -141,18 +136,7 @@ export function useCompleteRun(order: ProductionOrder | undefined) {
     setActualQty("");
   }
 
-  /** A refusal of starting the run opens the same dialog. */
-  const showShortage = useCallback(
-    (entries: ShortageEntry[], born: boolean) => {
-      setShortages(entries);
-      setShortAtCreate(born);
-      setRefusedAt("start");
-    },
-    [],
-  );
-
   return {
-    showShortage,
     showConfirm,
     setShowConfirm,
     actualQty,
@@ -169,7 +153,6 @@ export function useCompleteRun(order: ProductionOrder | undefined) {
     shortages,
     setShortages,
     shortAtCreate,
-    refusedAt,
     complete,
   };
 }

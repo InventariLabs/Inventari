@@ -306,7 +306,7 @@ function entryOf(item: AvailabilityItem) {
  * 0.125 a gram. The quantity starts empty, since only the person knows what
  * they have. The price is optional.
  */
-function AddIngredientStockSheet({
+export function AddIngredientStockSheet({
   onClose,
   items,
 }: AddIngredientStockSheetProps) {

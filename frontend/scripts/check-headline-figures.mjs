@@ -65,10 +65,6 @@ export const EXCEPTIONS = {
     "the amount a field beside it works out, as tall as the field",
   ],
   "modules/maker/components/PricingCalculator.tsx": [1, "the sheet's title"],
-  "modules/maker/components/ProductionCreateSheet.tsx": [
-    1,
-    "the sheet's title",
-  ],
   "modules/maker/components/ProductionPreviewSheet.tsx": [
     1,
     "the sheet's title",

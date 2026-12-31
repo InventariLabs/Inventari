@@ -8,23 +8,25 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
+import { addDays, format } from "date-fns";
+import type { useLocationOffer } from "@/module-sdk";
 import { MemoryRouter } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { ProductionRunFields } from "./ProductionRunFields";
+import { StartView } from "./StartView";
 import { RecipeYieldsCard } from "./RecipeYieldsCard";
 import { CompleteRunDialog } from "./CompleteRunDialog";
 import {
-  useProductionForm,
-  useProductionSave,
-  type PreselectedProduct,
-} from "@/modules/maker/hooks/useProductionSheet";
+  useStartForm,
+  type StartRequest,
+} from "@/modules/maker/hooks/useStartForm";
 import { useCompleteRun } from "@/modules/maker/hooks/useCompleteRun";
 import { useIngredientRun } from "@/modules/maker/hooks/useIngredientRun";
 import { productionApi } from "@/modules/maker/api/production";
 import { batchesApi } from "@/modules/maker/api/batches";
 import { recipeApi } from "@/modules/maker/api/recipes";
 import { bomApi } from "@/modules/maker/api/bom";
+import { makeStorageSummary } from "@/test/factories/storage";
 import type {
   EstimateRead,
   EstimateRequest,
@@ -44,7 +46,6 @@ vi.mock("@/hooks/useCanWrite", () => ({
   useCanManage: () => true,
 }));
 
-const OFFER = { total: 1, first: [{ id: "loc-1" }] };
 const PRODUCT = { output_template_id: "jars", name: "Passata" };
 
 const AT = "2026-01-15T10:00:00Z";
@@ -184,29 +185,39 @@ function withProviders(children: ReactNode) {
   );
 }
 
-function Sheet({
+/** What the location picker offers: the one place there is. */
+const LOCATIONS: ReturnType<typeof useLocationOffer> = {
+  total: 1,
+  first: [makeStorageSummary({ id: "loc-1" })],
+  emptyReason: null,
+  isLoading: false,
+  isError: false,
+  error: null,
+  refetch: () => {},
+};
+
+/** The first step of a run, as planned for tomorrow or recorded as made. */
+function Start({
   mode,
   product = PRODUCT,
 }: {
   mode: "made" | "planned";
-  product?: PreselectedProduct;
+  product?: StartRequest;
 }) {
-  const form = useProductionForm(true, OFFER, product, mode);
-  const { save } = useProductionSave(form, { onClose: vi.fn() });
-  return (
-    <>
-      <ProductionRunFields
-        form={form}
-        locationField={null}
-        onShowPreview={vi.fn()}
-        onShowPricing={vi.fn()}
-      />
-      <button disabled={!form.canPreview} onClick={() => save(false)}>
-        save
-      </button>
-    </>
+  const day = format(addDays(new Date(), 1), "yyyy-MM-dd");
+  const form = useStartForm(
+    mode === "planned" ? { ...product, day } : product,
+    LOCATIONS,
   );
+  const { kind, setMade } = form;
+  useEffect(() => {
+    if (mode === "made" && kind !== "made") setMade(true);
+  }, [mode, kind, setMade]);
+  if (!form.ready) return null;
+  return <StartView form={form} locations={LOCATIONS} />;
 }
+
+const submit = () => screen.getByTestId("maker-create-submit-button");
 
 beforeEach(() => {
   vi.restoreAllMocks();
@@ -214,6 +225,7 @@ beforeEach(() => {
     template_ids: [],
   });
   vi.spyOn(recipeApi, "getSettings").mockResolvedValue(SETTINGS);
+  vi.spyOn(recipeApi, "get").mockResolvedValue(RECIPE);
   vi.spyOn(productionApi, "estimate").mockImplementation(async (request) =>
     estimateOf(request),
   );
@@ -225,16 +237,28 @@ beforeEach(() => {
   });
 });
 
+const tomatoField = () =>
+  screen.findByTestId("maker-ingredient-qty-tomatoes", {}, { timeout: 3000 });
+
+/** Passata is counted in jars, so it is asked how many; this asks what there is. */
 async function startFromIngredients() {
-  fireEvent.click(screen.getByRole("radio", { name: "What goes in" }));
-  return screen.findByLabelText("Tomatoes", {}, { timeout: 3000 });
+  fireEvent.click(
+    await screen.findByTestId("maker-create-ask-other", {}, { timeout: 3000 }),
+  );
+  return tomatoField();
+}
+
+/** The field of an ingredient weighed out beside the main one. */
+function onionField() {
+  fireEvent.click(screen.getByTestId("maker-weigh-amount-onions"));
+  return screen.getByTestId("maker-ingredient-qty-onions");
 }
 
 const estimateBox = () => screen.getByTestId("maker-run-estimate");
 
-describe("a run from ingredients in the production form", () => {
+describe("a run from ingredients at its start", () => {
   it("starts at one batch, names what has no weight and offers the other way", async () => {
-    withProviders(<Sheet mode="planned" />);
+    withProviders(<Start mode="planned" />);
 
     const tomatoes = await startFromIngredients();
 
@@ -242,7 +266,7 @@ describe("a run from ingredients in the production form", () => {
     await waitFor(() => expect(estimateBox().textContent).toContain("Onions"), {
       timeout: 3000,
     });
-    expect(screen.getByText("save")).toBeDisabled();
+    expect(submit()).toBeDisabled();
 
     fireEvent.click(
       within(estimateBox()).getByRole("button", {
@@ -254,7 +278,9 @@ describe("a run from ingredients in the production form", () => {
       () => expect(estimateBox().textContent).toContain("Estimated output: 8"),
       { timeout: 3000 },
     );
-    expect(estimateBox().textContent).toContain("Tomatoes runs out first");
+    expect(screen.getByTestId("maker-create-more")).toHaveTextContent(
+      "Tomatoes runs out first",
+    );
   });
 
   it("estimates by weight beside what it left out, and can be planned", async () => {
@@ -267,7 +293,7 @@ describe("a run from ingredients in the production form", () => {
       problem: null,
       unweighed: ["Onions"],
     }));
-    withProviders(<Sheet mode="planned" />);
+    withProviders(<Start mode="planned" />);
     await startFromIngredients();
 
     await waitFor(
@@ -278,11 +304,11 @@ describe("a run from ingredients in the production form", () => {
       { timeout: 3000 },
     );
     expect(estimateBox()).toHaveTextContent("Estimated output: 8");
-    await waitFor(() => expect(screen.getByText("save")).toBeEnabled());
+    await waitFor(() => expect(submit()).toBeEnabled());
   });
 
   it("follows the typing and plans what went in, not a quantity", async () => {
-    withProviders(<Sheet mode="planned" />);
+    withProviders(<Start mode="planned" />);
     const tomatoes = await startFromIngredients();
     fireEvent.click(
       screen.getByRole("radio", { name: /By the limiting ingredient/ }),
@@ -295,9 +321,9 @@ describe("a run from ingredients in the production form", () => {
       () => expect(estimateBox().textContent).toContain("Estimated output: 16"),
       { timeout: 3000 },
     );
-    await waitFor(() => expect(screen.getByText("save")).toBeEnabled());
+    await waitFor(() => expect(submit()).toBeEnabled());
     await act(async () => {
-      fireEvent.click(screen.getByText("save"));
+      fireEvent.click(submit());
     });
     const sent = vi.mocked(productionApi.create).mock.calls[0][0];
     expect(sent.planned_qty).toBeUndefined();
@@ -314,7 +340,7 @@ describe("a run from ingredients in the production form", () => {
   it("makes an earlier batch again, scaled to the meat on hand", async () => {
     // That batch put in 10 kg of tomatoes and 4 onions.
     withProviders(
-      <Sheet
+      <Start
         mode="planned"
         product={{
           ...PRODUCT,
@@ -325,12 +351,8 @@ describe("a run from ingredients in the production form", () => {
         }}
       />,
     );
-    const tomatoes = await screen.findByLabelText(
-      "Tomatoes",
-      {},
-      { timeout: 3000 },
-    );
-    const onions = screen.getByLabelText("Onions");
+    const tomatoes = await tomatoField();
+    const onions = onionField();
 
     expect(tomatoes).toHaveValue(10);
     expect(onions).toHaveValue(4);
@@ -339,9 +361,9 @@ describe("a run from ingredients in the production form", () => {
   });
 
   it("keeps a line typed by hand and lets it follow the base again", async () => {
-    withProviders(<Sheet mode="planned" />);
+    withProviders(<Start mode="planned" />);
     const tomatoes = await startFromIngredients();
-    const onions = screen.getByLabelText("Onions");
+    const onions = onionField();
 
     fireEvent.change(onions, { target: { value: "7" } });
     fireEvent.change(tomatoes, { target: { value: "15" } });
@@ -353,7 +375,7 @@ describe("a run from ingredients in the production form", () => {
     expect(screen.queryByTestId("maker-ingredient-follow-tomatoes")).toBeNull();
   });
 
-  it("does not carry the batch's number into another unit", async () => {
+  it("does not carry the recipe's number into another unit", async () => {
     vi.mocked(productionApi.estimate).mockImplementation(async (request) => {
       const answer = estimateOf(request);
       const [tomatoes, ...rest] = answer.ingredients ?? [];
@@ -366,7 +388,7 @@ describe("a run from ingredients in the production form", () => {
         ingredients: [{ ...tomatoes, unit_options: units }, ...rest],
       };
     });
-    withProviders(<Sheet mode="planned" />);
+    withProviders(<Start mode="planned" />);
     const tomatoes = await startFromIngredients();
     const unit = screen.getByLabelText("Unit of Tomatoes");
     expect(tomatoes).toHaveValue(5);
@@ -383,20 +405,20 @@ describe("a run from ingredients in the production form", () => {
   });
 
   it("records a made run with what went in and what came out", async () => {
-    withProviders(<Sheet mode="made" />);
+    withProviders(<Start mode="made" />);
     await startFromIngredients();
     fireEvent.click(
       screen.getByRole("radio", { name: /By the limiting ingredient/ }),
     );
-    fireEvent.change(screen.getByTestId("maker-create-qty-input"), {
+    fireEvent.change(screen.getByTestId("maker-create-came-out"), {
       target: { value: "7" },
     });
 
-    await waitFor(() => expect(screen.getByText("save")).toBeEnabled(), {
+    await waitFor(() => expect(submit()).toBeEnabled(), {
       timeout: 3000,
     });
     await act(async () => {
-      fireEvent.click(screen.getByText("save"));
+      fireEvent.click(submit());
     });
 
     const sent = vi.mocked(productionApi.recordMade).mock.calls[0][0];
@@ -411,7 +433,7 @@ describe("a run from ingredients in the production form", () => {
   });
 });
 
-describe("a new batch of something measured by weight", () => {
+describe("a new run of something measured by weight", () => {
   function weighedOutput() {
     vi.mocked(productionApi.estimate).mockImplementation(async (request) => {
       const answer = estimateOf({ ...request, method: "LIMITING" });
@@ -429,44 +451,41 @@ describe("a new batch of something measured by weight", () => {
 
   it("starts from what is on the scale", async () => {
     weighedOutput();
-    withProviders(<Sheet mode="planned" />);
+    withProviders(<Start mode="planned" />);
 
-    const tomatoes = await screen.findByLabelText(
-      "Tomatoes",
-      {},
-      { timeout: 3000 },
-    );
+    const tomatoes = await tomatoField();
 
     expect(tomatoes).toHaveValue(5);
-    expect(screen.getByRole("radio", { name: "What goes in" })).toBeChecked();
+    expect(
+      screen.getByRole("heading", { name: "Tomatoes: how much do you have?" }),
+    ).toBeInTheDocument();
   });
 
   it("stays sized by what comes out once the person asks for that", async () => {
     weighedOutput();
-    withProviders(<Sheet mode="planned" />);
-    await screen.findByLabelText("Tomatoes", {}, { timeout: 3000 });
+    withProviders(<Start mode="planned" />);
+    await tomatoField();
 
-    fireEvent.click(screen.getByRole("radio", { name: "The output" }));
+    fireEvent.click(screen.getByTestId("maker-create-ask-other"));
 
     expect(screen.getByTestId("maker-create-qty-input")).toBeInTheDocument();
-    expect(screen.queryByLabelText("Tomatoes")).toBeNull();
+    expect(screen.queryByTestId("maker-ingredient-qty-tomatoes")).toBeNull();
   });
 
   it("starts from what comes out for something counted in pieces", async () => {
-    withProviders(<Sheet mode="planned" />);
+    withProviders(<Start mode="planned" />);
 
-    await waitFor(() => expect(productionApi.estimate).toHaveBeenCalled());
-
-    expect(screen.getByRole("radio", { name: "The output" })).toBeChecked();
-    expect(screen.queryByLabelText("Tomatoes")).toBeNull();
+    expect(
+      await screen.findByRole("heading", { name: "How many are you making?" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByTestId("maker-ingredient-qty-tomatoes")).toBeNull();
   });
 
-  it("keeps the batch number and the note folded until wanted", () => {
-    withProviders(<Sheet mode="planned" />);
+  it("keeps the batch number and the note folded until wanted", async () => {
+    withProviders(<Start mode="planned" />);
 
-    const more = screen.getByTestId("maker-create-more");
+    const more = await screen.findByTestId("maker-create-more");
     expect(more).not.toHaveAttribute("open");
-    expect(more).toHaveTextContent("Batch number and notes");
     expect(more).toContainElement(
       screen.getByTestId("maker-create-output-lot-input"),
     );

@@ -831,6 +831,34 @@ class TestAClosedRunsLoss:
 
         assert _dec(done['processing_loss']['weight_in_g']) == Decimal('2036')
 
+    def test_it_names_what_the_weight_put_in_leaves_out(self, sausage: Sausage) -> None:
+        """Four casings went in unweighed; weighed later, nothing is claimed."""
+        sausage.add_line(sausage.casing, '2', sausage.pcs)
+        sausage.stock()
+        post_on_shelf(
+            sausage.client, sausage.headers, sausage.casing, sausage.cellar.id, '10'
+        )
+        order = sausage.call(
+            'post',
+            ORDERS,
+            {
+                'output_template_id': str(sausage.sausage.id),
+                'output_location_id': str(sausage.cellar.id),
+                'planned_qty': '2',
+            },
+            expect=201,
+        )
+
+        done = sausage.complete(order['id'], '1.5')
+        assert done['unweighed_ingredients'] == ['Casing']
+
+        sausage.casing.weight_value = Decimal('10')
+        sausage.casing.weight_uom_id = sausage.g.id
+        sausage.db.commit()
+        read = sausage.call('get', f'{ORDERS}/{order["id"]}')
+        assert _dec(read['processing_loss']['weight_in_g']) == Decimal('2036')
+        assert read['unweighed_ingredients'] == []
+
     def test_a_line_that_cannot_be_weighed_leaves_the_bound_unknown(
         self, sausage: Sausage
     ) -> None:

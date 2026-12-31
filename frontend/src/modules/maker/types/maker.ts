@@ -57,6 +57,9 @@ export type ProductionOrderFinish =
 export type ProductionPortionCreate =
   components["schemas"]["ProductionPortionCreate"];
 
+/** One step ticked off: its day and, where kept, the time and the weight. */
+export type ProductionStepTick = components["schemas"]["ProductionStepTick"];
+
 /** A run already made, with the best-before and the ingredient batches its
  * closing decides. */
 export type ProductionMadeCreate =
@@ -118,8 +121,6 @@ export type CostBreakdownEntry = components["schemas"]["CostBreakdownEntry"];
 
 export type CostBreakdownResponse =
   components["schemas"]["CostBreakdownResponse"];
-/** What the production sheet records: a run already made, or one planned. */
-export type ProductionMode = "made" | "planned";
 
 /** What the form asks the preview: the run, plus what it really used. */
 export type ProductionPreviewInput =
@@ -211,6 +212,10 @@ export type RecipeCreateInput = WithServerDefaults<
 >;
 export type ProductionOrderCreateInput = WithServerDefaults<
   ProductionOrderCreate,
+  "confirm_shortage"
+>;
+export type ProductionStartedCreateInput = WithServerDefaults<
+  components["schemas"]["ProductionStartedCreate"],
   "confirm_shortage"
 >;
 export type ProductionMadeCreateInput = WithServerDefaults<

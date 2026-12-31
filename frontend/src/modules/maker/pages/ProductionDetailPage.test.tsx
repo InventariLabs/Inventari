@@ -37,6 +37,7 @@ import {
 import { mockPhoneViewport, mockResizableViewport } from "@/test/viewport";
 import { withLanguage } from "@/test/mocks/i18n";
 import { http, HttpResponse } from "msw";
+import { toast } from "sonner";
 import { server } from "@/test/mocks/server";
 
 const draftOrder: ProductionOrder = {
@@ -89,8 +90,19 @@ vi.mock("@/modules/maker/hooks/useProduction", () => ({
   }),
   useUpdateProductionOrder: () => ({
     mutate: updateMutate,
+    mutateAsync: updateMutate,
     isPending: false,
   }),
+  useProductionOrders: () => ({ data: undefined }),
+  useProductionPreview: () => ({
+    data: undefined,
+    error: null,
+    isFetching: false,
+    refetch: vi.fn(),
+  }),
+  useCreateProductionOrder: () => ({ mutate: vi.fn(), isPending: false }),
+  useRecordMadeProduction: () => ({ mutate: vi.fn(), isPending: false }),
+  useStartNewProduction: () => ({ mutate: vi.fn(), isPending: false }),
   useCompleteProduction: () => ({
     mutateAsync: completeMutate,
     isPending: false,
@@ -222,7 +234,7 @@ describe("ProductionDetailPage — the manager's cancel", () => {
     // reason beside it, so nobody is left wondering why it is missing.
     currentOrder = draftOrder;
     signInWith(["maker:read", "maker:write", "items:write"]);
-    renderPage();
+    renderWithHeaderActions();
     expect(
       screen.getByTestId("maker-detail-complete-button"),
     ).toBeInTheDocument();
@@ -240,7 +252,7 @@ describe("ProductionDetailPage — the manager's cancel", () => {
   it("offers Cancel to an account holding maker:manage", () => {
     currentOrder = draftOrder;
     signInWith(["maker:read", "maker:write", "maker:manage", "items:write"]);
-    renderPage();
+    renderWithHeaderActions();
     expect(screen.getByTestId("maker-detail-cancel-button")).toBeEnabled();
   });
 });
@@ -249,7 +261,7 @@ describe("ProductionDetailPage — the cancel question", () => {
   it("pairs 'Yes, cancel batch' with a dismiss that does not read Cancel", () => {
     currentOrder = draftOrder;
     signInWith(["maker:read", "maker:write", "maker:manage", "items:write"]);
-    renderPage();
+    renderWithHeaderActions();
     fireEvent.click(screen.getByTestId("maker-detail-cancel-button"));
 
     const dialog = screen.getByRole("alertdialog");
@@ -266,7 +278,10 @@ describe("ProductionDetailPage — the cancel question", () => {
 });
 
 describe("ProductionDetailPage — the refusal says which shortage happened", () => {
-  const shortageError = (shortAtCreate: boolean) => {
+  const shortageError = (
+    shortAtCreate: boolean,
+    entry: Record<string, unknown> = {},
+  ) => {
     const response: AxiosResponse = {
       data: {
         detail: {
@@ -282,6 +297,7 @@ describe("ProductionDetailPage — the refusal says which shortage happened", ()
               uom_symbol: "kg",
               convertible: true,
               available_uom_symbol: "kg",
+              ...entry,
             },
           ],
         },
@@ -341,25 +357,30 @@ describe("ProductionDetailPage — the refusal says which shortage happened", ()
     ).not.toBeInTheDocument();
   });
 
-  it("says a refused start could not start, not that it could not finish", async () => {
-    // Starting takes the ingredients off the shelf: a shortage there is a
-    // batch that cannot begin, and nothing about it was ever finished.
+  it("starts a plan allowing a shortage, and names a unit it cannot count", async () => {
+    // What is short is taken as far as the records go; only a line whose unit
+    // cannot be compared with its stock still refuses.
     currentOrder = draftOrder;
-    startMutate.mockRejectedValueOnce(shortageError(true));
+    startMutate.mockClear();
+    startMutate.mockRejectedValueOnce(
+      shortageError(true, { shortage: null, convertible: false }),
+    );
     renderPage();
-    fireEvent.click(screen.getByTestId("maker-detail-start-button"));
     await act(async () => {
-      fireEvent.click(
-        within(screen.getByRole("alertdialog")).getByRole("button", {
-          name: "Start batch",
-        }),
-      );
+      fireEvent.click(screen.getByTestId("maker-detail-start-button"));
     });
 
-    expect(await screen.findByText(/cannot start/i)).toBeInTheDocument();
+    expect(startMutate).toHaveBeenCalledWith({
+      orderId: "ord-1",
+      data: expect.objectContaining({
+        started_on: todayIso(),
+        allow_shortfall: true,
+      }),
+    });
+    expect(
+      await screen.findByText("Cannot continue — a unit does not match"),
+    ).toBeInTheDocument();
     expect(screen.queryByText(/cannot finish/i)).not.toBeInTheDocument();
-    expect(screen.queryByText(/created over stock/i)).not.toBeInTheDocument();
-    expect(screen.queryByText(/Already made/)).not.toBeInTheDocument();
   });
 
   it("names the refused step as its button does, and says why", async () => {
@@ -429,7 +450,7 @@ describe("ProductionDetailPage — the stock moves did not load", () => {
   });
 
   it("says so, with a retry, instead of leaving out the table without a word", () => {
-    currentOrder = draftOrder;
+    currentOrder = { ...draftOrder, status: "IN_PROGRESS" };
     stockMovesRead.failed = true;
     signInWith(["maker:read", "maker:write", "items:write"]);
     renderPage();
@@ -442,7 +463,7 @@ describe("ProductionDetailPage — the stock moves did not load", () => {
 
 describe("ProductionDetailPage — an account that may only read", () => {
   const ACTIONS = [
-    "maker-detail-edit-button",
+    "maker-detail-plan-button",
     "maker-detail-start-button",
     "maker-detail-complete-button",
     "maker-detail-duplicate-button",
@@ -484,10 +505,11 @@ describe("ProductionDetailPage — an account that may write the module but not 
     signInWith(["maker:read", "maker:write", "maker:manage"]);
   });
 
-  it("offers a draft Edit and Duplicate but not Start or Complete", () => {
+  it("offers a draft its plan and Duplicate but not Start or Complete", () => {
     currentOrder = draftOrder;
-    renderPage();
-    expect(screen.getByTestId("maker-detail-edit-button")).toBeInTheDocument();
+    renderWithHeaderActions();
+    expect(screen.getByTestId("maker-detail-plan-button")).toBeInTheDocument();
+    openDots();
     expect(
       screen.getByTestId("maker-detail-duplicate-button"),
     ).toBeInTheDocument();
@@ -526,56 +548,84 @@ describe("ProductionDetailPage — an account that may write the module but not 
   });
 });
 
-describe("ProductionDetailPage edit + duplicate", () => {
-  it("shows an Edit button for DRAFT orders", () => {
-    currentOrder = draftOrder;
+describe("ProductionDetailPage — changing a plan, and duplicating", () => {
+  it("saves a plan changed on its own page", async () => {
+    currentOrder = { ...draftOrder, production_date: "2999-01-05" };
+    updateMutate.mockClear();
+    updateMutate.mockResolvedValue({});
     renderPage();
-    expect(screen.getByTestId("maker-detail-edit-button")).toBeInTheDocument();
+    // Saved as it stands, there is nothing to save.
+    expect(screen.getByTestId("maker-detail-plan-button")).toBeDisabled();
+
+    fireEvent.change(screen.getByTestId("maker-create-qty-input"), {
+      target: { value: "7" },
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByTestId("maker-detail-plan-button"));
+    });
+
+    expect(updateMutate).toHaveBeenCalledWith({
+      orderId: "ord-1",
+      data: {
+        planned_qty: "7",
+        production_date: "2999-01-05",
+        notes: null,
+      },
+    });
   });
 
-  it("shows a Duplicate button for any order", () => {
-    currentOrder = draftOrder;
+  it("says why a changed plan was not saved", async () => {
+    currentOrder = { ...draftOrder, production_date: "2999-01-05" };
+    updateMutate.mockRejectedValueOnce(new Error("offline"));
     renderPage();
-    expect(
-      screen.getByTestId("maker-detail-duplicate-button"),
-    ).toBeInTheDocument();
+
+    fireEvent.change(screen.getByTestId("maker-create-qty-input"), {
+      target: { value: "7" },
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByTestId("maker-detail-plan-button"));
+    });
+
+    expect(toast.error).toHaveBeenCalled();
   });
 
-  it("hides the Edit button for non-DRAFT orders but keeps Duplicate", () => {
+  it("saves what was changed before it starts the plan", async () => {
+    currentOrder = draftOrder;
+    updateMutate.mockClear();
+    updateMutate.mockResolvedValue({});
+    startMutate.mockClear();
+    startMutate.mockResolvedValue({});
+    renderPage();
+
+    fireEvent.change(screen.getByTestId("maker-create-qty-input"), {
+      target: { value: "7" },
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByTestId("maker-detail-start-button"));
+    });
+
+    expect(updateMutate).toHaveBeenCalledWith({
+      orderId: "ord-1",
+      data: { planned_qty: "7", notes: null },
+    });
+    expect(updateMutate.mock.invocationCallOrder[0]).toBeLessThan(
+      startMutate.mock.invocationCallOrder[0]!,
+    );
+  });
+
+  it("keeps Duplicate for a finished run", () => {
     currentOrder = { ...draftOrder, status: "COMPLETED" };
     renderWithHeaderActions();
     openDots();
     expect(
-      screen.queryByTestId("maker-detail-edit-button"),
-    ).not.toBeInTheDocument();
-    expect(
       screen.getByTestId("maker-detail-duplicate-button"),
     ).toBeInTheDocument();
   });
 
-  it("toggles the edit form and saves via update mutation", () => {
-    currentOrder = draftOrder;
-    renderPage();
-    fireEvent.click(screen.getByTestId("maker-detail-edit-button"));
-    expect(screen.getByTestId("maker-order-edit-form")).toBeInTheDocument();
-
-    fireEvent.change(screen.getByTestId("maker-edit-planned-qty"), {
-      target: { value: "7" },
-    });
-    fireEvent.click(screen.getByTestId("maker-edit-save"));
-
-    expect(updateMutate).toHaveBeenCalledWith(
-      {
-        orderId: "ord-1",
-        data: { planned_qty: "7", production_date: null, notes: null },
-      },
-      expect.objectContaining({ onSuccess: expect.any(Function) }),
-    );
-  });
-
   it("calls duplicate mutation with the order id", () => {
     currentOrder = draftOrder;
-    renderPage();
+    renderWithHeaderActions();
+    openDots();
     fireEvent.click(screen.getByTestId("maker-detail-duplicate-button"));
     expect(duplicateMutate).toHaveBeenCalledWith(
       "ord-1",
@@ -716,6 +766,7 @@ describe("ProductionDetailPage header identity", () => {
         },
       ],
     };
+    signInWith(["maker:read"]);
     renderPage();
 
     expect(screen.getByText("Planned consumption")).toBeInTheDocument();
@@ -729,6 +780,7 @@ describe("ProductionDetailPage header identity", () => {
   it("says a draft would consume nothing when its BOM is empty", () => {
     currentOrder = { ...draftOrder, recipe_id: "rec-1" };
     currentPlanned = { entries: [] };
+    signInWith(["maker:read"]);
     renderPage();
 
     expect(screen.getByText(/would consume nothing/i)).toBeInTheDocument();
@@ -836,6 +888,7 @@ describe("ProductionDetailPage — the forecast is the refusal's own list", () =
       },
     ]);
     currentPlanned = { entries: [waxEntry] };
+    signInWith(["maker:read"]);
     renderPage();
 
     expect(screen.getByText(/1 ingredient short/i)).toBeInTheDocument();
@@ -859,6 +912,7 @@ describe("ProductionDetailPage — the forecast is the refusal's own list", () =
       },
     ]);
     currentPlanned = { entries: [waxEntry] };
+    signInWith(["maker:read"]);
     renderPage();
 
     expect(screen.getByText(/1 ingredient short/i)).toBeInTheDocument();
@@ -925,22 +979,6 @@ describe("ProductionDetailPage — undoing a completed run", () => {
   });
 });
 
-describe("ProductionDetailPage — the action row fits a phone", () => {
-  it("wraps instead of running off the screen", () => {
-    // At 390 px one unwrapped line of buttons runs past the edge under an
-    // overflow-hidden ancestor, cutting the only ways to act on the run.
-    for (const status of ["DRAFT", "IN_PROGRESS"] as const) {
-      currentOrder = { ...draftOrder, status };
-      const { unmount } = renderPage();
-      const row = screen.getByTestId(
-        "maker-detail-duplicate-button",
-      ).parentElement;
-      expect(row?.className).toContain("flex-wrap");
-      unmount();
-    }
-  });
-});
-
 describe("ProductionDetailPage — the draft says when its quantities are read", () => {
   it("tells the reader the BOM is read at completion, not frozen at creation", () => {
     // Editing a BOM line while an order is open changes what that order
@@ -962,6 +1000,7 @@ describe("ProductionDetailPage — the draft says when its quantities are read",
         },
       ],
     };
+    signInWith(["maker:read"]);
     renderPage();
 
     expect(
@@ -1015,7 +1054,9 @@ describe("ProductionDetailPage — closing a run dates its batch and names its i
     renderPage();
 
     fireEvent.click(screen.getByTestId("maker-detail-complete-button"));
-    const scan = await screen.findByTestId("maker-batch-scan-input");
+    const scan = await within(screen.getByRole("alertdialog")).findByTestId(
+      "maker-batch-scan-input",
+    );
     fireEvent.change(scan, { target: { value: "H-LATE" } });
     fireEvent.keyDown(scan, { key: "Enter" });
     typeWhatCameOut("5");
@@ -1076,9 +1117,7 @@ describe("ProductionDetailPage — a batch under way", () => {
     expect(setHeader).toHaveBeenLastCalledWith(
       expect.objectContaining({
         title: "Jar · batch BOCZ-0001",
-        subtitle: expect.stringMatching(
-          /^In progress since .*2026.* · planned about 5/,
-        ),
+        subtitle: expect.stringMatching(/^Since .*4/),
       }),
     );
   });
@@ -1180,7 +1219,7 @@ describe("ProductionDetailPage — a draft on a phone", () => {
     );
   });
 
-  it("has finishing and starting in the bar, the rest behind the dots", async () => {
+  it("has starting in the bar, the rest on the page and behind the dots", async () => {
     renderOnPhone();
 
     const bar = await screen.findByRole("region", { name: "Actions" });
@@ -1188,34 +1227,33 @@ describe("ProductionDetailPage — a draft on a phone", () => {
       within(bar).getByTestId("maker-detail-start-button"),
     ).toBeInTheDocument();
     expect(
-      within(bar).getByTestId("maker-detail-complete-button"),
+      screen.getByTestId("maker-detail-complete-button"),
     ).toBeInTheDocument();
-    expect(screen.queryByTestId("maker-detail-edit-button")).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "More actions" }));
     const sheet = screen.getByRole("dialog", { name: "More actions" });
-    for (const id of ["edit", "duplicate", "cancel"]) {
+    for (const id of ["duplicate", "cancel"]) {
       expect(
         within(sheet).getByTestId(`maker-detail-${id}-button`),
       ).toBeInTheDocument();
     }
   });
 
-  it("has no bar for an account that may not post stock", async () => {
+  it("only plans, for an account that may not post stock", async () => {
     signInWith(["maker:read", "maker:write"]);
     renderOnPhone();
 
-    fireEvent.click(
-      await screen.findByRole("button", { name: "More actions" }),
-    );
-    expect(screen.getByTestId("maker-detail-edit-button")).toBeInTheDocument();
+    const bar = await screen.findByRole("region", { name: "Actions" });
+    expect(
+      within(bar).getByTestId("maker-detail-plan-button"),
+    ).toBeInTheDocument();
     expect(screen.queryByTestId("maker-detail-start-button")).toBeNull();
     expect(screen.queryByTestId("maker-detail-complete-button")).toBeNull();
   });
 
   it.each([
-    { status: "DRAFT", step: "start" },
-    { status: "IN_PROGRESS", step: "finish" },
+    { status: "DRAFT", step: "complete" },
+    { status: "IN_PROGRESS", step: "cancel" },
     { status: "COMPLETED", step: "reverse" },
   ] as const)(
     "keeps the $step dialog of a $status run across a change of width",
@@ -1243,7 +1281,7 @@ describe("ProductionDetailPage — a draft on a phone", () => {
     renderWithHeaderActions();
     resize(true);
 
-    fireEvent.click(screen.getByTestId("maker-detail-start-button"));
+    fireEvent.click(screen.getByTestId("maker-detail-complete-button"));
     const dialog = screen.getByRole("alertdialog");
 
     resize(false);
@@ -1303,25 +1341,28 @@ describe("ProductionDetailPage — a batch on a phone", () => {
     return setHeader;
   }
 
-  it("puts the number in the title and the product under it", () => {
-    const setHeader = renderOnPhone(underWay);
+  it("says under the title when the run should be ready", () => {
+    const setHeader = renderOnPhone({
+      ...underWay,
+      steps: [{ text: "Cure", wait_minutes: "10080", done_on: null }],
+    });
 
     expect(setHeader).toHaveBeenLastCalledWith(
       expect.objectContaining({
-        title: "BOCZ-0001",
-        subtitle: expect.stringMatching(/^Jar · Planned 5/),
+        title: "Jar",
+        subtitle: expect.stringMatching(/^BOCZ-0001 · Ready /),
       }),
     );
   });
 
-  it("opens a used material to read what a unit of it cost", () => {
-    renderOnPhone(underWay);
+  it("keeps the ingredients and their cost behind one row", () => {
+    renderOnPhone({ ...underWay, material_cost: "6.00" });
 
-    const row = screen.getByTestId("maker-ingredient-row");
-    expect(row).toHaveTextContent("Sugar");
-    expect(row).not.toHaveTextContent(/3\.00/);
-    fireEvent.click(within(row).getByRole("button", { expanded: false }));
-    expect(row).toHaveTextContent(/3\.00/);
+    const side = screen.getByTestId("maker-run-side");
+    expect(side).not.toHaveAttribute("open");
+    expect(side).toHaveTextContent("Ingredients and cost");
+    expect(side).toHaveTextContent("Sugar");
+    expect(screen.getByTestId("maker-run-cost")).toHaveTextContent("6.00");
   });
 
   it("keeps the ready part and the records folded, a row each", () => {
@@ -1335,10 +1376,9 @@ describe("ProductionDetailPage — a batch on a phone", () => {
     const records = screen.getByTestId("maker-run-records");
     expect(records).not.toHaveAttribute("open");
     expect(records).toHaveTextContent("slow fire");
-    expect(screen.getByText("Created")).toBeInTheDocument();
   });
 
-  it("names the ingredients without a cost under the figures, not among them", () => {
+  it("names the ingredients without a cost under the figure", () => {
     const [line] = underWay.lines!;
     renderOnPhone({
       ...underWay,
@@ -1346,20 +1386,16 @@ describe("ProductionDetailPage — a batch on a phone", () => {
     });
 
     const gap = screen.getByText(/missing from this total: Sugar/);
-    const cost = screen.getByText("Ingredient cost").parentElement!;
-    expect(cost).not.toContainElement(gap);
-    expect(within(cost).getByText("—")).toHaveAttribute(
-      "aria-describedby",
-      gap.id,
-    );
+    expect(
+      within(screen.getByTestId("maker-run-cost")).getByText("—"),
+    ).toHaveAttribute("aria-describedby", gap.id);
   });
 
-  it("goes to the produced item from its row", () => {
+  it("goes to the produced item from its card", () => {
     renderOnPhone(underWay);
 
-    const row = screen.getByTestId("maker-detail-produced-item-link");
-    expect(row).toHaveTextContent("Smoked jar");
-    fireEvent.click(row);
+    expect(screen.getByText("Smoked jar")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("maker-detail-produced-item-link"));
     expect(screen.getByTestId("item-page")).toHaveTextContent("item-9");
   });
 });

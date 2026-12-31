@@ -72,9 +72,12 @@ describe("what went into a closed run", () => {
     const bay = screen.getAllByTestId("maker-ingredient-row")[1];
     expect(bay).toHaveTextContent("—");
     expect(bay).toHaveTextContent("no cost recorded");
-    expect(screen.getByText(/missing from this total/)).toHaveTextContent(
-      "Bay leaf",
-    );
+    // Water from the tap has no cost either, and was never on a shelf.
+    const gap = screen.getByText(/missing from this total/);
+    expect(gap).toHaveTextContent("1 ingredient has no recorded cost");
+    expect(gap).toHaveTextContent("Bay leaf");
+    expect(bay).not.toHaveTextContent("stock");
+    expect(gap).not.toHaveTextContent("stock");
   });
 
   it("says what the records did not hold, on the line", () => {

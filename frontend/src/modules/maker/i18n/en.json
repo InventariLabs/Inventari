@@ -85,12 +85,7 @@
     }
   },
   "create": {
-    "title": "New batch",
-    "subtitle": "Record a batch you made, or plan one. Before you save, you see what it takes, what is short and what it costs.",
-    "productLabel": "What are you making?",
     "searchPlaceholder": "Name, SKU or barcode…",
-    "change": "Change",
-    "qtyLabel": "How much to make?",
     "storageLabel": "To location",
     "storagePlaceholder": "Choose where the output goes",
     "storageSearchPlaceholder": "Search by name or path…",
@@ -101,13 +96,11 @@
     "outputLotHint": "With a number you can later check what the batch was made from and who received it. Leave empty to have one given.",
     "guardName": "The batch",
     "hints": {
-      "product": "Pick what you are making to see the preview.",
-      "quantity": "Enter a planned quantity greater than zero to enable preview.",
-      "quantityMade": "Enter how much came out, greater than zero, to enable preview.",
-      "storage": "Select a target location to enable preview."
+      "quantity": "Enter a quantity greater than zero.",
+      "quantityMade": "Enter how much came out.",
+      "storage": "Choose where it goes."
     },
     "preview": "Preview cost",
-    "creating": "Creating…",
     "cancel": "Cancel",
     "success": "Batch saved",
     "errors": {
@@ -115,27 +108,10 @@
       "create": "Failed to save the batch"
     },
     "hasBom": "Has a recipe",
-    "mode": {
-      "label": "What are you recording?",
-      "made": "Already made",
-      "planned": "Planning to make"
-    },
-    "qtyLabelMade": "How much came out?",
-    "batchHintMade": "One batch of the recipe makes {{batch}}. Enter what came out, not the number of batches.",
-    "batchHintPlanned": "One batch of the recipe makes {{batch}}. Enter how much to make, not the number of batches.",
-    "dateLabel": "When",
-    "submitMade": "Save as made",
     "submitNeedsBom": "Add a recipe first",
     "submitNeedsIngredients": "Add ingredients to the recipe first",
-    "submitPlanned": "Plan the batch",
     "successMade": "Production recorded",
     "needs": {
-      "loading": "Checking stock…",
-      "headingMade": "Comes off stock",
-      "headingPlanned": "Will be needed",
-      "have": "{{have}} in stock",
-      "short": "{{have}} in stock, {{short}} short",
-      "unknown": "{{have}} in stock, in a unit the recipe cannot be compared with",
       "unnamed": "Unnamed ingredient",
       "unitFallback": "unit",
       "cost": "Costs you {{unitCost}} per {{unit}} · {{total}} in total",
@@ -143,18 +119,14 @@
       "marginLost": "You sell at {{price}}, which is {{result}} per {{unit}} below cost.",
       "savingsLeft": "In a shop it costs {{price}}; each {{unit}} you make saves {{result}}.",
       "savingsLost": "In a shop it costs {{price}}, {{result}} per {{unit}} less than making it.",
-      "enough": "Everything is in stock.",
       "unmeasurable": "An ingredient's unit cannot be compared with its stock, so the batch cannot say what to take. Fix the ingredient's unit in the recipe first.",
       "shortMade": "It is already made, so the goods were there — the stock records hold too little. The batch is saved, and the short ingredients are put up for a count.",
-      "shortPlanned": "This batch is short of some ingredients. You can plan it now and buy what is missing.",
       "addOne": "Add {{quantity}} of {{name}} to the shopping list",
       "addAll": "Add what is missing to the shopping list",
       "added": "Added to {{name}}",
       "alreadyListed": "Already on the shopping list",
       "addFailed": "Could not add to the shopping list"
-    },
-    "qtyNeedsProduct": "Pick a product first: the quantity is counted in its unit.",
-    "moreFold": "Batch number and notes"
+    }
   },
   "createRecipe": {
     "nameLabel": "Recipe name",
@@ -206,10 +178,10 @@
       "unitCost": "{{amount}} per {{unit}}",
       "unshelvedCost": "{{amount}} of this cost is not in stock: what was made was sold or used before the finish.",
       "unshelvedValue": "Output sold or used before the finish left at {{amount}} more than it came to cost.",
-      "totalCostGap_one": "{{count}} ingredient was drawn from stock with no cost, so it is missing from this total: {{names}}. The preview before saving can show a higher figure, because it may estimate a missing cost from other stock or supplier offers.",
-      "totalCostGap_other": "{{count}} ingredients were drawn from stock with no cost, so they are missing from this total: {{names}}. The preview before saving can show a higher figure, because it may estimate a missing cost from other stock or supplier offers.",
-      "closedRunCostGap_one": "{{count}} ingredient was drawn from stock with no cost, so it is missing from this total: {{names}}. This production is closed, so its cost stays unknown.",
-      "closedRunCostGap_other": "{{count}} ingredients were drawn from stock with no cost, so they are missing from this total: {{names}}. This production is closed, so their cost stays unknown.",
+      "totalCostGap_one": "{{count}} ingredient has no recorded cost, so it is missing from this total: {{names}}. The preview before saving can show a higher figure, because it may estimate a missing cost from other stock or supplier offers.",
+      "totalCostGap_other": "{{count}} ingredients have no recorded cost, so they are missing from this total: {{names}}. The preview before saving can show a higher figure, because it may estimate a missing cost from other stock or supplier offers.",
+      "closedRunCostGap_one": "{{count}} ingredient has no recorded cost, so it is missing from this total: {{names}}. This production is closed, so its cost stays unknown.",
+      "closedRunCostGap_other": "{{count}} ingredients have no recorded cost, so they are missing from this total: {{names}}. This production is closed, so their cost stays unknown.",
       "estimatedAtCompletion": "Estimated at completion",
       "takenSoFar": "Ingredient cost"
     },
@@ -256,8 +228,6 @@
     "duplicate": "Duplicate",
     "duplicated": "Copy created",
     "duplicateFailed": "Could not make a copy",
-    "plannedQty": "Planned qty",
-    "productionDate": "Production date",
     "notes": "Notes",
     "tabs": {
       "composition": "Ingredients",
@@ -600,7 +570,6 @@
     "warnConfirm": "Plan anyway",
     "completeShortage": "Cannot finish the batch — not enough stock",
     "completeNeedsStock": "Only “Already made” saves a batch without it, as that one already exists.",
-    "startShortage": "Cannot start — not enough ingredients",
     "completeShortageHint": "These ingredients ran out since the batch was planned.",
     "unknown_one": "{{count}} ingredient cannot be compared",
     "unknown_other": "{{count}} ingredients cannot be compared",
@@ -642,7 +611,7 @@
   },
   "costSource": {
     "last_purchase": "price from the last purchase",
-    "none": "no cost recorded for this stock"
+    "none": "no cost recorded"
   },
   "cost": {
     "gap": {
@@ -701,19 +670,9 @@
     "missingNames": "Missing: {{names}}"
   },
   "progress": {
-    "start": "Start batch",
-    "startConfirm": {
-      "title": "Start this batch?",
-      "description": "The ingredients leave your stock today, but the batch stays open. You can add ready parts to stock and finish it on a later day."
-    },
-    "startDay": "Day it started",
     "startSuccess": "Batch started — the ingredients are taken",
-    "startFailed": "Could not start the batch",
     "startedOn": "Started",
     "finish": "Finish batch",
-    "finishConfirm": {
-      "description": "What is still to come out of the batch is added to stock now, and the batch closes at what it cost."
-    },
     "finishQty": "How much the whole batch made",
     "finishQtyHint": "Weigh or count what the whole batch made; the plan was {{planned}}.",
     "finishQtyEstimated": "Weigh or count what the whole batch made; the estimate was {{planned}}.",
@@ -734,16 +693,12 @@
     "portionAdded": "Ready part added to stock",
     "portionFailed": "Could not add the ready part",
     "steps": "Steps",
-    "stepDay": "Day “{{step}}” was done",
     "stepNotDone": "not ticked",
     "stepFailed": "Could not save the step",
     "cancelConfirm": "Cancelling gives the ingredients this batch took back to their stock, in the batches they came from. A batch that has already added ready parts to stock is finished instead.",
     "finishQtyPortions": "Parts already added count. Left empty, the batch made what they add up to: {{sum}}.",
     "portionOrFinish": "Part of it ready? Add it to stock now and the batch stays open. Finish the batch when it is all done: the rest goes into stock and the batch closes at what it cost.",
-    "summary": "In progress since {{day}} · planned about {{qty}}",
     "partFold": "Part already ready? Add it to stock now — the batch stays open",
-    "partRow": "Add a ready part to stock",
-    "partRowHint": "The batch stays open",
     "recordsFold": "Stock changes, photos and notes",
     "usedFold": "A different amount went in than planned? Correct the ingredients",
     "lossSentence": "{{in}} went in, {{out}} came out: a processing loss of {{percent}}%.",
@@ -999,12 +954,6 @@
     "confirm": "Yes, this batch made that much"
   },
   "fromIngredients": {
-    "source": {
-      "label": "Size the batch by",
-      "output": "The output",
-      "ingredients": "What goes in"
-    },
-    "wentIn": "What goes in",
     "unitOf": "Unit of {{name}}",
     "method": {
       "label": "Estimate the output",
@@ -1013,8 +962,6 @@
       "limiting": "By the limiting ingredient",
       "limitingHint": "The ingredient there is least of sets the number of batches. Suits baking and counted pieces."
     },
-    "estimating": "Estimating…",
-    "incomplete": "Enter a quantity for every ingredient; 0 for one you left out.",
     "requirement": "Say what goes in, so the output can be estimated.",
     "estimate": "Estimated output: {{qty}}",
     "byWeight": "From {{putIn}}: about {{output}}",
@@ -1026,16 +973,14 @@
     "fraction": "The quantity of {{names}} is finer than the unit it is kept in allows: a product counted in whole pieces leaves stock in whole pieces.",
     "nothing": "Nothing is put in yet.",
     "completeHint": "Weigh or count what came out; the estimate was {{planned}}. The ingredients you entered are taken from stock, whatever came out, unless you change them below.",
-    "quantityFixed": "The quantity is estimated from the ingredients. To change what goes in, plan a new batch.",
     "plannedHint": "What this batch will take, as entered. Nothing has left stock yet.",
     "estimateSummary": "Estimated: {{qty}}",
     "estimateSuffix": "estimated: {{qty}}",
     "perBatch": "{{qty}} per batch",
     "percent": "{{value}}%",
-    "scaleFrom": "Enter how much {{name}} you have; the other ingredients follow in proportion. An amount you change stays as you typed it.",
-    "scaleFromClasses": "Enter how much of each class you have; the other ingredients follow their total weight. An amount you change stays as you typed it.",
     "classLabel": "{{group}} · {{name}}",
     "follow": "Follow the proportion again",
+    "followNamed": "Follow the proportion again: {{name}}",
     "fillClass": "Another product for {{group}}",
     "fillClassLabel": "Product for {{group}}",
     "fillWithOwn": "Back to {{name}}",
@@ -1112,7 +1057,6 @@
     "wait": "Waiting",
     "waitOf": "Waiting after step {{number}}",
     "waits": "waits {{duration}}",
-    "waitsUntil": "waits {{duration}}, until {{date}}",
     "waitHint": "Waiting — drying, cooling, resting — stays with the step but is not labour: only work is costed.",
     "duration": {
       "minutes_one": "{{value}} min",
@@ -1219,5 +1163,67 @@
     "makeAgainShort": "Again",
     "noMoves": "Nothing moved in stock.",
     "undone": "Undone: the ingredients went back to stock and what was made was removed from it."
+  },
+  "start": {
+    "title": "Make something",
+    "whatMaking": "What are you making?",
+    "haveNamed": "{{name}}: how much do you have?",
+    "have": "How much do you have?",
+    "cameOut": "How much came out?",
+    "want": "How much should come out?",
+    "howMany": "How many are you making?",
+    "askOutput": "Enter how much should come out instead",
+    "askMain": "Enter what you have instead",
+    "weighOut": "Weigh out",
+    "weighed": "Weighed: {{name}}",
+    "correct": "Correct {{name}}: {{quantity}}",
+    "youHave": "you have {{quantity}}",
+    "noneInStock": "none in stock",
+    "unitMismatch": "unit does not match",
+    "more": "More",
+    "missingTitle": "Not in stock",
+    "canStart": "You can start anyway.",
+    "canPlan": "You can plan it anyway.",
+    "steps": "Steps",
+    "day": "Starting",
+    "start": "Start making",
+    "plan": "Plan it",
+    "saveMade": "Save as made",
+    "alreadyMade": "Already made",
+    "notYet": "Not made yet",
+    "planSaved": "Plan saved"
+  },
+  "making": {
+    "today": "today",
+    "tomorrow": "tomorrow",
+    "about": "about {{time}}",
+    "when": "When",
+    "time": "Time",
+    "weightNow": "Weight now, if you weigh it",
+    "done": "Done",
+    "undo": "Undo this step",
+    "guardName": "The step",
+    "waitsUntil": "Still waiting. Ready: {{until}}.",
+    "thenWaits": "Then it waits {{duration}}, ready: {{until}}.",
+    "waiting": "Waits {{duration}}, until {{until}}",
+    "waited": "Waited {{duration}}, until {{until}}",
+    "weighedAt": "Weighed {{weight}}",
+    "openStep": "Open: {{step}}",
+    "correctStep": "Correct: {{step}}",
+    "expected": "Expected about {{quantity}}",
+    "notYet": "Not yet",
+    "weighStep": "Weigh the ingredients",
+    "wentInFigure": "{{weight}} went in",
+    "wentIn": "Went in",
+    "comesOut": "Comes out",
+    "cost": "Cost of ingredients",
+    "wasMissing": "{{quantity}} was not in stock",
+    "weights": "Weight",
+    "ingredients": "Ingredients",
+    "ingredientsAndCost": "Ingredients and cost",
+    "readyOn": "Ready {{when}}",
+    "since": "Since {{day}}",
+    "stop": "Stop",
+    "finish": "Finish"
   }
 }

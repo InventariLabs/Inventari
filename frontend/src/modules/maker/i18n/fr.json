@@ -85,12 +85,7 @@
     }
   },
   "create": {
-    "title": "Nouveau lot",
-    "subtitle": "Enregistrez un lot déjà fait, ou planifiez-en un. Avant l’enregistrement, vous voyez ce qu’il consomme, ce qui manque et ce qu’il coûte.",
-    "productLabel": "Que fabriquez-vous ?",
     "searchPlaceholder": "Nom, SKU ou code-barres…",
-    "change": "Modifier",
-    "qtyLabel": "Combien fabriquer ?",
     "storageLabel": "Emplacement cible",
     "storagePlaceholder": "Sélectionner l'emplacement cible",
     "storageSearchPlaceholder": "Rechercher par nom ou chemin…",
@@ -101,13 +96,11 @@
     "outputLotHint": "Avec un numéro, vous pourrez vérifier plus tard de quoi le lot a été fait et qui l'a reçu. Laissez vide pour qu'un numéro soit attribué.",
     "guardName": "Le lot",
     "hints": {
-      "product": "Choisissez ce que vous fabriquez pour voir l’aperçu.",
-      "quantity": "Saisissez une quantité prévue supérieure à zéro pour activer l’aperçu.",
-      "quantityMade": "Saisissez la quantité obtenue, supérieure à zéro, pour activer l’aperçu.",
-      "storage": "Sélectionnez un emplacement de destination pour activer l’aperçu."
+      "quantity": "Saisissez une quantité supérieure à zéro.",
+      "quantityMade": "Saisissez la quantité obtenue.",
+      "storage": "Choisissez la destination."
     },
     "preview": "Aperçu des coûts",
-    "creating": "Création…",
     "cancel": "Annuler",
     "success": "Lot enregistré",
     "errors": {
@@ -115,27 +108,10 @@
       "create": "Impossible d'enregistrer le lot"
     },
     "hasBom": "A une formule",
-    "mode": {
-      "label": "Que voulez-vous enregistrer ?",
-      "made": "Déjà fabriqué",
-      "planned": "À fabriquer"
-    },
-    "qtyLabelMade": "Combien en est sorti ?",
-    "batchHintMade": "Un lot de la formule donne {{batch}}. Saisissez ce qui est sorti, pas le nombre de lots.",
-    "batchHintPlanned": "Un lot de la formule donne {{batch}}. Saisissez combien fabriquer, pas le nombre de lots.",
-    "dateLabel": "Quand",
-    "submitMade": "Enregistrer comme fabriqué",
     "submitNeedsBom": "Ajoutez d'abord une formule",
     "submitNeedsIngredients": "Ajoutez d'abord des ingrédients à la formule",
-    "submitPlanned": "Planifier le lot",
     "successMade": "Production enregistrée",
     "needs": {
-      "loading": "Vérification du stock…",
-      "headingMade": "Sortira du stock",
-      "headingPlanned": "Sera nécessaire",
-      "have": "{{have}} en stock",
-      "short": "{{have}} en stock, il manque {{short}}",
-      "unknown": "{{have}} en stock, dans une unité impossible à comparer à la formule",
       "unnamed": "Ingrédient sans nom",
       "unitFallback": "unité",
       "cost": "Vous coûte {{unitCost}} par {{unit}} · {{total}} au total",
@@ -143,18 +119,14 @@
       "marginLost": "Vous vendez à {{price}}, soit {{result}} par {{unit}} sous le coût.",
       "savingsLeft": "En magasin, il coûte {{price}} : vous économisez {{result}} sur chaque {{unit}} fabriqué.",
       "savingsLost": "En magasin, il coûte {{price}}, soit {{result}} par {{unit}} de moins que la fabrication.",
-      "enough": "Tout est en stock.",
       "unmeasurable": "L’unité d’un ingrédient ne peut pas être comparée à son stock : le lot ne peut pas dire quoi retirer. Corrigez d’abord l’unité de la ligne de la formule.",
       "shortMade": "C’est déjà fabriqué, les ingrédients étaient donc là — le stock enregistré est trop bas. Le lot est enregistré et les ingrédients manquants sont mis à compter.",
-      "shortPlanned": "Il manque des ingrédients pour ce lot. Vous pouvez le planifier maintenant et acheter ce qui manque.",
       "addOne": "Ajouter {{quantity}} de {{name}} à la liste de courses",
       "addAll": "Ajouter ce qui manque à la liste de courses",
       "added": "Ajouté à {{name}}",
       "alreadyListed": "Déjà sur la liste de courses",
       "addFailed": "Impossible d’ajouter à la liste de courses"
-    },
-    "qtyNeedsProduct": "Choisissez d'abord un produit : la quantité est comptée dans son unité.",
-    "moreFold": "Numéro de lot et notes"
+    }
   },
   "createRecipe": {
     "nameLabel": "Nom de la formule",
@@ -206,10 +178,10 @@
       "unitCost": "{{amount}} / {{unit}}",
       "unshelvedCost": "{{amount}} de ce coût ne figure pas en stock : ce qui a été fait a été vendu ou utilisé avant la clôture.",
       "unshelvedValue": "Ce qui a été vendu ou utilisé avant la clôture est sorti du stock à {{amount}} de plus que son coût final.",
-      "totalCostGap_one": "{{count}} ingrédient a été prélevé sur un stock sans coût, il manque donc dans ce total : {{names}}. L'aperçu avant l'enregistrement peut afficher un montant plus élevé, car il peut estimer un coût manquant d'après un autre stock ou des offres de fournisseurs.",
-      "totalCostGap_other": "{{count}} ingrédients ont été prélevés sur un stock sans coût, ils manquent donc dans ce total : {{names}}. L'aperçu avant l'enregistrement peut afficher un montant plus élevé, car il peut estimer un coût manquant d'après un autre stock ou des offres de fournisseurs.",
-      "closedRunCostGap_one": "{{count}} ingrédient a été prélevé sur un stock sans coût, il manque donc dans ce total : {{names}}. La fabrication est clôturée, son coût restera donc inconnu.",
-      "closedRunCostGap_other": "{{count}} ingrédients ont été prélevés sur un stock sans coût, ils manquent donc dans ce total : {{names}}. La fabrication est clôturée, leur coût restera donc inconnu.",
+      "totalCostGap_one": "{{count}} ingrédient n'a pas de coût enregistré, il manque donc dans ce total : {{names}}. L'aperçu avant l'enregistrement peut afficher un montant plus élevé, car il peut estimer un coût manquant d'après un autre stock ou des offres de fournisseurs.",
+      "totalCostGap_other": "{{count}} ingrédients n'ont pas de coût enregistré, ils manquent donc dans ce total : {{names}}. L'aperçu avant l'enregistrement peut afficher un montant plus élevé, car il peut estimer un coût manquant d'après un autre stock ou des offres de fournisseurs.",
+      "closedRunCostGap_one": "{{count}} ingrédient n'a pas de coût enregistré, il manque donc dans ce total : {{names}}. La fabrication est clôturée, son coût restera donc inconnu.",
+      "closedRunCostGap_other": "{{count}} ingrédients n'ont pas de coût enregistré, ils manquent donc dans ce total : {{names}}. La fabrication est clôturée, leur coût restera donc inconnu.",
       "estimatedAtCompletion": "Estimation à la clôture",
       "takenSoFar": "Coût des ingrédients"
     },
@@ -256,8 +228,6 @@
     "duplicate": "Dupliquer",
     "duplicated": "Copie créée",
     "duplicateFailed": "La copie n'a pas pu être créée",
-    "plannedQty": "Quantité prévue",
-    "productionDate": "Date de production",
     "notes": "Notes",
     "tabs": {
       "composition": "Ingrédients",
@@ -600,7 +570,6 @@
     "warnConfirm": "Planifier quand même",
     "completeShortage": "Impossible de terminer le lot — stock insuffisant",
     "completeNeedsStock": "Seul « Déjà fabriqué » enregistre un lot sans cela, car il existe déjà.",
-    "startShortage": "Démarrage impossible — ingrédients insuffisants",
     "completeShortageHint": "Ces ingrédients se sont épuisés depuis la planification du lot.",
     "unknown_one": "{{count}} ingrédient non comparable",
     "unknown_other": "{{count}} ingrédients non comparables",
@@ -642,7 +611,7 @@
   },
   "costSource": {
     "last_purchase": "prix du dernier achat",
-    "none": "aucun coût enregistré pour ce stock"
+    "none": "aucun coût enregistré"
   },
   "cost": {
     "gap": {
@@ -702,19 +671,9 @@
     "missingNames": "Il manque : {{names}}"
   },
   "progress": {
-    "start": "Démarrer le lot",
-    "startConfirm": {
-      "title": "Démarrer ce lot ?",
-      "description": "Les ingrédients sortent du stock aujourd’hui, mais le lot reste ouvert. Vous pouvez mettre les parties prêtes en stock et le terminer un autre jour."
-    },
-    "startDay": "Jour de démarrage",
     "startSuccess": "Lot démarré — les ingrédients sont prélevés",
-    "startFailed": "Impossible de démarrer le lot",
     "startedOn": "Démarré",
     "finish": "Terminer le lot",
-    "finishConfirm": {
-      "description": "Ce qui reste à sortir du lot est mis en stock maintenant, et le lot se clôt à son coût."
-    },
     "finishQty": "Quantité obtenue par tout le lot",
     "finishQtyHint": "Pesez ou comptez ce que tout le lot a donné ; le plan prévoyait {{planned}}.",
     "finishQtyEstimated": "Pesez ou comptez ce que tout le lot a donné ; l’estimation était de {{planned}}.",
@@ -735,16 +694,12 @@
     "portionAdded": "Partie prête mise en stock",
     "portionFailed": "Impossible d’ajouter la partie prête",
     "steps": "Étapes",
-    "stepDay": "Jour où « {{step}} » a été fait",
     "stepNotDone": "non cochée",
     "stepFailed": "Impossible d’enregistrer l’étape",
     "cancelConfirm": "L’annulation remet les ingrédients prélevés par ce lot dans leur stock, dans les lots d’où ils venaient. Un lot qui a déjà mis des parties prêtes en stock se termine à la place.",
     "finishQtyPortions": "Les parties déjà ajoutées comptent. Laissé vide, le lot a donné leur total : {{sum}}.",
     "portionOrFinish": "Une partie est prête ? Mettez-la en stock maintenant, le lot reste ouvert. Terminez le lot quand tout est prêt : le reste entre en stock et le lot se clôt à ce qu’il a coûté.",
-    "summary": "En cours depuis le {{day}} · environ {{qty}} prévus",
     "partFold": "Une partie déjà prête ? Mettez-la en stock dès maintenant, le lot reste ouvert",
-    "partRow": "Mettre en stock une partie prête",
-    "partRowHint": "Le lot reste ouvert",
     "recordsFold": "Mouvements de stock, photos et notes",
     "usedFold": "Une autre quantité que prévu ? Corrige les ingrédients",
     "lossSentence": "{{in}} mis, {{out}} obtenus : perte de fabrication de {{percent}} %.",
@@ -1005,12 +960,6 @@
     "confirm": "Oui, ce lot a donné cette quantité"
   },
   "fromIngredients": {
-    "source": {
-      "label": "Dimensionner le lot par",
-      "output": "La sortie",
-      "ingredients": "Ce qui entre"
-    },
-    "wentIn": "Ce qui entre",
     "unitOf": "Unité de {{name}}",
     "method": {
       "label": "Estimer la sortie",
@@ -1019,8 +968,6 @@
       "limiting": "D’après l’ingrédient limitant",
       "limitingHint": "L’ingrédient le plus juste fixe le nombre de lots. Pour la pâtisserie et les pièces comptées."
     },
-    "estimating": "Estimation…",
-    "incomplete": "Saisissez une quantité pour chaque ingrédient ; 0 pour un ingrédient omis.",
     "requirement": "Indiquez ce qui entre pour estimer la sortie.",
     "estimate": "Sortie estimée : {{qty}}",
     "byWeight": "À partir de {{putIn}} : environ {{output}}",
@@ -1032,16 +979,14 @@
     "fraction": "La quantité de {{names}} est plus fine que ne le permet son unité de stock : ce qui se compte en pièces entières sort en pièces entières.",
     "nothing": "Rien n’entre encore.",
     "completeHint": "Pesez ou comptez ce qui est sorti ; l’estimation était de {{planned}}. Ce que vous avez saisi comme mis est retiré du stock, quel que soit le résultat, sauf si vous le modifiez plus bas.",
-    "quantityFixed": "La quantité est estimée à partir des ingrédients. Pour changer ce qui entre, planifiez un nouveau lot.",
     "plannedHint": "Ce que ce lot prendra, tel que saisi. Rien n’est encore sorti du stock.",
     "estimateSummary": "Estimé : {{qty}}",
     "estimateSuffix": "estimé : {{qty}}",
     "perBatch": "{{qty}} par lot",
     "percent": "{{value}} %",
-    "scaleFrom": "Indiquez combien de {{name}} vous avez ; les autres lignes suivent dans la même proportion. Une ligne que vous modifiez reste telle que vous l’avez saisie.",
-    "scaleFromClasses": "Indiquez combien vous avez de chaque classe ; les autres lignes suivent le poids total. Une ligne que vous modifiez reste telle que vous l’avez saisie.",
     "classLabel": "{{group}} · {{name}}",
     "follow": "Suivre à nouveau la proportion",
+    "followNamed": "Suivre à nouveau la proportion : {{name}}",
     "fillClass": "Un autre produit pour {{group}}",
     "fillClassLabel": "Produit pour {{group}}",
     "fillWithOwn": "Revenir à {{name}}",
@@ -1118,7 +1063,6 @@
     "wait": "Attente",
     "waitOf": "Attente après l’étape {{number}}",
     "waits": "attente {{duration}}",
-    "waitsUntil": "attente {{duration}}, jusqu’au {{date}}",
     "waitHint": "L’attente — séchage, refroidissement, repos — reste avec l’étape mais n’est pas du travail : seul le travail est chiffré.",
     "duration": {
       "minutes_one": "{{value}} min",
@@ -1225,5 +1169,67 @@
     "makeAgainShort": "Refaire",
     "noMoves": "Aucun mouvement de stock.",
     "undone": "Annulé : les ingrédients sont revenus en stock et ce qui avait été fait en a été retiré."
+  },
+  "start": {
+    "title": "Fabriquer",
+    "whatMaking": "Que fabriquez-vous ?",
+    "haveNamed": "{{name}} : combien en avez-vous ?",
+    "have": "Combien en avez-vous ?",
+    "cameOut": "Combien avez-vous obtenu ?",
+    "want": "Combien doit-on obtenir ?",
+    "howMany": "Combien en faites-vous ?",
+    "askOutput": "Indiquer plutôt la quantité à obtenir",
+    "askMain": "Indiquer plutôt ce que vous avez",
+    "weighOut": "À peser",
+    "weighed": "Pesé : {{name}}",
+    "correct": "Corriger {{name}} : {{quantity}}",
+    "youHave": "vous avez {{quantity}}",
+    "noneInStock": "pas en stock",
+    "unitMismatch": "unité incompatible",
+    "more": "Plus",
+    "missingTitle": "Manque en stock",
+    "canStart": "Vous pouvez commencer quand même.",
+    "canPlan": "Vous pouvez le planifier quand même.",
+    "steps": "Étapes",
+    "day": "Début",
+    "start": "Commencer la fabrication",
+    "plan": "Planifier",
+    "saveMade": "Enregistrer comme fait",
+    "alreadyMade": "Déjà fait",
+    "notYet": "Pas encore fait",
+    "planSaved": "Plan enregistré"
+  },
+  "making": {
+    "today": "aujourd’hui",
+    "tomorrow": "demain",
+    "about": "vers {{time}}",
+    "when": "Quand",
+    "time": "Heure",
+    "weightNow": "Poids actuel, si vous pesez",
+    "done": "Fait",
+    "undo": "Annuler cette étape",
+    "guardName": "L’étape",
+    "waitsUntil": "En attente. Prêt : {{until}}.",
+    "thenWaits": "Ensuite, attente de {{duration}}, prêt : {{until}}.",
+    "waiting": "Repose {{duration}}, jusqu’à : {{until}}",
+    "waited": "A reposé {{duration}}, jusqu’à : {{until}}",
+    "weighedAt": "Pesait {{weight}}",
+    "openStep": "Ouvrir : {{step}}",
+    "correctStep": "Corriger : {{step}}",
+    "expected": "Attendu : environ {{quantity}}",
+    "notYet": "Pas encore",
+    "weighStep": "Peser les ingrédients",
+    "wentInFigure": "{{weight}} mis en œuvre",
+    "wentIn": "Mis en œuvre",
+    "comesOut": "Rendement",
+    "cost": "Coût des ingrédients",
+    "wasMissing": "{{quantity}} manquait en stock",
+    "weights": "Poids",
+    "ingredients": "Ingrédients",
+    "ingredientsAndCost": "Ingrédients et coût",
+    "readyOn": "Prêt : {{when}}",
+    "since": "Depuis {{day}}",
+    "stop": "Arrêter",
+    "finish": "Terminer"
   }
 }

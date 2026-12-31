@@ -76,7 +76,11 @@ export function UsedIngredientsFields({
             description={
               changed.has(row.templateId)
                 ? t("used.difference", {
-                    change: change(t, row, changed.get(row.templateId) ?? 0),
+                    change: usedChange(
+                      t,
+                      row,
+                      changed.get(row.templateId) ?? 0,
+                    ),
                   })
                 : undefined
             }
@@ -98,7 +102,7 @@ export function UsedIngredientsFields({
                   name: row.name,
                   taken: quantityText(t, row.taken, row.unit),
                   used: quantityText(t, qty, row.unit),
-                  change: change(t, row, qty),
+                  change: usedChange(t, row, qty),
                 })}
               </li>
             ))}
@@ -136,7 +140,7 @@ function UsedCheckbox({ used }: { used: UsedIngredients }) {
 }
 
 /** "+1 kg" or "−0.5 kg": what was typed against what the run takes. */
-function change(
+export function usedChange(
   t: Parameters<typeof quantityText>[0],
   row: UsedRow,
   qty: number,
