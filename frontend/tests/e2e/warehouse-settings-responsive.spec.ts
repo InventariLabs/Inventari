@@ -65,8 +65,9 @@ test("a tax rate is shown whole, up to 100.00", async ({ page }) => {
     }),
   );
   // One rate for the whole document puts its own "Default tax rate" field on
-  // the same screen.
+  // the same screen, when value tracking is on.
   await stubProfile(page, {
+    value_tracking_enabled: true,
     tax_handling: "SIMPLE_RATE",
     default_tax_rate: "23.00",
   });
