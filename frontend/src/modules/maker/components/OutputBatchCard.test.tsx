@@ -29,7 +29,8 @@ vi.mock("@/modules/maker/hooks/useBatches", () => ({
     release: { mutate: mocks.release, isPending: false },
   }),
 }));
-vi.mock("@/modules/shared/hooks/useUoms", () => ({
+vi.mock("@/modules/shared/hooks/useUoms", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/modules/shared/hooks/useUoms")>()),
   useUoms: () => ({
     data: [
       { id: "c1", name: "Unit", uoms: [{ id: "u1", symbol: "pcs" }] },

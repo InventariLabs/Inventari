@@ -1,3 +1,4 @@
+import { getUomCategoryName } from "@/modules/shared/hooks/useUoms";
 import { runBatches } from "@/modules/maker/lib/runBatches";
 import type { ProductionOrder } from "@/modules/maker/types/maker";
 import type { UomCategory } from "@/types";
@@ -23,10 +24,11 @@ export function outputKind(
   categories: UomCategory[] | undefined,
   symbol: string | null | undefined,
 ): "weight" | "volume" | "count" {
-  const category = (categories ?? []).find((cat) =>
-    cat.uoms?.some((u) => u.symbol === symbol),
-  );
-  if (category?.name === "Weight") return "weight";
-  if (category?.name === "Volume") return "volume";
+  const unit = (categories ?? [])
+    .flatMap((cat) => cat.uoms ?? [])
+    .find((u) => u.symbol === symbol);
+  const measure = getUomCategoryName(categories, unit?.id);
+  if (measure === "Weight") return "weight";
+  if (measure === "Volume") return "volume";
   return "count";
 }
