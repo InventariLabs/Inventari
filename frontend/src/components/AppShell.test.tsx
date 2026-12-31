@@ -535,6 +535,26 @@ describe("AppShell — the root clips the side without becoming a scroll contain
  * account menus ended up underneath it, visible in the tree and impossible to
  * click.
  */
+describe("AppShell — the line under the top bar", () => {
+  it("gives way to the one under a module's menu, and stays without a menu", () => {
+    const { container } = renderShell();
+    const header = container.querySelector("header")!;
+    const rule = /md:has-\[(\S+)\]:border-b-transparent/.exec(
+      header.className,
+    )?.[1];
+    // Tailwind writes a space of a selector as `_`.
+    const menuDrawn = `:has(${rule?.replace(/_/g, " ")})`;
+
+    expect(header).toHaveClass("border-b", "border-border");
+    expect(header.matches(menuDrawn)).toBe(false);
+
+    const menu = document.createElement("nav");
+    menu.dataset.moduleNav = "";
+    screen.getByTestId("path").append(menu);
+    expect(header.matches(menuDrawn)).toBe(true);
+  });
+});
+
 describe("AppShell — the notification strip stays under the top bar", () => {
   // Comments stripped: a token or rule that is commented out must not answer.
   const INDEX_CSS = readFileSync(

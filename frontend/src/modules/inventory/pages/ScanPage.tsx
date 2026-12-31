@@ -469,7 +469,7 @@ export default function ScanPage() {
     <>
       {/* The scanner sits under the phone's module bar so the More sheet grows over
           it; at the app bar's layer it painted over the sheet. */}
-      <div className="fixed inset-x-0 top-[var(--app-bar-height)] bottom-[calc(var(--mobile-nav-height)+env(safe-area-inset-bottom,0px))] md:bottom-[env(safe-area-inset-bottom,0px)] pl-[env(safe-area-inset-left,0px)] pr-[env(safe-area-inset-right,0px)] z-[calc(var(--z-module-nav)-1)] lg:relative lg:inset-auto lg:z-auto flex flex-col lg:flex-1 lg:min-h-0 overflow-hidden lg:rounded-2xl lg:shadow-lg">
+      <div className="fixed inset-x-0 top-[var(--app-bar-height)] md:top-[calc(var(--app-bar-height)+var(--module-nav-height))] bottom-[calc(var(--mobile-nav-height)+env(safe-area-inset-bottom,0px))] md:bottom-[env(safe-area-inset-bottom,0px)] pl-[env(safe-area-inset-left,0px)] pr-[env(safe-area-inset-right,0px)] z-[calc(var(--z-module-nav)-1)] lg:relative lg:inset-auto lg:z-auto flex flex-col lg:flex-1 lg:min-h-0 overflow-hidden lg:rounded-2xl lg:shadow-lg">
         {/* Above the camera view, not over it: its full-screen states paint over
             anything on top. */}
         {hasNoStorages && (

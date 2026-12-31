@@ -514,6 +514,8 @@
   --mobile-nav-height: 3.25rem;
   /* The top bar, together with the status bar or the notch it sits under. */
   --app-bar-height: calc(3.5rem + env(safe-area-inset-top, 0px));
+  /* The module's menu under it, from `md:`. */
+  --module-nav-height: 2.75rem;
 
   /* === RADIUS === */
   --radius-sm: 0.5rem; /* 8px - Buttons, small cards */
@@ -596,7 +598,8 @@ html.app-shell {
 @media (min-width: 768px) {
   html.app-shell {
     scroll-padding-top: calc(
-      var(--app-bar-height) + 2.75rem + var(--app-notice-height, 0px)
+      var(--app-bar-height) + var(--module-nav-height) +
+        var(--app-notice-height, 0px)
     );
     scroll-padding-bottom: var(--sticky-action-clearance, 0px);
   }
@@ -657,6 +660,11 @@ textarea,
    so what the step lets grow with its content still grows. `h-11` is here for
    modules from outside the repository. */
 @media (pointer: coarse) {
+  /* The menu's 44px entries, and room around their track. */
+  :root {
+    --module-nav-height: 3.25rem;
+  }
+
   :root :is([class~="h-control"], [class~="min-h-control"]) {
     min-height: var(--control);
   }

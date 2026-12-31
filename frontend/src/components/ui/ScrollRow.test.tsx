@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ScrollRow } from "./ScrollRow";
 
@@ -97,5 +97,46 @@ describe("ScrollRow", () => {
     rerender(row(350, "Waste (2)"));
 
     expect(track.scrollLeft).toBe(10);
+  });
+
+  describe("while the row changes size", () => {
+    const resized: (() => void)[] = [];
+    beforeEach(() => {
+      resized.length = 0;
+      vi.stubGlobal(
+        "ResizeObserver",
+        class {
+          constructor(callback: () => void) {
+            resized.push(callback);
+          }
+          observe() {}
+          disconnect() {}
+        },
+      );
+    });
+    afterEach(() => vi.unstubAllGlobals());
+
+    /** A font arriving: the labels take more room, and the entry moves. */
+    const moveTo = (left: number) => {
+      screen.getByText("Waste").dataset.left = String(left);
+      act(() => resized.forEach((callback) => callback()));
+    };
+
+    it("keeps the current entry in view", () => {
+      render(row(350));
+      // 116 scrolled in so far; the entry now ends at 394 of the track's 390.
+      moveTo(294);
+
+      expect(screen.getByTestId("track").scrollLeft).toBe(176);
+    });
+
+    it("leaves a row the reader has scrolled", () => {
+      render(row(350));
+      const track = screen.getByTestId("track");
+      track.scrollLeft = 10;
+      moveTo(400);
+
+      expect(track.scrollLeft).toBe(10);
+    });
   });
 });
