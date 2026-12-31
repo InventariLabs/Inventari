@@ -5,10 +5,9 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta, tzinfo
 from decimal import Decimal
-from typing import Any
 from uuid import UUID
 
-from sqlalchemy import ColumnExpressionArgument, case, func, select
+from sqlalchemy import Select, case, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.db_utils import paginate_async
@@ -84,18 +83,20 @@ async def recipe_name(
     return result.scalar_one_or_none()
 
 
-def _order_by(sort: str) -> tuple[ColumnExpressionArgument[Any], ...]:
-    """The list's order. ``stage`` is what is being made (longest first), then
-    what is planned (soonest day first), then the rest, latest closed first.
+def _in_order(
+    stmt: Select[tuple[ProductionOrder]], sort: str
+) -> Select[tuple[ProductionOrder]]:
+    """The list in its order. ``stage`` is what is being made (longest first),
+    then what is planned (soonest day first), then the rest, latest closed first.
     """
     order = ProductionOrder
     if sort == 'oldest':
-        return (order.created_at.asc(),)
+        return stmt.order_by(order.created_at.asc())
     if sort == 'cost_desc':
-        return (order.total_cost.desc().nullslast(),)
+        return stmt.order_by(order.total_cost.desc().nullslast())
     if sort != 'stage':
-        return (order.created_at.desc(),)
-    return (
+        return stmt.order_by(order.created_at.desc())
+    return stmt.order_by(
         case(
             (order.status == 'IN_PROGRESS', 0),
             (order.status == 'DRAFT', 1),
@@ -151,7 +152,7 @@ async def list_orders(
     if planned_to is not None:
         base_where.append(ProductionOrder.production_date <= planned_to)
 
-    stmt = select(ProductionOrder).where(*base_where).order_by(*_order_by(sort))
+    stmt = _in_order(select(ProductionOrder).where(*base_where), sort)
 
     return await paginate_async(db, stmt, limit=limit, offset=offset)
 

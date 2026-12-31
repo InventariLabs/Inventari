@@ -52,9 +52,9 @@
     "resetFilters": "Restablecer",
     "status": {
       "all": "Todas",
-      "draft": "Planificado",
-      "completed": "Listo",
-      "cancelled": "Cancelado",
+      "draft": "Planificada",
+      "completed": "Lista",
+      "cancelled": "Cancelada",
       "reversed": "Deshecha",
       "in_progress": "En curso"
     },
@@ -70,7 +70,7 @@
     "newShort": "Empezar",
     "count_one": "{{count}} tanda",
     "count_other": "{{count}} tandas",
-    "foundOnPage": "Encontrados en esta página: {{found}}"
+    "foundOnPage": "Encontradas en esta página: {{found}}"
   },
   "preview": {
     "title": "Vista previa de producción",

@@ -41,7 +41,7 @@ describe("the record of a finished batch", () => {
         HttpResponse.json({
           number: "PR/2026/0001",
           output_template_name: "Smoked bacon",
-          production_date: "2026-12-31",
+          production_date: "2026-03-31",
           output_batches: [],
           ingredients: [],
           notes: null,

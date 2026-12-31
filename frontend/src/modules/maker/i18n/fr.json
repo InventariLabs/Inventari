@@ -42,8 +42,8 @@
     },
     "sortLabel": "Trier",
     "sort": {
-      "newest": "Plus récents",
-      "oldest": "Plus anciens",
+      "newest": "Plus récentes",
+      "oldest": "Plus anciennes",
       "costDesc": "Coût le plus élevé",
       "stage": "En cours d’abord"
     },
@@ -51,11 +51,11 @@
     "dateTo": "À",
     "resetFilters": "Réinitialiser",
     "status": {
-      "all": "Tous",
-      "draft": "Planifié",
-      "completed": "Prêt",
-      "cancelled": "Annulé",
-      "reversed": "Contrepassé",
+      "all": "Toutes",
+      "draft": "Planifiée",
+      "completed": "Prête",
+      "cancelled": "Annulée",
+      "reversed": "Clôture annulée",
       "in_progress": "En cours"
     },
     "duplicate": "Dupliquer",
@@ -70,7 +70,7 @@
     "newShort": "Lancer",
     "count_one": "{{count}} préparation",
     "count_other": "{{count}} préparations",
-    "foundOnPage": "Trouvés sur cette page : {{found}}"
+    "foundOnPage": "Trouvées sur cette page : {{found}}"
   },
   "preview": {
     "title": "Aperçu de production",

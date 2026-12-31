@@ -1076,7 +1076,7 @@
         "CONFIRMED": "Confirmado",
         "COMPLETED": "Concluído",
         "CANCELLED": "Cancelado",
-        "REVERSED": "Desfeita",
+        "REVERSED": "Desfeito",
         "PENDING": "Pendente",
         "IN_PROGRESS": "Em andamento",
         "APPROVED": "Aprovado",

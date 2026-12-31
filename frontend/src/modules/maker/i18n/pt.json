@@ -33,8 +33,8 @@
       "shortage_one": "Falta estoque: {{count}} ingrediente. A conclusão será recusada.",
       "shortage_other": "Falta estoque: {{count}} ingredientes. A conclusão será recusada.",
       "batch": "Número para a etiqueta: {{batch}}",
-      "plannedFor": "Planejada para {{date}}",
-      "startedOn": "Iniciada em {{date}}",
+      "plannedFor": "Planejado para {{date}}",
+      "startedOn": "Iniciado em {{date}}",
       "made": "Produzido",
       "shortageBrief_one": "Falta {{count}} ingrediente, conclusão recusada",
       "shortageBrief_other": "Faltam {{count}} ingredientes, conclusão recusada",
@@ -43,7 +43,7 @@
     "sortLabel": "Ordenar",
     "sort": {
       "newest": "Mais recentes primeiro",
-      "oldest": "Mais antigas primeiro",
+      "oldest": "Mais antigos primeiro",
       "costDesc": "Maior custo",
       "stage": "Em andamento primeiro"
     },
@@ -51,11 +51,11 @@
     "dateTo": "Até",
     "resetFilters": "Limpar",
     "status": {
-      "all": "Todas",
-      "draft": "Planejada",
+      "all": "Todos",
+      "draft": "Planejado",
       "completed": "Pronto",
-      "cancelled": "Cancelada",
-      "reversed": "Desfeita",
+      "cancelled": "Cancelado",
+      "reversed": "Desfeito",
       "in_progress": "Em andamento"
     },
     "duplicate": "Duplicar",
@@ -756,7 +756,7 @@
   },
   "progress": {
     "startSuccess": "Preparo iniciado — os ingredientes foram retirados",
-    "startedOn": "Iniciada",
+    "startedOn": "Iniciado",
     "finish": "Concluir preparo",
     "finishQty": "Quanto deu o preparo inteiro",
     "finishQtyHint": "Pese ou conte o que deu o preparo inteiro; o plano era {{planned}}.",
