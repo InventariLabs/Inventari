@@ -27,7 +27,7 @@ describe("the document language and title on the public tree", () => {
     document.documentElement.lang = "en";
     document.title = "Inventari";
     server.use(
-      http.get("/public/attestation/tok-1", () =>
+      http.get("/public/equipment/attestation/tok-1", () =>
         HttpResponse.json({ detail: "gone" }, { status: 404 }),
       ),
     );

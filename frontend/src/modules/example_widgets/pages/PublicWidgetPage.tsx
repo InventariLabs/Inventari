@@ -27,7 +27,7 @@ export default function PublicWidgetPage() {
                     pathname: "/public/example-widgets/picture",
                     hash: token,
                   }}
-                  className="self-start text-sm text-primary underline underline-offset-2"
+                  className="self-start text-sm text-on-primary underline underline-offset-2"
                 >
                   {t("public.showPicture")}
                 </Link>

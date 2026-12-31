@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * The dead-code baseline gate: fails on a finding the baseline does not know,
  * stays quiet about one it does, and refreshes the baseline only when asked.

@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * Words the warehouse screens speak to a person: a document type is written
  * in words, not as its stored name, the putaway rule's first field is the

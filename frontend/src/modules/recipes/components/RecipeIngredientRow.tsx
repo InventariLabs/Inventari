@@ -649,7 +649,7 @@ export default function RecipeIngredientRow({
         "border-l-2 py-1 md:pr-1",
         missing
           ? "border-amber-500 bg-amber-50"
-          : "border-transparent focus-within:border-primary-600 focus-within:bg-surface-card",
+          : "border-transparent focus-within:border-ring focus-within:bg-surface-card",
       )}
     >
       <div className="flex items-start gap-0.5 md:gap-2">

@@ -148,7 +148,9 @@ describe("AvailabilityBadge", () => {
     await withLanguage("pl", () => {
       render(<AvailabilityBadge recipeId="recipe-1" />);
       const badge = screen.getByTestId("availability-badge-ok");
-      expect(badge).toHaveTextContent("Maks. partii ze stanu: 12 345,5");
+      expect(badge).toHaveTextContent(
+        "Ze stanu starczy na tyle razy: 12 345,5",
+      );
     });
   });
 });

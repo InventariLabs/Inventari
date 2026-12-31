@@ -47,7 +47,7 @@ export function ShoppingListCard({
     <Card
       data-testid="shopping-list-card"
       hoverable
-      className="group relative flex flex-col p-6 overflow-hidden border border-border hover:border-accent-200 focus-within:border-accent-300"
+      className="group relative flex flex-col p-6 overflow-hidden border border-border hover:border-accent-200 focus-within:border-ring"
     >
       <div className="flex-1 flex flex-col">
         <div className="flex-1">
@@ -80,7 +80,7 @@ export function ShoppingListCard({
                         screen reader, unlike a clickable div. */}
                     <Link
                       to={to}
-                      className="after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 rounded-sm"
+                      className="after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
                     >
                       {list.name}
                     </Link>

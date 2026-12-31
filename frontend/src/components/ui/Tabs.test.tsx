@@ -157,9 +157,32 @@ describe("TabsList", () => {
 
     // The clipping was the bug, not the ring — it still has to be asked for.
     expect(screen.getByRole("tab", { name: "First" }).className).toContain(
-      "data-[state=active]:ring-1",
+      "[&[data-state=active]:not(:focus-visible)]:ring-1",
     );
   });
+
+  it.each(["sm", "default"] as const)(
+    "gives the active %s tab the focus ring, not the grey one that marks it",
+    (size) => {
+      render(
+        <Tabs defaultValue="a">
+          <TabsList>
+            <TabsTrigger value="a" size={size}>
+              First
+            </TabsTrigger>
+          </TabsList>
+        </Tabs>,
+      );
+
+      const classes = screen.getByRole("tab").className.split(/\s+/);
+      expect(classes).toContain("focus-visible:ring-ring");
+      // Two attribute-and-state rules of one weight: the grey one, later in
+      // the sheet, would win over the focus ring.
+      expect(
+        classes.filter((c) => /^(?:dark:)?data-\[state=active\]:ring-/.test(c)),
+      ).toEqual([]);
+    },
+  );
 
   it("draws the active and focus rings inside the unpadded phone strip", () => {
     render(bar());

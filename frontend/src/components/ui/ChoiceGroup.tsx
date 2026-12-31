@@ -43,7 +43,7 @@ export interface ChoiceGroupProps {
 }
 
 const SELECTED_DEFAULT =
-  "border-primary-500 bg-primary-50 dark:bg-primary-900/30 text-primary-700 dark:text-primary-300";
+  "border-primary-500 bg-primary-50 dark:bg-primary-900/30 text-on-primary";
 const UNSELECTED = "border-border text-on-secondary hover:border-primary-400";
 
 /**
@@ -146,7 +146,7 @@ export function ChoiceGroup({
             >
               <span className="block font-medium">{option.label}</span>
               {option.description && (
-                <span className="mt-0.5 block text-xs font-normal opacity-80">
+                <span className="mt-0.5 block text-xs font-normal">
                   {option.description}
                 </span>
               )}

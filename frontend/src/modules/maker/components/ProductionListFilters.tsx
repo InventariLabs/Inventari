@@ -19,10 +19,11 @@ interface ProductionListFiltersProps extends ProductionFilterFieldsProps {
   onReset: () => void;
 }
 
-/** The orders the batch list can stand in. */
+/** The orders the list can stand in. */
 export function useProductionSorts() {
   const { t } = useTranslation("maker");
   return [
+    { value: "stage", label: t("productionList.sort.stage") },
     { value: "newest", label: t("productionList.sort.newest") },
     { value: "oldest", label: t("productionList.sort.oldest") },
     { value: "cost_desc", label: t("productionList.sort.costDesc") },
@@ -78,7 +79,7 @@ export function ProductionFilterFields({
 }
 
 /**
- * The filter drawer of the production runs list, with a way back to the
+ * The filter drawer of the list, with a way back to the
  * defaults once any is set.
  */
 export function ProductionListFilters({

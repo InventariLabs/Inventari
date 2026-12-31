@@ -358,7 +358,7 @@ export default function PartnerFormModal({ partner, onClose }: Props) {
             onChange={(e) => set("notes", e.target.value)}
             placeholder={t("form.notesPlaceholder")}
             rows={3}
-            className="w-full px-3 py-2 text-sm border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 bg-surface-card text-on placeholder:text-on-muted resize-none transition-all duration-200"
+            className="w-full px-3 py-2 text-sm border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-ring/20 focus:border-ring bg-surface-card text-on placeholder:text-on-muted resize-none transition-all duration-200"
           />
 
           {/* Address — collapsible */}

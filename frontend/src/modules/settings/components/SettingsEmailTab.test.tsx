@@ -137,7 +137,7 @@ describe("SettingsEmailTab — saving", () => {
   it("says which settings were saved", async () => {
     mockSmtp({ host: "relay.internal", port: 25, user: "", password: "" });
     server.use(
-      http.put("*/organizations/my", () => HttpResponse.json(baseOrg)),
+      http.put("*/api/v1/organizations", () => HttpResponse.json(baseOrg)),
     );
     await renderExpanded();
 
@@ -161,7 +161,7 @@ describe("SettingsEmailTab — the login", () => {
     });
     const saved = vi.fn();
     server.use(
-      http.put("*/organizations/my", () => {
+      http.put("*/api/v1/organizations", () => {
         saved();
         return HttpResponse.json(baseOrg);
       }),

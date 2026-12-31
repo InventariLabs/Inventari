@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * What must hold: the ratchet counts the casts that switch the type checker
  * off in test code, and refuses a file that holds more of them than recorded.

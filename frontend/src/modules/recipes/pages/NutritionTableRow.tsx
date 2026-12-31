@@ -59,7 +59,7 @@ export function NutritionTableRow({
           if (e.key === "Enter") onSaveEdit(row);
           if (e.key === "Escape") onCancelEdit();
         }}
-        className="text-right text-xs border border-primary-300 rounded px-1 py-0.5 focus:outline-none focus:ring-1 focus:ring-primary-400"
+        className="text-right text-xs border border-primary-300 rounded px-1 py-0.5 focus:outline-none focus:ring-1 focus:ring-ring"
       />
     </td>
   );
@@ -137,7 +137,7 @@ export function NutritionTableRow({
                   variant="ghost"
                   onClick={() => onSaveEdit(row)}
                   disabled={isPending}
-                  className="rounded text-primary-500 hover:text-primary-700 hover:bg-transparent active:bg-transparent"
+                  className="rounded text-on-primary hover:bg-transparent active:bg-transparent"
                   aria-label={t("common:actions.save")}
                   title={t("common:actions.save")}
                 >

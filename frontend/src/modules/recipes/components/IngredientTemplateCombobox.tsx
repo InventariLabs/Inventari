@@ -194,7 +194,7 @@ export default function IngredientTemplateCombobox({
                 // Borderless inside the ingredient's card, with the shared
                 // Input's focus ring, as the recipe's name field has.
                 "w-full pl-8 pr-7 py-1.5 text-sm bg-transparent h-auto rounded-lg border border-transparent",
-                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/20 focus-visible:border-primary-500",
+                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/20 focus-visible:border-ring",
                 line && [WRITING_LINE, "h-control px-0 py-0.5 md:h-8"],
                 error ? "text-red-600 placeholder:text-red-400" : "",
               )}
@@ -265,7 +265,7 @@ export default function IngredientTemplateCombobox({
                     </span>
                   )}
                 </span>
-                <span className="text-xs text-primary-600 shrink-0">
+                <span className="text-xs text-on-primary shrink-0">
                   {t("form.ingredient_link")}
                 </span>
               </Button>

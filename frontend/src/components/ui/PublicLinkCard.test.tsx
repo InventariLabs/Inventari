@@ -9,7 +9,7 @@ import { server } from "@/test/mocks/server";
 
 import { PublicLinkCard } from "./PublicLinkCard";
 
-const ENDPOINT = "/shelves/s-1/public-link";
+const ENDPOINT = "/rentals/catalogue/public-link";
 const NONE = { state: "none", url: null, qr: null, private_address: false };
 const OFF = { ...NONE, state: "off" };
 const works = (token: string) => ({

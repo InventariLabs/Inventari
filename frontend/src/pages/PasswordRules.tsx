@@ -31,7 +31,7 @@ export function PasswordRules({ value }: Props) {
           <li
             key={rule}
             className={`flex items-center gap-1.5 text-xs ${
-              ticked(rule) ? "text-accent-600 font-medium" : "text-on-muted"
+              ticked(rule) ? "text-accent-700 font-medium" : "text-on-muted"
             }`}
             data-testid={`password-rule-${rule}`}
           >

@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * The gate itself is code that fails silently: when it stops seeing a link
  * shape, every route linked that way turns "reachable" and nothing reports

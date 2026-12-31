@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * The gate has to fail on exactly the shape that shipped for months: a
  * numeric status class whose ramp the theme never defined, compiling to no

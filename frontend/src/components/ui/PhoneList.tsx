@@ -188,7 +188,7 @@ function FilterSheetButton({
           joined
             ? "h-control w-control rounded-r-lg border-l-0"
             : "h-control-sm w-control-sm rounded-lg after:-left-1",
-          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500",
+          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
           activeCount > 0
             ? "border-primary-500 bg-primary-50 text-on"
             : "border-border bg-surface-card text-on-secondary",
@@ -332,7 +332,7 @@ function CountLine({
               type="button"
               aria-expanded={shown}
               onClick={() => setShown((v) => !v)}
-              className="relative inline-flex min-w-touch items-center rounded underline underline-offset-2 after:absolute after:inset-x-0 after:-bottom-3 after:-top-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+              className="relative inline-flex min-w-touch items-center rounded underline underline-offset-2 after:absolute after:inset-x-0 after:-bottom-3 after:-top-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               {hidden.label}
             </button>

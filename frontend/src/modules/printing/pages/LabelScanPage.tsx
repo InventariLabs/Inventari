@@ -157,7 +157,7 @@ export default function LabelScanPage() {
           )}
           <span
             className={`text-sm font-semibold uppercase tracking-wider ${
-              isAssigned ? "text-accent-600" : "text-amber-600"
+              isAssigned ? "text-accent-700" : "text-amber-700"
             }`}
           >
             {/* "Archived" is what the pool calls a label whose product was archived. */}

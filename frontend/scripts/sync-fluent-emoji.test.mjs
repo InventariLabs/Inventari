@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * The emoji sync script keeps the self-hosted SVGs and the manifest in step
  * with the keyword map. The network is replaced by a `fetch` stub preloaded

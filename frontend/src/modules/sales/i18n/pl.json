@@ -188,7 +188,7 @@
     "needCustomer": "Najpierw wybierz klienta.",
     "saveOffer": "Zapisz jako ofertę",
     "saveAndConfirm": "Zapisz i potwierdź",
-    "needRunDay": "Wybierz dzień zaplanowanej partii.",
+    "needRunDay": "Wybierz dzień zaplanowanego wyrobu.",
     "fromMessage": "Szkic z wiadomości. Sprawdź każdą pozycję: nic jeszcze nie jest zapisane.",
     "sender": "Wiadomość jest od „{{name}}” — sprawdź klienta.",
     "fixLines": "W każdej oznaczonej pozycji wybierz towar i ilość albo ją usuń.",
@@ -528,7 +528,7 @@
       "approval": "Wydanie wstrzymane przez zatwierdzanie widać jako zarezerwowane i czekające na zatwierdzenie.",
       "import": "Import odpowiada raz: co powstało i co odrzucono; żadna wiadomość nie idzie za każdy wiersz.",
       "link": "Zamówienie od klienta czeka na ciebie; nic nie jest dla niego trzymane, dopóki nie potwierdzisz.",
-      "promise": "Brakującą część pozycji można obiecać z partii produkcyjnej z datą albo z otwartego zamówienia zakupu. Wydanie powstaje samo, gdy towar przyjdzie, a przesunięte lub za małe źródło widać w zamówieniu i na ekranie Start.",
+      "promise": "Brakującą część pozycji można obiecać z zaplanowanego wyrobu z datą albo z otwartego zamówienia zakupu. Wydanie powstaje samo, gdy towar przyjdzie, a przesunięte lub za małe źródło widać w zamówieniu i na ekranie Start.",
       "urgent": "O tym, kto dostaje przychodzący towar, decyduje: pilne, potem termin dostawy, potem data zamówienia. Tego, co trzyma już wydanie, nic nie zabiera.",
       "message": "Zamówienie z e-maila, SMS-a lub sfotografowanej listy: gdy w ustawieniach AI wybrano dla tego połączenie, „Z wiadomości” przygotowuje pozycje. Pozycja, do której nie pasuje dokładnie jeden towar, mówi o tym, a nic się nie zapisuje, dopóki nie zapiszesz zamówienia.",
       "cost": "Wydanie, którego koszt jest nieznany albo w innej walucie, liczy się do sprzedaży, ale nie do marży. Usługi i opłaty nigdy nie podnoszą marży.",
@@ -570,20 +570,20 @@
     "short": "{{available}} dostępne, brakuje {{missing}}",
     "choices": "Skąd wziąć resztę: {{name}}",
     "source": {
-      "run": "partia {{number}}, {{date}}",
+      "run": "wyrób {{number}}, {{date}}",
       "purchase": "zamówienie zakupu {{number}}, {{date}}"
     },
     "partNow": "{{now}} teraz, {{rest}} ze źródła: {{from}}",
     "from": "{{rest}} ze źródła: {{from}}",
     "leftover": "(pozostałe {{left}} poczekają na towar)",
-    "planRun": "Zaplanuj partię",
-    "planRunNamed": "Zaplanuj partię: {{name}}",
+    "planRun": "Zaplanuj wyrób",
+    "planRunNamed": "Zaplanuj wyrób: {{name}}",
     "only": "Tylko {{available}}",
     "backorder": "{{missing}} poczeka na towar",
-    "runDay": "Dzień partii",
+    "runDay": "Dzień wyrobu",
     "onConfirm": "Zadziała po potwierdzeniu zamówienia; oferta niczego nie obiecuje.",
     "home": {
-      "run": "partia z {{date}} ({{number}})",
+      "run": "wyrób z {{date}} ({{number}})",
       "purchase": "dostawa {{date}} ({{number}})",
       "partNow": "{{now}} teraz, {{rest}} później: {{from}}",
       "from": "{{rest}} później: {{from}}",
@@ -598,11 +598,11 @@
   },
   "promise": {
     "from": {
-      "run": "{{quantity}} z partii {{number}}, {{date}}",
+      "run": "{{quantity}} z wyrobu {{number}}, {{date}}",
       "purchase": "{{quantity}} z zamówienia zakupu {{number}}, {{date}}"
     },
     "option": {
-      "run": "Partia {{number}} · {{date}} · dostępne {{free}}",
+      "run": "Wyrób {{number}} · {{date}} · dostępne {{free}}",
       "purchase": "Zamówienie zakupu {{number}} · {{date}} · dostępne {{free}}"
     },
     "moved": "Przesunięte: miało być {{date}}",
@@ -616,9 +616,9 @@
     "find": "Znajdź źródło dla {{quantity}}",
     "sheetTitle": "Źródło: {{name}}",
     "sourceLabel": "Skąd",
-    "newRun": "Zaplanuj nową partię",
-    "none": "Nic nie jest w drodze i nie można zaplanować partii, więc nie ma jeszcze z czego obiecać. Pozycja dalej czeka: wróć tu, gdy towar zostanie zamówiony, albo zarezerwuj go, gdy przyjedzie.",
-    "noneOrder": "Nic nie jest w drodze i nie można zaplanować partii. Zamów brakujący towar u dostawcy: powstanie szkic zamówienia zakupu, a pozycja będzie czekać na jego dostawę.",
+    "newRun": "Zaplanuj nowy wyrób",
+    "none": "Nic nie jest w drodze i nie można zaplanować wyrobu, więc nie ma jeszcze z czego obiecać. Pozycja dalej czeka: wróć tu, gdy towar zostanie zamówiony, albo zarezerwuj go, gdy przyjedzie.",
+    "noneOrder": "Nic nie jest w drodze i nie można zaplanować wyrobu. Zamów brakujący towar u dostawcy: powstanie szkic zamówienia zakupu, a pozycja będzie czekać na jego dostawę.",
     "save": "Obiecaj",
     "order": "Zamów {{quantity}} u dostawcy",
     "orderNamed": "Zamów u dostawcy: {{name}}"

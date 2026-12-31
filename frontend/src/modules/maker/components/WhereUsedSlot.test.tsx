@@ -111,7 +111,7 @@ describe("WhereUsedSlot", () => {
     });
     await withLanguage("pl", () => {
       renderSlot();
-      expect(screen.getByText(/2,5 szt\. na partię/)).toBeTruthy();
+      expect(screen.getByText(/2,5 szt\. na jeden raz/)).toBeTruthy();
       expect(screen.queryByText(/2,?5\s+pcs/)).toBeNull();
     });
   });

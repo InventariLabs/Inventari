@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * Anti-regression test: ``trackingFields.ts`` is deleted and no
  * module under ``modules/spaces`` may import from it. If you find yourself

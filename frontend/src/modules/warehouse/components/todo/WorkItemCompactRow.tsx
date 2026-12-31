@@ -157,7 +157,7 @@ export function WorkItemCompactRow(props: WorkItemCompactRowProps) {
           // With no button, all the words are the way to the record.
           <Link
             to={record}
-            className="block min-h-touch focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+            className="block min-h-touch focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             {words}
           </Link>

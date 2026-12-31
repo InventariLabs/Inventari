@@ -227,6 +227,15 @@
 @tailwind components;
 @tailwind utilities;
 
+@layer base {
+  /* The focus ring of everything that draws none of its own. A row that fills
+     a clipped card takes `-outline-offset-2`, so the ring stays in sight. */
+  :focus-visible {
+    outline: 2px solid rgb(var(--ring));
+    outline-offset: 2px;
+  }
+}
+
 @layer components {
   /* A row of form fields. Bottoms line the controls up under labels of any
      height. A hint or an error under one field makes its column taller, which
@@ -483,7 +492,8 @@
   --destructive-foreground: 255 255 255;
   --border: var(--border-default);
   --input: var(--border-default);
-  --ring: var(--color-primary-500);
+  /* 700: 500 is 2.5:1 on white, and a focus ring needs 3:1. */
+  --ring: var(--color-primary-700);
   --radius: 0.75rem;
 
   /* === SPACING === */
@@ -825,6 +835,9 @@ textarea,
      sets this inline for dark mode (useProfileTheme); light mode needs no
      value — the token falls back to the ramp's 700. */
   --on-primary: 45 212 191;
+
+  /* The ramp's 700 is dark teal here, 2.4:1 on a card. */
+  --ring: var(--color-primary-500);
 
   --border-default: 63 63 70;
 

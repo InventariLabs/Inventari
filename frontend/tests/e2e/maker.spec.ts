@@ -110,7 +110,7 @@ test.describe("Maker — production list page", () => {
     await expect(h1).toBeVisible({ timeout: 15000 });
 
     await expect(
-      page.getByRole("button", { name: /new batch/i }).first(),
+      page.getByRole("button", { name: /start making/i }).first(),
     ).toBeVisible();
   });
 
@@ -212,7 +212,7 @@ test.describe("Maker — create production order (UI page)", () => {
       .waitForLoadState("networkidle", { timeout: 15000 })
       .catch(() => {});
 
-    const newBtn = page.getByRole("button", { name: /new batch/i }).first();
+    const newBtn = page.getByRole("button", { name: /start making/i }).first();
     await expect(newBtn).toBeVisible({ timeout: 10000 });
     await newBtn.click();
     await expect(page).toHaveURL(/\/maker\/production\/new/);
@@ -274,7 +274,7 @@ test.describe("Maker — create production order (UI page)", () => {
       .waitForLoadState("networkidle", { timeout: 15000 })
       .catch(() => {});
 
-    const newBtn = page.getByRole("button", { name: /new batch/i }).first();
+    const newBtn = page.getByRole("button", { name: /start making/i }).first();
     await newBtn.click();
     const search = page.getByTestId("maker-create-search-input");
 

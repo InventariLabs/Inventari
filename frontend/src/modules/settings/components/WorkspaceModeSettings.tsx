@@ -191,7 +191,7 @@ export function WorkspaceModeSettings() {
                     value={profile.id}
                     checked={isChecked}
                     onChange={() => handleSelect(profile.id)}
-                    className="mt-1 h-4 w-4 text-primary-600 focus:ring-primary-500"
+                    className="mt-1 h-4 w-4 text-primary-600 focus:ring-ring"
                     aria-label={labels.name}
                   />
                   <div className="flex-1 min-w-0">

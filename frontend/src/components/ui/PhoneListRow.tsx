@@ -73,7 +73,7 @@ export type PhoneListRowProps = Omit<
   };
 
 const ROW_TARGET =
-  "min-h-6 max-w-full rounded text-left after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-primary-500";
+  "min-h-6 max-w-full rounded text-left after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring";
 
 /** The name, as what the row is: a link, a button or words alone. */
 function RowName({
@@ -105,128 +105,135 @@ function RowName({
   return name;
 }
 
-export function PhoneListRow({
-  title,
-  titleAs: Name = "h2",
-  to,
-  onOpen,
-  badges,
-  aside,
-  children,
-  footer,
-  below,
-  value,
-  subValue,
-  action,
-  leading,
-  selection,
-  expanded,
-  panel,
-  underlay,
-  contentStyle,
-  className,
-  ...props
-}: PhoneListRowProps) {
-  const nameLine = (
-    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-      {/* The name is the row's button (§2.3a): its overlay covers the
+/** The ref reaches the `<li>`, for a windowed list to measure it. */
+export const PhoneListRow = React.forwardRef<HTMLLIElement, PhoneListRowProps>(
+  function PhoneListRow(
+    {
+      title,
+      titleAs: Name = "h2",
+      to,
+      onOpen,
+      badges,
+      aside,
+      children,
+      footer,
+      below,
+      value,
+      subValue,
+      action,
+      leading,
+      selection,
+      expanded,
+      panel,
+      underlay,
+      contentStyle,
+      className,
+      ...props
+    },
+    ref,
+  ) {
+    const nameLine = (
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+        {/* The name is the row's button (§2.3a): its overlay covers the
           row, and the checkbox and the action stand above it. */}
-      <Name className="flex min-w-0 text-sm font-semibold text-on">
-        <RowName
-          to={selection ? undefined : to}
-          onOpen={to && selection ? selection.onChange : onOpen}
-          expanded={expanded}
-        >
-          {title}
-        </RowName>
-      </Name>
-      {badges}
-    </div>
-  );
-  return (
-    <li
-      className={cn(
-        // The divider starts where the text does and runs to the frame.
-        "relative before:absolute before:left-3 before:right-0 before:top-0 before:z-10 before:h-px before:bg-border first:before:hidden",
-        className,
-      )}
-      {...props}
-    >
-      {underlay}
-      <div
-        className={cn(
-          "relative flex items-start gap-2 px-3 py-1.5",
-          below && "flex-wrap gap-y-1",
-          // In a row a status is a word beside the name, not a capital label.
-          "[&_[data-slot=badge]]:text-xs [&_[data-slot=badge]]:normal-case [&_[data-slot=badge]]:tracking-normal",
-          selection?.checked ? "bg-primary-50" : "bg-surface-card",
-        )}
-        style={contentStyle}
-      >
-        {selection && (
-          <span className="relative z-10 -my-1.5 -ml-3 flex self-center">
-            <Checkbox
-              touchTarget
-              checked={selection.checked}
-              onChange={selection.onChange}
-              aria-label={selection.label}
-            />
-          </span>
-        )}
-        {leading}
-        <div className="min-w-0 flex-1 self-center">
-          {aside ? (
-            <div className="flex items-baseline gap-2">
-              <div className="min-w-0 flex-1">{nameLine}</div>
-              <span className="shrink-0 text-xs text-on-muted">{aside}</span>
-            </div>
-          ) : (
-            nameLine
-          )}
-          {badges ? (
-            // An amount that leaves the quiet lines too little room goes under
-            // them, rather than breaking inside its currency.
-            <div className="flex flex-wrap items-start justify-end gap-x-2">
-              <div className="min-w-20 flex-1">{children}</div>
-              <RowAmount
-                value={value}
-                subValue={subValue}
-                className="max-w-full"
-              />
-            </div>
-          ) : (
-            children
-          )}
-          {footer}
-        </div>
-        {!badges && (
-          <RowAmount
-            value={value}
-            subValue={subValue}
-            className="max-w-[45%]"
-          />
-        )}
-        {action && (
-          <div className="relative z-10 shrink-0 self-center">{action}</div>
-        )}
-        {expanded !== undefined && !action && !aside && (
-          <ChevronRight
-            size={16}
-            aria-hidden="true"
-            className={cn(
-              "shrink-0 self-center text-on-muted transition-transform",
-              expanded && "rotate-90",
-            )}
-          />
-        )}
-        {below && (
-          <div className="w-full text-xs text-on-secondary">{below}</div>
-        )}
+        <Name className="flex min-w-0 text-sm font-semibold text-on">
+          <RowName
+            to={selection ? undefined : to}
+            onOpen={to && selection ? selection.onChange : onOpen}
+            expanded={expanded}
+          >
+            {title}
+          </RowName>
+        </Name>
+        {badges}
       </div>
-      {expanded && panel && <div className="px-3 pb-3">{panel}</div>}
-    </li>
-  );
-}
+    );
+    return (
+      <li
+        ref={ref}
+        className={cn(
+          // The divider starts where the text does and runs to the frame.
+          "relative before:absolute before:left-3 before:right-0 before:top-0 before:z-10 before:h-px before:bg-border first:before:hidden",
+          className,
+        )}
+        {...props}
+      >
+        {underlay}
+        <div
+          className={cn(
+            "relative flex items-start gap-2 px-3 py-1.5",
+            below && "flex-wrap gap-y-1",
+            // In a row a status is a word beside the name, not a capital label.
+            "[&_[data-slot=badge]]:text-xs [&_[data-slot=badge]]:normal-case [&_[data-slot=badge]]:tracking-normal",
+            selection?.checked ? "bg-primary-50" : "bg-surface-card",
+          )}
+          style={contentStyle}
+        >
+          {selection && (
+            <span className="relative z-10 -my-1.5 -ml-3 flex self-center">
+              <Checkbox
+                touchTarget
+                checked={selection.checked}
+                onChange={selection.onChange}
+                aria-label={selection.label}
+              />
+            </span>
+          )}
+          {leading}
+          <div className="min-w-0 flex-1 self-center">
+            {aside ? (
+              <div className="flex items-baseline gap-2">
+                <div className="min-w-0 flex-1">{nameLine}</div>
+                <span className="shrink-0 text-xs text-on-muted">{aside}</span>
+              </div>
+            ) : (
+              nameLine
+            )}
+            {badges ? (
+              // An amount that leaves the quiet lines too little room goes under
+              // them, rather than breaking inside its currency.
+              <div className="flex flex-wrap items-start justify-end gap-x-2">
+                <div className="min-w-20 flex-1">{children}</div>
+                <RowAmount
+                  value={value}
+                  subValue={subValue}
+                  className="max-w-full"
+                />
+              </div>
+            ) : (
+              children
+            )}
+            {footer}
+          </div>
+          {!badges && (
+            <RowAmount
+              value={value}
+              subValue={subValue}
+              className="max-w-[45%]"
+            />
+          )}
+          {action && (
+            <div className="relative z-10 shrink-0 self-center">{action}</div>
+          )}
+          {expanded !== undefined && !action && !aside && (
+            <ChevronRight
+              size={16}
+              aria-hidden="true"
+              className={cn(
+                "shrink-0 self-center text-on-muted transition-transform",
+                expanded && "rotate-90",
+              )}
+            />
+          )}
+          {below && (
+            <div className="w-full text-xs text-on-secondary">{below}</div>
+          )}
+        </div>
+        {expanded && panel && <div className="px-3 pb-3">{panel}</div>}
+      </li>
+    );
+  },
+);
 
 function RowAmount({
   value,

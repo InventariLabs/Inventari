@@ -79,7 +79,7 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
           aria-describedby={describedByIds}
           className={cn(
             "flex w-full rounded-lg border border-border bg-surface-card px-3 py-2 text-sm text-on placeholder:text-on-muted",
-            "focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500",
+            "focus:outline-none focus:ring-2 focus:ring-ring/20 focus:border-ring",
             "transition-all duration-200",
             "disabled:opacity-50 disabled:cursor-not-allowed",
             oneLine

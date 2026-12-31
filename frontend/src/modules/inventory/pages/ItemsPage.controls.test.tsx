@@ -531,7 +531,6 @@ function serveSoldOut(products: number) {
     http.get("/api/v1/items/aggregates", () =>
       HttpResponse.json({ count: 0, total_weight: 0, total_value: 0 }),
     ),
-    http.get("/api/v1/product-templates/search", () => HttpResponse.json([])),
   );
   return asks;
 }
@@ -608,7 +607,6 @@ describe.each([
         if (term === "che") await list.promise;
         return HttpResponse.json({ items: [], total: 0 });
       }),
-      http.get("/api/v1/product-templates/search", () => HttpResponse.json([])),
     );
     fakeClock();
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });

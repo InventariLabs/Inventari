@@ -104,7 +104,7 @@ function Cell({ item, tight }: { item: StatItem; tight: boolean }) {
         className={cn(
           cell,
           "transition-colors hover:bg-surface-raised",
-          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-500",
+          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
         )}
       >
         {body}

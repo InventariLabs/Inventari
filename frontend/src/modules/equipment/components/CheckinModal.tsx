@@ -174,7 +174,7 @@ export function CheckinModal({
             onChange={(e) => setNotes(e.target.value)}
             rows={2}
             aria-label={t("assignments.checkin_modal.notes")}
-            className="w-full rounded-lg border border-border bg-surface-card text-on px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-accent-500 resize-none placeholder:text-on-muted"
+            className="w-full rounded-lg border border-border bg-surface-card text-on px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring resize-none placeholder:text-on-muted"
           />
 
           <SheetActions className="pt-1">

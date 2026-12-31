@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * The segment rules are the whole gate: loosen them and every route looks
  * consumed, tighten them and every parameterised call looks orphaned. These

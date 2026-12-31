@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * The notice for a customer without an e-mail address sends the seller to the
  * partner's tab that holds the address. That tab is labelled in the partners

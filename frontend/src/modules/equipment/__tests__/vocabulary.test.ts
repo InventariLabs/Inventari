@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect } from "vitest";
 import en from "../i18n/en.json";
 import pl from "../i18n/pl.json";

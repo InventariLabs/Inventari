@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * An example address in a placeholder or hint must belong to nobody.
  *

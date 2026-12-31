@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { BLOCKING, DETECTORS } from "./index.mjs";
@@ -26,6 +27,7 @@ const EXPECTED_BLOCKING = [
   "field-box-class",
   "field-row-baseline",
   "flex-1-in-a-column",
+  "focus-ring-token",
   "format-without-locale",
   "footer-action-rows",
   "footer-half-width",

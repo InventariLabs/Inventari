@@ -112,7 +112,7 @@ export function RequesterScopeField({
             />
           </fieldset>
           {!requesterScopeNamesSomebody(chosen) && (
-            <p className="text-xs text-amber-600" role="note">
+            <p className="text-xs text-amber-700" role="note">
               {t("workflows.requesters.nameSomebody")}
             </p>
           )}

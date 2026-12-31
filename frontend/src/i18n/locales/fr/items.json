@@ -617,7 +617,7 @@
     "backToList": "Retour aux produits",
     "removalStrategy": "Ordre de sortie",
     "batch": "Lot",
-    "productionBatch": "Lot de production",
+    "productionBatch": "Numéro de fabrication",
     "productionCost": "Coût de production",
     "previousPlace": "Auparavant : {{lastLocation}}",
     "virtualStorageHintUsedUp": "{{location}} : le système a classé cet enregistrement ici lorsque son stock a été épuisé — il ne compte plus dans le stock. « Remettre en place » le remet à {{lastLocation}} ; vous pourrez ensuite ajouter la quantité."

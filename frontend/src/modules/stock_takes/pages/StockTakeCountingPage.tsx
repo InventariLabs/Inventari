@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router-dom";
 import { EyeOff } from "lucide-react";
@@ -106,7 +106,6 @@ export default function StockTakeCountingPage() {
     saveErrors,
     handleReasonChange,
     triedToSave,
-    countMutation,
     completeMutation,
     handleQuantityChange,
     handleQuantityStep,
@@ -122,9 +121,10 @@ export default function StockTakeCountingPage() {
     handleComplete,
     handleCancel,
     handleDelete,
+    itemById,
+    lineByItemId,
     getItemById,
     getStockTakeItem,
-    hasDiscrepancy,
     getDiscrepancyType,
     isUnsaved,
     allItemIds,
@@ -149,15 +149,31 @@ export default function StockTakeCountingPage() {
   const { shelf } = shelfCounting;
   const { countPath, countedPlace } = countedPaths(stockTake, shelf);
   const [levelSheetOpen, setLevelSheetOpen] = useState(false);
-  const { visibleIds, twinOf } = countRows(t, {
-    allItemIds,
-    showDiscrepancies,
-    locationLevelFilter,
-    shelfId: shelf?.id ?? null,
-    getItemById,
-    getStockTakeItem,
-    hasDiscrepancy,
-  });
+  const shelfId = shelf?.id ?? null;
+  // Ordered again only when what orders it changes, not at a keystroke.
+  const rows = useMemo(
+    () =>
+      countRows(t, {
+        allItemIds,
+        showDiscrepancies,
+        locationLevelFilter,
+        shelfId,
+        itemById,
+        lineByItemId,
+      }),
+    [
+      t,
+      allItemIds,
+      showDiscrepancies,
+      locationLevelFilter,
+      shelfId,
+      itemById,
+      lineByItemId,
+    ],
+  );
+  const { visibleIds, twinOf } = rows;
+  /** The row a scan or a search went to, which the list then has to draw. */
+  const [soughtId, setSoughtId] = useState("");
   const phoneCounting = usePhoneCounting({
     enabled: onPhone && canWrite && inProgress,
     visibleIds,
@@ -190,12 +206,20 @@ export default function StockTakeCountingPage() {
   const scrollToItemCard = useCallback((itemId: string) => {
     for (const id of scrollTimersRef.current) clearTimeout(id);
     scrollTimersRef.current = [];
+    setSoughtId(itemId);
     const scrollTimer = window.setTimeout(() => {
       const card = document.querySelector(
         `[data-item-id="${CSS.escape(itemId)}"]`,
       );
       if (!card) return;
-      card.scrollIntoView({ behavior: "smooth", block: "center" });
+      // Jump to a far row: a windowed list measures the rows a smooth scroll
+      // passes, and moving the page for them stops it half way.
+      const far =
+        Math.abs(card.getBoundingClientRect().top) > window.innerHeight;
+      card.scrollIntoView({
+        behavior: far ? "instant" : "smooth",
+        block: "center",
+      });
       card.classList.add("stock-take-card-highlight");
       const highlightTimer = window.setTimeout(
         () => card.classList.remove("stock-take-card-highlight"),
@@ -392,8 +416,8 @@ export default function StockTakeCountingPage() {
       />
 
       <StockTakeItemsList
-        allItemIds={allItemIds}
-        showDiscrepancies={showDiscrepancies}
+        rows={rows}
+        soughtId={soughtId}
         countedQuantities={countedQuantities}
         notes={notes}
         reasons={reasons}
@@ -402,13 +426,10 @@ export default function StockTakeCountingPage() {
         reasonRequired={stockTake.tolerance_percent != null}
         stockTakeStatus={stockTake.status}
         blindMode={Boolean(stockTake.blind_mode)}
-        isUpdatePending={countMutation.isPending}
-        locationLevelFilter={locationLevelFilter}
-        shelfId={shelf?.id ?? null}
+        shelfId={shelfId}
         countedPlace={countedPlace}
         getItemById={getItemById}
         getStockTakeItem={getStockTakeItem}
-        hasDiscrepancy={hasDiscrepancy}
         getDiscrepancyType={getDiscrepancyType}
         isUnsaved={isUnsaved}
         onNoteChange={handleNoteChange}

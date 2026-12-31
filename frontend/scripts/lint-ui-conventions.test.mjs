@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * The blocking UI convention gate. The detectors have specs of their own; what
  * is pinned here is the entry point's contract: it runs the BLOCKING subset

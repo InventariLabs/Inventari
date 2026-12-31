@@ -57,7 +57,7 @@ function EntryAttachment({ file }: { file: MaintenanceLog["attachment"] }) {
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      className="inline-flex min-w-0 items-center gap-1 text-primary-700 hover:underline dark:text-primary-300"
+      className="inline-flex min-w-0 items-center gap-1 text-on-primary hover:underline"
     >
       <Paperclip size={12} className="shrink-0" />
       <span className="break-all">{file.original_name}</span>
@@ -263,7 +263,7 @@ export function MaintenanceTab({
                     <EntryAttachment file={log.attachment} />
                   </div>
                   {log.next_maintenance_at && (
-                    <div className="mt-1 text-xs text-amber-600 dark:text-amber-400">
+                    <div className="mt-1 text-xs text-amber-700">
                       {t("maintenance.next_maintenance")}:{" "}
                       {formatDate(log.next_maintenance_at)}
                     </div>

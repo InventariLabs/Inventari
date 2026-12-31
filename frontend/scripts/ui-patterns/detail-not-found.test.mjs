@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from "vitest";
 import detailNotFound from "./detail-not-found.mjs";
 

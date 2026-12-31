@@ -64,7 +64,7 @@ export default function SettingsDataTab() {
             disabled={exporting}
             variant="ghost"
             size="row"
-            className="gap-4 px-4 py-4 rounded-none group"
+            className="gap-4 px-4 py-4 rounded-none focus-visible:ring-inset group"
           >
             <div className="w-9 h-9 rounded-xl bg-surface-raised flex items-center justify-center text-on-muted group-hover:text-accent-600 transition-colors shrink-0">
               {exporting ? (
@@ -90,7 +90,7 @@ export default function SettingsDataTab() {
             onClick={handleImport}
             variant="ghost"
             size="row"
-            className="gap-4 px-4 py-4 rounded-none group"
+            className="gap-4 px-4 py-4 rounded-none focus-visible:ring-inset group"
           >
             <div className="w-9 h-9 rounded-xl bg-surface-raised flex items-center justify-center text-on-muted group-hover:text-accent-600 transition-colors shrink-0">
               <Upload size={17} />

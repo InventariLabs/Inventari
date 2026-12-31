@@ -72,7 +72,7 @@ export function ItemSheetHeader({
           <p className="row-name text-sm text-on-secondary">{name}</p>
           {labelCode && (
             <div className="flex items-center gap-1 mt-0.5">
-              <span className="text-[10px] font-medium text-primary-600 bg-primary-50 px-1.5 py-0.5 rounded uppercase tracking-tighter border border-primary-100">
+              <span className="text-[10px] font-medium text-on-primary bg-primary-50 px-1.5 py-0.5 rounded uppercase tracking-tighter border border-primary-100">
                 {labelCode}
               </span>
             </div>

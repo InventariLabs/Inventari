@@ -81,15 +81,6 @@ beforeEach(() => {
 });
 afterEach(() => signOut());
 
-vi.mock("../lib/api", () => ({
-  itemsApi: {
-    consume: vi
-      .fn()
-      .mockResolvedValue({ id: "item-1", quantity: 1, is_deleted: false }),
-    discard: vi.fn().mockResolvedValue({}),
-  },
-}));
-
 // The card consumes through this module, which the relative mock above never
 // sees. Everything else stays real; only consume is observable here.
 vi.mock("@/lib/api/items", async (importOriginal) => {

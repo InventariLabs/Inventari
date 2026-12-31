@@ -44,7 +44,7 @@ export function WarrantyBadge({ item }: { item: EquipmentAssetItem }) {
     expiring:
       "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-900",
     active:
-      "bg-accent-50 text-accent-700 border-accent-200 dark:bg-accent-900/40 dark:text-accent-200 dark:border-accent-800",
+      "bg-accent-50 text-accent-700 border-accent-200 dark:bg-accent-900/40 dark:border-accent-800",
   }[state];
   // Static keys: the i18n unused-key gate cannot see template literals.
   const labels: Record<Exclude<WarrantyState, "none">, string> = {
@@ -210,7 +210,7 @@ export function AssetTable({
                     checked={allSelected}
                     onChange={onToggleSelectAll}
                     aria-label={t("actions.select_all")}
-                    className="h-6 w-6 text-primary-600 focus:ring-primary-500"
+                    className="h-6 w-6 text-primary-600 focus:ring-ring"
                   />
                 </Th>
               )}
@@ -246,7 +246,7 @@ export function AssetTable({
                         checked={selectedIds.has(item.id)}
                         onChange={() => onToggleSelect(item.id)}
                         aria-label={t("list.select_item", { name: item.name })}
-                        className="h-6 w-6 text-primary-600 focus:ring-primary-500"
+                        className="h-6 w-6 text-primary-600 focus:ring-ring"
                       />
                     </td>
                   )}

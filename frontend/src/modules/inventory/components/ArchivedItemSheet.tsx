@@ -56,7 +56,7 @@ export default function ArchivedItemSheet({
               </h3>
               <p className="text-on-secondary text-sm mt-0.5">
                 {t("history.label", { defaultValue: "Label" })}:{" "}
-                <span className="font-mono font-bold text-primary-600">
+                <span className="font-mono font-bold text-on-primary">
                   {labelCode}
                 </span>
               </p>

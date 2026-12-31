@@ -241,7 +241,7 @@ const UomTrigger = React.forwardRef<HTMLButtonElement, TriggerProps>(
               </span>
             </>
           ) : (
-            <span className="text-xs font-medium text-on-muted">
+            <span className="text-xs font-medium text-on-secondary">
               {t("items:form.unitUnset")}
             </span>
           )}

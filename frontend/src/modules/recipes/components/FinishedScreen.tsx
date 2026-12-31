@@ -475,7 +475,7 @@ export function FinishedScreen({
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             placeholder={t("cooking_mode.notes_placeholder")}
-            className="h-32 rounded-xl border border-border bg-surface-card px-4 py-3 text-sm text-on placeholder:text-on-muted resize-none focus:outline-none focus:ring-2 focus:ring-primary-300"
+            className="h-32 rounded-xl border border-border bg-surface-card px-4 py-3 text-sm text-on placeholder:text-on-muted resize-none focus:outline-none focus:ring-2 focus:ring-ring"
           />
         </div>
 

@@ -143,7 +143,7 @@ export default function WmsReceivingActive({
       uomSymbol={unitSymbol}
       value={quantity.value}
       onChange={(e) => quantity.set(e.target.value)}
-      className="rounded-xl border border-border bg-surface-card px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
+      className="rounded-xl border border-border bg-surface-card px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
       aria-label={t("receiving.quantity")}
       // A scan taken while this field has the focus is still the barcode's;
       // what was typed here stays.
@@ -194,7 +194,7 @@ export default function WmsReceivingActive({
                 type="text"
                 aria-label={t("receiving.scan_prompt")}
                 placeholder={t("receiving.scan_prompt")}
-                className="w-full rounded-xl border border-border bg-surface-card px-3 py-2 text-sm placeholder:text-on-muted focus:outline-none focus:ring-2 focus:ring-primary-500"
+                className="w-full rounded-xl border border-border bg-surface-card px-3 py-2 text-sm placeholder:text-on-muted focus:outline-none focus:ring-2 focus:ring-ring"
                 onKeyDown={(e) => {
                   if (e.key === "Enter") submitScan();
                 }}

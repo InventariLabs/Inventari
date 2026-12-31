@@ -71,7 +71,7 @@ ERRORS_ES: ErrorMessages = {
     'product_merge_unsettled': 'Los dos productos tienen su propia entrada en «{table}», de la que dependen otros datos, así que no se pueden unir.',
     'product_merge_recipe_has_both': 'La fórmula «{recipe}» usa los dos productos. Quite una de las dos líneas y luego una los productos.',
     'product_merge_made_from_other': 'Uno de estos productos se elabora con el otro, así que no pueden ser un solo producto.',
-    'product_merge_run_has_both': 'La orden de producción {number} sigue abierta y usa los dos productos. Termínela o cancélela y luego una los productos.',
+    'product_merge_run_has_both': 'La tanda {number} sigue abierta y usa los dos productos. Termínela o cancélela y luego una los productos.',
     'product_merge_allergens_differ': 'Los dos productos tienen una lista de alérgenos confirmada y las listas son distintas. Haga que coincidan y luego una los productos.',
     'unit_weight_of_shared_product': (
         'Este producto procede del catálogo compartido, así que el '
@@ -128,7 +128,7 @@ ERRORS_ES: ErrorMessages = {
     'storage_update_failed': 'Error al actualizar la ubicación de almacenamiento',
     'storage_delete_failed': 'Error al eliminar la ubicación de almacenamiento',
     'storage_delete_failed_items': 'No se puede eliminar una ubicación que contiene artículos o a la que hay artículos entregados. Muévalos, devuélvalos o elimínelos primero.',
-    'storage_delete_blocked_by_production_orders': 'No se puede eliminar la ubicación: la utilizan órdenes de producción.',
+    'storage_delete_blocked_by_production_orders': 'No se puede eliminar la ubicación: la utiliza la producción.',
     'storage_type_not_found': 'Tipo de ubicación de almacenamiento no encontrado',
     'storage_type_create_failed': 'Error al crear el tipo de ubicación',
     'storage_type_update_failed': 'Error al actualizar el tipo de ubicación',
@@ -485,8 +485,8 @@ ERRORS_ES: ErrorMessages = {
     'document_adjustment_lines_reference_items': 'Las líneas de un documento de ajuste deben hacer referencia a productos existentes',
     'recipe_collection_name_taken': 'Ya existe una colección de recetas llamada «{name}» en esta organización.',
     'recipe_name_taken': 'Ya existe una fórmula con este nombre para este producto.',
-    'bridge_yield_differs': 'Ya existe para este producto una fórmula creada a partir de esta fuente, que rinde {qty} por lote; indique esa cantidad o cambie antes el rendimiento del lote de la fórmula.',
-    'bridge_yield_required': 'Este producto se lleva en {unit}, así que el número de raciones no puede ser el rendimiento del lote; indique cuánto rinde un lote en {unit}.',
+    'bridge_yield_differs': 'Ya existe para este producto una fórmula creada a partir de esta fuente, que rinde {qty} por tanda; indique esa cantidad o cambie antes el rendimiento de la fórmula.',
+    'bridge_yield_required': 'Este producto se lleva en {unit}, así que el número de raciones no puede ser el rendimiento; indique cuánto rinde una tanda en {unit}.',
     'recipe_not_found': 'Receta no encontrada',
     'picking_active_recipe_locked': 'No se pueden editar los ingredientes mientras haya una sesión de recolección activa. Cancela o completa primero la sesión.',
     'meal_plan_dates_exclude_entries': 'Elimina primero las entradas de las fechas excluidas.',
@@ -561,11 +561,11 @@ ERRORS_ES: ErrorMessages = {
         'demasiado profunda para resolverla.'
     ),
     'cost_line_not_found': 'Línea de coste no encontrada',
-    'production_order_not_found': 'Orden de producción no encontrada',
-    'production_needs_scope': 'Las necesidades de las órdenes planificadas se leen para una orden, o para los dos extremos de un periodo',
+    'production_order_not_found': 'Tanda no encontrada',
+    'production_needs_scope': 'Las necesidades de las tandas planificadas se leen para una tanda, o para los dos extremos de un periodo',
     'production_needs_period_reversed': 'El periodo termina antes de empezar',
-    'production_output_receiving': 'Una zona de recepción no puede recibir lo que produce una orden: la mercancía solo espera allí. Elija la ubicación donde se guardará.',
-    'production_output_quarantine': 'Una ubicación de cuarentena no puede recibir lo que produce una orden: la mercancía retenida no se guarda allí. Elija la ubicación donde se guardará.',
+    'production_output_receiving': 'Una zona de recepción no puede recibir lo que sale de una tanda: la mercancía solo espera allí. Elija la ubicación donde se guardará.',
+    'production_output_quarantine': 'Una ubicación de cuarentena no puede recibir lo que sale de una tanda: la mercancía retenida no se guarda allí. Elija la ubicación donde se guardará.',
     'production_no_recipe': (
         'No hay fórmula para este producto — cree primero una fórmula'
     ),
@@ -574,69 +574,64 @@ ERRORS_ES: ErrorMessages = {
     ),
     'production_recipe_product_mismatch': ('La fórmula no pertenece a este producto'),
     'production_complete_not_draft': (
-        'Esta orden de producción ya tiene el estado {status} — solo se puede '
-        'completar un borrador.'
+        'Esta tanda ya tiene el estado {status} — solo se puede completar una planificada.'
     ),
     'production_reverse_not_completed': (
-        'Esta producción tiene el estado {status}, así que no hay nada que deshacer — solo se puede deshacer una producción completada.'
+        'Esta tanda tiene el estado {status}, así que no hay nada que deshacer — solo se puede deshacer una tanda terminada.'
     ),
     'production_reverse_output_used': (
-        'Esta producción no se puede deshacer: parte de lo que fabricó ya salió de su ubicación. Registre en su lugar una corrección de stock de lo que queda.'
+        'Esta tanda no se puede deshacer: parte de lo que dio ya salió de su ubicación. Registre en su lugar una corrección de stock de lo que queda.'
     ),
-    'production_cancel_not_draft': 'Esta orden de producción ya tiene el estado {status} — solo se puede cancelar un borrador o una orden en curso.',
-    'production_start_not_draft': 'Esta orden de producción ya tiene el estado {status} — solo se puede iniciar un borrador.',
-    'production_run_not_in_progress': 'Esta orden de producción tiene el estado {status} — solo una orden en curso admite porciones, pasos marcados o finalizarse.',
-    'production_finish_below_portions': 'Esta orden ya ha puesto {made} en el almacén en porciones, así que no puede terminar con menos.',
-    'production_portion_above_plan': 'Una porción no puede llevar la orden por encima de lo planificado ({planned}); lo que sobre se pone en el almacén al terminar.',
+    'production_cancel_not_draft': 'Esta tanda ya tiene el estado {status} — solo se puede cancelar una planificada o una en curso.',
+    'production_start_not_draft': 'Esta tanda ya tiene el estado {status} — solo se puede iniciar una planificada.',
+    'production_run_not_in_progress': 'Esta tanda tiene el estado {status} — solo una tanda en curso admite porciones, pasos marcados o finalizarse.',
+    'production_finish_below_portions': 'Esta tanda ya ha puesto {made} en el almacén en porciones, así que no puede terminar con menos.',
+    'production_portion_above_plan': 'Una porción no puede llevar la tanda por encima de lo planificado ({planned}); lo que sobre se pone en el almacén al terminar.',
     'production_estimate_not_in_recipe': '{ingredient} no es un ingrediente de esta fórmula.',
     'production_estimate_ingredient_missing': 'Indica cuánto se usó de {ingredient}; escribe 0 si nada.',
     'production_estimate_no_weight': 'No se puede estimar la salida por peso: no se sabe cuánto pesa {ingredient}. Indica en el producto un peso por unidad o calcula según el ingrediente limitante.',
     'production_estimate_unit': 'La unidad indicada para {ingredient} no se puede convertir a la unidad de la fórmula.',
     'production_estimate_fraction': 'La cantidad de {ingredient} es más fina de lo que admite su unidad de almacén: lo que se cuenta en piezas enteras sale del almacén en piezas enteras.',
-    'production_good_batch_not_closed': 'Solo una producción terminada puede marcarse como lote logrado: antes de cerrarla nadie sabe cómo ha salido.',
-    'recipe_loss_unweighed': 'La merma de elaboración se mide sobre el peso de un lote, y no se sabe cuánto pesa {ingredient}. Indique el peso por unidad del producto o escriba en su lugar el rendimiento de la fórmula.',
-    'recipe_loss_output_unweighed': 'La merma de elaboración se mide sobre el peso de un lote, y no se sabe cuánto pesa una unidad del producto elaborado. Indique su peso por unidad o escriba en su lugar el rendimiento de la fórmula.',
-    'recipe_yield_unknown': 'No se sabe cuánto pesa {ingredient}, así que no se puede calcular cuánto da un lote. Escriba cuánto da un lote.',
+    'production_good_batch_not_closed': 'Solo una tanda terminada puede marcarse como lograda: antes de cerrarla nadie sabe cómo ha salido.',
+    'recipe_loss_unweighed': 'La merma de elaboración se mide sobre el peso de una tanda, y no se sabe cuánto pesa {ingredient}. Indique el peso por unidad del producto o escriba en su lugar el rendimiento de la fórmula.',
+    'recipe_loss_output_unweighed': 'La merma de elaboración se mide sobre el peso de una tanda, y no se sabe cuánto pesa una unidad del producto elaborado. Indique su peso por unidad o escriba en su lugar el rendimiento de la fórmula.',
+    'recipe_yield_unknown': 'No se sabe cuánto pesa {ingredient}, así que no se puede calcular cuánto da una tanda. Escriba cuánto da una tanda.',
     'production_estimate_not_a_group': '{ingredient} no es una clase de la fórmula, así que ningún otro producto puede sustituirlo.',
     'production_estimate_nothing': 'No se usó nada, así que no hay salida que estimar.',
-    'production_estimate_too_large': 'Estas cantidades dan más de lo que cabe en una orden de producción.',
-    'production_planned_from_ingredients': 'La cantidad de esta orden se estima a partir de sus ingredientes. Planifica una orden nueva para cambiar lo que entra.',
-    'production_run_one_size': 'El tamaño de la orden se indica de una sola forma: la cantidad a producir o los ingredientes empleados.',
-    'production_actual_without_ingredients': 'La cantidad obtenida acompaña a una orden iniciada a partir de sus ingredientes; en otro caso es la cantidad a producir.',
+    'production_estimate_too_large': 'Estas cantidades dan más de lo que cabe en una tanda.',
+    'production_planned_from_ingredients': 'La cantidad de esta tanda se estima a partir de sus ingredientes. Planifica una tanda nueva para cambiar lo que entra.',
+    'production_run_one_size': 'El tamaño de una tanda se indica de una sola forma: la cantidad a producir o los ingredientes empleados.',
+    'production_actual_without_ingredients': 'La cantidad obtenida acompaña a una tanda iniciada a partir de sus ingredientes; en otro caso es la cantidad a producir.',
     'production_estimate_ingredient_twice': 'Un ingrediente aparece más de una vez.',
-    'production_used_not_in_run': '{ingredient} no es un ingrediente que consuma esta producción.',
+    'production_used_not_in_run': '{ingredient} no es un ingrediente que consuma esta tanda.',
     'production_used_refused': 'Esta fórmula consume sus ingredientes tal como están escritos, así que se rechaza otra cantidad: {lines}. Cambia su regla para las diferencias para registrar lo que realmente se usó.',
-    'production_used_differs': 'Lo usado difiere de lo que consume la producción: {lines}. Confirma para cerrar la producción con estas cantidades.',
-    'production_cancel_has_portions': 'Esta orden ya ha puesto producción en el almacén en porciones, así que no se puede cancelar — termínela en su lugar.',
-    'production_step_not_found': 'Esta orden no tiene ese paso.',
+    'production_used_differs': 'Lo usado difiere de lo que consume la tanda: {lines}. Confirma para cerrar la tanda con estas cantidades.',
+    'production_cancel_has_portions': 'Esta tanda ya ha puesto producto en el almacén en porciones, así que no se puede cancelar — termínela en su lugar.',
+    'production_step_not_found': 'Esta tanda no tiene ese paso.',
     'production_update_not_draft': (
-        'Esta orden de producción ya tiene el estado {status} — solo un '
-        'borrador puede cambiar su cantidad o su día; las notas siguen editables.'
+        'Esta tanda ya tiene el estado {status} — solo una planificada puede cambiar su cantidad o su día; las notas siguen editables.'
     ),
     'production_actual_qty_must_be_positive': (
         'La cantidad producida debe ser mayor que cero.'
     ),
     'production_overproduction_disabled': (
-        'La sobreproducción está desactivada en la configuración — esta orden '
-        'no puede producir más de lo previsto.'
+        'La sobreproducción está desactivada en la configuración — esta tanda no puede dar más de lo previsto.'
     ),
     'production_unit_cost_above_ceiling': (
-        'El lote cuesta {cost} por unidad de {product}, y un registro de stock '
-        'guarda como máximo {ceiling}. Registra más producción o corrige lo que '
-        'costó el lote antes de terminarlo.'
+        'La tanda cuesta {cost} por unidad de {product}, y un registro de stock guarda como máximo {ceiling}. Registra más producción o corrige lo que costó la tanda antes de terminarla.'
     ),
     'production_ingredient_unmeasurable': (
         'La unidad de un ingrediente no se puede comparar con su existencia, así que '
         'no se sabe cuánto retirar del estante: corrija antes la unidad de la línea de la fórmula.'
     ),
-    'production_short_of_stock': 'No hay suficientes ingredientes en stock para esta orden de producción.',
+    'production_short_of_stock': 'No hay suficientes ingredientes en stock para esta tanda.',
     'production_best_before_before_made': 'La fecha de consumo preferente {best_before} es anterior al día de fabricación ({made}).',
-    'production_batch_not_an_ingredient': '{ingredient} no es un ingrediente de esta producción.',
+    'production_batch_not_an_ingredient': '{ingredient} no es un ingrediente de esta tanda.',
     'production_batch_of_another_product': 'El lote {batch} no es un lote de {ingredient}.',
     'production_batch_choice_mismatch': 'Los lotes elegidos para {ingredient} dan {chosen}, pero la producción consume {needed}.',
     'production_batch_short': 'El lote {batch} de {ingredient} tiene {available} libre, no los {chosen} elegidos: puede estar retenido, reservado o agotado.',
-    'production_output_batch_missing': 'Esta producción no dejó su resultado en ningún lote, así que no hay lote que retener ni liberar.',
-    'production_record_not_completed': 'El registro de lote solo existe para una producción terminada.',
+    'production_output_batch_missing': 'Esta tanda no recibió número, así que no hay nada que retener ni liberar.',
+    'production_record_not_completed': 'El registro solo existe para una tanda terminada.',
     'output_template_not_found': 'Plantilla de salida no encontrada',
     'purchase_order_not_found': 'Orden de compra no encontrada',
     'reorder_rule_not_found': 'Regla de reposición no encontrada',

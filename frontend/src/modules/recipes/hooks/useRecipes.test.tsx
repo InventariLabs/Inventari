@@ -290,7 +290,7 @@ describe("useToggleRecipeFavorite", () => {
   it("invalidates the tag counts after a favorite flips", async () => {
     // The favorites tab counts its chips within favorites.
     server.use(
-      http.patch("/api/v1/recipes/r1", () =>
+      http.put("/api/v1/recipes/r1", () =>
         HttpResponse.json({ id: "r1", is_favorite: true }),
       ),
     );

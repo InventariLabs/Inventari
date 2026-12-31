@@ -28,7 +28,7 @@ export function ImportPastePanel({
         <span>{t("import.pasteHint")}</span>
       </div>
       <Textarea
-        className="w-full h-48 p-3 border border-border rounded-lg font-mono text-xs resize-y focus:outline-none focus:ring-2 focus:ring-primary-500"
+        className="w-full h-48 p-3 border border-border rounded-lg font-mono text-xs resize-y focus:outline-none focus:ring-2 focus:ring-ring"
         placeholder={t("import.pastePlaceholder")}
         value={text}
         onChange={(e) => setText(e.target.value)}

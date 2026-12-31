@@ -34,18 +34,6 @@ vi.mock("sonner", () => ({
   },
 }));
 
-// Mock hooks/queries - provides useFlatUoms
-vi.mock("@/hooks/queries", () => ({
-  useFlatUoms: () => ({
-    data: [
-      { id: "1", name: "kg", abbreviation: "kg" },
-      { id: "2", name: "pcs", abbreviation: "pcs" },
-    ],
-    isLoading: false,
-  }),
-  queryKeys: {},
-}));
-
 // The picker's own popover is its own suite's business; here it is the value
 // it hands back, and the refusal it prints.
 vi.mock("@/modules/shared/components/UomSelect", () => ({

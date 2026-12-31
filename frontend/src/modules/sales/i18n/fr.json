@@ -182,7 +182,7 @@
     "needCustomer": "Choisissez d'abord le client.",
     "saveOffer": "Enregistrer comme offre",
     "saveAndConfirm": "Enregistrer et confirmer",
-    "needRunDay": "Choisissez le jour du lot planifié.",
+    "needRunDay": "Choisissez le jour de la préparation planifiée.",
     "fromMessage": "Brouillon issu d’un message. Vérifiez chaque ligne : rien n’est encore enregistré.",
     "sender": "Le message vient de « {{name}} » — vérifiez le client.",
     "fixLines": "Sur chaque ligne signalée, choisissez un produit et une quantité, ou supprimez-la.",
@@ -520,7 +520,7 @@
       "approval": "Une livraison retenue par les approbations apparaît réservée et en attente d'approbation.",
       "import": "Un import répond une fois : ce qui a été créé et refusé ; aucun e-mail par ligne.",
       "link": "Une commande venue du client vous attend ; rien n'est retenu avant votre confirmation.",
-      "promise": "La part manquante d'une ligne peut être promise sur un lot de production daté ou une commande d'achat ouverte. La livraison est créée toute seule à l'arrivée des marchandises, et une source reportée ou insuffisante apparaît sur la commande et sur Start.",
+      "promise": "La part manquante d'une ligne peut être promise sur une préparation datée ou une commande d'achat ouverte. La livraison est créée toute seule à l'arrivée des marchandises, et une source reportée ou insuffisante apparaît sur la commande et sur Start.",
       "urgent": "Urgent, puis la date de livraison, puis la date de commande décident qui reçoit les arrivages ; ce qu'une livraison retient déjà n'est jamais repris.",
       "message": "Une commande reçue par e-mail, SMS ou liste photographiée : avec une connexion IA choisie dans les réglages IA, « Depuis un message » prépare les lignes. Une ligne à laquelle ne correspond pas un seul produit le signale, et rien n’est enregistré tant que vous n’enregistrez pas la commande.",
       "cost": "Une expédition au coût inconnu, ou dans une autre devise, compte dans les ventes mais pas dans la marge. Les services et les frais n'augmentent jamais la marge.",
@@ -562,20 +562,20 @@
     "short": "{{available}} disponibles, il manque {{missing}}",
     "choices": "D'où vient le reste de {{name}}",
     "source": {
-      "run": "lot {{number}}, {{date}}",
+      "run": "préparation {{number}}, {{date}}",
       "purchase": "commande d'achat {{number}}, {{date}}"
     },
     "partNow": "{{now}} maintenant, {{rest}} depuis : {{from}}",
     "from": "{{rest}} depuis : {{from}}",
     "leftover": "({{left}} de plus en attente de stock)",
-    "planRun": "Planifier un lot",
-    "planRunNamed": "Planifier un lot : {{name}}",
+    "planRun": "Planifier une préparation",
+    "planRunNamed": "Planifier une préparation : {{name}}",
     "only": "Seulement {{available}}",
     "backorder": "{{missing}} en attente de stock",
-    "runDay": "Jour du lot",
+    "runDay": "Jour de la préparation",
     "onConfirm": "Prend effet à la confirmation de la commande ; une offre ne promet rien.",
     "home": {
-      "run": "lot du {{date}} ({{number}})",
+      "run": "préparation du {{date}} ({{number}})",
       "purchase": "livraison du {{date}} ({{number}})",
       "partNow": "{{now}} maintenant, {{rest}} plus tard : {{from}}",
       "from": "{{rest}} plus tard : {{from}}",
@@ -590,11 +590,11 @@
   },
   "promise": {
     "from": {
-      "run": "{{quantity}} du lot {{number}}, {{date}}",
+      "run": "{{quantity}} de la préparation {{number}}, {{date}}",
       "purchase": "{{quantity}} de la commande d'achat {{number}}, {{date}}"
     },
     "option": {
-      "run": "Lot {{number}} · {{date}} · disponible {{free}}",
+      "run": "Préparation {{number}} · {{date}} · disponible {{free}}",
       "purchase": "Commande d'achat {{number}} · {{date}} · disponible {{free}}"
     },
     "moved": "Reporté : prévu le {{date}}",
@@ -608,9 +608,9 @@
     "find": "Trouver une source pour {{quantity}}",
     "sheetTitle": "Source pour {{name}}",
     "sourceLabel": "Provenance",
-    "newRun": "Planifier un nouveau lot",
-    "none": "Rien n'est en route et aucun lot ne peut être planifié : il n'y a encore rien à promettre. La ligne reste en attente : revenez ici quand la marchandise est commandée, ou réservez-la à son arrivée.",
-    "noneOrder": "Rien n'est en route et aucun lot ne peut être planifié. Commandez la marchandise manquante au fournisseur : un brouillon de commande d'achat est créé et la ligne attend sa livraison.",
+    "newRun": "Planifier une nouvelle préparation",
+    "none": "Rien n'est en route et aucune préparation ne peut être planifiée : il n'y a encore rien à promettre. La ligne reste en attente : revenez ici quand la marchandise est commandée, ou réservez-la à son arrivée.",
+    "noneOrder": "Rien n'est en route et aucune préparation ne peut être planifiée. Commandez la marchandise manquante au fournisseur : un brouillon de commande d'achat est créé et la ligne attend sa livraison.",
     "save": "Promettre",
     "order": "Commander {{quantity}} au fournisseur",
     "orderNamed": "Commander au fournisseur : {{name}}"

@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * Contract smoke test: verifies that key API routes expected by the frontend
  * exist in the backend OpenAPI schema.

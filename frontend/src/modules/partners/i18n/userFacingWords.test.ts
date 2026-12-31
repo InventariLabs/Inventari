@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * The inline-create notice names the created record by its role where its type
  * names one (supplier or customer), and by the generic partner word otherwise,

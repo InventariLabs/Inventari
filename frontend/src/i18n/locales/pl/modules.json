@@ -90,7 +90,7 @@
     },
     "maker": {
       "name": "Produkcja",
-      "description": "Robisz coś i chcesz znać koszt i zapas: receptury, plan tygodnia, partie na kilka dni, etykiety, śledzenie partii."
+      "description": "Robisz coś i chcesz znać koszt i zapas: receptury, plan tygodnia, wyroby robione przez kilka dni, etykiety, śledzenie partii."
     },
     "items": {
       "name": "Inwentarz"

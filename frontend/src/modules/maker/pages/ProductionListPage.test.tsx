@@ -87,10 +87,6 @@ vi.mock("@/modules/maker/hooks/useProduction", () => ({
   }),
 }));
 
-vi.mock("@/modules/maker/components/ProductionCreateSheet", () => ({
-  ProductionCreateSheet: () => null,
-}));
-
 function renderPage(address = "/maker") {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
@@ -151,7 +147,7 @@ describe("ProductionListPage tools over an empty list", () => {
     // The empty state keeps its own way of putting something in the list.
     expect(screen.getByText("No batches yet")).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: /new batch/i }),
+      screen.getByRole("button", { name: /start making/i }),
     ).toBeInTheDocument();
   });
 
@@ -396,16 +392,35 @@ describe("ProductionListPage run numbers", () => {
     );
   });
 
-  it("keeps the whole run number on a phone card instead of truncating it", () => {
-    // The card's heading truncated everything inside it, so at 390 px two
-    // drafts of one recipe read "PR/2…" and could not be told apart.
+  it("says on the card of what is being made what to do next", () => {
+    listData = {
+      ...listData,
+      items: [
+        {
+          ...order,
+          status: "IN_PROGRESS",
+          started_on: "2026-03-24",
+          steps: [{ text: "Rinse and dry", done_on: null }],
+        },
+      ],
+    };
+    renderPage();
+
+    expect(screen.getByTestId("maker-order-next-step")).toHaveTextContent(
+      /^Next: Rinse and dry · /,
+    );
+  });
+
+  it("keeps the whole run number on a card, beside the day and out of the heading", () => {
+    // Truncated, two drafts of one recipe read "PR/2…" at 390 px and could not
+    // be told apart.
     renderPage();
 
     const number = screen.getByTestId("maker-order-number");
-    const heading = number.parentElement as HTMLElement;
-    expect(heading.className).toContain("flex-wrap");
-    expect(heading.className).not.toContain("truncate");
-    expect(number.className).toContain("shrink-0");
+    expect(screen.getByRole("heading", { level: 2 })).not.toContainElement(
+      number,
+    );
+    expect(number.parentElement?.className).not.toContain("truncate");
     expect(number.className).toContain("whitespace-nowrap");
   });
 
@@ -658,6 +673,12 @@ describe("ProductionListPage — the list lives in the address", () => {
       offset: 0,
       has_more: true,
     };
+  });
+
+  it("asks for what is being made first when the address names no order", () => {
+    renderPage("/maker");
+
+    expect(listAsks[0]).toMatchObject({ sort: "stage" });
   });
 
   it("opens on the status, order, day and page the address names", () => {

@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * What must hold: a spec that still asks the screen for a text the catalogs
  * dropped fails the gate, and a spec the screen still satisfies does not —

@@ -36,7 +36,6 @@ const camera = vi.hoisted(() => ({
   },
 }));
 vi.mock("@/hooks/useScanCamera", () => ({
-  useTorchAvailable: () => false,
   useScanCamera: (options: typeof camera.options) => {
     camera.options = options;
     return {

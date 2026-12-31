@@ -523,7 +523,7 @@ export function DocumentNotes({
       {typed ? (
         <Textarea
           aria-label={t("fields.notes")}
-          className="w-full text-sm text-on bg-surface border border-border rounded-md p-2 resize-none focus:outline-none focus:border-primary-500 transition-colors"
+          className="w-full text-sm text-on bg-surface border border-border rounded-md p-2 resize-none focus:outline-none focus:border-ring transition-colors"
           rows={3}
           value={editValue ?? doc.notes ?? ""}
           placeholder={t("form.notesPlaceholder")}

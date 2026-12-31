@@ -160,7 +160,7 @@ const Tile = memo(function Tile({
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <h2 className="m-0 break-words text-sm font-semibold">{thing.name}</h2>
         {thing.detail ? (
-          <p className="m-0 line-clamp-2 break-words text-xs text-on-muted">
+          <p className="m-0 line-clamp-2 break-words text-xs text-on-secondary">
             {thing.detail}
           </p>
         ) : null}

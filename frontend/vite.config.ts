@@ -113,64 +113,36 @@ export default defineConfig({
       // the ones no test imports, which is the point of a floor. Vitest 4
       // dropped `coverage.all`: without `include` only files some test loaded
       // are counted, and an untested page simply leaves the denominator.
-      // Anything outside src/ is not the app: the Playwright helpers under
-      // tests/e2e (2879 lines of api.ts at 0%) and the one-off review_*.cjs
-      // scripts used to be counted as source under the old `all: true`.
+      // Anything outside src/ is not the app and needs no exclusion.
       include: ["src/**/*.{ts,tsx}"],
+      // Only what is not the application. A file that is hard to test stays
+      // in and counts against the floors.
       exclude: [
-        "node_modules",
-        "src/test/**",
-        "src/**/*.test.{ts,tsx}",
-        "src/**/*.spec.{ts,tsx}",
-        "src/**/*.d.ts",
-        "src/i18n/**",
-        "src/types/**",
-        "src/main.tsx",
-        "src/App.tsx",
-        "src/__mocks__/**",
-        "src/components/AppShell.tsx",
-        "src/components/CommandPalette.tsx",
-        "src/components/SettingsShell.tsx",
-        "src/components/ModuleNav.tsx",
-        "src/components/PageContainer.tsx",
-        "src/components/ModeStrip.tsx",
-        "src/components/ContentBanner.tsx",
-        "src/components/ApiKeyDialog.tsx",
-        "src/components/ApiKeyModal.tsx",
-        "src/components/FieldBuilderEditForm.tsx",
-        // src/modules/**/pages/** and src/modules/**/components/**
-        // used to be excluded here on the grounds that Playwright covers
-        // them. It does, partly — but the exclusion took 433 of 740 source
-        // files out of the gate, so the thresholds below only ever described
-        // a third of the frontend. The targeted exclusions above stay; those
-        // components really are shell-level and e2e-only.
-        "coverage/**",
-        "scripts/**",
-        "*.config.{ts,js,cjs,mjs}",
-        "**/*.d.ts",
+        "src/test/**", // the suite's setup, mocks and factories
+        "src/__mocks__/**", // stand-ins a test loads in place of a package
+        "src/**/*.test.{ts,tsx}", // the tests themselves
+        "src/**/*.d.ts", // declarations: nothing in them runs
       ],
-      // Measured on the whole frontend on 2026-10-28, on commit e57dca693
-      // (origin/dev 125041aca plus behaviour tests for the equipment,
-      // storage, stock-take and attestation screens), under the vitest 5 +
-      // coverage-v8 5 instrument, which counts statements from the AST
-      // instead of per source line: statements 89.18, branches 84.25,
-      // functions 87.16, lines 90.67, over 1253 source files, from 1127 test
-      // files running 10702 tests. These are "do not go below" marks rounded
-      // down from what the suite achieves today — not a target.
+      // Measured on the whole frontend on 2026-12-31, on the tree of commit
+      // 2adbaafbe8 with this exclusion list, under vitest 5 + coverage-v8 5,
+      // which counts statements from the AST instead of per source line:
+      // statements 91.93, branches 87.64, functions 89.02, lines 93.14, over
+      // 2030 source files, from 1612 test files running 19210 tests. These
+      // are "do not go below" marks rounded down from what the suite achieves
+      // that day — not a target.
       //
       // The slack is under a percentage point per metric, which is the point:
-      // the headroom the numbers before 2026-09-26 left is what let a quarter
-      // of the coverage go missing without the gate noticing.
+      // headroom is what lets coverage go missing without the gate noticing.
       //
       // Raising or lowering any of these four is a separate decision from
       // keeping them, and it is a ratchet: a number here may not fall without
       // an explicit commit that also replaces the measurement above and says
       // in its message what was lost and why. See AGENTS.md, the pre-push gate.
       thresholds: {
-        lines: 90,
-        functions: 87,
-        branches: 84,
-        statements: 89,
+        lines: 93,
+        functions: 89,
+        branches: 87,
+        statements: 91,
       },
     },
   },

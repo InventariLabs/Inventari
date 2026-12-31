@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * The scanner decides the verdict, so these pin the shapes it has to read:
  * a prop value containing `>` inside a brace, a self-closing tag, and the

@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from "vitest";
 import { diffBaseline, unhandledIn } from "./check-mutate-async-handled.mjs";
 

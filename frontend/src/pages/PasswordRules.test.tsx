@@ -10,11 +10,11 @@ describe("PasswordRules", () => {
 
     for (const rule of ["minLength", "lowercase", "uppercase", "digit"]) {
       expect(screen.getByTestId(`password-rule-${rule}`)).not.toHaveClass(
-        "text-accent-600",
+        "text-accent-700",
       );
     }
     expect(screen.getByTestId("password-rule-maxBytes")).not.toHaveClass(
-      "text-accent-600",
+      "text-accent-700",
     );
   });
 
@@ -23,11 +23,11 @@ describe("PasswordRules", () => {
 
     for (const rule of ["minLength", "lowercase", "uppercase", "digit"]) {
       expect(screen.getByTestId(`password-rule-${rule}`)).toHaveClass(
-        "text-accent-600",
+        "text-accent-700",
       );
     }
     expect(screen.getByTestId("password-rule-maxBytes")).toHaveClass(
-      "text-accent-600",
+      "text-accent-700",
     );
   });
 

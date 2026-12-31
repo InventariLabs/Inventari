@@ -77,6 +77,13 @@ function compilerOptions() {
 }
 
 /**
+ * Parsed files of installed packages, the standard library above all. Every
+ * program is built with the same options and packages do not change under a
+ * running process, so each is parsed once.
+ */
+const packageSources = new Map();
+
+/**
  * A program over `sources` (`{ absolutePath: text }`); other imports resolve
  * from disk. Tests pass fixtures, the live path the two contract files.
  */
@@ -91,8 +98,19 @@ function programFor(sources, options = compilerOptions()) {
   );
 
   host.getSourceFile = (fileName, languageVersion, onError, shouldCreate) => {
-    if (!Object.hasOwn(sources, fileName))
-      return readSourceFile(fileName, languageVersion, onError, shouldCreate);
+    if (!Object.hasOwn(sources, fileName)) {
+      const cached = packageSources.get(fileName);
+      if (cached) return cached;
+      const parsed = readSourceFile(
+        fileName,
+        languageVersion,
+        onError,
+        shouldCreate,
+      );
+      if (parsed && !isOwnSource(fileName))
+        packageSources.set(fileName, parsed);
+      return parsed;
+    }
     return ts.createSourceFile(
       fileName,
       sources[fileName],

@@ -39,7 +39,7 @@ export default function FieldBuilderFieldRow({
           tabIndex={0}
           aria-labelledby={nameId}
           aria-describedby={ownedHintId}
-          className="flex flex-1 min-w-0 items-start gap-2.5 text-left cursor-default rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500"
+          className="flex flex-1 min-w-0 items-start gap-2.5 text-left cursor-default rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           <span id={nameId} className="row-name font-semibold text-sm text-on">
             {name}

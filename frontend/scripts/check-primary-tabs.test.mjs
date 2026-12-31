@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * The gate has to go red on the call site it was written after — tabs assembled
  * from a network collection — and stay quiet on the fixed sets every other

@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * What must hold: a test that never drives a browser is refused unless the
  * register names it with a reason, and the register only shrinks.
