@@ -147,7 +147,7 @@ function IssueForm({
           options={purposeOptions(t)}
           value={purpose}
           onChange={(id) => workspace.setDocType(PURPOSE_TYPE[id as Purpose])}
-          layout={phone ? "grid2" : "grid"}
+          layout="grid"
           required
         />
         <p className="text-xs text-on-muted">

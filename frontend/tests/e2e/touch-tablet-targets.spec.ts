@@ -242,6 +242,58 @@ for (const [device, viewport] of Object.entries(DEVICES)) {
   });
 }
 
+/** The account's own language is shared with the other specs. */
+async function readInGerman(page: Page) {
+  await page.route("**/api/v1/auth/me", async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({
+      response,
+      json: { ...(await response.json()), preferred_language: "de" },
+    });
+  });
+}
+
+// German takes the most lines in a card, and a 667px screen is the narrower one.
+for (const viewport of [
+  DEVICES["a phone held sideways"],
+  { width: 667, height: 375 },
+]) {
+  test.describe(`A first choice in German, ${viewport.width}x${viewport.height}`, () => {
+    test.use({ viewport, hasTouch: true, isMobile: true });
+
+    for (const [screen, firstChoice] of [
+      ["receive", "Lieferanten"],
+      ["issue", "Kunden"],
+    ]) {
+      test(`nothing lies over it on ${screen}`, async ({
+        page,
+        authenticatedPage,
+      }) => {
+        void authenticatedPage;
+        await readInGerman(page);
+        await page.goto(`/warehouse/${screen}`);
+        const choices = page.getByRole("radio");
+        await expect(choices.first()).toContainText(firstChoice, {
+          timeout: 30000,
+        });
+        // The foot of each card, as the page opens: what a finger finds there.
+        await expect
+          .poll(() =>
+            choices.evaluateAll((cards) =>
+              cards.filter((card) => {
+                const { x, width, bottom } = card.getBoundingClientRect();
+                return !card.contains(
+                  document.elementFromPoint(x + width / 2, bottom - 2),
+                );
+              }),
+            ),
+          )
+          .toHaveLength(0);
+      });
+    }
+  });
+}
+
 test.describe("Receiving in German on a tablet held upright", () => {
   test.use({
     viewport: DEVICES["a tablet held upright"],
@@ -254,14 +306,7 @@ test.describe("Receiving in German on a tablet held upright", () => {
     authenticatedPage,
   }) => {
     void authenticatedPage;
-    // The account's own language is shared with the other specs.
-    await page.route("**/api/v1/auth/me", async (route) => {
-      const response = await route.fetch();
-      await route.fulfill({
-        response,
-        json: { ...(await response.json()), preferred_language: "de" },
-      });
-    });
+    await readInGerman(page);
     await page.goto("/warehouse/receive");
     // The longest words of the row: the offer to add prices.
     const prices = page.getByRole("button", { name: /^Preise / });

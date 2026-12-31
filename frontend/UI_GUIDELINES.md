@@ -1694,8 +1694,11 @@ in every maintained language.
 `next` and `second`: the same bar on a phone, a card that stays in reach from `md` up, or a plain row at the
 end of its form with `inline`. When the page and a part of it both have a step that is due, the part's
 stands in the bar and the page's goes into the menu. Do not fix a second bar to the bottom of a screen: the
-footer of a list, a settings page or a packing step is this one. On a phone notifications stand above every
-element that carries `data-keep-clear`, as these bars do; a bar drawn by hand carries it too.
+footer of a list, a settings page or a packing step is this one. A screen no higher than 500px (a phone held
+sideways) is too low for a bar and a first choice at once: while nothing is entered yet, a page that passes
+`nothingEntered` has its buttons at the end of the page (Receive goods, Issue goods, Move goods). On a phone
+notifications stand above every element that carries `data-keep-clear`, as these bars do; a bar drawn by
+hand carries it too.
 
 **From `md` up** every action is a button, in the order of the list, **left-to-right by importance**; one with
 `folded` is in a menu there too:

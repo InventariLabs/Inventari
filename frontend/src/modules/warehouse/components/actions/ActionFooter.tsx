@@ -57,7 +57,9 @@ export function ActionFooter({
       : { second: typeName, next: scan };
 
   return (
-    <ActionBar {...buttons}>
+    // A phone's way into the goods stays in reach; a lone post button with
+    // nothing to post need not.
+    <ActionBar {...buttons} nothingEntered={!entry && count === 0}>
       {(count > 0 || error) && (
         <div className="min-w-0 space-y-1">
           {/* Nothing entered has no count: "0 lines" would read as a count of

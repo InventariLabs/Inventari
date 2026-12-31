@@ -53,6 +53,7 @@ export function ReceiveFooter({
   return (
     <ActionBar
       className="bottom-0 px-4 py-3"
+      nothingEntered={lineCount === 0}
       second={{
         label: savingDraft
           ? t("receive.savingDraft")
