@@ -310,7 +310,7 @@ describe("SettingsSignInSection", () => {
 
     await user.click(await expiry());
     await user.click(
-      screen.getByRole("button", { name: `March 15, ${EXPIRY_YEAR}` }),
+      screen.getByRole("gridcell", { name: `March 15, ${EXPIRY_YEAR}` }),
     );
     await user.click(await save());
 

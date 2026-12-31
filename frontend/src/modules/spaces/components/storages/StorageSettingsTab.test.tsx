@@ -319,7 +319,7 @@ describe("StorageSettingsTab — acting on the location", () => {
 
     await userEvent.click(await screen.findByLabelText("Lies in"));
     await userEvent.click(
-      await screen.findByRole("button", { name: /Garage/ }),
+      await screen.findByRole("option", { name: /Garage/ }),
     );
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
 

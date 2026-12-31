@@ -237,7 +237,7 @@ async function chooseShelf(sheet: Locator, shelf: Shelf) {
   const page = sheet.page();
   await page.getByPlaceholder("Search locations").fill(shelf.name);
   // An answer is named by the shelf and, under it, the way to it.
-  await page.getByRole("button", { name: shelf.name }).first().click();
+  await page.getByRole("option", { name: shelf.name }).first().click();
 }
 
 /**

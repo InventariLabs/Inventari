@@ -155,17 +155,17 @@ describe("StorageEditFields — every field on it is a field you can fill in", (
     await userEvent.click(screen.getByLabelText("Lies in"));
     expect(screen.getByPlaceholderText(/search/i)).toBeInTheDocument();
     expect(
-      await screen.findByRole("button", { name: /Zone 7(?!\d)/ }),
+      await screen.findByRole("option", { name: /Zone 7(?!\d)/ }),
     ).toBeInTheDocument();
     // The place itself and what stands inside it are not places it can go.
-    expect(screen.queryByRole("button", { name: /Kitchen Shelf/ })).toBeNull();
-    expect(screen.queryByRole("button", { name: /Drawer/ })).toBeNull();
+    expect(screen.queryByRole("option", { name: /Kitchen Shelf/ })).toBeNull();
+    expect(screen.queryByRole("option", { name: /Drawer/ })).toBeNull();
     // The last zone is not on the page; typing asks the server for it.
-    expect(screen.queryByRole("button", { name: /Zone 149/ })).toBeNull();
+    expect(screen.queryByRole("option", { name: /Zone 149/ })).toBeNull();
     await userEvent.type(screen.getByPlaceholderText(/search/i), "Zone 149");
     expect(
       await screen.findByRole(
-        "button",
+        "option",
         { name: /Zone 149/ },
         { timeout: SEARCH_ANSWER_MS },
       ),
@@ -376,7 +376,7 @@ describe("StorageEditFields — each control hands its change to the form", () =
 
     await userEvent.click(screen.getByLabelText("Lies in"));
     await userEvent.click(
-      await screen.findByRole("button", { name: /Garage/ }),
+      await screen.findByRole("option", { name: /Garage/ }),
     );
     expect(setFormData).toHaveBeenLastCalledWith({
       ...formData,
@@ -385,7 +385,7 @@ describe("StorageEditFields — each control hands its change to the form", () =
 
     await userEvent.click(screen.getByLabelText("Lies in"));
     await userEvent.click(
-      await screen.findByRole("button", { name: "No parent location" }),
+      await screen.findByRole("option", { name: "No parent location" }),
     );
     expect(setFormData).toHaveBeenLastCalledWith({
       ...formData,

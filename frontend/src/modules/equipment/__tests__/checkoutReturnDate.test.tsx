@@ -30,10 +30,10 @@ describe(" checkout return-date validation", () => {
       screen.getByRole("combobox", { name: "Expected Return Date" }),
     );
     fireEvent.click(screen.getByRole("button", { name: "Previous month" }));
-    const dayCells = screen.getAllByRole("button", {
+    const dayCells = screen.getAllByRole("gridcell", {
       name: /^\w+ \d{1,2}, \d{4}$/,
     });
-    expect(dayCells[0]).toBeDisabled();
+    expect(dayCells[0]).toHaveAttribute("aria-disabled", "true");
     fireEvent.click(dayCells[0]);
 
     // Nothing was chosen, so the field still says what an empty date costs.

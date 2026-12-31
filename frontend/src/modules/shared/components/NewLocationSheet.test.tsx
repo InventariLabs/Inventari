@@ -66,7 +66,7 @@ describe("NewLocationSheet", () => {
       await screen.findByRole("combobox", { name: /inside/i }),
     );
     await userEvent.click(
-      await screen.findByRole("button", { name: /main storage/i }),
+      await screen.findByRole("option", { name: /main storage/i }),
     );
     await userEvent.click(screen.getByRole("button", { name: /save/i }));
 
@@ -126,7 +126,7 @@ describe("NewLocationSheet", () => {
       await screen.findByRole("combobox", { name: /inside/i }),
     );
     await userEvent.click(
-      await screen.findByRole("button", { name: /main storage/i }),
+      await screen.findByRole("option", { name: /main storage/i }),
     );
   }
 

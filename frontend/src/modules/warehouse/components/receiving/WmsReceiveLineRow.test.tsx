@@ -361,7 +361,7 @@ describe("WmsReceiveLineRow", () => {
     // exactly the same on screen as one that works.
     await userEvent.click(screen.getByRole("combobox"));
     await userEvent.click(
-      await screen.findByRole("button", { name: /Shelf B - Low/ }),
+      await screen.findByRole("option", { name: /Shelf B - Low/ }),
     );
     expect(onTargetChange).toHaveBeenCalledWith(pendingLine, "loc-2");
 
@@ -380,7 +380,7 @@ describe("WmsReceiveLineRow", () => {
     );
     await userEvent.click(screen.getByRole("combobox"));
     await userEvent.click(
-      await screen.findByRole("button", { name: /^Automatic/ }),
+      await screen.findByRole("option", { name: /^Automatic/ }),
     );
     expect(onTargetChange).toHaveBeenLastCalledWith(pendingLine, null);
 
@@ -427,10 +427,10 @@ describe("WmsReceiveLineRow", () => {
     );
 
     await userEvent.click(screen.getByRole("combobox"));
-    await screen.findByRole("button", { name: /Overflow/ });
+    await screen.findByRole("option", { name: /Overflow/ });
     const rows = screen
-      .getAllByRole("button")
-      .map((button) => button.textContent ?? "")
+      .getAllByRole("option")
+      .map((option) => option.textContent ?? "")
       .filter((text) => /^(Shelf|Overflow|Annex)/.test(text));
     expect(rows.slice(0, 3)).toEqual([
       expect.stringMatching(/^Shelf B - Low.*current/),

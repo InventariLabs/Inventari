@@ -45,10 +45,10 @@ describe("LocationTargetPicker", () => {
     await userEvent.click(screen.getByLabelText("Lies in"));
 
     expect(
-      await screen.findByRole("button", { name: /Garage/ }),
+      await screen.findByRole("option", { name: /Garage/ }),
     ).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Pantry/ })).toBeNull();
-    expect(screen.queryByRole("button", { name: /Drawer/ })).toBeNull();
+    expect(screen.queryByRole("option", { name: /Pantry/ })).toBeNull();
+    expect(screen.queryByRole("option", { name: /Drawer/ })).toBeNull();
   });
 
   it("names the place already chosen even when the lists keep it off", async () => {
@@ -105,7 +105,7 @@ describe("LocationTargetPicker", () => {
     await userEvent.click(retry);
 
     expect(
-      await screen.findByRole("button", { name: /Garage/ }),
+      await screen.findByRole("option", { name: /Garage/ }),
     ).toBeInTheDocument();
     expect(screen.queryByRole("alert")).toBeNull();
   });

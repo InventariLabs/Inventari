@@ -131,7 +131,7 @@ describe("ReceiveLineRow — creating a destination shelf", () => {
       )!;
       await within(panel).findByText("Shelf A");
       expect(
-        within(panel).getByRole("button", { name: /add new location/i }),
+        within(panel).getByRole("option", { name: /add new location/i }),
       ).toBeInTheDocument();
     } finally {
       signOut();

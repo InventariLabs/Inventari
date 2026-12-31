@@ -67,7 +67,7 @@ describe("the order lines editor", () => {
       ),
     );
     await user.type(
-      screen.getByRole("textbox", { name: "Name, code or barcode" }),
+      screen.getByRole("combobox", { name: "Name, code or barcode" }),
       "nothing",
     );
     expect(await screen.findByText("No such product")).toBeInTheDocument();
@@ -85,7 +85,7 @@ describe("the order lines editor", () => {
 
     await user.click(screen.getByRole("combobox", { name: "Product" }));
     await user.type(
-      screen.getByRole("textbox", { name: "Name, code or barcode" }),
+      screen.getByRole("combobox", { name: "Name, code or barcode" }),
       "syrup",
     );
     await screen.findByText("Raspberry syrup");
@@ -111,7 +111,7 @@ describe("the order lines editor", () => {
 
     await user.click(screen.getByRole("combobox", { name: "Product" }));
     await user.type(
-      screen.getByRole("textbox", { name: "Name, code or barcode" }),
+      screen.getByRole("combobox", { name: "Name, code or barcode" }),
       "5901234123457",
     );
     await user.keyboard("{Enter}");
@@ -176,11 +176,11 @@ describe("the order lines editor", () => {
 
     await user.click(screen.getByRole("combobox", { name: "Product" }));
     await user.type(
-      screen.getByRole("textbox", { name: "Name, code or barcode" }),
+      screen.getByRole("combobox", { name: "Name, code or barcode" }),
       "raspberry",
     );
     await user.click(
-      await screen.findByRole("button", { name: /Raspberry syrup/ }),
+      await screen.findByRole("option", { name: /Raspberry syrup/ }),
     );
 
     const price = await screen.findByLabelText("Price before tax");
@@ -278,11 +278,11 @@ describe("the order lines editor", () => {
 
     await user.click(screen.getByRole("combobox", { name: "Product" }));
     await user.type(
-      screen.getByRole("textbox", { name: "Name, code or barcode" }),
+      screen.getByRole("combobox", { name: "Name, code or barcode" }),
       "raspberry",
     );
     await user.click(
-      await screen.findByRole("button", { name: /Raspberry syrup/ }),
+      await screen.findByRole("option", { name: /Raspberry syrup/ }),
     );
 
     // The base price is in the organization's currency and does not price a
@@ -322,7 +322,7 @@ describe("the order lines editor", () => {
 
       await user.click(screen.getByRole("combobox", { name: "Produkt" }));
       await user.type(
-        screen.getByRole("textbox", { name: "Nazwa, kod lub kod kreskowy" }),
+        screen.getByRole("combobox", { name: "Nazwa, kod lub kod kreskowy" }),
         "raspberry",
       );
       expect(await screen.findByText(/SYR-1 · 8,50\s*USD/)).toBeInTheDocument();
@@ -381,7 +381,7 @@ describe("the order lines editor on a wide screen", () => {
 
     await user.click(screen.getByRole("combobox", { name: "Product" }));
     await user.type(
-      screen.getByRole("textbox", { name: "Name, code or barcode" }),
+      screen.getByRole("combobox", { name: "Name, code or barcode" }),
       "5901234123457",
     );
     await user.keyboard("{Enter}");

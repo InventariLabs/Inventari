@@ -1171,7 +1171,7 @@ describe("DocumentsTodoPage", () => {
     await waitFor(() => expect(shelf).toHaveTextContent("Shelf A - Top"));
     await userEvent.click(shelf);
     await userEvent.click(
-      await screen.findByRole("button", { name: /Shelf B/ }),
+      await screen.findByRole("option", { name: /Shelf B/ }),
     );
     await userEvent.click(
       within(dialog).getByRole("button", { name: "Put away" }),

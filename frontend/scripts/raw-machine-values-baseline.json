@@ -4,7 +4,6 @@
     "components/ThemeToggle.tsx::settings.theme_${current}": 1,
     "components/ThemeToggle.tsx::settings.theme_${option}": 1,
     "components/ui/ColorSwatchPicker.tsx::modal.colors.${key}": 1,
-    "components/ui/DateInput.tsx::common:datePresets.${preset}": 1,
     "components/ui/FieldBuilderFieldRow.tsx::items:fields.${field.key}": 1,
     "hooks/useModuleLabels.ts::modules.${mod.name}.description": 1,
     "hooks/useModuleLabels.ts::modules.${mod.name}.name": 1,

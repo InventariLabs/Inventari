@@ -100,7 +100,7 @@ test.describe("Stock posting survives the floor's mishaps", () => {
       .click();
     await page.getByRole("combobox", { name: /From location/ }).click();
     await page.getByPlaceholder(/Search location/).fill(shelfName);
-    await page.getByRole("button", { name: shelfName }).click();
+    await page.getByRole("option", { name: shelfName }).click();
     await page.getByRole("combobox", { name: /Item/ }).fill(productName);
     await page
       .getByRole("option", { name: new RegExp(productName) })
@@ -261,12 +261,14 @@ test.describe("Stock posting survives the floor's mishaps", () => {
 
       await page.getByRole("combobox", { name: "From", exact: true }).click();
       const from = page.getByRole("dialog", { name: "From" });
-      await from.getByRole("textbox", { name: "Search suppliers" }).fill(supplierName);
-      await from.getByRole("button", { name: supplierName }).click();
+      await from
+        .getByRole("combobox", { name: "Search suppliers" })
+        .fill(supplierName);
+      await from.getByRole("option", { name: supplierName }).click();
       await page.getByRole("combobox", { name: "To location" }).click();
       const to = page.getByRole("dialog", { name: "To location" });
-      await to.getByRole("textbox").fill(shelfName);
-      await to.getByRole("button", { name: shelfName }).click();
+      await to.getByRole("combobox").fill(shelfName);
+      await to.getByRole("option", { name: shelfName }).click();
       await page
         .getByRole("combobox", { name: "Scan or search a product" })
         .fill(rice.name);

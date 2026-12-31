@@ -131,11 +131,11 @@ describe("the price lists panel", () => {
 
     await user.click(await screen.findByRole("combobox", { name: "Product" }));
     await user.type(
-      screen.getByRole("textbox", { name: "Name, code or barcode" }),
+      screen.getByRole("combobox", { name: "Name, code or barcode" }),
       "raspberry",
     );
     await user.click(
-      await screen.findByRole("button", { name: /Raspberry syrup/ }),
+      await screen.findByRole("option", { name: /Raspberry syrup/ }),
     );
 
     const picker = screen.getByRole("combobox", { name: "Product" });
@@ -144,7 +144,7 @@ describe("the price lists panel", () => {
 
     await user.click(picker);
     expect(
-      await screen.findByRole("button", { name: /Raspberry syrup/ }),
+      await screen.findByRole("option", { name: /Raspberry syrup/ }),
     ).toBeInTheDocument();
   });
 
@@ -226,11 +226,11 @@ describe("the price lists panel", () => {
 
     await user.click(screen.getByRole("combobox", { name: "Product" }));
     await user.type(
-      screen.getByRole("textbox", { name: "Name, code or barcode" }),
+      screen.getByRole("combobox", { name: "Name, code or barcode" }),
       "raspberry",
     );
     await user.click(
-      await screen.findByRole("button", { name: /Raspberry syrup/ }),
+      await screen.findByRole("option", { name: /Raspberry syrup/ }),
     );
 
     const quantity = screen.getByLabelText("From quantity");

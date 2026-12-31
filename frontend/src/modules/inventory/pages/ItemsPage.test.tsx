@@ -893,7 +893,7 @@ describe("ItemsPage — module-owned data is an organization policy", () => {
       target: { value: "Shelf 1234" },
     });
     expect(
-      await screen.findByRole("button", { name: /Shelf 1234/ }),
+      await screen.findByRole("option", { name: /Shelf 1234/ }),
     ).toBeInTheDocument();
 
     // Every ask is a page of the places wanted, none a walk over all 2 001.
@@ -964,10 +964,10 @@ describe("ItemsPage — module-owned data is an organization policy", () => {
     );
 
     expect(
-      await screen.findByRole("button", { name: /^Shelf A$/ }),
+      await screen.findByRole("option", { name: /^Shelf A$/ }),
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: /^Server Rack B$/ }),
+      screen.queryByRole("option", { name: /^Server Rack B$/ }),
     ).toBeNull();
   });
 
@@ -1018,9 +1018,9 @@ describe("ItemsPage — module-owned data is an organization policy", () => {
     );
 
     expect(
-      await screen.findByRole("button", { name: /^Cold cuts$/ }),
+      await screen.findByRole("option", { name: /^Cold cuts$/ }),
     ).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /^Laptop$/ })).toBeNull();
+    expect(screen.queryByRole("option", { name: /^Laptop$/ })).toBeNull();
   });
 
   it("offers them again once the organization opts in", async () => {
@@ -1061,7 +1061,7 @@ describe("ItemsPage — module-owned data is an organization policy", () => {
     );
 
     expect(
-      await screen.findByRole("button", { name: /^Laptop$/ }),
+      await screen.findByRole("option", { name: /^Laptop$/ }),
     ).toBeInTheDocument();
   });
 });
@@ -1133,8 +1133,8 @@ describe("ItemsPage — filter panel", () => {
     fireEvent.change(search, { target: { value: "Receiv" } });
 
     // Only the matching location survives the search
-    fireEvent.click(await screen.findByRole("button", { name: /^Receiving$/ }));
-    expect(screen.queryByRole("button", { name: /^Shelf A$/ })).toBeNull();
+    fireEvent.click(await screen.findByRole("option", { name: /^Receiving$/ }));
+    expect(screen.queryByRole("option", { name: /^Shelf A$/ })).toBeNull();
 
     await waitFor(() =>
       expect(
@@ -1156,9 +1156,9 @@ describe("ItemsPage — filter panel", () => {
     fireEvent.change(search, { target: { value: "Drink" } });
 
     // Only the matching category survives the filter
-    expect(screen.queryByRole("button", { name: /^Food$/ })).toBeNull();
+    expect(screen.queryByRole("option", { name: /^Food$/ })).toBeNull();
     expect(
-      await screen.findByRole("button", { name: /^Drinks$/ }),
+      await screen.findByRole("option", { name: /^Drinks$/ }),
     ).toBeInTheDocument();
   });
 });

@@ -35,7 +35,7 @@ test("a visitor confirms an order without prices and sees it through", async ({
   const form = page.getByRole("dialog", { name: /purchase order/i });
   await form.getByRole("combobox", { name: /supplier/i }).click();
   await page
-    .getByRole("button", { name: "Northgate IT Distribution", exact: true })
+    .getByRole("option", { name: "Northgate IT Distribution", exact: true })
     .click();
   await form
     .getByRole("combobox", { name: /product/i })

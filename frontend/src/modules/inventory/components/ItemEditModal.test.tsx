@@ -173,7 +173,7 @@ describe("ItemEditModal", () => {
     fireEvent.click(screen.getByRole("combobox", { name: /location/i }));
 
     expect(
-      await screen.findByRole("button", { name: /add new location/i }),
+      await screen.findByRole("option", { name: /add new location/i }),
     ).toBeInTheDocument();
   });
 

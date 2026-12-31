@@ -5,6 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { ProductCombobox, type ProductComboboxOption } from "./ProductCombobox";
 import { Sheet } from "./Sheet";
 import { fakeClock, passTime } from "@/test/time";
+import { watchScrolling } from "@/test/scrolling";
 
 const search = vi.fn<(query: string) => Promise<ProductComboboxOption[]>>();
 const onSelect = vi.fn();
@@ -722,6 +723,20 @@ describe("ProductCombobox", () => {
 });
 
 describe("ProductCombobox — keyboard and focus", () => {
+  it("scrolls the row the arrows reach into the panel", async () => {
+    const scrolled = watchScrolling();
+    const user = userEvent.setup();
+    search.mockResolvedValue([stub("Latte cups"), stub("Cutlery")]);
+    render(<ProductCombobox {...baseProps} />);
+    await user.type(screen.getByRole("combobox"), "la");
+    const rows = await screen.findAllByRole("option");
+    expect(scrolled).toEqual([]);
+
+    await user.keyboard("{ArrowDown}{ArrowDown}");
+
+    expect(scrolled).toEqual(rows);
+  });
+
   function Picker({ withCreate = false }: { withCreate?: boolean }) {
     const [value, setValue] = useState<ProductComboboxOption | null>(null);
     return (

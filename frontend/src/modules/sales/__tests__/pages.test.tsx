@@ -1122,7 +1122,7 @@ describe("an order", () => {
       within(dialog).getByRole("combobox", { name: "Goods ship from" }),
     );
     await user.click(
-      await screen.findByRole("button", { name: /Main Warehouse/ }),
+      await screen.findByRole("option", { name: /Main Warehouse/ }),
     );
     await user.click(within(dialog).getByRole("button", { name: "Confirm" }));
 
@@ -1329,7 +1329,7 @@ describe("a new order", () => {
 
     await user.click(await screen.findByRole("combobox", { name: "Customer" }));
     await user.type(
-      screen.getByRole("textbox", { name: "Search customers" }),
+      screen.getByRole("combobox", { name: "Search customers" }),
       "Kowalska",
     );
 
@@ -1452,14 +1452,14 @@ describe("a new order", () => {
 
     await user.click(await screen.findByRole("combobox", { name: "Customer" }));
     await user.click(
-      await screen.findByRole("button", { name: /Delikatesy Pod Zegarem/ }),
+      await screen.findByRole("option", { name: /Delikatesy Pod Zegarem/ }),
     );
     await user.click(screen.getByRole("combobox", { name: "Product" }));
     await user.type(
-      screen.getByRole("textbox", { name: "Name, code or barcode" }),
+      screen.getByRole("combobox", { name: "Name, code or barcode" }),
       "SYR-1",
     );
-    await user.click(await screen.findByRole("button", { name: /Raspberry/ }));
+    await user.click(await screen.findByRole("option", { name: /Raspberry/ }));
     const quantity = screen.getByRole("textbox", { name: "Quantity" });
     await user.clear(quantity);
     await user.type(quantity, "1,250");
@@ -1508,14 +1508,14 @@ describe("a new order", () => {
 
     await user.click(await screen.findByRole("combobox", { name: "Customer" }));
     await user.click(
-      await screen.findByRole("button", { name: /Delikatesy Pod Zegarem/ }),
+      await screen.findByRole("option", { name: /Delikatesy Pod Zegarem/ }),
     );
     await user.click(screen.getByRole("combobox", { name: "Product" }));
     await user.type(
-      screen.getByRole("textbox", { name: "Name, code or barcode" }),
+      screen.getByRole("combobox", { name: "Name, code or barcode" }),
       "SYR-1",
     );
-    await user.click(await screen.findByRole("button", { name: /Raspberry/ }));
+    await user.click(await screen.findByRole("option", { name: /Raspberry/ }));
     await user.click(screen.getByRole("button", { name: "Save and confirm" }));
 
     await waitFor(() =>
@@ -1617,14 +1617,14 @@ describe("a new order", () => {
 
     await user.click(await screen.findByRole("combobox", { name: "Customer" }));
     await user.click(
-      await screen.findByRole("button", { name: /Delikatesy Pod Zegarem/ }),
+      await screen.findByRole("option", { name: /Delikatesy Pod Zegarem/ }),
     );
     await user.click(screen.getByRole("combobox", { name: "Product" }));
     await user.type(
-      screen.getByRole("textbox", { name: "Name, code or barcode" }),
+      screen.getByRole("combobox", { name: "Name, code or barcode" }),
       "SYR-1",
     );
-    await user.click(await screen.findByRole("button", { name: /Raspberry/ }));
+    await user.click(await screen.findByRole("option", { name: /Raspberry/ }));
     await user.click(screen.getByRole("button", { name: "Save and confirm" }));
 
     const dialog = await screen.findByRole("dialog", {
@@ -1634,7 +1634,7 @@ describe("a new order", () => {
       within(dialog).getByRole("combobox", { name: "Goods ship from" }),
     );
     await user.click(
-      await screen.findByRole("button", { name: /Main Warehouse/ }),
+      await screen.findByRole("option", { name: /Main Warehouse/ }),
     );
     await user.click(within(dialog).getByRole("button", { name: "Confirm" }));
 
@@ -1687,14 +1687,14 @@ describe("a new order", () => {
 
     await user.click(await screen.findByRole("combobox", { name: "Customer" }));
     await user.click(
-      await screen.findByRole("button", { name: /Delikatesy Pod Zegarem/ }),
+      await screen.findByRole("option", { name: /Delikatesy Pod Zegarem/ }),
     );
     await user.click(screen.getByRole("combobox", { name: "Product" }));
     await user.type(
-      screen.getByRole("textbox", { name: "Name, code or barcode" }),
+      screen.getByRole("combobox", { name: "Name, code or barcode" }),
       "SYR-1",
     );
-    await user.click(await screen.findByRole("button", { name: /Raspberry/ }));
+    await user.click(await screen.findByRole("option", { name: /Raspberry/ }));
     await user.click(screen.getByRole("button", { name: "Save and confirm" }));
 
     await waitFor(() =>
@@ -1742,14 +1742,14 @@ describe("a new order", () => {
 
     await user.click(await screen.findByRole("combobox", { name: "Customer" }));
     await user.click(
-      await screen.findByRole("button", { name: /Delikatesy Pod Zegarem/ }),
+      await screen.findByRole("option", { name: /Delikatesy Pod Zegarem/ }),
     );
     await user.click(screen.getByRole("combobox", { name: "Product" }));
     await user.type(
-      screen.getByRole("textbox", { name: "Name, code or barcode" }),
+      screen.getByRole("combobox", { name: "Name, code or barcode" }),
       "SYR-1",
     );
-    await user.click(await screen.findByRole("button", { name: /Raspberry/ }));
+    await user.click(await screen.findByRole("option", { name: /Raspberry/ }));
 
     await user.type(screen.getByLabelText("Days to pay"), "14 dni");
     expect(
@@ -1802,11 +1802,11 @@ describe("a new order", () => {
     const customer = await screen.findByRole("combobox", { name: "Customer" });
     await user.click(customer);
     await user.type(
-      screen.getByRole("textbox", { name: "Search customers" }),
+      screen.getByRole("combobox", { name: "Search customers" }),
       "Delikatesy",
     );
     await user.click(
-      await screen.findByRole("button", { name: /Delikatesy Pod Zegarem/ }),
+      await screen.findByRole("option", { name: /Delikatesy Pod Zegarem/ }),
     );
     await waitFor(() =>
       expect(customer).toHaveTextContent("Delikatesy Pod Zegarem"),
@@ -1814,10 +1814,10 @@ describe("a new order", () => {
 
     await user.click(screen.getByRole("combobox", { name: "Product" }));
     await user.type(
-      screen.getByRole("textbox", { name: "Name, code or barcode" }),
+      screen.getByRole("combobox", { name: "Name, code or barcode" }),
       "SYR-1",
     );
-    await user.click(await screen.findByRole("button", { name: /Raspberry/ }));
+    await user.click(await screen.findByRole("option", { name: /Raspberry/ }));
     const quantity = screen.getByLabelText("Quantity");
     await waitFor(() => expect(quantity).toHaveFocus());
     await user.keyboard("2");
@@ -1884,21 +1884,21 @@ describe("a new order", () => {
     const customer = await screen.findByRole("combobox", { name: "Customer" });
     await user.click(customer);
     await user.type(
-      screen.getByRole("textbox", { name: "Search customers" }),
+      screen.getByRole("combobox", { name: "Search customers" }),
       "Kawiarnia",
     );
     await user.click(
-      await screen.findByRole("button", { name: /Kawiarnia Lipowa/ }),
+      await screen.findByRole("option", { name: /Kawiarnia Lipowa/ }),
     );
     await waitFor(() => expect(customer).toHaveTextContent("Kawiarnia Lipowa"));
 
     await user.click(customer);
     await user.type(
-      screen.getByRole("textbox", { name: "Search customers" }),
+      screen.getByRole("combobox", { name: "Search customers" }),
       "Delikatesy",
     );
     await user.click(
-      await screen.findByRole("button", { name: /Delikatesy Pod Zegarem/ }),
+      await screen.findByRole("option", { name: /Delikatesy Pod Zegarem/ }),
     );
     await waitFor(() =>
       expect(customer).toHaveTextContent("Delikatesy Pod Zegarem"),
@@ -1906,10 +1906,10 @@ describe("a new order", () => {
 
     await user.click(screen.getByRole("combobox", { name: "Product" }));
     await user.type(
-      screen.getByRole("textbox", { name: "Name, code or barcode" }),
+      screen.getByRole("combobox", { name: "Name, code or barcode" }),
       "SYR-1",
     );
-    await user.click(await screen.findByRole("button", { name: /Raspberry/ }));
+    await user.click(await screen.findByRole("option", { name: /Raspberry/ }));
     await waitFor(() =>
       expect(screen.getByLabelText("Quantity")).toHaveFocus(),
     );
@@ -1982,7 +1982,7 @@ describe("a new order", () => {
     const customer = await screen.findByRole("combobox", { name: "Customer" });
     await user.click(customer);
     await user.click(
-      await screen.findByRole("button", { name: /Delikatesy Pod Zegarem/ }),
+      await screen.findByRole("option", { name: /Delikatesy Pod Zegarem/ }),
     );
 
     await user.selectOptions(screen.getByLabelText("Currency"), "EUR");
@@ -1991,10 +1991,10 @@ describe("a new order", () => {
 
     await user.click(screen.getByRole("combobox", { name: "Product" }));
     await user.type(
-      screen.getByRole("textbox", { name: "Name, code or barcode" }),
+      screen.getByRole("combobox", { name: "Name, code or barcode" }),
       "SYR-1",
     );
-    await user.click(await screen.findByRole("button", { name: /Raspberry/ }));
+    await user.click(await screen.findByRole("option", { name: /Raspberry/ }));
     await waitFor(() =>
       expect(screen.getByLabelText("Quantity")).toHaveFocus(),
     );
@@ -2064,14 +2064,14 @@ describe("a new order", () => {
 
     await user.click(screen.getByRole("combobox", { name: "Customer" }));
     await user.click(
-      await screen.findByRole("button", { name: /Delikatesy Pod Zegarem/ }),
+      await screen.findByRole("option", { name: /Delikatesy Pod Zegarem/ }),
     );
     await user.click(screen.getByRole("combobox", { name: "Product" }));
     await user.type(
-      screen.getByRole("textbox", { name: "Name, code or barcode" }),
+      screen.getByRole("combobox", { name: "Name, code or barcode" }),
       "SYR-1",
     );
-    await user.click(await screen.findByRole("button", { name: /Raspberry/ }));
+    await user.click(await screen.findByRole("option", { name: /Raspberry/ }));
     await user.selectOptions(fulfillment, "delivery");
     await user.click(screen.getByRole("button", { name: "Save and confirm" }));
 
@@ -2209,11 +2209,11 @@ describe("the prices screen", () => {
     const customer = await screen.findByRole("combobox", { name: "Customer" });
     await user.click(customer);
     await user.type(
-      screen.getByRole("textbox", { name: "Search customers" }),
+      screen.getByRole("combobox", { name: "Search customers" }),
       "Delikatesy",
     );
     await user.click(
-      await screen.findByRole("button", { name: /Delikatesy Pod Zegarem/ }),
+      await screen.findByRole("option", { name: /Delikatesy Pod Zegarem/ }),
     );
   }
 
@@ -2470,7 +2470,7 @@ describe("the prices screen", () => {
       await waitFor(() => expect(picker).toBeEnabled());
       await user.click(picker);
       await user.click(
-        await screen.findByRole("button", { name: /Main Warehouse/ }),
+        await screen.findByRole("option", { name: /Main Warehouse/ }),
       );
       return picker;
     }
@@ -3060,7 +3060,7 @@ describe("the prices screen", () => {
 
     await user.click(screen.getByRole("combobox", { name: "Customer" }));
     await user.click(
-      await screen.findByRole("button", { name: /Delikatesy Pod Zegarem/ }),
+      await screen.findByRole("option", { name: /Delikatesy Pod Zegarem/ }),
     );
 
     expect(await screen.findByTestId("price-card")).toBeInTheDocument();

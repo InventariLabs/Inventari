@@ -130,6 +130,95 @@ export interface SearchableComboboxProps {
   singleLine?: boolean;
 }
 
+/** A row the arrows walk: "none of these", a record, or the way to add one. */
+interface Row {
+  key: string;
+  take: () => void;
+}
+
+const CLEAR_KEY = "clear";
+const CREATE_KEY = "create";
+const optionKey = (id: string) => `option-${id}`;
+
+interface RowProps {
+  /** The keys stand on it. */
+  active: boolean;
+  /** What makes the button an option the search box can point at. */
+  asOption?: Pick<
+    React.ButtonHTMLAttributes<HTMLButtonElement>,
+    "id" | "role" | "tabIndex" | "aria-selected"
+  >;
+}
+
+/**
+ * The row the keys have reached, while the focus stays in the search box. None
+ * as the list opens; what is typed makes the first match the active one, as that
+ * is the one Enter takes.
+ */
+function useActiveRow(
+  rows: Row[],
+  {
+    query,
+    settled,
+    first,
+    chosen,
+  }: {
+    query: string;
+    /** The rows answer the query on screen, not the one before it. */
+    settled: boolean;
+    first?: string;
+    chosen?: string;
+  },
+) {
+  const listId = React.useId();
+  const [reached, setReached] = React.useState<{
+    key: string;
+    query: string;
+  } | null>(null);
+
+  const indexOf = (key?: string) => rows.findIndex((row) => row.key === key);
+  const arrowed = reached?.query === query ? indexOf(reached.key) : -1;
+  const matched = settled && query.trim() ? indexOf(first) : -1;
+  const active = arrowed === -1 ? matched : arrowed;
+  // By place, not by record: an id may hold a space, which `aria-activedescendant`
+  // would read as two.
+  const activeId = active === -1 ? undefined : `${listId}-${active}`;
+
+  React.useEffect(() => {
+    if (!activeId) return;
+    document.getElementById(activeId)?.scrollIntoView?.({ block: "nearest" });
+  }, [activeId, query]);
+
+  const step = (by: 1 | -1) => {
+    const next =
+      active === -1
+        ? Math.max(indexOf(chosen), indexOf(first))
+        : Math.min(Math.max(active + by, 0), rows.length - 1);
+    if (rows[next]) setReached({ key: rows[next].key, query });
+  };
+
+  return {
+    listId,
+    activeId,
+    step,
+    take: () => rows[active]?.take(),
+    /** The row at `index`, tied to the search box. */
+    rowAt: (index: number, selected: boolean): RowProps => ({
+      active: index === active,
+      asOption: {
+        id: `${listId}-${index}`,
+        role: "option",
+        // The arrows walk the rows; Tab goes past the list.
+        tabIndex: -1,
+        "aria-selected": selected,
+      },
+    }),
+  };
+}
+
+/** A row of a list with nothing in it to walk: a plain button. */
+const LONE_ROW: RowProps = { active: false };
+
 /**
  * "None of these" as a row in the list, so it works the same in popover and phone
  * sheet and does not sit inside the trigger's touch target.
@@ -137,15 +226,20 @@ export interface SearchableComboboxProps {
 const ClearOption: React.FC<{
   shown: boolean;
   label?: string;
+  row: RowProps;
   onSelect: () => void;
-}> = ({ shown, label, onSelect }) => {
+}> = ({ shown, label, row, onSelect }) => {
   const { t } = useTranslation("common");
   if (!shown) return null;
   return (
     <button
       type="button"
+      {...row.asOption}
       onClick={onSelect}
-      className="w-full flex items-center gap-3 p-2.5 mb-0.5 rounded-lg hover:bg-surface-raised text-on-secondary transition-all text-left"
+      className={cn(
+        "w-full flex items-center gap-3 p-2.5 mb-0.5 rounded-lg hover:bg-surface-raised text-on-secondary transition-all text-left",
+        row.active && "bg-surface-raised",
+      )}
     >
       <div className="w-8 h-8 rounded-md bg-surface-inset text-on-muted flex items-center justify-center shrink-0">
         <X size={16} strokeWidth={2} />
@@ -156,6 +250,99 @@ const ClearOption: React.FC<{
     </button>
   );
 };
+
+/** One record of the list. */
+const OptionRow: React.FC<{
+  option: ComboboxOption;
+  isSelected: boolean;
+  iconColumn: boolean;
+  row: RowProps;
+  onSelect: () => void;
+}> = ({ option, isSelected, iconColumn, row, onSelect }) => (
+  <button
+    type="button"
+    {...row.asOption}
+    onClick={onSelect}
+    title={option.name}
+    className={cn(
+      "w-full flex items-center gap-3 p-2.5 rounded-lg transition-all text-left",
+      // Selected row: brand tint, neutral label
+      // (UI_GUIDELINES §1.1).
+      isSelected
+        ? "bg-primary-50 text-on font-semibold"
+        : "hover:bg-surface-raised text-on-secondary",
+      row.active &&
+        (isSelected
+          ? "ring-1 ring-inset ring-primary-400"
+          : "bg-surface-raised"),
+    )}
+  >
+    {iconColumn && !option.icon && (
+      <span aria-hidden="true" className="w-8 shrink-0" />
+    )}
+    {option.icon && (
+      <div
+        className={cn(
+          "w-8 h-8 rounded-md flex items-center justify-center shrink-0",
+          isSelected
+            ? "bg-primary-50 text-primary-700 dark:bg-primary-500/15 dark:text-primary-500"
+            : "bg-surface-inset text-on-muted",
+        )}
+      >
+        <DynamicIcon name={option.icon} size={16} strokeWidth={2} />
+      </div>
+    )}
+    <span className="flex-1 min-w-0">
+      <span className="row-name block font-medium text-sm">{option.name}</span>
+      {option.path && (
+        <span
+          className={cn(
+            "row-name block text-xs",
+            // Muted text on the raised fill falls short of 4.5:1.
+            row.active ? "text-on-secondary" : "text-on-muted",
+          )}
+        >
+          {option.path}
+        </span>
+      )}
+    </span>
+    {option.badge && (
+      <Badge variant="secondary" className="shrink-0">
+        {option.badge}
+      </Badge>
+    )}
+    {isSelected && (
+      <Check
+        size={16}
+        className="shrink-0 text-primary-600"
+        strokeWidth={2.5}
+      />
+    )}
+  </button>
+);
+
+/** The way to add what the list lacks, under its rows. */
+const CreateRow: React.FC<{
+  label: string;
+  row: RowProps;
+  onCreate: () => void;
+}> = ({ label, row, onCreate }) => (
+  // The list has a 4px gutter and the search box 12px; this button
+  // lines up with the search box and leaves a gap at the sheet's
+  // bottom.
+  <button
+    type="button"
+    {...row.asOption}
+    onClick={onCreate}
+    className={cn(
+      "flex min-h-control md:min-h-10 items-center gap-2 p-2.5 mx-2 mt-1 mb-2 rounded-lg border border-dashed border-border text-on-secondary hover:border-primary-400 hover:text-primary-600 hover:bg-primary-500/5 transition-all text-left",
+      row.active && "border-primary-400 bg-primary-50 text-on",
+    )}
+  >
+    <Plus size={16} className="shrink-0" />
+    <span className="text-sm font-medium">{label}</span>
+  </button>
+);
 
 interface ComboboxPanelProps {
   titleId: string;
@@ -180,28 +367,139 @@ interface ComboboxPanelProps {
   failure?: SearchableComboboxProps["failure"];
 }
 
-/** Header, search and list, one markup for both the popover and the phone sheet. */
-const ComboboxPanel: React.FC<ComboboxPanelProps> = ({
-  titleId,
-  title,
+/**
+ * The rows the panel shows for these props, and the active one. Without a record
+ * there is no list to walk: what is left are plain buttons.
+ */
+function usePanelRows({
   searchQuery,
   setSearchQuery,
-  searchPlaceholder,
   visibleOptions,
   value,
-  emptyMessage,
-  listNote,
   clearable,
-  clearLabel,
   handleSelect,
-  handleOpenChange,
   setOpen,
   onCreateNew,
   createLabel,
   alwaysOfferCreate,
   loading,
   failure,
-}) => {
+}: ComboboxPanelProps) {
+  const hasRows = visibleOptions.length > 0;
+  const offersClear = Boolean(clearable) && Boolean(value);
+  const firstRecord = offersClear ? 1 : 0;
+  // Shown for a typed query, and for an empty one when the list is empty: with
+  // no partners yet, nobody types, and the way to create one must be there.
+  const wantsCreate =
+    alwaysOfferCreate || Boolean(searchQuery.trim()) || !hasRows;
+  const offersCreate =
+    Boolean(onCreateNew && createLabel) && !loading && !failure && wantsCreate;
+  const createNew = () => {
+    onCreateNew?.(searchQuery);
+    setOpen(false);
+    setSearchQuery("");
+  };
+
+  const rows: Row[] = visibleOptions.map((option) => ({
+    key: optionKey(option.id),
+    take: () => handleSelect(option.id),
+  }));
+  if (offersClear)
+    rows.unshift({ key: CLEAR_KEY, take: () => handleSelect("") });
+  if (offersCreate) rows.push({ key: CREATE_KEY, take: createNew });
+
+  const active = useActiveRow(hasRows ? rows : [], {
+    query: searchQuery,
+    settled: !loading,
+    first: hasRows ? optionKey(visibleOptions[0].id) : undefined,
+    chosen: value ? optionKey(value) : undefined,
+  });
+  const rowAt = (index: number, selected = false) =>
+    hasRows ? active.rowAt(index, selected) : LONE_ROW;
+
+  return {
+    hasRows,
+    offersClear,
+    offersCreate,
+    createNew,
+    active,
+    clear: rowAt(0),
+    record: (index: number) =>
+      rowAt(firstRecord + index, visibleOptions[index].id === value),
+    create: rowAt(firstRecord + visibleOptions.length),
+  };
+}
+
+/** The search box: the focus stays in it while the arrows walk the rows below. */
+const PanelSearch: React.FC<{
+  query: string;
+  setQuery: (q: string) => void;
+  placeholder?: string;
+  /** The list below, when it has rows. */
+  listId?: string;
+  activeId?: string;
+  onKeyDown: (e: React.KeyboardEvent) => void;
+}> = ({ query, setQuery, placeholder, listId, activeId, onKeyDown }) => {
+  const { t } = useTranslation("common");
+  return (
+    <div className="p-3 border-b border-border shrink-0">
+      <div className="relative">
+        <Search
+          className="absolute left-3 top-1/2 -translate-y-1/2 text-on-muted"
+          size={16}
+        />
+        <input
+          data-search-field
+          type="text"
+          role="combobox"
+          aria-autocomplete="list"
+          aria-expanded={Boolean(listId)}
+          aria-controls={listId}
+          aria-activedescendant={activeId}
+          autoComplete="off"
+          enterKeyHint="search"
+          aria-label={placeholder ?? t("common:actions.search")}
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          onKeyDown={onKeyDown}
+          placeholder={placeholder}
+          className="w-full h-control md:h-10 pl-9 pr-9 bg-surface border border-border rounded-lg outline-none focus:border-primary-500 focus:bg-surface-card transition-all text-sm"
+          autoFocus
+        />
+        {query && (
+          <button
+            type="button"
+            aria-label={t("actions.clear")}
+            onClick={() => setQuery("")}
+            className="absolute right-3 top-1/2 -translate-y-1/2 text-on-muted hover:text-on-secondary"
+          >
+            <X size={14} />
+          </button>
+        )}
+      </div>
+    </div>
+  );
+};
+
+/** Header, search and list, one markup for both the popover and the phone sheet. */
+const ComboboxPanel: React.FC<ComboboxPanelProps> = (props) => {
+  const {
+    titleId,
+    title,
+    searchQuery,
+    setSearchQuery,
+    searchPlaceholder,
+    visibleOptions,
+    value,
+    emptyMessage,
+    listNote,
+    clearLabel,
+    handleSelect,
+    handleOpenChange,
+    createLabel,
+    loading,
+    failure,
+  } = props;
   const { t } = useTranslation("common");
   const waiting = Boolean(loading) && visibleOptions.length === 0;
   // A scan ends with Enter before the server answers, so the pick waits: the
@@ -216,16 +514,41 @@ const ComboboxPanel: React.FC<ComboboxPanelProps> = ({
     pendingPick.current = null;
     if (visibleOptions.length > 0) handleSelect(visibleOptions[0].id);
   }, [loading, searchQuery, visibleOptions, handleSelect]);
+
+  const { hasRows, offersClear, offersCreate, createNew, active, ...rowOf } =
+    usePanelRows(props);
+
+  const handleSearchKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      active.step(e.key === "ArrowDown" ? 1 : -1);
+      return;
+    }
+    // The phone sheet sits inside its form, so a bare Enter would submit it
+    // with this field unanswered.
+    if (e.key !== "Enter") return;
+    e.preventDefault();
+    // While loading it is remembered for the answer: a scanner sends Enter
+    // before the search returns.
+    if (active.activeId) active.take();
+    else if (loading && searchQuery.trim()) pendingPick.current = searchQuery;
+  };
+
   // If any row has an icon, or the "none" row (which has one) is shown, rows
   // without one keep its room so the names stay in one column.
-  const iconColumn =
-    (clearable && Boolean(value)) || visibleOptions.some((o) => o.icon);
+  const iconColumn = offersClear || visibleOptions.some((o) => o.icon);
   return (
     <>
       <div className="flex items-center justify-between p-3 border-b border-border shrink-0">
-        <h3 id={titleId} className="text-base font-semibold text-on">
+        {/* Level two in the outline, without the display face an `h2` is set in. */}
+        <div
+          id={titleId}
+          role="heading"
+          aria-level={2}
+          className="text-base font-semibold text-on"
+        >
           {title}
-        </h3>
+        </div>
         <button
           type="button"
           aria-label={t("a11y.close")}
@@ -236,48 +559,14 @@ const ComboboxPanel: React.FC<ComboboxPanelProps> = ({
         </button>
       </div>
 
-      <div className="p-3 border-b border-border shrink-0">
-        <div className="relative">
-          <Search
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-on-muted"
-            size={16}
-          />
-          <input
-            data-search-field
-            type="text"
-            enterKeyHint="search"
-            aria-label={searchPlaceholder ?? t("common:actions.search")}
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            onKeyDown={(e) => {
-              // The phone sheet sits inside its form, so a bare Enter would
-              // submit it with this field unanswered; Enter takes the first match
-              // instead. While loading it is remembered for the answer: a scanner
-              // sends Enter before the search returns.
-              if (e.key !== "Enter") return;
-              e.preventDefault();
-              if (loading) {
-                pendingPick.current = searchQuery;
-                return;
-              }
-              if (visibleOptions.length > 0) handleSelect(visibleOptions[0].id);
-            }}
-            placeholder={searchPlaceholder}
-            className="w-full h-control md:h-10 pl-9 pr-9 bg-surface border border-border rounded-lg outline-none focus:border-primary-500 focus:bg-surface-card transition-all text-sm"
-            autoFocus
-          />
-          {searchQuery && (
-            <button
-              type="button"
-              aria-label={t("actions.clear")}
-              onClick={() => setSearchQuery("")}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-on-muted hover:text-on-secondary"
-            >
-              <X size={14} />
-            </button>
-          )}
-        </div>
-      </div>
+      <PanelSearch
+        query={searchQuery}
+        setQuery={setSearchQuery}
+        placeholder={searchPlaceholder}
+        listId={hasRows ? active.listId : undefined}
+        activeId={active.activeId}
+        onKeyDown={handleSearchKeyDown}
+      />
 
       {visibleOptions.length > 0 && listNote && (
         <p className="px-3 py-2 text-xs text-on-muted border-b border-border">
@@ -285,26 +574,38 @@ const ComboboxPanel: React.FC<ComboboxPanelProps> = ({
         </p>
       )}
 
-      <div className="flex-1 min-h-0 overflow-y-auto p-1">
+      {failure && !waiting && (
+        <InlineQueryError
+          error={failure.error}
+          onRetry={failure.onRetry}
+          className="justify-center px-3 py-4"
+        />
+      )}
+
+      <div
+        {...(hasRows && {
+          id: active.listId,
+          role: "listbox",
+          "aria-labelledby": titleId,
+          "data-dialog-list": "",
+          // Else the browser makes the scrolling box itself a Tab stop.
+          tabIndex: -1,
+        })}
+        className="flex-1 min-h-0 overflow-y-auto p-1 outline-none"
+      >
         <ClearOption
-          shown={Boolean(clearable) && Boolean(value)}
+          shown={offersClear}
           label={clearLabel}
+          row={rowOf.clear}
           onSelect={() => handleSelect("")}
         />
-        {failure && !waiting && (
-          <InlineQueryError
-            error={failure.error}
-            onRetry={failure.onRetry}
-            className="justify-center px-3 py-4"
-          />
-        )}
         {waiting ? (
           <div className="py-10 text-center">
             <p className="text-sm text-on-muted font-medium">
               {t("messages.loading")}
             </p>
           </div>
-        ) : visibleOptions.length === 0 ? (
+        ) : !hasRows ? (
           !failure && (
             <div className="py-10 text-center">
               <p className="text-sm text-on-muted font-medium">
@@ -314,98 +615,26 @@ const ComboboxPanel: React.FC<ComboboxPanelProps> = ({
           )
         ) : (
           <div className="space-y-0.5">
-            {visibleOptions.map((option) => {
-              const isSelected = option.id === value;
-              return (
-                <button
-                  key={option.id}
-                  type="button"
-                  onClick={() => handleSelect(option.id)}
-                  title={option.name}
-                  className={cn(
-                    "w-full flex items-center gap-3 p-2.5 rounded-lg transition-all text-left",
-                    // Selected row: brand tint, neutral label
-                    // (UI_GUIDELINES §1.1).
-                    isSelected
-                      ? "bg-primary-50 text-on font-semibold"
-                      : "hover:bg-surface-raised text-on-secondary",
-                  )}
-                >
-                  {iconColumn && !option.icon && (
-                    <span aria-hidden="true" className="w-8 shrink-0" />
-                  )}
-                  {option.icon && (
-                    <div
-                      className={cn(
-                        "w-8 h-8 rounded-md flex items-center justify-center shrink-0",
-                        isSelected
-                          ? "bg-primary-50 text-primary-700 dark:bg-primary-500/15 dark:text-primary-500"
-                          : "bg-surface-inset text-on-muted",
-                      )}
-                    >
-                      <DynamicIcon
-                        name={option.icon}
-                        size={16}
-                        strokeWidth={2}
-                      />
-                    </div>
-                  )}
-                  <span className="flex-1 min-w-0">
-                    <span className="row-name block font-medium text-sm">
-                      {option.name}
-                    </span>
-                    {option.path && (
-                      <span className="row-name block text-xs text-on-muted">
-                        {option.path}
-                      </span>
-                    )}
-                  </span>
-                  {option.badge && (
-                    <Badge variant="secondary" className="shrink-0">
-                      {option.badge}
-                    </Badge>
-                  )}
-                  {isSelected && (
-                    <Check
-                      size={16}
-                      className="shrink-0 text-primary-600"
-                      strokeWidth={2.5}
-                    />
-                  )}
-                </button>
-              );
-            })}
+            {visibleOptions.map((option, index) => (
+              <OptionRow
+                key={option.id}
+                option={option}
+                isSelected={option.id === value}
+                iconColumn={iconColumn}
+                row={rowOf.record(index)}
+                onSelect={() => handleSelect(option.id)}
+              />
+            ))}
           </div>
         )}
 
-        {/* Shown for a typed query, and for an empty one when the list is
-            empty: with no partners yet, nobody types, and the way to create
-            one must be there. */}
-        {onCreateNew &&
-          createLabel &&
-          !loading &&
-          !failure &&
-          (alwaysOfferCreate ||
-            searchQuery.trim() ||
-            visibleOptions.length === 0) && (
-            // The list has a 4px gutter and the search box 12px; this button
-            // lines up with the search box and leaves a gap at the sheet's
-            // bottom.
-            <button
-              type="button"
-              onClick={() => {
-                onCreateNew(searchQuery);
-                setOpen(false);
-                setSearchQuery("");
-              }}
-              className="flex min-h-control md:min-h-10 items-center gap-2 p-2.5 mx-2 mt-1 mb-2 rounded-lg border border-dashed border-border text-on-secondary hover:border-primary-400 hover:text-primary-600 hover:bg-primary-500/5 transition-all text-left"
-            >
-              <Plus size={16} className="shrink-0" />
-              <span className="text-sm font-medium">
-                {createLabel.replace(/\{\{query\}\}/g, searchQuery)}
-              </span>
-            </button>
-          )}
+        {offersCreate && createLabel && (
+          <CreateRow
+            label={createLabel.replace(/\{\{query\}\}/g, searchQuery)}
+            row={rowOf.create}
+            onCreate={createNew}
+          />
+        )}
       </div>
     </>
   );
@@ -620,6 +849,11 @@ export const SearchableCombobox: React.FC<SearchableComboboxProps> = ({
       role="combobox"
       id={triggerId}
       onClick={() => setOpen(true)}
+      onKeyDown={(e) => {
+        if (e.key !== "ArrowDown") return;
+        e.preventDefault();
+        setOpen(true);
+      }}
       disabled={disabled}
       // The trigger shortens a name that does not fit; the title carries the
       // whole of it, as the list rows do.

@@ -198,7 +198,7 @@ for (const viewport of VIEWPORTS) {
           .getByPlaceholder(/search by name or path/i)
           .fill(confirm.shelf.name);
         await page
-          .getByRole("button", { name: confirm.shelf.name, exact: false })
+          .getByRole("option", { name: confirm.shelf.name, exact: false })
           .last()
           .click();
         await api.patchMakerSettings(token, {

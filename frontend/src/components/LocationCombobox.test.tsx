@@ -43,7 +43,7 @@ describe("LocationCombobox", () => {
     expect(screen.queryByText("Shelf 299")).not.toBeInTheDocument();
     expect(requests.every((r) => r.get("limit") === "30")).toBe(true);
 
-    fireEvent.change(screen.getByRole("textbox"), {
+    fireEvent.change(screen.getByRole("combobox", { name: /^search/i }), {
       target: { value: "Shelf 299" },
     });
     const row = await screen.findByText("Shelf 299");
@@ -82,7 +82,9 @@ describe("LocationCombobox — a search that matches only a module's places", ()
 
   const search = (text: string) => {
     fireEvent.click(screen.getByRole("combobox", { name: "To" }));
-    fireEvent.change(screen.getByRole("textbox"), { target: { value: text } });
+    fireEvent.change(screen.getByRole("combobox", { name: /^search/i }), {
+      target: { value: text },
+    });
   };
 
   it("names the place and the module that keeps it, instead of no results", async () => {
@@ -178,7 +180,7 @@ describe("LocationCombobox — creating a new place", () => {
     fireEvent.click(screen.getByRole("combobox", { name: "To" }));
     await screen.findByText("Warehouse");
     expect(
-      screen.getByRole("button", { name: /add new location/i }),
+      screen.getByRole("option", { name: /add new location/i }),
     ).toBeInTheDocument();
   });
 
@@ -197,7 +199,7 @@ describe("LocationCombobox — creating a new place", () => {
 
     fireEvent.click(screen.getByRole("combobox", { name: "To" }));
     await screen.findByText("Warehouse");
-    fireEvent.change(screen.getByRole("textbox"), {
+    fireEvent.change(screen.getByRole("combobox", { name: /^search/i }), {
       target: { value: "New shelf" },
     });
     expect(await screen.findByText("No results")).toBeInTheDocument();
@@ -224,7 +226,7 @@ describe("LocationCombobox — creating a new place", () => {
     fireEvent.click(screen.getByRole("combobox", { name: "To" }));
     await screen.findByText("Warehouse");
     expect(
-      screen.queryByRole("button", { name: /add new location/i }),
+      screen.queryByRole("option", { name: /add new location/i }),
     ).not.toBeInTheDocument();
   });
 
@@ -283,7 +285,7 @@ describe("LocationCombobox — creating a new place", () => {
     );
 
     fireEvent.click(screen.getByRole("combobox", { name: "To" }));
-    fireEvent.change(screen.getByRole("textbox"), {
+    fireEvent.change(screen.getByRole("combobox", { name: /^search/i }), {
       target: { value: "Shelf B" },
     });
     fireEvent.click(
@@ -292,7 +294,7 @@ describe("LocationCombobox — creating a new place", () => {
 
     expect(await screen.findByLabelText(/^name$/i)).toHaveValue("Shelf B");
     fireEvent.click(await screen.findByRole("combobox", { name: /inside/i }));
-    fireEvent.click(await screen.findByRole("button", { name: /warehouse/i }));
+    fireEvent.click(await screen.findByRole("option", { name: /warehouse/i }));
     fireEvent.click(screen.getByRole("button", { name: /^save$/i }));
 
     await waitFor(() => expect(onChange).toHaveBeenCalledWith("loc-new"));

@@ -5,14 +5,18 @@ import {
   getTopmostOverlaySheetPanel,
 } from "@/components/ui/overlayStack";
 
+// The parts of a grid or a list the arrows walk (`tabindex="-1"`) are no Tab
+// stops, so none of them is where the trap turns round.
 const FOCUSABLE_SELECTORS = [
   "a[href]",
   "button:not([disabled])",
   "input:not([disabled])",
   "select:not([disabled])",
   "textarea:not([disabled])",
-  '[tabindex]:not([tabindex="-1"])',
-].join(", ");
+  "[tabindex]",
+]
+  .map((selector) => `${selector}:not([tabindex="-1"])`)
+  .join(", ");
 
 /**
  * The last focus move: a field that autofocuses before the trap's effect has

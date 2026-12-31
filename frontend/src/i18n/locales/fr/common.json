@@ -1869,7 +1869,10 @@
     "previousMonth": "Mois précédent",
     "nextMonth": "Mois suivant",
     "previousYear": "Année précédente",
-    "nextYear": "Année suivante"
+    "nextYear": "Année suivante",
+    "unreadable": "Écrivez la date sous la forme {{example}}.",
+    "tooEarly": "Choisissez le {{date}} ou un jour ultérieur.",
+    "tooLate": "Choisissez le {{date}} ou un jour antérieur."
   },
   "combobox": {
     "searching": "Recherche…",

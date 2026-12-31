@@ -199,7 +199,7 @@ const checked = (prices: Schemas["CheckPrices"] | null) =>
 async function fillBooking(user: ReturnType<typeof userEvent.setup>) {
   await user.click(await screen.findByLabelText("Client"));
   await user.click(
-    await screen.findByRole("button", { name: "Firma Remontowa" }),
+    await screen.findByRole("option", { name: "Firma Remontowa" }),
   );
   await user.click(
     await screen.findByRole("button", { name: "Add Rusztowanie" }),

@@ -360,13 +360,13 @@ test.describe("long names stay inside their row", () => {
       const picker = page.getByRole("combobox", { name: /Location/i }).first();
       await expect(picker).toBeVisible({ timeout: 15000 });
       await picker.click();
-      const search = page.getByRole("textbox", { name: /search/i }).last();
+      const search = page.getByRole("combobox", { name: /search/i }).last();
       await search.fill(LONG_NAME.slice(0, 40));
 
       // The row that offers the place: a phone has no hover, so the row's
       // title is not how its name is read. It has to fit inside the row.
       const option = page
-        .getByRole("button", { name: new RegExp(LONG_NAME) })
+        .getByRole("option", { name: new RegExp(LONG_NAME) })
         .last();
       await expect(option).toBeVisible();
       const optionName = option.getByText(LONG_NAME, { exact: true });
@@ -429,10 +429,10 @@ test.describe("long names stay inside their row", () => {
         .first();
       await expect(picker).toBeVisible();
       await picker.click();
-      const search = page.getByRole("textbox", { name: /search/i }).last();
+      const search = page.getByRole("combobox", { name: /search/i }).last();
       await search.fill(CHECKOUT_PLACE.slice(0, 40));
       await page
-        .getByRole("button", { name: new RegExp(CHECKOUT_PLACE) })
+        .getByRole("option", { name: new RegExp(CHECKOUT_PLACE) })
         .last()
         .click();
 

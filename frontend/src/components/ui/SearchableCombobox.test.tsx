@@ -1,6 +1,15 @@
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import {
+  render,
+  screen,
+  fireEvent,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, it, expect, vi, type Mock } from "vitest";
+import { Sheet } from "@/components/ui/Sheet";
 import { SearchableCombobox } from "@/components/ui/SearchableCombobox";
+import { watchScrolling } from "@/test/scrolling";
 import { turns } from "@/test/time";
 import { mockWideViewport } from "@/test/viewport";
 
@@ -196,7 +205,7 @@ describe("SearchableCombobox", () => {
   it("filters options by search query", () => {
     render(<SearchableCombobox {...baseProps} />);
     fireEvent.click(screen.getByRole("combobox"));
-    const searchInput = screen.getByRole("textbox");
+    const searchInput = screen.getByRole("combobox", { name: /^search/i });
     fireEvent.change(searchInput, { target: { value: "ban" } });
     expect(screen.getByText("Banana")).toBeInTheDocument();
     expect(screen.queryByText("Apple")).not.toBeInTheDocument();
@@ -214,7 +223,7 @@ describe("SearchableCombobox", () => {
       />,
     );
     fireEvent.click(screen.getByRole("combobox"));
-    const searchInput = screen.getByRole("textbox");
+    const searchInput = screen.getByRole("combobox", { name: /^search/i });
     fireEvent.change(searchInput, { target: { value: "receiv" } });
     expect(screen.getByText("Shelf B")).toBeInTheDocument();
     expect(screen.queryByText("Shelf A")).not.toBeInTheDocument();
@@ -223,7 +232,7 @@ describe("SearchableCombobox", () => {
   it("shows empty message when no options match search", () => {
     render(<SearchableCombobox {...baseProps} emptyMessage="Nothing found" />);
     fireEvent.click(screen.getByRole("combobox"));
-    const searchInput = screen.getByRole("textbox");
+    const searchInput = screen.getByRole("combobox", { name: /^search/i });
     fireEvent.change(searchInput, { target: { value: "xyz" } });
     expect(screen.getByText("Nothing found")).toBeInTheDocument();
   });
@@ -235,7 +244,9 @@ describe("SearchableCombobox", () => {
     fireEvent.click(screen.getByText("Banana"));
     expect(onChange).toHaveBeenCalledWith("2");
     // Modal should close — title no longer visible
-    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("combobox", { name: /^search/i }),
+    ).not.toBeInTheDocument();
   });
 
   it("calls onClose callback when closing", () => {
@@ -283,13 +294,15 @@ describe("SearchableCombobox", () => {
       .parentElement!.querySelector("button")!;
     expect(xButton).not.toBeNull();
     fireEvent.click(xButton);
-    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("combobox", { name: /^search/i }),
+    ).not.toBeInTheDocument();
   });
 
   it("clears search when Clear (X) button clicked", () => {
     render(<SearchableCombobox {...baseProps} />);
     fireEvent.click(screen.getByRole("combobox"));
-    const searchInput = screen.getByRole("textbox");
+    const searchInput = screen.getByRole("combobox", { name: /^search/i });
     fireEvent.change(searchInput, { target: { value: "app" } });
     expect(searchInput).toHaveValue("app");
     // The clear button is a sibling of the input inside the .relative wrapper
@@ -312,13 +325,13 @@ describe("SearchableCombobox", () => {
   it("resets search query after closing", () => {
     render(<SearchableCombobox {...baseProps} title="Choose fruit" />);
     fireEvent.click(screen.getByRole("combobox"));
-    const searchInput = screen.getByRole("textbox");
+    const searchInput = screen.getByRole("combobox", { name: /^search/i });
     fireEvent.change(searchInput, { target: { value: "ban" } });
     // Close via Escape key
     fireEvent.keyDown(document.activeElement!, { key: "Escape" });
     // Reopen
     fireEvent.click(screen.getByRole("combobox"));
-    expect(screen.getByRole("textbox")).toHaveValue("");
+    expect(screen.getByRole("combobox", { name: /^search/i })).toHaveValue("");
   });
 
   it("shows create button when onCreateNew and createLabel are provided", () => {
@@ -333,7 +346,7 @@ describe("SearchableCombobox", () => {
     // Empty search: the create button is hidden because there is
     // nothing to interpolate / create.
     expect(screen.queryByText("Create new fruit")).not.toBeInTheDocument();
-    const searchInput = screen.getByRole("textbox");
+    const searchInput = screen.getByRole("combobox", { name: /^search/i });
     fireEvent.change(searchInput, { target: { value: "mango" } });
     expect(screen.getByText("Create new fruit")).toBeInTheDocument();
   });
@@ -353,7 +366,7 @@ describe("SearchableCombobox", () => {
     fireEvent.click(screen.getByRole("combobox"));
 
     expect(screen.getByText("Apple")).toBeInTheDocument();
-    const door = screen.getByRole("button", { name: "Create new fruit" });
+    const door = screen.getByRole("option", { name: "Create new fruit" });
     fireEvent.click(door);
     expect(onCreateNew).toHaveBeenCalledWith("");
   });
@@ -433,7 +446,7 @@ describe("SearchableCombobox", () => {
       />,
     );
     fireEvent.click(screen.getByRole("combobox"));
-    const searchInput = screen.getByRole("textbox");
+    const searchInput = screen.getByRole("combobox", { name: /^search/i });
     fireEvent.change(searchInput, { target: { value: "director" } });
     expect(
       screen.getByText('Use "director" as custom role'),
@@ -451,7 +464,7 @@ describe("SearchableCombobox", () => {
       />,
     );
     fireEvent.click(screen.getByRole("combobox"));
-    const searchInput = screen.getByRole("textbox");
+    const searchInput = screen.getByRole("combobox", { name: /^search/i });
     fireEvent.change(searchInput, { target: { value: "mango" } });
     fireEvent.click(screen.getByText("Create new"));
     expect(onCreateNew).toHaveBeenCalledWith("mango");
@@ -655,7 +668,7 @@ describe("SearchableCombobox panel placement", () => {
         />,
       );
       fireEvent.click(screen.getByRole("combobox"));
-      fireEvent.change(screen.getByRole("textbox"), {
+      fireEvent.change(screen.getByRole("combobox", { name: /^search/i }), {
         target: { value: "apple" },
       });
 
@@ -671,7 +684,7 @@ describe("SearchableCombobox panel placement", () => {
         <SearchableCombobox {...baseProps} onSearchChange={onSearchChange} />,
       );
       fireEvent.click(screen.getByRole("combobox"));
-      fireEvent.change(screen.getByRole("textbox"), {
+      fireEvent.change(screen.getByRole("combobox", { name: /^search/i }), {
         target: { value: "ban" },
       });
       fireEvent.click(screen.getByText("Banana"));
@@ -690,7 +703,9 @@ describe("SearchableCombobox panel placement", () => {
         />,
       );
       fireEvent.click(screen.getByRole("combobox"));
-      fireEvent.keyDown(screen.getByRole("textbox"), { key: "Enter" });
+      fireEvent.keyDown(screen.getByRole("combobox", { name: /^search/i }), {
+        key: "Enter",
+      });
 
       expect(onChange).not.toHaveBeenCalled();
     });
@@ -709,10 +724,12 @@ describe("SearchableCombobox panel placement", () => {
         />,
       );
       fireEvent.click(screen.getByRole("combobox"));
-      fireEvent.change(screen.getByRole("textbox"), {
+      fireEvent.change(screen.getByRole("combobox", { name: /^search/i }), {
         target: { value: "app" },
       });
-      fireEvent.keyDown(screen.getByRole("textbox"), { key: "Enter" });
+      fireEvent.keyDown(screen.getByRole("combobox", { name: /^search/i }), {
+        key: "Enter",
+      });
       expect(onChange).not.toHaveBeenCalled();
 
       rerender(
@@ -732,7 +749,7 @@ describe("SearchableCombobox panel placement", () => {
     render(<SearchableCombobox {...baseProps} />);
     fireEvent.click(screen.getByRole("combobox"));
 
-    const row = screen.getByRole("button", { name: "Banana" });
+    const row = screen.getByRole("option", { name: "Banana" });
     const placeholder = row.firstElementChild;
     expect(placeholder).toHaveAttribute("aria-hidden", "true");
     expect(placeholder).toHaveClass("w-8", "shrink-0");
@@ -747,7 +764,7 @@ describe("SearchableCombobox panel placement", () => {
     );
     fireEvent.click(screen.getByRole("combobox"));
 
-    const row = screen.getByRole("button", { name: "Banana" });
+    const row = screen.getByRole("option", { name: "Banana" });
     expect(row.querySelector('[aria-hidden="true"]')).toBeNull();
   });
 });
@@ -771,9 +788,171 @@ describe("SearchableCombobox whose list did not load", () => {
 
     // The rows already held stay; the failure stands above them.
     expect(screen.getByRole("alert")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Banana" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Add a customer" })).toBeNull();
+    expect(screen.getByRole("option", { name: "Banana" })).toBeInTheDocument();
+    expect(screen.queryByText("Add a customer")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(onRetry).toHaveBeenCalled();
   });
+});
+
+describe("SearchableCombobox by keyboard", () => {
+  const search = () => screen.getByRole("combobox", { name: "Search" });
+  /** The row a screen reader is told the keys stand on. */
+  const activeRow = () => {
+    const id = search().getAttribute("aria-activedescendant");
+    return id ? document.getElementById(id) : null;
+  };
+  const openList = async (
+    props: Partial<React.ComponentProps<typeof SearchableCombobox>> = {},
+    opener = "{Enter}",
+  ) => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(
+      <SearchableCombobox
+        {...baseProps}
+        label="Fruit"
+        onChange={onChange}
+        {...props}
+      />,
+    );
+    await user.tab();
+    await user.keyboard(opener);
+    expect(search()).toHaveFocus();
+    return { user, onChange };
+  };
+
+  it.each([
+    ["the desktop popover", true],
+    ["the phone sheet", false],
+  ])("walks %s, picks and gives the focus back", async (_branch, desktop) => {
+    if (desktop) mockWideViewport();
+    const { user, onChange } = await openList({}, "{ArrowDown}");
+
+    const list = screen.getByRole("listbox", { name: "Fruit" });
+    expect(search()).toHaveAttribute("aria-controls", list.id);
+    expect(search()).toHaveAttribute("aria-expanded", "true");
+    expect(within(list).getAllByRole("option")).toHaveLength(3);
+    expect(activeRow()).toBeNull();
+
+    await user.keyboard("{ArrowDown}");
+    expect(activeRow()).toHaveAccessibleName("Apple");
+    await user.keyboard("{ArrowDown}{ArrowDown}{ArrowDown}{ArrowUp}");
+    expect(activeRow()).toHaveAccessibleName("Banana");
+    expect(activeRow()).toHaveClass("bg-surface-raised");
+    expect(search()).toHaveFocus();
+
+    await user.keyboard("{Enter}");
+    expect(onChange).toHaveBeenCalledExactlyOnceWith("2");
+    expect(screen.queryByRole("listbox")).toBeNull();
+    expect(screen.getByRole("combobox", { name: "Fruit" })).toHaveFocus();
+  });
+
+  it("keeps the row the arrows reach in view", async () => {
+    const scrolled = watchScrolling();
+    const { user } = await openList();
+    expect(scrolled).toEqual([]);
+
+    await user.keyboard("{ArrowDown}{ArrowDown}");
+
+    expect(scrolled).toEqual(screen.getAllByRole("option").slice(0, 2));
+  });
+
+  it("starts from the chosen row and announces it as the chosen one", async () => {
+    const { user } = await openList({ value: "2", clearable: true });
+    expect(screen.getByRole("option", { selected: true })).toHaveAccessibleName(
+      "Banana",
+    );
+
+    await user.keyboard("{ArrowDown}");
+    expect(activeRow()).toHaveAccessibleName("Banana");
+    await user.keyboard("{ArrowDown}");
+    expect(activeRow()).toHaveAccessibleName("Cherry");
+    expect(activeRow()).toHaveAttribute("aria-selected", "false");
+  });
+
+  it("reaches the way to choose nothing, above the rows", async () => {
+    const { user, onChange } = await openList({
+      value: "1",
+      clearable: true,
+      clearLabel: "No fruit",
+    });
+
+    await user.keyboard("{ArrowDown}{ArrowUp}");
+    expect(activeRow()).toHaveAccessibleName("No fruit");
+    await user.keyboard("{Enter}");
+    expect(onChange).toHaveBeenCalledExactlyOnceWith("");
+  });
+
+  it("reaches the way to add a record, under the rows", async () => {
+    const onCreateNew = vi.fn();
+    const { user, onChange } = await openList({
+      onCreateNew,
+      createLabel: "Add {{query}}",
+    });
+
+    await user.keyboard("an{ArrowDown}");
+    expect(activeRow()).toHaveAccessibleName("Add an");
+    await user.keyboard("{Enter}");
+    expect(onCreateNew).toHaveBeenCalledExactlyOnceWith("an");
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it("makes the first match of what is typed the row Enter takes", async () => {
+    const { user, onChange } = await openList();
+
+    await user.keyboard("{ArrowDown}an");
+    expect(screen.getAllByRole("option")).toHaveLength(1);
+    expect(activeRow()).toHaveAccessibleName("Banana");
+    await user.keyboard("{Enter}");
+    expect(onChange).toHaveBeenCalledExactlyOnceWith("2");
+  });
+
+  it("takes nothing on Enter before a row is reached", async () => {
+    const { user, onChange } = await openList();
+
+    await user.keyboard("{Enter}");
+
+    expect(onChange).not.toHaveBeenCalled();
+    expect(screen.getByRole("listbox")).toBeInTheDocument();
+  });
+
+  it("is no list while nothing matches", async () => {
+    const { user } = await openList({ emptyMessage: "No such fruit" });
+    await user.keyboard("zzz");
+
+    expect(screen.getByText("No such fruit")).toBeInTheDocument();
+    expect(screen.queryByRole("listbox")).toBeNull();
+    expect(search()).toHaveAttribute("aria-expanded", "false");
+    expect(search()).not.toHaveAttribute("aria-controls");
+    expect(activeRow()).toBeNull();
+  });
+
+  it.each([
+    ["the desktop popover", true],
+    ["the phone sheet", false],
+  ])(
+    "closes %s with one Escape and leaves the sheet around it open",
+    async (_branch, desktop) => {
+      if (desktop) mockWideViewport();
+      const user = userEvent.setup();
+      const onClose = vi.fn();
+      render(
+        <Sheet open onClose={onClose} aria-label="Form">
+          <SearchableCombobox {...baseProps} label="Fruit" />
+        </Sheet>,
+      );
+      const trigger = screen.getByRole("combobox", { name: "Fruit" });
+      await user.click(trigger);
+      expect(screen.getByRole("listbox")).toBeInTheDocument();
+
+      await user.keyboard("{Escape}");
+      expect(screen.queryByRole("listbox")).toBeNull();
+      expect(trigger).toHaveFocus();
+      expect(onClose).not.toHaveBeenCalled();
+
+      await user.keyboard("{Escape}");
+      expect(onClose).toHaveBeenCalledOnce();
+    },
+  );
 });

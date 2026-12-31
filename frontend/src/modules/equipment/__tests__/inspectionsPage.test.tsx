@@ -538,7 +538,7 @@ describe("inspections — a new plan", () => {
     const today = new Intl.DateTimeFormat("en", { dateStyle: "long" }).format(
       new Date(),
     );
-    await userEvent.click(screen.getByRole("button", { name: today }));
+    await userEvent.click(screen.getByRole("gridcell", { name: today }));
     await userEvent.click(submit);
 
     await waitFor(() => expect(body).not.toBeNull());

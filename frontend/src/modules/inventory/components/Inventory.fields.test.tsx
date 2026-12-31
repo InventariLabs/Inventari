@@ -74,7 +74,9 @@ describe("DateField", () => {
     );
 
     fireEvent.click(screen.getByRole("combobox"));
-    fireEvent.click(screen.getByRole("button", { name: /January 20, 2026/i }));
+    fireEvent.click(
+      screen.getByRole("gridcell", { name: /January 20, 2026/i }),
+    );
 
     expect(onChange).toHaveBeenCalledWith("2026-01-20");
   });

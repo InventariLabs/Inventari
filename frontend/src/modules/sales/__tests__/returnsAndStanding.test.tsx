@@ -659,10 +659,10 @@ describe("a customer's standing orders", () => {
     const sheet = within(screen.getByRole("dialog"));
     await user.click(sheet.getByRole("combobox", { name: "Product" }));
     await user.type(
-      sheet.getByRole("textbox", { name: "Name, code or barcode" }),
+      sheet.getByRole("combobox", { name: "Name, code or barcode" }),
       "SYR-1",
     );
-    const option = await sheet.findByRole("button", {
+    const option = await sheet.findByRole("option", {
       name: /Raspberry syrup/,
     });
     expect(askedCurrency).toBe("EUR");

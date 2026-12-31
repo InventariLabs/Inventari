@@ -38,7 +38,7 @@ test("a picked stock row keeps its batch and date on the issue line", async ({
   await page.getByRole("radio", { name: /For production or own use/ }).click();
   await page.getByRole("combobox", { name: /From location/ }).click();
   await page.getByPlaceholder(/Search location/).fill(shelf.name);
-  await page.getByRole("button", { name: shelf.name }).click();
+  await page.getByRole("option", { name: shelf.name }).click();
   await page.getByRole("combobox", { name: /Item/ }).fill(yogurt.name);
   await page
     .getByRole("option", { name: new RegExp(yogurt.name) })

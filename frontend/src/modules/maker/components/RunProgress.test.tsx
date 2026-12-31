@@ -70,7 +70,7 @@ describe("RunPortions", () => {
     const backday = addDays(new Date(), -1);
     fireEvent.click(screen.getByRole("combobox", { name: "Day" }));
     fireEvent.click(
-      screen.getByRole("button", {
+      screen.getByRole("gridcell", {
         name: new Intl.DateTimeFormat(formatLocale(), {
           dateStyle: "long",
         }).format(backday),

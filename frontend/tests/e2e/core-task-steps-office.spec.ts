@@ -147,7 +147,7 @@ defineStepTask({
     // The picker lists the locations as buttons; the one wanted is chosen,
     // not searched for, which is what a person with a handful of locations does.
     await page
-      .getByRole("button", { name: new RegExp(`^${seed.shelfName}`) })
+      .getByRole("option", { name: new RegExp(`^${seed.shelfName}`) })
       .click();
     await page.getByRole("button", { name: "Add Product" }).click();
     await expect(page).toHaveURL(/\/inventory\/items$/);
@@ -209,7 +209,7 @@ defineStepTask({
       steps,
     );
     await page
-      .getByRole("button", { name: new RegExp(seed.shelfName) })
+      .getByRole("option", { name: new RegExp(seed.shelfName) })
       .last()
       .click();
     await page.getByRole("button", { name: "Already made" }).click();

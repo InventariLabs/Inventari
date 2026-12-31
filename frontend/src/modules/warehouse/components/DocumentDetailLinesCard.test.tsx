@@ -841,7 +841,7 @@ describe("DocumentDetailLinesCard — line target picker", () => {
     );
 
     await userEvent.click(pickers[0]);
-    await userEvent.click(await screen.findByRole("button", { name: /A-13/ }));
+    await userEvent.click(await screen.findByRole("option", { name: /A-13/ }));
     expect(onLineTargetChange).toHaveBeenCalledWith("l1", "loc-b");
   });
 
@@ -859,7 +859,7 @@ describe("DocumentDetailLinesCard — line target picker", () => {
 
     await userEvent.click(pickers[0]);
     await userEvent.click(
-      await screen.findByRole("button", { name: /^Automatic/ }),
+      await screen.findByRole("option", { name: /^Automatic/ }),
     );
     expect(onLineTargetChange).toHaveBeenCalledWith("l1", null);
   });

@@ -89,7 +89,7 @@ describe("ReorderRuleFormModal — each field writes its own key", () => {
     await userEvent.click(
       within(dialog).getByRole("combobox", { name: "Preferred supplier" }),
     );
-    await userEvent.click(await screen.findByRole("button", { name: "ACME" }));
+    await userEvent.click(await screen.findByRole("option", { name: "ACME" }));
 
     fireEvent.click(within(dialog).getByRole("combobox", { name: "Location" }));
     fireEvent.click(await screen.findByText("Cold Storage"));

@@ -35,7 +35,7 @@ export async function pickDay(page: Page, field: Locator, iso: string) {
   });
   for (let i = 0; i < Math.abs(steps); i++) await nav.click();
   await page
-    .getByRole("button", {
+    .getByRole("gridcell", {
       name: dayButtonName(new Date(year, month - 1, day)),
     })
     .click();
