@@ -5,8 +5,9 @@ import { stockTakesApi } from "@/modules/stock_takes/api/stock-takes";
 import type {
   StockTake,
   StockTakeCreateInput,
-  StockTakeItem,
+  StockTakeItemRow,
   StockTakeListResponse,
+  StockTakeSummary,
   StockTakeReport,
   StockTakeStatus,
   ShelfClosed,
@@ -58,7 +59,7 @@ export function useLocationCountStates() {
 
 export function useCreateStockTake() {
   const { t } = useTranslation(["stock_takes"]);
-  return useAppMutation<StockTake, StockTakeCreateInput>(
+  return useAppMutation<StockTakeSummary, StockTakeCreateInput>(
     (data) => stockTakesApi.create(data),
     (qc) => {
       invalidation.stockTakes(qc);
@@ -81,7 +82,7 @@ export function useDeleteStockTake() {
 export function useAddStockTakeItem(stockTakeId: string | undefined) {
   const { t } = useTranslation(["stock_takes"]);
   return useAppMutation<
-    StockTakeItem,
+    StockTakeItemRow,
     { itemId: string; quantity?: number; notes?: string; shelfId?: string }
   >(
     ({ itemId, quantity, notes, shelfId }) =>
@@ -101,7 +102,7 @@ export function useAddStockTakeItem(stockTakeId: string | undefined) {
 export function useCountStockTakeItem(stockTakeId: string | undefined) {
   const { t } = useTranslation(["stock_takes"]);
   return useAppMutation<
-    StockTakeItem,
+    StockTakeItemRow,
     {
       stockTakeItemId: string;
       quantity: number;
@@ -137,7 +138,7 @@ export function useCountStockTakeItem(stockTakeId: string | undefined) {
 export function useRequestRecount(stockTakeId: string | undefined) {
   const { t } = useTranslation(["stock_takes"]);
   // An unexpected difference is counted again before it is approved.
-  return useAppMutation<StockTakeItem, { stockTakeItemId: string }>(
+  return useAppMutation<StockTakeItemRow, { stockTakeItemId: string }>(
     ({ stockTakeItemId }) =>
       stockTakesApi.requestRecount(stockTakeId!, stockTakeItemId),
     (qc) => {

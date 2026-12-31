@@ -21,11 +21,15 @@ export const documentsProductsApi = {
     query: string,
     limit = 10,
   ): Promise<CatalogueSearchResult[]> => {
-    const response = await api.get<CatalogueSearchResult[]>(
+    const response = await api.get<ProductSearchResult[]>(
       "/warehouse/product-search",
       { params: { q: query, limit } },
     );
-    return response.data;
+    // Asked without a location the search ranks templates, so every hit names
+    // one; the filter only tells the compiler.
+    return response.data.filter(
+      (hit): hit is CatalogueSearchResult => !!hit.product_template_id,
+    );
   },
 
   /** What a supplier's GS1 code says; null for any other code. */

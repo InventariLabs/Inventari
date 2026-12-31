@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import type { Partner, PartnerType } from "@/types";
+import type { PartnerType, SavedPartner } from "@/types";
 
 /**
  * The inline partner-create layer's open/query state and handlers for the host form.
@@ -24,7 +24,7 @@ export function usePartnerCreateLayer({
   }, []);
 
   const handleCreated = useCallback(
-    (partner: Partner) => {
+    (partner: SavedPartner) => {
       if (!roleTypes.includes(partner.type as PartnerType)) return;
       onAccepted(partner.id);
       setOpen(false);

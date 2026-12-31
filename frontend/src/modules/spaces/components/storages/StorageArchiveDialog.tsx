@@ -53,7 +53,7 @@ export function StorageArchiveDialog({
 
   type PutawayRule = {
     is_active: boolean;
-    target_location_id: string | null;
+    target_location_id?: string | null;
     // Ordered shelves of the rule. `target_location_id` mirrors only the first, so
     // counting by it alone would miss rules naming this location later in the list.
     locations?: Array<{ location_id: string }>;

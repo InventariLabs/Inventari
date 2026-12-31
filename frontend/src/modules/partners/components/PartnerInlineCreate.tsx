@@ -12,7 +12,7 @@ import {
   partnerRoleOfType,
   type PartnerRole,
 } from "@/hooks/partnerRoles";
-import type { Partner, PartnerType } from "@/types";
+import type { PartnerType, SavedPartner } from "@/types";
 
 const QUICK_TYPES: PartnerType[] = ["SUPPLIER", "CUSTOMER", "BOTH"];
 
@@ -36,7 +36,7 @@ interface PartnerInlineCreateProps {
    * quick set is offered.
    */
   roleTypes?: readonly PartnerType[];
-  onCreated: (partner: Partner) => void;
+  onCreated: (partner: SavedPartner) => void;
   onCancel: () => void;
   /**
    * Id of the field that opened the layer, which gets the focus back. Otherwise it

@@ -382,18 +382,7 @@ export interface RegisterRowsParams {
   limit?: number;
 }
 
-export type DocumentApprovalStatus =
-  "PENDING" | "APPROVED" | "REJECTED" | "IN_PROGRESS";
-
-export interface DocumentApproval {
-  id: string;
-  status: DocumentApprovalStatus;
-  requested_by: string;
-  approver_user_id: string | null;
-  notes: string | null;
-  created_at: string;
-  decided_at: string | null;
-}
+export type DocumentApproval = components["schemas"]["ApprovalRequestSchema"];
 
 /**
  * Whether confirming would send a document to approval, answered by the

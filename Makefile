@@ -319,6 +319,7 @@ FRONTEND_CHECKS := \
 	"Checking every onError handler reads the refusal it was handed...|docker compose exec frontend npm run check:onerror" \
 	"Checking hand-written types that claim to mirror the wire...|docker compose exec frontend npm run check:mirrors" \
 	"Checking no hand-written copy keeps a backend schema's name (baseline)...|docker compose exec frontend npm run check:api-types-mirror" \
+	"Checking every API call declares what its route answers (baseline)...|docker compose exec frontend npm run check:api-response-types" \
 	"Checking the backend's unit-label mirror against the screen...|docker compose exec frontend npm run check:units-labels" \
 	"Checking every suppression has an owner and a reason...|docker compose exec frontend npm run check:suppressions" \
 	"Checking no baselined function grew past its frozen complexity...|docker compose exec frontend npm run check:function-baseline" \
@@ -397,6 +398,7 @@ check-frontend: ## Run frontend eslint + prettier, typecheck + production build,
 #                                      follow-up work).
 #   check:a11y-baseline:write /
 #   check:api-types-mirror:baseline /
+#   check:api-response-types:baseline /
 #   check:e2e-waits:baseline /
 #   check:hand-built-tables:baseline /
 #   check:test-casts:baseline /

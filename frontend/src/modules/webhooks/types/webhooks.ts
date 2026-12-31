@@ -24,14 +24,7 @@ export interface WebhookDeliveryList {
   has_more: boolean;
 }
 
-export interface WebhookAvailableEvent {
-  event_type: string;
-  /** English sentence from the API — the fallback when a locale lacks the key. */
-  description: string;
-  /** Module that emits this event; null for a core event. */
-  source_module: string | null;
-  /** Whether that module is enabled here. */
-  available: boolean;
-}
+export type WebhookAvailableEvent =
+  components["schemas"]["AvailableEventResponse"];
 
 export type WebhookTestResult = components["schemas"]["TestWebhookResponse"];

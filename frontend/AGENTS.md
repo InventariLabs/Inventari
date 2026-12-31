@@ -54,6 +54,16 @@ own vocabulary, not a schema in different words. They carry no schema name, so
 neither check sees them. When one *does* collide with a schema's name, rename
 it; do not put a frontend shape under a wire name to keep the gate quiet.
 
+**The type at the call.** `api.get<T>` takes any `T`, so `tsc` cannot tell that
+the route answers something else. `npm run check:api-response-types` (part of
+`make check-frontend`) compares `T` with what `paths` holds for the route and
+method: declaring fewer fields is allowed; a field the answer lacks, may leave
+out or may answer null, a narrower value, and a read result with no `T` are
+not. Its baseline, `scripts/api-response-types-baseline.json`, lists the calls
+that differ today, most because the route has no response model. It only
+shrinks: give the route a model, declare the schema's type, then run
+`check:api-response-types:baseline`.
+
 **Tests:** mock data and waiting follow [`TESTING.md`](TESTING.md).
 
 **Quantities and money follow `docs/TECHNICAL_DECISIONS.md` §18.** A stock

@@ -26,6 +26,12 @@ import type {
   RecipeImportRequest,
   RecipeImportPreview,
 } from "@/modules/recipes/types/nutrition";
+import type { components } from "@/types/api-generated";
+
+type OpenShoppingList = Pick<
+  components["schemas"]["ShoppingList"],
+  "id" | "name"
+>;
 
 export const recipesCoreApi = {
   list: async (params?: {
@@ -223,8 +229,8 @@ export const recipesCoreApi = {
    * makes one. Read over HTTP, because the shopping lists module is optional
    * and cannot be imported here.
    */
-  getOpenShoppingLists: async (): Promise<{ id: string; name: string }[]> => {
-    const response = await api.get<{ items: { id: string; name: string }[] }>(
+  getOpenShoppingLists: async (): Promise<OpenShoppingList[]> => {
+    const response = await api.get<{ items: OpenShoppingList[] }>(
       "/shopping-lists",
       { params: { status: "active", limit: 50 } },
     );
