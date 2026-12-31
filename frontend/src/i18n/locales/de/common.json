@@ -1542,11 +1542,9 @@
     "personalBody": "Sie haben ein einzelnes Modul gewählt, deshalb sind der App-Launcher und die Seite „Module“ ausgeblendet."
   },
   "focusMarker": {
-    "label": "Sie sehen nur {{module}}",
     "memberLabel": "Sie sehen nur {{module}} — von einem Administrator festgelegt",
     "mode": "Nur dieses Modul",
     "memberMode": "Vom Admin gesetzt",
-    "personalLabel": "Nur {{module}}. Alle zeigen",
     "showAll": "Alle zeigen"
   },
   "appStore": {

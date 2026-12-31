@@ -1542,11 +1542,9 @@
     "personalBody": "Elegiste ver un solo módulo, así que el lanzador de aplicaciones y la página Módulos quedan apartados."
   },
   "focusMarker": {
-    "label": "Solo ves {{module}}",
     "memberLabel": "Solo ves {{module}}, establecido por un administrador",
     "mode": "Solo este módulo",
     "memberMode": "Definido por el admin",
-    "personalLabel": "Solo {{module}}. Ver todo",
     "showAll": "Ver todo"
   },
   "appStore": {

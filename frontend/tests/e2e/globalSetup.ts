@@ -31,6 +31,7 @@ async function globalSetup() {
     // completed) is accepted.
     console.log("Completing onboarding if needed...");
     await api.completeOnboarding(token);
+    await api.showEveryModule(token);
     // Before the modules are enabled: a profile switch turns some off.
     await api.useHomeProfile(token);
 

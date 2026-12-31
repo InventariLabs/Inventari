@@ -1542,11 +1542,9 @@
     "personalBody": "You chose to see one module, so the app launcher and the Modules page are set aside."
   },
   "focusMarker": {
-    "label": "You see only {{module}}",
     "memberLabel": "You see only {{module}}, set by an administrator",
     "mode": "Only this module",
     "memberMode": "Set by an admin",
-    "personalLabel": "{{module}} only. Show all",
     "showAll": "Show all"
   },
   "appStore": {

@@ -207,6 +207,40 @@ test.describe("Accessibility — axe scan of the first screens", () => {
       await scan(page, "phone-item-list", { wcag22: true });
     });
 
+    // The answer is stubbed: every worker shares the one organization, and a
+    // real switch would take the other modules away from their specs.
+    for (const { who, path, shown, marker } of [
+      {
+        who: "the organization",
+        path: "focus",
+        shown: { applied: true, focus_module: "equipment" },
+        marker: /\. Only this module$/,
+      },
+      {
+        who: "the reader",
+        path: "focus/mine",
+        shown: { focus_module: "equipment" },
+        marker: /\. Show all$/,
+      },
+    ]) {
+      test(`one module shown by ${who} at 390`, async ({
+        page,
+        authenticatedPage,
+      }) => {
+        await page.route(`**/api/v1/modules/${path}`, async (route) => {
+          const response = await route.fetch();
+          await route.fulfill({
+            response,
+            json: { ...(await response.json()), ...shown },
+          });
+        });
+        await page.goto("/equipment");
+        await settle(page);
+        await expect(page.getByLabel(marker)).toBeVisible();
+        await scan(page, "phone-one-module", { wcag22: true });
+      });
+    }
+
     test("storages at 390", async ({ page, authenticatedPage }) => {
       await page.goto("/inventory/locations");
       await settle(page);
@@ -225,11 +259,7 @@ test.describe("Accessibility — axe scan of the first screens", () => {
       await scan(page, "phone-item-form", { wcag22: true });
     });
 
-    test("label pool at 390", async ({
-      page,
-      authenticatedPage,
-      request,
-    }) => {
+    test("label pool at 390", async ({ page, authenticatedPage, request }) => {
       // A phone draws the ticks only while selecting, and only over labels,
       // and the E2E seed creates none: seed a few so the scan reads them.
       const api = new ApiHelper(request);
