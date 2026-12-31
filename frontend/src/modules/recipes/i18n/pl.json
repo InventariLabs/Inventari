@@ -119,7 +119,11 @@
     "name_another": "Wskaż inny zamiennik",
     "search_placeholder": "Który produkt może go zastąpić?",
     "named": "Zamiennik zapisany dla wszystkich przepisów",
-    "failed": "Nie udało się zapisać zamiennika"
+    "failed": "Nie udało się zapisać zamiennika",
+    "remove_named": "Usuń zamiennik: {{name}}",
+    "remove_title": "Usunąć ten zamiennik?",
+    "remove_message": "{{name}} i {{ingredient}} przestaną się nawzajem zastępować we wszystkich przepisach. Sam produkt zostaje.",
+    "remove_failed": "Nie udało się usunąć zamiennika"
   },
   "linking": {
     "title": "Składniki bez produktu",

@@ -103,7 +103,11 @@
     "name_another": "Anderen Ersatz angeben",
     "search_placeholder": "Welches Produkt kann es ersetzen?",
     "named": "Ersatz für alle Rezepte gespeichert",
-    "failed": "Ersatz konnte nicht gespeichert werden"
+    "failed": "Ersatz konnte nicht gespeichert werden",
+    "remove_named": "Ersatz entfernen: {{name}}",
+    "remove_title": "Diesen Ersatz entfernen?",
+    "remove_message": "{{name}} und {{ingredient}} ersetzen einander in keinem Rezept mehr. Das Produkt selbst bleibt erhalten.",
+    "remove_failed": "Ersatz konnte nicht entfernt werden"
   },
   "linking": {
     "title": "Zutaten ohne Produkt",

@@ -139,6 +139,12 @@ class Recipe:
         answer = self._call('DELETE', f'/ingredients/{self.lines[line]}/substitute')
         assert answer.status_code == 204, answer.text
 
+    def remove(self, product: str, line: int = 0) -> int:
+        answer = self._call(
+            'DELETE', f'/ingredients/{self.lines[line]}/substitutes/{product}'
+        )
+        return int(answer.status_code)
+
     def availability(self, line: int = 0) -> dict[str, Any]:
         answer = self._call('GET', '/availability')
         assert answer.status_code == 200, answer.text
@@ -352,6 +358,65 @@ def test_a_recorded_cook_ends_the_choice(kitchen: Kitchen) -> None:
 
     assert cooked.status_code in (200, 201), cooked.text
     assert stew.availability()['substitute'] is None
+
+
+def test_a_removed_substitute_is_proposed_in_no_recipe(kitchen: Kitchen) -> None:
+    butter = kitchen.product('Butter')
+    margarine = kitchen.product('Margarine')
+    lard = kitchen.product('Lard')
+    stew = kitchen.recipe(('Butter', '100', butter))
+    stew.name(margarine)
+    stew.name(lard)
+    other_way = kitchen.recipe(('Margarine', '100', margarine))
+    # The same pair once more, under the other name the line may carry.
+    kitchen.recipe(('Fat', '100', butter)).name(margarine)
+
+    assert stew.remove(margarine) == 204
+
+    assert stew.proposed() == [('Lard', False)]
+    assert kitchen.recipe(('butter', '50')).proposed() == [('Lard', False)]
+    assert other_way.proposed() == []
+
+
+def test_a_substitute_is_removed_from_the_line_on_its_other_side(
+    kitchen: Kitchen,
+) -> None:
+    butter = kitchen.product('Butter')
+    margarine = kitchen.product('Margarine')
+    stew = kitchen.recipe(('Butter', '100', butter))
+    stew.name(margarine)
+
+    assert kitchen.recipe(('Margarine', '100', margarine)).remove(butter) == 204
+
+    assert stew.proposed() == []
+    assert _pairs(kitchen) == 0
+
+
+def test_a_removed_substitutes_choice_does_not_return_with_its_name(
+    kitchen: Kitchen,
+) -> None:
+    chicken = kitchen.product('Chicken broth', at_home='1000')
+    vegetable = kitchen.product('Vegetable broth', at_home='1000')
+    stew = kitchen.recipe(('Dashi', '300'))
+    soup = kitchen.recipe(('Fish stock', '300'))
+    stew.name(chicken)
+    stew.use(chicken)
+    soup.name(vegetable)
+    soup.use(vegetable)
+
+    assert stew.remove(chicken) == 204
+    assert stew.availability()['status'] == 'missing'
+    stew.name(chicken)
+
+    assert stew.availability()['substitute'] is None
+    assert soup.availability()['substitute']['template_id'] == vegetable
+
+
+def test_removing_what_was_never_named_is_not_found(kitchen: Kitchen) -> None:
+    chicken = kitchen.product('Chicken broth')
+    stew = kitchen.recipe(('Dashi', '300'))
+
+    assert stew.remove(chicken) == 404
 
 
 def test_a_line_rewritten_to_ask_for_something_else_drops_the_choice(

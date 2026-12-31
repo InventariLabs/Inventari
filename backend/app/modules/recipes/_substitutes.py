@@ -9,6 +9,7 @@ is cooked or the choice is undone; the recipe itself is not rewritten.
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 from uuid import UUID
@@ -37,21 +38,33 @@ class Substitutes:
 
     def known_for(self, line: RecipeIngredient) -> list[UUID]:
         """The products somebody named as standing in for this line's goods."""
+        return list(dict.fromkeys(product for product, _ in self._naming(line)))
+
+    def pairs_naming(
+        self, line: RecipeIngredient, product: UUID
+    ) -> list[RecipeSubstitute]:
+        """Every pair that makes *product* a substitute on this line."""
+        return [pair for named, pair in self._naming(line) if named == product]
+
+    def _naming(
+        self, line: RecipeIngredient
+    ) -> Iterator[tuple[UUID, RecipeSubstitute]]:
+        """The pairs that answer to the line's goods, each with what it names."""
         key = match_key(line.name)
-        found: dict[UUID, None] = {}
         for pair in self.pairs:
             if _same_goods(line.template_id, key, pair.template_id, pair.name_key):
-                found[pair.substitute_template_id] = None
+                named = pair.substitute_template_id
             elif pair.template_id is not None and _same_goods(
                 line.template_id,
                 key,
                 pair.substitute_template_id,
                 pair.substitute_name_key,
             ):
-                found[pair.template_id] = None
-        if line.template_id is not None:
-            found.pop(line.template_id, None)
-        return list(found)
+                named = pair.template_id
+            else:
+                continue
+            if named != line.template_id:
+                yield named, pair
 
     def chosen_for(self, line: RecipeIngredient) -> UUID | None:
         """The product this line is to be cooked with, or None.
@@ -136,6 +149,38 @@ async def name_substitute(
         )
     )
     await db.flush()
+
+
+async def remove_substitute(
+    db: AsyncSession, org_id: UUID, line: RecipeIngredient, template_id: UUID
+) -> None:
+    """Forget that the product stands in for what *line* asks for."""
+    known = await load_substitutes(db, org_id, [line])
+    pairs = known.pairs_naming(line, template_id)
+    if not pairs:
+        raise NotFoundException('template')
+    for pair in pairs:
+        await db.delete(pair)
+    await db.flush()
+    await _drop_unnamed_choices(db, org_id)
+
+
+async def _drop_unnamed_choices(db: AsyncSession, org_id: UUID) -> None:
+    """A choice left without its pair would return once the pair is named again."""
+    lines = list(
+        await db.scalars(
+            select(RecipeIngredient)
+            .join(
+                RecipeSubstituteChoice,
+                RecipeSubstituteChoice.ingredient_id == RecipeIngredient.id,
+            )
+            .where(RecipeSubstituteChoice.organization_id == org_id)
+        )
+    )
+    left = await load_substitutes(db, org_id, lines)
+    await drop_choices(
+        db, org_id, [line.id for line in lines if left.chosen_for(line) is None]
+    )
 
 
 async def choose_substitute(

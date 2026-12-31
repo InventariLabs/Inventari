@@ -274,6 +274,17 @@ export const recipesCoreApi = {
     });
   },
 
+  /** Forgets that a product stands in for this line, in every recipe. */
+  removeSubstitute: async (
+    id: string,
+    ingredientId: string,
+    templateId: string,
+  ): Promise<void> => {
+    await api.delete(
+      `/recipes/${id}/ingredients/${ingredientId}/substitutes/${templateId}`,
+    );
+  },
+
   /** Cooks this line with a named substitute, until it is cooked or undone. */
   chooseSubstitute: async (
     id: string,

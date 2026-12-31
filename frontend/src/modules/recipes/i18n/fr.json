@@ -103,7 +103,11 @@
     "name_another": "Indiquer un autre substitut",
     "search_placeholder": "Quel produit peut le remplacer ?",
     "named": "Substitut enregistré pour toutes les recettes",
-    "failed": "Impossible d'enregistrer le substitut"
+    "failed": "Impossible d'enregistrer le substitut",
+    "remove_named": "Retirer le substitut : {{name}}",
+    "remove_title": "Retirer ce substitut ?",
+    "remove_message": "{{name}} et {{ingredient}} ne se remplaceront plus, dans aucune recette. Le produit lui-même est conservé.",
+    "remove_failed": "Impossible de retirer le substitut"
   },
   "linking": {
     "title": "Ingrédients sans produit",
