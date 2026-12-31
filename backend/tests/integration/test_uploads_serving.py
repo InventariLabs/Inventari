@@ -5,12 +5,15 @@ images, recipe cover images, equipment attachments): they are served, not
 answered with 404 although they exist on disk.
 """
 
+from datetime import UTC, datetime
 from uuid import uuid4
 
 import pytest
 from fastapi import status
 
 from app.core.testing import auth_headers_for
+
+pytestmark = pytest.mark.usefixtures('frozen_clock')
 
 
 def _png_bytes() -> bytes:
@@ -237,11 +240,17 @@ def _upload_logo(client, test_user) -> str:
 
 
 def _cookie(test_user) -> dict[str, str]:
+    """The cookie of a session as a sign-in writes it."""
+    from app.services.sign_in_provider_service import SIGNED_IN_AT
     from app.services.token_service import create_refresh_token
 
     return {
         'refresh_token': create_refresh_token(
-            {'sub': str(test_user.id), 'sid': 'media-cache'}
+            {
+                'sub': str(test_user.id),
+                'sid': 'media-cache',
+                SIGNED_IN_AT: int(datetime.now(UTC).timestamp()),
+            }
         )
     }
 

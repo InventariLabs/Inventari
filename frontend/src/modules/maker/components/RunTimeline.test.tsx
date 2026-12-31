@@ -180,6 +180,17 @@ describe("how a finished run was made", () => {
       expect(cool).toMatch(/Jan 7, 2021$/);
     });
 
+    it("says the recipe's time the way it says the step's own", () => {
+      // A week and twenty minutes, which fills no whole number of days or hours.
+      const { smoke } = smokedThenCooled(
+        ["2021-01-06"],
+        ["2021-01-07"],
+        "10100",
+      );
+
+      expect(smoke).toContain("1 day, recipe: 7 days");
+    });
+
     it("times nothing where the next step was ticked earlier", () => {
       const { smoke } = smokedThenCooled(
         ["2021-01-07", "14:00"],

@@ -6,14 +6,17 @@ that ends either turns passwords back on. ``manage.py user allow-passwords``
 is the way back when nobody can sign in.
 """
 
-from datetime import UTC, datetime
+from collections.abc import Mapping
+from datetime import UTC, date, datetime, timedelta
 from uuid import UUID
 
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
+from app.core import db_facade
 from app.core.contracts import AuditAction, AuditTargetType
+from app.core.datetimes import format_date_for
 from app.core.db_utils import acquire_advisory_lock
 from app.core.exceptions import (
     FieldRejectionError,
@@ -21,6 +24,8 @@ from app.core.exceptions import (
     ServiceRejectionError,
 )
 from app.core.logging import get_logger
+from app.i18n.service import SUPPORTED_LANGUAGES, get_error_message
+from app.models.notification import Notification
 from app.models.organization import Organization
 from app.models.sign_in_provider import SignInProvider
 from app.models.user import User
@@ -38,11 +43,28 @@ from app.services.crypto_service import (
     decrypt_app_secret,
     encrypt_app_secret,
 )
+from app.services.notification_service import notification_service
 from app.services.outside_identity_service import Newcomer, OutsideIdentity
 
 logger = get_logger(__name__)
 
 _AUTH = '/api/v1/auth/provider'
+_SETTINGS_PAGE = '/settings/sign-in'
+_WARN_AHEAD = timedelta(days=14)
+SECRET_CHECK_INTERVAL = timedelta(hours=1)
+#: What each warning says: its title, its sentence and how loud it is.
+_EXPIRY_WARNINGS = {
+    'soon': ('sign_in_secret_soon_title', 'sign_in_secret_soon_content', 'warning'),
+    'due': ('sign_in_secret_due_title', 'sign_in_secret_due_content', 'error'),
+}
+
+#: How long one sign-in carries a session the provider vouches for, however
+#: often it is renewed: somebody blocked there is out within this.
+SIGN_IN_LASTS = timedelta(days=7)
+#: What a refresh token says of the sign-in that opened its session, carried
+#: unchanged through every renewal.
+SIGNED_IN_AT = 'auth_time'
+THROUGH_PROVIDER = 'via_provider'
 
 
 def _address(path: str) -> str:
@@ -75,6 +97,24 @@ async def sign_in_option_async(db: AsyncSession) -> SignInOption | None:
 async def passwords_are_off_async(db: AsyncSession) -> bool:
     provider = await enabled_provider_async(db)
     return provider is not None and provider.passwords_disabled
+
+
+async def sign_in_is_too_old_async(
+    db: AsyncSession, session: Mapping[str, object]
+) -> bool:
+    """Whether a refresh token's session waits for a new sign-in.
+
+    That is a session opened through the provider, or any session while
+    passwords are off, :data:`SIGN_IN_LASTS` after its sign-in. One that says
+    nothing of its start counts as too old.
+    """
+    signed_in_at = session.get(SIGNED_IN_AT)
+    if isinstance(signed_in_at, int):
+        age = datetime.now(UTC) - datetime.fromtimestamp(signed_in_at, tz=UTC)
+        if age < SIGN_IN_LASTS:
+            # Asks nothing of the database: every picture on a page comes here.
+            return False
+    return bool(session.get(THROUGH_PROVIDER)) or await passwords_are_off_async(db)
 
 
 async def refuse_while_passwords_are_off_async(db: AsyncSession) -> None:
@@ -160,6 +200,9 @@ async def read_async(
         issuer=provider.issuer if provider else '',
         client_id=provider.client_id if provider else '',
         has_client_secret=provider is not None,
+        client_secret_expires_on=(
+            provider.client_secret_expires_on if provider else None
+        ),
         is_enabled=provider is not None and provider.is_enabled,
         passwords_enabled=not (provider and provider.passwords_disabled),
         is_proved=provider is not None and provider.proved_at is not None,
@@ -203,12 +246,41 @@ def refuse_provider_in_demo() -> None:
         raise ServiceRejectionError('demo_credentials_locked')
 
 
+def _is_new_secret(provider: SignInProvider | None, secret: str) -> bool:
+    if provider is None:
+        return True
+    try:
+        return client_of(provider).client_secret != secret
+    except ServiceRejectionError:
+        return True
+
+
+def _keep_expiry(
+    provider: SignInProvider, given: SignInProviderIn, *, new_secret: bool
+) -> None:
+    """A date belongs to one secret; another date is warned about afresh."""
+    if 'client_secret_expires_on' in given.model_fields_set:
+        expires = given.client_secret_expires_on
+    elif new_secret:
+        expires = None
+    else:
+        return
+    if new_secret or expires != provider.client_secret_expires_on:
+        provider.client_secret_warned = None
+    provider.client_secret_expires_on = expires
+
+
 def _described(provider: SignInProvider) -> dict[str, object]:
     """What the journal keeps of the settings; never the secret."""
     return {
         'issuer': provider.issuer,
         'client_id': provider.client_id,
         'is_enabled': provider.is_enabled,
+        'client_secret_expires_on': (
+            provider.client_secret_expires_on.isoformat()
+            if provider.client_secret_expires_on
+            else None
+        ),
         'passwords_enabled': not provider.passwords_disabled,
         'creates_members': provider.creates_members,
         'member_role': provider.member_role,
@@ -256,6 +328,7 @@ async def save_async(
     client = await _client_from(provider, given)
     before = _described(provider) if provider else None
     changed = provider is None or not _is_stored(provider, client)
+    new_secret = _is_new_secret(provider, client.client_secret)
     if provider is None:
         provider = SignInProvider(
             issuer=client.issuer,
@@ -280,6 +353,7 @@ async def save_async(
     provider.passwords_disabled = not given.passwords_enabled and relied_on
 
     provider.name = given.name
+    _keep_expiry(provider, given, new_secret=new_secret)
     if given.creates_members and (
         not provider.creates_members or provider.organization_id is None
     ):
@@ -301,3 +375,56 @@ async def save_async(
             'after': _described(provider),
         },
     )
+
+
+def _expiry_stage(expires: date, today: date) -> str | None:
+    if today >= expires:
+        return 'due'
+    return 'soon' if today >= expires - _WARN_AHEAD else None
+
+
+async def warn_of_expiry_async(db: AsyncSession, today: date) -> list[Notification]:
+    """Tell the superusers once that the secret expires soon, and once on the day.
+
+    Nothing while the provider's button is hidden: nobody signs in through it.
+    """
+    await acquire_advisory_lock(db, 'sign_in_provider')
+    provider = await enabled_provider_async(db)
+    if provider is None or provider.client_secret_expires_on is None:
+        return []
+    expires = provider.client_secret_expires_on
+    stage = _expiry_stage(expires, today)
+    if stage is None or stage == provider.client_secret_warned:
+        return []
+    provider.client_secret_warned = stage
+    title_key, content_key, severity = _EXPIRY_WARNINGS[stage]
+    return await notification_service.notify_superusers_async(
+        db,
+        title={
+            str(lang): get_error_message(title_key, lang)
+            for lang in SUPPORTED_LANGUAGES
+        },
+        content={
+            str(lang): get_error_message(
+                content_key,
+                lang,
+                name=provider.name,
+                date=format_date_for(lang, expires),
+            )
+            for lang in SUPPORTED_LANGUAGES
+        },
+        type=severity,
+        link=_SETTINGS_PAGE,
+        meta_data={'type': 'sign_in_secret_expiry', 'stage': stage},
+    )
+
+
+async def run_secret_expiry_check_once() -> None:
+    """The hourly job: warn before the sign-in provider's secret expires."""
+    if db_facade.AsyncSessionLocal is None:
+        return
+    async with db_facade.AsyncSessionLocal() as db:
+        written = await warn_of_expiry_async(db, datetime.now(UTC).date())
+        notices = [notification_service.to_dto(row) for row in written]
+        await db.commit()
+        await notification_service.publish_async(db, notices)

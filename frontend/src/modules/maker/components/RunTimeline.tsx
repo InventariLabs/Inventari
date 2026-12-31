@@ -43,7 +43,7 @@ function stepDuration(
   return compared
     ? t("finished.besideRecipe", {
         took: took ?? t("finished.sameDay"),
-        recipe: formatDuration(t, recipeMinutes),
+        recipe: formatDuration(t, spoken(recipeMinutes)),
       })
     : took;
 }

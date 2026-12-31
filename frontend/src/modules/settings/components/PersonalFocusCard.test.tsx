@@ -130,7 +130,7 @@ describe("PersonalFocusCard", () => {
 
     await user.selectOptions(await choice(), "beekeeping");
     const exit = await screen.findByRole("button", {
-      name: "Beekeeping only. Show all",
+      name: "Beekeeping. Show all",
     });
     expect(sent).toEqual(["beekeeping"]);
     expect(await choice()).toHaveValue("beekeeping");

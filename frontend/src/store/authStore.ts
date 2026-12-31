@@ -10,6 +10,7 @@ import { apiErrorStatus, isServerRefusal } from "@/lib/errors";
 import { useScanStore } from "./scanStore";
 import { clearRecentItems } from "@/lib/recentItems";
 import { forgetLostAnswers } from "@/lib/api/idempotency";
+import { signInAgainUrl } from "@/lib/signInAgain";
 
 let _checkAuthPromise: Promise<void> | null = null;
 
@@ -64,6 +65,11 @@ export interface AuthState {
    * follow a password change end the same session a second time.
    */
   signOutReason: SignOutReason | null;
+  /**
+   * Where a page that needs a session sends the reader instead of the sign-in
+   * screen: the session found at boot owes the provider a new sign-in.
+   */
+  signInAgainAt: string | null;
 
   login: (email: string, password: string) => Promise<void>;
   /** The public demo's one-click sign-in; `fresh` starts over with a new organization. */
@@ -109,6 +115,7 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
   isLoading: true,
   authUnavailable: false,
   signOutReason: null,
+  signInAgainAt: null,
 
   login: async (email: string, password: string) => {
     const tokens = await authApi.login({ username: email, password });
@@ -118,6 +125,7 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
       isAuthenticated: true,
       authUnavailable: false,
       signOutReason: null,
+      signInAgainAt: null,
     });
   },
 
@@ -129,6 +137,7 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
       isAuthenticated: true,
       authUnavailable: false,
       signOutReason: null,
+      signInAgainAt: null,
     });
   },
 
@@ -189,6 +198,7 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
       user: null,
       isAuthenticated: false,
       authUnavailable: false,
+      signInAgainAt: null,
       signOutReason:
         reason === "sessionEnded"
           ? (get().signOutReason ?? reason)
@@ -251,6 +261,7 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
             isLoading: false,
             isAuthenticated: false,
             authUnavailable: !isServerRefusal(error),
+            signInAgainAt: signInAgainUrl(error),
             // A browser with no session is answered 204 above; 401 is the
             // answer about one that existed and was revoked or ran out.
             ...(apiErrorStatus(error) === 401 && {

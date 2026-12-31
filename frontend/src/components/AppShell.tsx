@@ -32,6 +32,7 @@ import {
 } from "@/lib/moduleRegistry";
 import type { ModuleNavItem } from "@/lib/moduleRegistry";
 import { makeTDynamic } from "@/lib/i18nHelpers";
+import { takeUnsavedNote } from "@/lib/signInAgain";
 import { isNopadRoute } from "@/lib/nopadRoutes";
 // How long the shell waits for a caller to toast the session end itself.
 const trimPath = (path: string) => path.replace(/\/+$/, "") || "/";
@@ -138,6 +139,13 @@ export default function AppShell() {
   const navigate = useNavigate();
   const [cmdOpen, setCmdOpen] = useState(false);
   const canSee = useRoleCheck();
+
+  // Said on the way back: the trip to the provider left no page to say it on.
+  useEffect(() => {
+    if (takeUnsavedNote()) {
+      toast.error(t("errors.signedInAgainUnsaved"), { duration: 10_000 });
+    }
+  }, [t]);
 
   // Per-profile accent palette — applied after module
   // themes so the profile wins on conflicting keys.

@@ -1,3 +1,6 @@
+import * as fs from "node:fs";
+import * as path from "node:path";
+import { fileURLToPath } from "node:url";
 import i18next from "i18next";
 import { afterEach, describe, expect, it } from "vitest";
 import { buildUom } from "@/test/factories/uom";
@@ -34,6 +37,44 @@ function line(amount: string, symbol: string, name: string) {
   return { ok: true, amount, uomId: `u-${symbol}`, name };
 }
 
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+
+/** The spellings the server's own resolver accepts, each with its symbol. */
+function serverAliases(): [string, string][] {
+  const source = fs.readFileSync(
+    path.resolve(HERE, "../../../../../backend/app/core/uom_resolver.py"),
+    "utf8",
+  );
+  const table = /^UOM_ALIASES[^{]*\{([\s\S]*?)^\}/m.exec(source)?.[1] ?? "";
+  const entries = table.split("\n").filter((row) => /^\s*[^\s#]/.test(row));
+  return entries.map((row) => {
+    const [, alias, symbol] = /^\s*'([^']+)': '([^']+)',/.exec(row) ?? [];
+    if (!alias || !symbol) throw new Error(`Unread alias: ${row}`);
+    return [alias, symbol];
+  });
+}
+
+describe("buildUnitWords", () => {
+  it("reads every spelling the server resolves as the same unit", () => {
+    const aliases = serverAliases();
+    // A table that was not found would pass whatever the words are.
+    expect(aliases).not.toHaveLength(0);
+    const symbols = [...new Set(aliases.map(([, symbol]) => symbol))];
+    // Known by symbol alone, so that no word comes from a unit's name.
+    const catalogue = buildUnitWords(
+      symbols.map((symbol) => buildUom({ id: symbol, symbol, name: symbol })),
+      noLabels,
+    );
+
+    const readAs = aliases.map(([alias]) => {
+      const reading = readIngredientLine(`2 ${alias} x`, catalogue);
+      return [alias, reading.ok ? reading.uomId : reading.problem];
+    });
+
+    expect(readAs).toEqual(aliases);
+  });
+});
+
 describe("readIngredientLine", () => {
   const language = i18next.language;
   afterEach(async () => {
@@ -44,6 +85,8 @@ describe("readIngredientLine", () => {
     ["ziele angielskie 3 g", line("3", "g", "ziele angielskie")],
     ["3 g ziele angielskie", line("3", "g", "ziele angielskie")],
     ["Boczek surowy 5kg", line("5", "kg", "Boczek surowy")],
+    ["2 kgs mąki", line("2", "kg", "mąki")],
+    ["eggs 6 unit(s)", line("6", "pcs", "eggs")],
     ["2,5 kg mąki", line("2.5", "kg", "mąki")],
     ["milk 0.5 l", line("0.5", "l", "milk")],
     ["sól, 30 g", line("30", "g", "sól")],

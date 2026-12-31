@@ -18,6 +18,14 @@ under each release's tag:
 
 ## Unreleased
 
+### Highlights
+
+- **A recipe from a web page in any language, in yours**: give Recipes the
+  address, and it comes back in the language of your interface, in metric units
+  and matched to the products you keep, for you to check before saving. It needs
+  an AI connection you set up and nothing else; a Jina Reader key is optional
+  ([the guide](docs/USER_GUIDE.md#81-recipes)).
+
 ### Added
 
 - **Requests from a public page**, for modules: visitors without an account say
@@ -107,7 +115,10 @@ under each release's tag:
   OpenID Connect provider, set up in **Settings → Sign-in**. Passwords keep
   working beside it until they are turned off, and
   [the guide](docs/SIGN_IN_PROVIDER.md) says how to get back in if the provider
-  fails.
+  fails. Such a sign-in lasts 7 days, so somebody blocked at the provider loses
+  access within that time; while passwords are off, a password sign-in does too.
+  fails. A refusal says what is missing, and if you enter when the client secret
+  expires, the installation's administrators are warned 14 days before.
 - For a module: **a public link to one of its records**, for people without an
   account. `PublicLinks` keeps the link, `PublicLinkCard` shows its address and
   QR code and replaces it or switches it off, and `PublicPageFrame` draws the

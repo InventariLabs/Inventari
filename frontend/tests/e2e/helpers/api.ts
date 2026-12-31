@@ -502,6 +502,35 @@ export class ApiHelper {
   }
 
   /**
+   * Shows the whole app again, for the organisation and for the account, on a
+   * stack left showing one module. Leaving restores the modules that were on
+   * before, so it comes ahead of anything that switches modules.
+   */
+  async showEveryModule(token: string): Promise<void> {
+    const headers = { Authorization: `Bearer ${token}` };
+    const current = await this.request.get("/api/v1/modules/focus", {
+      headers,
+    });
+    if (!current.ok())
+      throw new Error(`Failed to read the focus: ${await current.text()}`);
+    if ((await current.json()).focus_module) {
+      const left = await this.request.delete("/api/v1/modules/focus", {
+        headers,
+      });
+      if (!left.ok())
+        throw new Error(`Failed to leave the focus: ${await left.text()}`);
+    }
+    // Sent whatever a read says: a stored choice whose module is off reads as
+    // none and comes back when the module does.
+    const own = await this.request.put("/api/v1/modules/focus/mine", {
+      headers,
+      data: { focus_module: null },
+    });
+    if (!own.ok())
+      throw new Error(`Failed to clear the own focus: ${await own.text()}`);
+  }
+
+  /**
    * Puts an organisation onboarded with another profile on ``food_home``. The
    * specs read a home's screens, and onboarding leaves a chosen profile alone.
    */

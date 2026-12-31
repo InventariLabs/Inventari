@@ -7,6 +7,7 @@ way in (``docs/subsystems/CONTRACTS_STABILITY.md``, account identity).
 
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from typing import Literal
 from uuid import UUID
 
 from sqlalchemy import func, or_, select
@@ -27,6 +28,15 @@ from app.services.auth_service import refuse_credential_change_in_demo
 
 logger = get_logger(__name__)
 
+#: Why an address does not count; 'unsaid' where the answer shows no more.
+Unverified = Literal['unsaid', 'no_address', 'no_claim', 'domain']
+_UNVERIFIED: dict[Unverified, str] = {
+    'unsaid': 'outside_email_unverified',
+    'no_address': 'outside_email_missing',
+    'no_claim': 'outside_email_claim_missing',
+    'domain': 'outside_email_domain_unverified',
+}
+
 
 @dataclass(frozen=True)
 class OutsideIdentity:
@@ -42,6 +52,8 @@ class OutsideIdentity:
     email: str | None
     email_verified: bool
     full_name: str | None = None
+    #: Read only while the address does not count.
+    unverified_because: Unverified = 'unsaid'
 
     def __post_init__(self) -> None:
         # An empty subject would hand one account to everybody who has none.
@@ -159,7 +171,7 @@ async def _link_by_address(
     before anything is written.
     """
     if identity.email_verified is not True or not identity.email:
-        raise _refusal(identity, 'outside_email_unverified')
+        raise _refusal(identity, _UNVERIFIED[identity.unverified_because])
     # A link is a new credential, and the demo's accounts are shared.
     refuse_credential_change_in_demo()
 

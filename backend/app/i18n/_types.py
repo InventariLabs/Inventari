@@ -836,12 +836,17 @@ class ErrorMessages(TypedDict):
     account_has_no_password: str
     account_inactive: str
     outside_email_unverified: str
+    outside_email_claim_missing: str
+    outside_email_claim_missing_trial: str
+    outside_email_missing: str
+    outside_email_domain_unverified: str
     outside_email_ambiguous: str
     outside_identity_incomplete: str
     outside_identity_not_invited: str
     outside_identity_several_invitations: str
     outside_identity_other_subject: str
     passwords_turned_off: str
+    sign_in_again: str
     sign_in_issuer_insecure: str
     sign_in_issuer_unreachable: str
     sign_in_issuer_unsuitable: str
@@ -855,6 +860,10 @@ class ErrorMessages(TypedDict):
     sign_in_proof_required: str
     sign_in_secret_required: str
     sign_in_secret_unreadable: str
+    sign_in_secret_soon_title: str
+    sign_in_secret_soon_content: str
+    sign_in_secret_due_title: str
+    sign_in_secret_due_content: str
     sign_in_domains_required: str
     sign_in_domain_invalid: str
     backup_service_silent: str

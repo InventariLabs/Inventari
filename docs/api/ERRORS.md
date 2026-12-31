@@ -668,6 +668,9 @@ apart.
 | `ORGANIZATION_NOT_FOUND` | Organization not found |
 | `ORGANIZATION_REQUIRED` | Organization required |
 | `OUTSIDE_EMAIL_AMBIGUOUS` | More than one account uses this email address. Sign in with your password. |
+| `OUTSIDE_EMAIL_CLAIM_MISSING` | Signing in through this provider is not finished being set up here, so your email address cannot be accepted. Tell your administrator. Until it is fixed, sign in with your password. |
+| `OUTSIDE_EMAIL_DOMAIN_UNVERIFIED` | Your email address is not on a domain that your organization’s directory has verified, so it cannot be connected to an account here. Sign in with your password, or ask your administrator. |
+| `OUTSIDE_EMAIL_MISSING` | Your account at the sign-in provider has no email address, so it cannot be connected to an account here. Ask your administrator to add one, or sign in with your password. |
 | `OUTSIDE_EMAIL_UNVERIFIED` | The sign-in provider has not verified your email address, so it cannot be connected to an account here. Sign in with your password, or ask your administrator. |
 | `OUTSIDE_IDENTITY_INCOMPLETE` | The sign-in provider did not say who you are, so you cannot be signed in with it. |
 | `OUTSIDE_IDENTITY_NOT_INVITED` | There is no account or invitation for this email address. Ask an administrator to invite you. |

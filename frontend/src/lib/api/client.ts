@@ -2,7 +2,18 @@ import axios from "axios";
 import type { InternalAxiosRequestConfig } from "axios";
 import i18next from "i18next";
 
-import { SessionEndedError, isServerRefusal } from "@/lib/errors";
+import {
+  SessionEndedError,
+  apiErrorStatus,
+  isServerRefusal,
+} from "@/lib/errors";
+import {
+  goToProvider,
+  noteUnsavedWork,
+  offerSignIn,
+  signInAgainUrl,
+  withdrawSignInOffer,
+} from "@/lib/signInAgain";
 import { useFormGuardStore } from "@/store/formGuardStore";
 
 import { readFileRefusal } from "./fileRefusal";
@@ -28,22 +39,56 @@ let _accessToken: string | null = null;
 
 // Set when a refresh round has ended the session, cleared by the next token.
 // Without it a request still in flight whose 401 arrives after that round
-// would open a round of its own and announce the same sign-out again.
-let _sessionOver = false;
-// Whether a form held unsaved work when that round ended the session. The
+// would open a round of its own and announce the same end again.
+//   signedOut: the sign-in screen is the way on.
+//   leaving:   the browser is on its way to the sign-in provider.
+//   held:      the provider is owed a sign-in, and the page stays because a
+//              form on it holds unsaved work; the sign-in opens beside it.
+let _ended: "signedOut" | "leaving" | "held" | null = null;
+// Where a held page signs in, when it last asked for a token, and whether it
+// had asked before.
+let _held: { startUrl: string; askedAt: number; again: boolean } | null = null;
+// Whether a form held unsaved work when that round signed the person out. The
 // sign-in that follows unmounts the form, and a request answered after that
 // still has to say the work was not kept.
 let _endedOverWork = false;
+// Whose the last access token was. It outlives the token, so a held page knows
+// whose form it keeps.
+let _person: string | null = null;
+
+// Reads on a held page ask at most this often whether somebody has signed in:
+// the refresh is limited by address, which a whole office shares.
+const HELD_READ_PAUSE_MS = 10_000;
+
+/** The account an access token was issued to; null when it does not say. */
+function personOf(token: string): string | null {
+  try {
+    const body = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    return (JSON.parse(atob(body)) as { sub?: string }).sub ?? null;
+  } catch {
+    return null;
+  }
+}
+
+function release(): void {
+  if (_held) withdrawSignInOffer();
+  _held = null;
+}
 
 export const tokenStore = {
   get: () => _accessToken,
   set: (token: string) => {
     _accessToken = token;
-    _sessionOver = false;
+    _person = personOf(token);
+    _ended = null;
     _endedOverWork = false;
+    release();
   },
   clear: () => {
     _accessToken = null;
+    // A sign-out by hand gives up the form the page was held for.
+    if (_ended === "held") _ended = "signedOut";
+    release();
   },
 };
 
@@ -117,33 +162,93 @@ const READ_ONLY_POST_ENDPOINTS = new Set([
   "extract-nutrition",
 ]);
 
-/**
- * What a request is told when its session is over: that the session ended and,
- * where something is lost, that the work was not saved. That is a request that
- * was going to save, or any request while a form holds unsaved work (or held
- * it when the session ended), because the sign-in throws the form away.
- */
-function sessionEndedError(
-  request: { method?: string; url?: string; readOnly?: boolean } | undefined,
-): SessionEndedError {
+type SentRequest = { method?: string; url?: string; readOnly?: boolean };
+
+function savesNothing(request: SentRequest | undefined): boolean {
   const method = (request?.method ?? "get").toLowerCase();
   const lastSegment = (request?.url ?? "").split("?")[0].split("/").pop() ?? "";
-  const reads =
+  return (
     method === "get" ||
     method === "head" ||
     method === "options" ||
     (method === "post" &&
-      (request?.readOnly === true ||
-        READ_ONLY_POST_ENDPOINTS.has(lastSegment)));
-  const holdsUnsavedWork =
-    _endedOverWork || useFormGuardStore.getState().dirtyForm !== null;
+      (request?.readOnly === true || READ_ONLY_POST_ENDPOINTS.has(lastSegment)))
+  );
+}
+
+const holdsUnsavedWork = () => useFormGuardStore.getState().dirtyForm !== null;
+
+/**
+ * What a request is told when its session is over: that the session ended and,
+ * where something is lost, that the work was not saved. That is a request that
+ * was going to save, or any request while a form holds unsaved work (or held
+ * it when the session ended), because the sign-in throws the form away. A held
+ * page keeps its form, so there a save is only told to wait for the sign-in.
+ */
+function sessionEndedError(
+  request: SentRequest | undefined,
+): SessionEndedError {
+  const reads = savesNothing(request);
+  if (_ended === "held") {
+    return new SessionEndedError(
+      reads
+        ? i18next.t("common:errors.sessionEndedRead")
+        : i18next.t("common:errors.sessionEndedHeld"),
+    );
+  }
+  if (_ended === "leaving" && !reads) noteUnsavedWork();
   return new SessionEndedError(
     !reads
       ? i18next.t("common:errors.sessionEnded")
-      : holdsUnsavedWork
+      : _endedOverWork || holdsUnsavedWork()
         ? i18next.t("common:errors.sessionEndedReadUnsaved")
         : i18next.t("common:errors.sessionEndedRead"),
   );
+}
+
+/**
+ * Whether a refused request may ask for a new token, or wait for the round
+ * already asking. Once the session has ended nothing asks, except on a held
+ * page, where somebody may have signed in beside it: a request sent since then
+ * (it carries no token) asks again.
+ */
+function mayAskForToken(request: InternalAxiosRequestConfig): boolean {
+  if (isRefreshing || _ended === null) return true;
+  if (!_held || request.headers.Authorization) return false;
+  return (
+    !savesNothing(request) ||
+    !holdsUnsavedWork() ||
+    Date.now() - _held.askedAt >= HELD_READ_PAUSE_MS
+  );
+}
+
+/**
+ * Ends the session after a refused refresh. `startUrl` is where the sign-in
+ * provider is owed a new sign-in; null leads to the sign-in screen. The app
+ * never leaves over unsaved work by itself, so no reader can decline the trip
+ * and be left on a page with no way on.
+ */
+function endSession(startUrl: string | null): void {
+  const unsaved = holdsUnsavedWork();
+  if (startUrl !== null && unsaved) {
+    _accessToken = null;
+    _ended = "held";
+    _held = { startUrl, askedAt: Date.now(), again: _held !== null };
+    return;
+  }
+  tokenStore.clear();
+  _ended = startUrl === null ? "signedOut" : "leaving";
+  _endedOverWork = unsaved;
+}
+
+/** Takes the person where the session that ended under `request` goes on. */
+function leadOn(startUrl: string | null, request: SentRequest): void {
+  // No sign-out on the way to the provider: unmounting the screen would drop
+  // the unsaved counts the tab keeps for the way back.
+  if (startUrl === null) window.dispatchEvent(new CustomEvent("auth:logout"));
+  else if (!_held) goToProvider(startUrl);
+  // A read in the background does not bring back an offer already made.
+  else if (!_held.again || !savesNothing(request)) offerSignIn(startUrl);
 }
 
 // Handle 401 errors with Silent Refresh
@@ -168,7 +273,7 @@ api.interceptors.response.use(
     }
 
     if (error.response?.status === 401 && !originalRequest._retry) {
-      if (_sessionOver && !isRefreshing) {
+      if (!mayAskForToken(originalRequest)) {
         return Promise.reject(sessionEndedError(originalRequest));
       }
       if (isRefreshing) {
@@ -192,6 +297,8 @@ api.interceptors.response.use(
 
       originalRequest._retry = true;
       isRefreshing = true;
+      const held = _held;
+      let startUrl: string | null = null;
 
       try {
         // Bare axios, so this call does not re-enter the 401 handling above.
@@ -214,6 +321,12 @@ api.interceptors.response.use(
           // and announces the sign-out.
           throw sessionEndedError(originalRequest);
         }
+        if (held && personOf(access_token) !== _person) {
+          // Somebody else signed in beside this page: its form must not be
+          // saved in their name, and signing out would end their session.
+          startUrl = held.startUrl;
+          throw sessionEndedError(originalRequest);
+        }
         tokenStore.set(access_token);
         // Lets the WebSocket bridge rebuild its connection with the new token
         // instead of staying on the expired one.
@@ -222,22 +335,21 @@ api.interceptors.response.use(
         originalRequest.headers.Authorization = `Bearer ${access_token}`;
         return api(originalRequest);
       } catch (caught) {
+        startUrl ??= signInAgainUrl(caught);
+        // Only the server's own refusal (4xx) ends the session. A refresh that
+        // got no answer is an outage: the token may still be good when the
+        // server returns. On a held page a 429 is one too: it refuses the
+        // pace, and signing out would drop the form.
+        const refused =
+          isServerRefusal(caught) && !(held && apiErrorStatus(caught) === 429);
+        if (refused) endSession(startUrl);
         // The caller whose request started this is told that the session
         // ended, not the refusal's raw sentence or its own generic failure.
-        const refreshError = isServerRefusal(caught)
+        const refreshError = refused
           ? sessionEndedError(originalRequest)
           : caught;
         processQueue(refreshError, null);
-        // Only the server's own refusal (4xx) ends the session. A refresh that
-        // got no answer is an outage: the token may still be good when the
-        // server returns.
-        if (isServerRefusal(caught)) {
-          tokenStore.clear();
-          _sessionOver = true;
-          // Read before the event: its listener is what drops the form.
-          _endedOverWork = useFormGuardStore.getState().dirtyForm !== null;
-          window.dispatchEvent(new CustomEvent("auth:logout"));
-        }
+        if (refused) leadOn(startUrl, originalRequest);
         return Promise.reject(refreshError);
       } finally {
         isRefreshing = false;

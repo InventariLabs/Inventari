@@ -25,6 +25,7 @@ import "@/modules/spaces/module";
 import { useActionBarStore } from "@/store/actionBarStore";
 import { useFormGuardStore } from "@/store/formGuardStore";
 import { SessionEndedError, extractApiError } from "@/lib/errors";
+import { noteUnsavedWork } from "@/lib/signInAgain";
 import { http, HttpResponse } from "msw";
 import { server } from "@/test/mocks/server";
 
@@ -191,6 +192,18 @@ describe("AppShell — a session that ends under a form holding work says so", (
     });
 
     expect(authState.logout).toHaveBeenCalledWith("sessionEnded");
+  });
+
+  it("says on the way back from the provider that a change was not saved", () => {
+    const error = vi.spyOn(toast, "error").mockReturnValue("id");
+    noteUnsavedWork();
+    renderShell().unmount();
+    renderShell();
+
+    expect(error).toHaveBeenCalledExactlyOnceWith(
+      "You were signed in again. Check your last change: it was not saved.",
+      expect.anything(),
+    );
   });
 
   it("says the work was not kept when no toast carried the news", () => {
@@ -767,7 +780,10 @@ describe("AppShell — the header says the workspace shows one module", () => {
   it("leads an admin to Settings -> Workspace mode", () => {
     authState.role = "admin";
     renderShell();
-    const link = screen.getByRole("link", { name: /^You see only/ });
+    // Named by the words on it, so a voice command that reads them reaches it.
+    const link = screen.getByRole("link", {
+      name: /^\S.*\. Only this module$/,
+    });
     expect(link).toHaveAttribute("href", "/settings/my-modules");
   });
 
@@ -775,7 +791,7 @@ describe("AppShell — the header says the workspace shows one module", () => {
     modulesState.focusModule = null;
     const { unmount } = renderShell();
     expect(
-      screen.queryByRole("link", { name: /^You see only/ }),
+      screen.queryByRole("link", { name: /Only this module$/ }),
     ).not.toBeInTheDocument();
     unmount();
 
@@ -784,7 +800,7 @@ describe("AppShell — the header says the workspace shows one module", () => {
       modulesState.focusStatus = status;
       const { unmount: again } = renderShell();
       expect(
-        screen.queryByRole("link", { name: /^You see only/ }),
+        screen.queryByRole("link", { name: /Only this module$/ }),
       ).not.toBeInTheDocument();
       again();
     }

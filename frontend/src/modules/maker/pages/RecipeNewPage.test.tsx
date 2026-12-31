@@ -905,6 +905,27 @@ describe("RecipeNewPage — rights and failed lists", () => {
     expect(screen.getByText("catalog")).toBeInTheDocument();
   });
 
+  it("asks before cancelling what was typed, and stays when told to", async () => {
+    renderPage();
+    type("maker-new-recipe-line", "3 g");
+
+    fireEvent.click(byId("maker-new-recipe-cancel"));
+    const question = await screen.findByRole("alertdialog", {
+      name: "Unsaved changes",
+    });
+    await act(async () => {
+      fireEvent.click(within(question).getByRole("button", { name: "Cancel" }));
+    });
+    expect(lineField()).toHaveValue("3 g");
+
+    fireEvent.click(byId("maker-new-recipe-cancel"));
+    const leave = await screen.findByRole("button", { name: "Leave anyway" });
+    await act(async () => {
+      fireEvent.click(leave);
+    });
+    expect(screen.getByText("catalog")).toBeInTheDocument();
+  });
+
   it("says the units could not be loaded, with a way to try again", async () => {
     flatUomsState.failed = true;
     renderPage();

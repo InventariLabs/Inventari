@@ -1,3 +1,4 @@
+from collections.abc import Mapping
 from datetime import UTC, datetime, timedelta
 from typing import Annotated, Any
 from uuid import uuid4
@@ -29,7 +30,11 @@ from app.services.outside_identity_service import (
     account_for_outside_identity_async,
 )
 from app.services.sign_in_provider_service import (
+    SIGNED_IN_AT,
+    THROUGH_PROVIDER,
     refuse_while_passwords_are_off_async,
+    sign_in_is_too_old_async,
+    sign_in_option_async,
 )
 from app.services.token_service import (
     create_access_token,
@@ -95,7 +100,9 @@ async def login(
     return await start_session(response, str(user.id))
 
 
-async def start_session(response: Response, user_id: str) -> Token:
+async def start_session(
+    response: Response, user_id: str, *, through_provider: bool = False
+) -> Token:
     """Sign an authenticated account in: a new session's tokens and its cookie.
 
     Shared by the password login, the sign-in through an outside provider and
@@ -112,7 +119,12 @@ async def start_session(response: Response, user_id: str) -> Token:
         expires_delta=access_token_expires,
     )
 
-    refresh_token = create_refresh_token(data={'sub': user_id, 'sid': session_id})
+    sign_in = {SIGNED_IN_AT: int(datetime.now(UTC).timestamp())}
+    if through_provider:
+        sign_in[THROUGH_PROVIDER] = True
+    refresh_token = create_refresh_token(
+        data={'sub': user_id, 'sid': session_id, **sign_in}
+    )
 
     response.set_cookie(
         key='refresh_token',
@@ -139,7 +151,23 @@ async def start_session_for_outside_identity(
     user = await account_for_outside_identity_async(
         db, identity, invite_code=invite_code, newcomer=newcomer
     )
-    return await start_session(response, str(user.id))
+    return await start_session(response, str(user.id), through_provider=True)
+
+
+async def _refuse_a_sign_in_too_old_async(
+    db: AsyncSession, session: Mapping[str, object]
+) -> None:
+    """Ask for a new sign-in once the provider's last word is too old."""
+    if not await sign_in_is_too_old_async(db, session):
+        return
+    # The way there, for the app to take the person; none while it is hidden.
+    option = await sign_in_option_async(db)
+    raise AppException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        code='SIGN_IN_AGAIN',
+        message=get_error_message('sign_in_again', get_current_lang()),
+        extra={'start_url': option.start_url} if option else None,
+    )
 
 
 @router.post(
@@ -163,6 +191,10 @@ async def refresh_token(
     user, unless it occurs within a short grace window (concurrent requests from a React
     StrictMode double-mount, mobile reloads or several tabs).
 
+    A session opened through the sign-in provider, and every session while passwords
+    are off, is renewed for 7 days from its sign-in: after that the answer is 401
+    ``SIGN_IN_AGAIN``, with the provider's ``start_url`` while its button is shown.
+
     A caller with no cookie gets 204: the app asks on every load, before a session
     exists. An unreadable, revoked or expired token is a 401.
     """
@@ -173,6 +205,7 @@ async def refresh_token(
     user_id_from_token: str | None = None
     session_id_from_token: str | None = None
     refresh_expires_at: datetime | None = None
+    payload: dict[str, Any] = {}
     try:
         payload = jwt.decode(
             refresh_token,
@@ -240,6 +273,7 @@ async def refresh_token(
 
     # This endpoint is the one place a refresh token is legitimate.
     user = await verify_token_async(refresh_token, db, expected_type='refresh')
+    await _refuse_a_sign_in_too_old_async(db, payload)
 
     if refresh_expires_at:
         await token_blacklist.revoke(refresh_token, refresh_expires_at)
@@ -250,8 +284,17 @@ async def refresh_token(
         expires_delta=access_token_expires,
     )
 
+    sign_in = {
+        claim: payload[claim]
+        for claim in (SIGNED_IN_AT, THROUGH_PROVIDER)
+        if claim in payload
+    }
     new_refresh = create_refresh_token(
-        data={'sub': str(user.id), 'sid': session_id_from_token or str(user.id)}
+        data={
+            'sub': str(user.id),
+            'sid': session_id_from_token or str(user.id),
+            **sign_in,
+        }
     )
     response.set_cookie(
         key='refresh_token',

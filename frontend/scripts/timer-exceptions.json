@@ -40,6 +40,11 @@
       "path": "src/lib/api/items.ts",
       "sites": 1,
       "reason": "The wait between two reads of a background import or export is a promise-sleep inside the awaited call: nothing is held in a component, the sleep resolves on its own within 1.5 s, and the loop ends when the job reaches done or failed (the server marks a job nobody is working on as failed). It touches neither the DOM nor window."
+    },
+    {
+      "path": "src/lib/signInAgain.ts",
+      "sites": 1,
+      "reason": "The offer of a sign-in outlives any component, as the ended session does: offerSignIn clears the previous id before re-arming, and withdrawSignInOffer, which the token store calls on every new token and sign-out, clears whatever is pending. The timer is bounded at 100 ms and only raises an app-level toast."
     }
   ]
 }

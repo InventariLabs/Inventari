@@ -1176,7 +1176,8 @@ export interface paths {
          * @description The sentence for a refusal code the sign-in screen was opened with.
          *
          *     The address carries a code, not the sentence, so a crafted link cannot put
-         *     words of its own on the sign-in screen.
+         *     words of its own on the sign-in screen. *trial* asks for the words meant for
+         *     the administrator who tried the provider from its settings.
          */
         get: operations["read_sign_in_refusal_api_v1_auth_provider_refusal_get"];
         put?: never;
@@ -1224,6 +1225,10 @@ export interface paths {
          *     one is issued. Reuse of a blacklisted one revokes the entire token family for that
          *     user, unless it occurs within a short grace window (concurrent requests from a React
          *     StrictMode double-mount, mobile reloads or several tabs).
+         *
+         *     A session opened through the sign-in provider, and every session while passwords
+         *     are off, is renewed for 7 days from its sign-in: after that the answer is 401
+         *     ``SIGN_IN_AGAIN``, with the provider's ``start_url`` while its button is shown.
          *
          *     A caller with no cookie gets 204: the app asks on every load, before a session
          *     exists. An unreadable, revoked or expired token is a 401.
@@ -35856,6 +35861,11 @@ export interface components {
             name: string;
             /** Is Enabled */
             is_enabled: boolean;
+            /**
+             * Client Secret Expires On
+             * @description Left out, the stored date stays unless the secret is new.
+             */
+            client_secret_expires_on?: string | null;
             /** Passwords Enabled */
             passwords_enabled?: boolean;
             /** Creates Members */
@@ -35883,6 +35893,8 @@ export interface components {
             client_id: string;
             /** Has Client Secret */
             has_client_secret: boolean;
+            /** Client Secret Expires On */
+            client_secret_expires_on: string | null;
             /** Is Enabled */
             is_enabled: boolean;
             /** Passwords Enabled */
@@ -42509,9 +42521,7 @@ export interface operations {
             };
             header?: never;
             path?: never;
-            cookie?: {
-                sign_in_flow?: string | null;
-            };
+            cookie?: never;
         };
         requestBody?: never;
         responses: {
@@ -42537,6 +42547,7 @@ export interface operations {
         parameters: {
             query: {
                 code: string;
+                trial?: boolean;
             };
             header?: never;
             path?: never;

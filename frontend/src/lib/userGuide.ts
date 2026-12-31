@@ -13,3 +13,7 @@ export const BACKUP_GUIDE_URL =
   "https://github.com/InventariLabs/Inventari/blob/main/DEPLOYMENT.md#database-backups";
 export const RESTORE_GUIDE_URL =
   "https://github.com/InventariLabs/Inventari/blob/main/DEPLOYMENT.md#putting-a-backup-back";
+
+/** Registering at Microsoft, which asks for a step of its own; also in English. */
+export const MICROSOFT_SIGN_IN_GUIDE_URL =
+  "https://github.com/InventariLabs/Inventari/blob/main/docs/SIGN_IN_PROVIDER.md#microsoft-entra-id";
