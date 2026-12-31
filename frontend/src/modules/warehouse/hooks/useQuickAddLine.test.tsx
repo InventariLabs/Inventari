@@ -15,6 +15,9 @@ vi.mock("@/lib/api/productTemplates", () => ({
   productTemplatesApi: { create: vi.fn() },
 }));
 
+const rights = vi.hoisted(() => ({ items: true }));
+vi.mock("@/hooks/useCanWrite", () => ({ useCanWrite: () => rights.items }));
+
 const appendLine = vi.fn<(line: ReceiptDraftLine) => void>();
 
 function wrapper({ children }: { children: ReactNode }) {
@@ -100,6 +103,16 @@ describe("useQuickAddLine — on a receipt", () => {
     vi.mocked(toast.error).mockClear();
     vi.mocked(productTemplatesApi.create).mockReset();
   });
+
+  it.each([true, false])(
+    "offers a typed name as a product only to who may write them: %s",
+    (allowed) => {
+      rights.items = allowed;
+      const result = setup({ namesAProduct: true, lines: [], replaceLine });
+      rights.items = true;
+      expect(Boolean(result.current.editorProps.onCreateProduct)).toBe(allowed);
+    },
+  );
 
   it("makes the typed name a product and puts it in the typed line's place", async () => {
     vi.mocked(productTemplatesApi.create).mockResolvedValue({

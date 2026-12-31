@@ -711,6 +711,101 @@ describe("LineItemRow — a line that opens with a typed name", () => {
   });
 });
 
+describe("LineItemRow — a name that is part of another product's", () => {
+  const curingSalt: LineItemProduct = {
+    product_template_id: "tpl-curing",
+    name: "Peklosól",
+    sku: null,
+    barcode: null,
+    brand: null,
+    image_url: null,
+    uom_id: null,
+  };
+
+  function setup({ name = "Sól", creates = true, isLoading = false } = {}) {
+    const props = makeProps();
+    const onCreate = vi.fn();
+    const row = (results: LineItemProduct[]) => (
+      <LineItemRow
+        {...props}
+        search={{
+          ...props.search,
+          results,
+          isLoading,
+          createNew: creates
+            ? { label: (typed) => `Add ${typed}`, onCreate }
+            : undefined,
+        }}
+        line={makeLine({ name, sku: undefined, barcode: undefined })}
+      />
+    );
+    const view = render(row([curingSalt]));
+    return {
+      props,
+      onCreate,
+      show: (r: LineItemProduct[]) => view.rerender(row(r)),
+    };
+  }
+  const field = () => screen.getByRole("combobox", { name: "Item" });
+
+  it("ends the matches with the typed name as a new product", async () => {
+    const { onCreate, props } = setup();
+    await userEvent.click(field());
+    const offer = screen.getByRole("option", { name: "Add Sól" });
+    expect(screen.queryByText("No results found")).not.toBeInTheDocument();
+
+    await userEvent.click(offer);
+
+    expect(onCreate).toHaveBeenCalledWith("k1", "Sól");
+    expect(props.onSelectProduct).not.toHaveBeenCalled();
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+  });
+
+  it("takes the first match on Enter, and the offer after Arrow Down", async () => {
+    const { onCreate, props } = setup();
+    await userEvent.click(field());
+    await userEvent.keyboard("{Enter}");
+    expect(props.onSelectProduct).toHaveBeenCalledWith(curingSalt, false);
+    expect(onCreate).not.toHaveBeenCalled();
+
+    await userEvent.keyboard("{ArrowDown}");
+    const offer = screen.getByRole("option", { name: "Add Sól" });
+    expect(offer).toHaveAttribute("aria-selected", "true");
+    expect(field()).toHaveAttribute("aria-activedescendant", offer.id);
+    await userEvent.keyboard("{Enter}");
+    expect(onCreate).toHaveBeenCalledWith("k1", "Sól");
+    expect(props.onSelectProduct).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not leave the highlight on a match that takes the offer's place", async () => {
+    const { onCreate, props, show } = setup();
+    await userEvent.click(field());
+    await userEvent.keyboard("{ArrowDown}");
+    fireEvent.focus(field());
+    show([
+      curingSalt,
+      { ...curingSalt, product_template_id: "2", name: "Sól" },
+    ]);
+
+    await userEvent.keyboard("{Enter}");
+
+    expect(props.onSelectProduct).toHaveBeenCalledWith(curingSalt, false);
+    expect(onCreate).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["the name is listed", { name: "peklosól" }],
+    ["the text is a barcode", { name: "5901234123457" }],
+    ["another line's matches show under an empty name", { name: "" }],
+    ["the search is still running", { isLoading: true }],
+    ["the document makes no products", { creates: false }],
+  ])("offers nothing when %s", async (_when, options) => {
+    setup(options);
+    await userEvent.click(field());
+    expect(screen.getByRole("option")).toHaveTextContent("Peklosól");
+  });
+});
+
 describe("LineItemRow — unit choices", () => {
   it.each([
     ["a picked product", { product_template_id: "tpl-1" }, "uom-pcs"],

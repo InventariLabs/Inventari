@@ -43,7 +43,8 @@
 #
 # Run again on a finished installation, or on one already at its release, it
 # changes nothing and says so. After a step that failed it continues from that
-# step.
+# step, once .env is written; until then no answer is saved, and what needs none
+# (the ports, Docker, the directory) is checked before the first question.
 #
 # With no terminal to ask on, the answers come from options: --domain and
 # --email (vps), --name (home --local-ca), --admin-email, and the password in
@@ -102,13 +103,20 @@ say() { printf '%s\n' "$*"; }
 step() { printf '\n==> %s\n' "$*"; }
 
 # fail <what failed> [what to do ...] — stop, saying both, and how to go on.
-# way_back, once set, says how to leave an update instead of finishing it.
+# asking, once set, says the questions have begun; way_back, how to leave an
+# update instead of finishing it.
 fail() {
     {
         printf '\nStopped: %s\n' "$1"
         shift
         for line in "$@"; do printf '%s\n' "$line"; done
-        printf 'Then run the same command again: it continues from this step.\n'
+        if [ -f "${dir:-}/.env" ]; then
+            printf 'Then run the same command again: it continues from this step.\n'
+        elif [ -n "${asking:-}" ]; then
+            printf 'Then run the same command again, with the same answers: they are not saved yet.\n'
+        else
+            printf 'Then run the same command again.\n'
+        fi
         [ -z "${way_back:-}" ] || printf '\n%s\n' "$way_back"
     } >&2
     exit 1
@@ -205,7 +213,7 @@ tell() {
 
 # ask <prompt> -> the answer on stdout
 ask() {
-    have_tty || fail "There is no terminal to ask on." \
+    have_tty || refuse "There is no terminal to ask on." \
         "Give the answers as options instead (install.sh --help lists them)."
     printf '%s' "$1" >/dev/tty
     IFS= read -r answer </dev/tty || answer=""
@@ -214,7 +222,7 @@ ask() {
 
 # ask_secret <prompt> -> the answer on stdout, typed without echo
 ask_secret() {
-    have_tty || fail "There is no terminal to ask for the password on." \
+    have_tty || refuse "There is no terminal to ask for the password on." \
         "Pass it in the INVENTARI_ADMIN_PASSWORD environment variable instead."
     printf '%s' "$1" >/dev/tty
     { stty -echo </dev/tty; } 2>/dev/null || true
@@ -305,7 +313,7 @@ ask_admin() {
     admin_password="${INVENTARI_ADMIN_PASSWORD:-}"
     if [ -n "$admin_password" ]; then
         problem=$(password_problem "$admin_password")
-        [ -z "$problem" ] || fail "The password in INVENTARI_ADMIN_PASSWORD needs $problem."
+        [ -z "$problem" ] || refuse "The password in INVENTARI_ADMIN_PASSWORD needs $problem."
         return 0
     fi
     while :; do
@@ -360,6 +368,43 @@ version_at_least() {
     }'
 }
 
+# distribution_compose -> the package that adds Compose to a Docker installed
+# from the distribution's own packages, nothing when none is new enough. Ubuntu
+# names it docker-compose-v2, Debian docker-compose.
+distribution_compose() {
+    [ "$(dpkg-query -W -f '${db:Status-Status}' docker.io 2>/dev/null)" = installed ] || return 0
+    for package in docker-compose-v2 docker-compose; do
+        candidate=$(apt-cache policy "$package" 2>/dev/null \
+            | sed -n 's/^ *Candidate: \([0-9]*:\)\{0,1\}\([0-9.]*\).*/\2/p')
+        if [ -n "$candidate" ] && version_at_least "$candidate" "$compose_needed"; then
+            say "$package"
+            return 0
+        fi
+    done
+}
+
+compose_advice() {
+    package=$(distribution_compose)
+    if [ -n "$package" ]; then
+        say "Docker here is this system's own package, and Compose is another one. Install it with:"
+        say "    sudo apt-get update && sudo apt-get install $package"
+    else
+        say "Docker's own packages bring it: curl -fsSL https://get.docker.com | sudo sh"
+        say "That script warns that Docker is here already, then replaces its packages; running containers restart."
+    fi
+}
+
+# Whether the Docker that is here will do. Changes nothing.
+check_docker() {
+    find_docker || fail "Docker is installed, but its service does not answer." \
+        "Start it with: sudo systemctl enable --now docker"
+    have=$($docker compose version --short 2>/dev/null | sed 's/^v//; s/[^0-9.].*//')
+    [ -n "$have" ] || fail "Docker Compose v2 is missing." "$(compose_advice)"
+    version_at_least "$have" "$compose_needed" \
+        || fail "Docker Compose $have is older than $compose_needed, which this installation needs." \
+            "$(compose_advice)"
+}
+
 need_docker() {
     if ! command -v docker >/dev/null 2>&1; then
         step "Installing Docker (the script Docker publishes at get.docker.com)"
@@ -369,19 +414,21 @@ need_docker() {
             || fail "Docker could not be installed (its installer's messages are above)." \
                 "Install it by hand with: curl -fsSL https://get.docker.com | sudo sh"
     fi
-    find_docker || fail "Docker is installed, but its service does not answer." \
-        "Start it with: sudo systemctl enable --now docker"
-    have=$($docker compose version --short 2>/dev/null | sed 's/^v//; s/[^0-9.].*//')
-    [ -n "$have" ] || fail "Docker Compose v2 is missing." \
-        "Install it with Docker's own packages: curl -fsSL https://get.docker.com | sudo sh"
-    version_at_least "$have" "$compose_needed" \
-        || fail "Docker Compose $have is older than $compose_needed, which this installation needs." \
-            "Update Docker with: curl -fsSL https://get.docker.com | sudo sh"
+    check_docker
     # Reached through sudo: the guides' later `docker compose` commands run
     # without it once the user is in the docker group, from the next login.
     if [ "$docker" = "sudo docker" ]; then
         as_root usermod -aG docker "$(id -un)"
         joined_docker_group=1
+    fi
+}
+
+# Caddy cannot start on a port another program holds, and by then the
+# administrator exists and half the stack runs.
+check_ports() {
+    if command -v ss >/dev/null 2>&1 && [ -n "$(ss -Hltn 'sport = :80 or sport = :443' 2>/dev/null)" ]; then
+        fail "Ports 80 and 443 must be free for the proxy, and a program holds one of them." \
+            "This shows which: sudo ss -ltnp 'sport = :80 or sport = :443'"
     fi
 }
 
@@ -512,24 +559,37 @@ https_answers() {
     fi
 }
 
-fetch_release() {
-    if [ -d "$dir/.git" ]; then
-        say "$dir already holds the files of a release; they stay as they are."
-        return 0
-    fi
-    step "Fetching Inventari $version into $dir"
+check_directory() {
+    [ ! -d "$dir/.git" ] || return 0
     if [ -e "$dir" ] && [ -n "$(ls -A "$dir" 2>/dev/null)" ]; then
         fail "$dir exists, is not empty and holds no installation." \
             "Move it away, or empty it, if nothing in it is needed."
     fi
+}
+
+# git in the installation's directory, which may be another account's.
+dir_git() { git -c safe.directory='*' -C "$dir" "$@"; }
+
+# Not a clone of the tag: git warns that an annotated one "is not a commit". Each
+# command can run again over an interrupted one; the index is written last.
+fetch_release() {
+    if [ -f "$dir/.git/index" ]; then
+        say "$dir already holds the files of a release; they stay as they are."
+        return 0
+    fi
+    step "Fetching Inventari $version into $dir"
+    check_directory
     if ! mkdir -p "$dir" 2>/dev/null || [ ! -w "$dir" ]; then
         as_root mkdir -p "$dir"
         as_root chown "$(id -u):$(id -g)" "$dir"
     fi
-    git -c advice.detachedHead=false clone --quiet --branch "v$version" "$repo" "$dir" \
+    { git init --quiet "$dir" \
+        && { dir_git remote add origin "$repo" 2>/dev/null || dir_git remote set-url origin "$repo"; } \
+        && dir_git fetch --quiet --tags origin \
+        && dir_git -c advice.detachedHead=false checkout --quiet --force "v$version"; } \
         || fail "Release $version could not be fetched from $repo." "Check this machine's connection to github.com."
     [ -f "$dir/scripts/init-env.sh" ] && [ -f "$dir/docker-compose.images.yml" ] \
-        || fail "Release $version predates this installer: it has no scripts/init-env.sh to write .env with." \
+        || refuse "Release $version predates this installer: it has no scripts/init-env.sh to write .env with." \
             "Install a newer release, or follow $guide_manual by hand."
 }
 
@@ -578,7 +638,7 @@ start_without_proxy() {
 backend_ready() { dc exec -T backend curl -sf http://localhost:8000/health/ready >/dev/null 2>&1; }
 
 wait_for_backend() {
-    step "Waiting for the backend (a start that sets up or migrates the database takes about a minute)"
+    step "Waiting for the backend (a start that sets up or migrates the database takes one to three minutes, more on a slow machine)"
     waited=0
     until backend_ready; do
         [ "$waited" -lt "$backend_wait" ] \
@@ -934,7 +994,7 @@ report_installed() {
 
 need_release() {
     case "$version" in
-        ""|*[!0-9A-Za-z.-]*) fail "This copy of the installer names no release to install." \
+        ""|*[!0-9A-Za-z.-]*) refuse "This copy of the installer names no release to install." \
             "Use the one each release publishes: $guide_vps" ;;
     esac
 }
@@ -942,10 +1002,10 @@ need_release() {
 main() {
     parse_args "$@"
     [ "$(uname -s)" = Linux ] \
-        || fail "This installer runs on Linux only; macOS and Windows are untested." "$guide_manual describes the installation by hand."
+        || refuse "This installer runs on Linux only; macOS and Windows are untested." "$guide_manual describes the installation by hand."
     case "$(uname -m)" in
         x86_64|amd64|aarch64|arm64) ;;
-        *) fail "The published images are for amd64 and arm64, and this machine is $(uname -m)." \
+        *) refuse "The published images are for amd64 and arm64, and this machine is $(uname -m)." \
             "$guide_manual builds the images from source." ;;
     esac
 
@@ -974,6 +1034,10 @@ main() {
         say "The installation in $dir (https://$domain) stopped before it finished; it continues."
     else
         need_release
+        check_ports
+        check_directory
+        ! command -v docker >/dev/null 2>&1 || check_docker
+        asking=1
         if [ "$mode" = vps ]; then
             route=vps
             ask_domain
@@ -985,12 +1049,6 @@ main() {
             route=tailscale
         fi
         ask_admin
-        # Caddy cannot start on a port another program holds, and by then the
-        # administrator exists and half the stack runs.
-        if command -v ss >/dev/null 2>&1 && [ -n "$(ss -Hltn 'sport = :80 or sport = :443' 2>/dev/null)" ]; then
-            fail "Ports 80 and 443 must be free for the proxy, and a program holds one of them." \
-                "This shows which: sudo ss -ltnp 'sport = :80 or sport = :443'"
-        fi
         [ -n "$cert_email" ] || cert_email="$admin_email"
     fi
 

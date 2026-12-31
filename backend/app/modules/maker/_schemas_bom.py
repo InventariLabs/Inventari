@@ -57,6 +57,10 @@ class BoMLineRead(BaseModel):
     #: The unit the ingredient is stocked in, which both prices are per; a line
     #: may name another. Null when the product's card names none.
     stock_uom_id: UUID | None = None
+    #: The units the product's card states the weight or volume of one stock
+    #: unit in; the line may be written in their kinds too. Empty outside the
+    #: recipe read.
+    measure_uom_ids: list[UUID] = Field(default_factory=list)
     #: Only in the multi-level tree: the quantity one batch of the root recipe
     #: takes, in the line's unit, a sub-assembly's lines scaled accordingly.
     qty_taken: Decimal | None = None

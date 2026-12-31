@@ -84,3 +84,17 @@ it("comes into view once, when it opens", () => {
   expect(scrolled).toHaveBeenCalledOnce();
   scrolled.mockRestore();
 });
+
+it.each([
+  ["a typed line", "k1", true],
+  ["the header button", undefined, false],
+])("takes the focus only when opened from %s", (_from, replaces, taken) => {
+  const props = makeProps();
+  render(
+    <DocumentQuickAddPanel {...props} value={{ ...props.value, replaces }} />,
+  );
+
+  // The panel and not its name field, where the next scan would be typed.
+  const panel = screen.getByRole("group", { name: "Manual entry" });
+  expect(panel.matches(":focus")).toBe(taken);
+});

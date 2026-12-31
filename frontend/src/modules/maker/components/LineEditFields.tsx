@@ -18,6 +18,13 @@ export interface LineEdit {
 interface LineEditFieldsProps {
   value: LineEdit;
   onChange: (value: LineEdit) => void;
+  /** The product's units the line must be readable in; null offers every unit. */
+  convertibleTo: string[] | null;
+  /**
+   * The unit the saved line is written in, offered even where the product
+   * cannot be read in it, so the picker still names it.
+   */
+  savedUomId: string | null;
   onSave: () => void;
   onCancel: () => void;
   saving: boolean;
@@ -27,6 +34,8 @@ interface LineEditFieldsProps {
 export function LineEditFields({
   value,
   onChange,
+  convertibleTo,
+  savedUomId,
   onSave,
   onCancel,
   saving,
@@ -47,6 +56,8 @@ export function LineEditFields({
           inline
           value={value.uomId || null}
           onChange={(uomId) => onChange({ ...value, uomId })}
+          convertibleTo={convertibleTo}
+          alsoOffer={savedUomId ? [savedUomId] : undefined}
         />
       </div>
       <Input

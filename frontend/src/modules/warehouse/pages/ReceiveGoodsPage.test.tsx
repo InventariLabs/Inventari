@@ -2334,6 +2334,102 @@ describe("ReceiveGoodsPage", () => {
     ).toBeInTheDocument();
   });
 
+  describe("beside a product whose name holds the typed one", () => {
+    const curingSalt = {
+      product_template_id: "tpl-curing",
+      item_id: null,
+      name: "Peklosól",
+      sku: "PS-1",
+      barcode: null,
+      uom_id: "uom-1",
+      uom_symbol: "pcs",
+    };
+
+    async function typeIn(text: string) {
+      state.search.mockResolvedValue([curingSalt]);
+      vi.mocked(createProductTemplate).mockClear();
+      const user = userEvent.setup();
+      renderPage();
+      const scan = screen.getByRole("combobox", {
+        name: "Scan or search a product",
+      });
+      await user.type(scan, text);
+      await screen.findByRole("option", { name: /Peklosól/ });
+      return { user, scan };
+    }
+
+    it("creates the typed name from under the matches", async () => {
+      vi.mocked(createProductTemplate).mockResolvedValue({
+        product_template_id: "tpl-salt",
+        name: "Sól",
+        sku: null,
+        barcode: null,
+      });
+      const { user } = await typeIn("Sól");
+
+      const create = await screen.findByTestId("receive-scan-create");
+      expect(screen.queryByText(/No product matches/)).toBeNull();
+      expect(screen.getByRole("listbox")).not.toContainElement(create);
+      await user.selectOptions(
+        screen.getByLabelText("Unit of measure"),
+        "uom-pcs",
+      );
+      await user.click(create);
+
+      expect(createProductTemplate).toHaveBeenCalledWith("Sól", "uom-pcs");
+      expect(
+        await screen.findByRole("textbox", { name: "How many arrived: Sól" }),
+      ).toBeInTheDocument();
+    });
+
+    it("still takes the first match on Enter", async () => {
+      const { user } = await typeIn("Sól");
+      await screen.findByTestId("receive-scan-create");
+
+      await user.keyboard("{Enter}");
+
+      expect(
+        await screen.findByRole("textbox", {
+          name: "How many arrived: Peklosól",
+        }),
+      ).toBeInTheDocument();
+      expect(createProductTemplate).not.toHaveBeenCalled();
+    });
+
+    it("is reached by Arrow Down, and Escape leads back to the typed name", async () => {
+      const { user, scan } = await typeIn("Sól");
+      await screen.findByTestId("receive-scan-create");
+
+      await user.keyboard("{ArrowDown}");
+      const unit = screen.getByLabelText("Unit of measure");
+      expect(unit).toHaveFocus();
+      await user.keyboard("{Escape}");
+      expect(scan).toHaveFocus();
+      expect(scan).toHaveValue("Sól");
+
+      await user.selectOptions(unit, "uom-pcs");
+      screen.getByTestId("receive-scan-create").focus();
+      await user.keyboard("{ArrowUp}");
+      expect(scan).toHaveFocus();
+    });
+
+    it.each(["peklosól", "ps-1", "5901234123457"])(
+      "offers nothing for %s: a listed product, or a code",
+      async (typed) => {
+        await typeIn(typed);
+        await act(async () => {});
+        expect(screen.queryByTestId("receive-scan-create")).toBeNull();
+      },
+    );
+
+    it("offers nothing to an account that cannot write the catalogue", async () => {
+      rights.items = false;
+      await typeIn("Sól");
+      await act(async () => {});
+      expect(screen.queryByTestId("receive-scan-create")).toBeNull();
+    });
+  });
+
   it("does not offer a product creation to an account that cannot write the catalogue", async () => {
     rights.items = false;
     state.search.mockResolvedValue([]);

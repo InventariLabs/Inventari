@@ -16391,6 +16391,8 @@ export interface components {
             used_unit_price?: string | null;
             /** Stock Uom Id */
             stock_uom_id?: string | null;
+            /** Measure Uom Ids */
+            measure_uom_ids?: string[];
             /** Qty Taken */
             qty_taken?: string | null;
             /** Stock On Hand */
