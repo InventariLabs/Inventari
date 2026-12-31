@@ -139,8 +139,9 @@ function useLineChoices(
     ...lineSearch(debounced),
     enabled: searchable(debounced),
   });
-  const settled =
-    !searchable(wanted) || (wanted === debounced && search.data !== undefined);
+  // Undefined until the search for this very name has answered.
+  const answered = wanted === debounced ? search.data : undefined;
+  const found = searchable(wanted) ? answered : [];
 
   function build(line: Read, found: ProductOption[]): Choice[] {
     if (keeps) return [{ product: known, isNew: false }];
@@ -149,7 +150,7 @@ function useLineChoices(
 
   return {
     search,
-    choices: read && settled ? build(read, search.data ?? []) : [],
+    choices: read && found ? build(read, found) : [],
     /** The choices, asked for at once when the list has not caught up. */
     ask: async (line: Read) => {
       if (keeps || !searchable(line.name)) return build(line, []);

@@ -40,21 +40,23 @@ export function NewRecipeHeading({
   return (
     <div className="space-y-3">
       {product ? (
-        <Button
-          variant="ghost"
-          size="content"
-          className="min-h-touch max-w-full px-0 text-left md:min-h-0"
-          onClick={() => onPick(null)}
-          aria-label={t("newRecipe.changeProduct", { name: product.name })}
-          data-testid="maker-new-recipe-change-product"
-        >
-          <span
-            className={`${WRITING_LINE} min-w-0 break-words text-lg font-semibold text-on`}
-            data-testid="maker-new-recipe-product"
+        <h2>
+          <Button
+            variant="ghost"
+            size="content"
+            className="min-h-touch max-w-full px-0 text-left text-lg font-semibold text-on md:min-h-0"
+            onClick={() => onPick(null)}
+            aria-label={t("newRecipe.changeProduct", { name: product.name })}
+            data-testid="maker-new-recipe-change-product"
           >
-            {product.name}
-          </span>
-        </Button>
+            <span
+              className={`${WRITING_LINE} min-w-0 break-words`}
+              data-testid="maker-new-recipe-product"
+            >
+              {product.name}
+            </span>
+          </Button>
+        </h2>
       ) : (
         <div>
           {/* Above the field, not under it: Save reopens the field's list,

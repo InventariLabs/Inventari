@@ -8,7 +8,7 @@
 
 import { unitLabel } from "@/lib/i18nHelpers";
 import type { Uom } from "@/types";
-import { typedDecimal } from "@/utils/formatters";
+import { typedDecimalInEitherMark } from "@/utils/formatters";
 import { SCALED_UNITS, UNIT_ALIASES } from "./unitWords";
 
 export type LineProblem =
@@ -147,14 +147,6 @@ function pairs(all: string[], words: UnitWords): Pair[] {
   return found;
 }
 
-/** The amount with a point for its decimals, or null when it reads two ways. */
-function readAmount(written: string): string | null {
-  const typed = typedDecimal(written);
-  if (/^[1-9]\d{0,2},\d{3}$/.test(typed)) return null;
-  const plain = typed.replace(",", ".");
-  return /^\d+(?:\.\d+)?$/.test(plain) ? plain : null;
-}
-
 /** `amount` times ten to the `places`, without floating-point rounding. */
 function shifted(amount: string, places: number): string {
   const [whole = "", part = ""] = amount.split(".");
@@ -214,7 +206,7 @@ export function readIngredientLine(
   if (!pair) return whyNoPair(all, words);
   if (second) return { ok: false, problem: "twoAmounts" };
 
-  const amount = readAmount(pair.number);
+  const amount = typedDecimalInEitherMark(pair.number);
   if (amount === null) return { ok: false, problem: "oneNumber" };
   if (!(Number(amount) > 0)) return { ok: false, problem: "amount" };
   if (!pair.unit.uomId) {

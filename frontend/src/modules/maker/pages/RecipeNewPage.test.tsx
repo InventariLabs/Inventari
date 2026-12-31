@@ -36,6 +36,7 @@ const UOMS = [
 const create = vi.fn();
 const api = {
   catalogue: [] as ProductOption[],
+  searchFailed: false,
   createProduct: vi.fn(),
   template: {} as Record<string, unknown>,
   hasRecords: false,
@@ -99,10 +100,12 @@ vi.mock("@/modules/shared/hooks/useUoms", async (importOriginal) => ({
 vi.mock("@/modules/maker/api/products", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   makerProductsApi: {
-    search: async (query: string) =>
-      api.catalogue.filter((p) =>
+    search: async (query: string) => {
+      if (api.searchFailed) throw new Error("boom");
+      return api.catalogue.filter((p) =>
         p.name.toLowerCase().includes(query.toLowerCase()),
-      ),
+      );
+    },
     create: (name: string, uomId: string) => api.createProduct(name, uomId),
   },
 }));
@@ -275,6 +278,7 @@ beforeEach(() => {
   ]);
   create.mockReset();
   api.catalogue = [belly, saltPeklo];
+  api.searchFailed = false;
   api.createProduct.mockReset();
   api.createProduct.mockImplementation(async (name: string, uomId: string) =>
     product(name, "tpl-made", uomId),
@@ -421,6 +425,25 @@ describe("RecipeNewPage — ingredients typed line by line", () => {
     );
     await save();
     expect(create).not.toHaveBeenCalled();
+  });
+
+  it("calls no name new while the products could not be searched", async () => {
+    api.searchFailed = true;
+    renderPage();
+    type("maker-new-recipe-line", "pork belly 5 kg");
+    expect(await screen.findByText("Try again")).toBeInTheDocument();
+    expect(screen.queryByText("new ingredient")).not.toBeInTheDocument();
+    await press(lineField(), "Enter");
+    expect(rows()).toHaveLength(0);
+    expect(lineField()).toHaveValue("pork belly 5 kg");
+
+    api.searchFailed = false;
+    await act(async () => {
+      fireEvent.click(screen.getByText("Try again"));
+    });
+    await press(lineField(), "Enter");
+    expect(rows()).toHaveLength(1);
+    expect(rows()[0]).toHaveTextContent("Pork belly");
   });
 
   it("changes a written line in place and removes one, from the keyboard", async () => {

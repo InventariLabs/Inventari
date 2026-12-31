@@ -266,6 +266,35 @@ function useCreateStaged() {
   };
 }
 
+interface LoadFailureProps {
+  unitsFailed: boolean;
+  recipeProductsFailed: boolean;
+  error: unknown;
+  onRetry: () => void;
+}
+
+/** What the page could not load, with one retry for both. */
+function LoadFailure({
+  unitsFailed,
+  recipeProductsFailed,
+  error,
+  onRetry,
+}: LoadFailureProps) {
+  const { t } = useTranslation("maker");
+  if (!unitsFailed && !recipeProductsFailed) return null;
+  return (
+    <QueryFailure
+      error={error}
+      message={
+        unitsFailed
+          ? t("newRecipe.unitsLoadFailed")
+          : t("newRecipe.recipeProductsLoadFailed")
+      }
+      onRetry={onRetry}
+    />
+  );
+}
+
 /** Cancel and Save, in the header or, on a phone, in the bar at the bottom. */
 function useRecipeHeader(
   backTo: string,
@@ -448,7 +477,11 @@ export default function RecipeNewPage() {
   async function saved(recipeId: string) {
     const failed = await productMore.save();
     if (failed.length === 0) toast.success(t("createRecipe.success"));
-    for (const part of failed) toast.error(t(`newRecipe.notSaved.${part}`));
+    const sentences = {
+      days: t("newRecipe.notSaved.days"),
+      allergens: t("newRecipe.notSaved.allergens"),
+    };
+    for (const part of failed) toast.error(sentences[part]);
     leaveFor(`/maker/recipes/${recipeId}`);
   }
 
@@ -556,20 +589,15 @@ export default function RecipeNewPage() {
 
   return (
     <div className="space-y-4">
-      {(flatUoms.isError || recipeProducts.isError) && (
-        <QueryFailure
-          error={flatUoms.error ?? recipeProducts.error}
-          message={
-            flatUoms.isError
-              ? t("newRecipe.unitsLoadFailed")
-              : t("newRecipe.recipeProductsLoadFailed")
-          }
-          onRetry={() => {
-            void flatUoms.refetch();
-            void recipeProducts.refetch();
-          }}
-        />
-      )}
+      <LoadFailure
+        unitsFailed={flatUoms.isError}
+        recipeProductsFailed={recipeProducts.isError}
+        error={flatUoms.error ?? recipeProducts.error}
+        onRetry={() => {
+          void flatUoms.refetch();
+          void recipeProducts.refetch();
+        }}
+      />
       <Card>
         <div ref={productField} className="border-b border-border p-4">
           <NewRecipeHeading

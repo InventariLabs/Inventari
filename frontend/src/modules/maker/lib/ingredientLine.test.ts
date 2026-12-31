@@ -1,6 +1,6 @@
 import i18next from "i18next";
 import { afterEach, describe, expect, it } from "vitest";
-import type { Uom } from "@/types";
+import { buildUom } from "@/test/factories/uom";
 import { buildUnitWords, readIngredientLine } from "./ingredientLine";
 
 const SYMBOLS = [
@@ -17,8 +17,8 @@ const SYMBOLS = [
   "pack",
 ];
 
-const UOMS = SYMBOLS.map(
-  (symbol) => ({ id: `u-${symbol}`, symbol, name: symbol }) as unknown as Uom,
+const UOMS = SYMBOLS.map((symbol) =>
+  buildUom({ id: `u-${symbol}`, symbol, name: symbol }),
 );
 
 const noLabels = (_key: string, options?: Record<string, unknown>) =>

@@ -26,6 +26,20 @@ export interface NativeSelectProps extends React.SelectHTMLAttributes<HTMLSelect
   rowIcon?: React.ReactNode;
 }
 
+/** Nearer the edge where the select has no box. */
+function Chevron({ tight }: { tight: boolean }) {
+  return (
+    <ChevronDown
+      size={18}
+      aria-hidden="true"
+      className={cn(
+        "pointer-events-none absolute top-1/2 -translate-y-1/2 shrink-0 text-on-muted max-md:size-4",
+        tight ? "right-2" : "right-3",
+      )}
+    />
+  );
+}
+
 const NativeSelect = React.forwardRef<HTMLSelectElement, NativeSelectProps>(
   (
     {
@@ -114,16 +128,7 @@ const NativeSelect = React.forwardRef<HTMLSelectElement, NativeSelectProps>(
             {rowIcon}
           </span>
         )}
-        {!line && (
-          <ChevronDown
-            size={18}
-            aria-hidden="true"
-            className={cn(
-              "pointer-events-none absolute top-1/2 -translate-y-1/2 shrink-0 text-on-muted max-md:size-4",
-              plain || rowIcon ? "right-2" : "right-3",
-            )}
-          />
-        )}
+        {!line && <Chevron tight={plain || Boolean(rowIcon)} />}
       </div>
     );
 

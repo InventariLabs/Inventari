@@ -669,6 +669,19 @@ function countryWritesDecimalPoint(): boolean {
     .includes(".");
 }
 
+/**
+ * `typedDecimal` for a line somebody may copy from a book in another language:
+ * "2,5" is two and a half in a language that writes a decimal point too. Null
+ * where the text is no amount or reads two ways, as "1,500" does there; the
+ * caller asks instead of recording either.
+ */
+export function typedDecimalInEitherMark(text: string): string | null {
+  const typed = typedDecimal(text);
+  if (/^[1-9]\d{0,2},\d{3}$/.test(typed)) return null;
+  const plain = typed.replace(",", ".");
+  return /^\d+(?:\.\d+)?$/.test(plain) ? plain : null;
+}
+
 /** `typedDecimal` for a caller that needs the number; `NaN` where there is none. */
 export function typedNumber(text: string): number {
   const written = typedDecimal(text);
