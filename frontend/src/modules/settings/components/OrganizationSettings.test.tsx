@@ -88,9 +88,6 @@ beforeEach(() => {
       HttpResponse.json(onePage([])),
     ),
     http.get("*/organizations/my/members", () => HttpResponse.json([])),
-    http.get("*/organizations/my/registration-requests", () =>
-      HttpResponse.json([]),
-    ),
     http.get("*/auth/registration-requests", () =>
       HttpResponse.json(onePage([])),
     ),

@@ -208,20 +208,6 @@ describe("reading items", () => {
     });
   });
 
-  it("resolves a barcode to the product, and to null when the lookup fails, so an unknown code is a miss and not a crash", async () => {
-    const found = { name: "Milk" };
-    const hit = stub("get", "/items/lookup/:code", found);
-    expect(await itemsApi.lookup("590123")).toEqual(found);
-    expect(hit[0].path).toBe("/api/v1/items/lookup/590123");
-
-    server.use(
-      http.get("*/api/v1/items/lookup/:code", () =>
-        HttpResponse.json({ detail: "nope" }, { status: 404 }),
-      ),
-    );
-    expect(await itemsApi.lookup("0")).toBeNull();
-  });
-
   it("passes the archive filters through and returns the page", async () => {
     const page = { items: [], total: 0 };
     const seen = stub("get", "/items/archived", page);

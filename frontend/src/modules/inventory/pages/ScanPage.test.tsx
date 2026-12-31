@@ -39,33 +39,6 @@ vi.mock("@/contexts/ModulesContext", () => ({
   useFocusModuleOptional: () => null,
 }));
 
-// Mock API
-vi.mock("../lib/api", () => ({
-  visionApi: {
-    extract: vi.fn(),
-  },
-  storagesApi: {
-    getAll: vi.fn().mockResolvedValue([
-      {
-        id: "1",
-        name: "Kitchen Fridge",
-        location_type: {
-          name: "Fridge",
-          type_code: "FRIDGE",
-          icon: "Snowflake",
-        },
-      },
-    ]),
-  },
-  labelsApi: {
-    scan: vi.fn(),
-  },
-  itemsApi: {
-    consume: vi.fn(),
-    addQuantity: vi.fn(),
-  },
-}));
-
 // The component scans through this module — the mock above covers a
 // different path and never sees the component's calls.
 vi.mock("@/lib/api/labels", () => ({

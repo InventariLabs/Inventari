@@ -87,10 +87,6 @@ vi.mock("@/modules/maker/hooks/useProduction", () => ({
   }),
 }));
 
-vi.mock("@/modules/maker/components/ProductionCreateSheet", () => ({
-  ProductionCreateSheet: () => null,
-}));
-
 function renderPage(address = "/maker") {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(

@@ -157,9 +157,6 @@ describe("AddEquipmentPage — the pickers failed to load", () => {
       http.get("/api/v1/categories", () =>
         HttpResponse.json({ detail: "boom" }, { status: 500 }),
       ),
-      http.get("/api/v1/categories/", () =>
-        HttpResponse.json({ detail: "boom" }, { status: 500 }),
-      ),
     );
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },

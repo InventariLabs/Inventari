@@ -31,36 +31,6 @@ beforeEach(() => {
   signInWith(["items:write", "locations:read"]);
 });
 
-// Mock API
-vi.mock("../lib/api", () => ({
-  itemsApi: {
-    create: vi.fn(),
-  },
-  labelsApi: {
-    assign: vi.fn(),
-  },
-  storagesApi: {
-    getAll: vi
-      .fn()
-      .mockResolvedValue([{ id: "1", name: "Fridge", parent_id: null }]),
-  },
-  categoriesApi: {
-    getAll: vi.fn().mockResolvedValue([]),
-  },
-  storageTypesApi: {
-    getAll: vi.fn().mockResolvedValue([]),
-  },
-  organizationsApi: {
-    getMe: vi.fn().mockResolvedValue({}),
-  },
-  visionApi: {
-    extract: vi.fn(),
-  },
-  uomsApi: {
-    getAll: vi.fn().mockResolvedValue([]),
-  },
-}));
-
 // jsdom has no canvas, so the real compressor never settles and a photo
 // read here would wait forever rather than reach the reading.
 vi.mock("@/lib/imageUtils", () => ({

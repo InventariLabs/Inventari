@@ -64,10 +64,6 @@ beforeEach(() => {
       updateCalls.push(String(params.id));
       return HttpResponse.json({ id: params.id, is_favorite: true });
     }),
-    http.patch("/api/v1/recipes/:id", async ({ params }) => {
-      updateCalls.push(String(params.id));
-      return HttpResponse.json({ id: params.id, is_favorite: true });
-    }),
   );
 });
 

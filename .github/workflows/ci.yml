@@ -318,6 +318,9 @@ jobs:
       - name: Suppressions have an owner and a reason
         run: npm run check:suppressions
 
+      - name: Test mocks name routes, modules and exports that exist
+        run: npm run check:test-mocks
+
       # See the backend job: a failed gate must not hide the build's result.
       - name: Type Check & Build
         if: ${{ !cancelled() }}

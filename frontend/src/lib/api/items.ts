@@ -27,7 +27,6 @@ import type {
   ItemListResponse,
   ItemHistory,
   LowStockProduct,
-  ProductLookupResult,
 } from "@/types";
 type SheetAnalysis = components["schemas"]["SheetAnalysisResponse"];
 type ItemImportJob = components["schemas"]["ItemImportJobResponse"];
@@ -520,17 +519,6 @@ export const itemsApi = {
       new TextDecoder().decode(response.data),
     ) as ItemExportJob;
     return followExportJob(job.id, onProgress);
-  },
-
-  lookup: async (barcode: string): Promise<ProductLookupResult | null> => {
-    try {
-      const response = await api.get<ProductLookupResult>(
-        `/items/lookup/${barcode}`,
-      );
-      return response.data;
-    } catch {
-      return null;
-    }
   },
 
   uploadImage: async (

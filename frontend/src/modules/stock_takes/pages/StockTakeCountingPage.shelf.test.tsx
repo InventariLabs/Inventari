@@ -22,7 +22,6 @@ import { onePage } from "@/test/mocks/page";
 
 vi.mock("@/hooks/useScanCamera", () => ({
   useScanCamera: vi.fn(),
-  useTorchAvailable: () => false,
 }));
 vi.mock("@/lib/api/labels", () => ({ labelsApi: { scan: vi.fn() } }));
 vi.mock("sonner", () => ({
