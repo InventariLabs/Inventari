@@ -243,7 +243,7 @@ test.describe("Maker — create production order (UI page)", () => {
     await expect(storageSearch).toBeVisible({ timeout: 5000 });
     await storageSearch.fill(outputStorage.name);
     await page
-      .getByRole("button", { name: outputStorage.name, exact: false })
+      .getByRole("option", { name: outputStorage.name, exact: false })
       .last()
       .click();
     await page.getByTestId("maker-create-notes").fill("e2e-created");

@@ -390,7 +390,7 @@ it("removes a linked shelf from the address when Anywhere is chosen", async () =
   const user = userEvent.setup();
   await user.click(screen.getByRole("button", { name: /filter/i }));
   await user.click(await screen.findByRole("combobox", { name: "Location" }));
-  await user.click(await screen.findByRole("button", { name: /^anywhere$/i }));
+  await user.click(await screen.findByRole("option", { name: /^anywhere$/i }));
   expect(addressNow().has("location")).toBe(false);
   expect(addressNow().get("unrelated")).toBe("kept");
   expect(listSpy).toHaveBeenLastCalledWith(

@@ -767,6 +767,12 @@ import { DateInput } from "@/components/ui/DateInput";
 - The panel is a popover on desktop and a bottom sheet on phones (§4.3), the
   grid is keyboard-navigable (arrows, PageUp/PageDown, Home/End, Enter,
   Escape), and day cells are 44px tall.
+- **The desktop field is a text box, and reads a date in the reader's format**
+  on Enter or when it is left. A click opens the calendar and leaves the focus in
+  the box; Arrow Down moves it into the calendar. Text it cannot take keeps its
+  own error in front of the caller's `error`, and `onChange` never receives it: a
+  `required` field turns empty, an optional one keeps the date it had. A phone
+  keeps a button that opens the sheet.
 
 #### ⛔ RULE: Never render `input[type="date"]`
 

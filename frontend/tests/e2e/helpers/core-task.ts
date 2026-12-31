@@ -74,7 +74,7 @@ export async function openPickerField(
     .page()
     .getByRole("dialog")
     .last()
-    .getByRole("textbox", { name: /^Search/ });
+    .getByRole("combobox", { name: /^Search/ });
   await steps.uncounted(async () => {
     await search.fill(name);
     // A text field reports its change when it loses focus, which would be

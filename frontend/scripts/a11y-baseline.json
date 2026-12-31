@@ -8,10 +8,6 @@
     "src/components/ui/ChoiceGroup.tsx": {
       "jsx-a11y/interactive-supports-focus": 1
     },
-    "src/components/ui/DateInput.tsx": {
-      "jsx-a11y/no-static-element-interactions": 1,
-      "jsx-a11y/role-supports-aria-props": 1
-    },
     "src/components/ui/EmojiPicker.tsx": {
       "jsx-a11y/no-autofocus": 1
     },

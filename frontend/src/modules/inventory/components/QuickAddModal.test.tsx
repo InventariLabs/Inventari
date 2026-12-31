@@ -233,7 +233,7 @@ describe("QuickAddModal — a new place from the storage picker", () => {
     fireEvent.click(await screen.findByRole("combobox", { name: /location/i }));
 
     expect(
-      await screen.findByRole("button", { name: /add new location/i }),
+      await screen.findByRole("option", { name: /add new location/i }),
     ).toBeInTheDocument();
   });
 });

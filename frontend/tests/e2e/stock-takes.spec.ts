@@ -85,8 +85,8 @@ test.describe("Stock Takes — inventory counting flow", () => {
     const form = page.getByRole("dialog", { name: "New stock take" });
     await form.getByRole("combobox", { name: "Location" }).click();
     const places = page.getByRole("dialog").last();
-    await places.getByRole("textbox").first().fill(storageName);
-    await places.getByRole("button", { name: storageName }).first().click();
+    await places.getByRole("combobox").fill(storageName);
+    await places.getByRole("option", { name: storageName }).first().click();
     await form
       .getByRole("textbox", { name: "Stock take name" })
       .fill(`E2E-StockTake-New-${uid}`);

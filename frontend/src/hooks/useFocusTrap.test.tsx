@@ -47,6 +47,28 @@ describe("useFocusTrap", () => {
     expect(screen.getByRole("textbox", { name: "Code" })).toHaveFocus();
   });
 
+  it("turns round at the last Tab stop, not at a part only the arrows reach", () => {
+    function TrapWithList() {
+      const ref = useFocusTrap(true);
+      return (
+        <div ref={ref as React.RefObject<HTMLDivElement>}>
+          <button>Close</button>
+          <input aria-label="Search" />
+          <button tabIndex={-1}>Row</button>
+        </div>
+      );
+    }
+    render(<TrapWithList />);
+
+    const search = screen.getByRole("textbox", { name: "Search" });
+    search.focus();
+    fireEvent.keyDown(search, { key: "Tab" });
+    expect(screen.getByRole("button", { name: "Close" })).toHaveFocus();
+
+    fireEvent.keyDown(document.activeElement!, { key: "Tab", shiftKey: true });
+    expect(search).toHaveFocus();
+  });
+
   it("does not auto-focus when inactive", () => {
     const previousFocus = document.body;
     render(<TrapContainer isActive={false} />);

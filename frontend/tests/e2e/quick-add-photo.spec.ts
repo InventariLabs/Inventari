@@ -93,10 +93,10 @@ test.describe("Quick add — a product from a photo", () => {
     await page
       .getByRole("dialog")
       .last()
-      .getByRole("textbox", { name: /^Search/ })
+      .getByRole("combobox", { name: /^Search/ })
       .fill(storageName);
     await page
-      .getByRole("button", { name: new RegExp(`^${storageName}`) })
+      .getByRole("option", { name: new RegExp(`^${storageName}`) })
       .click();
     await page.getByRole("button", { name: "Add Product" }).click();
 

@@ -191,8 +191,8 @@ test.describe("scan field", () => {
     await expect(page.getByRole("textbox", { name: "Lot" })).toHaveValue(
       "DL-7",
     );
-    await expect(page.getByRole("combobox", { name: "Expiry" })).toContainText(
-      YEAR,
+    await expect(page.getByRole("combobox", { name: "Expiry" })).toHaveValue(
+      new RegExp(YEAR),
     );
     await page.getByRole("button", { name: "Receive into stock" }).click();
 

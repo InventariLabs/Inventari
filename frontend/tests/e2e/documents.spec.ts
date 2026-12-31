@@ -281,7 +281,7 @@ test.describe("Documents — inline partner creation", () => {
       .first();
     await partnerField.click();
     await page
-      .getByRole("textbox", { name: /search/i })
+      .getByRole("combobox", { name: /search/i })
       .last()
       .fill(partnerName);
     await page

@@ -1866,7 +1866,10 @@
     "previousMonth": "Previous month",
     "nextMonth": "Next month",
     "previousYear": "Previous year",
-    "nextYear": "Next year"
+    "nextYear": "Next year",
+    "unreadable": "Write the date like {{example}}.",
+    "tooEarly": "Choose {{date}} or a later day.",
+    "tooLate": "Choose {{date}} or an earlier day."
   },
   "combobox": {
     "searching": "Searching…",

@@ -72,7 +72,7 @@ test("the new-customer form opens with Add customer clear of the action bar", as
   // when the customer register is empty, and other specs leave customers
   // behind. A typed query offers it whatever the register holds.
   await page
-    .getByRole("textbox", { name: "Search customers" })
+    .getByRole("combobox", { name: "Search customers" })
     .fill("Nowy klient na telefonie");
   await page.getByRole("button", { name: /Create new customer/ }).click();
 

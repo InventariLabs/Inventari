@@ -1,4 +1,12 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import {
+  describe,
+  it,
+  expect,
+  vi,
+  beforeEach,
+  afterEach,
+  beforeAll,
+} from "vitest";
 import { render, screen, fireEvent, renderHook } from "@testing-library/react";
 import { addDays, format } from "date-fns";
 import { RunPortions } from "./RunPortions";
@@ -9,6 +17,12 @@ import { useFormGuardStore } from "@/store/formGuardStore";
 import type { ProductionOrder } from "@/modules/maker/types/maker";
 import { mockResizableViewport } from "@/test/viewport";
 import { useRecordOnPhone } from "@/hooks/useRecordOnPhone";
+import { loadCalendar } from "@/components/ui/DateCalendar";
+
+// The calendar is fetched apart from the screen; these tests open it at once.
+beforeAll(async () => {
+  await loadCalendar();
+});
 
 const mocks = vi.hoisted(() => ({
   addPortion: vi.fn(),
@@ -70,7 +84,7 @@ describe("RunPortions", () => {
     const backday = addDays(new Date(), -1);
     fireEvent.click(screen.getByRole("combobox", { name: "Day" }));
     fireEvent.click(
-      screen.getByRole("button", {
+      screen.getByRole("gridcell", {
         name: new Intl.DateTimeFormat(formatLocale(), {
           dateStyle: "long",
         }).format(backday),

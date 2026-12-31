@@ -1742,7 +1742,7 @@ describe("WmsReceivingView on a phone", () => {
     expect(picker).toHaveTextContent("Choose a location");
     await user.click(picker);
     expect(
-      await screen.findByRole("button", { name: /Aisle A, shelf 2/ }),
+      await screen.findByRole("option", { name: /Aisle A, shelf 2/ }),
     ).toBeInTheDocument();
 
     expect(within(card).queryByText(/^Automatic/)).not.toBeInTheDocument();

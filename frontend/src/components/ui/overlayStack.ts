@@ -129,12 +129,13 @@ export function hasPopperLayerOpen(): boolean {
  * Whether the product picker's list is open. It closes from its input's key
  * handler, after the sheet's capture listener, so the sheet must stand down. Its
  * empty panel has no `listbox` role, hence the `data-line-item-dropdown` marker
- * too.
+ * too. A list inside a dialog of its own (`SearchableCombobox`) closes with that
+ * dialog, which is the sheet itself on a phone, so it does not count.
  */
 export function hasListboxOpen(): boolean {
   return (
-    document.querySelector('[role="listbox"]') !== null ||
-    document.querySelector("[data-line-item-dropdown]") !== null
+    document.querySelector('[role="listbox"]:not([data-dialog-list])') !==
+      null || document.querySelector("[data-line-item-dropdown]") !== null
   );
 }
 

@@ -93,7 +93,7 @@ describe("PricelistFormModal — each field writes its own key", () => {
       within(dialog).getByRole("combobox", { name: /valid from/i }),
     );
     await userEvent.click(
-      await screen.findByRole("button", { name: "January 15, 2026" }),
+      await screen.findByRole("gridcell", { name: "January 15, 2026" }),
     );
     await userEvent.click(
       within(dialog).getByRole("combobox", { name: /valid to/i }),

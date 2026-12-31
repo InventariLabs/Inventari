@@ -58,8 +58,8 @@ async function setPrice(page: Page, productName: string, price: string) {
 async function pick(page: Page, field: string, name: string) {
   await page.getByRole("combobox", { name: field, exact: true }).click();
   const sheet = page.getByRole("dialog").last();
-  await sheet.getByRole("textbox").first().fill(name);
-  await sheet.getByRole("button", { name }).first().click();
+  await sheet.getByRole("combobox").fill(name);
+  await sheet.getByRole("option", { name }).first().click();
   await expect(sheet).toBeHidden();
 }
 

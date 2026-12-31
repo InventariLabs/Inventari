@@ -162,7 +162,7 @@ describe("MoveItemModal", () => {
     );
     await userEvent.click(screen.getByRole("combobox", { name: /^Location/i }));
     expect(
-      await screen.findByRole("button", { name: "Shelf B" }),
+      await screen.findByRole("option", { name: "Shelf B" }),
     ).toBeInTheDocument();
   });
 

@@ -1,7 +1,7 @@
 import { http, HttpResponse } from "msw";
 import userEvent from "@testing-library/user-event";
 import { addWeeks, format } from "date-fns";
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, beforeAll } from "vitest";
 
 import { render, screen, waitFor } from "@/test/utils";
 import { server } from "@/test/mocks/server";
@@ -9,6 +9,12 @@ import type { Item } from "@/types";
 import ItemUseBy, { isOpenedRecord } from "./ItemUseBy";
 import ExpiryChip from "./ExpiryChip";
 import { buildItem } from "@/test/factories/item";
+import { loadCalendar } from "@/components/ui/DateCalendar";
+
+// The calendar is fetched apart from the screen; these tests open it at once.
+beforeAll(async () => {
+  await loadCalendar();
+});
 
 function record(fields: Record<string, unknown>): Item {
   return buildItem({

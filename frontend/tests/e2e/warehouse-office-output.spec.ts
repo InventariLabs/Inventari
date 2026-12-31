@@ -107,7 +107,7 @@ test("a write-off asks why, keeps the answer and is counted at its cost", async 
   await page.getByRole("radio", { name: /Damaged or expired/ }).click();
   await page.getByRole("combobox", { name: /From location/ }).click();
   await page.getByPlaceholder(/Search location/).fill(shelf.name);
-  await page.getByRole("button", { name: shelf.name }).click();
+  await page.getByRole("option", { name: shelf.name }).click();
   await page.getByRole("combobox", { name: /Item/ }).fill(milk.name);
   await page
     .getByRole("option", { name: new RegExp(milk.name) })
@@ -163,7 +163,9 @@ test("a receipt nobody priced is announced before the post and named in the tota
   const notice = page.getByText(/^Lines without a price: 1\./);
   await expect(notice).toBeVisible();
   // A price takes the line out of the count; emptying it puts it back.
-  const price = page.getByRole("textbox", { name: `Unit price: ${flour.name}` });
+  const price = page.getByRole("textbox", {
+    name: `Unit price: ${flour.name}`,
+  });
   await price.fill("4.20");
   await expect(notice).toHaveCount(0);
   await price.fill("");

@@ -72,11 +72,11 @@ test("the stock on a date keeps the search and the place the stock list was narr
     await page.getByRole("button", { name: "Filter" }).click();
     await page.getByRole("combobox", { name: "Location" }).click();
     await page
-      .getByRole("textbox", { name: "Search", exact: true })
+      .getByRole("combobox", { name: "Search", exact: true })
       .fill(roomName);
     // A place at the root is named by itself; the shelf below it carries the
     // room's name too, as the way to it.
-    await page.getByRole("button", { name: roomName, exact: true }).click();
+    await page.getByRole("option", { name: roomName, exact: true }).click();
     await expect(page.getByRole("cell", { name: elsewhere })).toHaveCount(0);
     await expect(page.getByRole("cell", { name: wanted })).toBeVisible();
 

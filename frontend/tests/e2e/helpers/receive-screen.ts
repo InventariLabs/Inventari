@@ -44,7 +44,7 @@ export async function choosePartner(
       source === "return" ? "Search customers" : "Search suppliers",
     )
     .fill(name);
-  await page.getByRole("button", { name, exact: true }).click();
+  await page.getByRole("option", { name, exact: true }).click();
   await expect(page.getByRole("combobox", { name: "From" })).toContainText(
     name,
   );
@@ -53,7 +53,7 @@ export async function choosePartner(
 export async function chooseLocation(page: Page, name: string) {
   await page.getByRole("combobox", { name: "To location" }).click();
   await page.getByPlaceholder("Search locations").fill(name);
-  await page.getByRole("button", { name, exact: true }).click();
+  await page.getByRole("option", { name, exact: true }).click();
   await expect(
     page.getByRole("combobox", { name: "To location" }),
   ).toContainText(name);

@@ -242,8 +242,15 @@ function ProductComboboxRow<T extends ProductComboboxOption>({
   testId?: string;
   renderOptionMeta?: (product: T) => React.ReactNode;
 }) {
+  const rowRef = useRef<HTMLButtonElement>(null);
+  // The panel shows a few rows of a longer list, and the focus stays in the box.
+  useEffect(() => {
+    if (active) rowRef.current?.scrollIntoView?.({ block: "nearest" });
+  }, [active]);
+
   return (
     <Button
+      ref={rowRef}
       size="content"
       id={id}
       role="option"

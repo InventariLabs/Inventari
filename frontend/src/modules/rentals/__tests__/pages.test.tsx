@@ -335,7 +335,7 @@ function renderPage(
 async function choosePartner(user: ReturnType<typeof userEvent.setup>) {
   await user.click(await screen.findByLabelText("Client"));
   await user.click(
-    await screen.findByRole("button", { name: "Szkoła Podstawowa nr 3" }),
+    await screen.findByRole("option", { name: "Szkoła Podstawowa nr 3" }),
   );
 }
 
@@ -1183,10 +1183,10 @@ describe("rentals screens", () => {
     const user = renderPage(<NewBookingPage />);
     await user.click(await screen.findByLabelText("Client"));
 
-    const firstClient = await screen.findByRole("button", {
+    const firstClient = await screen.findByRole("option", {
       name: "Szkoła Podstawowa nr 3",
     });
-    const create = screen.getByRole("button", { name: "New client" });
+    const create = screen.getByRole("option", { name: "New client" });
     // The door closes the list: it sits after every client row.
     expect(
       firstClient.compareDocumentPosition(create) &
@@ -1258,7 +1258,7 @@ describe("rentals screens", () => {
     // The register is empty and the create door is the first thing offered.
     expect(await screen.findByText("No clients found")).toBeInTheDocument();
     await user.type(
-      screen.getByRole("textbox", { name: "Search clients" }),
+      screen.getByRole("combobox", { name: "Search clients" }),
       "Nowa Szkoła",
     );
     await user.click(await screen.findByRole("button", { name: "New client" }));
@@ -1307,7 +1307,7 @@ describe("rentals screens", () => {
     await user.click(await screen.findByLabelText("Client"));
     expect(await screen.findByText("No clients found")).toBeInTheDocument();
     await user.type(
-      screen.getByRole("textbox", { name: "Search clients" }),
+      screen.getByRole("combobox", { name: "Search clients" }),
       "Nowa Szkoła",
     );
     await user.click(await screen.findByRole("button", { name: "New client" }));
@@ -1327,10 +1327,10 @@ describe("rentals screens", () => {
     // The list offers it, and text that does not match it finds nobody.
     await user.click(screen.getByRole("combobox", { name: "Client" }));
     expect(
-      await screen.findByRole("button", { name: "Nowa Szkoła" }),
+      await screen.findByRole("option", { name: "Nowa Szkoła" }),
     ).toBeInTheDocument();
     await user.type(
-      screen.getByRole("textbox", { name: "Search clients" }),
+      screen.getByRole("combobox", { name: "Search clients" }),
       "Inna",
     );
     expect(await screen.findByText("No clients found")).toBeInTheDocument();

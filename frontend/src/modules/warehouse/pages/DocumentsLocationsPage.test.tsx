@@ -344,10 +344,13 @@ describe("DocumentsLocationsPage — the shelves of one warehouse", () => {
     )!;
     await within(panel).findByText("Main Warehouse");
     expect(
-      within(panel).queryByRole("button", { name: /add new location/i }),
+      within(panel).queryByRole("option", { name: /add new location/i }),
     ).not.toBeInTheDocument();
 
-    await userEvent.type(within(panel).getByRole("textbox"), "New shelf");
+    await userEvent.type(
+      within(panel).getByRole("combobox", { name: /^search/i }),
+      "New shelf",
+    );
     expect(await within(panel).findByText("No results")).toBeInTheDocument();
     expect(
       within(panel).queryByRole("button", { name: /add new location/i }),

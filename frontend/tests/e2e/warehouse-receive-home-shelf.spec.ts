@@ -35,7 +35,7 @@ test("a line put on its own shelf asks whether that shelf is the product's home"
   await expect(arrivedField(page, rice.name)).toHaveValue("5");
   await page.getByRole("combobox", { name: "Line location" }).click();
   await page.getByPlaceholder("Search locations").fill(home.name);
-  await page.getByRole("button", { name: home.name }).click();
+  await page.getByRole("option", { name: home.name }).click();
   await page.getByRole("button", { name: "Receive into stock" }).click();
 
   const sheet = page.getByRole("dialog", { name: "Home location" });

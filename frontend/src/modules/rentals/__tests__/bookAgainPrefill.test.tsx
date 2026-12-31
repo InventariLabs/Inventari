@@ -314,7 +314,7 @@ describe("a booking form whose lists did not load", () => {
     await user.click(screen.getByRole("combobox", { name: t("form.partner") }));
     expect(screen.queryByText(t("form.noPartnersFound"))).toBeNull();
     // A list that did not load says nothing about who is missing from it.
-    expect(screen.queryByRole("button", { name: t("client.new") })).toBeNull();
+    expect(screen.queryByRole("option", { name: t("client.new") })).toBeNull();
     await user.keyboard("{Escape}");
 
     failing = false;
@@ -393,7 +393,7 @@ describe("leaving the booking form", () => {
     const user = await prefilled();
     await user.click(screen.getByRole("combobox", { name: t("form.partner") }));
     await user.click(
-      await screen.findByRole("button", { name: t("client.new") }),
+      await screen.findByRole("option", { name: t("client.new") }),
     );
     const box = within(
       await screen.findByRole("group", { name: t("client.title") }),

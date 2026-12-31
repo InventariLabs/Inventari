@@ -88,7 +88,7 @@ async function pickSupplier() {
   // pickers), so the supplier needs its name, not the bare role.
   await user.click(await screen.findByRole("combobox", { name: "Supplier" }));
   await user.click(
-    await screen.findByRole("button", { name: "Cold Storage Co" }),
+    await screen.findByRole("option", { name: "Cold Storage Co" }),
   );
 }
 
@@ -153,7 +153,7 @@ describe("PricelistPage", () => {
     );
 
     expect(
-      await screen.findByRole("button", { name: "Zed Wholesale" }),
+      await screen.findByRole("option", { name: "Zed Wholesale" }),
     ).toBeInTheDocument();
     expect(asked.every((q) => Number(q.get("limit")) <= 50)).toBe(true);
   });

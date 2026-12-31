@@ -67,10 +67,13 @@ describe("StockTakeCreateModal", () => {
     )!;
     await within(panel).findByText("Fridge");
     expect(
-      within(panel).queryByRole("button", { name: /add new location/i }),
+      within(panel).queryByRole("option", { name: /add new location/i }),
     ).not.toBeInTheDocument();
 
-    await user.type(within(panel).getByRole("textbox"), "New shelf");
+    await user.type(
+      within(panel).getByRole("combobox", { name: /^search/i }),
+      "New shelf",
+    );
     expect(await within(panel).findByText("No results")).toBeInTheDocument();
     expect(
       within(panel).queryByRole("button", { name: /add new location/i }),

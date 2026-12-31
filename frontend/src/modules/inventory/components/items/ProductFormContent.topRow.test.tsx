@@ -93,7 +93,7 @@ describe("ProductFormContent — the row above the sections", () => {
 
     await userEvent.click(screen.getByRole("combobox"));
     await userEvent.type(
-      screen.getByRole("textbox", { name: /search/i }),
+      screen.getByRole("combobox", { name: /search/i }),
       "Cold room",
     );
     // The panel's door, not the button under the picker — it opens once the
@@ -151,7 +151,7 @@ describe("ProductFormContent — the row above the sections", () => {
       screen.getByRole("button", { name: "Create location" }),
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: /add new location/i }),
+      screen.queryByRole("option", { name: /add new location/i }),
     ).not.toBeInTheDocument();
   });
 
@@ -159,7 +159,7 @@ describe("ProductFormContent — the row above the sections", () => {
     renderForm({ name: "" });
 
     expect(
-      screen.queryByRole("button", { name: /add new location/i }),
+      screen.queryByRole("option", { name: /add new location/i }),
     ).not.toBeInTheDocument();
   });
 });
@@ -181,7 +181,7 @@ describe("ProductFormContent — a place made from the storage picker", () => {
     await screen.findByText("Shelf A");
 
     expect(
-      screen.getByRole("button", { name: /add new location/i }),
+      screen.getByRole("option", { name: /add new location/i }),
     ).toBeInTheDocument();
   });
 
@@ -210,7 +210,7 @@ describe("ProductFormContent — a place made from the storage picker", () => {
     await userEvent.click(screen.getByRole("combobox"));
     await screen.findByText("Shelf A");
     await userEvent.click(
-      screen.getByRole("button", { name: /add new location/i }),
+      screen.getByRole("option", { name: /add new location/i }),
     );
     await userEvent.type(await screen.findByLabelText(/^name$/i), "Shelf B");
     await userEvent.click(screen.getByRole("button", { name: /^save$/i }));
@@ -230,7 +230,7 @@ describe("ProductFormContent — a place made from the storage picker", () => {
     await screen.findByText("Shelf A");
 
     expect(
-      screen.queryByRole("button", { name: /add new location/i }),
+      screen.queryByRole("option", { name: /add new location/i }),
     ).not.toBeInTheDocument();
   });
 });

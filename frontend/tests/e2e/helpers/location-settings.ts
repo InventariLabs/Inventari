@@ -12,15 +12,15 @@ export async function pickLocationSettingsPlace(page: Page, path: string) {
   const name = names[names.length - 1];
   const parent = names[names.length - 2];
   await page.getByRole("combobox", { name: "Location" }).click();
-  await page.getByRole("dialog").getByRole("textbox").fill(name);
+  await page.getByRole("dialog").getByRole("combobox").fill(name);
   // A row reads "name caption": a top-level place is the one whose whole
   // name is its own, a place inside another starts with its name, then the
   // place it stands in.
   const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const option = parent
-    ? page.getByRole("button", {
+    ? page.getByRole("option", {
         name: new RegExp(`^${escape(name)} ${escape(parent)}`),
       })
-    : page.getByRole("button", { name, exact: true });
+    : page.getByRole("option", { name, exact: true });
   await option.first().click();
 }

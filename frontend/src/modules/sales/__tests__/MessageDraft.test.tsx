@@ -235,10 +235,10 @@ describe("an order drafted from a message", () => {
     // The person fixes the line that did not match.
     await user.click(screen.getAllByRole("combobox", { name: "Product" })[1]);
     await user.type(
-      screen.getByRole("textbox", { name: "Name, code or barcode" }),
+      screen.getByRole("combobox", { name: "Name, code or barcode" }),
       "cherry",
     );
-    await user.click(await screen.findByRole("button", { name: /Cherry jam/ }));
+    await user.click(await screen.findByRole("option", { name: /Cherry jam/ }));
     expect(screen.getByText("No quantity")).toBeInTheDocument();
     expect(save).toBeDisabled();
     await user.type(screen.getAllByLabelText("Quantity")[1], "2");

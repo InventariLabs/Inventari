@@ -277,13 +277,13 @@ describe("StorageArchiveDialog", () => {
     await userEvent.click(await screen.findByRole("combobox"));
 
     expect(
-      await screen.findByRole("button", { name: /Shelf B/ }),
+      await screen.findByRole("option", { name: /Shelf B/ }),
     ).toBeInTheDocument();
     // The places inside stay active, so one of them can take the stock.
     expect(
-      screen.getByRole("button", { name: /Fridge A/ }),
+      screen.getByRole("option", { name: /Fridge A/ }),
     ).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /^Cold Storage/ })).toBeNull();
+    expect(screen.queryByRole("option", { name: /^Cold Storage/ })).toBeNull();
   });
 
   it("offers a place with places inside it, since records may live in any place", async () => {
@@ -295,7 +295,7 @@ describe("StorageArchiveDialog", () => {
     await userEvent.click(await screen.findByRole("combobox"));
 
     expect(
-      await screen.findByRole("button", { name: /^Main Warehouse/ }),
+      await screen.findByRole("option", { name: /^Main Warehouse/ }),
     ).toBeInTheDocument();
   });
 
@@ -313,7 +313,7 @@ describe("StorageArchiveDialog", () => {
     ]);
     await userEvent.click(await screen.findByRole("combobox"));
 
-    const tops = await screen.findAllByRole("button", { name: /^Top/ });
+    const tops = await screen.findAllByRole("option", { name: /^Top/ });
     expect(tops.map((button) => button.textContent).sort()).toEqual([
       "TopAnnexe",
       "TopMain Warehouse › Bay 3",
@@ -342,7 +342,7 @@ describe("StorageArchiveDialog", () => {
       expect(requests.some((r) => r.get("q") === "Bin 299")).toBe(true),
     );
     expect(
-      await screen.findByRole("button", { name: /Bin 299/ }),
+      await screen.findByRole("option", { name: /Bin 299/ }),
     ).toBeInTheDocument();
     expect(
       requests
@@ -358,7 +358,7 @@ describe("StorageArchiveDialog", () => {
 
     expect(confirmButton()).toBeDisabled();
     await userEvent.click(
-      await screen.findByRole("button", { name: /Shelf B/ }),
+      await screen.findByRole("option", { name: /Shelf B/ }),
     );
     expect(confirmButton()).toBeEnabled();
   });
@@ -411,7 +411,7 @@ describe("StorageArchiveDialog", () => {
 
     await userEvent.click(await screen.findByRole("combobox"));
     await userEvent.click(
-      await screen.findByRole("button", { name: /Shelf B/ }),
+      await screen.findByRole("option", { name: /Shelf B/ }),
     );
     fireEvent.click(confirmButton());
 

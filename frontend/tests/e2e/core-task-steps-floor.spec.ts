@@ -43,7 +43,7 @@ async function pickFromField(
  * option out from under the click, on a loaded machine twice in four runs.
  */
 async function pickFromDialog(page: Page, field: Locator, name: string) {
-  const option = page.getByRole("button", { name, exact: true });
+  const option = page.getByRole("option", { name, exact: true });
   await option.click();
   await expect(option).toBeHidden();
   await expect(field).toBeFocused();

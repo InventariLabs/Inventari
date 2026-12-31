@@ -28,6 +28,10 @@ under each release's tag:
 
 ### Added
 
+- **Dates and long lists without a mouse**: type a date in your own format, or
+  walk the calendar and the searchable lists with the arrow keys. Screen readers
+  announce the day or row you are on. On a phone, a date is still picked from the
+  calendar.
 - **Requests from a public page**, for modules: visitors without an account say
   how much of something they will bring or want, withdraw it from the same
   browser, and their names are deleted after the day the module sets

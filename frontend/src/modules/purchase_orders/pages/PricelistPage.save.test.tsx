@@ -96,7 +96,7 @@ async function pickSupplier() {
   const user = userEvent.setup();
   await user.click(await screen.findByRole("combobox", { name: "Supplier" }));
   await user.click(
-    await screen.findByRole("button", { name: "Cold Storage Co" }),
+    await screen.findByRole("option", { name: "Cold Storage Co" }),
   );
   await screen.findByRole("button", { name: /edit latte cups/i });
 }
@@ -322,7 +322,7 @@ describe("PricelistPage — saving and removing prices", () => {
     render(<PageHost />);
     await user.click(await screen.findByRole("combobox", { name: "Supplier" }));
     await user.click(
-      await screen.findByRole("button", { name: "Cold Storage Co" }),
+      await screen.findByRole("option", { name: "Cold Storage Co" }),
     );
     await user.click(await screen.findByRole("button", { name: /try again/i }));
     expect(

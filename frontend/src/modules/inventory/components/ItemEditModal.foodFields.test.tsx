@@ -92,7 +92,7 @@ describe("shelf life on the product form", () => {
     await waitFor(() => expect(keepsFor()).not.toBeInTheDocument());
 
     await userEvent.click(screen.getByRole("combobox", { name: /category/i }));
-    await userEvent.click(await screen.findByRole("button", { name: /Dairy/ }));
+    await userEvent.click(await screen.findByRole("option", { name: /Dairy/ }));
 
     await waitFor(() => expect(keepsFor()).toBeInTheDocument());
     expect(expiry()).not.toBeNull();
@@ -134,7 +134,7 @@ describe("shelf life on the product form", () => {
 
     await userEvent.click(screen.getByRole("combobox", { name: /category/i }));
     await userEvent.click(
-      await screen.findByRole("button", { name: /My things/ }),
+      await screen.findByRole("option", { name: /My things/ }),
     );
 
     expect(toast.warning).toHaveBeenCalledWith(

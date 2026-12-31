@@ -144,7 +144,7 @@ test.describe("Maker — recipes → maker bridge (Phase D)", () => {
     await expect(storageSearch).toBeVisible({ timeout: 5000 });
     await storageSearch.fill(outputStorageName);
     await page
-      .getByRole("button", { name: outputStorageName, exact: false })
+      .getByRole("option", { name: outputStorageName, exact: false })
       .last()
       .click();
 
@@ -229,7 +229,7 @@ test.describe("Maker — recipes → maker bridge (Phase D)", () => {
     await expect(storageSearch).toBeVisible({ timeout: 5000 });
     await storageSearch.fill(outputStorageName);
     await page
-      .getByRole("button", { name: outputStorageName, exact: false })
+      .getByRole("option", { name: outputStorageName, exact: false })
       .last()
       .click();
     const review = await submitToReview(dialog);

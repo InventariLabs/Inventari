@@ -1351,7 +1351,7 @@ describe("WmsReceivingView", () => {
       await screen.findByRole("combobox", { name: "Line location" }),
     );
     await userEvent.click(
-      await screen.findByRole("button", { name: /Cold Room/ }),
+      await screen.findByRole("option", { name: /Cold Room/ }),
     );
 
     await waitFor(() => expect(patched).toEqual(["loc-2"]));

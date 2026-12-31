@@ -1,8 +1,26 @@
 import i18next from "i18next";
+import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { act, render, screen, fireEvent, within } from "@/test/utils";
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import {
+  describe,
+  it,
+  expect,
+  vi,
+  beforeEach,
+  afterEach,
+  beforeAll,
+} from "vitest";
 import { DateInput } from "./DateInput";
 import { formatDate } from "@/utils/formatters";
+import { useScannerInput } from "@/hooks/useScannerInput";
+import { mockWideViewport } from "@/test/viewport";
+import { loadCalendar } from "@/components/ui/DateCalendar";
+
+// The calendar is fetched apart from the screen; these tests open it at once.
+beforeAll(async () => {
+  await loadCalendar();
+});
 
 /**
  * One date field for the whole app. The native `input[type=date]` it
@@ -141,7 +159,7 @@ describe("DateInput", () => {
     fireEvent.click(screen.getByRole("combobox"));
     const grid = screen.getByRole("grid");
     fireEvent.click(
-      within(grid).getByRole("button", { name: /August 20, 2026/i }),
+      within(grid).getByRole("gridcell", { name: /August 20, 2026/i }),
     );
 
     expect(onChange).toHaveBeenCalledWith("2026-08-20");
@@ -376,10 +394,11 @@ describe("DateInput", () => {
 
   it("greys out the days the field refuses and says why", () => {
     answerDesktop();
+    const onChange = vi.fn();
     render(
       <DateInput
         value=""
-        onChange={vi.fn()}
+        onChange={onChange}
         unavailable={{
           test: (iso) => iso.startsWith("2026-08"),
           note: "Days of a closed month are not offered.",
@@ -390,8 +409,12 @@ describe("DateInput", () => {
     fireEvent.click(screen.getByRole("combobox"));
 
     const grid = screen.getByRole("grid");
-    const aug20 = within(grid).getByRole("button", { name: /August 20, 2026/ });
-    expect(aug20).toBeDisabled();
+    const aug20 = within(grid).getByRole("gridcell", {
+      name: /August 20, 2026/,
+    });
+    expect(aug20).toHaveAttribute("aria-disabled", "true");
+    fireEvent.click(aug20);
+    expect(onChange).not.toHaveBeenCalled();
     expect(
       screen.getByText("Days of a closed month are not offered."),
     ).toBeInTheDocument();
@@ -415,5 +438,258 @@ describe("DateInput", () => {
     expect(
       screen.queryByText("Days of a closed month are not offered."),
     ).not.toBeInTheDocument();
+  });
+});
+
+type FieldProps = Partial<React.ComponentProps<typeof DateInput>>;
+
+/** The field in a form, holding its own value and handing on each change. */
+function DateForm({
+  start = "2026-08-15",
+  onChange,
+  onSubmit,
+  ...field
+}: { start?: string; onSubmit?: () => void } & FieldProps) {
+  const [value, setValue] = useState(start);
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        onSubmit?.();
+      }}
+    >
+      <DateInput
+        label="Due"
+        {...field}
+        value={value}
+        onChange={(next) => {
+          onChange?.(next);
+          setValue(next);
+        }}
+      />
+      <button type="submit">Save</button>
+    </form>
+  );
+}
+
+/** The day a screen reader is told the keys stand on. */
+function announcedDay() {
+  const id = screen.getByRole("grid").getAttribute("aria-activedescendant");
+  return id ? document.getElementById(id) : null;
+}
+
+describe("DateInput by keyboard", () => {
+  it.each([
+    ["the desktop calendar", true, "{ArrowDown}"],
+    ["the phone sheet", false, "{ArrowDown}"],
+  ])(
+    "opens %s, walks it, picks a day and gives the focus back",
+    async (_branch, desktop, opener) => {
+      if (desktop) mockWideViewport();
+      const user = userEvent.setup();
+      const onChange = vi.fn();
+      const onSubmit = vi.fn();
+      render(<DateForm onChange={onChange} onSubmit={onSubmit} />);
+
+      await user.tab();
+      const field = screen.getByRole("combobox", { name: "Due" });
+      expect(field).toHaveFocus();
+      await user.keyboard(opener);
+      expect(screen.getByRole("grid")).toHaveFocus();
+      expect(announcedDay()).toHaveAccessibleName("August 15, 2026");
+      expect(announcedDay()).toHaveAttribute("aria-selected", "true");
+
+      await user.keyboard("{ArrowRight}{ArrowDown}{PageDown}{PageUp}{PageUp}");
+      expect(screen.getByRole("grid")).toHaveAccessibleName("July 2026");
+      expect(announcedDay()).toHaveAccessibleName("July 23, 2026");
+      expect(announcedDay()).toHaveAttribute("aria-selected", "false");
+
+      await user.keyboard("{Enter}");
+      expect(onChange).toHaveBeenCalledExactlyOnceWith("2026-07-23");
+      expect(screen.queryByRole("grid")).toBeNull();
+      expect(field).toHaveFocus();
+      expect(onSubmit).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    ["the desktop calendar", true, "{ArrowDown}"],
+    ["the phone sheet", false, "{Enter}"],
+  ])(
+    "closes %s with Escape and changes nothing",
+    async (_b, desktop, opener) => {
+      if (desktop) mockWideViewport();
+      const user = userEvent.setup();
+      const onChange = vi.fn();
+      render(<DateForm onChange={onChange} />);
+
+      await user.tab();
+      await user.keyboard(`${opener}{ArrowRight}{Escape}`);
+
+      expect(screen.queryByRole("grid")).toBeNull();
+      expect(screen.getByRole("combobox", { name: "Due" })).toHaveFocus();
+      expect(onChange).not.toHaveBeenCalled();
+    },
+  );
+
+  it("lays the days out as weeks under the weekdays they fall on", () => {
+    render(<DateForm />);
+    fireEvent.click(screen.getByRole("combobox", { name: "Due" }));
+
+    const [head, firstWeek, ...weeks] = within(
+      screen.getByRole("grid"),
+    ).getAllByRole("row");
+    const headers = within(head).getAllByRole("columnheader");
+    expect(headers).toHaveLength(7);
+    expect(headers[0]).toHaveAccessibleName("Monday");
+    expect(within(firstWeek).getAllByRole("gridcell")[0]).toHaveAccessibleName(
+      "July 27, 2026",
+    );
+    expect(weeks).toHaveLength(5);
+  });
+
+  it("leaves the focus in the box a click opened the calendar from", async () => {
+    mockWideViewport();
+    const user = userEvent.setup();
+    render(<DateForm />);
+
+    const field = screen.getByRole("combobox", { name: "Due" });
+    await user.click(field);
+    expect(screen.getByRole("grid")).toBeInTheDocument();
+    expect(field).toHaveFocus();
+
+    await user.keyboard("{ArrowDown}");
+    expect(screen.getByRole("grid")).toHaveFocus();
+  });
+});
+
+describe("DateInput typed into", () => {
+  const setUp = (props: React.ComponentProps<typeof DateForm> = {}) => {
+    mockWideViewport();
+    const onChange = vi.fn();
+    render(<DateForm {...props} onChange={onChange} />);
+    const field = screen.getByRole<HTMLInputElement>("combobox", {
+      name: /Due/,
+    });
+    return { user: userEvent.setup(), onChange, field };
+  };
+
+  it("takes a date on Enter without submitting the form", async () => {
+    const onSubmit = vi.fn();
+    const { user, onChange, field } = setUp({ onSubmit });
+
+    await user.clear(field);
+    await user.type(field, "9/3/2026{Enter}");
+
+    expect(onChange).toHaveBeenCalledExactlyOnceWith("2026-09-03");
+    expect(field).toHaveValue(formatDate("2026-09-03"));
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it("takes a date in the order of the reader's language as the field is left", async () => {
+    await act(() => i18next.changeLanguage("pl"));
+    try {
+      const { user, onChange, field } = setUp();
+      await user.clear(field);
+      await user.type(field, "3.9.2026");
+      expect(onChange).not.toHaveBeenCalled();
+      await user.tab();
+
+      expect(onChange).toHaveBeenCalledExactlyOnceWith("2026-09-03");
+      expect(field).toHaveValue("03.09.2026");
+    } finally {
+      await act(() => i18next.changeLanguage("en"));
+    }
+  });
+
+  it("clears the date when the text is erased", async () => {
+    const { user, onChange, field } = setUp();
+    await user.clear(field);
+    await user.tab();
+
+    expect(onChange).toHaveBeenCalledExactlyOnceWith("");
+  });
+
+  it("answers text that is no date in the field and keeps the date it had", async () => {
+    const { user, onChange, field } = setUp({ error: "Pick a day" });
+    await user.clear(field);
+    await user.type(field, "31/31/2026");
+    await user.tab();
+
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      `Write the date like ${formatDate(new Date().toISOString())}.`,
+    );
+    expect(field).toHaveAccessibleDescription(/Write the date like/);
+    expect(field).toBeInvalid();
+    expect(field.validity.valid).toBe(false);
+    expect(field).toHaveValue("31/31/2026");
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it("empties a required field, so its form does not save the date before", async () => {
+    const { user, onChange, field } = setUp({ required: true });
+    await user.clear(field);
+    await user.type(field, "tomorrow");
+    await user.tab();
+
+    expect(onChange).toHaveBeenCalledExactlyOnceWith("");
+    expect(field).toHaveValue("tomorrow");
+    expect(screen.getByRole("alert")).toHaveTextContent(/Write the date like/);
+  });
+
+  it.each([
+    ["8/9/2026", "Choose Aug 10, 2026 or a later day."],
+    ["8/21/2026", "Choose Aug 20, 2026 or an earlier day."],
+    ["8/12/2026", "That day is taken."],
+  ])("says why it does not take %s", async (text, reason) => {
+    const { user, onChange, field } = setUp({
+      min: "2026-08-10",
+      max: "2026-08-20",
+      unavailable: {
+        test: (iso) => iso === "2026-08-12",
+        note: "That day is taken.",
+      },
+    });
+    await user.clear(field);
+    await user.type(field, `${text}{Enter}`);
+
+    expect(screen.getByRole("alert")).toHaveTextContent(reason);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it("drops the refused text and its reason once a day is picked", async () => {
+    const { user, field } = setUp();
+    await user.clear(field);
+    await user.type(field, "nonsense{Enter}");
+    expect(screen.getByRole("alert")).toBeInTheDocument();
+
+    await user.keyboard("{ArrowDown}{ArrowRight}{Enter}");
+
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(field).toHaveValue(formatDate("2026-08-16"));
+    expect(field.validity.valid).toBe(true);
+  });
+
+  it("does not take a barcode scanned over it for a date", () => {
+    const onScan = vi.fn();
+    function Scanning() {
+      useScannerInput(onScan);
+      return null;
+    }
+    render(<Scanning />);
+    const { onChange, field } = setUp();
+
+    field.focus();
+    let text = field.value;
+    for (const key of "5901234") {
+      fireEvent.keyDown(field, { key });
+      text += key;
+      fireEvent.change(field, { target: { value: text } });
+    }
+    fireEvent.keyDown(field, { key: "Enter" });
+
+    expect(onScan).toHaveBeenCalledWith("5901234");
+    expect(field).toHaveValue(formatDate("2026-08-15"));
+    expect(onChange).not.toHaveBeenCalled();
   });
 });

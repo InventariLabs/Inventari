@@ -126,7 +126,10 @@ test.describe("Rentals — booking page, phone hand-out and a service return", (
       await page.getByRole("button", { name: "Other dates" }).click();
       for (const label of ["Pickup: date", "Return: date"]) {
         const field = page.getByLabel(label);
-        await expect(field).toHaveText(/\d{2}[./]\d{2}[./]\d{4}/);
+        const day = /\d{2}[./]\d{2}[./]\d{4}/;
+        // A box to type in beside a keyboard, a button on a phone.
+        if (width === 1440) await expect(field).toHaveValue(day);
+        else await expect(field).toHaveText(day);
         const dateBox = await field.boundingBox();
         const timeBox = await page
           .getByLabel(label.replace("date", "time"))
@@ -172,7 +175,11 @@ test.describe("Rentals — booking page, phone hand-out and a service return", (
 
     // A client the list lacks is added inside the form; the name is enough.
     await page.getByRole("combobox", { name: "Client" }).click();
-    await page.getByRole("button", { name: "New client" }).click();
+    // A row under the clients there are, a lone button where there are none.
+    await page
+      .getByRole("dialog", { name: "Client" })
+      .getByText("New client", { exact: true })
+      .click();
     const newClient = page.getByRole("group", { name: "New client" });
     await newClient.getByLabel(/^Name/).fill(borrower);
     await newClient.getByRole("button", { name: "Add client" }).click();

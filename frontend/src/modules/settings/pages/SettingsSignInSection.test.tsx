@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { http, HttpResponse } from "msw";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, beforeAll } from "vitest";
 import type { SignInProvider } from "@/lib/api/admin";
 import { PageHeaderContext } from "@/hooks/useModulePageHeader";
 import { useAuthStore } from "@/store/authStore";
@@ -11,6 +11,12 @@ import { useFormGuardStore } from "@/store/formGuardStore";
 import { server } from "@/test/mocks/server";
 import type { User } from "@/types";
 import SettingsSignInSection from "./SettingsSignInSection";
+import { loadCalendar } from "@/components/ui/DateCalendar";
+
+// The calendar is fetched apart from the screen; these tests open it at once.
+beforeAll(async () => {
+  await loadCalendar();
+});
 
 const PATH = "/api/v1/admin/sign-in-provider";
 const OWNER: User = {
@@ -310,7 +316,7 @@ describe("SettingsSignInSection", () => {
 
     await user.click(await expiry());
     await user.click(
-      screen.getByRole("button", { name: `March 15, ${EXPIRY_YEAR}` }),
+      screen.getByRole("gridcell", { name: `March 15, ${EXPIRY_YEAR}` }),
     );
     await user.click(await save());
 

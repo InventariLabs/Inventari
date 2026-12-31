@@ -1871,7 +1871,10 @@
     "previousMonth": "Mês anterior",
     "nextMonth": "Próximo mês",
     "previousYear": "Ano anterior",
-    "nextYear": "Próximo ano"
+    "nextYear": "Próximo ano",
+    "unreadable": "Escreva a data como {{example}}.",
+    "tooEarly": "Escolha {{date}} ou um dia posterior.",
+    "tooLate": "Escolha {{date}} ou um dia anterior."
   },
   "combobox": {
     "searching": "Buscando…",

@@ -62,7 +62,7 @@ test("a variance recorded on a posted receipt is on its card and on the list, th
   const reason = section.getByRole("textbox", { name: /^Reason/ });
   const day = section.getByRole("combobox", { name: new RegExp(DAY_LABEL) });
 
-  const todayText = await day.innerText();
+  const todayText = await day.inputValue();
 
   // All three fields the button waits for are marked, and it waits.
   for (const field of [amount, reason, day]) {
@@ -75,7 +75,7 @@ test("a variance recorded on a posted receipt is on its card and on the list, th
   const tomorrow = new Date();
   tomorrow.setDate(tomorrow.getDate() + 1);
   await expect(
-    page.getByRole("button", { name: dayButtonName(tomorrow) }),
+    page.getByRole("gridcell", { name: dayButtonName(tomorrow) }),
   ).toBeDisabled();
   await page.keyboard.press("Escape");
 
@@ -84,7 +84,7 @@ test("a variance recorded on a posted receipt is on its card and on the list, th
   await amount.fill("40.00");
   await reason.fill(`Freight bill ${seed.uid}`);
   await pickDay(page, day, yesterday);
-  await expect(day).not.toHaveText(todayText);
+  await expect(day).not.toHaveValue(todayText);
   await record.click();
 
   await expect(section.getByText(`Freight bill ${seed.uid}`)).toBeVisible();
@@ -99,7 +99,7 @@ test("a variance recorded on a posted receipt is on its card and on the list, th
   await expect(amount).toHaveValue("");
   await expect(reason).toHaveValue("");
   await expect(record).toBeDisabled();
-  await expect(day).toHaveText(todayText);
+  await expect(day).toHaveValue(todayText);
 
   // The office list carries it, linked to the receipt it belongs to.
   await page.goto("/warehouse/cost-variances");

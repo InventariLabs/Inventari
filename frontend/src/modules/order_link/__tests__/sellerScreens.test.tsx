@@ -443,7 +443,7 @@ describe("the order links screen", () => {
       within(dialog).getByRole("combobox", { name: "Customer" }),
     );
     await user.type(
-      within(dialog).getByRole("textbox", { name: "Search customer" }),
+      within(dialog).getByRole("combobox", { name: "Search customer" }),
       "zzq",
     );
 
