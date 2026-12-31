@@ -57,22 +57,26 @@ function renderRow(props: {
       <tbody>
         <ReceiveLineRow
           line={props.line ?? line}
-          registerBeforeSubmit={vi.fn()}
           index={0}
           plan={props.plan}
           planChecking={props.planChecking ?? false}
-          showPrices
-          showTax
-          currency={undefined}
-          canWrite
+          view={{
+            showPrices: true,
+            showTax: true,
+            currency: undefined,
+            canWrite: true,
+          }}
           focusLineKey={null}
           shortLine={false}
           needsExpiry={props.needsExpiry ?? false}
-          onFocusHandled={vi.fn()}
-          onUpdate={props.onUpdate ?? vi.fn()}
-          onRemove={vi.fn()}
-          onAddLot={vi.fn()}
-          onQuantityEnter={vi.fn()}
+          actions={{
+            registerBeforeSubmit: vi.fn(),
+            onFocusHandled: vi.fn(),
+            onUpdate: props.onUpdate ?? vi.fn(),
+            onRemove: vi.fn(),
+            onAddLot: vi.fn(),
+            onQuantityEnter: vi.fn(),
+          }}
         />
       </tbody>
     </table>,

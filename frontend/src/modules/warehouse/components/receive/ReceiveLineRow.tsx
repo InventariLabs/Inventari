@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
@@ -29,16 +29,32 @@ import {
   type RowPatch,
 } from "./receiveDraft";
 
-interface Props {
-  line: ReceiveDraftLine;
-  registerBeforeSubmit: RegisterBeforeSubmit;
-  index: number;
-  plan: PutawayPreviewLine | undefined;
-  planChecking: boolean;
+/** What every row of the sheet is drawn with. */
+export interface RowView {
   showPrices: boolean;
   showTax: boolean;
   currency: string | undefined;
   canWrite: boolean;
+}
+
+/** What every row of the sheet can ask for. */
+export interface RowActions {
+  /** Handed to other modules' fields on the row. */
+  registerBeforeSubmit: RegisterBeforeSubmit;
+  onFocusHandled: () => void;
+  onUpdate: (key: string, patch: RowPatch) => void;
+  onRemove: (key: string) => void;
+  /** The goods came in more than one lot: a row for the next one. */
+  onAddLot: (key: string) => void;
+  /** Enter in a count moves to the next row, or back to the scan field. */
+  onQuantityEnter: (index: number) => void;
+}
+
+interface Props {
+  line: ReceiveDraftLine;
+  index: number;
+  plan: PutawayPreviewLine | undefined;
+  planChecking: boolean;
   /** The row a scan or paste just created: its count takes the focus. */
   focusLineKey: string | null;
   /**
@@ -49,35 +65,32 @@ interface Props {
   needsExpiry: boolean;
   /** The values of this row the server refused, for their fields to show. */
   refusal?: RowRefusal;
-  onFocusHandled: () => void;
-  onUpdate: (key: string, patch: RowPatch) => void;
-  onRemove: (key: string) => void;
-  /** The goods came in more than one lot: a row for the next one. */
-  onAddLot: (key: string) => void;
-  /** Enter in a count moves to the next row, or back to the scan field. */
-  onQuantityEnter: (index: number) => void;
+  view: RowView;
+  actions: RowActions;
 }
 
-export function ReceiveLineRow({
+/** Memoized: typing into one row redraws that row only. */
+export const ReceiveLineRow = memo(function ReceiveLineRow({
   line,
-  registerBeforeSubmit,
   index,
   plan,
   planChecking,
-  showPrices,
-  showTax,
-  currency,
-  canWrite,
   focusLineKey,
   shortLine,
   needsExpiry,
   refusal,
-  onFocusHandled,
-  onUpdate,
-  onRemove,
-  onAddLot,
-  onQuantityEnter,
+  view,
+  actions,
 }: Props) {
+  const { showPrices, showTax, currency, canWrite } = view;
+  const {
+    registerBeforeSubmit,
+    onFocusHandled,
+    onUpdate,
+    onRemove,
+    onAddLot,
+    onQuantityEnter,
+  } = actions;
   const { t } = useTranslation("warehouse");
   const quantityRef = useRef<HTMLInputElement>(null);
   const hasDetails = Boolean(line.batchNumber || line.expiryDate);
@@ -349,4 +362,4 @@ export function ReceiveLineRow({
       </tr>
     </>
   );
-}
+});

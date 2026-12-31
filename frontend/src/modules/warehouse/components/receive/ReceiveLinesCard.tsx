@@ -1,4 +1,4 @@
-import type { RefObject } from "react";
+import { useMemo, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { ClipboardPaste } from "lucide-react";
 import { Button } from "@/components/ui/Button";
@@ -22,32 +22,42 @@ interface Props {
    * a return and an internal receipt have none.
    */
   emptyHint: string;
-  plans: Map<string, PutawayPreviewLine>;
-  planFetching: boolean;
-  showPrices: boolean;
-  /** The money the prices are in, named beside each price box. */
-  currency: string | undefined;
-  /** The profile's VAT handling: "NONE" hides the rate beside the price. */
-  taxHandling: string;
-  canWrite: boolean;
-  focusLineKey: string | null;
-  /** Rows of an order line whose delivered rows together fall short. */
-  shortKeys: Set<string>;
-  /** Rows the server refused for want of an expiry date. */
-  undatedKeys: Set<string>;
-  /** Rows whose typed values the server refused, by row key. */
-  refusals: ReadonlyMap<string, RowRefusal>;
-  scanRef: RefObject<HTMLInputElement>;
-  onSelectProduct: (
-    product: ProductSearchResult,
-    lot?: ScannedLot,
-    oneMore?: boolean,
-  ) => void;
-  onFocusHandled: () => void;
-  onUpdate: (key: string, patch: RowPatch) => void;
-  onRemove: (key: string) => void;
-  onAddLot: (key: string) => void;
-  onQuantityEnter: (index: number) => void;
+  view: {
+    showPrices: boolean;
+    /** The money the prices are in, named beside each price box. */
+    currency: string | undefined;
+    /** The profile's VAT handling: "NONE" hides the rate beside the price. */
+    taxHandling: string;
+    canWrite: boolean;
+  };
+  /** What the plan, the order and the server say about single rows. */
+  marks: {
+    plans: Map<string, PutawayPreviewLine>;
+    planFetching: boolean;
+    /** Rows of an order line whose delivered rows together fall short. */
+    shortKeys: Set<string>;
+    /** Rows the server refused for want of an expiry date. */
+    undatedKeys: Set<string>;
+    /** Rows whose typed values the server refused, by row key. */
+    refusals: ReadonlyMap<string, RowRefusal>;
+  };
+  focus: {
+    scanRef: RefObject<HTMLInputElement>;
+    lineKey: string | null;
+    onHandled: () => void;
+  };
+  /** Each keeps its identity, or every row redraws with any of them. */
+  edit: {
+    onSelectProduct: (
+      product: ProductSearchResult,
+      lot?: ScannedLot,
+      oneMore?: boolean,
+    ) => void;
+    onUpdate: (key: string, patch: RowPatch) => void;
+    onRemove: (key: string) => void;
+    onAddLot: (key: string) => void;
+    onQuantityEnter: (index: number) => void;
+  };
   onOpenImport: () => void;
   onTogglePrices: () => void;
 }
@@ -56,31 +66,45 @@ export function ReceiveLinesCard({
   registerBeforeSubmit,
   lines,
   emptyHint,
-  plans,
-  planFetching,
-  showPrices,
-  currency,
-  taxHandling,
-  canWrite,
-  focusLineKey,
-  shortKeys,
-  undatedKeys,
-  refusals,
-  scanRef,
-  onSelectProduct,
-  onFocusHandled,
-  onUpdate,
-  onRemove,
-  onAddLot,
-  onQuantityEnter,
+  view,
+  marks,
+  focus,
+  edit,
   onOpenImport,
   onTogglePrices,
 }: Props) {
+  const { showPrices, currency, canWrite } = view;
+  const { onUpdate, onRemove, onAddLot, onQuantityEnter } = edit;
+  const onFocusHandled = focus.onHandled;
   const { t } = useTranslation("warehouse");
-  const showTax = showPrices && taxHandling !== "NONE";
+  const showTax = showPrices && view.taxHandling !== "NONE";
   const columns = 5 + Number(showPrices) + Number(showTax);
-  const { carton, keepCarton, dropCarton, selectProduct } =
-    useCartonCode(onSelectProduct);
+  const { carton, keepCarton, dropCarton, selectProduct } = useCartonCode(
+    edit.onSelectProduct,
+  );
+  // Memoized for the rows: a new object would redraw all of them.
+  const rowView = useMemo(
+    () => ({ showPrices, showTax, currency, canWrite }),
+    [showPrices, showTax, currency, canWrite],
+  );
+  const rowActions = useMemo(
+    () => ({
+      registerBeforeSubmit,
+      onFocusHandled,
+      onUpdate,
+      onRemove,
+      onAddLot,
+      onQuantityEnter,
+    }),
+    [
+      registerBeforeSubmit,
+      onFocusHandled,
+      onUpdate,
+      onRemove,
+      onAddLot,
+      onQuantityEnter,
+    ],
+  );
 
   return (
     <Card className="overflow-hidden p-0">
@@ -90,7 +114,7 @@ export function ReceiveLinesCard({
           {t("receive.linesTitle")}
         </h2>
         <ReceiveScanField
-          ref={scanRef}
+          ref={focus.scanRef}
           disabled={!canWrite}
           onSelect={selectProduct}
           onCarton={keepCarton}
@@ -175,22 +199,18 @@ export function ReceiveLinesCard({
                   key={line.key}
                   line={line}
                   index={index}
-                  registerBeforeSubmit={registerBeforeSubmit}
-                  plan={plans.get(line.key)}
-                  planChecking={planFetching}
-                  showPrices={showPrices}
-                  showTax={showTax}
-                  currency={currency}
-                  canWrite={canWrite}
-                  focusLineKey={focusLineKey}
-                  shortLine={shortKeys.has(line.key)}
-                  needsExpiry={undatedKeys.has(line.key)}
-                  refusal={refusals.get(line.key)}
-                  onFocusHandled={onFocusHandled}
-                  onUpdate={onUpdate}
-                  onRemove={onRemove}
-                  onAddLot={onAddLot}
-                  onQuantityEnter={onQuantityEnter}
+                  plan={marks.plans.get(line.key)}
+                  // Only a row with no plan says one is being worked out.
+                  planChecking={
+                    !marks.plans.get(line.key) && marks.planFetching
+                  }
+                  // Only the row taking the focus hears of it.
+                  focusLineKey={focus.lineKey === line.key ? line.key : null}
+                  shortLine={marks.shortKeys.has(line.key)}
+                  needsExpiry={marks.undatedKeys.has(line.key)}
+                  refusal={marks.refusals.get(line.key)}
+                  view={rowView}
+                  actions={rowActions}
                 />
               ))
             )}

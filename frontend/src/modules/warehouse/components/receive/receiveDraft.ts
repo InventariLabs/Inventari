@@ -781,3 +781,53 @@ export function undatedRows(
 export function partnerTypesFor(source: ReceiveSource): readonly PartnerType[] {
   return source === "return" ? CUSTOMER_ROLE_TYPES : SUPPLIER_ROLE_TYPES;
 }
+
+export function patchRow(
+  lines: ReceiveDraftLine[],
+  key: string,
+  patch: RowPatch,
+) {
+  return lines.map((row) => {
+    if (row.key !== key) return row;
+    const change = typeof patch === "function" ? patch(row) : patch;
+    // The answer about a lot's date holds only for that lot and that date.
+    const restated = "batchNumber" in change || "expiryDate" in change;
+    return {
+      ...row,
+      ...(restated && { rejectedExpiryDate: undefined }),
+      ...change,
+    };
+  });
+}
+
+export function dropRow(lines: ReceiveDraftLine[], key: string) {
+  return lines.filter((row) => row.key !== key);
+}
+
+/** Two sheets that hold the same rows, whatever keys React gave them. */
+function sameRows(a: ReceiveDraftLine[], b: ReceiveDraftLine[]): boolean {
+  const rows = (lines: ReceiveDraftLine[]) =>
+    JSON.stringify(lines.map(({ key: _key, ...row }) => row));
+  return rows(a) === rows(b);
+}
+
+/**
+ * Whether leaving would lose work. What an order link loaded (its supplier and
+ * unchanged lines) is still on the order; anything changed or typed is work.
+ */
+export function sheetHasWork(args: {
+  lines: ReceiveDraftLine[];
+  externalReference: string;
+  partnerId: string;
+  linkedPartnerId: string | null;
+  orderLines: OpenPurchaseOrderLine[];
+}): boolean {
+  const asLoaded =
+    args.lines.length === 0 ||
+    sameRows(args.lines, withOrderLines([], args.orderLines));
+  return (
+    !asLoaded ||
+    args.externalReference.trim().length > 0 ||
+    (args.partnerId.length > 0 && args.partnerId !== args.linkedPartnerId)
+  );
+}
