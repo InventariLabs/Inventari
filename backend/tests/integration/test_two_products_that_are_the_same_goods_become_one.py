@@ -486,6 +486,7 @@ _ONE_PER_PRODUCT = {
     'po_reorder_rules.product_template_id',
     'putaway_capacity.product_template_id',
     'putaway_home_silenced.product_template_id',
+    'recipe_substitutes.substitute_template_id',
     'sales_base_prices.product_template_id',
     'sales_customer_prices.product_template_id',
     'sales_price_list_rows.product_template_id',

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import uuid
+from datetime import date
 from decimal import Decimal
 from typing import Any
 
@@ -15,6 +16,13 @@ from starlette.testclient import TestClient
 from app.models.product_template import ProductTemplate
 from app.models.storage_location import StorageLocation
 from app.models.user import User
+from app.modules.recipes.models.extras import UnitConversion
+from app.seed_profiles._uom_data import (
+    UOM_CATEGORIES_HOUSEHOLD,
+    UOM_UNITS_HOUSEHOLD,
+    UOM_UNITS_US_KITCHEN,
+)
+from app.seed_profiles.base import seed_uom
 from tests.integration._shelf import put_on_shelf, run_in_async_session
 
 RECIPE_URL = '/api/v1/recipes'
@@ -70,9 +78,11 @@ class Kitchen:
             )
         return str(template.id)
 
-    def recipe(self, *lines: tuple[str, str] | tuple[str, str, str]) -> Recipe:
-        """A recipe asking for *lines* of (name, grams[, product id])."""
-        grams = self.uom('g')
+    def recipe(
+        self, *lines: tuple[str, str] | tuple[str, str, str], unit: str = 'g'
+    ) -> Recipe:
+        """A recipe asking for *lines* of (name, quantity[, product id])."""
+        asked_in = self.uom(unit)
         created = self.client.post(
             RECIPE_URL,
             json={
@@ -83,7 +93,7 @@ class Kitchen:
                     {
                         'name': line[0],
                         'quantity': line[1],
-                        'uom_id': grams,
+                        'uom_id': asked_in,
                         'template_id': line[2] if len(line) > 2 else None,
                     }
                     for line in lines
@@ -99,6 +109,7 @@ class Kitchen:
 class Recipe:
     def __init__(self, kitchen: Kitchen, id: str, lines: list[str]) -> None:
         self.kitchen = kitchen
+        self.id = id
         self.url = f'{RECIPE_URL}/{id}'
         self.lines = lines
 
@@ -369,3 +380,139 @@ def test_a_line_rewritten_to_ask_for_something_else_drops_the_choice(
 
     assert rewritten.status_code == 200, rewritten.text
     assert stew.availability()['substitute'] is None
+
+
+def _shop_from_a_plan(kitchen: Kitchen, recipe: Recipe) -> dict[str, Decimal]:
+    """Plan *recipe* for today, make the plan's list and read it: name to quantity."""
+    today = date.today().isoformat()
+    plans = f'{RECIPE_URL}/meal-plans'
+    plan = kitchen.client.post(
+        plans,
+        json={
+            'start_date': today,
+            'end_date': today,
+            'enabled_slots': ['LUNCH'],
+            'default_servings': 1,
+        },
+        headers=kitchen.headers,
+    )
+    assert plan.status_code == 201, plan.text
+    plan_url = f'{plans}/{plan.json()["id"]}'
+    entry = kitchen.client.post(
+        f'{plan_url}/entries',
+        json={'date': today, 'slot': 'LUNCH', 'recipe_id': recipe.id, 'order': 0},
+        headers=kitchen.headers,
+    )
+    assert entry.status_code == 201, entry.text
+    made = kitchen.client.post(
+        f'{plan_url}/generate-shopping-list', headers=kitchen.headers
+    )
+    assert made.status_code == 200, made.text
+    return {i['name']: Decimal(str(i['quantity'])) for i in made.json()['items']}
+
+
+def test_a_meal_plans_list_buys_the_chosen_substitute(kitchen: Kitchen) -> None:
+    vegetable = kitchen.product('Vegetable broth', at_home='100')
+    stew = kitchen.recipe(('Dashi', '300'))
+    stew.name(vegetable)
+    assert _shop_from_a_plan(kitchen, stew) == {'Dashi': Decimal('300')}
+
+    stew.use(vegetable)
+
+    assert _shop_from_a_plan(kitchen, stew) == {'Vegetable broth': Decimal('200')}
+
+
+def test_a_meal_plan_weighs_a_substitute_in_the_lines_household_measure(
+    kitchen: Kitchen,
+) -> None:
+    seed_uom(
+        kitchen.db,
+        units=[*UOM_UNITS_US_KITCHEN, *UOM_UNITS_HOUSEHOLD],
+        categories=UOM_CATEGORIES_HOUSEHOLD,
+        commit=False,
+    )
+    kitchen.db.add(
+        UnitConversion(
+            organization_id=kitchen.user.organization_id,
+            lang='en',
+            ingredient_key='flour',
+            ingredient_name='flour',
+            source_unit='tbsp',
+            metric_quantity=Decimal('8'),
+            metric_unit='g',
+        )
+    )
+    kitchen.db.commit()
+    rye = kitchen.product('Rye meal', at_home='100')
+    bread = kitchen.recipe(('flour', '2'), unit='tbsp')
+    bread.name(rye)
+    bread.use(rye)
+
+    assert _shop_from_a_plan(kitchen, bread) == {}
+
+
+def _merge(kitchen: Kitchen, kept: str, merged: str) -> None:
+    answer = kitchen.client.post(
+        f'/api/v1/items/product-templates/{kept}/merge',
+        json={'merged_template_id': merged},
+        headers=kitchen.headers,
+    )
+    assert answer.status_code == 200, answer.text
+
+
+def _pairs(kitchen: Kitchen) -> int:
+    return int(
+        kitchen.db.execute(text('SELECT count(*) FROM recipe_substitutes')).scalar_one()
+    )
+
+
+def test_merging_two_products_leaves_no_pair_of_one_with_itself(
+    kitchen: Kitchen,
+) -> None:
+    butter = kitchen.product('Butter')
+    margarine = kitchen.product('Margarine')
+    lard = kitchen.product('Lard')
+    linked = kitchen.recipe(('Butter', '100', butter))
+    linked.name(margarine)
+    # Named for a bare name, which is the name of the product that will be kept.
+    kitchen.recipe(('Butter', '100')).name(margarine)
+    linked.name(lard)
+    assert _pairs(kitchen) == 2
+
+    _merge(kitchen, butter, margarine)
+
+    assert _pairs(kitchen) == 1
+    assert linked.proposed() == [('Lard', False)]
+
+
+def test_a_pair_of_a_bare_name_with_the_kept_products_name_goes_in_a_merge(
+    kitchen: Kitchen,
+) -> None:
+    butter = kitchen.product('Butter')
+    spread = kitchen.product('Spread')
+    stew = kitchen.recipe(('Butter', '100'))
+    stew.name(spread)
+
+    _merge(kitchen, butter, spread)
+
+    assert _pairs(kitchen) == 0
+
+
+def test_a_merged_products_pairs_and_choice_pass_to_the_kept_one(
+    kitchen: Kitchen,
+) -> None:
+    kept = kitchen.product('Vegetable broth', at_home='100')
+    merged = kitchen.product('Veg stock', at_home='100')
+    both = kitchen.recipe(('Dashi', '150'))
+    both.name(kept)
+    both.name(merged)
+    only = kitchen.recipe(('Fish stock', '150'))
+    only.name(merged)
+    only.use(merged)
+
+    _merge(kitchen, kept, merged)
+
+    assert both.proposed() == [('Vegetable broth', True)]
+    line = only.availability()
+    assert line['substitute'] == {'template_id': kept, 'name': 'Vegetable broth'}
+    assert line['status'] == 'available'

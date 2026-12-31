@@ -3,10 +3,12 @@
 from typing import Any
 
 from app.core.logging import get_logger
+from app.core.module_sdk import register_product_merge
 from app.core.modules import BaseModule, ModuleMetadata
 from app.core.public_api import core_api
 from app.core.public_api.llm import LlmCapability
 from app.modules.recipes._probe import probe as text_parse_probe
+from app.modules.recipes._substitutes import settle_product_merge_async
 
 log = get_logger(__name__)
 
@@ -33,6 +35,9 @@ core_api.llm.register_purpose(
     description_key='recipes:ai.urlFetchPurposeDesc',
     owner_module='recipes',
 )
+
+# Keep no substitute pair of one product with itself when two products become one.
+register_product_merge('recipes', settle_product_merge_async)
 
 
 def register_event_payloads() -> None:

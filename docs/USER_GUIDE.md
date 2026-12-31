@@ -1037,9 +1037,9 @@ lines.
 
 - **Use**, beside a substitute you have at home, counts the line as at home. The
   line then shows the substitute, *instead of* the ingredient, and taking from
-  stock takes the substitute. **Undo**, in the same details, puts the ingredient
-  back. The choice ends once the recipe is cooked, and the recipe itself never
-  changes.
+  stock takes the substitute. A meal plan's shopping list counts it too.
+  **Undo**, in the same details, puts the ingredient back. The choice ends once
+  the recipe is cooked, and the recipe itself never changes.
 - **Buy**, beside a substitute you do not have, puts that one on the shopping
   list in place of the ingredient.
 

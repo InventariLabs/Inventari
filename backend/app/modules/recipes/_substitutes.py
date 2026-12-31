@@ -13,10 +13,11 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 from uuid import UUID
 
-from sqlalchemy import delete, select
+from sqlalchemy import and_, delete, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import NotFoundException, ServiceRejectionError
+from app.core.module_sdk import ProductMerge
 from app.core.public_api import core_api
 
 from ._name_matching import match_key
@@ -178,6 +179,30 @@ async def drop_recipe_choices(db: AsyncSession, org_id: UUID, recipe_id: UUID) -
                 select(RecipeIngredient.id).where(
                     RecipeIngredient.recipe_id == recipe_id
                 )
+            ),
+        )
+    )
+
+
+async def settle_product_merge_async(db: AsyncSession, merge: ProductMerge) -> None:
+    """Drop the pairs that would name one product on both sides after *merge*.
+
+    A pair of a bare name and one of the two goes too when the name is the kept
+    product's. Core moves every other pair and choice to the kept product, and
+    where both stand in for one name it keeps the kept product's pair.
+    """
+    kept = await _product(db, merge.organization_id, merge.kept_id)
+    both = (merge.kept_id, merge.merged_id)
+    await db.execute(
+        delete(RecipeSubstitute).where(
+            RecipeSubstitute.organization_id == merge.organization_id,
+            RecipeSubstitute.substitute_template_id.in_(both),
+            or_(
+                RecipeSubstitute.template_id.in_(both),
+                and_(
+                    RecipeSubstitute.template_id.is_(None),
+                    RecipeSubstitute.name_key == match_key(kept.name),
+                ),
             ),
         )
     )

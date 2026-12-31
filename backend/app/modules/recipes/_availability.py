@@ -362,6 +362,14 @@ def _proposal(template: ProductTemplateDTO, context: StockContext) -> Substitute
     )
 
 
+def chosen_product(
+    ingredient: RecipeIngredient, context: StockContext
+) -> ProductTemplateDTO | None:
+    """The substitute a line is to be cooked with, so what it counts against."""
+    chosen = context.substitutes.chosen_for(ingredient)
+    return context.templates_by_id.get(chosen) if chosen else None
+
+
 def _line_stock(
     ingredient: RecipeIngredient, context: StockContext
 ) -> tuple[list[ItemDTO], str | None, ProductTemplateDTO | None]:
