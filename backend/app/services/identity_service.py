@@ -209,7 +209,7 @@ async def user_from_refresh_cookie(
         user_id, payload.get('iat')
     ):
         return None
-    # A session /auth/refresh no longer renews opens no files either.
+    # A session /auth/refresh refuses to renew opens no files either.
     if await sign_in_is_too_old_async(db, payload):
         return None
     # The organization is not needed to serve a file, so its eager load is skipped.

@@ -13,6 +13,8 @@ from fastapi import status
 
 from app.core.testing import auth_headers_for
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 
 def _png_bytes() -> bytes:
     # 1x1 transparent PNG.

@@ -1,3 +1,4 @@
+from collections.abc import Mapping
 from datetime import UTC, datetime, timedelta
 from typing import Annotated, Any
 from uuid import uuid4
@@ -147,7 +148,7 @@ async def start_session_for_outside_identity(
 
 
 async def _refuse_a_sign_in_too_old_async(
-    db: AsyncSession, session: dict[str, Any]
+    db: AsyncSession, session: Mapping[str, object]
 ) -> None:
     """Ask for a new sign-in once the provider's last word is too old."""
     if not await sign_in_is_too_old_async(db, session):

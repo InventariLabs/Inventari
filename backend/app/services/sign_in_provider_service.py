@@ -6,8 +6,8 @@ that ends either turns passwords back on. ``manage.py user allow-passwords``
 is the way back when nobody can sign in.
 """
 
+from collections.abc import Mapping
 from datetime import UTC, datetime, timedelta
-from typing import Any
 from uuid import UUID
 
 from sqlalchemy import delete, func, select
@@ -86,7 +86,9 @@ async def passwords_are_off_async(db: AsyncSession) -> bool:
     return provider is not None and provider.passwords_disabled
 
 
-async def sign_in_is_too_old_async(db: AsyncSession, session: dict[str, Any]) -> bool:
+async def sign_in_is_too_old_async(
+    db: AsyncSession, session: Mapping[str, object]
+) -> bool:
     """Whether a refresh token's session waits for a new sign-in.
 
     That is a session opened through the provider, or any session while
@@ -94,7 +96,7 @@ async def sign_in_is_too_old_async(db: AsyncSession, session: dict[str, Any]) ->
     nothing of its start counts as too old.
     """
     signed_in_at = session.get(SIGNED_IN_AT)
-    if signed_in_at is not None:
+    if isinstance(signed_in_at, int):
         age = datetime.now(UTC) - datetime.fromtimestamp(signed_in_at, tz=UTC)
         if age < SIGN_IN_LASTS:
             # Asks nothing of the database: every picture on a page comes here.
