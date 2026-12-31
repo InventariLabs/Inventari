@@ -198,8 +198,8 @@
     "previewAlt": "Vista previa de las etiquetas de producto"
   },
   "batchLabel": {
-    "title": "Etiquetas de lote",
-    "previewAlt": "Vista previa de una etiqueta de lote"
+    "title": "Etiquetas",
+    "previewAlt": "Vista previa de una etiqueta"
   },
   "locationLabel": {
     "title": "Etiquetas de ubicación",

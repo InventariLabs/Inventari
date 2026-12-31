@@ -275,9 +275,10 @@ describe("BarcodeLabelSheet — batch labels", () => {
       />,
     );
 
-    expect(
-      await screen.findByAltText("Preview of one batch label"),
-    ).toHaveAttribute("src", "blob:batch");
+    expect(await screen.findByAltText("Preview of one label")).toHaveAttribute(
+      "src",
+      "blob:batch",
+    );
     expect(previewed).toMatchObject({ lot_ids: ["lot-1"], copies: 1 });
     expect(screen.getByText("Jar labels")).toBeInTheDocument();
     expect(screen.getByTestId("label-sheet-copies-input")).toHaveValue(48);
@@ -290,6 +291,17 @@ describe("BarcodeLabelSheet — batch labels", () => {
 
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(queued).toMatchObject({ lot_ids: ["lot-1"], copies: 48 });
+  });
+
+  it("is titled and described without a word for a batch of stock", async () => {
+    render(
+      <BarcodeLabelSheet target={{ lotIds: ["lot-1"] }} onClose={vi.fn()} />,
+    );
+
+    expect(screen.getByRole("dialog", { name: "Labels" })).toBeInTheDocument();
+    expect(
+      await screen.findByAltText("Preview of one label"),
+    ).toBeInTheDocument();
   });
 });
 
@@ -346,7 +358,7 @@ describe("BarcodeLabelSheet — a made product's ingredient list", () => {
       <BarcodeLabelSheet target={{ lotIds: ["lot-1"] }} onClose={onClose} />,
     );
 
-    await screen.findByAltText("Preview of one batch label");
+    await screen.findByAltText("Preview of one label");
     expect(previewed).toMatchObject({ composition: false });
     expect(
       screen.getByText(/Computed from the product's BOM; yours to check/),
@@ -368,7 +380,7 @@ describe("BarcodeLabelSheet — a made product's ingredient list", () => {
       <BarcodeLabelSheet target={{ lotIds: ["lot-1"] }} onClose={vi.fn()} />,
     );
 
-    await screen.findByAltText("Preview of one batch label");
+    await screen.findByAltText("Preview of one label");
     expect(listBox()).toBeNull();
   });
 });

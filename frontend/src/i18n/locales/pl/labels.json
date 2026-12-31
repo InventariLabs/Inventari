@@ -207,8 +207,8 @@
     "previewAlt": "Podgląd etykiet produktów"
   },
   "batchLabel": {
-    "title": "Etykiety partii",
-    "previewAlt": "Podgląd jednej etykiety partii"
+    "title": "Etykiety",
+    "previewAlt": "Podgląd jednej etykiety"
   },
   "locationLabel": {
     "title": "Etykiety miejsc",

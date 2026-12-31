@@ -197,8 +197,8 @@
     "previewAlt": "Preview of the product labels"
   },
   "batchLabel": {
-    "title": "Batch labels",
-    "previewAlt": "Preview of one batch label"
+    "title": "Labels",
+    "previewAlt": "Preview of one label"
   },
   "locationLabel": {
     "title": "Location labels",
