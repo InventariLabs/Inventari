@@ -38,6 +38,7 @@ function LevelAbove({
   const { t } = useTranslation("common");
   return (
     <Link
+      data-level-above=""
       to={to}
       onClick={(event) => {
         // A new tab leaves this page, and what is typed on it, as it is.
@@ -47,6 +48,10 @@ function LevelAbove({
       }}
       className={cn(
         "-ml-1.5 inline-flex min-h-touch max-w-full items-center gap-1 pr-2 text-sm font-medium text-on-primary hover:underline sm:mb-0.5 sm:flex sm:min-h-7 sm:w-fit touch:min-h-touch",
+        // The row stays 28px under a finger; the press area reaches 8px over the
+        // empty space above it and over the title, which is not pressed. No
+        // wider than the title's own minimum, it never meets the actions.
+        "sm:touch:-my-2 sm:touch:max-w-80 sm:touch:py-2",
         // On a phone the app bar's arrow goes back; only a page that names its
         // level itself adds the link there.
         !onPhone && "max-sm:hidden",

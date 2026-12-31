@@ -1841,7 +1841,9 @@ beside it.
   module's own name when the module has one screen (Partners). A new screen writes no text for it.
 - A level no menu lists (a record, the list of batches) is named by the page with `backLabel`: the
   order's number, the asset's name. With neither, the link says "Back".
-- The row is 28px with a mouse and 44px under a finger. A long name wraps.
+- The row is 28px. Under a finger the link's press area is 44px and reaches 8px past the row above and
+  below, so the page starts no lower than with a mouse; under a module's menu the header also gives up
+  its top inset there. A long name wraps.
 - Below `sm` the app bar's arrow goes back and the link is not drawn, except over a page that passes
   `parent`.
 

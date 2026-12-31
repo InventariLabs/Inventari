@@ -36,6 +36,13 @@ function shellTitle(header: PageHeaderData, section: string) {
   return header.untitled ? "" : header.title || section;
 }
 
+/** Under a finger the link to the level above takes the header's inset, as the
+ * menu's own margin already parts them: a phone held sideways is 390px high. */
+function headerInset(header: PageHeaderData, underMenu: boolean) {
+  const link = header.parent ?? header.backTo;
+  return underMenu && link ? "sm:touch:pt-0" : undefined;
+}
+
 export default function ModuleShell({ moduleName }: ModuleShellProps) {
   const { t } = useTranslation("common");
   const tDyn = makeTDynamic(t);
@@ -230,7 +237,10 @@ export default function ModuleShell({ moduleName }: ModuleShellProps) {
         statusBadge={headerData.statusBadge}
         steps={headerData.steps}
         // No side padding below `md`: AppShell already pads the page.
-        className="md:px-4 lg:px-6 pt-1 md:pt-6 pb-2 max-w-[1920px] mx-auto w-full"
+        className={cn(
+          "md:px-4 lg:px-6 pt-1 md:pt-6 pb-2 max-w-[1920px] mx-auto w-full",
+          headerInset(headerData, showNavBar),
+        )}
       />
 
       <div

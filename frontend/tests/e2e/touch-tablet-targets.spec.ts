@@ -32,7 +32,7 @@ interface Target {
  * The press area of every control of the page, or of the dialog over it. A
  * box to tick answers on the whole of its label, so the label is measured. A
  * link in the content stands in a sentence or in a row that opens as a whole;
- * the links of the two bars are controls.
+ * the links of the two bars and the one over a page's title are controls.
  */
 function pressAreas(page: Page): Promise<Target[]> {
   return page.evaluate(() => {
@@ -42,9 +42,10 @@ function pressAreas(page: Page): Promise<Target[]> {
     const dialog = [...document.querySelectorAll("[role=dialog]")]
       .filter(shown)
       .pop();
-    const inBars = "body > #root header a, nav[aria-label] a";
+    const links =
+      "body > #root header a, nav[aria-label] a, a[data-level-above]";
     const controls = (dialog ?? document).querySelectorAll<HTMLElement>(
-      `button, input, select, textarea, [role=tab], ${inBars}`,
+      `button, input, select, textarea, [role=tab], ${links}`,
     );
     return [...controls].filter(shown).flatMap((el) => {
       const pressed = el.matches("[type=checkbox], [type=radio]")

@@ -281,11 +281,14 @@ describe("PageHeader link to the level above", () => {
   });
 
   // jsdom lays nothing out, so the classes that carry the sizes are pinned.
-  it("is 28px high with a mouse, 44px under a finger, and left out on a phone", () => {
+  it("is 28px high, pressed on 44px under a finger, and left out on a phone", () => {
     renderShell(["/orders/42"]);
     expect(screen.getByRole("link", { name: TO_ORDERS })).toHaveClass(
       "sm:min-h-7",
       "touch:min-h-touch",
+      "sm:touch:-my-2",
+      "sm:touch:py-2",
+      "sm:touch:max-w-80",
       "max-sm:hidden",
     );
   });

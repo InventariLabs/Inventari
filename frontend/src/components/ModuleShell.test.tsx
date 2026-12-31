@@ -389,7 +389,7 @@ describe("ModuleShell — the link to the level above", () => {
 
   const open = (header: PageHeaderData, modules: string[]) => {
     enabled.modules = modules;
-    render(
+    return render(
       <QueryClientProvider client={new QueryClient()}>
         <MemoryRouter initialEntries={["/level-menu-test/orders/42"]}>
           <Routes>
@@ -454,6 +454,19 @@ describe("ModuleShell — the link to the level above", () => {
   it("says Back where no menu has the address", () => {
     open({ backTo: "/level-menu-test/42" }, ["level-menu-test"]);
     expect(link("Back")).toHaveAttribute("href", "/level-menu-test/42");
+  });
+
+  // jsdom lays nothing out, so the class that carries the inset is pinned.
+  it("gives the header's inset under a menu up to the link, and keeps it without one", () => {
+    const inset = () =>
+      document.querySelector("[data-page-header]")!.parentElement!;
+    const { unmount } = open({ backTo: "/level-menu-test/orders" }, [
+      "level-menu-test",
+    ]);
+    expect(inset()).toHaveClass("sm:touch:pt-0");
+    unmount();
+    open({ title: "Orders" }, ["level-menu-test"]);
+    expect(inset()).not.toHaveClass("sm:touch:pt-0");
   });
 
   it("learns the name of a module whose code arrives later", () => {
