@@ -147,6 +147,9 @@ export function changedAreas(before, after) {
 
 const shape = (path) => path.replace(/:\w+/g, ":");
 
+/** An address with the screen it opens; a menu entry has only the address. */
+const ROUTE = /path:\s*"(\/[^"]*)"[^{}]*?\b(?:component|page):/g;
+
 /** Each module's routes under `src/modules`, by the shape of their address. */
 export function moduleRoutes(src) {
   const routes = new Map();
@@ -159,7 +162,7 @@ export function moduleRoutes(src) {
       } catch {
         continue;
       }
-      for (const [, path] of text.matchAll(/path:\s*"(\/[^"]*)"/g)) {
+      for (const [, path] of text.matchAll(ROUTE)) {
         routes.set(shape(path), name);
       }
     }
@@ -175,6 +178,9 @@ const WINDOW =
   /<(Sheet|Dialog|ModalShell|DockedPanel|ConfirmDialog)(?=[\s>])|role="(?:alert)?dialog"/g;
 const COMPONENT =
   /^(?:export\s+)?(?:default\s+)?(?:function|const)\s+([A-Z][a-z]\w*)/gm;
+
+/** The module whose folder holds a source file; `core` outside `src/modules`. */
+export const homeOf = (file) => /^modules\/([^/]+)/.exec(file)?.[1] ?? "core";
 
 /** The source files of the application, without tests and shared primitives. */
 export function sourcesOf(src) {
@@ -204,27 +210,30 @@ export function windowsOf(sources) {
         components.findLast((found) => found.index < match.index)?.[1] ??
         file.replace(/^.*\/|\.tsx$/g, "");
       const kind = match[1] === "ConfirmDialog" ? "confirmation" : "window";
-      const module = /^modules\/([^/]+)/.exec(file)?.[1] ?? "core";
-      windows.set(`${module} ${name} ${kind}`, { module, name, kind });
+      const module = homeOf(file);
+      windows.set(`${file} ${name} ${kind}`, { file, module, name, kind });
     }
   }
   return [...windows.values()];
 }
 
+/** How an entry's `shows` names a window. */
+export const windowName = ({ module, name }) => `${module}/${name}`;
+
 /**
  * The windows no entry of `dialogs` opens. An entry's `shows` names the
- * components it draws: of each, the window, or the confirmation where the
- * component draws nothing else.
+ * components it draws as `module/Name`: of each, the window, or the
+ * confirmation where the component draws nothing else.
  */
 export function unopenedWindows(windows, dialogs) {
   const shown = new Set(dialogs.flatMap((dialog) => dialog.shows));
   const drawsWindow = new Set(
-    windows.filter((w) => w.kind === "window").map((w) => w.name),
+    windows.filter((w) => w.kind === "window").map(windowName),
   );
   return windows.filter(
     (w) =>
-      !shown.has(w.name) ||
-      (w.kind === "confirmation" && drawsWindow.has(w.name)),
+      !shown.has(windowName(w)) ||
+      (w.kind === "confirmation" && drawsWindow.has(windowName(w))),
   );
 }
 

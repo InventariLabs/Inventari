@@ -11,11 +11,13 @@ import { describe, expect, it } from "vitest";
 import {
   changedAreas,
   decodePng,
+  homeOf,
   moduleOf,
   moduleRoutes,
   sourcesOf,
   unopenedReport,
   unopenedWindows,
+  windowName,
   windowsOf,
 } from "./screen-compare.mjs";
 import { DIALOGS } from "./screen-layout-screens.mjs";
@@ -143,6 +145,15 @@ describe("moduleOf", () => {
     expect(moduleOf("/inventory/items?search=x", routes)).toBe("inventory");
   });
 
+  it("passes over a module that only lists another's screen in its menu", () => {
+    expect(moduleOf("/partners", routes)).toBe("partners");
+    expect(moduleOf("/inventory/locations", routes)).toBe("spaces");
+  });
+
+  it("names the module of a public page", () => {
+    expect(moduleOf("/public/order", routes)).toBe("order_link");
+  });
+
   it("calls a screen no module declares core", () => {
     expect(moduleOf("/launcher-of-nothing", routes)).toBe("core");
   });
@@ -176,10 +187,22 @@ function Drawer() {
   });
 
   it("takes a named component's window as opened, not its confirmation", () => {
-    expect(names([{ shows: ["EditSheet", "AskFirst"] }])).toEqual([
+    expect(names([{ shows: ["a/EditSheet", "a/AskFirst"] }])).toEqual([
       "EditSheet confirmation",
       "Drawer window",
     ]);
+  });
+
+  it("keeps two modules' windows of one name apart", () => {
+    const text = "function RequestSheet() {\n  return <Sheet open />;\n}\n";
+    const both = windowsOf([
+      { file: "modules/a/pages/Requests.tsx", text },
+      { file: "modules/b/components/RequestSheet.tsx", text },
+    ]);
+
+    expect(
+      unopenedWindows(both, [{ shows: ["b/RequestSheet"] }]).map(windowName),
+    ).toEqual(["a/RequestSheet"]);
   });
 
   it("names them by module", () => {
@@ -192,14 +215,17 @@ function Drawer() {
 describe("the windows the entries say they show", () => {
   const sources = sourcesOf(src);
   const componentsWith = (tag) =>
-    sources.flatMap(({ text }) => {
+    sources.flatMap(({ file, text }) => {
       const components = [
         ...text.matchAll(
           /^(?:export\s+)?(?:default\s+)?(?:function|const)\s+([A-Z]\w*)/gm,
         ),
       ];
-      return [...text.matchAll(tag)].map(
-        (use) => components.findLast((c) => c.index < use.index)?.[1],
+      return [...text.matchAll(tag)].map((use) =>
+        windowName({
+          module: homeOf(file),
+          name: components.findLast((c) => c.index < use.index)?.[1],
+        }),
       );
     });
   const shown = new Set(DIALOGS.flatMap((dialog) => dialog.shows));
@@ -211,13 +237,25 @@ describe("the windows the entries say they show", () => {
     expect(forms.filter((name) => !shown.has(name))).toEqual([]);
   });
 
-  it("are components that exist", () => {
-    const text = sources.map((source) => source.text).join("\n");
+  it("are components of the module they are named with", () => {
+    const isThere = (shows) => {
+      const [module, name] = shows.split("/");
+      const declared = new RegExp(`(function|const) ${name}\\b`);
+      return sources.some(
+        ({ file, text }) => homeOf(file) === module && declared.test(text),
+      );
+    };
 
-    expect(
-      [...shown].filter(
-        (name) => !new RegExp(`(function|const) ${name}\\b`).test(text),
-      ),
-    ).toEqual([]);
+    expect([...shown].filter((shows) => !isThere(shows))).toEqual([]);
+  });
+
+  it("are each drawn in one file, so a name stands for one window", () => {
+    const files = new Map();
+    for (const window of windowsOf(sources)) {
+      const name = windowName(window);
+      files.set(name, new Set(files.get(name)).add(window.file));
+    }
+
+    expect([...shown].filter((name) => files.get(name)?.size > 1)).toEqual([]);
   });
 });

@@ -740,29 +740,31 @@ export const SCREENS = [
  * name, a pattern of it, a function that returns the element, or
  * `{ select, option }` for a choice in a native select.
  *
- * `shows` names the components the window is made of, by which the screen
- * comparison tells what is still not opened.
+ * `shows` names the components the window is made of, each as `module/Name` with
+ * the module whose folder holds it (`core` outside `src/modules`): two modules
+ * may name a window alike. By it the screen comparison tells what is still not
+ * opened.
  */
 export const DIALOGS = [
   {
     path: "/inventory/items",
     button: "Import",
-    shows: ["ImportWizardSheet"],
+    shows: ["core/ImportWizardSheet"],
   },
   {
     path: "/inventory/items/:item",
     button: "Move",
-    shows: ["MoveItemModal"],
+    shows: ["inventory/MoveItemModal"],
   },
   {
     path: "/inventory/items/:item",
     button: "Edit",
-    shows: ["ItemEditModal", "ItemEditFooter"],
+    shows: ["inventory/ItemEditModal", "inventory/ItemEditFooter"],
   },
   {
     path: "/inventory/items/:item",
     button: "Delete",
-    shows: ["DeleteReasonDialog"],
+    shows: ["inventory/DeleteReasonDialog"],
   },
   {
     // The search finds only the definition, and offers to edit it.
@@ -770,129 +772,129 @@ export const DIALOGS = [
     button: "Edit the product",
     // Waited for: the list asks the catalogue after the search has settled.
     press: [(page) => page.getByRole("button", { name: "Edit the product" })],
-    shows: ["ProductDefinitionSheet", "DefinitionForm"],
+    shows: ["shared/ProductDefinitionSheet", "shared/DefinitionForm"],
   },
   {
     path: "/inventory/categories",
     button: "Add Category",
-    shows: ["CategoryForm"],
+    shows: ["inventory/CategoryForm"],
   },
   {
     path: "/inventory/labels",
     button: "Generate Labels",
-    shows: ["LabelGenerateModal"],
+    shows: ["inventory/LabelGenerateModal"],
   },
   {
     path: "/inventory/locations",
     button: "Add location",
-    shows: ["StorageWizard"],
+    shows: ["spaces/StorageWizard"],
   },
   {
     path: "/inventory/stock-takes",
     button: "New stock take",
-    shows: ["StockTakeCreateModal"],
+    shows: ["stock_takes/StockTakeCreateModal"],
   },
   {
     path: "/partners",
     button: "New partner",
     phoneButton: "New",
-    shows: ["PartnerFormModal"],
+    shows: ["partners/PartnerFormModal"],
   },
   {
     path: "/partners",
     button: "Import",
-    shows: ["ImportWizardSheet"],
+    shows: ["core/ImportWizardSheet"],
   },
   {
     path: "/partners/:partner",
     button: "Edit",
-    shows: ["PartnerFormModal"],
+    shows: ["partners/PartnerFormModal"],
   },
   {
     path: "/warehouse/all",
     button: "Opening stock",
-    shows: ["ImportWizardSheet"],
+    shows: ["core/ImportWizardSheet"],
   },
   {
     path: "/warehouse/requests",
     button: "Ask for goods",
-    shows: ["RequestSheet"],
+    shows: ["warehouse/RequestSheet"],
   },
   {
     path: "/warehouse/templates",
     button: "Add template",
-    shows: ["TemplateEditorModal"],
+    shows: ["shared/TemplateEditorModal"],
   },
   {
     path: "/warehouse/putaway-rules",
     button: "Add rule",
-    shows: ["PutawayRuleEditorDialog"],
+    shows: ["warehouse/PutawayRuleEditorDialog"],
   },
   {
     path: "/warehouse/documents/:document",
     button: "Edit",
-    shows: ["DocumentFormModal"],
+    shows: ["warehouse/DocumentFormModal"],
   },
   {
     path: "/purchase-orders",
     button: "Create order",
-    shows: ["PurchaseOrderFormModal"],
+    shows: ["purchase_orders/PurchaseOrderFormModal"],
   },
   {
     path: "/purchase-orders/reorder-rules",
     button: "Add rule",
-    shows: ["ReorderRuleFormModal"],
+    shows: ["purchase_orders/ReorderRuleFormModal"],
   },
   {
     path: "/sales/orders/:order",
     button: "Record a payment",
-    shows: ["PaymentSheet"],
+    shows: ["sales/PaymentSheet"],
   },
   {
     path: "/sales/orders/:order",
     button: "Add lines",
-    shows: ["AddLinesSheet"],
+    shows: ["sales/AddLinesSheet"],
   },
   {
     path: "/sales/orders/:order",
     button: "Edit details",
-    shows: ["HeaderSheet"],
+    shows: ["sales/HeaderSheet"],
   },
   {
     path: "/order-link",
     button: "Issue a link",
-    shows: ["PickCustomer"],
+    shows: ["order_link/PickCustomer"],
   },
   {
     path: "/rentals/kits",
     button: "New kit",
-    shows: ["KitSheet"],
+    shows: ["rentals/KitSheet"],
   },
   {
     path: "/rentals/blocks",
     button: "New block",
-    shows: ["BlockSheet"],
+    shows: ["rentals/BlockSheet"],
   },
   {
     path: "/rentals/bookings/:booking",
     button: "Extend",
-    shows: ["ExtendSheet"],
+    shows: ["rentals/ExtendSheet"],
   },
   {
     path: "/equipment/:asset",
     button: "Check Out",
-    shows: ["CheckoutModal"],
+    shows: ["equipment/CheckoutModal"],
   },
   {
     path: "/equipment/inspections",
     button: "Add plan",
-    shows: ["InspectionPlanSheet"],
+    shows: ["equipment/InspectionPlanSheet"],
   },
   {
     path: "/equipment/categories",
     button: "Add Category",
     phoneButton: "Add",
-    shows: ["CategoryForm"],
+    shows: ["inventory/CategoryForm"],
   },
   {
     path: "/equipment/locations",
@@ -904,32 +906,32 @@ export const DIALOGS = [
     path: "/equipment/campaigns",
     button: "New attestation",
     phoneButton: "Add",
-    shows: ["CreateCampaignModal"],
+    shows: ["equipment/CreateCampaignModal"],
   },
   {
     path: "/recipes",
     button: "Import recipe",
-    shows: ["ImportModal"],
+    shows: ["recipes/ImportModal"],
   },
   {
     path: "/recipes",
     button: "New collection",
-    shows: ["CollectionNameSheet"],
+    shows: ["recipes/CollectionNameSheet"],
   },
   {
     path: "/recipes/meal-planner",
     button: "New Plan",
-    shows: ["MealPlannerPage"],
+    shows: ["recipes/MealPlannerPage"],
   },
   {
     path: "/shopping-lists",
     button: "New list",
-    shows: ["CreateShoppingListModal"],
+    shows: ["shopping_lists/CreateShoppingListModal"],
   },
   {
     path: "/shopping-lists/:shopping",
     button: "Add",
-    shows: ["AddItemModal"],
+    shows: ["shopping_lists/AddItemModal"],
   },
   {
     path: "/approvals/workflows",
@@ -939,33 +941,33 @@ export const DIALOGS = [
   {
     path: "/settings/ai",
     button: "Add connection",
-    shows: ["AiConnectionFormModal"],
+    shows: ["settings/AiConnectionFormModal"],
   },
   {
     path: "/settings/roles",
     button: "Create role",
-    shows: ["RolesPage"],
+    shows: ["settings/RolesPage"],
   },
   {
     path: "/settings/api-keys",
     button: "Generate New Key",
-    shows: ["CreateApiKeyModal"],
+    shows: ["api_keys/CreateApiKeyModal"],
   },
   {
     path: "/settings/webhooks",
     button: "Add webhook",
-    shows: ["WebhookFormSheet"],
+    shows: ["webhooks/WebhookFormSheet"],
   },
   {
     path: "/inventory/items/:item",
     button: "Merge",
     press: ["Merge with another product"],
-    shows: ["MergeProductSheet"],
+    shows: ["inventory/MergeProductSheet"],
   },
   {
     path: "/inventory/items/add",
     button: "Add category",
-    shows: ["CategoryCreateModal"],
+    shows: ["inventory/CategoryCreateModal"],
   },
   {
     path: "/inventory/categories",
@@ -981,7 +983,7 @@ export const DIALOGS = [
       "Show",
       "Rename or remove this group",
     ],
-    shows: ["CategoryGroupSheet"],
+    shows: ["inventory/CategoryGroupSheet"],
   },
   {
     path: "/purchase-orders/pricelist",
@@ -991,7 +993,7 @@ export const DIALOGS = [
       (page) => page.getByRole("option", { name: /^Przedsiębiorstwo/ }),
       "Add price",
     ],
-    shows: ["PricelistFormModal"],
+    shows: ["purchase_orders/PricelistFormModal"],
   },
   {
     path: "/maker/recipes/:bom",
@@ -1001,7 +1003,7 @@ export const DIALOGS = [
       (page) => page.getByRole("button", { name: /^QA Product/ }),
       /^Edit product QA Product/,
     ],
-    shows: ["ProductDefinitionSheet"],
+    shows: ["shared/ProductDefinitionSheet"],
   },
   {
     path: "/equipment/inspections",
@@ -1009,19 +1011,19 @@ export const DIALOGS = [
     // A plan's button starts with these words on a wide screen and ends with
     // them on a phone, where the whole row is the button.
     press: [/Record inspection/],
-    shows: ["RecordInspectionSheet"],
+    shows: ["equipment/RecordInspectionSheet"],
   },
   {
     path: "/partners/:partner",
     button: "Edit terms",
     press: [salesTab, under("Terms", "Edit")],
-    shows: ["TermsForm"],
+    shows: ["sales/TermsForm"],
   },
   {
     path: "/partners/:partner",
     button: "New standing order",
     press: [salesTab, "New standing order"],
-    shows: ["StandingSheet"],
+    shows: ["sales/StandingSheet"],
   },
   {
     path: "/sales/prices",
@@ -1030,7 +1032,7 @@ export const DIALOGS = [
       (page) => page.getByText("Price lists", { exact: true }),
       /^Edit the list /,
     ],
-    shows: ["EditListSheet"],
+    shows: ["sales/EditListSheet"],
   },
   {
     path: "/sales/orders/:order",
@@ -1040,22 +1042,22 @@ export const DIALOGS = [
       (page) => page.getByRole("button", { name: /typed by hand/ }),
       /^Edit line /,
     ],
-    shows: ["LineSheet"],
+    shows: ["sales/LineSheet"],
   },
   {
     path: "/sales/orders/:order",
     button: "Cancel the order",
-    shows: ["EndSheet"],
+    shows: ["sales/EndSheet"],
   },
   {
     path: "/sales/orders/:offer",
     button: "Confirm",
-    shows: ["ConfirmSheet"],
+    shows: ["sales/ConfirmSheet"],
   },
   {
     path: "/sales/orders/:shipped",
     button: "Record a return",
-    shows: ["ReturnSheet"],
+    shows: ["sales/ReturnSheet"],
   },
   {
     path: "/sales/orders/:shipped",
@@ -1064,30 +1066,30 @@ export const DIALOGS = [
       (page) => page.getByRole("button", { name: /Ready to invoice/ }),
       "Enter invoice number",
     ],
-    shows: ["NumberSheet"],
+    shows: ["sales/NumberSheet"],
   },
   {
     path: "/sales/orders/:short",
     button: "Find a source",
     press: [/^Find a source for /],
-    shows: ["PromiseSheet", "PromiseForm"],
+    shows: ["sales/PromiseSheet", "sales/PromiseForm"],
   },
   {
     path: "/sales/orders/:incoming",
     button: "Refuse",
-    shows: ["RefuseSheet"],
+    shows: ["sales/RefuseSheet"],
   },
   {
     path: "/sales/orders/:incoming",
     button: "Add delivery",
-    shows: ["DeliverySheet"],
+    shows: ["sales/DeliverySheet"],
   },
   {
     path: "/settings/roles",
     button: "Edit permissions",
     press: ["Edit"],
     phonePress: [/^Lagerleitung Kühlhaus/],
-    shows: ["RolePermissionsSheet"],
+    shows: ["settings/RolePermissionsSheet"],
   },
 ];
 
