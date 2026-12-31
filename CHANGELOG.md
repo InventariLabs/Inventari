@@ -229,6 +229,10 @@ under each release's tag:
 
 ### Changed
 
+- **Sign-in and customer pages open with less to download**: a page without an
+  account now fetches only the words it can show, about 27 KiB less before the
+  first screen, and the chart library is fetched when a cost chart is drawn
+  rather than with the recipe and production screens.
 - **Production is redrawn**, from the recipe to the finished goods:
   - A new recipe is written like a card: ingredients are typed line by line
     (`allspice 3 g`, Enter), a name nobody has yet becomes a new product on

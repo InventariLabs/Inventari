@@ -203,7 +203,13 @@ export const ModulesProvider: React.FC<{ children: React.ReactNode }> = ({
     (qc, saved) => {
       qc.setQueryData(queryKeys.modules.personalFocus, saved);
     },
-    { errorFallback: t("modules:errors.updateFailed") },
+    // Read only when signed in: the sign-in pages have no `modules` catalog, and
+    // asking for a key of it would fetch it.
+    {
+      errorFallback: isAuthenticated
+        ? t("modules:errors.updateFailed")
+        : undefined,
+    },
   );
   // The server does not know which modules can stand alone.
   const standsAlone = useSyncExternalStore(moduleRegistry.subscribe, () =>

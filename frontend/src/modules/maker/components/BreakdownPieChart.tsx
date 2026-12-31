@@ -1,11 +1,14 @@
-import { useMemo } from "react";
+import { Suspense, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from "recharts";
 import { Card } from "@/components/ui/Card";
-import { formatNumberLocale, formatQuantityValue } from "@/utils/formatters";
+import { lazyPart } from "@/module-sdk";
 import { overheadParts } from "@/modules/maker/components/overheadParts";
 import type { CostBreakdownResponse } from "@/modules/maker/types/maker";
 import { EmptyState } from "@/components/ui/EmptyState";
+
+const BreakdownDonut = lazyPart(
+  () => import("@/modules/maker/components/BreakdownDonut"),
+);
 
 interface BreakdownPieChartProps {
   breakdown: CostBreakdownResponse;
@@ -24,12 +27,6 @@ const PIE_COLORS = [
 
 function shortTemplateId(id: string): string {
   return id.slice(0, 8);
-}
-
-function formatPct(pct: string | null): string {
-  if (!pct) return "—";
-  // The wire sends "33.333333%"; written the way quantities are.
-  return `${formatQuantityValue(pct)}%`;
 }
 
 /**
@@ -77,38 +74,9 @@ export function BreakdownPieChart({ breakdown }: BreakdownPieChartProps) {
         {t("preview.chart.title")}
       </h3>
       <div className="h-56 w-full">
-        <ResponsiveContainer width="100%" height="100%">
-          <PieChart>
-            <Pie
-              data={slices}
-              dataKey="value"
-              nameKey="name"
-              innerRadius={45}
-              outerRadius={75}
-              paddingAngle={2}
-              stroke="none"
-            >
-              {slices.map((slice) => (
-                <Cell key={slice.fullId} fill={slice.color} />
-              ))}
-            </Pie>
-            <Tooltip
-              contentStyle={{
-                background: "var(--color-surface-card)",
-                border: "1px solid var(--color-border)",
-                borderRadius: 8,
-                fontSize: 12,
-              }}
-              formatter={(_value, _name, item) => {
-                const payload = item.payload as (typeof slices)[number];
-                return [
-                  `${formatNumberLocale(payload.value, 2)} (${formatPct(payload.percentage)})`,
-                  payload.name,
-                ];
-              }}
-            />
-          </PieChart>
-        </ResponsiveContainer>
+        <Suspense fallback={null}>
+          <BreakdownDonut slices={slices} />
+        </Suspense>
       </div>
       {/* Laid out by the page, not the chart: a chart legend has a fixed
           height, and a product name that wraps would paint over the heading

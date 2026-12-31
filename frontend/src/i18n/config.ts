@@ -2,6 +2,7 @@ import i18n, { type BackendModule, type ReadCallback } from "i18next";
 import { initReactI18next } from "react-i18next";
 import LanguageDetector from "i18next-browser-languagedetector";
 
+import { FIRST_PAINT_NAMESPACES } from "./firstPaintNamespaces";
 import { SUPPORTED_LANGUAGES, type Language, resolveLang } from "./languages";
 
 /**
@@ -11,10 +12,11 @@ import { SUPPORTED_LANGUAGES, type Language, resolveLang } from "./languages";
  * language is known before the first render (localStorage or the browser), so
  * nothing flashes in English on the way.
  *
- * `initI18n` fetches the core's namespaces, which is all a page without an
- * account reads. {@link loadModuleCatalogs} fetches the modules' and is
- * awaited before anything of a module is drawn. A key of a module that is
- * switched off fetches that module's catalog when a screen reads it.
+ * `initI18n` fetches {@link FIRST_PAINT_NAMESPACES}, which is all a page without
+ * an account reads. {@link loadAppCatalogs} fetches the rest of the core's and
+ * {@link loadModuleCatalogs} the modules'; both are awaited before what reads
+ * them is drawn. A key of a module that is switched off fetches that module's
+ * catalog when a screen reads it.
  */
 type Bundle = Record<string, unknown>;
 type Loader = () => Promise<Bundle>;
@@ -35,6 +37,8 @@ const moduleLocales = import.meta.glob<Bundle>("../modules/*/i18n/*.json", {
  */
 const LOADERS: Record<string, Loader> = {};
 const CORE_NAMESPACES = new Set<string>();
+/** The core's namespaces that wait for {@link loadAppCatalogs}. */
+const APP_NAMESPACES = new Set<string>();
 const MODULE_NAMESPACES = new Set<string>();
 /** What a language without a file for a namespace has in it. */
 const NO_CATALOG: Loader = () => Promise.resolve({});
@@ -45,6 +49,9 @@ for (const [path, load] of Object.entries(coreLocales)) {
   const [, lang, ns] = match;
   LOADERS[`${lang}/${ns}`] = load;
   CORE_NAMESPACES.add(ns);
+  if (!(FIRST_PAINT_NAMESPACES as readonly string[]).includes(ns)) {
+    APP_NAMESPACES.add(ns);
+  }
 }
 
 for (const [path, load] of Object.entries(moduleLocales)) {
@@ -166,17 +173,19 @@ function loadEnglish(): Promise<void> {
 const fetchedOnMiss = new Set<string>();
 
 /**
- * Fetch the catalog of a module a screen has just read a key of, then redraw.
+ * Fetch the catalog a screen has just read a key of, then redraw.
  *
  * Only the catalogs of the modules switched on are held, and some screens
- * speak of the others: the audit log, the AI settings. Asked for once: the
+ * speak of the others: the audit log, the AI settings. A core namespace past
+ * the first paint misses only where nothing awaited it, as on a public page
+ * that uses the application's words. Asked for once: the
  * redraw reads the key again, and a catalog that did not arrive must not be
  * asked for in a loop.
  */
 function loadOnMiss(namespace: string): void {
   if (fetchedOnMiss.has(namespace)) return;
   fetchedOnMiss.add(namespace);
-  void loadModuleCatalogs([namespace]).then(() => {
+  void loadCatalogs([namespace]).then(() => {
     i18n.emit("languageChanged", i18n.language);
   });
 }
@@ -201,7 +210,7 @@ export async function initI18n(): Promise<typeof i18n> {
       // translation. Read as missing, it would render the key.
       returnEmptyString: true,
       defaultNS: "common",
-      ns: [...CORE_NAMESPACES],
+      ns: [...FIRST_PAINT_NAMESPACES],
       // Every module's catalog is a request of its own. At i18next's default
       // of ten at a time an organization with every module on would wait three
       // round trips for them.
@@ -222,7 +231,7 @@ export async function initI18n(): Promise<typeof i18n> {
         // subtitle renders one.
         if (!key) return;
         if (
-          MODULE_NAMESPACES.has(namespace) &&
+          (MODULE_NAMESPACES.has(namespace) || APP_NAMESPACES.has(namespace)) &&
           !i18n.hasResourceBundle(i18n.language, namespace)
         ) {
           loadOnMiss(namespace);
@@ -270,6 +279,15 @@ export async function initI18n(): Promise<typeof i18n> {
   return i18n;
 }
 
+async function loadCatalogs(namespaces: string[]): Promise<boolean> {
+  await i18n.loadNamespaces(namespaces);
+  const arrived = (language: string) =>
+    namespaces.every((ns) => i18n.hasResourceBundle(language, ns));
+  if (arrived(i18n.language)) return true;
+  await loadEnglish();
+  return arrived("en");
+}
+
 /**
  * Fetch the named modules' catalogs, on top of the core's. A name without one
  * (`core`, `settings`) is passed over.
@@ -279,16 +297,18 @@ export async function initI18n(): Promise<typeof i18n> {
  * too. False means a catalog arrived neither in the reader's language nor in
  * English, and a screen would speak in keys.
  */
-export async function loadModuleCatalogs(
+export function loadModuleCatalogs(
   modules: readonly string[],
 ): Promise<boolean> {
-  const wanted = modules.filter((name) => MODULE_NAMESPACES.has(name));
-  await i18n.loadNamespaces(wanted);
-  const arrived = (language: string) =>
-    wanted.every((ns) => i18n.hasResourceBundle(language, ns));
-  if (arrived(i18n.language)) return true;
-  await loadEnglish();
-  return arrived("en");
+  return loadCatalogs(modules.filter((name) => MODULE_NAMESPACES.has(name)));
+}
+
+/**
+ * Fetch the core's catalogs that the first paint left out. Awaited before the
+ * signed-in application is drawn; false as for {@link loadModuleCatalogs}.
+ */
+export function loadAppCatalogs(): Promise<boolean> {
+  return loadCatalogs([...APP_NAMESPACES]);
 }
 
 /**
@@ -297,7 +317,7 @@ export async function loadModuleCatalogs(
  *
  * False means the chunks did not arrive, and a browser keeps a failed
  * `import()` failed for the life of the page, so only a reload can fetch them
- * again. `common` stands for the whole core: its namespaces ship in one chunk
+ * again. `common` stands for the first paint: its namespaces ship in one chunk
  * per language, and every language has `common`.
  */
 export function catalogArrived(): boolean {
