@@ -6,8 +6,8 @@ import type { DateInputPanel } from "./DateInputPanel";
 let fetched: typeof DateInputPanel | undefined;
 
 /**
- * Fetches the calendar, which no screen waits for: a date field asks for it once
- * it stands, so it is there when opened, also after the signal has gone.
+ * Fetches the calendar, which no screen waits for. A date field asks for it as
+ * soon as it stands, so it is there when opened, also after the signal has gone.
  */
 export const loadCalendar = () =>
   import("./DateInputPanel").then((m) => (fetched = m.DateInputPanel));
