@@ -52,7 +52,8 @@ CardHeader.displayName = "CardHeader";
 interface CardTitleProps extends React.HTMLAttributes<HTMLHeadingElement> {
   /**
    * The shell owns `h1`, so card titles default to `h2`; `h3` only inside a
-   * section with its own `h2`, `h1` only on a page without an account.
+   * section with its own `h2`, `h1` only where the shell draws no title: a
+   * page without an account, or a screen that names itself.
    */
   as?: "h1" | "h2" | "h3" | "h4";
 }

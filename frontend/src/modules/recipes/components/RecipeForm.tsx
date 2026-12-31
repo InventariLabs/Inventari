@@ -4,7 +4,7 @@ import { ArrowLeft, Pencil } from "lucide-react";
 
 import { resolveLang } from "@/i18n/languages";
 import { Button } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
+import { Card, CardTitle } from "@/components/ui/Card";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Input } from "@/components/ui/Input";
 import { Textarea } from "@/components/ui/Textarea";
@@ -655,7 +655,11 @@ function Heading({
       <div className="flex items-start gap-3">
         {/* The name is a field here, so the page's heading is said apart. In
             this row it takes no room: a phone's header bar says it instead. */}
-        {!isPhone && <h2 className="sr-only">{words.title}</h2>}
+        {!isPhone && (
+          <CardTitle as="h1" className="sr-only">
+            {words.title}
+          </CardTitle>
+        )}
         {!isPhone && (
           <Button
             type="button"

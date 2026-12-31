@@ -127,9 +127,9 @@ export default function RotationAnalysisCard({
                 <AlertCircle className="text-on-danger" size={24} />
               </div>
               <div>
-                <h3 className="font-semibold text-on mb-1">
+                <h2 className="font-semibold text-on mb-1">
                   {t("stats:analytics.rotation.deadStockValue")}
-                </h3>
+                </h2>
                 <StatFigure tone="danger">
                   {money(data.dead_stock_value ?? 0)}
                 </StatFigure>
@@ -141,9 +141,9 @@ export default function RotationAnalysisCard({
       {/* Category Breakdown */}
       {data.rotation_by_category && data.rotation_by_category.length > 0 && (
         <Card className="p-6 border border-transparent">
-          <h3 className="text-sm font-semibold text-on-muted uppercase tracking-[0.2em] mb-4 md:mb-6 ml-1">
+          <h2 className="text-sm font-semibold text-on-muted uppercase tracking-[0.2em] mb-4 md:mb-6 ml-1">
             {t("stats:analytics.rotation.byCategory")}
-          </h3>
+          </h2>
           <div className="space-y-4">
             {data.rotation_by_category.map((cat, idx) => (
               <div key={idx}>
@@ -192,9 +192,9 @@ export default function RotationAnalysisCard({
       {/* Slow Movers List */}
       {data.slow_movers && data.slow_movers.length > 0 && (
         <Card className="p-6 border border-transparent">
-          <h3 className="text-sm font-semibold text-on-muted uppercase tracking-[0.2em] mb-4 ml-1">
+          <h2 className="text-sm font-semibold text-on-muted uppercase tracking-[0.2em] mb-4 ml-1">
             {t("stats:analytics.rotation.slowMovers")}
-          </h3>
+          </h2>
           <div className="space-y-3">
             {slowRows.map((item, idx) => (
               <div
@@ -227,9 +227,9 @@ export default function RotationAnalysisCard({
       {/* Dead Stock List */}
       {data.dead_stock && data.dead_stock.length > 0 && (
         <Card className="p-6 bg-red-50 border border-red-200">
-          <h3 className="text-sm font-semibold text-on uppercase tracking-[0.2em] mb-4 ml-1">
+          <h2 className="text-sm font-semibold text-on uppercase tracking-[0.2em] mb-4 ml-1">
             {t("stats:analytics.rotation.deadStock")}
-          </h3>
+          </h2>
           <div className="space-y-3">
             {deadRows.map((item, idx) => (
               <div

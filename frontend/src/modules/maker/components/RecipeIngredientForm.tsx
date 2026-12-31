@@ -225,14 +225,14 @@ export function RecipeIngredientForm({
       className={cn("border-t border-border pt-3 space-y-3", className)}
       data-holds-input={!untouched || undefined}
     >
-      <h4
+      <h3
         className={cn(
           "text-xs uppercase tracking-widest text-on-muted font-medium",
           PHONE_FORM_SECTION_TITLE,
         )}
       >
         {start.title}
-      </h4>
+      </h3>
       <div className={cn("grid grid-cols-1 gap-x-2 gap-y-1.5", layout.grid)}>
         <div className="min-w-0">
           {child ? (

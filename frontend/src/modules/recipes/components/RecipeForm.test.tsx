@@ -157,6 +157,14 @@ describe("RecipeForm — leaving a filled page", () => {
   });
 });
 
+describe("RecipeForm — the page's title", () => {
+  it("is the one h1, where the shell draws none", () => {
+    renderForm({ onSubmit: vi.fn(), onCancel: vi.fn() });
+
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+  });
+});
+
 describe("RecipeForm — photo", () => {
   it("hands the picked photo to onSubmit in create mode", async () => {
     const onSubmit = vi.fn();

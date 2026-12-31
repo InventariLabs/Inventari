@@ -96,6 +96,18 @@ describe("PartnerList", () => {
     await userEvent.click(screen.getByText("Acme Foods"));
     expect(onOpen).toHaveBeenCalledWith(partner);
   });
+
+  it("opens the partner with Tab and Enter alone", async () => {
+    const onOpen = vi.fn();
+    const user = userEvent.setup();
+    render(<PartnerList partners={[partner]} {...handlers} onOpen={onOpen} />);
+
+    await user.tab();
+    expect(screen.getByRole("button", { name: "Acme Foods" })).toHaveFocus();
+    await user.keyboard("{Enter}");
+
+    expect(onOpen).toHaveBeenCalledExactlyOnceWith(partner);
+  });
 });
 
 describe("PartnerList on a phone", () => {

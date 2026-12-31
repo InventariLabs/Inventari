@@ -474,9 +474,9 @@ export default function CategoriesPage() {
                       />
                     </div>
                     <div className="min-w-0 w-full">
-                      <h3 className="break-words text-sm font-semibold text-on">
+                      <h2 className="break-words text-sm font-semibold text-on">
                         {categoryLabel(t, category.code, category.name)}
-                      </h3>
+                      </h2>
                       {category.items_count != null && (
                         <Link
                           to={`/inventory/items?category_id=${category.id}`}

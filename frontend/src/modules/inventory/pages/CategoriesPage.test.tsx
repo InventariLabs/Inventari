@@ -20,6 +20,7 @@ import {
 } from "@/hooks/useModulePageHeader";
 import { signInWith, signOut } from "@/test/auth";
 import { onePage } from "@/test/mocks/page";
+import { SUPPORTED_LANGUAGES, isCommunityLanguage } from "@/i18n/languages";
 
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn() },
@@ -830,5 +831,26 @@ describe("CategoriesPage — Add Category opens empty", () => {
     );
 
     expect(await openForm(user)).toHaveValue("");
+  });
+});
+
+describe("CategoriesPage — the count's name", () => {
+  const catalogs = import.meta.glob<Record<string, string>>(
+    "../../../i18n/locales/*/categories.json",
+    { eager: true, import: "default" },
+  );
+  // A community language ships at whatever it has.
+  const maintained = SUPPORTED_LANGUAGES.filter(
+    (code) => !isCommunityLanguage(code),
+  );
+
+  it.each(maintained)("starts with what the chip shows (%s)", (code) => {
+    const words = catalogs[`../../../i18n/locales/${code}/categories.json`];
+    const forms = Object.keys(words).filter((key) => /^itemsCount_/.test(key));
+    expect(forms).not.toHaveLength(0);
+    for (const key of forms) {
+      const spoken = words[key.replace("itemsCount_", "itemsCountAria_")];
+      expect(spoken.startsWith(`{{count}} ${words[key]} `), key).toBe(true);
+    }
   });
 });

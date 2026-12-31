@@ -38,9 +38,9 @@ export function MealPlanCard({
       >
         <div className="flex items-start justify-between gap-2">
           <div className="flex-1 min-w-0">
-            <h3 className="font-semibold text-sm leading-snug line-clamp-2 break-words group-hover:text-primary-600 transition-colors">
+            <h2 className="font-semibold text-sm leading-snug line-clamp-2 break-words group-hover:text-primary-600 transition-colors">
               {planName}
-            </h3>
+            </h2>
             <div className="flex items-center gap-1.5 text-xs text-on-muted mt-1">
               <Calendar size={12} />
               <span>{formatDateRange(plan.start_date, plan.end_date)}</span>

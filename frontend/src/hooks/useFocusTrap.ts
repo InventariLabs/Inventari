@@ -34,6 +34,24 @@ if (typeof document !== "undefined") {
   );
 }
 
+/** The active traps, oldest first: only the newest one moves focus. */
+const activeTraps: HTMLElement[] = [];
+
+/** Layers drawn outside the trapped panel that keep their own keys. */
+const OWN_LAYER =
+  '[role="dialog"], [role="alertdialog"], [role="listbox"], [role="menu"], [data-radix-popper-content-wrapper]';
+
+/** What Tab can reach: not a `tabindex="-1"` control, nor one that is not drawn. */
+function tabbableIn(container: HTMLElement): HTMLElement[] {
+  return Array.from(
+    container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTORS),
+  ).filter(
+    (element) =>
+      element.tabIndex >= 0 &&
+      (element.checkVisibility?.({ visibilityProperty: true }) ?? true),
+  );
+}
+
 /** Traps keyboard focus in the container the returned ref is attached to. */
 export function useFocusTrap<T extends HTMLElement = HTMLDivElement>(
   isActive: boolean,
@@ -66,33 +84,38 @@ export function useFocusTrap<T extends HTMLElement = HTMLDivElement>(
     }
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key !== "Tab") return;
+      if (
+        e.key !== "Tab" ||
+        activeTraps[activeTraps.length - 1] !== container
+      ) {
+        return;
+      }
 
-      const focusable = Array.from(
-        container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTORS),
-      );
+      const focusable = tabbableIn(container);
       if (focusable.length === 0) return;
 
       const first = focusable[0];
       const last = focusable[focusable.length - 1];
+      const current = document.activeElement;
+      const inside = container.contains(current);
+      if (!inside && current?.closest(OWN_LAYER)) return;
 
-      if (e.shiftKey) {
-        if (document.activeElement === first) {
-          e.preventDefault();
-          last.focus();
-        }
-      } else {
-        if (document.activeElement === last) {
-          e.preventDefault();
-          first.focus();
-        }
+      // Focus on the panel or outside it (its element gone) goes back in.
+      const stray = !inside || current === container;
+      if (
+        e.shiftKey ? stray || current === first : !inside || current === last
+      ) {
+        e.preventDefault();
+        (e.shiftKey ? last : first).focus();
       }
     };
 
+    activeTraps.push(container);
     document.addEventListener("keydown", handleKeyDown);
 
     return () => {
       document.removeEventListener("keydown", handleKeyDown);
+      activeTraps.splice(activeTraps.lastIndexOf(container), 1);
       const previous = previousFocusRef.current;
       if (
         previous instanceof HTMLElement &&

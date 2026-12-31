@@ -9,7 +9,7 @@ import {
   Loader2,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
+import { Card, CardTitle } from "@/components/ui/Card";
 import { QueryError, StaleRecordNotice } from "@/components/ui/QueryResult";
 import { apiErrorStatus, isNotFoundError } from "@/lib/errors";
 import { makeTDynamic } from "@/lib/i18nHelpers";
@@ -104,9 +104,10 @@ export default function LabelScanPage() {
       <div className="min-h-[60vh] flex items-center justify-center bg-surface p-6">
         <Card className="max-w-sm w-full p-8 text-center">
           <AlertCircle className="mx-auto mb-4 text-red-500" size={48} />
-          <h2 className="text-xl font-semibold text-on">
+          {/* The shell draws no title here: the screen names itself. */}
+          <CardTitle as="h1" className="text-xl max-md:text-xl">
             {t("labels:scanNotFound")}
-          </h2>
+          </CardTitle>
           <p className="text-on-secondary mb-2 font-mono text-sm">{code}</p>
           <p className="text-on-muted text-sm mb-4 md:mb-6">
             {canWrite
@@ -170,12 +171,13 @@ export default function LabelScanPage() {
           </span>
         </div>
 
-        <p
-          className="font-mono text-xl font-bold text-on mb-2"
+        <CardTitle
+          as="h1"
+          className="font-mono text-xl max-md:text-xl font-bold mb-2"
           data-testid="label-short-code"
         >
           {shortCode}
-        </p>
+        </CardTitle>
 
         {data.item && (
           <p className="text-on-secondary mb-1 font-medium">{data.item.name}</p>

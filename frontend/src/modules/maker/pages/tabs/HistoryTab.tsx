@@ -112,9 +112,9 @@ export function HistoryTab({ recipe }: HistoryTabProps) {
 
   return (
     <Card className="p-4 space-y-3">
-      <h3 className="text-xs uppercase tracking-widest text-on-muted font-medium">
+      <h2 className="text-xs uppercase tracking-widest text-on-muted font-medium">
         {t("detail.history.title")}
-      </h3>
+      </h2>
       {/* In view, since a header's hover title never reaches a finger. */}
       <p id={resultDefinitionId} className="text-xs text-on-muted">
         {resultTerm.label}: {resultTerm.definition}

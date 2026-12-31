@@ -175,9 +175,9 @@ export default function ScanCameraView({
           <div className="w-32 h-32 bg-surface-card text-primary-600 rounded-2xl flex items-center justify-center mb-10 shadow-md ring-1 ring-gray-100">
             <Camera size={64} strokeWidth={1.2} />
           </div>
-          <h3 className="text-on font-semibold text-xl mb-4 tracking-tight">
+          <h2 className="text-on font-semibold text-xl mb-4">
             {tScan("desktopTitle")}
-          </h3>
+          </h2>
           <p className="text-on-secondary text-lg max-w-sm mb-12 font-medium leading-relaxed">
             {tScan("desktopDesc")}
           </p>

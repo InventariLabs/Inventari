@@ -50,9 +50,9 @@ export function RecipesAiSettings() {
           <ChefHat size={18} strokeWidth={2.5} />
         </div>
         <div>
-          <h3 className="text-sm font-semibold text-on">
+          <h2 className="text-sm font-semibold text-on">
             {t("settings.aiSection.title")}
-          </h3>
+          </h2>
           <p className="text-xs font-medium text-on-muted uppercase tracking-wider mt-0.5">
             {t("settings.aiSection.subtitle")}
           </p>

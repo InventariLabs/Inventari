@@ -190,7 +190,7 @@ function DictionaryPager({
 }
 
 export default function IngredientDefaultsPage() {
-  const { t, i18n } = useTranslation("recipes");
+  const { t, i18n } = useTranslation(["recipes", "common"]);
   const lang = resolveLang(i18n.language);
 
   // Reading a label is the vision module asking the nutrition module's
@@ -482,7 +482,7 @@ export default function IngredientDefaultsPage() {
       )}
 
       {!isPhone ? (
-        <div className="rounded-xl border border-border bg-surface-card overflow-x-auto">
+        <div className="relative overflow-x-auto rounded-xl border border-border bg-surface-card">
           <table className="w-full text-sm">
             {/* Every figure in this table shares one denominator: "Protein 12"
                 is a number without a measure. */}
@@ -518,7 +518,9 @@ export default function IngredientDefaultsPage() {
                 <th className="text-left px-3 py-2.5 text-xs font-medium text-on-secondary uppercase tracking-wide">
                   {t("ingredient_defaults.col_source")}
                 </th>
-                <th className="w-10" />
+                <th className="w-10">
+                  <span className="sr-only">{t("common:actions.title")}</span>
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">

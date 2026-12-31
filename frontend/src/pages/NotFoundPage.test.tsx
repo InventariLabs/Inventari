@@ -114,6 +114,12 @@ describe("NotFoundPage", () => {
     );
   });
 
+  it.each(["/nothing-here", "/shopping-lists"])("has one h1 at %s", (path) => {
+    renderAt(path);
+
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+  });
+
   it("keeps the plain 404 for an address no module claims", () => {
     renderAt("/nothing-here");
 

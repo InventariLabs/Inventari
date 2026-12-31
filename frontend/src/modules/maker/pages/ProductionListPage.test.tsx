@@ -1,8 +1,9 @@
 import type { ReactNode } from "react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, useLocation, useNavigate } from "react-router-dom";
 import { writeJson } from "@/lib/localStorage";
 import {
   PageHeaderContext,
@@ -87,7 +88,7 @@ vi.mock("@/modules/maker/hooks/useProduction", () => ({
   }),
 }));
 
-function renderPage(address = "/maker") {
+function renderPage(address = "/maker", beside: ReactNode = null) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <PageHeaderContext.Provider
@@ -101,11 +102,46 @@ function renderPage(address = "/maker") {
       <QueryClientProvider client={qc}>
         <MemoryRouter initialEntries={[address]}>
           <ProductionListPage />
+          {beside}
         </MemoryRouter>
       </QueryClientProvider>
     </PageHeaderContext.Provider>,
   );
 }
+
+function Whereabouts() {
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
+  return (
+    <>
+      <output data-testid="path">{pathname}</output>
+      <button onClick={() => void navigate(-1)}>Browser back</button>
+    </>
+  );
+}
+
+describe("ProductionListPage run card from the keyboard", () => {
+  it("opens the run once, so one step back returns to the list", async () => {
+    listData = {
+      items: [order],
+      total: 1,
+      limit: 50,
+      offset: 0,
+      has_more: false,
+    };
+    const user = userEvent.setup();
+    renderPage("/maker", <Whereabouts />);
+
+    screen.getByRole("link", { name: "Jar" }).focus();
+    await user.keyboard("{Enter}");
+    expect(screen.getByTestId("path")).toHaveTextContent(
+      "/maker/production/ord-1",
+    );
+    await user.click(screen.getByRole("button", { name: "Browser back" }));
+
+    expect(screen.getByTestId("path")).toHaveTextContent(/^\/maker$/);
+  });
+});
 
 describe("ProductionListPage duplicate", () => {
   beforeEach(() => {

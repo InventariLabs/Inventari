@@ -89,14 +89,131 @@ const iconOnlyControlName = {
   },
 };
 
+// ─── Local rule: a clickable row needs a keyboard route ──────────────────
+// `recommended` counts a table row or cell as interactive, and reads nothing
+// into a component such as <Card>, so a click handler on either passes it with
+// no way in from the keyboard. Here such an element must have its own tabIndex
+// and onKeyDown, or hold something that does what its click does: a link to the
+// same place, or a control calling the same function. A <div> or <li> is
+// click-events-have-key-events' own.
+const ROW_ELEMENTS = new Set([
+  "tr",
+  "td",
+  "th",
+  "Th",
+  "TableRow",
+  "TableCell",
+  "Card",
+]);
+const ROUTE_ATTRIBUTES = new Set([
+  "onClick",
+  "onChange",
+  "onOpen",
+  "onSelect",
+  "to",
+  "href",
+]);
+// What a row's handler calls on the way to what it does.
+const NOT_AN_ACTION =
+  /(^|\.)(stopPropagation|preventDefault|closest|contains|openOnRowClick)$/;
+
+const rowKeyboardRoute = {
+  meta: {
+    type: "problem",
+    docs: {
+      description: "a clickable table row or card needs a keyboard route",
+    },
+    schema: [],
+    messages: {
+      noRoute:
+        "Only a pointer can use this click. Put a link or a button in it that does the same (to the same address, or calling the same function), or give it tabIndex and onKeyDown.",
+    },
+  },
+  create(context) {
+    const source = context.sourceCode;
+
+    const visit = (node, found) => {
+      found(node);
+      for (const key of source.visitorKeys[node.type] ?? []) {
+        for (const child of [node[key]].flat()) {
+          if (child) visit(child, found);
+        }
+      }
+    };
+
+    const actionsOf = (handler) => {
+      if (handler.type === "Identifier" || handler.type === "MemberExpression") {
+        return [source.getText(handler)];
+      }
+      const actions = [];
+      visit(handler, (node) => {
+        if (node.type !== "CallExpression") return;
+        const callee = source.getText(node.callee);
+        if (NOT_AN_ACTION.test(callee)) return;
+        // A navigation is the same when it goes to the same address.
+        actions.push(
+          callee === "navigate" && node.arguments[0]
+            ? source.getText(node.arguments[0])
+            : callee,
+        );
+      });
+      return actions;
+    };
+
+    const names = (text, action) =>
+      new RegExp(
+        `(?<![\\w.])${action.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?!\\w)`,
+      ).test(text);
+
+    return {
+      JSXElement(node) {
+        const { name, attributes } = node.openingElement;
+        if (name.type !== "JSXIdentifier" || !ROW_ELEMENTS.has(name.name)) {
+          return;
+        }
+        const attribute = (wanted) =>
+          attributes.find((a) => a.name?.name === wanted);
+        const click = attribute("onClick")?.value?.expression;
+        if (!click) return;
+        if (attribute("tabIndex") && attribute("onKeyDown")) return;
+        const actions = actionsOf(click);
+        if (actions.length === 0) return;
+
+        let routed = false;
+        for (const child of node.children) {
+          visit(child, (inner) => {
+            if (
+              inner.type !== "JSXAttribute" ||
+              !ROUTE_ATTRIBUTES.has(inner.name.name) ||
+              !inner.value
+            ) {
+              return;
+            }
+            const text = source.getText(inner.value);
+            routed ||= actions.some((action) => names(text, action));
+          });
+        }
+        if (!routed) {
+          context.report({ node: node.openingElement, messageId: "noRoute" });
+        }
+      },
+    };
+  },
+};
+
 const jsxA11yWithLocalRules = {
   ...jsxA11y,
-  rules: { ...jsxA11y.rules, "icon-only-control-name": iconOnlyControlName },
+  rules: {
+    ...jsxA11y.rules,
+    "icon-only-control-name": iconOnlyControlName,
+    "row-keyboard-route": rowKeyboardRoute,
+  },
 };
 
 const a11yRules = {
   ...jsxA11y.flatConfigs.recommended.rules,
   "jsx-a11y/icon-only-control-name": "error",
+  "jsx-a11y/row-keyboard-route": "error",
 };
 
 const timersInEffects = {

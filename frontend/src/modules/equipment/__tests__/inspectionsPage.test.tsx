@@ -178,6 +178,16 @@ describe("inspections — the due list", () => {
     expect(cards[1]).toHaveTextContent("SN-100042 · Boiler service");
   });
 
+  it("names a phone's row by what it shows, then by what a tap does", async () => {
+    mockPhoneViewport();
+    renderPage();
+
+    const [card] = await screen.findAllByTestId("inspection-term-card");
+    const row = within(card).getByRole("button", { name: /^Boiler a/ });
+    expect(row).not.toHaveAttribute("aria-label");
+    expect(row).toHaveAccessibleName(/Boiler service.*Record inspection$/);
+  });
+
   it("offers a reader neither recording nor a new plan", async () => {
     signInWith(["equipment:read", "items:read"]);
     renderPage();

@@ -155,9 +155,9 @@ export function CompositionTab({ recipe }: CompositionTabProps) {
   ) : (
     <Card className="p-4 space-y-3">
       <div>
-        <h3 className="text-xs uppercase tracking-widest text-on-muted font-medium">
+        <h2 className="text-xs uppercase tracking-widest text-on-muted font-medium">
           {t("composition.ingredientsTitle")}
-        </h3>
+        </h2>
         <p className="text-xs text-on-muted mt-0.5">
           {t("composition.perBatchHint")}
         </p>

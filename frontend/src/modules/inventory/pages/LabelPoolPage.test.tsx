@@ -1069,7 +1069,31 @@ describe("LabelPoolPage", () => {
       );
     });
 
-    it("deletes a label freed from its row although the confirmation ticked it", async () => {
+    it("leaves a row unticked by a click in the confirmation it raised", async () => {
+      server.use(
+        http.get("/api/v1/labels/pool", () =>
+          HttpResponse.json({
+            items: [poolItem("9", "OLD-0009", true)],
+            total: 1,
+            limit: 50,
+            offset: 0,
+            has_more: false,
+          }),
+        ),
+      );
+      renderPage();
+      await screen.findByText(/OLD-0009/i);
+
+      fireEvent.click(
+        screen.getByRole("button", { name: "Free label OLD-0009" }),
+      );
+      const question = await screen.findByRole("alertdialog");
+      fireEvent.click(within(question).getByRole("heading"));
+
+      expect(screen.queryByText("1 selected")).not.toBeInTheDocument();
+    });
+
+    it("deletes a label ticked while in use and then freed from its row", async () => {
       let assigned = true;
       const deleted: string[] = [];
       server.use(
@@ -1095,14 +1119,17 @@ describe("LabelPoolPage", () => {
       await screen.findByText(/OLD-0009/i);
 
       fireEvent.click(
+        screen.getByRole("checkbox", { name: "Select label OLD-0009" }),
+      );
+      fireEvent.click(
         screen.getByRole("button", { name: "Free label OLD-0009" }),
       );
       fireEvent.click(
         await screen.findByRole("button", { name: "Free label" }),
       );
 
-      // The refetched row is free; the dialog's click left it ticked with the
-      // row as it was, and Delete Selected must still read the freed row.
+      // The row was ticked while in use; Delete Selected must read it as
+      // refetched, free.
       await waitFor(() =>
         expect(
           screen.getByRole("button", { name: "Delete label OLD-0009" }),

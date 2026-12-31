@@ -162,9 +162,9 @@ export default function MyAssetsPage() {
       {assets.length === 0 ? (
         <Card className="p-8 text-center">
           <Monitor size={48} className="text-on-muted/40 mb-4 mx-auto" />
-          <h3 className="text-base md:text-lg font-semibold text-on mb-1">
+          <h2 className="text-base md:text-lg font-semibold text-on mb-1">
             {t("my_assets.empty", "No assets assigned to you")}
-          </h3>
+          </h2>
           <p className="text-sm text-on-muted">
             {t(
               "my_assets.empty_hint",
@@ -203,9 +203,9 @@ export default function MyAssetsPage() {
                   )}
                   <div className="flex-1 min-w-0">
                     <div className="mb-1 flex flex-wrap items-center gap-2">
-                      <h4 className="row-name grow basis-40 text-sm font-medium">
+                      <h2 className="row-name grow basis-40 text-sm font-medium">
                         {asset.item_name}
-                      </h4>
+                      </h2>
                       <span className="shrink-0">
                         <AssetStatusBadge status={asset.equipment_status} />
                       </span>
@@ -284,10 +284,10 @@ export default function MyAssetsPage() {
       )}
 
       <div className="flex items-center justify-between">
-        <h3 className="text-sm font-medium text-on-muted flex items-center gap-2">
+        <h2 className="text-sm font-medium text-on-muted flex items-center gap-2">
           <History size={14} />
           {t("my_assets.history_title", "Assignment History")}
-        </h3>
+        </h2>
         <Button
           variant="ghost"
           size="sm"
@@ -317,6 +317,7 @@ export default function MyAssetsPage() {
               {history.map((h) => (
                 <PhoneListRow
                   key={h.assignment_id}
+                  titleAs="h3"
                   title={h.item_name}
                   to={`/equipment/${h.item_id}`}
                   subValue={

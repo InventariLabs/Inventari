@@ -137,6 +137,35 @@ describe("ModuleRegistry.warnOrphanedNav", () => {
     expect(warn).not.toHaveBeenCalled();
   });
 
+  it("accepts a link into the module it needs, whose route renders in another shell", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const name = unique("linknav");
+    const guest = unique("guestnav");
+
+    moduleRegistry.register({
+      name,
+      routes: [{ path: "/things", component: Page }],
+      moduleNav: {
+        basePath: "/things",
+        items: [
+          {
+            path: "/core/places",
+            labelKey: "x",
+            icon: Home,
+            requiresModules: [guest],
+          },
+        ],
+      },
+    });
+    moduleRegistry.register({
+      name: guest,
+      routes: [{ path: "/core/places", component: Page, shell: "core" }],
+    });
+    moduleRegistry.warnOrphanedNav([name, guest]);
+
+    expect(warn).not.toHaveBeenCalled();
+  });
+
   it("warns again once the module a nav item needs is on but supplies no route", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const name = unique("gatednav");

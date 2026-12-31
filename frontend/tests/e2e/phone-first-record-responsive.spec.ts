@@ -152,7 +152,7 @@ const ROUTES: ListRoute[] = [
     path: "/equipment/assets",
     record: testid("asset-card"),
   },
-  { name: "my equipment", path: "/equipment/my", record: css("main h3") },
+  { name: "my equipment", path: "/equipment/my", record: css("main h2") },
   {
     // Every place is a row here; the link to its assets appears only once
     // something stands in it, so the link is not the row a reader meets first.
@@ -192,7 +192,7 @@ const ROUTES: ListRoute[] = [
   {
     name: "meal planner",
     path: "/recipes/meal-planner",
-    record: css("main h3"),
+    record: css("main h2"),
   },
   {
     name: "shopping lists",

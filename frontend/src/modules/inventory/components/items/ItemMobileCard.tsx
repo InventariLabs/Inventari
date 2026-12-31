@@ -246,7 +246,7 @@ export default memo(function ItemMobileCard({
         {/* The name is stretched over the card (§2.3a); while selecting it labels
             the checkbox, so the two interactions never share a target. */}
         <div className="flex-1 min-w-0">
-          <h3 className="mb-1">
+          <h2 className="mb-1">
             {selectionMode ? (
               <label
                 htmlFor={checkboxId}
@@ -263,7 +263,7 @@ export default memo(function ItemMobileCard({
                 {name}
               </ProductNameLink>
             )}
-          </h3>
+          </h2>
 
           {!several && <ItemIdentifiers item={item} t={t} />}
 

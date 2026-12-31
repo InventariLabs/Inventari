@@ -60,7 +60,7 @@ export default function EquipmentImageUpload({
             </Button>
           </div>
         ) : (
-          <label className="flex flex-col items-center justify-center gap-2 p-6 border border-dashed border-border rounded-lg cursor-pointer hover:border-primary-400 transition-colors">
+          <label className="relative has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring flex flex-col items-center justify-center gap-2 p-6 border border-dashed border-border rounded-lg cursor-pointer hover:border-primary-400 transition-colors">
             <ImageIcon size={24} className="text-on-muted" />
             <span className="text-xs text-on-muted">
               {t("form.upload_image", "Click to upload image")}
@@ -68,7 +68,7 @@ export default function EquipmentImageUpload({
             <input
               type="file"
               accept="image/*"
-              className="hidden"
+              className="sr-only"
               onChange={(e) => {
                 const file = e.target.files?.[0] ?? null;
                 if (file) {

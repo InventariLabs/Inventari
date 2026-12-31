@@ -25,7 +25,7 @@ import {
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 
 export default function AlwaysAtHomePage() {
-  const { t } = useTranslation("recipes");
+  const { t } = useTranslation(["recipes", "common"]);
   const canWrite = useCanWrite("recipes");
   const isPhone = useMediaQuery(PHONE_QUERY);
   const { setHeader } = useModulePageHeader();
@@ -170,7 +170,11 @@ export default function AlwaysAtHomePage() {
                       <th className="px-4 py-2.5 font-medium text-on-secondary">
                         {t("common:form.name")}
                       </th>
-                      <th className="px-4 py-2.5 font-medium text-on-secondary w-20" />
+                      <th className="px-4 py-2.5 font-medium text-on-secondary w-20">
+                        <span className="sr-only">
+                          {t("common:actions.title")}
+                        </span>
+                      </th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">

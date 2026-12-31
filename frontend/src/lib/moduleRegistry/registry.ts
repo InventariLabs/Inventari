@@ -13,27 +13,25 @@ import type {
   CoreFormName,
   FrontendModule,
   ListFilterContributor,
+  ModuleNavItem,
 } from "./moduleInterfaces";
 
 /**
- * The paths of the nav items a module shows, as written.
+ * The nav items a module shows, their paths as written.
  *
  * Not resolved against `basePath`: the shell links each item as written, so a
  * relative path links nowhere and the check here has to see it.
  */
-function shownNavPaths(
+function shownNavItems(
   mod: FrontendModule,
   isRegistered: (name: string) => boolean,
-): string[] {
+): ModuleNavItem[] {
   // An item whose `requiresModules` are all off is not shown, so no route has
   // to answer it.
-  return mod
-    .moduleNav!.items.filter(
-      (item) =>
-        !item.requiresModules?.length ||
-        item.requiresModules.some(isRegistered),
-    )
-    .map((item) => item.path);
+  return mod.moduleNav!.items.filter(
+    (item) =>
+      !item.requiresModules?.length || item.requiresModules.some(isRegistered),
+  );
 }
 
 function matchPathPattern(navPath: string, routePath: string): boolean {
@@ -108,8 +106,10 @@ class ModuleRegistry {
         ...module.routes,
         ...hosted.filter((r) => r.shell === module.name),
       ];
-      const paths = shownNavPaths(module, (n) => enabled.has(n));
-      const relative = paths.filter((p) => !p.startsWith("/"));
+      const items = shownNavItems(module, (n) => enabled.has(n));
+      const relative = items
+        .map((item) => item.path)
+        .filter((p) => !p.startsWith("/"));
       if (relative.length > 0) {
         logger.warn(
           `[ModuleRegistry] Module "${module.name}" has moduleNav items whose ` +
@@ -117,16 +117,21 @@ class ModuleRegistry {
             relative.map((p) => JSON.stringify(p)).join(", "),
         );
       }
-      const orphanedNav = paths
-        .filter((p) => p.startsWith("/"))
-        .filter(
-          (p) =>
-            !routes.some(
-              (r) =>
-                r.path === p ||
-                (r.path.includes(":") && matchPathPattern(p, r.path)),
-            ),
-        );
+      const orphanedNav = items
+        .filter(({ path }) => path.startsWith("/"))
+        .filter(({ path, requiresModules = [] }) => {
+          // A link into a module the item needs is answered by that module,
+          // in whichever shell its route renders.
+          const needed = requiresModules
+            .filter((n) => enabled.has(n))
+            .flatMap((n) => this.modules.get(n)?.routes ?? []);
+          return ![...routes, ...needed].some(
+            (r) =>
+              r.path === path ||
+              (r.path.includes(":") && matchPathPattern(path, r.path)),
+          );
+        })
+        .map((item) => item.path);
       if (orphanedNav.length > 0) {
         logger.warn(
           `[ModuleRegistry] Module "${module.name}" has moduleNav items ` +

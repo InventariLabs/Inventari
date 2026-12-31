@@ -428,6 +428,8 @@
     "moved": "Zeile verschoben",
     "moveError": "Verschieben fehlgeschlagen",
     "dropHint": "Ziehen zum Verschieben",
+    "moveLine": "{{name}} verschieben",
+    "moveUnder": "Verschieben unter: {{name}}",
     "expand": "Aufklappen",
     "collapse": "Zuklappen",
     "onHand": "{{qty}} vorrätig",

@@ -1051,3 +1051,30 @@ describe("AppShell — the phone's module bar names the section", () => {
     );
   });
 });
+
+describe("AppShell — a route change is heard and focus follows it", () => {
+  beforeEach(() => {
+    useFormGuardStore.getState().setDirtyForm(null);
+    modulesState.enabledModules = [];
+    modulesState.focusModule = null;
+  });
+
+  it("puts focus in the new page and reads out its title", async () => {
+    const user = userEvent.setup();
+    document.title = "Equipment";
+    renderShell();
+    const announcement = screen.getByTestId("route-announcement");
+    expect(announcement).toHaveAttribute("aria-live", "polite");
+    expect(announcement).toBeEmptyDOMElement();
+
+    screen.getByLabelText("Settings").focus();
+    await user.keyboard("{Enter}");
+    // A page may title itself after it has been shown.
+    document.title = "Settings | Inventari";
+
+    expect(screen.getByRole("main")).toHaveFocus();
+    await waitFor(() =>
+      expect(announcement).toHaveTextContent("Settings | Inventari"),
+    );
+  });
+});

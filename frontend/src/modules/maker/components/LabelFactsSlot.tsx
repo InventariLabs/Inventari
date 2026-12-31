@@ -226,10 +226,10 @@ function LabelReadFailed({
   const { t } = useTranslation("maker");
   return (
     <section className="mt-3 space-y-1.5" data-testid="maker-label-facts">
-      <h4 className="flex items-center gap-1.5 text-xs uppercase tracking-widest text-on-muted font-medium">
+      <h3 className="flex items-center gap-1.5 text-xs uppercase tracking-widest text-on-muted font-medium">
         <Tag size={13} aria-hidden="true" />
         {t("labelling.card.title")}
-      </h4>
+      </h3>
       <InlineQueryError error={error} onRetry={onRetry} />
     </section>
   );
@@ -367,10 +367,10 @@ export function LabelFactsSlot({ data }: LabelFactsSlotProps) {
 
   return (
     <section className="mt-3 space-y-3" data-testid="maker-label-facts">
-      <h4 className="flex items-center gap-1.5 text-xs uppercase tracking-widest text-on-muted font-medium">
+      <h3 className="flex items-center gap-1.5 text-xs uppercase tracking-widest text-on-muted font-medium">
         <Tag size={13} aria-hidden="true" />
         {t("labelling.card.title")}
-      </h4>
+      </h3>
       <Input
         label={t("labelling.card.labelName")}
         description={t("labelling.card.labelNameHint")}

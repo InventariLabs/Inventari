@@ -1454,6 +1454,71 @@ describe("StockTakeCountingPage — filter, notes and a product that was not lis
     ).toHaveValue("");
   });
 
+  /** "Eggs" (id 9) is found by the search and is not on the count. */
+  const pickEggs = async (
+    answer: () => Response | Promise<Response>,
+    user = userEvent.setup(),
+  ) => {
+    server.use(
+      http.get("/api/v1/items", () =>
+        HttpResponse.json(onePage([{ id: "9", name: "Eggs" }])),
+      ),
+      http.post("/api/v1/stock-takes/1/items", answer),
+    );
+    await renderPage();
+    await user.type(screen.getByTestId("stock-take-counting-input"), "egg");
+    await user.click(await screen.findByRole("button", { name: /Eggs/ }));
+    return user;
+  };
+  const refusal = () =>
+    HttpResponse.json(
+      {
+        detail: {
+          code: "STOCK_TAKE_ITEM_OUTSIDE_LOCATION",
+          message: "This product is kept elsewhere.",
+        },
+      },
+      { status: 409 },
+    );
+  const eggsRow = () => document.querySelector('[data-item-id="9"]');
+
+  it("leaves no row behind for a picked product the server refuses", async () => {
+    let answer = () => {};
+    const held = new Promise<void>((resolve) => (answer = resolve));
+    await pickEggs(async () => {
+      await held;
+      return refusal();
+    });
+    // The row is there while the answer is out, for the screen to go to.
+    await waitFor(() => expect(eggsRow()).not.toBeNull());
+
+    answer();
+
+    await waitFor(() => expect(eggsRow()).toBeNull());
+    expect(toast.error).toHaveBeenCalledWith("This product is kept elsewhere.");
+  });
+
+  it("keeps a number typed into the new row before the refusal came", async () => {
+    vi.mocked(toast.error).mockClear();
+    let answer = () => {};
+    const held = new Promise<void>((resolve) => (answer = resolve));
+    await pickEggs(async () => {
+      await held;
+      return refusal();
+    });
+    await waitFor(() => expect(eggsRow()).not.toBeNull());
+    const box = eggsRow()!.querySelector<HTMLInputElement>(
+      'input[inputmode="decimal"]',
+    )!;
+    fireEvent.change(box, { target: { value: "4" } });
+
+    answer();
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+    expect(box).toBeInTheDocument();
+    expect(box).toHaveValue("4");
+  });
+
   it("cancels the stock take after a confirmation and returns to the list", async () => {
     const user = userEvent.setup();
     const cancelled: Record<string, unknown>[] = [];

@@ -148,9 +148,10 @@ function PlanCards({ terms, canWrite, onRecord }: TermListProps) {
             data-testid="asset-plan"
             className="rounded-none font-normal focus-visible:ring-inset"
             onClick={() => onRecord(term)}
-            aria-label={t("inspections.record_named", { name: term.plan_name })}
           >
             {body(term)}
+            {/* The name is what the row shows, then what a tap does. */}
+            <span className="sr-only">{t("inspections.record")}</span>
           </Button>
         ) : (
           <div
