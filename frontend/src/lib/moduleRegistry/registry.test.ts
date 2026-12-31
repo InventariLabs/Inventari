@@ -268,6 +268,27 @@ describe("ModuleRegistry.getSettingsSections", () => {
   });
 });
 
+describe("ModuleRegistry.getModulesWithLauncher", () => {
+  it("orders equal positions by name whatever order they registered in", () => {
+    const later = unique("tile_order_z");
+    const earlier = unique("tile_order_a");
+    const tile = {
+      icon: Home,
+      displayName: "x",
+      description: "x",
+      category: "business" as const,
+      order: 20,
+    };
+
+    moduleRegistry.register({ name: later, routes: [], launcher: tile });
+    moduleRegistry.register({ name: earlier, routes: [], launcher: tile });
+
+    const tiles = moduleRegistry.getModulesWithLauncher([later, earlier]);
+
+    expect(tiles.map((m) => m.name)).toEqual([earlier, later]);
+  });
+});
+
 describe("ModuleRegistry.warnUnmatchedNavOverrides", () => {
   it("names an override whose target is no navigation item", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
