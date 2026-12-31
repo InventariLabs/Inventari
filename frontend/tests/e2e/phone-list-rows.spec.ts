@@ -55,7 +55,7 @@ const LISTS: PhoneListCase[] = [
     open: async (page, tag) => {
       await page.locator("#pricelist-supplier").click();
       await page.getByPlaceholder("Search suppliers…").fill(supplierOf(tag));
-      await page.getByRole("button", { name: supplierOf(tag) }).click();
+      await page.getByRole("option", { name: supplierOf(tag) }).click();
     },
   },
 ];

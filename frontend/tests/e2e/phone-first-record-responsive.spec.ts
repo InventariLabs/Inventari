@@ -216,7 +216,7 @@ const ROUTES: ListRoute[] = [
     open: async (page, tag) => {
       await page.locator("#pricelist-supplier").click();
       await page.getByPlaceholder("Search suppliers…").fill(`${tag} partner`);
-      await page.getByRole("button", { name: `${tag} partner` }).click();
+      await page.getByRole("option", { name: `${tag} partner` }).click();
     },
     record: css("main ul > li"),
   },
