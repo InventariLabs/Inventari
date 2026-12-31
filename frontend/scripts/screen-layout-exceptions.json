@@ -77,6 +77,10 @@
       "reason": "A tag is the user's own word. On a narrow recipe card a long one is read in full on two lines rather than cut."
     },
     {
+      "match": "/partners @1440: wrapped: button \"Przedsiębiorstwo Produkcyjno-Handlowo-Usługowe",
+      "reason": "A partner's name is the user's own word, and the button that opens the partner from the keyboard. A long company name is read in full on several lines of its cell rather than cut."
+    },
+    {
       "match": "/maker/production/plan @768: wrapped: span \"maker-order-coverage\"",
       "reason": "A day of the week's plan is 95 px wide on a tablet. The coverage takes two lines inside its day and is read in full."
     },
