@@ -15,7 +15,7 @@ describe("getEveryPage", () => {
   it("follows the pages until the server says there are no more", async () => {
     const asked: string[] = [];
     server.use(
-      http.get("*/api/v1/rows", ({ request }) => {
+      http.get("*/api/v1/categories", ({ request }) => {
         const url = new URL(request.url);
         asked.push(url.search);
         const limit = Number(url.searchParams.get("limit"));
@@ -30,7 +30,9 @@ describe("getEveryPage", () => {
       }),
     );
 
-    const rows = await getEveryPage<{ id: string }>("/rows", { usage: "all" });
+    const rows = await getEveryPage<{ id: string }>("/categories", {
+      usage: "all",
+    });
 
     expect(rows).toEqual(ROWS);
     expect(asked).toEqual([
@@ -43,7 +45,7 @@ describe("getEveryPage", () => {
   it("stops on an empty page even when it is told there is more", async () => {
     let calls = 0;
     server.use(
-      http.get("*/api/v1/rows", () => {
+      http.get("*/api/v1/categories", () => {
         calls += 1;
         return HttpResponse.json({
           items: [],
@@ -55,7 +57,7 @@ describe("getEveryPage", () => {
       }),
     );
 
-    expect(await getEveryPage("/rows")).toEqual([]);
+    expect(await getEveryPage("/categories")).toEqual([]);
     expect(calls).toBe(1);
   });
 });

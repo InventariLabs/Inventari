@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from "vitest";
 
 import { findingsIn, problemsIn } from "./check-headline-figures.mjs";

@@ -1,5 +1,8 @@
 import { useRef } from "react";
-import { useWindowVirtualizer } from "@tanstack/react-virtual";
+import {
+  defaultRangeExtractor,
+  useWindowVirtualizer,
+} from "@tanstack/react-virtual";
 
 /** From this many rows a list draws only the ones in view, unless it says. */
 export const VIRTUALISE_FROM = 100;
@@ -25,7 +28,9 @@ const byIndex = (index: number) => index;
  * for the rows left out: a row taken out of flow stops being a row of its list,
  * for layout and for a screen reader. A drawn row reports its real height. A
  * list whose rows can be reordered or removed needs `getItemKey`, so that a
- * height stays with its row.
+ * height stays with its row. A row in `keep` is drawn wherever the page stands,
+ * with `gapBefore` for the rows left out above it: one holding the focus, or one
+ * about to be scrolled to.
  */
 export function useWindowedRows<List extends HTMLElement>(
   count: number,
@@ -33,7 +38,12 @@ export function useWindowedRows<List extends HTMLElement>(
   {
     from = VIRTUALISE_FROM,
     getItemKey = byIndex,
-  }: { from?: number; getItemKey?: (index: number) => string | number } = {},
+    keep = [],
+  }: {
+    from?: number;
+    getItemKey?: (index: number) => string | number;
+    keep?: number[];
+  } = {},
 ) {
   const listRef = useRef<List>(null);
   const virtual = count >= from;
@@ -43,17 +53,33 @@ export function useWindowedRows<List extends HTMLElement>(
     getItemKey,
     overscan: 12,
     enabled: virtual,
+    // Rows from the first render, before the window is measured: a screen may
+    // focus one as soon as it is there.
+    initialRect: { width: window.innerWidth, height: window.innerHeight },
+    rangeExtractor: (range) =>
+      [...new Set([...defaultRangeExtractor(range), ...keep])].sort(
+        (a, b) => a - b,
+      ),
     // Read again with every render: what stands above the list changes.
     scrollMargin: pageTop(listRef.current),
   });
   const items = virtual ? virtualizer.getVirtualItems() : [];
   const { scrollMargin } = virtualizer.options;
-  const drawn: { index: number; rowProps: MeasuredRowProps }[] = virtual
-    ? items.map(({ index }) => ({
+  const drawn: {
+    index: number;
+    gapBefore: number;
+    rowProps: MeasuredRowProps;
+  }[] = virtual
+    ? items.map(({ index, start }, at) => ({
         index,
+        gapBefore: at ? start - items[at - 1].end : 0,
         rowProps: { "data-index": index, ref: virtualizer.measureElement },
       }))
-    : Array.from({ length: count }, (_, index) => ({ index, rowProps: {} }));
+    : Array.from({ length: count }, (_, index) => ({
+        index,
+        gapBefore: 0,
+        rowProps: {},
+      }));
   return {
     listRef,
     drawn,

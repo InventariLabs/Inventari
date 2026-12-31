@@ -63,27 +63,36 @@ test.describe("Labels — pool & scanning flow", () => {
       .locator("button")
       .filter({ hasText: /generate|utwórz/i })
       .last();
+    const generated = page.waitForResponse(
+      (response) =>
+        response.request().method() === "POST" &&
+        response.url().endsWith("/labels/pool/generate"),
+    );
     await submitBtn.click();
+    const [label] = (await (await generated).json()) as Array<{
+      id: string;
+      short_code: string;
+    }>;
 
-    await expect(
-      page
-        .locator("table, [data-testid='label-card'], [data-testid='label-row']")
-        .first(),
-    ).toBeVisible({ timeout: 15000 });
+    await page.getByRole("tab", { name: "All Statuses" }).click();
+    await expect(page.getByText(label.short_code)).toBeVisible({
+      timeout: 15000,
+    });
+    await api.deleteLabel(token, label.id);
   });
 
-  test("scan label page loads for seeded code", async ({
+  test("scan label page shows the seeded code as unassigned", async ({
     page,
     authenticatedPage,
   }) => {
     await page.goto(`/labels/scan/${seedShortCode}`);
     await page.waitForLoadState("networkidle").catch(() => {});
 
-    const labelInfo = page
-      .locator("body")
-      .getByText(new RegExp(seedShortCode, "i"))
-      .or(page.getByText(/assign|przypisz|unassign|not assigned|free/i));
-    await expect(labelInfo.first()).toBeVisible({ timeout: 15000 });
+    await expect(page.getByTestId("label-short-code")).toHaveText(
+      seedShortCode,
+      { timeout: 15000 },
+    );
+    await expect(page.getByText("Unassigned", { exact: true })).toBeVisible();
   });
 
   test("deletes a label from the pool", async ({ page, authenticatedPage }) => {

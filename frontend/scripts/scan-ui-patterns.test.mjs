@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * The non-blocking UI pattern report: one count line per detector, tagged
  * [blocking] or [report], and always exit 0 — even when it finds something —

@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * The manifest shorthand used to slip past the drift gate: a permission
  * written as `"stats:export"` carries no `label_key` field, so the extractor

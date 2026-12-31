@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * The anonymous tree must not import the application. These specs build a
  * small `src/` and run the gate over it, so what is pinned is the sentence a

@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAppMutation } from "@/lib/api/mutationFactory";
+import { apiErrorStatus } from "@/lib/errors";
 import { recipesApi } from "@/modules/recipes/api/recipes";
 import { invalidation } from "@/lib/api/invalidation";
 import type {
@@ -13,6 +14,7 @@ import type {
 } from "@/modules/recipes/types/nutrition";
 import { queryKeys } from "@/hooks/queries/keys";
 import { useModuleQuery } from "@/hooks/queries/useModuleQuery";
+import { forgetPickedRun } from "../pickedRun";
 
 export function useRecipes(params?: {
   search?: string;
@@ -243,9 +245,20 @@ export function useRecipeHistory(id: string | undefined) {
 export function useCreateCookingHistory(recipeId: string) {
   return useAppMutation(
     (options?: { servings?: number; sessionId?: string }) =>
-      recipesApi.recordCooking(recipeId, options),
+      recipesApi.recordCooking(recipeId, options).catch((error: unknown) => {
+        // The run is closed to this cook: rated since, or another person's.
+        // The dinner gets an entry of its own, or it could not be recorded.
+        if (!options?.sessionId || apiErrorStatus(error) !== 404) throw error;
+        return recipesApi.recordCooking(recipeId, {
+          servings: options.servings,
+        });
+      }),
     (qc) => {
       qc.invalidateQueries({ queryKey: queryKeys.recipes.history(recipeId) });
+      // Recording a cook drops the substitute choices its lines were read with.
+      qc.invalidateQueries({
+        queryKey: queryKeys.recipes.availabilityAll(recipeId),
+      });
     },
   );
 }
@@ -259,7 +272,9 @@ export function usePatchCookingHistory(recipeId: string) {
       sessionId: string;
       data: { notes?: string | null; rating?: number | null };
     }) => recipesApi.patchHistory(recipeId, sessionId, data),
-    (qc) => {
+    (qc, _entry, { sessionId }) => {
+      // A run rated or noted is an eaten dinner, and no later cook may name it.
+      forgetPickedRun(recipeId, sessionId);
       qc.invalidateQueries({ queryKey: queryKeys.recipes.history(recipeId) });
     },
   );

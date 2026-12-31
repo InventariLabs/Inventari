@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import PickingView from "./PickingView";
 import { QueryWrapper } from "@/test/queryWrapper";
 import { server } from "@/test/mocks/server";
+import { readPickedRun } from "../pickedRun";
 
 /**
  * Finishing a picking: what it took is shown before the sheet closes, and one
@@ -65,7 +66,10 @@ async function openAndAskToFinish(onClose: () => void) {
 }
 
 describe("PickingView — finishing", () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    localStorage.clear();
+  });
 
   it("lists what was taken and what was not before it closes", async () => {
     serve(
@@ -106,6 +110,42 @@ describe("PickingView — finishing", () => {
     await waitFor(() => expect(onClose).toHaveBeenCalledWith(true, "sess-1"));
   });
 
+  it("names the substitute taken, and keeps the run for its cook", async () => {
+    const parmesan = {
+      ...row,
+      name: "Parmesan",
+      substitute_name: "Gouda",
+      status: "picked",
+      quantity_picked: 60,
+    };
+    const butter = { name: "Butter", substitute_name: "Margarine" };
+    serve(
+      [parmesan, { ...row, ...butter, ingredient_id: "ing-2" }],
+      "completed",
+    );
+    const { user, question } = await openAndAskToFinish(vi.fn());
+    expect(within(question).getByRole("listitem")).toHaveTextContent(
+      /^Gouda —/,
+    );
+    await user.click(
+      within(question).getByRole("button", { name: "Finish picking" }),
+    );
+
+    const summary = await screen.findByRole("dialog", {
+      name: "Taken from stock",
+    });
+    expect(within(summary).getByRole("listitem")).toHaveTextContent(
+      /^Goudainstead of: Parmesan.*60 g$/,
+    );
+    expect(within(summary).getByText(/Not taken:/)).toHaveTextContent(
+      "Not taken: Margarine",
+    );
+    expect(readPickedRun("r1")).toEqual({
+      sessionId: "sess-1",
+      substitutes: { "ing-1": "Gouda", "ing-2": "Margarine" },
+    });
+  });
+
   it("says an empty finish is not a cook, and closes as not completed", async () => {
     serve([row], "cancelled");
     const onClose = vi.fn();
@@ -121,6 +161,7 @@ describe("PickingView — finishing", () => {
       "Nothing was taken, so this does not count as cooked.",
     );
     expect(toast.success).not.toHaveBeenCalled();
+    expect(readPickedRun("r1")).toBeUndefined();
     expect(
       screen.queryByRole("dialog", { name: "Taken from stock" }),
     ).not.toBeInTheDocument();

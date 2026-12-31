@@ -132,19 +132,21 @@ describe("the time limit of a request", () => {
   it("ends an unanswered write as a lost connection, and sends it again under the same key", async () => {
     const keys: (string | null)[] = [];
     server.use(
-      http.post("*/api/v1/scan", ({ request }) => {
+      http.post("*/api/v1/categories", ({ request }) => {
         keys.push(request.headers.get("Idempotency-Key"));
         return HttpResponse.json({ id: "i1" });
       }),
     );
     const { sent, runOutOfTime } = deafToTheFirst(
-      (config) => config.url === "/scan",
+      (config) => config.url === "/categories",
     );
 
     let failure: unknown;
-    void writeOnce.post("/scan", { code: "A" }).catch((error: unknown) => {
-      failure = error;
-    });
+    void writeOnce
+      .post("/categories", { code: "A" })
+      .catch((error: unknown) => {
+        failure = error;
+      });
     await until(() => sent.length === 1);
     expect(sent[0].timeout).toBe(REQUEST_TIMEOUT_MS);
     runOutOfTime();
@@ -154,7 +156,7 @@ describe("the time limit of a request", () => {
       "Cannot reach the server",
     );
 
-    await writeOnce.post("/scan", { code: "A" });
+    await writeOnce.post("/categories", { code: "A" });
     expect(sent).toHaveLength(2);
     expect(keys).toEqual([sent[0].headers["Idempotency-Key"]]);
   });

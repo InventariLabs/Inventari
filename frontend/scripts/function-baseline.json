@@ -635,7 +635,7 @@
     },
     "src/modules/stock_takes/pages/StockTakeCountingPage.tsx": {
       "StockTakeCountingPage": [
-        25
+        23
       ]
     },
     "src/modules/stock_takes/pages/StockTakeReportPage.tsx": {

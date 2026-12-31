@@ -1,15 +1,21 @@
 import { http, HttpResponse } from "msw";
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import PickingView from "./PickingView";
 import { QueryWrapper } from "@/test/queryWrapper";
 import { server } from "@/test/mocks/server";
+import { toast } from "sonner";
 
-const line = (id: string, name: string) => ({
+vi.mock("sonner", () => ({
+  toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }),
+}));
+
+const line = (id: string, name: string, substitute_name?: string) => ({
   ingredient_id: id,
   name,
+  substitute_name,
   quantity_to_pick: 200,
   quantity_picked: 0,
   uom_symbol: "g",
@@ -22,7 +28,7 @@ const line = (id: string, name: string) => ({
 });
 
 /** An open sheet of two lines; answers every scan as a pick of what it asked. */
-function serveSheet() {
+function serveSheet(flourSubstitute?: string) {
   const scans: Record<string, unknown>[] = [];
   server.use(
     http.post("*/recipes/r1/picking/start", () =>
@@ -30,7 +36,10 @@ function serveSheet() {
         picking_session_id: "sess-1",
         recipe_name: "Bread",
         servings: 1,
-        items_to_pick: [line("flour", "Flour"), line("sugar", "Sugar")],
+        items_to_pick: [
+          line("flour", "Flour", flourSubstitute),
+          line("sugar", "Sugar"),
+        ],
       }),
     ),
     http.post("*/recipes/r1/picking/sess-1/scan", async ({ request }) => {
@@ -86,5 +95,30 @@ describe("picking — the amount the cook really used", () => {
     expect(await screen.findByText(/^150\s*g/)).toBeInTheDocument();
     // Only the sugar still offers another amount.
     expect(amountButtons()).toHaveLength(1);
+  });
+  it("asks for and announces the substitute, not what it stands in for", async () => {
+    serveSheet("Spelt");
+    const user = userEvent.setup();
+    render(
+      <QueryWrapper>
+        <PickingView recipeId="r1" recipeName="Bread" onClose={vi.fn()} />
+      </QueryWrapper>,
+    );
+    await user.click(
+      await screen.findByRole("button", { name: "Take from stock" }),
+    );
+    await screen.findByText("Spelt");
+    await user.click(
+      screen.getAllByRole("button", { name: "Take another amount" })[0],
+    );
+
+    const sheet = screen.getByRole("dialog", { name: "Spelt" });
+    expect(within(sheet).getByRole("heading")).toHaveTextContent("Spelt");
+    await user.click(screen.getByRole("button", { name: "Take this amount" }));
+    await waitFor(() =>
+      expect(toast.success).toHaveBeenCalledWith(
+        expect.stringContaining("Spelt"),
+      ),
+    );
   });
 });

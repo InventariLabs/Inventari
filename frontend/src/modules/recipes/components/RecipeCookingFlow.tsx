@@ -1,6 +1,11 @@
 import PickingView from "./PickingView";
 import CookingMode from "./CookingMode";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Loader2 } from "lucide-react";
+import { InlineQueryError } from "@/components/ui/QueryResult";
+import { useRecipeAvailability } from "../hooks/useRecipes";
+import { forgetPickedRun, readPickedRun, type PickedRun } from "../pickedRun";
 import type { RecipeIngredient } from "@/modules/recipes/types/core";
 
 interface RecipeCookingFlowProps {
@@ -35,9 +40,37 @@ export function RecipeCookingFlow({
   onPickingClose,
   onCookingClose,
 }: RecipeCookingFlowProps) {
-  const [pickedSessionId, setPickedSessionId] = useState<string | undefined>(
-    undefined,
+  const [picked, setPicked] = useState<Partial<PickedRun> | undefined>(() =>
+    readPickedRun(recipeId),
   );
+  const { t } = useTranslation("recipes");
+  const availability = useRecipeAvailability(recipeId, activeServings);
+  const chosen = Object.fromEntries(
+    (availability.data?.ingredients ?? []).flatMap((line) =>
+      line.substitute ? [[line.ingredient_id, line.substitute.name]] : [],
+    ),
+  );
+  // Until the read answers, a recipe's own name is not known to be what is cooked with.
+  let substitutesNotice;
+  if (availability.isError) {
+    substitutesNotice = (
+      <InlineQueryError
+        error={availability.error}
+        message={t("substitutes.load_failed")}
+        onRetry={() => availability.refetch()}
+      />
+    );
+  } else if (availability.isPending) {
+    substitutesNotice = (
+      <div
+        role="status"
+        aria-label={t("common:a11y.loading")}
+        className="flex justify-center"
+      >
+        <Loader2 size={18} className="animate-spin text-on-muted" />
+      </div>
+    );
+  }
 
   return (
     <>
@@ -49,7 +82,7 @@ export function RecipeCookingFlow({
           baseServings={baseServings}
           ingredients={ingredients}
           onClose={(completed, sessionId) => {
-            if (completed) setPickedSessionId(sessionId);
+            if (completed) setPicked(readPickedRun(recipeId) ?? { sessionId });
             onPickingClose(completed);
           }}
         />
@@ -62,8 +95,13 @@ export function RecipeCookingFlow({
           instructions={instructions}
           ingredients={ingredients}
           servings={activeServings}
-          pickingSessionId={pickedSessionId}
-          onSessionConsumed={() => setPickedSessionId(undefined)}
+          substitutes={{ ...picked?.substitutes, ...chosen }}
+          substitutesNotice={substitutesNotice}
+          pickingSessionId={picked?.sessionId}
+          onSessionConsumed={() => {
+            forgetPickedRun(recipeId);
+            setPicked(undefined);
+          }}
           onClose={onCookingClose}
         />
       )}

@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from "vitest";
 import de from "@/modules/warehouse/i18n/de.json";
 import en from "@/modules/warehouse/i18n/en.json";

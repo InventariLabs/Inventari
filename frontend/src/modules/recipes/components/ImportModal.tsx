@@ -135,7 +135,7 @@ export function ImportModal({
               {urlTabBlocked && (
                 <p
                   className={cn(
-                    "text-sm text-amber-600 flex flex-wrap items-center gap-x-2 gap-y-1",
+                    "text-sm text-amber-700 flex flex-wrap items-center gap-x-2 gap-y-1",
                     showUrlField && "mt-3",
                   )}
                 >

@@ -11,6 +11,7 @@ import { toast } from "sonner";
 import {
   findCleanServings,
   isPickingItemPartial,
+  takenName,
   COUNTABLE_UOMS,
 } from "../utils";
 import PickingIdlePhase from "./PickingIdlePhase";
@@ -109,8 +110,20 @@ export default function PickingView({
     return uom ? `${amount} ${uom}` : amount;
   };
 
-  const notifyScanResult = (result: PickingScanResponse | null | undefined) => {
-    if (!result) return;
+  // The server names the recipe's line; the reader is told what the list shows.
+  const underTakenName = <
+    T extends Pick<PickingScanResponse, "ingredient_id" | "ingredient_name">,
+  >(
+    result: T,
+  ): T => {
+    const items = "items" in state ? state.items : [];
+    const line = items.find((i) => i.ingredient_id === result.ingredient_id);
+    return line ? { ...result, ingredient_name: takenName(line) } : result;
+  };
+
+  const notifyScanResult = (answer: PickingScanResponse | null | undefined) => {
+    if (!answer) return;
+    const result = underTakenName(answer);
     if (result.status === "picked") {
       toast.success(
         t("picking.scan_result.picked", {
@@ -182,7 +195,8 @@ export default function PickingView({
   const handleUndoIngredient = async (item: PickingItem) => {
     const result = await undoPick(item.ingredient_id);
     if (result) {
-      toast(t("picking.undo_success", { ingredient: result.ingredient_name }));
+      const { ingredient_name: ingredient } = underTakenName(result);
+      toast(t("picking.undo_success", { ingredient }));
     }
   };
 
@@ -270,7 +284,9 @@ export default function PickingView({
       session={state.session}
       items={state.items}
       refusals={refusals}
-      scanResult={"scanResult" in state ? state.scanResult : undefined}
+      scanResult={
+        "scanResult" in state ? underTakenName(state.scanResult) : undefined
+      }
       recipeName={recipeName}
       servings={servings}
       isLoading={isLoading}

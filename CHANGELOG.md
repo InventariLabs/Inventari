@@ -542,6 +542,10 @@ under each release's tag:
 
 ### Fixed
 
+- **Counting a long stock take stays quick.** With a thousand rows or more,
+  every digit typed took a noticeable moment to appear. Only the rows near the
+  screen are drawn now, so the browser's own find on the page does not reach the
+  others; the search and the scanner do.
 - **Undoing a production run recorded as already made**, when it was short of
   an ingredient, put the goods back at a price that counted the missing part
   too, so the stock value could end up wrong. They now go back at what was

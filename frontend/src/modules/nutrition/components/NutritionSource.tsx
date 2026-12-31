@@ -21,7 +21,7 @@ export function NutritionSource({
           href="https://world.openfoodfacts.org"
           target="_blank"
           rel="noopener noreferrer"
-          className="text-accent-600 font-semibold hover:underline"
+          className="text-accent-700 font-semibold hover:underline"
         >
           {t("source.learnMore")}
         </a>

@@ -93,7 +93,7 @@ export const DateInputGrid = forwardRef<HTMLDivElement, DateInputGridProps>(
         aria-activedescendant={cellId(focusedDay)}
         tabIndex={0}
         onKeyDown={handleKeyDown}
-        className="focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-400 rounded-lg"
+        className="focus:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-lg"
       >
         <div role="row" className="grid grid-cols-7 mb-1">
           {weeks[0].map((day) => (
@@ -130,7 +130,7 @@ export const DateInputGrid = forwardRef<HTMLDivElement, DateInputGridProps>(
                     // 44px keeps the tap target within reach on a phone.
                     className={cn(
                       "h-touch w-full rounded-lg text-sm font-medium tabular-nums transition-colors",
-                      "focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-400",
+                      "focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface-card",
                       isSameMonth(day, focusedDay)
                         ? "text-on"
                         : "text-on-muted",

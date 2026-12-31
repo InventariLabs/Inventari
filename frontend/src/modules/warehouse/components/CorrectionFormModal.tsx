@@ -306,7 +306,7 @@ export function CorrectionFormModal({
                     change < 0
                       ? "text-red-600 dark:text-red-400"
                       : change > 0
-                        ? "text-accent-600 dark:text-accent-400"
+                        ? "text-accent-700"
                         : ""
                   }
                 />
@@ -315,7 +315,7 @@ export function CorrectionFormModal({
                     className={`flex h-control md:h-10 items-center text-xs font-medium ${
                       change < 0
                         ? "text-red-600 dark:text-red-400"
-                        : "text-accent-600 dark:text-accent-400"
+                        : "text-accent-700"
                     }`}
                   >
                     {t("corrections.delta")}: {change > 0 ? "+" : ""}

@@ -26,9 +26,8 @@ function renderBadge() {
       useLauncherStatusBadge({
         queryKey: ["badge-test"],
         queryFn: async () => {
-          const response = await axios.get<{ count: number }[]>(
-            "/api/v1/badge-source",
-          );
+          const response =
+            await axios.get<{ count: number }[]>("/api/v1/categories");
           return response.data;
         },
         labelKey: "common:badgeTest",
@@ -64,7 +63,7 @@ describe("useLauncherStatusBadge", () => {
         await held;
         return HttpResponse.json(["core", "items"]);
       }),
-      http.get("/api/v1/badge-source", () => {
+      http.get("/api/v1/categories", () => {
         sourceRequested += 1;
         return HttpResponse.json([{ id: "alert-1" }]);
       }),
@@ -93,7 +92,7 @@ describe("useLauncherStatusBadge", () => {
       http.get("/api/v1/modules/my", () =>
         HttpResponse.json(["core", "items"]),
       ),
-      http.get("/api/v1/badge-source", () =>
+      http.get("/api/v1/categories", () =>
         HttpResponse.json({ detail: "boom" }, { status: 500 }),
       ),
     );
@@ -110,7 +109,7 @@ describe("useLauncherStatusBadge", () => {
       http.get("/api/v1/modules/my", () =>
         HttpResponse.json(["core", "items"]),
       ),
-      http.get("/api/v1/badge-source", () =>
+      http.get("/api/v1/categories", () =>
         fail
           ? HttpResponse.json({ detail: "boom" }, { status: 500 })
           : HttpResponse.json([]),

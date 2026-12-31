@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * A place is "miejsce" in Polish, and never named with the retired feminine
  * noun it replaced.

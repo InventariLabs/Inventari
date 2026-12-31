@@ -41,7 +41,7 @@ export function CollapsibleDetailSection({
         variant="ghost"
         onClick={onToggle}
         aria-expanded={open}
-        className="w-full justify-between px-5 py-3 text-sm font-semibold text-on-secondary rounded-none"
+        className="w-full justify-between px-5 py-3 text-sm font-semibold text-on-secondary rounded-none focus-visible:ring-inset"
       >
         <span>{title}</span>
         <span className="flex min-w-0 items-center gap-3">

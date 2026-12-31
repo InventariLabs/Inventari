@@ -128,7 +128,7 @@ export function MobileModuleNav({
               to={item.path}
               onClick={() => setMoreOpen(false)}
               className={cn(
-                "flex flex-col w-full min-w-0 items-center justify-center py-2 rounded-xl transition-colors",
+                "flex flex-col w-full min-w-0 items-center justify-center py-2 rounded-xl -outline-offset-2 transition-colors",
                 active
                   ? // Weight and colour mark "active"; neutral label, as above.
                     "font-semibold text-on"

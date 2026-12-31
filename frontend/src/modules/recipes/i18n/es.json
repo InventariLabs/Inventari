@@ -107,7 +107,8 @@
     "remove_named": "Quitar sustituto: {{name}}",
     "remove_title": "¿Quitar este sustituto?",
     "remove_message": "{{name}} y {{ingredient}} dejarán de sustituirse entre sí en todas las recetas. El producto se conserva.",
-    "remove_failed": "No se pudo quitar el sustituto"
+    "remove_failed": "No se pudo quitar el sustituto",
+    "load_failed": "No se pudieron comprobar los sustitutos"
   },
   "linking": {
     "title": "Ingredientes sin producto",

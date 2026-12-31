@@ -1,3 +1,4 @@
+// @vitest-environment node
 /*
  * — i18n parity guard for the sales module.
  *

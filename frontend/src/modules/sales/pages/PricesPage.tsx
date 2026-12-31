@@ -333,7 +333,9 @@ function PriceTable({
             <Th className="text-right">
               <span>{t("prices.net")}</span>
               {shownCurrency ? (
-                <span className="ml-1 text-on-muted">({shownCurrency})</span>
+                <span className="ml-1 text-on-secondary">
+                  ({shownCurrency})
+                </span>
               ) : null}
             </Th>
             <Th>{t("prices.source")}</Th>

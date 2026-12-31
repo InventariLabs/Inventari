@@ -310,6 +310,7 @@ FRONTEND_CHECKS := \
 	"Checking no new table is built by hand (baseline)...|docker compose exec frontend npm run check:hand-built-tables" \
 	"Checking test code casts no more than it did (baseline)...|docker compose exec frontend npm run check:test-casts" \
 	"Checking unit tests wait on a real timer no more than they did (baseline)...|docker compose exec frontend npm run check:test-real-timers" \
+	"Checking every test mock names a route, module and export that exist...|docker compose exec frontend npm run check:test-mocks" \
 	"Checking every E2E test opens a page...|docker compose exec frontend npm run check:e2e-opens-page" \
 	"Checking E2E specs do not sleep more than they did (baseline)...|docker compose exec frontend npm run check:e2e-waits" \
 	"Checking no E2E spec still looks for a catalog text the branch removed...|node frontend/scripts/check-e2e-catalog-text.mjs" \
@@ -345,7 +346,7 @@ check-frontend: ## Run frontend eslint + prettier, typecheck + production build,
 	@$(MAKE) --no-print-directory perf-phone
 	@$(MAKE) --no-print-directory check-layout
 # ─── frontend/package.json targets NO make target calls ───────────────────
-# Measured: 92 scripts, 56 called above/here, the rest are deliberate and
+# Measured: 93 scripts, 57 called above/here, the rest are deliberate and
 # each of these has a reason to stay out of the automated gates:
 #   dev / preview                    — interactive sessions, not gates.
 #   test / test:run                  — the Makefile drives vitest inside the
@@ -656,7 +657,7 @@ perf-phone: db-upgrade ## Measure the core screens on a mid Android over slow 4G
 	@api="$${PHONE_BUDGET_API:-http://$$($(DOCKER_COMPOSE) port backend 8000)}"; \
 		cd frontend && PHONE_BUDGET_API="$$api" node scripts/measure-phone-budget.mjs $(PERF_PHONE_ARGS)
 
-check-layout: db-upgrade ## Open every screen and form at 1440, 1024, 768, 390 and 320 px, with long and with half-empty records, and fail on controls out of line, a label on a second line, a cut control or text, or a phone field under 16 px (needs a built dist/ and a running stack; works in its own QA organization)
+check-layout: db-upgrade ## Open every screen and form at 1440, 1024, 768, 390 and 320 px, with long and with half-empty records, and fail on controls out of line, a label on a second line, a cut control or text, a phone field under 16 px, or a text under the minimum contrast in a light palette (needs a built dist/ and a running stack; works in its own QA organization)
 	@echo "$(BLUE)[INFO]$(NC) Measuring the screen layout (QA organization, every module on)..."
 	@out=$$($(DOCKER_COMPOSE) exec -T backend uv run python manage.py qa fixture --variant one 2>&1); \
 		status=$$?; \

@@ -64,7 +64,7 @@ export function ApprovalWorkflowEditor({
         <p className="text-xs text-on-muted">{t("workflows.roleOpenHint")}</p>
       )}
       {rolesKnown && !hasApproveHolder && hasOpenStage && (
-        <p className="text-xs text-amber-600" role="note">
+        <p className="text-xs text-amber-700" role="note">
           {t("workflows.noApproverInOrganization")}
         </p>
       )}

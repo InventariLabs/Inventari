@@ -1,6 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { StockTakeItem } from "@/modules/stock_takes/types/stock-takes";
+import { countRows } from "@/modules/stock_takes/countRows";
+import i18n from "@/i18n/config";
 import StockTakeItemsList from "./StockTakeItemsList";
 import { buildItem } from "@/test/factories/item";
 
@@ -16,11 +18,38 @@ const added = {
 } as const;
 const ids = Object.keys(added) as (keyof typeof added)[];
 
+const items = new Map(
+  ids.map((id) => [
+    id as string,
+    buildItem({ id, name: "USB-C Cable 1m", created_at: added[id] }),
+  ]),
+);
+const lines = new Map(
+  ids.map((id) => [
+    id as string,
+    {
+      id,
+      item_id: id,
+      item_name: "USB-C Cable 1m",
+      location_id: "dock",
+      shelf_location: "Dock",
+      // The first record is the one the count found right.
+      is_discrepancy: id === "cable-a" ? 0 : 1,
+    } as unknown as StockTakeItem,
+  ]),
+);
+
 function renderList(showDiscrepancies: boolean) {
   render(
     <StockTakeItemsList
-      allItemIds={ids}
-      showDiscrepancies={showDiscrepancies}
+      rows={countRows(i18n.t, {
+        allItemIds: ids,
+        showDiscrepancies,
+        locationLevelFilter: "",
+        shelfId: null,
+        itemById: items,
+        lineByItemId: lines,
+      })}
       countedQuantities={{}}
       notes={{}}
       reasons={{}}
@@ -28,27 +57,9 @@ function renderList(showDiscrepancies: boolean) {
       reasonRequired={false}
       stockTakeStatus="in_progress"
       blindMode={true}
-      isUpdatePending={false}
-      locationLevelFilter=""
       shelfId={null}
-      getItemById={(id) =>
-        buildItem({
-          id,
-          name: "USB-C Cable 1m",
-          created_at: added[id as keyof typeof added],
-        })
-      }
-      getStockTakeItem={(id) =>
-        ({
-          id,
-          item_id: id,
-          item_name: "USB-C Cable 1m",
-          location_id: "dock",
-          shelf_location: "Dock",
-        }) as unknown as StockTakeItem
-      }
-      // The first record is the one the count found right.
-      hasDiscrepancy={(id) => id !== "cable-a"}
+      getItemById={(id) => items.get(id)}
+      getStockTakeItem={(id) => lines.get(id)}
       getDiscrepancyType={() => null}
       isUnsaved={() => false}
       onNoteChange={() => {}}

@@ -179,7 +179,7 @@ describe("useStatsByCategory", () => {
 describe("useRotationAnalysis", () => {
   beforeEach(() => {
     server.use(
-      http.get("/api/v1/stats/rotation", () =>
+      http.get("/api/v1/stats/rotation-analysis", () =>
         HttpResponse.json({ fast_movers: [], slow_movers: [] }),
       ),
     );
@@ -203,7 +203,9 @@ describe("useRotationAnalysis", () => {
 describe("useSmartAlerts", () => {
   beforeEach(() => {
     server.use(
-      http.get("/api/v1/stats/alerts", () => HttpResponse.json({ alerts: [] })),
+      http.get("/api/v1/stats/smart-alerts", () =>
+        HttpResponse.json({ alerts: [] }),
+      ),
     );
   });
 

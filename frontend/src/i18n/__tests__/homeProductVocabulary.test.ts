@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * What a home keeps is a carton of juice or a tin of tomatoes as often as a
  * pack, so the screens of a home's product name the product or its packaging.

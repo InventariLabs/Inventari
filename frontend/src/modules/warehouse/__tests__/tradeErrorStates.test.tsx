@@ -189,7 +189,7 @@ beforeEach(() => {
     http.get("/api/v1/items/product-templates/count", () =>
       HttpResponse.json({ count: 0 }),
     ),
-    http.get("/api/v1/organizations/members", () => HttpResponse.json([])),
+    http.get("/api/v1/organizations/my/members", () => HttpResponse.json([])),
   );
   signInWith(ACCOUNT);
 });

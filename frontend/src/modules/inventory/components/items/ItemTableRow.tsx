@@ -388,7 +388,7 @@ function ItemTableRowBase({
             touchTarget
             checked={isSelected}
             onChange={() => onToggleSelect(item.id)}
-            className="w-4 h-4 text-accent-600 focus:ring-accent-500"
+            className="w-4 h-4 text-accent-600 focus:ring-ring"
             aria-label={t("items:actions.select", {
               defaultValue: "Select {{name}}",
               name: item.name,

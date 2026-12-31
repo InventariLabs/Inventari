@@ -74,7 +74,7 @@ export function AvailabilityBadge({
       className={cn(
         "inline-flex flex-wrap items-center gap-x-1.5 text-xs font-medium",
         tone === "ok"
-          ? "text-accent-700 dark:text-accent-400"
+          ? "text-accent-700"
           : tone === "none"
             ? "text-red-600 dark:text-red-400"
             : "text-amber-600 dark:text-amber-400",

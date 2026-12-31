@@ -75,6 +75,7 @@
     "check:e2e-waits:baseline": "node scripts/check-e2e-wait-for-timeout.mjs --write-baseline",
     "check:plurals": "node scripts/check-plural-counts.mjs --quiet",
     "check:consumers": "node scripts/check-endpoint-consumers.mjs",
+    "check:test-mocks": "node scripts/check-test-mocks.mjs",
     "check:invalidation": "node scripts/check-invalidation-keys.mjs --quiet",
     "check:onerror": "node scripts/check-on-error-refusals.mjs --quiet",
     "check:mirrors": "node scripts/check-mirrored-types.mjs --quiet",

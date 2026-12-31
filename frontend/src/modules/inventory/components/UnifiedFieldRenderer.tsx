@@ -165,7 +165,7 @@ export default function UnifiedFieldRenderer({
       onChange(field.key, val, isMetadata);
     };
 
-    const commonClasses = `w-full px-3 py-2 bg-surface-card border rounded-lg focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 transition-all outline-none text-sm font-medium text-on ${
+    const commonClasses = `w-full px-3 py-2 bg-surface-card border rounded-lg focus:border-ring focus:ring-2 focus:ring-ring/20 transition-all outline-none text-sm font-medium text-on ${
       errors[field.key] ? "border-red-300 bg-red-50" : "border-border"
     }`;
 

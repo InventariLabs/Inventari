@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * FieldDefinition type union extension.
  *

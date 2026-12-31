@@ -88,7 +88,7 @@ function BulkPriceField({
       <Checkbox
         checked={enabled}
         onChange={onToggle}
-        className="w-5 h-5 rounded-lg border border-border text-primary-600 focus:ring-primary-500 transition-all"
+        className="w-5 h-5 rounded-lg border border-border text-primary-600 focus:ring-ring transition-all"
         label={
           <span
             className={`font-medium text-xs uppercase max-md:normal-case max-md:tracking-normal tracking-[0.1em] ${enabled ? "text-on" : "text-on-muted"}`}
@@ -281,7 +281,7 @@ export default function BulkEditModal({
             <Checkbox
               checked={enabledFields.location_id}
               onChange={() => toggleField("location_id")}
-              className="w-5 h-5 rounded-lg border border-border text-primary-600 focus:ring-primary-500 transition-all"
+              className="w-5 h-5 rounded-lg border border-border text-primary-600 focus:ring-ring transition-all"
               label={
                 <span
                   className={`font-medium text-xs uppercase max-md:normal-case max-md:tracking-normal tracking-[0.1em] ${enabledFields.location_id ? "text-on" : "text-on-muted"}`}
@@ -310,7 +310,7 @@ export default function BulkEditModal({
           <Checkbox
             checked={enabledFields.category_id}
             onChange={() => toggleField("category_id")}
-            className="w-5 h-5 rounded-lg border border-border text-primary-600 focus:ring-primary-500 transition-all"
+            className="w-5 h-5 rounded-lg border border-border text-primary-600 focus:ring-ring transition-all"
             label={
               <span
                 className={`font-medium text-xs uppercase max-md:normal-case max-md:tracking-normal tracking-[0.1em] ${enabledFields.category_id ? "text-on" : "text-on-muted"}`}
@@ -362,7 +362,7 @@ export default function BulkEditModal({
           <Checkbox
             checked={enabledFields.brand}
             onChange={() => toggleField("brand")}
-            className="w-5 h-5 rounded-lg border border-border text-primary-600 focus:ring-primary-500 transition-all"
+            className="w-5 h-5 rounded-lg border border-border text-primary-600 focus:ring-ring transition-all"
             label={
               <span
                 className={`font-medium text-xs uppercase max-md:normal-case max-md:tracking-normal tracking-[0.1em] ${enabledFields.brand ? "text-on" : "text-on-muted"}`}
@@ -388,7 +388,7 @@ export default function BulkEditModal({
           <Checkbox
             checked={enabledFields.expiry_date}
             onChange={() => toggleField("expiry_date")}
-            className="w-5 h-5 rounded-lg border border-border text-primary-600 focus:ring-primary-500 transition-all"
+            className="w-5 h-5 rounded-lg border border-border text-primary-600 focus:ring-ring transition-all"
             label={
               <span
                 className={`font-medium text-xs uppercase max-md:normal-case max-md:tracking-normal tracking-[0.1em] ${enabledFields.expiry_date ? "text-on" : "text-on-muted"}`}

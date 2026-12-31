@@ -13,10 +13,6 @@ import { StorageProductsTab } from "./StorageProductsTab";
 vi.mock("@/modules/shared/hooks/useCategories", () => ({
   useAllCategories: () => ({ data: [] }),
 }));
-vi.mock("@/modules/spaces/hooks/useStorageMutations", () => ({
-  useConsumeItemFromStorage: () => ({ mutate: vi.fn(), isPending: false }),
-  useDeleteItemFromStorage: () => ({ mutate: vi.fn(), isPending: false }),
-}));
 vi.mock("@/modules/spaces/components/StorageItemsSection", () => ({
   default: ({ filteredItems }: { filteredItems: Item[] }) => (
     <ul>

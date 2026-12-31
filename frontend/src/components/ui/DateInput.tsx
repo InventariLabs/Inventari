@@ -221,7 +221,7 @@ export function DateInput({
     // The shared control height and radius (UI_GUIDELINES §2.10): this
     // trigger stands beside selects in the same dialog.
     "w-full h-control md:h-10 rounded-lg border bg-surface-card text-sm",
-    "focus:outline-none focus-visible:border-primary-400 focus-visible:ring-2 focus-visible:ring-primary-400/20 transition-all",
+    "focus:outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/20 transition-all",
     shownError ? "border-red-500" : "border-border",
     disabled && "cursor-not-allowed",
   );

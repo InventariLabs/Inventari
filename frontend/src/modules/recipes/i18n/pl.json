@@ -123,7 +123,8 @@
     "remove_named": "Usuń zamiennik: {{name}}",
     "remove_title": "Usunąć ten zamiennik?",
     "remove_message": "{{name}} i {{ingredient}} przestaną się nawzajem zastępować we wszystkich przepisach. Sam produkt zostaje.",
-    "remove_failed": "Nie udało się usunąć zamiennika"
+    "remove_failed": "Nie udało się usunąć zamiennika",
+    "load_failed": "Nie udało się sprawdzić zamienników"
   },
   "linking": {
     "title": "Składniki bez produktu",

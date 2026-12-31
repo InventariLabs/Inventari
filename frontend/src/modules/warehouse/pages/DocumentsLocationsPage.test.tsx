@@ -525,19 +525,20 @@ describe("DocumentsLocationsPage — the shelves of one warehouse", () => {
 
     await screen.findByText("Bulk shelf 000");
     // The warehouse and the first hundred below it; the rest waits.
-    const boxes = screen.getAllByRole("checkbox", { name: /^Select (?!all)/ });
+    // By label: a query by role computes a name for every one of these rows.
+    const boxes = screen.getAllByLabelText(/^Select (?!all)/);
     expect(boxes).toHaveLength(101);
     // Each box is pressed through a 44 px label on a phone: a press beside
     // the 16 px box still ticks it.
     expect(boxes[0].closest("label")).toHaveClass("min-h-touch");
     expect(screen.queryByText("Bulk shelf 129")).not.toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole("button", { name: "Show more" }));
+    await userEvent.click(
+      screen.getByText("Show more", { selector: "button" }),
+    );
 
     expect(await screen.findByText("Bulk shelf 129")).toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: "Show more" }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByText("Show more")).not.toBeInTheDocument();
     expect(asked).toEqual([]);
     // 130 rows, each with its 44 px label, drawn twice: slow on a loaded runner.
   }, 30_000);

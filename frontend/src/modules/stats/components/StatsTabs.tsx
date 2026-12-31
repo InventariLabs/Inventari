@@ -67,7 +67,7 @@ export default function StatsTabs({
               to={tab.to}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "flex shrink-0 items-center gap-2 px-3 py-2 text-sm font-medium transition-colors whitespace-nowrap border-b-2 -mb-px touch:min-h-touch",
+                "flex shrink-0 items-center gap-2 px-3 py-2 text-sm font-medium transition-colors whitespace-nowrap border-b-2 -mb-px -outline-offset-2 touch:min-h-touch",
                 active
                   ? "font-semibold text-primary-700 border-primary-600"
                   : "text-on-secondary hover:text-on hover:bg-surface-raised/50 border-transparent",

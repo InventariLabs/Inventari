@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * The gate has to fail on the things that got past everyone for a year, and
  * stay quiet on the two roles that legitimately look like violations.

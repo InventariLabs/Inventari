@@ -84,7 +84,7 @@ export function ImportPreviewView({
             type="checkbox"
             checked={createStubsForUnmatched}
             onChange={(e) => onToggleCreateStubs(e.target.checked)}
-            className="mt-0.5 h-4 w-4 rounded border-border text-primary-600 focus:ring-primary-500"
+            className="mt-0.5 h-4 w-4 rounded border-border text-primary-600 focus:ring-ring"
           />
           <span>
             <strong className="text-on font-medium">
@@ -221,7 +221,7 @@ export function ImportResultView({ result, t }: ResultViewProps) {
           {t("warehouse:import.matched", { count: result.matched })},{" "}
           {t("warehouse:import.unmatched", { count: result.unmatched })}
           {result.stubs_created > 0 && (
-            <span className="ml-1 text-primary-700 dark:text-primary-300">
+            <span className="ml-1 text-on-primary">
               ·{" "}
               {t("warehouse:import.stubsCreated", {
                 count: result.stubs_created,

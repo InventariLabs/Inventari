@@ -146,7 +146,7 @@ function PlanCards({ terms, canWrite, onRecord }: TermListProps) {
             variant="ghost"
             size="row"
             data-testid="asset-plan"
-            className="rounded-none font-normal"
+            className="rounded-none font-normal focus-visible:ring-inset"
             onClick={() => onRecord(term)}
             aria-label={t("inspections.record_named", { name: term.plan_name })}
           >

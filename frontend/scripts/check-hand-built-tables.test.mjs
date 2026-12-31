@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * What must hold: the ratchet counts every `<table>` written by hand, leaves
  * the shared table and the tests alone, and refuses a file that holds more

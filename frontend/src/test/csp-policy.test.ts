@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * The policy the application's own origin ships with.
  *

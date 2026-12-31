@@ -71,15 +71,35 @@ test.describe("Stock Takes — inventory counting flow", () => {
     page,
     authenticatedPage,
   }) => {
-    const createBtn = page
-      .getByRole("button", {
-        name: /new stock take|create|start|utwórz|zacznij|rozpocznij/i,
-      })
-      .first();
-    await expect(createBtn).toBeVisible({ timeout: 10000 });
-    await createBtn.click();
+    const uid = `${Date.now()}-w${test.info().workerIndex}`;
+    const storageName = `E2E-StockTake-New-${uid}`;
+    const storage = await api.createStorage(token, { name: storageName });
+    const productName = `E2E-StockTake-Counted-${uid}`;
+    const item = await api.createItem(token, {
+      name: productName,
+      quantity: 4,
+      location_id: storage.id,
+    });
 
-    await expect(page.getByRole("dialog")).toBeVisible({ timeout: 5000 });
+    await page.getByRole("button", { name: "New stock take" }).first().click();
+    const form = page.getByRole("dialog", { name: "New stock take" });
+    await form.getByRole("combobox", { name: "Location" }).click();
+    const places = page.getByRole("dialog").last();
+    await places.getByRole("combobox").fill(storageName);
+    await places.getByRole("option", { name: storageName }).first().click();
+    await form
+      .getByRole("textbox", { name: "Stock take name" })
+      .fill(`E2E-StockTake-New-${uid}`);
+    await form.getByRole("button", { name: "Create", exact: true }).click();
+
+    // The count is open, with what stands on that location to be counted.
+    await expect(page).toHaveURL(/\/stock-takes\/[0-9a-f-]{36}\/counting$/);
+    await expect(page.getByText(productName).first()).toBeVisible();
+
+    const takeId = page.url().split("/").at(-2)!;
+    await api.deleteStockTake(token, takeId);
+    // The place stays: a location with stock movements cannot be deleted.
+    await api.deleteItem(token, item.id);
   });
 
   test("counting page loads with search UI", async ({

@@ -169,7 +169,7 @@ export default function AddItemModal({ listId, onClose, onSuccess }: Props) {
           value={formData.notes || ""}
           onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
           placeholder={t("addItem.notePlaceholder")}
-          className="w-full px-4 py-3 border border-border bg-surface rounded-xl font-medium focus:outline-none focus:border-primary-500 focus:bg-surface-card transition-all resize-none"
+          className="w-full px-4 py-3 border border-border bg-surface rounded-xl font-medium focus:outline-none focus:border-ring focus:bg-surface-card transition-all resize-none"
           rows={2}
         />
 

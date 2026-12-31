@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * The scanner decides the verdict, so these pin what it has to tell apart:
  * a count pasted next to a translated noun, a hand-written plural rule, and

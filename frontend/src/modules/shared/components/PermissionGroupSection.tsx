@@ -65,7 +65,7 @@ export function PermissionGroupSection({
         >
           <span className="text-sm font-medium text-on truncate">{label}</span>
           <span className="flex items-center gap-2 shrink-0">
-            <span className="text-xs text-on-muted tabular-nums">
+            <span className="text-xs text-on-secondary tabular-nums">
               {countLabel(held, group.permissions.length)}
             </span>
             <ChevronDown

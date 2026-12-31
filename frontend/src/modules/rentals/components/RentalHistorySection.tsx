@@ -129,7 +129,7 @@ function RentalRows({
         <li key={row.id}>
           <Link
             to={`/rentals/bookings/${row.id}`}
-            className="flex items-start justify-between gap-3 px-3 py-2.5 text-inherit no-underline hover:bg-surface-raised"
+            className="flex items-start justify-between gap-3 px-3 py-2.5 text-inherit no-underline -outline-offset-2 hover:bg-surface-raised"
           >
             <span className="min-w-0 flex-1 text-sm">
               {showBorrower && (

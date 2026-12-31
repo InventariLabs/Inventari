@@ -127,7 +127,9 @@ JSON_SPECIFIER = re.compile(r'[\'"]((?:\.{1,2}|@|/src)/[^\'"\n]*\.json)[\'"]')
 #: therefore relates to every test; a mock only some tests import does not.
 TEST_SETUP = 'frontend/src/test/setup.ts'
 SETUP_IMPORT = re.compile(
-    r'^(?:import|export)\b[^\'"]*[\'"]((?:\./|@/test/)[^\'"\n]+)[\'"]', re.M
+    r'(?:^(?:import|export)\b[^\'"]*|\bawait import\(\s*)'
+    r'[\'"]((?:\./|@/test/)[^\'"\n]+)[\'"]',
+    re.M,
 )
 
 #: File names several directories have: a test names such a file by its

@@ -96,7 +96,7 @@ is what it is — the measurements behind it — is in [`UI_RATIONALE.md`](UI_RA
 
 | Token        | Tailwind prefix | Main shade | Usage                                                                |
 | ------------ | --------------- | ---------- | -------------------------------------------------------------------- |
-| **Primary**  | `primary-*`     | `600`      | Brand actions, links, focus rings                                    |
+| **Primary**  | `primary-*`     | `700`      | Brand actions; text and links through `text-on-primary`              |
 | **Accent**   | `accent-*`      | `500`      | Profile identity / positive emphasis (repainted per product profile) |
 | **Success**  | `success-*`     | `500/600`  | Semantic "it worked": confirmations, completed/available statuses    |
 | **Danger**   | `red-*`         | `500/600`  | Delete, errors                                                       |
@@ -258,6 +258,18 @@ name on the sign-in page's brand panel (`AuthLayout`), which is a logo.
 | `--text-primary`   | zinc-900 | zinc-50  | 17.7:1 / 14.3:1             |
 | `--text-secondary` | zinc-600 | zinc-300 | 7.7:1 / 10.1:1              |
 | `--text-muted`     | zinc-500 | zinc-400 | 4.8:1 / 5.8:1               |
+
+Brand-coloured text is `text-on-primary`, warning text `text-amber-700` or `text-on-warning`: the 500
+and 600 steps miss 4.5:1 on a card and stay for icons and borders. An `opacity-*` on small text takes
+it under the minimum too.
+
+**⛔ RULE: focus is the `ring` token, 3:1 on every surface**
+A focused element gets a 2px outline in `--ring` from `src/index.css` and needs no class. `--ring` is
+`primary-700` in light and `primary-500` in dark, so it follows the profile's palette. A field draws
+`border-ring` with a faint `ring-ring/20` glow; a control that draws its own ring, such as `<Button>`,
+uses `ring-ring`. Where the row fills a card that clips it, the ring goes inside: `-outline-offset-2`,
+or `focus-visible:ring-inset` on a `<Button>`. `focus-ring-token` (`lint:ui`) fails on a palette step,
+a faint ring without its border, or a ring without a colour.
 
 **⛔ RULE: `text-on-muted` never sits directly on `surface-raised` / `surface-inset`**
 Muted text measures 4.4:1 (light) / 4.1:1 (dark) on `surface-raised` and 3.8:1 (light) on
@@ -514,7 +526,7 @@ designed.
   <h3>
     <Link
       to={`/lists/${list.id}`}
-      className="after:absolute after:inset-0 focus-visible:outline-none focus-visible:ring-2 …"
+      className="after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring"
     >
       {list.name}
     </Link>
@@ -1331,7 +1343,8 @@ on controls of one row that differ in top or height by more than 2 px, a button
 or badge label on a second line, a control or table cell cut at the edge of its
 container, a field under 16px below `md` (an iPhone zooms the page on it), and
 a text that leaves its box, is cut without an ellipsis or is
-squeezed into a column a few letters wide.
+squeezed into a column a few letters wide. At 1440 and 390 px it also runs axe's
+`color-contrast` in the light palette of every product profile.
 Every such fault fails; there is no baseline. A layout that is meant to differ
 goes to `scripts/screen-layout-exceptions.json` with its reason; a control with
 no box of its own, a tile and two cards side by side are never compared as one
@@ -1474,7 +1487,7 @@ active:scale-[0.98]
 - A `<button>` / `<Button>` that holds only an icon carries `aria-label` (or `aria-labelledby` / `title`); `jsx-a11y/icon-only-control-name` in `eslint.config.js` refuses one without, and its findings in a relaxed file are frozen by `scripts/a11y-baseline.json` like the plugin's own
 - Loading states: `disabled` + spinner visual
 - Disabled state: `opacity-50` + `pointer-events-none` / `cursor-not-allowed`
-- Color contrast: Text on colored backgrounds must meet WCAG AA (4.5:1 for normal text)
+- Color contrast: text meets WCAG AA (4.5:1 for normal text) on its background, and a focus ring 3:1 (§1.1); `make check-layout` measures the text in every light palette
 
 ---
 

@@ -1,3 +1,4 @@
+// @vitest-environment node
 /*
  * Equipment i18n parity: restore-dialog copy, checkout-modal placeholders
  * and the models empty-state hint, present and honest in all 6 languages.

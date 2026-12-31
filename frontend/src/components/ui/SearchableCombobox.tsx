@@ -272,9 +272,7 @@ const OptionRow: React.FC<{
         ? "bg-primary-50 text-on font-semibold"
         : "hover:bg-surface-raised text-on-secondary",
       row.active &&
-        (isSelected
-          ? "ring-1 ring-inset ring-primary-400"
-          : "bg-surface-raised"),
+        (isSelected ? "ring-1 ring-inset ring-ring" : "bg-surface-raised"),
     )}
   >
     {iconColumn && !option.icon && (
@@ -336,7 +334,7 @@ const CreateRow: React.FC<{
     onClick={onCreate}
     className={cn(
       "flex min-h-control md:min-h-10 items-center gap-2 p-2.5 mx-2 mt-1 mb-2 rounded-lg border border-dashed border-border text-on-secondary hover:border-primary-400 hover:text-primary-600 hover:bg-primary-500/5 transition-all text-left",
-      row.active && "border-primary-400 bg-primary-50 text-on",
+      row.active && "border-ring bg-primary-50 text-on",
     )}
   >
     <Plus size={16} className="shrink-0" />
@@ -463,7 +461,7 @@ const PanelSearch: React.FC<{
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={onKeyDown}
           placeholder={placeholder}
-          className="w-full h-control md:h-10 pl-9 pr-9 bg-surface border border-border rounded-lg outline-none focus:border-primary-500 focus:bg-surface-card transition-all text-sm"
+          className="w-full h-control md:h-10 pl-9 pr-9 bg-surface border border-border rounded-lg outline-none focus:border-ring focus:bg-surface-card transition-all text-sm"
           autoFocus
         />
         {query && (
@@ -876,7 +874,7 @@ export const SearchableCombobox: React.FC<SearchableComboboxProps> = ({
         // clipping.
         "hit-y w-full min-h-control md:min-h-10 px-3 py-1.5 bg-surface-card border rounded-lg transition-all outline-none text-sm text-left flex items-center justify-between gap-3",
         // `outline-none` needs a visible focus ring; the same one as Input.
-        "focus-visible:ring-2 focus-visible:ring-primary-500/20 focus-visible:border-primary-500",
+        "focus-visible:ring-2 focus-visible:ring-ring/20 focus-visible:border-ring",
         error
           ? "border-red-500 text-on focus-visible:ring-red-500/20 focus-visible:border-red-500"
           : "border-border",
