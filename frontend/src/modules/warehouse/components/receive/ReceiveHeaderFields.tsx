@@ -41,45 +41,55 @@ function sourceOptions(t: (key: string) => string) {
   ];
 }
 
+/** Who the goods come from; an internal receipt names nobody. */
+interface PartnerChoice {
+  enabled: boolean;
+  id: string;
+  options: PartnerOption[];
+  onSearch: (query: string) => void;
+  loading: boolean;
+  error: unknown;
+  onRetry: () => void;
+  onChange: (id: string) => void;
+  /** Set while the post was refused for want of a partner. */
+  problem?: string;
+}
+
+/** Where the goods go. */
+interface TargetChoice {
+  locationId: string;
+  onChange: (id: string) => void;
+  /** Set while the post was refused for want of a location. */
+  problem?: string;
+  emptyReason: LocationPickerEmptyReason | null;
+  failed: boolean;
+}
+
+/** The supplier's purchase orders, and the one the sheet is filled from. */
+interface OrderChoice {
+  loading: boolean;
+  error: unknown;
+  onRetry: () => void;
+  count: number;
+  chosenId: string | null;
+  chosenNumber: string | null;
+  chosenLineCount: number;
+  options: Array<{ id: string; number: string; lineCount: number }>;
+  onChange: (id: string) => void;
+  /** Draft and approval-waiting orders, not receivable yet. */
+  unconfirmed: UnconfirmedPurchaseOrder[];
+}
+
 interface Props {
-  /** Who the goods come from: an internal receipt names no partner. */
   source: ReceiveSource;
   /** The document that answer writes, named under the choice. */
   docType: DocumentType;
   onSourceChange: (source: ReceiveSource) => void;
-  partnersEnabled: boolean;
-  partnerId: string;
-  partnerOptions: PartnerOption[];
-  onPartnerSearch: (query: string) => void;
-  partnersLoading: boolean;
-  partnersError: unknown;
-  onRetryPartners: () => void;
-  onPartnerChange: (id: string) => void;
-  /** Set while the post was refused for want of a partner. */
-  partnerError?: string;
-
-  targetLocationId: string;
-  onTargetChange: (id: string) => void;
-  /** Set while the post was refused for want of a location. */
-  targetError?: string;
-  locationsEmptyReason: LocationPickerEmptyReason | null;
-  locationsFailed: boolean;
-
-  externalReference: string;
-  onExternalReferenceChange: (value: string) => void;
-
-  ordersLoading: boolean;
-  ordersError: unknown;
-  onRetryOrders: () => void;
-  orderCount: number;
-  chosenOrderId: string | null;
-  chosenOrderNumber: string | null;
-  chosenLineCount: number;
-  orderOptions: Array<{ id: string; number: string; lineCount: number }>;
-  onOrderChange: (id: string) => void;
-
-  /** The supplier's draft and approval-waiting orders, not receivable yet. */
-  unconfirmedOrders: UnconfirmedPurchaseOrder[];
+  partner: PartnerChoice;
+  target: TargetChoice;
+  /** The number on the sender's paperwork. */
+  reference: { value: string; onChange: (value: string) => void };
+  orders: OrderChoice;
 }
 
 const PartnerCreateLayer = lazyPart(
@@ -94,33 +104,23 @@ const UnconfirmedOrdersNotice = lazyPart(
 
 function PartnerField({
   source,
-  partnerId,
-  partnerOptions,
-  onPartnerSearch,
-  partnersLoading,
-  onPartnerChange,
-  partnerError,
+  partner,
   onCreateNew,
-}: Pick<
-  Props,
-  | "source"
-  | "partnerId"
-  | "partnerOptions"
-  | "onPartnerSearch"
-  | "partnersLoading"
-  | "onPartnerChange"
-  | "partnerError"
-> & { onCreateNew: (name: string) => void }) {
+}: {
+  source: ReceiveSource;
+  partner: PartnerChoice;
+  onCreateNew: (name: string) => void;
+}) {
   const { t } = useTranslation("warehouse");
   return (
     <SearchableCombobox
       id="receive-partner"
       label={t("receive.from")}
-      options={partnerOptions}
-      value={partnerId}
-      onChange={onPartnerChange}
-      onSearchChange={onPartnerSearch}
-      loading={partnersLoading}
+      options={partner.options}
+      value={partner.id}
+      onChange={partner.onChange}
+      onSearchChange={partner.onSearch}
+      loading={partner.loading}
       placeholder={t(
         source === "return"
           ? "receive.customerPlaceholder"
@@ -142,7 +142,7 @@ function PartnerField({
       onCreateNew={onCreateNew}
       singleLineWide
       title={t("receive.from")}
-      error={partnerError}
+      error={partner.problem}
       required
     />
   );
@@ -169,32 +169,10 @@ export function ReceiveHeaderFields({
   source,
   docType,
   onSourceChange,
-  partnersEnabled,
-  partnerId,
-  partnerOptions,
-  onPartnerSearch,
-  partnersLoading,
-  partnersError,
-  onRetryPartners,
-  onPartnerChange,
-  partnerError,
-  targetLocationId,
-  onTargetChange,
-  targetError,
-  locationsEmptyReason,
-  locationsFailed,
-  externalReference,
-  onExternalReferenceChange,
-  ordersLoading,
-  ordersError,
-  onRetryOrders,
-  orderCount,
-  chosenOrderId,
-  chosenOrderNumber,
-  chosenLineCount,
-  orderOptions,
-  onOrderChange,
-  unconfirmedOrders,
+  partner,
+  target,
+  reference,
+  orders,
 }: Props) {
   const { t } = useTranslation("warehouse");
   // The form for a new partner stands under the whole row of fields, as between
@@ -210,31 +188,34 @@ export function ReceiveHeaderFields({
 
   const showsUnconfirmed = showsUnconfirmedOrders({
     source,
-    partnerId,
-    ordersLoading,
-    chosenOrderNumber,
-    unconfirmedOrders,
+    partnerId: partner.id,
+    ordersLoading: orders.loading,
+    chosenOrderNumber: orders.chosenNumber,
+    unconfirmedOrders: orders.unconfirmed,
   });
 
   const orderNote = (() => {
     // Only a supplier's delivery can be waiting on a purchase order.
-    if (!partnerId || source !== "supplier") return null;
-    if (ordersLoading) return t("receive.orderLooking");
-    if (orderCount > 1) {
-      const args = { count: orderCount, number: chosenOrderNumber ?? "" };
+    if (!partner.id || source !== "supplier") return null;
+    if (orders.loading) return t("receive.orderLooking");
+    if (orders.count > 1) {
+      const args = { count: orders.count, number: orders.chosenNumber ?? "" };
       return isPhone
         ? t("receive.ordersAwait", args)
         : t("receive.ordersWaiting", args);
     }
-    if (chosenOrderNumber) {
-      const args = { number: chosenOrderNumber, count: chosenLineCount };
+    if (orders.chosenNumber) {
+      const args = {
+        number: orders.chosenNumber,
+        count: orders.chosenLineCount,
+      };
       return isPhone
         ? t("receive.orderAwaits", args)
         : t("receive.orderExpected", args);
     }
     // Only a read that answered can say that nothing is waiting: with a draft
     // to name or a failed read to retry, say neither.
-    if (showsUnconfirmed || ordersError != null) return null;
+    if (showsUnconfirmed || orders.error != null) return null;
     return t("receive.noOrderWaiting");
   })();
 
@@ -246,23 +227,23 @@ export function ReceiveHeaderFields({
         <div className="flex flex-wrap items-end gap-3">
           <p
             className={
-              chosenOrderNumber
+              orders.chosenNumber
                 ? "text-sm text-success-700"
                 : "text-sm text-on-secondary"
             }
           >
             {orderNote}
           </p>
-          {orderCount > 1 && (
+          {orders.count > 1 && (
             <NativeSelect
               label={t("receive.orderSelect")}
               labelClassName="sr-only"
               wrapperClassName="w-full sm:w-64"
-              value={chosenOrderId ?? ""}
-              onChange={(event) => onOrderChange(event.target.value)}
+              value={orders.chosenId ?? ""}
+              onChange={(event) => orders.onChange(event.target.value)}
               {...{ [SCANNER_INPUT_ATTRIBUTE]: "" }}
             >
-              {orderOptions.map((order) => (
+              {orders.options.map((order) => (
                 <option key={order.id} value={order.id}>
                   {t("receive.orderOption", {
                     number: order.number,
@@ -276,7 +257,7 @@ export function ReceiveHeaderFields({
       )}
       {showsUnconfirmed && (
         <Suspense fallback={null}>
-          <UnconfirmedOrdersNotice orders={unconfirmedOrders} />
+          <UnconfirmedOrdersNotice orders={orders.unconfirmed} />
         </Suspense>
       )}
     </>
@@ -299,15 +280,10 @@ export function ReceiveHeaderFields({
         {t("receive.documentNote", { type: t(`types.${docType}`) })}
       </p>
       <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {partnersEnabled && source !== "internal" && (
+        {partner.enabled && source !== "internal" && (
           <PartnerField
             source={source}
-            partnerId={partnerId}
-            partnerOptions={partnerOptions}
-            onPartnerSearch={onPartnerSearch}
-            partnersLoading={partnersLoading}
-            onPartnerChange={onPartnerChange}
-            partnerError={partnerError}
+            partner={partner}
             onCreateNew={setNewPartnerName}
           />
         )}
@@ -316,13 +292,13 @@ export function ReceiveHeaderFields({
           creatable
           label={t("receive.toWarehouse")}
           scope={{ purpose: "stock" }}
-          value={targetLocationId}
-          onChange={onTargetChange}
-          error={targetError}
+          value={target.locationId}
+          onChange={target.onChange}
+          error={target.problem}
           placeholder={t("receive.warehousePlaceholder")}
           searchPlaceholder={t("receive.searchWarehouse")}
           emptyMessage={
-            locationsEmptyReason === "nothing-to-offer"
+            target.emptyReason === "nothing-to-offer"
               ? t("form.noOfferableLocations")
               : t("receive.noWarehouses")
           }
@@ -341,8 +317,8 @@ export function ReceiveHeaderFields({
                 ? "receive.customerDocumentHint"
                 : "receive.supplierDocumentHint",
             )}
-            value={externalReference}
-            onChange={(event) => onExternalReferenceChange(event.target.value)}
+            value={reference.value}
+            onChange={(event) => reference.onChange(event.target.value)}
             wrapperClassName="sm:col-span-2 lg:col-span-2"
             {...{ [SCANNER_KEEP_ATTRIBUTE]: "" }}
           />
@@ -354,21 +330,21 @@ export function ReceiveHeaderFields({
           <PartnerCreateLayer
             initialName={newPartnerName}
             roleTypes={partnerTypesFor(source)}
-            onAccepted={onPartnerChange}
+            onAccepted={partner.onChange}
             onClose={() => setNewPartnerName(null)}
             returnFocusId="receive-partner"
           />
         </Suspense>
       )}
 
-      {partnersError != null && (
-        <InlineQueryError error={partnersError} onRetry={onRetryPartners} />
+      {partner.error != null && (
+        <InlineQueryError error={partner.error} onRetry={partner.onRetry} />
       )}
       {!(openedFromOrder && hasOrderBlock) && orderNoteBlock}
-      {ordersError != null && (
-        <InlineQueryError error={ordersError} onRetry={onRetryOrders} />
+      {orders.error != null && (
+        <InlineQueryError error={orders.error} onRetry={orders.onRetry} />
       )}
-      {locationsFailed && (
+      {target.failed && (
         <p role="alert" className="text-sm text-on-warning">
           {t("receive.warehouseFailed")}
         </p>

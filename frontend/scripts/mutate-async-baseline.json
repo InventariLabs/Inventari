@@ -10,7 +10,7 @@
     "modules/inventory/hooks/useScanActions.ts :: useScanUsePartially :: mutation.mutateAsync": 1,
     "modules/recipes/components/CookingMode.tsx :: requestEntry :: createHistoryEntry.mutateAsync": 1,
     "modules/warehouse/components/DocumentLineExtra.tsx :: useSaveMetaData :: mutateAsync": 1,
-    "modules/warehouse/pages/ReceiveGoodsPage.tsx :: save :: createDraft.mutateAsync": 1,
-    "modules/warehouse/pages/ReceiveGoodsPage.tsx :: send :: postNew.mutateAsync": 1
+    "modules/warehouse/hooks/useReceiptActions.tsx :: finishLater :: createDraft.mutateAsync": 1,
+    "modules/warehouse/hooks/useReceiptActions.tsx :: post :: postNew.mutateAsync": 1
   }
 }

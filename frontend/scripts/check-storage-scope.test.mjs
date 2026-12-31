@@ -116,6 +116,12 @@ describe("generalSliceIn", () => {
       true,
     );
     expect(isStockAction(draft)).toBe(true);
+    expect(isStockAction("modules/warehouse/hooks/useReceiptData.ts")).toBe(
+      true,
+    );
+    expect(isStockAction("modules/warehouse/hooks/useReceiptActions.tsx")).toBe(
+      true,
+    );
     expect(isStockAction("modules/warehouse/pages/DocumentsPage.tsx")).toBe(
       false,
     );

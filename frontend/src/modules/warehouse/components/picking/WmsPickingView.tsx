@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
@@ -12,6 +12,7 @@ import { extractApiError } from "@/lib/errors";
 import { useWmsPicking } from "@/modules/warehouse/hooks/useWmsPicking";
 import type { WmsPickingFailureContext } from "@/modules/warehouse/hooks/useWmsPicking";
 import { useScanRefusal } from "@/modules/warehouse/hooks/useScanRefusal";
+import { useWmsSessionSteps } from "@/modules/warehouse/hooks/useWmsSessionSteps";
 import WmsPickCoverageGate from "./WmsPickCoverageGate";
 import WmsPickingActive from "./WmsPickingActive";
 import { WmsSkipConfirm } from "../WmsSkipConfirm";
@@ -275,21 +276,6 @@ function WmsPickingView({
 
   const queryClient = useQueryClient();
 
-  // React StrictMode runs the mount effect twice in dev, and a second start
-  // fails with "session already exists".
-  const startedRef = useRef(false);
-
-  useEffect(() => {
-    if (state.phase === "idle" && !startedRef.current) {
-      startedRef.current = true;
-      startSession();
-    }
-  }, [state.phase, startSession]);
-
-  useEffect(() => {
-    if (resumedFrom !== null) void startSession();
-  }, [resumedFrom, startSession]);
-
   // Picking changes the done quantities of the document behind the sheet.
   const invalidateDocument = () => {
     queryClient.invalidateQueries({
@@ -299,6 +285,28 @@ function WmsPickingView({
         : queryKeys.documents.detail(documentId),
     });
   };
+
+  const steps = useWmsSessionSteps<WmsPickLine>(
+    {
+      phase: state.phase,
+      startSession,
+      completeSession,
+      cancelSession,
+      skipLine,
+      undoLine,
+      reset,
+    },
+    { refresh: invalidateDocument, onClose: () => onClose() },
+    {
+      completed: t("picking.toast.completed"),
+      skipped: t("picking.toast.skipped"),
+      undone: (product) => t("picking.toast.undo", { product }),
+    },
+  );
+
+  useEffect(() => {
+    if (resumedFrom !== null) void startSession();
+  }, [resumedFrom, startSession]);
 
   // The last scan can end the session with no handler here, and the summary's
   // links would open the documents as cached from before the picking.
@@ -346,14 +354,6 @@ function WmsPickingView({
     announceScan(t, result, lotName);
   };
 
-  const handleUndoLine = async (line: WmsPickLine) => {
-    const undone = await undoLine(line.id);
-    // Only when the server undid it: a refusal (a package already holds the
-    // goods) shows its own sentence, and no toast belongs beside it.
-    if (undone)
-      toast(t("picking.toast.undo", { product: line.product_name ?? "" }));
-  };
-
   const handleShortPickConfirm = async (
     lineId: string,
     pickedQty: number,
@@ -389,40 +389,10 @@ function WmsPickingView({
   // row, and what it adds is marked as never scanned.
   const [fillAsk, setFillAsk] = useState<WmsPickLine | null>(null);
 
-  // A skip leaves the line unpicked and is one tap from the row, so it asks
-  // first. It asks no reason, unlike a short pick: the server keeps none for a
-  // skip, and the line stays on the list with an Undo.
-  const [skipAsk, setSkipAsk] = useState<WmsPickLine | null>(null);
-
-  const handleSkipLine = async (lineId: string) => {
-    // The server may refuse the skip (a package already holds what the line
-    // picked), and then no toast.
-    const skipped = await skipLine(lineId);
-    if (skipped) toast(t("picking.toast.skipped"));
-  };
-
-  const handleComplete = async () => {
-    const closed = await completeSession();
-    invalidateDocument();
-    // Only when the server closed it, so its refusal never appears under a
-    // green "completed" toast.
-    if (closed) toast.success(t("picking.toast.completed"));
-  };
-
-  const handleCancel = async () => {
-    const cancelled = await cancelSession();
-    invalidateDocument();
-    // A refused cancel leaves the session open server-side: keep the sheet and
-    // the refusal, as reset() would wipe both.
-    if (!cancelled) return;
-    reset();
-    onClose();
-  };
-
   const handleClose = () => {
-    // Closing the sheet puts nothing back: the recorded scans stay counted
-    // server-side and the next start hands this session back. Putting things
-    // back is the Cancel button's job.
+    // Closing the sheet puts nothing back: what was picked stays on the
+    // session and the next start hands it back. Putting things back is the
+    // Cancel button's job.
     invalidateDocument();
     reset();
     onClose();
@@ -516,7 +486,7 @@ function WmsPickingView({
         session={open.session}
         lines={open.lines}
         completesDocument={completesDocument}
-        onUndoSkip={(line) => void handleUndoLine(line)}
+        onUndoSkip={(line) => void steps.undo(line)}
         onAnswerSkip={(line, code) => void confirmShortPick(line.id, 0, code)}
         isLoading={isLoading}
         error={sessionError}
@@ -553,24 +523,21 @@ function WmsPickingView({
         refusal={refusal}
         onScan={handleScan}
         onFullPick={setFillAsk}
-        onUndoLine={handleUndoLine}
+        onUndoLine={steps.undo}
         onShortPick={(line) => requestShortPick(line.id)}
-        onSkipLine={setSkipAsk}
-        onComplete={handleComplete}
-        onCancel={handleCancel}
+        onSkipLine={steps.skip.ask}
+        onComplete={steps.complete}
+        onCancel={() => steps.cancel()}
         onClose={handleClose}
       />
 
       <WmsSkipConfirm
-        line={skipAsk}
+        line={steps.skip.line}
         title={t("picking.skip_confirm_title")}
         message={(product) => t("picking.skip_confirm_message", { product })}
         confirmLabel={t("picking.skip_line")}
-        onConfirm={(line) => {
-          setSkipAsk(null);
-          void handleSkipLine(line.id);
-        }}
-        onCancel={() => setSkipAsk(null)}
+        onConfirm={steps.skip.confirm}
+        onCancel={steps.skip.dismiss}
       />
 
       <FillQuestion

@@ -86,7 +86,7 @@ export function unscopedIn(rel, source) {
 
 /** The warehouse's one-screen stock actions, by the path of the file. */
 export function isStockAction(rel) {
-  return /^modules\/warehouse\/(pages\/\w+GoodsPage\.tsx|hooks\/useActionDraft\.ts)$/.test(
+  return /^modules\/warehouse\/(pages\/\w+GoodsPage\.tsx|hooks\/(useActionDraft|useReceipt\w*)\.tsx?)$/.test(
     rel,
   );
 }

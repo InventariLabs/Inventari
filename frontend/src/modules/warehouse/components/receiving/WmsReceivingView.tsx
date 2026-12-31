@@ -11,6 +11,7 @@ import { extractApiError } from "@/lib/errors";
 import { useWmsReceiving } from "@/modules/warehouse/hooks/useWmsReceiving";
 import type { WmsReceivingFailureContext } from "@/modules/warehouse/hooks/useWmsReceiving";
 import { useScanRefusal } from "@/modules/warehouse/hooks/useScanRefusal";
+import { useWmsSessionSteps } from "@/modules/warehouse/hooks/useWmsSessionSteps";
 import WmsCartonSheet from "./WmsCartonSheet";
 import WmsReceivingActive from "./WmsReceivingActive";
 import WmsReceivingPhone from "./WmsReceivingPhone";
@@ -411,20 +412,6 @@ function useFloorShelves(
 }
 
 /**
- * The question asked before a line is skipped, and the skip that follows. The
- * server may refuse it, and the toast follows its answer.
- */
-function useSkipAsk(skipLine: (lineId: string) => Promise<boolean>) {
-  const { t } = useTranslation("warehouse");
-  const [skipAsk, setSkipAsk] = useState<WmsReceiveLine | null>(null);
-  const handleSkipLine = async (lineId: string) => {
-    const skipped = await skipLine(lineId);
-    if (skipped) toast(t("receiving.toast.skipped"));
-  };
-  return { skipAsk, setSkipAsk, handleSkipLine };
-}
-
-/**
  * A summary still on screen over a document somebody already completed: the
  * sheet closes instead of offering a completion the server would refuse.
  */
@@ -460,25 +447,6 @@ function summaryExit(
  */
 function nothingCounted(lines: WmsReceiveLine[]): boolean {
   return !lines.some((line) => line.received_quantity > 0);
-}
-
-/**
- * Cancels the session, then closes the sheet, with a sentence when the reader
- * is owed one. A refused cancel leaves the session open server-side, so the
- * sheet and the refusal stay.
- */
-function putAway(
-  cancelSession: () => Promise<boolean>,
-  refresh: () => void,
-  close: () => void,
-) {
-  return async (said?: string) => {
-    const cancelled = await cancelSession();
-    refresh();
-    if (!cancelled) return;
-    if (said) toast(said);
-    close();
-  };
 }
 
 /**
@@ -579,15 +547,23 @@ export default function WmsReceivingView({
     void refreshPlans();
   });
 
-  // React StrictMode runs the mount effect twice in dev, and a second start
-  // fails with "session already exists".
-  const startedRef = useRef(false);
-  useEffect(() => {
-    if (state.phase === "idle" && !startedRef.current) {
-      startedRef.current = true;
-      startSession();
-    }
-  }, [state.phase, startSession]);
+  const steps = useWmsSessionSteps<WmsReceiveLine>(
+    {
+      phase: state.phase,
+      startSession,
+      completeSession,
+      cancelSession,
+      skipLine,
+      undoLine,
+      reset,
+    },
+    { refresh: invalidateDocument, onClose: () => onClose() },
+    {
+      completed: t("receiving.toast.completed"),
+      skipped: t("receiving.toast.skipped"),
+      undone: (product) => t("receiving.toast.undo", { product }),
+    },
+  );
 
   // A booking the server answered with a question about the lot and date on the
   // pack. A scan, "Receive full amount" and the short-receive sheet can each
@@ -672,14 +648,6 @@ export default function WmsReceivingView({
     }
     announceScanResult(t, result, barcode);
     return result;
-  };
-
-  const handleUndoLine = async (line: WmsReceiveLine) => {
-    const undone = await undoLine(line.id);
-    // Only when the server undid it: a refusal shows its own sentence, and no
-    // toast belongs beside it.
-    if (undone)
-      toast(t("receiving.toast.undo", { product: line.product_name ?? "" }));
   };
 
   const handleShortReceiveConfirm = async (
@@ -803,21 +771,6 @@ export default function WmsReceivingView({
     void handleShortReceiveConfirm(line.id, Number(line.expected_quantity), "");
   };
 
-  const { skipAsk, setSkipAsk, handleSkipLine } = useSkipAsk(skipLine);
-
-  const handleComplete = async () => {
-    const closed = await completeSession();
-    invalidateDocument();
-    // Only when the server closed it, so its refusal never appears under a
-    // green "completed" toast.
-    if (closed) toast.success(t("receiving.toast.completed"));
-  };
-
-  const handleCancel = putAway(cancelSession, invalidateDocument, () => {
-    reset();
-    onClose();
-  });
-
   const handleClose = () => {
     // Closing the sheet puts nothing back: what was received stays on the
     // session and the next start hands it back. Putting things back is the
@@ -894,7 +847,7 @@ export default function WmsReceivingView({
     return (
       <WmsReceivingSummary
         lines={state.lines}
-        onUndoSkip={(line) => void handleUndoLine(line)}
+        onUndoSkip={(line) => void steps.undo(line)}
         onAnswerSkip={(line, code) => void confirmShort(line.id, 0, code)}
         isLoading={isLoading}
         error={sessionError}
@@ -955,14 +908,14 @@ export default function WmsReceivingView({
           }
           onFinishWithoutRest={(keepOpen) =>
             void (keepOpen.size === 0 && nothingCounted(state.lines)
-              ? handleCancel(t("receiving.toast.nothing_received"))
+              ? steps.cancel(t("receiving.toast.nothing_received"))
               : finishWithoutRest(keepOpen))
           }
           onReportHeld={heldFromCard.open}
           onSplitLots={(line, quantity, tracking) =>
             setSplitting({ line, quantity, tracking })
           }
-          onComplete={handleComplete}
+          onComplete={steps.complete}
           onClose={handleClose}
         />
       ) : (
@@ -975,12 +928,12 @@ export default function WmsReceivingView({
           onTargetChange={shelves.aim}
           refusal={refusal}
           onScan={handleScan}
-          onUndoLine={handleUndoLine}
+          onUndoLine={steps.undo}
           onFullReceive={handleFullReceive}
           onShortReceive={(line) => requestShortReceive(line.id)}
-          onSkipLine={setSkipAsk}
-          onComplete={handleComplete}
-          onCancel={() => void handleCancel()}
+          onSkipLine={steps.skip.ask}
+          onComplete={steps.complete}
+          onCancel={() => void steps.cancel()}
           onClose={handleClose}
         />
       )}
@@ -1036,15 +989,12 @@ export default function WmsReceivingView({
       {surplus.dialog}
 
       <WmsSkipConfirm
-        line={skipAsk}
+        line={steps.skip.line}
         title={t("receiving.skip_confirm_title")}
         message={(product) => t("receiving.skip_confirm_message", { product })}
         confirmLabel={t("receiving.line.skipAction")}
-        onConfirm={(line) => {
-          setSkipAsk(null);
-          void handleSkipLine(line.id);
-        }}
-        onCancel={() => setSkipAsk(null)}
+        onConfirm={steps.skip.confirm}
+        onCancel={steps.skip.dismiss}
       />
 
       {heldFromCard.sheetLine && (

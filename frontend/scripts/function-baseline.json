@@ -814,11 +814,6 @@
         25
       ]
     },
-    "src/modules/warehouse/pages/ReceiveGoodsPage.tsx": {
-      "ReceiveGoodsPage": [
-        25
-      ]
-    },
     "src/modules/webhooks/components/WebhookCard.tsx": {
       "WebhookCard": [
         22
