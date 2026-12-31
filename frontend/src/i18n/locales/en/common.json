@@ -848,6 +848,8 @@
         "price_unit": "Price per",
         "price_currency": "Price currency",
         "done_on": "Done on",
+        "done_time": "Done at",
+        "weight_g": "Weight (g)",
         "make_fresh": "Always make fresh",
         "material_cost": "Cost of materials taken",
         "started_on": "Started on",

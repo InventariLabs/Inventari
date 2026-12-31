@@ -497,6 +497,10 @@ under each release's tag:
 
 ### Fixed
 
+- **Undoing a production run recorded as already made**, when it was short of
+  an ingredient, put the goods back at a price that counted the missing part
+  too, so the stock value could end up wrong. They now go back at what was
+  taken. Runs already undone are not recalculated.
 - **A new product whose name is part of another one** can be added from the
   product search, when receiving goods and on a receipt's lines. With *Curing
   salt* in the catalogue, typing *Salt* listed it and offered nothing else; the

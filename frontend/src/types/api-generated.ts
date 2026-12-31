@@ -5048,6 +5048,11 @@ export interface paths {
          *     The run reads ``IN_PROGRESS`` until it is finished, in portions or at once.
          *     Refuses as completion does: 422 with the shortage list when the ingredients
          *     are not there, ``empty_bom`` for a recipe with no lines.
+         *
+         *     With ``allow_shortfall`` a shortage does not refuse the start: what the
+         *     records hold is consumed, the rest is the line's ``shortfall_qty``, and the
+         *     ingredient is put up for a count in To do. 422 ``insufficient_stock`` then
+         *     only for a line whose measure cannot be compared with its stock.
          */
         post: operations["start_production_order_api_v1_maker_production_orders__order_id__start_post"];
         delete?: never;
@@ -5067,6 +5072,8 @@ export interface paths {
         /**
          * Tick Production Step
          * @description Mark a process step of an in-progress run done on a day (null clears it).
+         *
+         *     The time of the day and a weight may be kept with it.
          */
         put: operations["tick_production_step_api_v1_maker_production_orders__order_id__steps__index__put"];
         post?: never;
@@ -30864,11 +30871,15 @@ export interface components {
          * @description Optional request body for POST /orders/{id}/start.
          *
          *     ``started_on`` is the day the ingredients were taken; the organization's
-         *     today when omitted.
+         *     today when omitted. ``allow_shortfall`` starts the run with less of an
+         *     ingredient than it takes: what the records hold is consumed and the rest is
+         *     the line's ``shortfall_qty``.
          */
         ProductionOrderStart: {
             /** Started On */
             started_on?: string | null;
+            /** Allow Shortfall */
+            allow_shortfall?: boolean;
             /** Ingredient Lots */
             ingredient_lots?: components["schemas"]["IngredientLotChoice"][];
         };
@@ -31036,7 +31047,8 @@ export interface components {
         /**
          * ProductionStepRead
          * @description One process step of a started run: its text, its work and waiting
-         *     time in minutes, and the day it was done.
+         *     time in minutes, the day it was done and, where recorded, the time of that
+         *     day on the organization's clock and the weight then, in grams.
          */
         ProductionStepRead: {
             /** Text */
@@ -31047,16 +31059,27 @@ export interface components {
             wait_minutes?: string | null;
             /** Done On */
             done_on?: string | null;
+            /** Done Time */
+            done_time?: string | null;
+            /** Weight G */
+            weight_g?: string | null;
         };
         /**
          * ProductionStepTick
          * @description Request body for PUT /orders/{id}/steps/{index}: a step done on a day.
          *
-         *     ``done_on`` null clears the tick.
+         *     ``done_on`` null clears the tick, and with it the time and the weight.
+         *     ``done_time`` is the time of that day on the organization's clock and
+         *     ``weight_g`` what the run weighed then, in grams. Either one left out keeps
+         *     what the step holds; sent as null, it is cleared.
          */
         ProductionStepTick: {
             /** Done On */
             done_on?: string | null;
+            /** Done Time */
+            done_time?: string | null;
+            /** Weight G */
+            weight_g?: number | string | null;
         };
         /**
          * ProductionStockMoveRead

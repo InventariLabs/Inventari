@@ -635,6 +635,11 @@ async def start_production_order(
     The run reads ``IN_PROGRESS`` until it is finished, in portions or at once.
     Refuses as completion does: 422 with the shortage list when the ingredients
     are not there, ``empty_bom`` for a recipe with no lines.
+
+    With ``allow_shortfall`` a shortage does not refuse the start: what the
+    records hold is consumed, the rest is the line's ``shortfall_qty``, and the
+    ingredient is put up for a count in To do. 422 ``insufficient_stock`` then
+    only for a line whose measure cannot be compared with its stock.
     """
     try:
         order = await production_service.start_production(
@@ -644,10 +649,18 @@ async def start_production_order(
             current_user,
             started_on=data.started_on,
             ingredient_lots=data.ingredient_lots,
+            allow_shortfall=data.allow_shortfall,
         )
     except InsufficientStockError as exc:
         raise _shortage_refusal(
-            'insufficient_stock', exc, short_at_create=exc.short_at_create
+            'insufficient_stock',
+            exc,
+            message_key=(
+                'production_ingredient_unmeasurable'
+                if data.allow_shortfall
+                else 'production_short_of_stock'
+            ),
+            short_at_create=exc.short_at_create,
         ) from exc
     except EmptyBillOfMaterialsError as exc:
         raise _empty_bom_refusal(exc) from exc
@@ -743,9 +756,12 @@ async def tick_production_step(
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
 ) -> ProductionOrderRead:
-    """Mark a process step of an in-progress run done on a day (null clears it)."""
+    """Mark a process step of an in-progress run done on a day (null clears it).
+
+    The time of the day and a weight may be kept with it.
+    """
     order = await production_service.tick_step(
-        db, org_id, order_id, index, data.done_on, current_user
+        db, org_id, order_id, index, data, current_user
     )
     return await _read_after(db, org_id, order)
 

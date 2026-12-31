@@ -323,7 +323,8 @@ async def consume_ingredients(
     *flat* arrives in stock units. *location_id* is the scope the availability
     check judged the run under, and the draw takes from that same set.
 
-    *record_shortfall* is a run that already happened: each ingredient takes
+    *record_shortfall* is a run that goes ahead whatever the records say: one
+    that already happened, or one started short. Each ingredient takes
     what the records can give and the rest is the line's shortfall, valued at
     the ingredient's estimated cost, or a run of goods the records never held
     would cost nothing.
@@ -499,10 +500,11 @@ async def take_what_was_used(
     """Bring what a started run took to what its ingredients really used.
 
     An ingredient used beyond what the start took is taken off the records now,
-    from the scope the start drew on; one used less goes back to the records it
-    came from, the latest draw first, at what it cost the run. The ingredient
-    keeps its lines and their standards, at the shares of what it really used,
-    and the run's material cost follows.
+    from the scope the start drew on. One used less comes off the start's
+    shortfall first, which the records never gave up, and only the rest goes
+    back to the records it came from, the latest draw first, at what it cost the
+    run. The ingredient keeps its lines and their standards, at the shares of
+    what it really used, and the run's material cost follows.
     """
 
     lines = await list_lines(db, organization_id, order.id)
@@ -550,7 +552,7 @@ async def take_what_was_used(
             line for line in lines if line.child_template_id == each.template_id
         ]
         change = await _draw_or_give_back(
-            db, organization_id, order, user, each, child_lines[0].unit, scope
+            db, organization_id, order, user, each, child_lines, scope
         )
         changes[each.template_id] = change
         order.material_cost = quantise(
@@ -573,29 +575,60 @@ async def _draw_or_give_back(
     order: ProductionOrder,
     user: UserContextDTO,
     difference: used_ingredients.Difference,
-    unit: str,
+    lines: list[ProductionOrderLine],
     scope: UUID | None,
 ) -> _Change:
-    """Take the extra an ingredient used off the records, or return what it did not."""
+    """Take the extra an ingredient used off the records, or return what it did not.
+
+    *lines* are the ingredient's own.
+    """
     if difference.used > difference.taken:
         drawn = await consume_ingredients(
             db,
             organization_id,
             order,
-            [(difference.template_id, difference.used - difference.taken, unit)],
+            [
+                (
+                    difference.template_id,
+                    difference.used - difference.taken,
+                    lines[0].unit,
+                )
+            ],
             user,
             location_id=scope,
         )
         return _Change(drawn.cost, difference.template_id in drawn.unit_costs)
+    unused = difference.taken - difference.used
+    short = sum((line.shortfall_qty or Decimal('0') for line in lines), Decimal('0'))
+    cleared = min(unused, short)
+    # What really left goes back first: its rate is read off the lines as the
+    # start wrote them, shortfall and all.
     returned = await production_reversal.give_back(
         db,
         organization_id,
         order,
         user,
         difference.template_id,
-        difference.taken - difference.used,
+        unused - cleared,
     )
-    return _Change(-returned, True)
+    return _Change(-(returned + _off_the_shortfall(lines, cleared)), True)
+
+
+def _off_the_shortfall(lines: list[ProductionOrderLine], qty: Decimal) -> Decimal:
+    """Take *qty* off what the records lacked, and answer the value it carried.
+
+    A shortfall is valued at the line's estimated rate, and at nothing when it
+    had none.
+    """
+    left, value = qty, Decimal('0')
+    for line in lines:
+        part = min(line.shortfall_qty or Decimal('0'), left)
+        if not part:
+            continue
+        line.shortfall_qty = (line.shortfall_qty or Decimal('0')) - part or None
+        left -= part
+        value += part * (line.estimated_unit_cost_snapshot or Decimal('0'))
+    return value
 
 
 async def _lines_at_what_was_used(

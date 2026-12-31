@@ -213,9 +213,9 @@ async def resolve_choices(
     take; choices that do not add up to what the run takes of an ingredient
     (compared at the precision its lines keep; the last part absorbs what lies
     below it, so the run takes its need exactly); and, for a run being
-    completed, a batch that cannot give what was chosen of it. A run recorded
-    after the fact (*record_shortfall*) takes what the batch has and records
-    the rest as the line's shortfall.
+    completed, a batch that cannot give what was chosen of it. A run that goes
+    ahead short (*record_shortfall*) takes what the batch has and records the
+    rest as the line's shortfall.
     """
     if not choices:
         return {}

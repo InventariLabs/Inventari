@@ -848,6 +848,8 @@
         "price_unit": "Preis je",
         "price_currency": "Preiswährung",
         "done_on": "Erledigt am",
+        "done_time": "Erledigt um",
+        "weight_g": "Gewicht (g)",
         "make_fresh": "Immer frisch herstellen",
         "material_cost": "Kosten der entnommenen Materialien",
         "started_on": "Gestartet am",
