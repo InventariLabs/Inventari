@@ -160,7 +160,7 @@ function CardResult({
       <p
         className={`font-medium ${
           Number(order.result_per_unit) >= 0
-            ? "text-accent-600"
+            ? "text-accent-700"
             : "text-red-500"
         }`}
       >

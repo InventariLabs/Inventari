@@ -98,7 +98,7 @@ export function ModuleTile({
   // Shared focus / grab styles
   const baseLinkClasses = cn(
     "relative block rounded-2xl md:h-full md:rounded-xl",
-    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2",
+    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
     sortable && "cursor-grab active:cursor-grabbing",
   );
 

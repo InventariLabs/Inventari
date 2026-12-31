@@ -57,7 +57,7 @@ function ActionTile({
       <span
         className={cn(
           "max-md:hidden text-sm",
-          primary ? "text-white/85" : "text-on-secondary",
+          primary ? "text-white" : "text-on-secondary",
         )}
       >
         {subtitle}

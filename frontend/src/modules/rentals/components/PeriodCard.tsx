@@ -109,7 +109,7 @@ function DayStrip({
             className={cn(
               "h-control-lg flex-col gap-0 px-0 tabular-nums",
               inside && "bg-primary-50",
-              !end && weekendDay && "text-on-muted",
+              !end && !inside && weekendDay && "text-on-muted",
             )}
             onClick={() => onPick(day)}
           >

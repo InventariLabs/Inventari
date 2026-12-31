@@ -331,7 +331,7 @@ export const WebhookCard = memo(function WebhookCard({
                   onClick={onReactivate}
                   title={t("reactivate")}
                   aria-label={`${t("reactivate")} ${webhook.name}`}
-                  className="w-full text-accent-600 dark:text-accent-400 md:w-auto"
+                  className="w-full text-accent-700 md:w-auto"
                 >
                   <RefreshCw className="w-4 h-4" />
                   <span className="md:hidden ml-1.5">{t("reactivate")}</span>

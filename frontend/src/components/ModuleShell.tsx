@@ -185,7 +185,7 @@ export default function ModuleShell({ moduleName }: ModuleShellProps) {
                   key={item.path}
                   to={item.path}
                   className={cn(
-                    "flex shrink-0 items-center gap-2 px-3 py-2 text-sm font-medium transition-colors whitespace-nowrap border-b-2 -mb-px touch:mb-0 touch:min-h-touch",
+                    "flex shrink-0 items-center gap-2 px-3 py-2 text-sm font-medium transition-colors whitespace-nowrap border-b-2 -mb-px -outline-offset-2 touch:mb-0 touch:min-h-touch",
                     // Underline and weight mark "active"; the label stays neutral,
                     // as profiles repaint `primary-*` and contrast cannot be kept.
                     active

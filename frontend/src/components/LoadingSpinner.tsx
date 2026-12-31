@@ -20,7 +20,7 @@ export default function LoadingSpinner({
       >
         <div className="flex flex-col items-center gap-4">
           <Loader2 className="w-8 h-8 animate-spin text-accent-600" />
-          <div className="font-semibold text-accent-600">{t("loadingApp")}</div>
+          <div className="font-semibold text-accent-700">{t("loadingApp")}</div>
         </div>
       </div>
     );

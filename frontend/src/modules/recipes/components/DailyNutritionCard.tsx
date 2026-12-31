@@ -43,7 +43,7 @@ export function DailyNutritionCard({ days }: Props) {
           aria-expanded={open}
           aria-controls={open ? bodyId : undefined}
           onClick={() => setOpen((value) => !value)}
-          className="w-full justify-between px-5 py-3 text-sm font-semibold text-on-secondary"
+          className="w-full justify-between px-5 py-3 text-sm font-semibold text-on-secondary focus-visible:ring-inset"
         >
           <span className="min-w-0 text-left">
             {narrow ? t("nutrition.title") : t("meal_planner.daily_nutrition")}

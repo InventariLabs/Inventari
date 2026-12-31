@@ -263,7 +263,7 @@ const ComboboxPanel: React.FC<ComboboxPanelProps> = ({
               if (visibleOptions.length > 0) handleSelect(visibleOptions[0].id);
             }}
             placeholder={searchPlaceholder}
-            className="w-full h-control md:h-10 pl-9 pr-9 bg-surface border border-border rounded-lg outline-none focus:border-primary-500 focus:bg-surface-card transition-all text-sm"
+            className="w-full h-control md:h-10 pl-9 pr-9 bg-surface border border-border rounded-lg outline-none focus:border-ring focus:bg-surface-card transition-all text-sm"
             autoFocus
           />
           {searchQuery && (
@@ -642,7 +642,7 @@ export const SearchableCombobox: React.FC<SearchableComboboxProps> = ({
         // clipping.
         "hit-y w-full min-h-control md:min-h-10 px-3 py-1.5 bg-surface-card border rounded-lg transition-all outline-none text-sm text-left flex items-center justify-between gap-3",
         // `outline-none` needs a visible focus ring; the same one as Input.
-        "focus-visible:ring-2 focus-visible:ring-primary-500/20 focus-visible:border-primary-500",
+        "focus-visible:ring-2 focus-visible:ring-ring/20 focus-visible:border-ring",
         error
           ? "border-red-500 text-on focus-visible:ring-red-500/20 focus-visible:border-red-500"
           : "border-border",

@@ -104,7 +104,7 @@ export function ApprovalStageCard({
               }
             />
             {!stageNamesSomebody(stage) && (
-              <p className="text-xs text-amber-600" role="note">
+              <p className="text-xs text-amber-700" role="note">
                 {t("workflows.nameAnApprover")}
               </p>
             )}

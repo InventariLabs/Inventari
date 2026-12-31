@@ -27,6 +27,7 @@ const EXPECTED_BLOCKING = [
   "field-box-class",
   "field-row-baseline",
   "flex-1-in-a-column",
+  "focus-ring-token",
   "format-without-locale",
   "footer-action-rows",
   "footer-half-width",

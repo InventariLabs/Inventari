@@ -127,7 +127,7 @@ function LabourNotes({
           {t("detail.cost.labourRateMissing", { minutes: labourMinutes ?? 0 })}{" "}
           <Link
             to="/maker/settings"
-            className="text-accent-600 hover:underline"
+            className="text-accent-700 hover:underline"
           >
             {t("detail.cost.labourRateLink")}
           </Link>

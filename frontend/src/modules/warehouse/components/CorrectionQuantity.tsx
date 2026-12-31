@@ -25,7 +25,7 @@ export function CorrectionQuantity({
 }) {
   const quantity = onStock(document, difference);
   return (
-    <span className={quantity >= 0 ? "text-accent-600" : "text-red-600"}>
+    <span className={quantity >= 0 ? "text-accent-700" : "text-red-600"}>
       {quantity >= 0 ? "+" : ""}
       {formatQuantity(quantity)}
     </span>

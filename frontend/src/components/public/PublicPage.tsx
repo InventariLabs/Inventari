@@ -114,7 +114,7 @@ export function PublicPageFrame({
                   className={cn(
                     "m-0 break-words font-semibold",
                     titleLeads
-                      ? "text-sm text-primary-700 dark:text-primary-400"
+                      ? "text-sm text-on-primary"
                       : "text-base md:text-lg text-on",
                   )}
                 >

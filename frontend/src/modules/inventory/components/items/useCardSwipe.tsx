@@ -132,7 +132,7 @@ function SwipeUnderlay({
         className={`flex items-center gap-2 transition-opacity ${swipeX > 50 ? "opacity-100" : "opacity-0"}`}
       >
         <Minus size={24} className="text-accent-600" />
-        <span className="text-sm font-semibold text-accent-600">
+        <span className="text-sm font-semibold text-accent-700">
           {t("items:actions.consume")}
         </span>
       </div>

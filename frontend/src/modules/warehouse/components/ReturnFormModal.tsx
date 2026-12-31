@@ -257,11 +257,7 @@ export function ReturnFormModal({ document, onClose }: ReturnFormModalProps) {
                       })
                     : undefined
                 }
-                className={
-                  line.return_quantity > 0
-                    ? "text-accent-600 dark:text-accent-400"
-                    : ""
-                }
+                className={line.return_quantity > 0 ? "text-accent-700" : ""}
               />
             </div>
 

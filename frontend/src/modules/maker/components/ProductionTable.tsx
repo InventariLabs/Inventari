@@ -166,7 +166,7 @@ export function ProductionTable({
                       result === null
                         ? "text-on-muted"
                         : result >= 0
-                          ? "text-accent-600"
+                          ? "text-accent-700"
                           : "text-red-500"
                     }`}
                   >

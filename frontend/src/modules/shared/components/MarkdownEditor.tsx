@@ -110,7 +110,7 @@ export function MarkdownEditor({
           value={value}
           onChange={(e) => onChange(e.target.value)}
           rows={rows}
-          className="min-h-0 max-h-[70vh] w-full rounded-t-none rounded-b-xl border border-border bg-surface-card px-3 py-2.5 text-sm text-on placeholder:text-on-muted focus:outline-none focus:ring-2 focus:ring-primary-500 resize-y"
+          className="min-h-0 max-h-[70vh] w-full rounded-t-none rounded-b-xl border border-border bg-surface-card px-3 py-2.5 text-sm text-on placeholder:text-on-muted focus:outline-none focus:ring-2 focus:ring-ring resize-y"
         />
       )}
       {helper && <p className="text-xs text-on-muted mt-1.5">{helper}</p>}

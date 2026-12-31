@@ -134,7 +134,7 @@ function RowDetails({
         {partial && (
           // Beside the row for as long as the session is open, not only in the
           // toast that announced the take.
-          <p className="text-xs text-amber-600 mt-0.5">
+          <p className="text-xs text-amber-700 mt-0.5">
             {t("picking.partial_remaining", {
               quantity: fmtQty(
                 Math.max(0, item.quantity_to_pick - item.quantity_picked),
@@ -162,7 +162,7 @@ function RowDetails({
           </p>
         )}
         {item.fefo_expiry_date != null && (
-          <p className="text-xs text-amber-600 flex items-center gap-0.5 mt-0.5">
+          <p className="text-xs text-amber-700 flex items-center gap-0.5 mt-0.5">
             <AlertTriangle size={10} />
             {t("availability.fefo_expiry", {
               date: formatDate(item.fefo_expiry_date),
@@ -207,7 +207,7 @@ function RowActions({
       <span
         className={`text-xs whitespace-nowrap ${
           fractionalCountable || partial
-            ? "text-amber-600 font-medium"
+            ? "text-amber-700 font-medium"
             : "text-on-secondary"
         }`}
       >

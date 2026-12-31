@@ -412,7 +412,7 @@ export default function ProductionDetailPage() {
           value={cancelReason}
           onChange={(e) => setCancelReason(e.target.value)}
           rows={2}
-          className="w-full px-3 py-2 rounded-lg border border-border bg-surface-card text-sm text-on focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500"
+          className="w-full px-3 py-2 rounded-lg border border-border bg-surface-card text-sm text-on focus:outline-none focus:ring-2 focus:ring-ring/20 focus:border-ring"
           placeholder={t("detail.cancelReasonPlaceholder", {
             defaultValue: "Reason (optional)…",
           })}

@@ -140,7 +140,7 @@ const SimpleSelect = React.forwardRef<HTMLButtonElement, SimpleSelectProps>(
             // One control scale with Input, NativeSelect and DateInput
             // (UI_GUIDELINES §2.10).
             "hit-y flex w-full items-center justify-between gap-3 rounded-lg border bg-surface-card text-sm",
-            "focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500",
+            "focus:outline-none focus:ring-2 focus:ring-ring/20 focus:border-ring",
             "data-[placeholder]:text-on-secondary",
             "disabled:cursor-not-allowed disabled:opacity-50",
             size === "sm"

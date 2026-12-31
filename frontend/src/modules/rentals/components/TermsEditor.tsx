@@ -74,7 +74,7 @@ export function TermsEditor({
   return (
     <div className="flex flex-col gap-1.5">
       <span className={FIELD_LABEL_CLASS}>{label}</span>
-      <div className="overflow-hidden rounded-lg border border-border focus-within:ring-2 focus-within:ring-primary-500">
+      <div className="overflow-hidden rounded-lg border border-border focus-within:ring-2 focus-within:ring-ring">
         <div
           role="toolbar"
           aria-label={t("terms.toolbar")}

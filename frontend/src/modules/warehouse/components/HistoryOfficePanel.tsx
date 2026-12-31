@@ -9,7 +9,7 @@ import {
 import type { DocumentType } from "@/modules/warehouse/types";
 
 const ROW_CLASS =
-  "block rounded-lg px-2 py-2 hover:bg-surface-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500";
+  "block rounded-lg px-2 py-2 hover:bg-surface-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 interface HistoryOfficePanelProps {
   /**

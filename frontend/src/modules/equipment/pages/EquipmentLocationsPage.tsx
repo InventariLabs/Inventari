@@ -199,7 +199,7 @@ function ArchivedLocationsLink() {
       <Link
         to="/equipment/locations/archived?module=equipment"
         state={{ backTo: "/equipment/locations" }}
-        className="inline-flex min-h-6 items-center text-sm text-on-primary hover:underline rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400"
+        className="inline-flex min-h-6 items-center text-sm text-on-primary hover:underline rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         {t("locations:archived.title")}
       </Link>
@@ -515,7 +515,7 @@ export default function EquipmentLocationsPage() {
                         {equipmentHere(loc) > 0 ? (
                           <Link
                             to={`/equipment/assets?location=${loc.id}`}
-                            className="flex items-center min-h-8 font-medium text-sm text-on hover:text-primary-600 hover:underline rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400"
+                            className="flex items-center min-h-8 font-medium text-sm text-on hover:text-primary-600 hover:underline rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                             title={t("locations.view_assets")}
                             aria-label={`${loc.name} — ${t("locations.view_assets")}`}
                           >
@@ -528,7 +528,7 @@ export default function EquipmentLocationsPage() {
                         )}
                         <span className="flex flex-wrap items-center gap-x-2">
                           {loc.context_tag === "equipment" && (
-                            <span className="inline-flex items-center px-1.5 py-px rounded-md bg-accent-50 text-accent-700 border border-accent-200 dark:bg-accent-900/40 dark:text-accent-200 dark:border-accent-800 text-[10px] font-medium uppercase tracking-wide">
+                            <span className="inline-flex items-center px-1.5 py-px rounded-md bg-accent-50 text-accent-700 border border-accent-200 dark:bg-accent-900/40 dark:border-accent-800 text-[10px] font-medium uppercase tracking-wide">
                               {t("locationsPage.equipmentTag", "Equipment")}
                             </span>
                           )}

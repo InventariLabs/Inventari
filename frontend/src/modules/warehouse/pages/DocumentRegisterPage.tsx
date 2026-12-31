@@ -607,7 +607,7 @@ function GroupRow({
         size="content"
         data-testid={`register-group-${group.key}`}
         onClick={toggleOpen}
-        className="w-full flex flex-col items-start gap-1 px-4 py-3 bg-surface-raised hover:bg-surface-card transition-colors text-left sm:flex-row sm:items-center sm:justify-between sm:gap-3"
+        className="w-full flex flex-col items-start gap-1 px-4 py-3 bg-surface-raised hover:bg-surface-card focus-visible:ring-inset transition-colors text-left sm:flex-row sm:items-center sm:justify-between sm:gap-3"
       >
         <div className="flex items-center gap-3 min-w-0 max-w-full">
           {open ? (
@@ -682,7 +682,7 @@ function GroupRow({
             <Link
               key={doc.id}
               to={`/warehouse/documents/${doc.id}`}
-              className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5 hover:bg-surface-raised transition-colors sm:flex-nowrap"
+              className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5 -outline-offset-2 hover:bg-surface-raised transition-colors sm:flex-nowrap"
             >
               <span className="shrink-0">{getTypeIcon(doc.type)}</span>
               <span className="font-mono text-xs text-on-secondary sm:w-36 shrink-0 truncate">

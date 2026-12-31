@@ -30,7 +30,7 @@ function RowSize({ order }: { order: ProductionOrder }) {
 }
 
 const COVERAGE_COLOR: Record<PlanCoverage, string> = {
-  covered: "text-accent-700 dark:text-accent-400",
+  covered: "text-accent-700",
   partial: "text-on-warning",
   short: "text-on-danger",
 };

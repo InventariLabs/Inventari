@@ -570,7 +570,7 @@ const DocumentListItem = memo(function DocumentListItem(
               aria-label={t("bulk.selectAriaLabel", {
                 number: documentTitle(t, doc),
               })}
-              className="h-4 w-4 shrink-0 rounded border-border text-primary-600 focus:ring-primary-500"
+              className="h-4 w-4 shrink-0 rounded border-border text-primary-600 focus:ring-ring"
             />
           </label>
         )}
