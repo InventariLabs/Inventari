@@ -73,6 +73,21 @@ describe("LabelScanPage", () => {
     ).toBeInTheDocument();
   });
 
+  it("names itself with an h1 when the code is unknown", async () => {
+    server.use(
+      http.get(
+        "/api/v1/labels/scan/STM-0001",
+        () => new HttpResponse(null, { status: 404 }),
+      ),
+    );
+
+    renderPage();
+
+    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent(
+      "Label not found",
+    );
+  });
+
   it("leads from an unknown code to the label pool", async () => {
     server.use(
       http.get(
@@ -244,6 +259,9 @@ describe("LabelScanPage — a label whose product was archived", () => {
     renderPage();
 
     expect(await screen.findByText("Archived")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+      "STM-0001",
+    );
     expect(screen.getByText("Previously: Copper wire")).toBeInTheDocument();
     expect(screen.queryByText("Unassigned")).not.toBeInTheDocument();
   });

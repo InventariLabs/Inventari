@@ -38,10 +38,10 @@ export function WhereUsedSlot({ data }: WhereUsedSlotProps) {
   if (isError) {
     return (
       <div className="mt-3" data-testid="maker-where-used">
-        <h4 className="flex items-center gap-1.5 text-xs uppercase tracking-widest text-on-muted font-medium mb-1.5">
+        <h3 className="flex items-center gap-1.5 text-xs uppercase tracking-widest text-on-muted font-medium mb-1.5">
           <Share2 size={13} />
           {t("whereUsed.title")}
-        </h4>
+        </h3>
         <InlineQueryError error={error} onRetry={() => void refetch()} />
       </div>
     );
@@ -57,10 +57,10 @@ export function WhereUsedSlot({ data }: WhereUsedSlotProps) {
 
   return (
     <div className="mt-3" data-testid="maker-where-used">
-      <h4 className="flex items-center gap-1.5 text-xs uppercase tracking-widest text-on-muted font-medium mb-1.5">
+      <h3 className="flex items-center gap-1.5 text-xs uppercase tracking-widest text-on-muted font-medium mb-1.5">
         <Share2 size={13} />
         {t("whereUsed.title")}
-      </h4>
+      </h3>
       <ul className="space-y-1">
         {items.map((item) => (
           <li key={item.recipe_id} className="flex items-baseline gap-2">

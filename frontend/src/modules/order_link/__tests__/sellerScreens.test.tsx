@@ -269,6 +269,21 @@ describe("the order links screen", () => {
     expect(body).toHaveClass("p-5");
   });
 
+  it("points no tab of its filter at a panel that is not drawn", async () => {
+    server.use(
+      http.get("*/order-link/links", () => HttpResponse.json(onePage([]))),
+    );
+    renderRouted(
+      <PageHeaderContext.Provider value={{ data: {}, setHeader: () => {} }}>
+        <LinksPage />
+      </PageHeaderContext.Provider>,
+    );
+
+    for (const tab of await screen.findAllByRole("tab")) {
+      expect(tab).not.toHaveAttribute("aria-controls");
+    }
+  });
+
   it("issues and copies the link from the dialog for a customer without one", async () => {
     const issued: unknown[] = [];
     server.use(

@@ -68,9 +68,9 @@ export default function ExpenseForecastChart({
                 <PiggyBank className="text-on-success" size={24} />
               </div>
               <div className="flex-1">
-                <h3 className="font-semibold text-on mb-1">
+                <h2 className="font-semibold text-on mb-1">
                   {t("stats:analytics.forecast.wasteReduction")}
-                </h3>
+                </h2>
                 <StatFigure tone="success">
                   {money(data.waste_reduction_potential ?? 0)}
                 </StatFigure>
@@ -123,9 +123,9 @@ export default function ExpenseForecastChart({
               <PiggyBank className="text-accent-600" size={24} />
             </div>
             <div className="flex-1">
-              <h3 className="font-semibold text-on mb-1">
+              <h2 className="font-semibold text-on mb-1">
                 {t("stats:analytics.forecast.wasteReduction")}
-              </h3>
+              </h2>
               <StatFigure tone="success">
                 {money(data.waste_reduction_potential ?? 0)}
               </StatFigure>

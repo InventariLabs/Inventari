@@ -173,14 +173,14 @@ export function ActiveAssets({
     return (
       <div className="flex flex-col items-center justify-center py-16 text-center">
         <Monitor size={48} className="text-on-muted/40 mb-4" />
-        <h3 className="text-base md:text-lg font-semibold text-on mb-1">
+        <h2 className="text-base md:text-lg font-semibold text-on mb-1">
           {emptyHeading(t, {
             statusFilter,
             statusLabel,
             checkedOut,
             hasListFilters,
           })}
-        </h3>
+        </h2>
         {(hasListFilters || search) && (
           <Button
             variant="outline"

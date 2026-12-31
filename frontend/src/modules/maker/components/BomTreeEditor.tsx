@@ -221,9 +221,9 @@ export function BomTreeEditor({ templateId, recipeId }: BomTreeEditorProps) {
   return (
     <Card className="p-4 space-y-3">
       <div className="flex items-center justify-between">
-        <h3 className="text-xs uppercase tracking-widest text-on-muted font-medium px-1">
+        <h2 className="text-xs uppercase tracking-widest text-on-muted font-medium px-1">
           {t("tree.title")} ({totalLines})
-        </h3>
+        </h2>
         {/* With fewer than two rows there is nothing to drag onto. */}
         {totalLines > 1 && (
           <span className="text-xs text-on-muted" data-testid="maker-tree-hint">

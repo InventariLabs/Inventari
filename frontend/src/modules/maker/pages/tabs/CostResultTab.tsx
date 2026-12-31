@@ -317,9 +317,9 @@ export function CostResultTab({ recipe, onAddPrices }: CostResultTabProps) {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <BreakdownPieChart breakdown={breakdown} />
           <Card className="p-4 space-y-2">
-            <h3 className="text-xs uppercase tracking-widest text-on-muted font-medium px-1">
+            <h2 className="text-xs uppercase tracking-widest text-on-muted font-medium px-1">
               {t("detail.cost.ingredients")}
-            </h3>
+            </h2>
             {breakdown.entries.length === 0 ? (
               // Not the order's message, which speaks of a Cancel button this
               // screen does not have.

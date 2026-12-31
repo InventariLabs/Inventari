@@ -90,9 +90,9 @@ export function QueueEmptyState({
     return (
       <div className="flex flex-col items-center justify-center py-16 text-center">
         <SearchX size={48} className="text-on-muted/40 mb-4" />
-        <h3 className="text-sm md:text-lg font-medium text-on">
+        <h2 className="text-sm md:text-lg font-medium text-on">
           {t("dashboard.noMatch", { search })}
-        </h3>
+        </h2>
         <p className="mt-1 max-w-md text-sm text-on-muted">
           {t("dashboard.noMatchHint")}
         </p>
@@ -122,9 +122,9 @@ export function QueueEmptyState({
       />
       {/* Without `approvals:approve` the server list holds only the reader's
       own requests. */}
-      <h3 className="text-sm md:text-lg font-medium text-on">
+      <h2 className="text-sm md:text-lg font-medium text-on">
         {emptyTitle(t, statusFilter, canDecide)}
-      </h3>
+      </h2>
       {waitingTab && (
         <p className="mt-1 max-w-md text-sm text-on-muted">
           {canDecide

@@ -542,9 +542,9 @@ export default function WorkflowSettingsPage() {
             size={48}
             className="text-on-muted/40 mb-4"
           />
-          <h3 className="text-sm md:text-lg font-medium text-on">
+          <h2 className="text-sm md:text-lg font-medium text-on">
             {t("workflows.emptyNoRead")}
-          </h3>
+          </h2>
           <p className="mt-1 max-w-md text-sm text-on-muted">
             {t("workflows.emptyNoReadHint")}
           </p>
@@ -556,9 +556,9 @@ export default function WorkflowSettingsPage() {
             size={48}
             className="text-on-muted/40 mb-4"
           />
-          <h3 className="text-sm md:text-lg font-medium text-on">
+          <h2 className="text-sm md:text-lg font-medium text-on">
             {t("workflows.empty")}
-          </h3>
+          </h2>
           <p className="mt-1 max-w-md text-sm text-on-muted">
             {canConfigure
               ? t("workflows.emptyHint")

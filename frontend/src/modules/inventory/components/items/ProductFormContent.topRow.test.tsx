@@ -250,7 +250,7 @@ describe("ProductFormContent — the order of the sections", () => {
     );
 
     expect(
-      screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent),
+      screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent),
     ).toEqual(["Location & stock", "Product Identification"]);
   });
 });

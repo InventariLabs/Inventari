@@ -74,7 +74,7 @@ export function ShoppingListCard({
             <>
               <div className="flex justify-between items-start gap-2 mb-4">
                 <div className="row-name">
-                  <h3 className="text-sm font-semibold text-on group-hover:text-accent-700 transition-colors leading-tight mb-1">
+                  <h2 className="text-sm font-semibold text-on group-hover:text-accent-700 transition-colors leading-tight mb-1">
                     {/* The card's one destination, stretched over it by a
                         pseudo-element (§2.3a): a link takes focus and is read by a
                         screen reader, unlike a clickable div. */}
@@ -84,7 +84,7 @@ export function ShoppingListCard({
                     >
                       {list.name}
                     </Link>
-                  </h3>
+                  </h2>
                   <div className="flex items-center gap-2">
                     <Badge
                       variant={progress === 100 ? "success" : "secondary"}

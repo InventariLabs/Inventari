@@ -263,3 +263,14 @@ describe("IngredientDefaultsPage on a phone", () => {
     picker.mockRestore();
   });
 });
+
+describe("IngredientDefaultsPage table", () => {
+  it("names every column header, the actions one included", () => {
+    signInWith(["recipes:read", "recipes:write"]);
+    render(<IngredientDefaultsPage />, { wrapper: PageHeaderShell });
+
+    for (const header of screen.getAllByRole("columnheader")) {
+      expect(header).toHaveAccessibleName();
+    }
+  });
+});

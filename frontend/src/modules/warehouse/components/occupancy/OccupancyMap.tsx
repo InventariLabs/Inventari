@@ -154,7 +154,7 @@ export function OccupancyMap({
                     {pathOf(byId, byId.get(block.container.parent_id)!)}
                   </p>
                 )}
-                <h3 className="text-sm font-semibold text-on">{title}</h3>
+                <h2 className="text-sm font-semibold text-on">{title}</h2>
                 <p className="text-xs text-on-secondary">
                   {t("occupancy.summary.locations", { count: counts.shelves })}
                   {" · "}
@@ -351,7 +351,7 @@ function PickedShelf({
     >
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
-          <h3 className="text-sm font-semibold text-on">{node.name}</h3>
+          <h2 className="text-sm font-semibold text-on">{node.name}</h2>
           <p className="text-xs text-on-secondary">{path}</p>
         </div>
         <Button

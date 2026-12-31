@@ -92,7 +92,7 @@ describe("the record name carries one token", () => {
 
     // The token guards the record name, not the table: a card that drifted
     // back to `text-xl` would be the page title's twin.
-    const name = screen.getByText("Weekly Shopping").closest("h3");
+    const name = screen.getByText("Weekly Shopping").closest("h2");
     expect(name?.className).toMatch(RECORD_NAME);
     expect(name?.className).not.toContain("text-xl");
     expect(name?.className).not.toContain("text-lg");

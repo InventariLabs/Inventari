@@ -190,7 +190,7 @@ function DictionaryPager({
 }
 
 export default function IngredientDefaultsPage() {
-  const { t, i18n } = useTranslation("recipes");
+  const { t, i18n } = useTranslation(["recipes", "common"]);
   const lang = resolveLang(i18n.language);
 
   // Reading a label is the vision module asking the nutrition module's
@@ -518,7 +518,9 @@ export default function IngredientDefaultsPage() {
                 <th className="text-left px-3 py-2.5 text-xs font-medium text-on-secondary uppercase tracking-wide">
                   {t("ingredient_defaults.col_source")}
                 </th>
-                <th className="w-10" />
+                <th className="w-10">
+                  <span className="sr-only">{t("common:actions.title")}</span>
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">

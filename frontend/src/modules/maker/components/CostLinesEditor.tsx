@@ -376,9 +376,9 @@ export function CostLinesEditor({
   return (
     <Card className="p-4 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="whitespace-nowrap text-xs uppercase tracking-widest text-on-muted font-medium">
+        <h2 className="whitespace-nowrap text-xs uppercase tracking-widest text-on-muted font-medium">
           {t("detail.cost.fixedCosts")}
-        </h3>
+        </h2>
         <div className="ml-auto flex items-center gap-2 sm:gap-3">
           {lines.length > 1 && (
             <p className="whitespace-nowrap text-sm font-medium text-on tabular-nums">

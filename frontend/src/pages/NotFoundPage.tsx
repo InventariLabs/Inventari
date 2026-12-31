@@ -61,9 +61,9 @@ export default function NotFoundPage() {
         <div className="w-20 h-20 bg-amber-50 text-amber-500 rounded-full flex items-center justify-center mb-4 md:mb-6">
           <PlugZap size={40} />
         </div>
-        <h2 className="text-xl font-semibold text-on mb-2">
+        <h1 className="text-xl font-semibold text-on mb-2">
           {t("notFound.moduleNotEnabled")}
-        </h2>
+        </h1>
         <p className="text-on-secondary mb-2 max-w-xs mx-auto">
           {t("notFound.moduleNotEnabledDesc", { module: displayName })}
         </p>
@@ -96,9 +96,9 @@ export default function NotFoundPage() {
       <div className="w-20 h-20 bg-surface-raised text-on-muted rounded-full flex items-center justify-center mb-4 md:mb-6">
         <FileQuestion size={40} />
       </div>
-      <h2 className="text-xl font-semibold text-on mb-2">
+      <h1 className="text-xl font-semibold text-on mb-2">
         {t("notFound.title")}
-      </h2>
+      </h1>
       <p className="text-on-secondary mb-5 md:mb-8 max-w-xs mx-auto">
         {t("notFound.description")}
       </p>

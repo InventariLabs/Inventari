@@ -165,9 +165,9 @@ export const WebhookCard = memo(function WebhookCard({
             />
             {/* Wraps rather than truncates: two endpoints named after the same
                 system differ at the end. */}
-            <h3 className="min-w-0 text-sm font-semibold text-on dark:text-white [overflow-wrap:anywhere]">
+            <h2 className="min-w-0 text-sm font-semibold text-on dark:text-white [overflow-wrap:anywhere]">
               {webhook.name}
-            </h3>
+            </h2>
             <Badge
               variant={webhook.http_method === "POST" ? "default" : "secondary"}
             >

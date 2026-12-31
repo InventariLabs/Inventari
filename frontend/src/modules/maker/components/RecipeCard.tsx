@@ -62,7 +62,7 @@ export function RecipeCard({
             </div>
           )}
           <div className="min-w-0">
-            <h3 className="text-sm font-semibold text-on break-words">
+            <h2 className="text-sm font-semibold text-on break-words">
               {/* A link, so the title is reachable by keyboard and opens in a
                   tab. */}
               <Link
@@ -71,7 +71,7 @@ export function RecipeCard({
               >
                 {recipe.name}
               </Link>
-            </h3>
+            </h2>
             {product && (
               <p className="text-xs text-on-muted break-words">{product}</p>
             )}

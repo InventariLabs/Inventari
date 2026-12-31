@@ -120,8 +120,9 @@ build, which has no Vite client.
 
 `a11y-axe.spec.ts` runs axe-core (WCAG 2.0/2.1 A and AA) on login, onboarding,
 the dashboard, the item list and form, storages, a document form and settings.
-It fails on a serious or critical violation that `a11y-baseline.json` does not
-already cover for that screen; the baseline holds, per rule, the kinds of
+It fails on a serious or critical violation, and on a heading one (`heading-order`,
+`page-has-heading-one`), that `a11y-baseline.json` does not already cover for
+that screen; the baseline holds, per rule, the kinds of
 element it flagged (tag, class, role, type, `data-testid`), so a new rule fails
 and so does a new kind of element under a rule the screen already breaks. A
 repeated row or tile is one kind, so the result does not depend on how much

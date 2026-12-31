@@ -75,9 +75,9 @@ export const LabelCard = memo(function LabelCard({
         </div>
       </div>
 
-      <h3 className="font-mono font-semibold text-sm md:text-lg text-on">
+      <h2 className="font-mono font-semibold text-sm md:text-lg text-on">
         {label.short_code}
-      </h3>
+      </h2>
       <p className="text-xs text-on-secondary mt-1 line-clamp-1">
         {label.is_assigned && label.assigned_item_name ? (
           <span className="font-medium text-accent-700">

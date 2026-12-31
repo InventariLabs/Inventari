@@ -315,7 +315,13 @@ export default function UnitConversionsPage() {
                       <th className="hidden px-1.5 py-2 sm:table-cell sm:px-3">
                         {t("unit_conversions.col_source")}
                       </th>
-                      {canWrite && <th className="px-1.5 py-2 sm:px-3" />}
+                      {canWrite && (
+                        <th className="px-1.5 py-2 sm:px-3">
+                          <span className="sr-only">
+                            {t("common:actions.title")}
+                          </span>
+                        </th>
+                      )}
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">

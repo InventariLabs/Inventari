@@ -330,9 +330,9 @@ export function RecipeProcessSteps({ recipe }: RecipeProcessStepsProps) {
   return (
     <Card className="p-4 space-y-3">
       <div className="flex items-center justify-between gap-2">
-        <h3 className="text-xs uppercase tracking-widest text-on-muted font-medium">
+        <h2 className="text-xs uppercase tracking-widest text-on-muted font-medium">
           {t("detail.processSteps")}
-        </h3>
+        </h2>
         {actions}
       </div>
 
