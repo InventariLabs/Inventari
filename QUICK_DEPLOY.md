@@ -39,12 +39,21 @@ What the server needs:
   LTS and Debian 13 are the ones tested; macOS and Windows are not.
 - A domain name whose A record points at the server's address. The command
   stops at once if the name does not resolve yet.
+- About 2 GB of free disk for the installation, and room for your data and
+  its backups.
 - Ports 80 and 443 free, and open in the provider's firewall.
 - Root, or an account that may use `sudo`.
 
 ## What it did
 
 - Installed Docker, and git, where they were missing.
+  Docker that is already there stays as it is when its Compose is 2.24.4 or
+  newer. When Compose is missing or older, the command stops before its first
+  question and says what to install: with Ubuntu's or Debian's own `docker.io`,
+  the package that adds Compose beside it (`docker-compose-v2` on Ubuntu,
+  `docker-compose` on Debian 13) where that is new enough, and otherwise
+  Docker's packages, which replace the ones there and restart running
+  containers.
 - Fetched the release into `/opt/inventari`: a git checkout of its tag, which
   is what an update later moves to the next one.
 - Wrote `/opt/inventari/.env` with `scripts/init-env.sh`: the domain, the
@@ -61,7 +70,9 @@ What the server needs:
 
 Run the same line again and it changes nothing and says so. When a step
 fails, it says which one and what to check; run the line again once that is
-fixed, and it continues from that step.
+fixed. It continues from that step once `.env` is written; before that your
+answers are not saved, and it asks for them again. The ports, Docker and
+`/opt/inventari` are checked before the first question.
 
 ## Keep these in mind
 

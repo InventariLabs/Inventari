@@ -31,6 +31,7 @@ export function DocumentQuickAddPanel({
 }: DocumentQuickAddPanelProps) {
   const { t } = useTranslation(["warehouse", "common"]);
   const panelRef = useRef<HTMLDivElement>(null);
+  const openedFromLine = useRef(Boolean(value.replaces));
   const lookupTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   // The lookup reads the name when its answer arrives, not when it starts: the
   // reader may type one meanwhile. Written during render so the answer never
@@ -51,6 +52,11 @@ export function DocumentQuickAddPanel({
   // of one taller than the form.
   useEffect(() => {
     panelRef.current?.scrollIntoView?.({ block: "nearest" });
+    // Opened from a typed line, whose field would keep the focus. The panel takes
+    // it and not its name field, which would swallow the next scan.
+    if (openedFromLine.current) {
+      panelRef.current?.focus({ preventScroll: true });
+    }
   }, []);
 
   useEffect(() => {
@@ -88,11 +94,17 @@ export function DocumentQuickAddPanel({
   return (
     <div
       ref={panelRef}
-      className="scroll-my-4 rounded-xl border border-primary-200 bg-primary-50/40 p-3 sm:p-4 space-y-3"
+      tabIndex={-1}
+      role="group"
+      aria-labelledby="document-quick-add-title"
+      className="outline-none scroll-my-4 rounded-xl border border-primary-200 bg-primary-50/40 p-3 sm:p-4 space-y-3"
     >
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h3 className="text-sm font-semibold text-on">
+          <h3
+            id="document-quick-add-title"
+            className="text-sm font-semibold text-on"
+          >
             {t(makesProduct ? "picker.newProduct" : "picker.manualEntry")}
           </h3>
           <p className="text-xs text-on-secondary mt-0.5">

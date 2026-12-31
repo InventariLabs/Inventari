@@ -134,8 +134,8 @@ export interface LineItemSearchScope {
 }
 
 /**
- * The way out of a search that found nothing, where a line has to name a
- * catalogue product: the typed name becomes a new product.
+ * The way out of a search that did not find the typed name, where a line has to
+ * name a catalogue product: the name becomes a new product.
  */
 export interface LineItemCreateNew {
   /** The offer, e.g. "Add “Dell laptop” as a new product". */

@@ -12,6 +12,7 @@ import { placeListPanel, type ListPanelPlace } from "@/lib/listPanelPlacement";
 import { readableSku } from "@/lib/readableSku";
 import { Button } from "./Button";
 import { Input } from "./Input";
+import { focusPanelAction } from "./focusPanelAction";
 
 export interface ProductComboboxOption {
   product_template_id: string;
@@ -472,19 +473,6 @@ function usePanelPlacement({
     };
   }, [open, inputRef]);
   return panelPos;
-}
-
-/**
- * Arrow Down past the last row moves the focus to what stands under the rows:
- * the button that adds, or the unit it waits for. False when nothing does.
- */
-function focusPanelAction(panel: HTMLElement | null): boolean {
-  const action =
-    panel?.querySelector<HTMLElement>(
-      'button:not(:disabled):not([role="option"])',
-    ) ?? panel?.querySelector<HTMLElement>("select:not(:disabled)");
-  action?.focus();
-  return !!action;
 }
 
 /**

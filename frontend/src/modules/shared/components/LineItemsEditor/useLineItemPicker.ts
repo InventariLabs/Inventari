@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { isNewProductName } from "@/modules/shared/lib/newProductName";
 import type { LineItem, LineItemProduct, LineItemSearchState } from "./types";
 
 /**
@@ -24,11 +25,24 @@ export function useLineItemPicker({
   // panel back.
   const [pickerDismissed, setPickerDismissed] = useState(false);
   const [pickedIndex, setSelectedIndex] = useState(-1);
+  const typedName = line.name.trim();
+  const createNew = search.createNew;
+  // Every line shares one search, so a line too short to have asked may be
+  // looking at another's matches.
+  const offersBesideMatches =
+    createNew !== undefined &&
+    typedName.length >= 2 &&
+    !search.isLoading &&
+    !search.error &&
+    search.results.length > 0 &&
+    isNewProductName(typedName, search.results);
+  // The offer is the option after the last match.
+  const lastIndex = search.results.length - (offersBesideMatches ? 0 : 1);
   // The first match is highlighted until the arrows move off it, so Enter takes
   // what the list shows as chosen. While a new query is in flight the old list
   // is not offered: Enter belongs to what is typed now.
   const selectedIndex =
-    pickedIndex >= 0
+    pickedIndex >= 0 && pickedIndex <= lastIndex
       ? pickedIndex
       : search.results.length > 0 && !search.isLoading
         ? 0
@@ -53,6 +67,10 @@ export function useLineItemPicker({
     setSelectedIndex(-1);
   };
 
+  const dismiss = () => setPickerDismissed(true);
+  const createTyped =
+    createNew && (() => createNew.onCreate(line.key, typedName));
+
   const handleKeyDown = (e: React.KeyboardEvent) => {
     // The picker owns the first Escape even with no results: the empty panel is
     // open too, and the press would otherwise raise the sheet's discard
@@ -69,15 +87,18 @@ export function useLineItemPicker({
     if (e.key === "ArrowDown") {
       e.preventDefault();
       setSelectedIndex(
-        selectedIndex < search.results.length - 1
-          ? selectedIndex + 1
-          : selectedIndex,
+        selectedIndex < lastIndex ? selectedIndex + 1 : selectedIndex,
       );
     } else if (e.key === "ArrowUp") {
       e.preventDefault();
       setSelectedIndex(selectedIndex > 0 ? selectedIndex - 1 : selectedIndex);
     } else if (e.key === "Enter" && selectedIndex >= 0) {
       e.preventDefault();
+      if (selectedIndex === search.results.length) {
+        createTyped?.();
+        dismiss();
+        return;
+      }
       // Enter names the product; the row listed first counts as picked only if
       // the arrows went to it.
       handleSelect(search.results[selectedIndex], pickedIndex >= 0);
@@ -116,15 +137,14 @@ export function useLineItemPicker({
     }
     setIsFocused(true);
     setPickerDismissed(false);
+    // The search below may answer with other rows under the same index.
+    setSelectedIndex(-1);
     // A line that opens with a name (a saved draft, a pasted list) has not been
     // searched yet; without this its panel would say "No products found".
     if (line.name.trim().length >= 2) search.onQuery(line.name);
   };
 
   const panelOpen = isFocused && !pickerDismissed;
-  const dismiss = () => setPickerDismissed(true);
-  const typedName = line.name.trim();
-  const createNew = search.createNew;
 
   return {
     isFocused,
@@ -148,7 +168,8 @@ export function useLineItemPicker({
       onSelect: handleSelect,
       onRequestClose: dismiss,
       createLabel: createNew?.label(typedName),
-      onCreate: createNew && (() => createNew.onCreate(line.key, typedName)),
+      onCreate: createTyped,
+      offersBesideMatches,
     },
   };
 }

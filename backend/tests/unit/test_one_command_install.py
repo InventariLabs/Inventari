@@ -33,6 +33,7 @@ import shutil
 import stat
 import subprocess
 import termios
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
@@ -96,7 +97,7 @@ unreadable() {
     echo "required variable $name is missing a value" >&2
 }
 case "$*" in
-    "version --short") echo 2.40.3 ;;
+    "version --short") cat "$state/compose-version" 2>/dev/null || echo 2.40.3 ;;
     "ps --status running --services")
         ! unreadable || exit 15
         cat "$state/running" 2>/dev/null || true ;;
@@ -181,6 +182,16 @@ case "$*" in
 esac
 """
 
+#: The distribution's packages: `apt-packages` holds "<name> <candidate>" lines.
+_FAKE_DPKG_QUERY = """#!/bin/sh
+[ -e "$FAKE_STATE/distribution-docker" ] && printf installed
+"""
+
+_FAKE_APT_CACHE = """#!/bin/sh
+candidate=$(sed -n "s/^$2 //p" "$FAKE_STATE/apt-packages" 2>/dev/null)
+[ -z "$candidate" ] || printf '%s:\\n  Installed: (none)\\n  Candidate: %s\\n' "$2" "$candidate"
+"""
+
 _TAILNET_STATUS = """{
   "Version": "1.90.0",
   "BackendState": "%s",
@@ -228,7 +239,7 @@ def release(tmp_path_factory: pytest.TempPathFactory) -> Path:
         [_GIT, 'init', '-q', '-b', 'main'],
         [_GIT, 'add', '-A'],
         [_GIT, 'commit', '-q', '-m', 'release'],
-        [_GIT, 'tag', f'v{_version()}'],
+        [_GIT, 'tag', '-a', f'v{_version()}', '-m', 'release'],
     ):
         subprocess.run(command, cwd=origin, env=env, check=True)
     for later in (_NEXT, _AFTER_NEXT):
@@ -240,7 +251,7 @@ def release(tmp_path_factory: pytest.TempPathFactory) -> Path:
         for command in (
             [_GIT, 'add', '-A'],
             [_GIT, 'commit', '-q', '--allow-empty', '-m', 'release'],
-            [_GIT, 'tag', f'v{later}'],
+            [_GIT, 'tag', '-a', f'v{later}', '-m', 'release'],
         ):
             subprocess.run(command, cwd=origin, env=env, check=True)
     return origin
@@ -264,6 +275,8 @@ def machine(tmp_path: Path) -> Path:
         ('ss', _FAKE_SS),
         ('uname', _FAKE_UNAME),
         ('apt-get', _FAKE_APT_GET),
+        ('dpkg-query', _FAKE_DPKG_QUERY),
+        ('apt-cache', _FAKE_APT_CACHE),
     ):
         (shims / name).write_text(body, encoding='utf-8')
         (shims / name).chmod(0o755)
@@ -435,8 +448,41 @@ class TestAServerInstall:
         )
         assert described.stdout.strip() == f'v{_version()}'
 
+    def test_fetching_the_release_prints_no_warning(
+        self, machine: Path, release: Path
+    ) -> None:
+        """git's "is not a commit!" about an annotated tag reads like a failure."""
+        result = _server(machine, release)
+
+        assert result.returncode == 0, result.stderr
+        assert 'warning' not in result.stderr
+
+    def test_the_first_start_is_not_unhealthy_before_a_slow_machine_is_ready(
+        self,
+    ) -> None:
+        compose = yaml.safe_load(
+            (_REPO_ROOT / 'docker-compose.prod.yml').read_text(encoding='utf-8')
+        )
+
+        assert compose['services']['backend']['healthcheck']['start_period'] == '5m'
+
 
 class TestRunAgain:
+    def test_a_release_not_there_yet_is_fetched_by_the_next_run(
+        self, machine: Path, release: Path
+    ) -> None:
+        """What a stopped fetch leaves must not pass for the release's files."""
+        failed = _server(machine, release, INVENTARI_VERSION='98.0.0')
+
+        assert failed.returncode != 0
+        assert 'Release 98.0.0 could not be fetched' in failed.stderr
+        assert 'they are not saved yet' in failed.stderr
+
+        resumed = _server(machine, release)
+
+        assert resumed.returncode == 0, resumed.stderr
+        assert _checked_out(machine) == f'v{_version()}'
+
     def test_a_finished_installation_is_left_as_it_is_and_says_so(
         self, machine: Path, release: Path
     ) -> None:
@@ -549,6 +595,108 @@ class TestItStopsBeforeChangingAnything:
 
         assert result.returncode != 0
         assert 'names no release' in result.stderr
+        assert 'run the same command again' not in result.stderr
+
+    def test_answers_a_stop_loses_are_not_promised_back(
+        self, machine: Path, release: Path
+    ) -> None:
+        (machine / 'no-dns').touch()
+
+        result = _server(machine, release)
+
+        assert 'it continues from this step' not in result.stderr
+        assert 'with the same answers: they are not saved yet' in result.stderr
+
+
+class TestItChecksTheServerBeforeItAsks:
+    """With no answer given and no terminal, a question would be what stops it."""
+
+    @pytest.fixture(params=[('vps',), ('home',), ('home', '--local-ca')])
+    def unanswered(
+        self, request: pytest.FixtureRequest, machine: Path, release: Path
+    ) -> Callable[[], str]:
+        def run() -> str:
+            result = _install(
+                machine, release, *request.param, INVENTARI_ADMIN_PASSWORD=''
+            )
+            assert result.returncode != 0
+            assert 'no terminal to ask' not in result.stderr
+            assert result.stderr.endswith('Then run the same command again.\n')
+            return result.stderr
+
+        return run
+
+    def test_the_ports(self, machine: Path, unanswered: Callable[[], str]) -> None:
+        (machine / 'ports').write_text('LISTEN 0 511 0.0.0.0:80 0.0.0.0:*\n')
+
+        assert 'Ports 80 and 443 must be free' in unanswered()
+
+    def test_docker_that_does_not_answer(
+        self, machine: Path, unanswered: Callable[[], str]
+    ) -> None:
+        (machine / 'docker-down').touch()
+
+        assert 'its service does not answer' in unanswered()
+
+    @pytest.mark.parametrize(
+        'found, said',
+        [('', 'Compose v2 is missing'), ('2.24.3', 'Compose 2.24.3 is older')],
+    )
+    def test_docker_compose(
+        self, machine: Path, unanswered: Callable[[], str], found: str, said: str
+    ) -> None:
+        (machine / 'compose-version').write_text(found)
+
+        stopped = unanswered()
+
+        assert said in stopped
+        assert 'get.docker.com' in stopped
+        assert not [c for c in _calls(machine) if 'usermod' in c]
+
+    def test_a_directory_with_something_else_in_it(
+        self, machine: Path, unanswered: Callable[[], str]
+    ) -> None:
+        (machine.parent / 'opt-inventari').mkdir()
+        (machine.parent / 'opt-inventari/notes').touch()
+
+        assert 'holds no installation' in unanswered()
+
+
+class TestTheComposeOfADistributionsDocker:
+    def _advice(self, machine: Path, release: Path, packages: str) -> str:
+        (machine / 'compose-version').write_text('')
+        (machine / 'distribution-docker').touch()
+        (machine / 'apt-packages').write_text(packages)
+        return _install(machine, release, 'vps').stderr
+
+    @pytest.mark.parametrize(
+        'packages, package',
+        [
+            (
+                'docker-compose-v2 2.40.3+ds1-0ubuntu1\ndocker-compose 1.29.2-6\n',
+                'docker-compose-v2',
+            ),
+            ('docker-compose 2.26.1-4\n', 'docker-compose'),
+        ],
+    )
+    def test_its_own_package_is_named(
+        self, machine: Path, release: Path, packages: str, package: str
+    ) -> None:
+        """Docker's script would replace the Docker that is here."""
+        said = self._advice(machine, release, packages)
+
+        assert f'apt-get install {package}\n' in said
+        assert 'get.docker.com' not in said
+
+    @pytest.mark.parametrize('packages', ['docker-compose 1.29.2-3\n', ''])
+    def test_dockers_own_script_where_none_is_new_enough(
+        self, machine: Path, release: Path, packages: str
+    ) -> None:
+        said = self._advice(machine, release, packages)
+
+        assert 'https://get.docker.com' in said
+        assert 'replaces its packages' in said
+        assert 'apt-get install' not in said
 
 
 def _update(

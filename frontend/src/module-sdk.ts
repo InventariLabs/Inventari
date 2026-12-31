@@ -164,6 +164,8 @@ export {
 export { foldHyphens, scannedCode } from "@/lib/scan/scannedCode";
 export { hasModalLayerOpen } from "@/components/ui/overlayStack";
 export { placeListPanel, type ListPanelPlace } from "@/lib/listPanelPlacement";
+// Arrow Down past a list's last row, onto the control that adds below it.
+export { focusPanelAction } from "@/components/ui/focusPanelAction";
 // The product profile the organization runs, for wording that follows it.
 export { useActiveProfile } from "@/hooks/useActiveProfile";
 export { useIsWarehouseWorkspace } from "@/hooks/useIsWarehouseWorkspace";
