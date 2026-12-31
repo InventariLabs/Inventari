@@ -37,7 +37,7 @@ const SCREENS = [
   {
     name: "App store",
     path: "/apps",
-    ready: ["main [data-testid='list-filters']", "main li h3 button"],
+    ready: ["main [data-testid='list-filters']", "main li h2 button"],
     primary: "main button",
   },
 ] as const;
@@ -64,7 +64,7 @@ for (const screen of SCREENS) {
 
       // A module's switch is in its opened row.
       if (screen.path === "/apps")
-        await page.locator("main li h3 button").first().click();
+        await page.locator("main li h2 button").first().click();
 
       // Measure at rest. A box read while an animation or a transition is
       // still running is caught mid-way: the settings checkbox is 24px by CSS
@@ -101,7 +101,7 @@ for (const screen of SCREENS) {
             // filter's tabs among it, lives inside `main` and is measured here.
             if (!el.closest("main")) continue;
             // The name of a list's row takes a press anywhere on the row.
-            const target = el.closest("li h3") ? el.closest("li")! : el;
+            const target = el.closest("li h2, li h3") ? el.closest("li")! : el;
             const box = target.getBoundingClientRect();
             if (!box.width || !box.height) continue;
             // The area a finger may press reaches past the drawn edge.

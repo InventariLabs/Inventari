@@ -22,6 +22,7 @@ import { useActiveProfile } from "@/hooks/useActiveProfile";
 import { holdsPermission } from "@/hooks/useHasPermission";
 import { useRoleCheck } from "@/hooks/useHasRole";
 import { useRouteScroll } from "@/hooks/useRouteScroll";
+import { useRouteAnnouncement } from "@/hooks/useRouteAnnouncement";
 import { useShellBack } from "@/hooks/useShellBack";
 import { screensOf } from "./shell/screensOf";
 import {
@@ -206,6 +207,7 @@ export default function AppShell() {
   const atFocusHome = isFocusHome(focusModule, location.pathname);
 
   useRouteScroll();
+  const pageAnnouncement = useRouteAnnouncement(location.pathname);
 
   const navOverrides = useMemo(
     () => moduleRegistry.getNavOverrides(enabledModules),
@@ -486,6 +488,8 @@ export default function AppShell() {
       <main
         id="main-content"
         className={cn(
+          // Focused after a route change; a ring around the page says nothing.
+          "outline-none",
           // Clears the home indicator and the phone's bottom bar, and a docked
           // right panel's width.
           "pt-14 pb-[env(safe-area-inset-bottom,0px)] pr-[var(--dock-width,0px)]",
@@ -539,6 +543,15 @@ export default function AppShell() {
           otherModules={otherModuleLinks}
         />
       )}
+
+      <div
+        aria-live="polite"
+        aria-atomic="true"
+        className="sr-only"
+        data-testid="route-announcement"
+      >
+        {pageAnnouncement}
+      </div>
 
       {/* Cmd+K palette */}
       <CommandPalette open={cmdOpen} onClose={handleClosePalette} />

@@ -145,6 +145,37 @@ describe("LabelCard", () => {
   });
 });
 
+describe("LabelCard from the keyboard", () => {
+  it("selects by its code, and Delete deletes without selecting", async () => {
+    const user = userEvent.setup();
+    const onToggleSelect = vi.fn();
+    const onDelete = vi.fn();
+    render(
+      <LabelCard
+        label={makeLabel()}
+        isSelected={false}
+        onToggleSelect={onToggleSelect}
+        onPreviewSingle={noop}
+        onDelete={onDelete}
+      />,
+    );
+
+    await user.tab();
+    const select = screen.getByRole("button", {
+      name: "Select label INV-0001",
+    });
+    expect(select).toHaveFocus();
+    await user.keyboard("{Enter}");
+    await user.keyboard(" ");
+    expect(onToggleSelect).toHaveBeenCalledTimes(2);
+
+    screen.getByRole("button", { name: /^Delete label/ }).focus();
+    await user.keyboard("{Enter}");
+    expect(onDelete).toHaveBeenCalledOnce();
+    expect(onToggleSelect).toHaveBeenCalledTimes(2);
+  });
+});
+
 // ─── LabelRow ─────────────────────────────────────────────────────────────────
 
 describe("LabelRow", () => {
@@ -194,6 +225,31 @@ describe("LabelRow", () => {
 
     await user.click(screen.getByText("INV-0001"));
     expect(onToggleSelect).toHaveBeenCalledTimes(2);
+  });
+
+  it("deletes from the keyboard without selecting the row", async () => {
+    const user = userEvent.setup();
+    const onToggleSelect = vi.fn();
+    const onDelete = vi.fn();
+    render(
+      <table>
+        <tbody>
+          <LabelRow
+            label={makeLabel()}
+            isSelected={false}
+            onToggleSelect={onToggleSelect}
+            onPreviewSingle={noop}
+            onDelete={onDelete}
+          />
+        </tbody>
+      </table>,
+    );
+
+    screen.getByRole("button", { name: /^Delete label/ }).focus();
+    await user.keyboard("{Enter}");
+
+    expect(onDelete).toHaveBeenCalledOnce();
+    expect(onToggleSelect).not.toHaveBeenCalled();
   });
 
   it("renders short_code in a table row", () => {

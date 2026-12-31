@@ -59,6 +59,14 @@ function NamedModulePage() {
   return <div>module settings body</div>;
 }
 
+/** `matchMedia` as a phone answers it. */
+const phoneMedia = (query: string) => ({
+  matches: query.includes("max-width"),
+  media: query,
+  addEventListener: vi.fn(),
+  removeEventListener: vi.fn(),
+});
+
 function renderAt(path: string, role: string, permissions: string[] = []) {
   authState.user = { role, is_superuser: false, permissions };
   return render(
@@ -325,27 +333,33 @@ describe("SettingsShell access", () => {
     }
   });
 
-  it("makes the phone picker the page's title, first under the app bar", () => {
+  it("makes the phone picker the page's title, and draws no second one", () => {
+    const wide = window.matchMedia;
+    window.matchMedia = vi.fn().mockImplementation(phoneMedia);
+    try {
+      renderAt("/settings/modules/webhooks", "admin", ["admin:access"]);
+
+      const title = screen.getByRole("heading", { level: 1 });
+      expect(title).toHaveAccessibleName("Webhooks");
+      expect(title).toContainElement(
+        screen.getByRole("button", { name: "Webhooks" }),
+      );
+    } finally {
+      window.matchMedia = wide;
+    }
+  });
+
+  it("draws one page title from `md` up, the page header's", () => {
     renderAt("/settings/modules/webhooks", "admin", ["admin:access"]);
 
-    const picker = screen.getByRole("button", { name: "Webhooks" });
-    const title = picker.closest("h1") as HTMLElement;
-    expect(title).toHaveAccessibleName("Webhooks");
-    // Below `md:` the page header draws no second title under it.
-    const [, pageTitle] = screen.getAllByRole("heading", { level: 1 });
-    expect(pageTitle.closest("div.pt-3")?.className).toContain(
-      "max-md:[&_h1]:hidden",
-    );
+    const title = screen.getByRole("heading", { level: 1 });
+    expect(title).toHaveTextContent("Webhooks");
+    expect(title.closest("[data-page-header]")).not.toBeNull();
   });
 
   it("draws a page's three dots in the phone bar when the page asks, and once", () => {
     const wide = window.matchMedia;
-    window.matchMedia = vi.fn().mockImplementation((query: string) => ({
-      matches: query.includes("max-width"),
-      media: query,
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-    }));
+    window.matchMedia = vi.fn().mockImplementation(phoneMedia);
     try {
       for (const actionsInPhoneBar of [true, false]) {
         headerExtras = { actions: <button>More</button>, actionsInPhoneBar };
@@ -388,11 +402,9 @@ describe("SettingsShell access", () => {
     // The app shell already gives the page its 12px phone gutter; another
     // `px-4` on the header put the title and action 16px further in than the
     // cards.
-    // Two headings carry the name, one per width; this is the page header's.
     const header = screen
-      .getAllByRole("heading", { level: 1, name: "Webhooks" })
-      .map((heading) => heading.closest("div.pt-3"))
-      .find(Boolean) as HTMLElement;
+      .getByRole("heading", { level: 1, name: "Webhooks" })
+      .closest("div.pt-3") as HTMLElement;
     const classes = header.className.split(/\s+/);
     expect(classes).toContain("sm:px-4");
     expect(classes).not.toContain("px-4");

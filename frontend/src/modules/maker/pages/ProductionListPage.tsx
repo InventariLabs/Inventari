@@ -464,11 +464,11 @@ function ProductionList() {
       {listState === "empty" && (
         <Card className="p-12 text-center border border-dashed border-border bg-surface-card">
           <Hammer size={48} className="mx-auto text-on-muted mb-4" />
-          <h3 className="text-base md:text-xl font-semibold text-on mb-2">
+          <h2 className="text-base md:text-xl font-semibold text-on mb-2">
             {isNarrowed
               ? t("productionList.noMatches.title")
               : t("productionList.empty.title")}
-          </h3>
+          </h2>
           <p className="text-on-secondary mb-5 md:mb-8">
             <EmptyListSubtitle isNarrowed={isNarrowed} canWrite={canWrite} />
           </p>
@@ -518,6 +518,8 @@ function ProductionList() {
                   <h2 className="min-w-0 font-semibold text-sm">
                     <Link
                       to={`/maker/production/${order.id}`}
+                      // The card's click would go there a second time.
+                      onClick={(e) => e.stopPropagation()}
                       className="min-w-0 max-w-full break-words py-1 hover:text-accent focus-visible:text-accent"
                     >
                       {order.output_template_name ?? (

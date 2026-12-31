@@ -9,6 +9,7 @@ import {
   within,
   act,
 } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { DndContext } from "@dnd-kit/core";
 import { toast } from "sonner";
 import i18n from "@/i18n/config";
@@ -232,6 +233,20 @@ describe("CollectionsSidebar", () => {
       screen.getAllByRole("button", { name: /^Delete collection / })[0],
     );
     expect(m.setDeleteTarget).toHaveBeenCalledWith(week);
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  it("renames and deletes from the keyboard without selecting the row", async () => {
+    const user = userEvent.setup();
+    const { onSelect, m } = renderSidebar();
+
+    screen.getAllByRole("button", { name: /^Rename / })[0].focus();
+    await user.keyboard("{Enter}");
+    expect(m.openRename).toHaveBeenCalledWith(week);
+    screen.getAllByRole("button", { name: /^Delete collection / })[0].focus();
+    await user.keyboard(" ");
+    expect(m.setDeleteTarget).toHaveBeenCalledWith(week);
+
     expect(onSelect).not.toHaveBeenCalled();
   });
 

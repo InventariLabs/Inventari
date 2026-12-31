@@ -108,6 +108,8 @@ export default function LinksPage() {
           />
         </div>
         <Tabs
+          // A filter over one list: the tabs have no panels to name.
+          panels={false}
           defaultValue="active"
           value={state}
           onValueChange={(value) => {

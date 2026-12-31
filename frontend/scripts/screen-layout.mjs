@@ -330,7 +330,7 @@ export function measureLayout(attribute) {
     const [[holder, nodes]] = holders;
     // The heading of a phone list's row is a record's name, not a label: it
     // wraps whole on purpose (UI_GUIDELINES §14.7).
-    if (holder.matches("h3 .row-name")) continue;
+    if (holder.matches(":is(h2, h3) .row-name")) continue;
     const count = lines(nodes);
     if (count > 1) report("wrapped", [el], `its label takes ${count} lines`);
   }

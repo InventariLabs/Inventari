@@ -63,9 +63,9 @@ export default function PartnerSettlementSlot({
   return (
     <div className="space-y-3 pt-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h4 className="text-xs font-medium uppercase tracking-wide text-on-muted">
+        <h3 className="text-xs font-medium uppercase tracking-wide text-on-muted">
           {t("warehouse:partnerSettlement.soldTitle")}
-        </h4>
+        </h3>
         {canWrite && (
           <Button size="sm" variant="outline" onClick={() => setSettling(true)}>
             {t("warehouse:partnerSettlement.settle")}

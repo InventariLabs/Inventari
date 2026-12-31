@@ -12,6 +12,7 @@ from pathlib import Path
 import pytest
 from typer.testing import CliRunner
 
+import app as app_package
 from app.cli.module_validator import validate_manifest_icon
 from app.core.manifest_icons import is_drawable_icon
 from manage import app
@@ -49,6 +50,22 @@ def _module(base: Path, name: str, icon: str | None) -> Path:
 )
 def test_is_drawable_icon_follows_the_frontend_lookup(icon, drawable):
     assert is_drawable_icon(icon) is drawable
+
+
+def test_every_built_in_module_names_an_icon_the_frontend_draws():
+    manifests = sorted(
+        (Path(app_package.__file__).parent / 'modules').glob('*/manifest.json')
+    )
+    assert manifests
+    icons = {
+        p.parent.name: json.loads(p.read_text(encoding='utf-8')).get('icon')
+        for p in manifests
+    }
+    assert {
+        name: icon
+        for name, icon in icons.items()
+        if icon and not is_drawable_icon(icon)
+    } == {}
 
 
 def test_an_icon_the_frontend_cannot_draw_is_named_in_a_warning(tmp_path):

@@ -196,7 +196,7 @@ const NutritionScanner: React.FC<Props> = ({
             </div>
 
             <label
-              className={`block w-full cursor-pointer ${isAnalyzing || (registryAnswered && !visionConfigured) ? "opacity-50 pointer-events-none" : ""}`}
+              className={`relative has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring block w-full cursor-pointer rounded-2xl ${isAnalyzing || (registryAnswered && !visionConfigured) ? "opacity-50 pointer-events-none" : ""}`}
             >
               <div className="bg-primary-700 dark:bg-primary-800 text-white py-4 px-6 rounded-2xl font-semibold hover:bg-primary-800 dark:hover:bg-primary-900 active:scale-95 transition-all flex items-center justify-center gap-3">
                 <Camera size={24} />
@@ -210,10 +210,12 @@ const NutritionScanner: React.FC<Props> = ({
                 type="file"
                 accept="image/*"
                 capture="environment"
-                className="hidden"
+                className="sr-only"
                 // The attribute, because CSS alone would hide the disabled state from
-                // assistive technology.
-                disabled={registryAnswered && !visionConfigured}
+                // assistive technology, and a key would still open the picker.
+                disabled={
+                  isAnalyzing || (registryAnswered && !visionConfigured)
+                }
                 onChange={handleCapture}
               />
             </label>

@@ -156,6 +156,7 @@ function PriceRows({
             {list.rules.map((rule) => (
               <PhoneListRow
                 key={rule.id}
+                titleAs="h3"
                 title={
                   <>
                     {nameOf(rule)}

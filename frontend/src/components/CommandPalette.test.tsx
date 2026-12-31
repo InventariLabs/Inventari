@@ -824,3 +824,42 @@ describe("CommandPalette — taking an order", () => {
     ).rejects.toThrow();
   });
 });
+
+describe("CommandPalette — keyboard", () => {
+  beforeEach(() => {
+    mockSearch.mockReturnValue({ results: [], isLoading: false });
+    mockNavigate.mockClear();
+    document.body.innerHTML = "";
+    document.body.focus();
+  });
+
+  it("keeps Tab inside and closes from its own button with Enter", async () => {
+    const onClose = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <BrowserRouter>
+          <ModulesProvider>
+            <CommandPalette open onClose={onClose} />
+            <button>Behind</button>
+          </ModulesProvider>
+        </BrowserRouter>
+      </QueryClientProvider>,
+    );
+    const input = await screen.findByRole("combobox");
+    await waitFor(() => expect(input).toHaveFocus());
+    const close = screen.getByRole("button", { name: "Close" });
+
+    await user.tab();
+    expect(close).toHaveFocus();
+    await user.tab();
+    expect(input).toHaveFocus();
+    await user.tab({ shift: true });
+    expect(close).toHaveFocus();
+    await user.keyboard("{Enter}");
+
+    expect(onClose).toHaveBeenCalledOnce();
+    // The list's highlighted entry is not opened by the same key.
+    expect(mockNavigate).not.toHaveBeenCalled();
+  });
+});

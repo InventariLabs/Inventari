@@ -237,7 +237,7 @@ export default function StockTakesPage() {
                       </Badge>
                     )}
                   </div>
-                  <h3 className="text-sm md:text-lg font-semibold text-on group-hover:text-primary-600 transition-colors leading-tight md:leading-tight">
+                  <h2 className="text-sm md:text-lg font-semibold text-on group-hover:text-primary-600 transition-colors leading-tight md:leading-tight">
                     {/* The title is a link stretched over the card (§2.3a). */}
                     <Link
                       to={destinationOf(stockTake)}
@@ -245,7 +245,7 @@ export default function StockTakesPage() {
                     >
                       {stockTake.name}
                     </Link>
-                  </h3>
+                  </h2>
                   <p className="text-xs font-medium text-on-secondary uppercase tracking-wide flex items-center gap-1.5 mt-1">
                     <Package size={12} className="text-on-muted" />
                     {placeOf(stockTake) || t("unknownPlace")}
@@ -370,9 +370,9 @@ export default function StockTakesPage() {
       ) : (
         <div className="flex flex-col items-center justify-center py-16 text-center">
           <ClipboardCheck size={48} className="text-on-muted/40 mb-4" />
-          <h3 className="text-sm md:text-lg font-semibold text-on mb-1">
+          <h2 className="text-sm md:text-lg font-semibold text-on mb-1">
             {t("empty.title")}
-          </h3>
+          </h2>
           <p className="text-sm text-on-muted mb-4 md:mb-6 max-w-md">
             {statusFilter
               ? t("empty.noStatus", {

@@ -53,6 +53,7 @@ MANIFEST_ICONS = frozenset(
         'Laptop',
         'Leaf',
         'LeafyGreen',
+        'Link',
         'Lock',
         'Milk',
         'Monitor',

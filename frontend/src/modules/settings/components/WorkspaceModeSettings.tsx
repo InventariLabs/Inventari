@@ -156,7 +156,8 @@ export function WorkspaceModeSettings() {
           {t("common:settings.myModules.setHint")}
         </p>
 
-        <ul role="radiogroup" className="mt-4 space-y-2">
+        {/* Not a list: the role would take the list away from its items. */}
+        <div role="radiogroup" className="mt-4 space-y-2">
           {profiles.map((profile) => {
             const isActive = profile.id === activeId;
             const isSelected = profile.id === selectedId;
@@ -165,7 +166,7 @@ export function WorkspaceModeSettings() {
             const isChecked = profile.id === (selectedId ?? activeId);
             const labels = profileLabels(profile);
             return (
-              <li
+              <div
                 key={profile.id}
                 className={cn(
                   "relative rounded-xl border transition-colors",
@@ -228,10 +229,10 @@ export function WorkspaceModeSettings() {
                     </Button>
                   </div>
                 )}
-              </li>
+              </div>
             );
           })}
-        </ul>
+        </div>
 
         <div className="mt-4 flex flex-wrap items-center gap-2">
           <Button

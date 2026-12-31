@@ -99,7 +99,7 @@ test.describe("Recipes — CRUD flow", () => {
         .catch(() => {});
 
       await expect(
-        page.getByRole("heading", { name: uniqueName, level: 3 }),
+        page.getByRole("heading", { name: uniqueName, level: 2 }),
       ).toBeVisible({ timeout: 10000 });
 
       const recipes = await api.listRecipes(token);

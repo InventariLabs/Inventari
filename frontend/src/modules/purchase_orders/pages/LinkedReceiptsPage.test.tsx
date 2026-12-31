@@ -192,3 +192,30 @@ describe("LinkedReceiptsPage — an order with no receipt", () => {
     expect(screen.queryByRole("link", { name: "Open the order" })).toBeNull();
   });
 });
+
+describe("LinkedReceiptsPage — a linked receipt", () => {
+  it("is a link to the document, so the keyboard reaches it", () => {
+    withOrder();
+    vi.mocked(poHooks.useLinkedReceipts, {
+      partial: true,
+      deep: true,
+    }).mockReturnValue({
+      data: [
+        {
+          id: "doc-1",
+          number: "PZ/2026/001",
+          status: "DRAFT",
+          created_at: "2026-01-02T10:00:00Z",
+        },
+      ],
+      isLoading: false,
+    });
+
+    renderPage();
+
+    expect(screen.getByRole("link", { name: /PZ\/2026\/001/ })).toHaveAttribute(
+      "href",
+      "/warehouse/documents/doc-1",
+    );
+  });
+});

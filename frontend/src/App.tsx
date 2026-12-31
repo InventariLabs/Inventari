@@ -25,7 +25,7 @@ import { useModules } from "./contexts/ModulesContext";
 import { holdsPermission } from "./hooks/useHasPermission";
 import { useModulePageHeader } from "./hooks/useModulePageHeader";
 import { AccessRefused } from "./components/ui/AccessRefused";
-import { loadModuleCatalogs } from "./i18n/config";
+import { loadAppCatalogs, loadModuleCatalogs } from "./i18n/config";
 import { FocusLockGate } from "./components/FocusLockGate";
 import { SignInRefusal } from "./components/signIn/SignInRefusal";
 import { goToProvider } from "./lib/signInAgain";
@@ -217,9 +217,10 @@ function App({ initialEntries }: AppProps = {}) {
       // The launcher is a module no list names, so its translations are added
       // here.
       loadModuleCatalogs(["launcher", ...enabledModules]),
-    ]).then(([failed, translated]) => {
+      loadAppCatalogs(),
+    ]).then(([failed, translated, appTranslated]) => {
       if (cancelled) return;
-      setChunksFailed(failed.length > 0 || !translated);
+      setChunksFailed(failed.length > 0 || !translated || !appTranslated);
       // ModulesContext applied the overrides when the list changed, before
       // these imports landed; apply them again now that the modules are
       // registered.

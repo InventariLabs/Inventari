@@ -5,7 +5,7 @@ import type { components } from "@/types/api-generated";
 import { signInWith, signOut } from "@/test/auth";
 import { buildOrganization } from "@/test/factories/organization";
 import { server } from "@/test/mocks/server";
-import { renderRouted, screen } from "@/test/utils";
+import { renderRouted, screen, within } from "@/test/utils";
 
 import { BookingAxis } from "../components/BookingAxis";
 import { PeriodCard } from "../components/PeriodCard";
@@ -98,5 +98,35 @@ describe.each(WEEKENDS)("$name", ({ startsAt, endsAt, endTime, days }) => {
     renderRouted(<BookingAxis booking={booking(startsAt, endsAt)} />);
 
     expect(await screen.findByText(days)).toBeInTheDocument();
+  });
+});
+
+describe("the new booking page's day keys", () => {
+  it("are named by what they show first, then by the whole date", () => {
+    renderRouted(
+      <PeriodCard
+        period={{
+          startDate: addDays(autumn, -2),
+          startTime: "16:00",
+          endDate: autumn,
+          endTime: "16:00",
+        }}
+        startsAt={`${addDays(autumn, -2)}T14:00:00Z`}
+        endsAt={`${autumn}T15:00:00Z`}
+        onChange={() => {}}
+      />,
+    );
+
+    const keys = within(screen.getByRole("group")).getAllByRole("button");
+    for (const key of keys) {
+      const [weekday, day, whole] = [...key.children].map(
+        (part) => part.textContent,
+      );
+      expect(key).not.toHaveAttribute("aria-label");
+      expect(key).toHaveAccessibleName(
+        new RegExp(`^${weekday}\\s*${day}\\s*\\S.*${day}`),
+      );
+      expect(whole).toContain(day);
+    }
   });
 });

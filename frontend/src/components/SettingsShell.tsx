@@ -119,9 +119,11 @@ export default function SettingsShell() {
   const user = useAuthStore((s) => s.user);
   const location = useLocation();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const isPhone = useMediaQuery(PHONE_QUERY);
   // Drawn once: a menu in both places would open twice.
-  const actionsInBar =
-    useMediaQuery(PHONE_QUERY) && Boolean(headerData.actionsInPhoneBar);
+  const actionsInBar = isPhone && Boolean(headerData.actionsInPhoneBar);
+  // One heading at a width: the bar's on a phone, the page header's from `md`.
+  const BarTitle = isPhone ? "h1" : "span";
 
   const moduleSections: Array<SettingsSection & { moduleName: string }> =
     moduleRegistry.getSettingsSections(enabledModules);
@@ -318,7 +320,7 @@ export default function SettingsShell() {
                 <ChevronLeft size={16} />
               </Button>
 
-              <h1 className="flex-1 min-w-0">
+              <BarTitle className="flex-1 min-w-0">
                 <Button
                   size="content"
                   variant="ghost"
@@ -332,7 +334,7 @@ export default function SettingsShell() {
                   </span>
                   <ChevronDown size={14} className="shrink-0 text-on-muted" />
                 </Button>
-              </h1>
+              </BarTitle>
               {actionsInBar && headerData.actions}
             </div>
 
@@ -424,7 +426,8 @@ export default function SettingsShell() {
             statusBadge={headerData.statusBadge}
             steps={headerData.steps}
             // Below `md:` the bar above is the title.
-            className="sm:px-4 lg:px-6 pt-3 md:pt-6 pb-2 max-md:[&_h1]:hidden"
+            titleElsewhere={isPhone}
+            className="sm:px-4 lg:px-6 pt-3 md:pt-6 pb-2"
           />
           <div className="px-0 sm:px-4 lg:px-6 pb-8 max-w-[1920px]">
             {/* A refusal is stated, not a silent redirect (see

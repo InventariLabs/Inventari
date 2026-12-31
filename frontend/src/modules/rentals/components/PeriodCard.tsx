@@ -105,7 +105,6 @@ function DayStrip({
             variant={end ? "primary" : "ghost"}
             size="content"
             aria-pressed={end || inside}
-            aria-label={full.format(date)}
             className={cn(
               "h-control-lg flex-col gap-0 px-0 tabular-nums",
               inside && "bg-primary-50",
@@ -117,6 +116,8 @@ function DayStrip({
               {short.format(date)}
             </span>
             <span className="text-sm font-semibold">{date.getUTCDate()}</span>
+            {/* The name starts with what the key shows, then the whole date. */}
+            <span className="sr-only">{full.format(date)}</span>
           </Button>
         );
       })}

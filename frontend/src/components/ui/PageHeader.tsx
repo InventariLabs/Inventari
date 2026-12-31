@@ -18,6 +18,9 @@ function keepAmounts(title: string) {
 
 interface PageHeaderProps extends PageHeaderData {
   className?: string;
+  /** The title is already on the screen as its heading (a phone's bar): draw
+   * none here, and still name the tab after it. */
+  titleElsewhere?: boolean;
 }
 
 /** The link over the title to the level above; "Back" where it has no name. */
@@ -67,6 +70,7 @@ export function PageHeader({
   statusBadge,
   steps,
   className = "",
+  titleElsewhere = false,
 }: PageHeaderProps) {
   // The link navigates by hand, so it asks a dirty form itself.
   const { guardNavigate, confirmDialogProps } = useNavLeaveGuard();
@@ -101,7 +105,7 @@ export function PageHeader({
             {/* In sentence case a status leaves a document number the room it
                 needs beside it on a 320px screen. */}
             <div className="flex items-center gap-2 max-md:[&_[data-slot=badge]]:normal-case max-md:[&_[data-slot=badge]]:tracking-normal">
-              {title && (
+              {title && !titleElsewhere && (
                 // `break-words`: a 200-character name with no space must not run
                 // over the actions.
                 <h1 className="min-w-0 break-words text-lg md:text-xl font-semibold text-on text-balance">

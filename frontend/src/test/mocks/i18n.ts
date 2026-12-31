@@ -113,6 +113,7 @@ vi.mock("../../i18n/config", () => ({
   onCatalogLoaded: () => () => {},
   // Every catalog is already in the instance above.
   loadModuleCatalogs: () => Promise.resolve(true),
+  loadAppCatalogs: () => Promise.resolve(true),
   // The real module derives this from the same two globs above; answer from
   // the resources already loaded, so a gate can ask which namespaces a
   // catalog could land in.

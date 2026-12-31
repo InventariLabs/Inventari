@@ -1,6 +1,7 @@
 import { beforeEach, describe, it, expect, onTestFinished, vi } from "vitest";
 import { fireEvent, render, screen, within, act } from "@testing-library/react";
 import { PageHeaderShell } from "@/test/pageHeader";
+import { signInWith } from "@/test/auth";
 import { mockPhoneViewport } from "@/test/viewport";
 import { AxiosError, type AxiosResponse } from "axios";
 import { toast } from "sonner";
@@ -331,5 +332,17 @@ describe("UnitConversionsPage — a failed read", () => {
     render(<UnitConversionsPage />, { wrapper: PageHeaderShell });
     expect(screen.getByRole("alert")).toBeInTheDocument();
     expect(screen.queryByTestId("empty-state")).not.toBeInTheDocument();
+  });
+});
+
+describe("UnitConversionsPage table", () => {
+  it("names every column header, the actions one included", () => {
+    signInWith(["recipes:read", "recipes:write"]);
+    conversionsMock.rows = [SYSTEM_ROW, CUSTOM_ROW];
+    render(<UnitConversionsPage />, { wrapper: PageHeaderShell });
+
+    for (const header of screen.getAllByRole("columnheader")) {
+      expect(header).toHaveAccessibleName();
+    }
   });
 });

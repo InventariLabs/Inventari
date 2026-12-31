@@ -296,7 +296,16 @@ export default function CalendarPage() {
               {/* A size container, so a group title is limited to the visible width
                   while the grid under it is wider. */}
               <div ref={scrollHostRef} className="[container-type:inline-size]">
-                <ScrollRow arrows={false}>
+                {/* Wider than a phone, and with no booking in sight nothing
+                    in it takes focus: the keyboard scrolls the region. */}
+                <ScrollRow
+                  arrows={false}
+                  role="region"
+                  aria-label={t("tabs.calendar")}
+                  tabIndex={0}
+                  // The card clips: the track keeps inside it, and so does its ring.
+                  className="m-0 p-0 -outline-offset-2"
+                >
                   <div className="min-w-[980px]">
                     <div className="flex border-b border-border">
                       <div

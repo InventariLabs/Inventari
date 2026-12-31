@@ -267,14 +267,14 @@ function FullProductForm({
           scrolling. */}
       {hasVisibleInventory && (
         <div className="space-y-4">
-          <h3
+          <h2
             className={cn(
               "text-[10px] font-medium uppercase tracking-wider text-on-secondary",
               PHONE_FORM_SECTION_TITLE,
             )}
           >
             {t("locationSection", { defaultValue: "Location & stock" })}
-          </h3>
+          </h2>
           <UnifiedFieldRenderer
             fieldDefinitions={inventoryFields}
             formData={formData}
@@ -289,7 +289,7 @@ function FullProductForm({
 
       {hasVisibleIdentity && (
         <div className="space-y-4">
-          <h3
+          <h2
             className={cn(
               "text-[10px] font-medium uppercase tracking-wider text-on-secondary",
               PHONE_FORM_SECTION_TITLE,
@@ -298,7 +298,7 @@ function FullProductForm({
             {t("identificationSection", {
               defaultValue: "Product Identification",
             })}
-          </h3>
+          </h2>
           <UnifiedFieldRenderer
             fieldDefinitions={identityFields}
             formData={formData}
@@ -320,14 +320,14 @@ function FullProductForm({
 
       {hasVisibleDates && (
         <div className="space-y-4">
-          <h3
+          <h2
             className={cn(
               "text-[10px] font-medium uppercase tracking-wider text-on-secondary",
               PHONE_FORM_SECTION_TITLE,
             )}
           >
             {t("quantityAndDates", { defaultValue: "Dates & details" })}
-          </h3>
+          </h2>
           <UnifiedFieldRenderer
             fieldDefinitions={dateFields}
             formData={formData}
@@ -340,14 +340,14 @@ function FullProductForm({
 
       {hasVisibleCustom && (
         <div className="space-y-4">
-          <h3
+          <h2
             className={cn(
               "text-[10px] font-medium uppercase tracking-wider text-on-secondary",
               PHONE_FORM_SECTION_TITLE,
             )}
           >
             {t("common:additionalInfo")}
-          </h3>
+          </h2>
           <UnifiedFieldRenderer
             fieldDefinitions={customFields}
             formData={formData}
@@ -361,14 +361,14 @@ function FullProductForm({
 
       {hasVisibleTraceability && (
         <div className="space-y-4">
-          <h3
+          <h2
             className={cn(
               "text-[10px] font-medium uppercase tracking-wider text-on-secondary",
               PHONE_FORM_SECTION_TITLE,
             )}
           >
             {t("sections.traceability", { defaultValue: "Traceability" })}
-          </h3>
+          </h2>
           <UnifiedFieldRenderer
             fieldDefinitions={traceabilityFields}
             formData={formData}

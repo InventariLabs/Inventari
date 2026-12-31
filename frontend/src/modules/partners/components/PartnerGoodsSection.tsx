@@ -110,12 +110,12 @@ export function PartnerGoodsSection({
       className="mt-3.5 md:mt-5 space-y-3"
       aria-labelledby="partner-goods-heading"
     >
-      <h3
+      <h2
         id="partner-goods-heading"
         className="text-xs font-medium uppercase tracking-wide text-on-muted"
       >
         {t("partners:goods.title")}
-      </h3>
+      </h2>
       <p className="inline-flex items-start gap-1 text-sm text-on-secondary">
         <MapPin size={13} className="mt-0.5 shrink-0" aria-hidden="true" />
         {places}

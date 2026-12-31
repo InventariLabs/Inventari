@@ -1159,7 +1159,7 @@ describe("AppStore on a phone", () => {
     );
   const names = () =>
     screen
-      .getAllByRole("heading", { level: 3 })
+      .getAllByRole("heading", { level: 2 })
       .map((heading) => heading.textContent);
 
   it("lists the modules as rows, and holds the switch in the opened one", async () => {

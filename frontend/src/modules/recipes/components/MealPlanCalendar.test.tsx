@@ -356,7 +356,7 @@ describe("MealPlanCalendar day list", () => {
     const scroll = vi
       .spyOn(HTMLElement.prototype, "scrollIntoView")
       .mockImplementation(function (this: HTMLElement) {
-        seen.push(this.querySelector("h3")?.textContent ?? "");
+        seen.push(this.querySelector("h2")?.textContent ?? "");
       });
     await withLanguage("en", async () => {
       renderDays([], { start_date: "2026-08-15", end_date: "2026-08-16" });

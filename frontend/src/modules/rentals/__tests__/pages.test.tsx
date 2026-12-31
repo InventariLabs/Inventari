@@ -751,6 +751,16 @@ describe("rentals screens", () => {
     ).toBeInTheDocument();
   });
 
+  it("the calendar's grid takes the keyboard, to scroll it", async () => {
+    renderPage(<CalendarPage />);
+    await screen.findAllByText("Projektor 4K");
+
+    expect(screen.getByRole("region", { name: "Calendar" })).toHaveAttribute(
+      "tabindex",
+      "0",
+    );
+  });
+
   it("the calendar hides the any-unit note when no row is drawn", async () => {
     const group = calendar.groups[0];
     server.use(
@@ -2762,7 +2772,7 @@ describe("rentals screens for an account that cannot write", () => {
 
     const row = (
       await screen.findByRole("heading", {
-        level: 3,
+        level: 2,
         name: "Wiertarka udarowa #2 · WIER-2",
       })
     ).closest("li")!;

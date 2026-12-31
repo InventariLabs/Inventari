@@ -428,6 +428,8 @@
     "moved": "Línea movida",
     "moveError": "Movimiento fallido",
     "dropHint": "Arrastrar para mover",
+    "moveLine": "Mover {{name}}",
+    "moveUnder": "Mover dentro de: {{name}}",
     "expand": "Expandir",
     "collapse": "Contraer",
     "onHand": "{{qty}} en stock",

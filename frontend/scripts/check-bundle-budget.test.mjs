@@ -38,6 +38,8 @@ const dist = (extra = {}) => ({
   "frontend/dist/assets/App-ccc.js": chunk(20),
   "frontend/dist/assets/i18n-core-pl-ddd.js": chunk(5),
   "frontend/dist/assets/i18n-core-en-eee.js": chunk(2),
+  "frontend/dist/assets/i18n-app-pl-iii.js": chunk(3),
+  "frontend/dist/assets/i18n-app-en-jjj.js": chunk(1),
   "frontend/dist/assets/i18n-module-pl-stats-g-g.js": chunk(5),
   "frontend/dist/assets/i18n-module-en-stats-hhh.js": chunk(2),
   "frontend/dist/assets/Receive-fff.js": chunk(10),
@@ -123,7 +125,10 @@ describe("check-bundle-budget", () => {
 
     expect(heavy.status).toBe(0);
     for (const label of ["appFirstPaint", "ok\\s+receive"]) {
-      expect(kibOf(heavy.stdout, label)).toBe(kibOf(small, label));
+      // Each build's random bytes compress a few bytes apart.
+      expect(
+        Math.abs(kibOf(heavy.stdout, label) - kibOf(small, label)),
+      ).toBeLessThan(1);
     }
     // The report still says what an organization with every module on pays.
     const allOn = (stdout) =>
@@ -145,6 +150,48 @@ describe("check-bundle-budget", () => {
 
     expect(status).toBe(2);
     expect(stderr).toContain("no i18n-module-*.js chunk for renamed");
+  });
+
+  it("charges the rest of the core to the signed-in start alone", () => {
+    const budget = {
+      ...PHONE_BUDGET,
+      screens: {
+        login: {
+          chunks: ["Receive"],
+          signedOut: true,
+          budget: { jsKiB: 400 },
+        },
+        order: {
+          chunks: ["Receive"],
+          signedOut: true,
+          catalogs: ["stats"],
+          budget: { jsKiB: 400 },
+        },
+      },
+    };
+    const files = { "frontend/scripts/phone-budget.json": budget };
+    const small = run(dist(files)).stdout;
+    repo.cleanup();
+    const heavy = run(
+      dist({ ...files, "frontend/dist/assets/i18n-app-pl-iii.js": chunk(40) }),
+    ).stdout;
+    const grown = (label) => kibOf(heavy, label) - kibOf(small, label);
+
+    expect(grown("appFirstPaint")).toBeGreaterThan(30);
+    expect(Math.abs(grown("ok\\s+order"))).toBeLessThan(1);
+    expect(Math.abs(grown("signIn"))).toBeLessThan(1);
+    expect(Math.abs(grown("ok\\s+login"))).toBeLessThan(1);
+  });
+
+  it("exits 2 when the core's translations are not split in two", () => {
+    const files = dist();
+    delete files["frontend/dist/assets/i18n-app-pl-iii.js"];
+    delete files["frontend/dist/assets/i18n-app-en-jjj.js"];
+
+    const { status, stderr } = run(files);
+
+    expect(status).toBe(2);
+    expect(stderr).toContain("no i18n-app-*.js chunk in dist/assets");
   });
 
   it("prices a signed-out screen from the sign-in start", () => {
@@ -293,10 +340,7 @@ describe("check-bundle-budget", () => {
 
   const limitsIn = () => {
     const file = JSON.parse(
-      readFileSync(
-        join(repo.frontend, "scripts", "phone-budget.json"),
-        "utf8",
-      ),
+      readFileSync(join(repo.frontend, "scripts", "phone-budget.json"), "utf8"),
     );
     return {
       ...file.startKiB,

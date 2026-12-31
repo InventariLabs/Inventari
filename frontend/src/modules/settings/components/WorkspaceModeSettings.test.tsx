@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, it, expect, vi } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -191,6 +191,17 @@ describe("WorkspaceModeSettings", () => {
     expect(
       screen.getByRole("radio", { name: "Equipment & Warehouse" }),
     ).not.toBeChecked();
+  });
+
+  it("offers the profiles as a radio group that claims no list items", async () => {
+    setUpAdmin();
+    mockBaseEndpoints();
+    renderWorkspace();
+    await screen.findByRole("radio", { name: "Food & Home" });
+
+    expect(
+      within(screen.getByRole("radiogroup")).queryByRole("listitem"),
+    ).not.toBeInTheDocument();
   });
 
   it("auto-fires preview when a profile radio is selected", async () => {

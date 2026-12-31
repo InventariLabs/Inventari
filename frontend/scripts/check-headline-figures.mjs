@@ -78,7 +78,6 @@ export const EXCEPTIONS = {
     "the Nutri-Score letter in its badge",
   ],
   "modules/onboarding/pages/OnboardingPage.tsx": [1, "the product's name"],
-  "modules/printing/pages/LabelScanPage.tsx": [1, "the scanned code"],
   "modules/recipes/components/ServingsSelector.tsx": [
     1,
     "the value between a stepper's two buttons",

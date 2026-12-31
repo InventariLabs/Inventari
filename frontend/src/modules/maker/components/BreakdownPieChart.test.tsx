@@ -4,14 +4,20 @@ import { render, screen } from "@/test/utils";
 import { BreakdownPieChart } from "./BreakdownPieChart";
 import type { CostBreakdownResponse } from "@/modules/maker/types/maker";
 
-// The chart itself needs a measured box; this test is about its legend.
-vi.mock("recharts", () => ({
-  PieChart: () => null,
-  Pie: () => null,
-  Cell: () => null,
-  Tooltip: () => null,
-  ResponsiveContainer: () => null,
-}));
+const library = vi.hoisted(() => ({ loads: 0 }));
+
+// The chart itself needs a measured box; these tests are about its legend and
+// about when the library is asked for.
+vi.mock("recharts", () => {
+  library.loads += 1;
+  return {
+    PieChart: () => null,
+    Pie: () => null,
+    Cell: () => null,
+    Tooltip: () => null,
+    ResponsiveContainer: () => <div data-testid="donut" />,
+  };
+});
 
 const longName = "N".repeat(80);
 
@@ -38,6 +44,21 @@ const breakdown: CostBreakdownResponse = {
   ],
   missing_cost_lines: [],
 };
+
+// First in the file: once a test has drawn a chart the library stays loaded.
+describe("BreakdownPieChart — the chart library waits for a chart", () => {
+  it("is not loaded with the component, only when there is a chart to draw", async () => {
+    const { rerender } = render(
+      <BreakdownPieChart breakdown={{ ...breakdown, entries: [] }} />,
+    );
+    expect(library.loads).toBe(0);
+
+    rerender(<BreakdownPieChart breakdown={breakdown} />);
+
+    expect(await screen.findByTestId("donut")).toBeInTheDocument();
+    expect(library.loads).toBe(1);
+  });
+});
 
 describe("BreakdownPieChart — the legend follows its labels", () => {
   it("shows a long product name whole in a list that grows with it", () => {

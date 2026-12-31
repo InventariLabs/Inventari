@@ -20,7 +20,9 @@ import { describe, it, expect } from "vitest";
  * link or link-styled action at rest with the raw 500 or 600 step, or with
  * `text-primary`, which is the 600 step under another name. `hover:` and
  * `group-hover:` occurrences are a different state and stay allowed, as do
- * icons, checkbox accents and spinners, whose colour is not text.
+ * icons, checkbox accents and spinners, whose colour is not text. An icon is
+ * told from a link by its line: a whole self-closing element with a `size`
+ * has no children for its colour to reach.
  */
 const SRC = join(process.cwd(), "src");
 
@@ -56,6 +58,9 @@ function paintsRawRestStep(line: string): boolean {
  */
 const LINK_MARK = /underline|<Link\b|<a\s|variant="(?:link|ghost)"/;
 
+/** `<Building2 size={16} className="…" />`: it paints itself and no text. */
+const ICON = /^\s*<[A-Z]\w*\s+size=\{\d+\}[^<>]*\/>\s*$/;
+
 /**
  * The wordmark wrapper is a logo, not text: WCAG 1.4.3 exempts logos, and the
  * wordmark inside `BrandLogo` already carries `text-on-primary`, so the
@@ -63,24 +68,37 @@ const LINK_MARK = /underline|<Link\b|<a\s|variant="(?:link|ghost)"/;
  */
 const LOGO = /<BrandLogo\b/;
 
+/** The numbers, from 1, of the lines that paint a link with a raw step. */
+function offendingLines(source: string): number[] {
+  const lines = source.split("\n");
+  return lines.flatMap((line, index) => {
+    if (isComment(line) || ICON.test(line) || !paintsRawRestStep(line)) {
+      return [];
+    }
+    // The element's opening tag can sit on an earlier line, so the
+    // link marker is read from the four lines around the className.
+    const context = lines.slice(Math.max(0, index - 4), index + 4).join("\n");
+    if (LOGO.test(context) || !LINK_MARK.test(context)) return [];
+    return [index + 1];
+  });
+}
+
 describe("links on a card use the brand-text token", () => {
+  it("passes an icon beside a link and reports a painted link", () => {
+    const icon = '<Building2 size={16} className="text-primary-600" />';
+    const link = '<Button variant="ghost">';
+    expect(offendingLines([icon, link].join("\n"))).toEqual([]);
+    const painted = '<span className="text-primary-600">name</span>';
+    expect(offendingLines([link, painted].join("\n"))).toEqual([2]);
+  });
+
   it("paints no link with a raw primary step below 700", () => {
     const offenders: string[] = [];
 
     for (const file of walk(SRC)) {
-      const lines = readFileSync(file, "utf8").split("\n");
-      lines.forEach((line, index) => {
-        if (isComment(line) || !paintsRawRestStep(line)) return;
-        // The element's opening tag can sit on an earlier line, so the
-        // link marker is read from the four lines around the className.
-        const context = lines
-          .slice(Math.max(0, index - 4), index + 4)
-          .join("\n");
-        if (LOGO.test(context)) return;
-        if (LINK_MARK.test(context)) {
-          offenders.push(`${relative(SRC, file)}:${index + 1}`);
-        }
-      });
+      for (const line of offendingLines(readFileSync(file, "utf8"))) {
+        offenders.push(`${relative(SRC, file)}:${line}`);
+      }
     }
 
     expect(offenders).toEqual([]);
