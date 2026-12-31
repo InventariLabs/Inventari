@@ -194,7 +194,7 @@ class PurchaseOrdersModule(BaseModule):
             version=__version__,
             display_name='Purchase Orders',
             description='Purchase order management for warehouse operations',
-            icon='truck',
+            icon='receipt',
             category='business',
             module_type='official',
             requires=['items', 'locations', 'warehouse'],
