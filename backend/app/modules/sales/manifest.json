@@ -5,7 +5,7 @@
   "category": "business",
   "display_name": "Sales",
   "description": "Take customer orders and offers at the customer's price, ship them through the warehouse and follow the payments.",
-  "icon": "shopping-cart",
+  "icon": "receipt",
   "module_type": "official",
   "capabilities": [
     "database"

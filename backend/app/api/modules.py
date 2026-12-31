@@ -139,7 +139,7 @@ def get_available_modules_list(
             name='partners',
             display_name='Partners',
             description='Manage suppliers, customers, and service providers for B2B workflows.',
-            icon='building-2',
+            icon='users',
             requires=[],
             version='0.6.0',
             author='Core Team',
