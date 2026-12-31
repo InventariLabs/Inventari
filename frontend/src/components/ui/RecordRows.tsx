@@ -320,6 +320,7 @@ export function LinkRow({
 export function FoldRow({
   title,
   hint,
+  amount,
   defaultOpen,
   open: givenOpen,
   onOpenChange,
@@ -329,6 +330,8 @@ export function FoldRow({
   title: string;
   /** One line under the title that says what is inside. */
   hint?: string;
+  /** What the rows inside add up to, at the end of the closed row. */
+  amount?: ReactNode;
   defaultOpen?: boolean;
   /** Held by the caller, for a part it reads only once opened. */
   open?: boolean;
@@ -362,6 +365,11 @@ export function FoldRow({
             </span>
           )}
         </span>
+        {amount && (
+          <span className="ml-auto shrink-0 text-sm font-medium tabular-nums text-on">
+            {amount}
+          </span>
+        )}
         <ChevronRight
           size={16}
           aria-hidden="true"

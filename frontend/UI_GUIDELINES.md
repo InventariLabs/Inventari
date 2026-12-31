@@ -242,7 +242,8 @@ Tailwind step. 7, 8, 9, 11 and 13px are not sizes — `frontend/scripts/check-ty
 fails the build on a new one, and on a step above `text-xl`.
 
 Headline figures are drawn by `StatStrip` (a label, the figure, a note) at every width, never as a
-card each; a figure that stands alone is a `StatFigure`, the same figure without the strip. Its class
+card each; what draws those figures again (a bar of the two weights) is the strip's `footer`, in the
+same frame. A figure that stands alone is a `StatFigure`, the same figure without the strip. Its class
 is `text-xl`, and from `md` up it is drawn at 26.5px, larger than the scale's 20px (`.stat-figure` in
 `index.css`). In a sheet or a column the strip takes `narrow`. A total inside a table or a list row
 stays ordinary text. `check-headline-figures.mjs` fails the build on a figure drawn by hand and names
@@ -1867,8 +1868,8 @@ card per figure or per line spend the screen on frames.
 - **Lines** (ingredients, used materials, order lines) are `LineRow`s in one frame: name and a quiet line
   on the left, amount on the right. A press opens the line with its edit and remove. Adding a line is the
   frame's last row (`AddRow`).
-- **A rarely used part** is one row with an arrow that opens it (`FoldRow`), or that leads to its own
-  page (`LinkRow`).
+- **A rarely used part** is one row with an arrow that opens it (`FoldRow`; `amount` says what its rows
+  add up to), or that leads to its own page (`LinkRow`).
 - From `md` up the screen keeps its cards and tables.
 - **Which of the two to draw** comes from `useRecordOnPhone`, not from the media query: a phone turned
   on its side crosses `md`, and a rebuilt screen would close an open dialog and drop what was typed.

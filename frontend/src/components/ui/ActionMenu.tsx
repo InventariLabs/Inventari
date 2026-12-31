@@ -85,6 +85,7 @@ function MenuRows({
   rowClassName?: string;
 }) {
   const { ordered, separatorBefore } = orderActions(actions);
+  const id = React.useId();
   return ordered.map((action) => (
     <React.Fragment key={action.id}>
       {separatorBefore === action.id && (
@@ -95,6 +96,9 @@ function MenuRows({
           variant="ghost"
           disabled={action.disabled}
           data-testid={action.testId}
+          aria-describedby={
+            action.description ? `${id}-${action.id}` : undefined
+          }
           onClick={() => {
             onClose();
             action.onSelect();
@@ -115,7 +119,10 @@ function MenuRows({
         {/* Outside the disabled button: `disabled:opacity-50` would
             wash the one sentence that explains the state. */}
         {action.description && (
-          <p className="px-3 pb-0.5 text-xs text-on-muted">
+          <p
+            id={`${id}-${action.id}`}
+            className="px-3 pb-0.5 text-xs text-on-muted"
+          >
             {action.description}
           </p>
         )}

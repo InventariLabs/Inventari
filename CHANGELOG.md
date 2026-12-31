@@ -215,6 +215,11 @@ under each release's tag:
   card also takes the sale price, how long the product keeps and its own
   allergens. In the API, `PATCH /api/v1/items/product-templates/{id}` now takes
   `shelf_life_days` for a product without records.
+- **The page of a finished batch starts with the result**: what came out, the
+  weight lost and what one unit cost, each beside the recipe's figure, then how
+  it was made step by step. Each ingredient is listed once. **Print labels** and
+  **Make again** stand in the header; the production record (formerly the batch
+  record), hold, stock moves and **Undo finish** are in the ⋯ menu.
 - **Smaller letters and bigger figures on a computer**, the same in every screen
   and module. A phone keeps its sizes. A module takes the new look by itself;
   for a headline figure of its own it can use `StatStrip` or the new

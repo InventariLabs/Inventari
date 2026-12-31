@@ -1,6 +1,7 @@
 import { useId } from "react";
 import { LinkRow, RecordFrame, useRecordOnPhone } from "@/module-sdk";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import { useNavigate } from "react-router-dom";
 import { ChevronRight, History } from "lucide-react";
 import { Card } from "@/components/ui/Card";
@@ -16,6 +17,18 @@ import { useUnitCost, useUnitPrice } from "@/hooks/useMoney";
 import { formatQuantityLocalized } from "@/lib/i18nHelpers";
 import { useResultTerms } from "@/modules/maker/hooks/useResultTerms";
 import { CostFigure, CostGapNote } from "@/modules/maker/components/CostFigure";
+
+/** What the run set out to make, beside what it made. */
+function plannedNote(t: TFunction<"maker">, order: ProductionOrder): string {
+  const qty = formatQuantityLocalized(
+    t,
+    order.planned_qty,
+    order.output_uom_symbol,
+  );
+  return order.planned_is_estimate
+    ? t("fromIngredients.estimateSuffix", { qty })
+    : t("detail.card.plannedSuffix", { qty });
+}
 
 interface HistoryTabProps {
   recipe: MakerRecipe;
@@ -166,18 +179,7 @@ export function HistoryTab({ recipe }: HistoryTabProps) {
                       order.actual_qty !== order.planned_qty && (
                         <span className="text-xs text-on-muted font-normal">
                           {" "}
-                          {t(
-                            order.planned_is_estimate
-                              ? "fromIngredients.estimateSuffix"
-                              : "detail.card.plannedSuffix",
-                            {
-                              qty: formatQuantityLocalized(
-                                t,
-                                order.planned_qty,
-                                order.output_uom_symbol,
-                              ),
-                            },
-                          )}
+                          {plannedNote(t, order)}
                         </span>
                       )}
                   </td>

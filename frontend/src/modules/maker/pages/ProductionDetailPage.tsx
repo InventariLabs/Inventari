@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ComponentProps } from "react";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import { useNavigate, useParams } from "react-router-dom";
 import { Hammer, ExternalLink } from "lucide-react";
 import { toast } from "sonner";
@@ -20,6 +21,7 @@ import { RecordNotFound } from "@/components/ui/RecordNotFound";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Textarea } from "@/components/ui/Textarea";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
+import { ClosedRun } from "@/modules/maker/components/ClosedRun";
 import { ProductionRunActions } from "@/modules/maker/components/ProductionRunActions";
 import { PhoneRunActions } from "@/modules/maker/components/PhoneRunActions";
 import { createRunHandles } from "@/modules/maker/lib/runActionHandle";
@@ -47,6 +49,7 @@ import {
 } from "@/modules/maker/hooks/useProduction";
 import { useDuplicateOrderNavigation } from "@/modules/maker/hooks/useDuplicateOrderNavigation";
 import { useCompleteRun } from "@/modules/maker/hooks/useCompleteRun";
+import { isClosedRun } from "@/modules/maker/lib/closedRun";
 import { usePlannedConsumption } from "@/modules/maker/hooks/usePlannedConsumption";
 import type { ProductionOrder } from "@/modules/maker/types/maker";
 import { formatQuantityLocalized } from "@/lib/i18nHelpers";
@@ -90,20 +93,7 @@ function UnderWay({
   );
 }
 
-function CancelReason({ reason }: { reason: string | null | undefined }) {
-  const { t } = useTranslation("maker");
-  if (!reason) return null;
-  return (
-    <Card className="p-4 border-red-100 bg-red-50/50">
-      <div className="text-xs uppercase tracking-widest text-on-muted font-medium mb-1">
-        {t("detail.cancelReason", { defaultValue: "Cancel reason" })}
-      </div>
-      <p className="text-sm text-on whitespace-pre-wrap">{reason}</p>
-    </Card>
-  );
-}
-
-/** The row above a run's cards. A phone's header has the status and the
+/** The row above an open run's cards. A phone's header has the status and the
  * actions, so there the row only names a run without a number; it stays mounted
  * for the dialogs it holds. */
 function RunToolbar(props: ComponentProps<typeof ProductionRunActions>) {
@@ -132,6 +122,42 @@ function RunToolbar(props: ComponentProps<typeof ProductionRunActions>) {
       <ProductionRunActions {...props} />
     </div>
   );
+}
+
+/** What an open run's header says about it. */
+function openRunHeading(
+  t: TFunction<"maker">,
+  order: ProductionOrder | undefined,
+  isPhone: boolean,
+): { title: string; subtitle: string } {
+  const qty =
+    order &&
+    formatQuantityLocalized(t, order.planned_qty, order.output_uom_symbol);
+  const planned = order && { qty };
+  const name = order?.output_template_name ?? t("detail.title");
+  const plannedSummary = order?.from_ingredients
+    ? t("fromIngredients.estimateSummary", planned)
+    : t("detail.plannedSummary", planned);
+  let summary = plannedSummary;
+  if (order?.status === "IN_PROGRESS" && order.started_on) {
+    summary = t("progress.summary", {
+      qty,
+      day: formatDate(order.started_on),
+    });
+  }
+  // Name the run by what is being produced, not by a quantity, or three
+  // screens of the module are all titled by their amount.
+  let title = order?.number
+    ? t("detail.titleNumbered", { name, number: order.number })
+    : name;
+  let subtitle = order ? summary : t("detail.subtitle");
+  // A phone's one line holds the number; the product stands under it, and the
+  // day the run started is one of the figures below.
+  if (isPhone && order?.number) {
+    title = order.number;
+    subtitle = `${name} · ${plannedSummary}`;
+  }
+  return { title, subtitle };
 }
 
 export default function ProductionDetailPage() {
@@ -186,33 +212,9 @@ export default function ProductionDetailPage() {
   // The body holds its shape while a dialog of it is open.
   const rowsOnPhone = useRecordOnPhone();
   useEffect(() => {
-    const qty =
-      order &&
-      formatQuantityLocalized(t, order.planned_qty, order.output_uom_symbol);
-    const planned = order && { qty };
-    const name = order?.output_template_name ?? t("detail.title");
-    const plannedSummary = order?.from_ingredients
-      ? t("fromIngredients.estimateSummary", planned)
-      : t("detail.plannedSummary", planned);
-    let summary = plannedSummary;
-    if (order?.status === "IN_PROGRESS" && order.started_on) {
-      summary = t("progress.summary", {
-        qty,
-        day: formatDate(order.started_on),
-      });
-    }
-    // Name the run by what is being produced, not by a quantity, or three
-    // screens of the module are all titled by their amount.
-    let title = order?.number
-      ? t("detail.titleNumbered", { name, number: order.number })
-      : name;
-    let subtitle = order ? summary : t("detail.subtitle");
-    // A phone's one line holds the number; the product stands under it, and the
-    // day the run started is one of the figures below.
-    if (isPhone && order?.number) {
-      title = order.number;
-      subtitle = `${name} · ${plannedSummary}`;
-    }
+    // A closed run's page sets its own header.
+    if (order && isClosedRun(order.status)) return;
+    const { title, subtitle } = openRunHeading(t, order, isPhone);
     setHeader({
       title,
       subtitle,
@@ -265,6 +267,20 @@ export default function ProductionDetailPage() {
     );
   }
 
+  // A trade add-on's log of the batch, after what production shows.
+  const addOns = <TypedSlot name="maker_batch_extra" data={{ order }} />;
+
+  if (isClosedRun(order.status)) {
+    return (
+      <div className="space-y-4 md:space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
+        <ReadOnlyNotice module="maker" />
+        <StaleRecordNotice error={error} onRetry={() => void refetch()} />
+        <ClosedRun key={order.id} order={order} />
+        {addOns}
+      </div>
+    );
+  }
+
   const isDraft = order.status === "DRAFT";
   const underWay = order.status === "IN_PROGRESS";
   const completedLines = order.lines ?? [];
@@ -275,14 +291,10 @@ export default function ProductionDetailPage() {
       planned={plannedEntries}
       isPlanned={isPlanned}
       stated={!!order.from_ingredients}
-      returned={order.status === "CANCELLED" && completedLines.length > 0}
       shortages={shortages}
       shortageCount={order.shortage_count}
-      totalCost={order.total_cost}
     />
   );
-  const cancelled = <CancelReason reason={order.cancel_reason} />;
-
   // The dialog waits: a refusal stays inside it with the reason as typed.
   async function handleCancel() {
     if (!order) return;
@@ -316,12 +328,7 @@ export default function ProductionDetailPage() {
       />
 
       {rowsOnPhone && !(isEditing && isDraft) ? (
-        <PhoneRunBody
-          order={order}
-          canWrite={canWrite}
-          materials={materials}
-          cancelReason={cancelled}
-        />
+        <PhoneRunBody order={order} canWrite={canWrite} materials={materials} />
       ) : (
         <>
           {isEditing && isDraft ? (
@@ -351,8 +358,6 @@ export default function ProductionDetailPage() {
           <RunCoverageCard order={order} />
 
           {materials}
-
-          {cancelled}
 
           {order.produced_item_id && (
             <Card className="p-4 flex items-center justify-between gap-3">
@@ -396,8 +401,7 @@ export default function ProductionDetailPage() {
         </>
       )}
 
-      {/* A trade add-on's log of the batch, after what production shows. */}
-      <TypedSlot name="maker_batch_extra" data={{ order }} />
+      {addOns}
 
       <CompleteRunDialog
         order={order}

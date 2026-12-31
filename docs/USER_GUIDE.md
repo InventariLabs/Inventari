@@ -2523,13 +2523,13 @@ longer in stock, and closes anyway. What a batch in progress took is still
 counted in the stock value, so the warehouse does not look poorer while the
 batch matures. **Cancel batch** on a batch in progress gives the materials back
 to the batches they came from — unless it has already put ready parts on the
-shelf, in which case finish it instead. **Undo finish** on a finished batch
-gives back what it really took.
+shelf, in which case finish it instead. **Undo finish**, in the ⋯ menu of a
+finished batch, gives back what it really took.
 
 **Notes** on a batch can be written while it is in progress and after it closes
-— the reading on day two, the jars that did not seal — with **Add a note** or
-**Edit notes** on its page. Each change is kept in the audit log and moves no
-stock.
+— the reading on day two, the jars that did not seal — with **Add a note** on
+its page. **Edit notes** changes them while the batch is open, and **Change**
+once it is closed. Each change is kept in the audit log and moves no stock.
 
 ![A batch in progress: 10 kg of plum butter started on 21 December with an ingredient cost of $79.47, the buttons Cancel batch, Finish batch and Duplicate, two of its four steps ticked with the day each was done, the first 4 kg already on a shelf in the batch DAMSON-A, and the damson plums, sugar and cinnamon it took at their FIFO cost](images/production-run-in-progress.webp)
 
@@ -2565,24 +2565,35 @@ and the batch is chosen for the ingredient it belongs to. The batch then takes
 exactly those batches; if one of them no longer has enough, the batch is
 refused and says which.
 
-A finished batch shows its output batch with the day it was made and its
-best-before:
+A finished batch's page starts with the result beside the recipe's figures:
+how much came out, the weight lost on the way (where what went in and what came
+out are weights) and what one unit cost. **How it was made** lists the steps
+with the day each was done and how long it took, beside the recipe's time where
+the two differ. Beside them on a computer, and below them on a
+phone, are the ingredients with their cost, the label's **Number** and **Expiry
+date** — **Add a date** gives one to a batch closed without it — and the note
+with its photos, where **Add a photo** files a photo or a document under the
+batch, up to 10 MB, in the types a product's attachments take.
 
-- **Print batch labels** prints the labels — the product, the batch code in
-  bars, the production date and the best-before — on a printer or as a PNG. It
-  starts at one label per unit made, or at one label where the output is a
-  weight or a volume; the number can be changed.
-- **Batch record** opens one page with the recipe, the planned and the actual
-  quantity, every ingredient with the batches and quantities taken, the costs,
-  who planned and who closed the batch, the notes and the files. **Print** sends
-  it to A4.
+The header has **Print labels** and **Make again**; the rest is in the ⋯ menu.
+
+- **Print labels** prints the labels — the product, the batch code in bars, the
+  production date and the best-before — on a printer or as a PNG. It starts at
+  one label per unit made, or at one label where the output is a weight or a
+  volume; the number can be changed.
+- **Production record** opens one page with the recipe, the planned and the
+  actual quantity, every ingredient with the batches and quantities taken, the
+  costs, who planned and who closed the batch, the notes and the files.
+  **Print** sends it to A4.
 - **Hold** stops the batch from being used — no other batch, pick or dispatch
   takes from it — until **Release**. The reason goes into the batch's history.
   A batch that has added ready parts can have several output batches, one per
   name its ready parts were put under: the page lists them all, each with a
   button for its own labels, and a hold and a release act on all of them.
-- **Photos and files** — **Add a file** files a photo or a document under the
-  batch, up to 10 MB, in the types a product's attachments take.
+
+While a batch is in progress, what its ready parts put on the shelf has the same
+labels, record and hold, and **Photos and files** takes files with **Add a
+file**.
 
 ![A finished batch: 11.4 kg of plum butter made from a 12 kg plan, a total cost of $95.36 and a margin of $109.84, the buttons Undo finish, Especially good batch, Make again like this and Duplicate, and the output batch 20261223-1 with the day it was made, its expiry date and the buttons Print batch labels, Batch record and Hold](images/production-run.webp)
 
@@ -2590,8 +2601,8 @@ best-before:
 
 ![The batch record of the plum butter batch PR/2026/0001: the batch, the day it was made, planned and made quantity, each ingredient with the quantity taken and its cost, the costs, who planned and who closed the batch and the notes](images/production-batch-record.webp)
 
-At home the batch speaks of jars: **Print jar labels**, and a best-before date.
-The batch code is still assigned and printed. Planning or recording a batch does
+At home the batch speaks of jars: a batch in progress has **Print jar labels**,
+and a best-before date. The batch code is still assigned and printed. Planning or recording a batch does
 not ask for it; **Finish batch** and **Add a ready part** have an **Output
 batch** field that can be left empty.
 

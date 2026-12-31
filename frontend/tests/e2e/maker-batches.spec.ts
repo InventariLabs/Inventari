@@ -1,5 +1,5 @@
 import { test, expect } from "./fixtures/auth";
-import type { APIRequestContext } from "@playwright/test";
+import type { APIRequestContext, Page } from "@playwright/test";
 import { ApiHelper } from "./helpers/api";
 import { sendToPrinter } from "./helpers/label-decode";
 import { ADMIN_EMAIL, ADMIN_PASSWORD } from "./fixtures/credentials";
@@ -28,6 +28,12 @@ const UNITS_MADE = 3;
 const SYRUP_PER_JAM = 2;
 
 test.describe.configure({ mode: "serial" });
+
+/** What a closed run keeps behind the header's three dots. */
+const behindDots = async (page: Page, testId: string) => {
+  await page.getByRole("button", { name: "More actions" }).click();
+  await page.getByTestId(testId).click();
+};
 
 test.describe("Maker — the batches of a run", () => {
   let ctx: APIRequestContext;
@@ -208,7 +214,7 @@ test.describe("Maker — the batches of a run", () => {
     authenticatedPage,
   }) => {
     await page.goto(`/maker/production/${orderId}`);
-    await page.getByTestId("maker-open-batch-record").click();
+    await behindDots(page, "maker-open-batch-record");
     await expect(page).toHaveURL(
       new RegExp(`/maker/production/${orderId}/record$`),
     );
@@ -248,7 +254,7 @@ test.describe("Maker — the batches of a run", () => {
 
     await page.goto(`/maker/production/${orderId}`);
     await page.getByTestId("maker-print-batch-labels").click();
-    const sheet = page.getByRole("dialog", { name: /^(Batch|Jar) labels$/ });
+    const sheet = page.getByRole("dialog", { name: /^(Jar l|L)abels$/ });
     await expect(
       sheet.getByRole("img", { name: "Preview of one batch label" }),
     ).toBeVisible({ timeout: 15000 });
@@ -301,11 +307,13 @@ test.describe("Maker — the batches of a run", () => {
     await page.goto(`/maker/production/${orderId}`);
     const card = page.getByTestId("maker-output-batch-card");
     await expect(card).toBeVisible({ timeout: 15000 });
+    // A run nobody holds offers no release.
+    await page.getByRole("button", { name: "More actions" }).click();
+    await expect(page.getByTestId("maker-hold-batch")).toBeVisible();
     await expect(page.getByTestId("maker-release-batch")).toHaveCount(0);
-
     await page.getByTestId("maker-hold-batch").click();
     const dialog = page.getByRole("alertdialog", {
-      name: "Put this batch on hold?",
+      name: "Put it on hold?",
     });
     // Nobody puts a batch on hold without saying why.
     const confirm = dialog.getByRole("button", { name: "Hold", exact: true });
@@ -316,15 +324,18 @@ test.describe("Maker — the batches of a run", () => {
     await expect(card.getByText("On hold", { exact: true })).toBeVisible({
       timeout: 15000,
     });
-    await expect(page.getByTestId("maker-hold-batch")).toHaveCount(0);
     expect(
       (await lotsOf(jamId)).find((b) => b.id === jamBatch.id)?.status,
     ).toBe("quarantined");
 
+    await page.getByRole("button", { name: "More actions" }).click();
+    await expect(page.getByTestId("maker-release-batch")).toBeVisible();
+    await expect(page.getByTestId("maker-hold-batch")).toHaveCount(0);
     await page.getByTestId("maker-release-batch").click();
     await expect(card.getByText("On hold", { exact: true })).toHaveCount(0, {
       timeout: 15000,
     });
+    await page.getByRole("button", { name: "More actions" }).click();
     await expect(page.getByTestId("maker-hold-batch")).toBeVisible();
     expect(
       (await lotsOf(jamId)).find((b) => b.id === jamBatch.id)?.status,
@@ -338,11 +349,11 @@ test.describe("Maker — the batches of a run", () => {
     const fileName = "jar-fill.png";
     await page.goto(`/maker/production/${orderId}`);
     const files = page.getByTestId("maker-run-attachments");
-    await expect(files.getByText("No photos or files yet.")).toBeVisible({
+    await expect(files.getByText("Nothing noted yet.")).toBeVisible({
       timeout: 15000,
     });
 
-    await files.getByTestId("maker-run-attachment-input").setInputFiles({
+    await page.getByTestId("maker-run-attachment-input").setInputFiles({
       name: fileName,
       mimeType: "image/png",
       buffer: PIXEL_PNG,
@@ -352,7 +363,7 @@ test.describe("Maker — the batches of a run", () => {
     });
 
     // The record a person prints lists the files of the run.
-    await page.getByTestId("maker-open-batch-record").click();
+    await behindDots(page, "maker-open-batch-record");
     await expect(
       page.getByTestId("maker-batch-record").getByText(fileName),
     ).toBeVisible({ timeout: 15000 });
@@ -363,7 +374,7 @@ test.describe("Maker — the batches of a run", () => {
       .getByRole("alertdialog", { name: "Remove this file?" })
       .getByRole("button", { name: "Remove", exact: true })
       .click();
-    await expect(files.getByText("No photos or files yet.")).toBeVisible({
+    await expect(files.getByText("Nothing noted yet.")).toBeVisible({
       timeout: 15000,
     });
   });

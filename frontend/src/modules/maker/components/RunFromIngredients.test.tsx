@@ -12,7 +12,6 @@ import type { ReactNode } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ProductionRunFields } from "./ProductionRunFields";
-import { ProductionOrderStats } from "./ProductionOrderStats";
 import { RecipeYieldsCard } from "./RecipeYieldsCard";
 import { CompleteRunDialog } from "./CompleteRunDialog";
 import {
@@ -474,39 +473,6 @@ describe("a new batch of something measured by weight", () => {
     expect(more).toContainElement(
       screen.getByRole("textbox", { name: /note/i }),
     );
-  });
-});
-
-describe("a closed run from ingredients", () => {
-  it("shows the batch yield beside the recipe's and the loss in percent and money", () => {
-    withProviders(<ProductionOrderStats order={closed} />);
-
-    expect(screen.getByText("Yield of this batch")).toBeInTheDocument();
-    expect(screen.getByText(/6 pcs\.? per batch/)).toBeInTheDocument();
-    expect(screen.getByText(/Recipe: 8 pcs\.? per batch/)).toBeInTheDocument();
-    expect(screen.getByText("25%")).toBeInTheDocument();
-    expect(screen.getByText(/3\.13/)).toBeInTheDocument();
-    expect(screen.getByText(/estimated: 8/)).toBeInTheDocument();
-    // Not weighed: what fell short of the estimate, in neutral words.
-    expect(screen.getByText("Below the estimate")).toBeInTheDocument();
-    expect(screen.queryByText("Below the plan")).toBeNull();
-  });
-
-  it("says a measured yield on the quantity column's step, as the recipe does", () => {
-    const order: ProductionOrder = {
-      ...closed,
-      from_ingredients: {
-        ...closed.from_ingredients!,
-        batch_yield_qty: "9.3507",
-        recipe_yield_qty: "9.3333",
-      },
-    };
-    withProviders(<ProductionOrderStats order={order} />);
-
-    expect(screen.getByText(/9\.351 pcs\.? per batch/)).toBeInTheDocument();
-    expect(
-      screen.getByText(/Recipe: 9\.333 pcs\.? per batch/),
-    ).toBeInTheDocument();
   });
 });
 

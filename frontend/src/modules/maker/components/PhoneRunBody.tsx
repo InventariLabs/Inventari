@@ -9,25 +9,22 @@ import { RunCoverageCard } from "@/modules/maker/components/RunCoverageCard";
 import { RunNotesCard } from "@/modules/maker/components/RunNotesCard";
 import { RunPortions } from "@/modules/maker/components/RunPortions";
 import { RunSteps } from "@/modules/maker/components/RunSteps";
-import { isClosedRun } from "@/modules/maker/lib/closedRun";
 import { useCanWrite } from "@/hooks/useCanWrite";
 import { formatDateTime } from "@/utils/helpers";
 import type { ProductionOrder } from "@/modules/maker/types/maker";
 
 /**
- * A run on a phone: its figures and what went into it first, the rest behind
+ * An open run on a phone: its figures and what went into it first, the rest behind
  * one row each.
  */
 export function PhoneRunBody({
   order,
   canWrite,
   materials,
-  cancelReason,
 }: {
   order: ProductionOrder;
   canWrite: boolean;
   materials: ReactNode;
-  cancelReason: ReactNode;
 }) {
   return (
     <>
@@ -35,7 +32,6 @@ export function PhoneRunBody({
       <RunCoverageCard order={order} />
       {materials}
       <RunSteps order={order} canWrite={canWrite} />
-      {cancelReason}
       <OutputBatchCard order={order} />
       <RarelyRead order={order} canWrite={canWrite} />
     </>
@@ -83,14 +79,11 @@ function RarelyRead({
           data-testid="maker-detail-produced-item-link"
         />
       )}
-      {/* A closed run says it among its figures. */}
-      {!isClosedRun(order.status) && (
-        <dl>
-          <FieldRow label={t("detail.card.created")}>
-            {formatDateTime(order.created_at)}
-          </FieldRow>
-        </dl>
-      )}
+      <dl>
+        <FieldRow label={t("detail.card.created")}>
+          {formatDateTime(order.created_at)}
+        </FieldRow>
+      </dl>
     </RecordFrame>
   );
 }

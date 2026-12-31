@@ -6,19 +6,16 @@ import { TriangleAlert } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { useOrganizationCurrency } from "@/hooks/useOrganizationCurrency";
 import { formatMoney, formatUnitPrice } from "@/utils/formatters";
+import { FieldRow, LineRow, RecordFrame, useRecordOnPhone } from "@/module-sdk";
+import { unitLabel } from "@/lib/i18nHelpers";
 import {
-  FieldRow,
-  LineRow,
-  RecordFrame,
-  roundHalfUp,
-  useRecordOnPhone,
-} from "@/module-sdk";
-import { formatQuantityLocalized, unitLabel } from "@/lib/i18nHelpers";
-import { readableQty } from "@/modules/maker/lib/readableQty";
-import { effectsOf } from "@/modules/maker/lib/lineEffects";
+  CONSUMPTION_ROUNDING,
+  readableAmount,
+} from "@/modules/maker/lib/readableAmount";
+import { fromLine, type Row } from "@/modules/maker/lib/runLines";
+import { LineEstimateNote } from "@/modules/maker/components/LineEstimateNote";
 import type {
   CostBreakdownEntry,
-  PlannedDraw,
   ShortageEntry,
   ProductionOrderLine,
 } from "@/modules/maker/types/maker";
@@ -39,11 +36,6 @@ interface ProductionIngredientsTableProps {
   /** A run from ingredients: it takes what was entered, not the formula. */
   stated?: boolean;
   /**
-   * The run was cancelled after it took its ingredients: the lines are what it
-   * took and cancelling put back.
-   */
-  returned?: boolean;
-  /**
    * The refusal's own list, by template id: the server's answer, not a forecast
    * of the browser's. Only a draft can have it.
    */
@@ -53,80 +45,6 @@ interface ProductionIngredientsTableProps {
    * When present, it decides what the banner says.
    */
   shortageCount?: number | null;
-  /**
-   * A closed run's total. Labour and the formula's fixed costs are listed under
-   * the lines, so the figures add up to it.
-   */
-  totalCost?: string | null;
-}
-
-interface Row {
-  key: string;
-  name: string | null;
-  id: string;
-  qty: string;
-  unit: string;
-  /** The layer-average rate per unit: "UNIT COST" in both states. */
-  unitCost: string | null;
-  /** The line's share of the run: "LINE COST" in both states. */
-  lineCost: string | null;
-  costSource: string | null;
-  locationId?: string | null;
-  locationName?: string | null;
-  /** Draft only: the shelves the run would draw this row from, in draw order,
-   * as completion plans it. */
-  plannedDraws?: PlannedDraw[];
-  /** A closed run recorded after the fact: what the records did not hold. */
-  shortfall?: string | null;
-  /** The planned standard quantity when the run closed, at the estimate's rate. */
-  estimatedQty?: string | null;
-  estimatedUnitCost?: string | null;
-  /** What the difference between the estimate and the actual came from: the
-   * price per unit, or more or less material than the output needed. */
-  priceEffect?: number | null;
-  qtyEffect?: number | null;
-}
-
-function fromLine(line: ProductionOrderLine): Row {
-  // An ingredient left out of a run from ingredients cost nothing and has no
-  // rate or source.
-  const nothingTaken = Number(line.consumed_qty) === 0;
-  const priced = line.unit_cost_snapshot !== null;
-  return {
-    key: line.id,
-    name: line.child_template_name ?? null,
-    id: line.child_template_id,
-    qty: line.consumed_qty,
-    unit: line.unit,
-    unitCost: line.unit_cost_snapshot,
-    lineCost:
-      priced || nothingTaken
-        ? String(
-            // Decimals on the wire, whose product can land on half a grosz:
-            // 67.5 g at 0.018 is 1.215, which the server rounds to 1.22, while
-            // the floats give 1.2149999…, printed as 1.21.
-            roundHalfUp(
-              Number(line.unit_cost_snapshot ?? 0) * Number(line.consumed_qty),
-            ),
-          )
-        : null,
-    costSource: nothingTaken && !priced ? null : line.cost_source,
-    locationId: line.source_location_id,
-    locationName: line.source_location_name,
-    shortfall: line.shortfall_qty,
-    estimatedQty: line.estimated_qty,
-    estimatedUnitCost: line.estimated_unit_cost_snapshot,
-    ...effectsOf(line),
-  };
-}
-
-function formatSigned(
-  value: number,
-  currency: string | null | undefined,
-  language: string,
-) {
-  const prefix = value > 0 ? "+" : "";
-  return `${prefix}${formatMoney(value, currency, language)}`;
 }
 
 function fromEntry(entry: CostBreakdownEntry, index: number): Row {
@@ -147,88 +65,20 @@ function fromEntry(entry: CostBreakdownEntry, index: number): Row {
   };
 }
 
-/**
- * The part of a closed run's total that no ingredient line carries, or null
- * when the lines add up to it. A run closed with its lines summed before
- * rounding can be a grosz off per line, which is not a cost.
- */
-function costBeyondLines(
-  totalCost: string | null | undefined,
-  rows: Row[],
-): number | null {
-  if (totalCost == null) return null;
-  const listed = rows.reduce((sum, row) => sum + Number(row.lineCost ?? 0), 0);
-  const rest = roundHalfUp(Number(totalCost) - listed);
-  return rest > rows.length * 0.005 ? rest : null;
-}
-
-/**
- * The estimate kept when the run closed, where it differs from the cost, and
- * what the difference came from. A run without a stored estimate shows nothing:
- * a zero would read as a perfect guess.
- */
-function EstimateNote({
-  row,
-  currency,
-}: {
-  row: Row;
-  currency: string | null | undefined;
-}) {
-  const { t, i18n } = useTranslation("maker");
-  if (row.estimatedUnitCost == null || row.estimatedQty == null) return null;
-  // The product can land on half a grosz: round it as the server does.
-  const estimated = roundHalfUp(
-    Number(row.estimatedUnitCost) * Number(row.estimatedQty),
-  );
-  const apart = (value: number | null | undefined): value is number =>
-    value != null && Math.abs(value) >= 0.005;
-  const differs =
-    row.lineCost === null || apart(estimated - Number(row.lineCost));
-  const { priceEffect, qtyEffect } = row;
-  if (!differs && !apart(priceEffect) && !apart(qtyEffect)) return null;
-  const signed = (value: number) =>
-    formatSigned(value, currency, i18n.language);
-  return (
-    <div
-      className="text-xs text-on-muted mt-0.5 space-y-0.5"
-      data-testid="maker-line-estimate"
-    >
-      {differs && (
-        <div>
-          {t("detail.line.estimated", {
-            amount: formatMoney(estimated, currency, i18n.language),
-          })}
-        </div>
-      )}
-      {apart(priceEffect) && (
-        <div data-testid="maker-line-price-effect">
-          {t("detail.line.priceEffect", { amount: signed(priceEffect) })}
-        </div>
-      )}
-      {apart(qtyEffect) && (
-        <div data-testid="maker-line-qty-effect">
-          {t("detail.line.qtyEffect", { amount: signed(qtyEffect) })}
-        </div>
-      )}
-    </div>
-  );
-}
-
 /** What the section says above its lines, and instead of them. */
 function sectionWords(
   t: TFunction<"maker">,
   state: {
     isPlanned: boolean;
-    returned: boolean;
     stated: boolean;
     shortCount: number;
     hasRows: boolean;
   },
 ) {
-  const { isPlanned, returned, stated, shortCount, hasRows } = state;
-  let title = t("detail.ingredients");
-  if (isPlanned) title = t("detail.plannedIngredients");
-  else if (returned) title = t("detail.ingredientsReturned");
+  const { isPlanned, stated, shortCount, hasRows } = state;
+  const title = isPlanned
+    ? t("detail.plannedIngredients")
+    : t("detail.ingredients");
   let plannedHint: string | null = null;
   if (isPlanned && hasRows) {
     plannedHint =
@@ -254,26 +104,18 @@ function PhoneLines({
   title,
   hint,
   empty,
-  otherCost,
   children,
 }: {
   title: string;
   hint: string | null;
   empty: string | null;
-  otherCost: string | null;
   children: ReactNode;
 }) {
-  const { t } = useTranslation("maker");
   return (
     <RecordFrame title={title}>
       {hint && <p className="py-2 text-xs text-on-muted">{hint}</p>}
       {empty && <p className="py-3 text-sm text-on-muted">{empty}</p>}
       {children}
-      {otherCost !== null && (
-        <div data-testid="maker-other-costs-row">
-          <LineRow name={t("detail.line.otherCosts")} amount={otherCost} />
-        </div>
-      )}
     </RecordFrame>
   );
 }
@@ -283,11 +125,9 @@ export function ProductionIngredientsTable({
   lines,
   planned,
   isPlanned = false,
-  returned = false,
   stated = false,
   shortages,
   shortageCount,
-  totalCost,
 }: ProductionIngredientsTableProps) {
   const { t, i18n } = useTranslation("maker");
   // Only a rate that is not the cost of the stock itself needs a word: how that
@@ -312,34 +152,14 @@ export function ProductionIngredientsTable({
     ]),
   );
   const shortCount = shortageCount ?? shortages?.size ?? 0;
-  const otherCost = isPlanned ? null : costBeyondLines(totalCost, rows);
-  // A plan has consumed nothing yet, and a run taken back has put its
-  // ingredients back.
-  let qtyLabel = t("detail.line.qty");
-  if (isPlanned) qtyLabel = t("detail.line.qtyPlanned");
-  else if (returned) qtyLabel = t("detail.line.qtyReturned");
-  // A closed run's consumption is recorded on the line at numeric(12,4) and in
-  // the moves ledger at numeric(12,3). The moves table is on the same page, so
-  // this one reads at the ledger's scale, or one event would show two numbers.
-  const consumptionRounding = "0.001";
-  // A small amount reads in the finer unit (18 g of salt, not 0.018 kg).
+  const qtyLabel = isPlanned
+    ? t("detail.line.qtyPlanned")
+    : t("detail.line.qty");
   const readable = (
     qty: string | number | null | undefined,
     unit: string,
     rounding?: string,
-  ) => {
-    // Rounded in the unit it is kept in before it turns into the finer one, so
-    // 0.9583 kg reads as the 958 g its stock movement says. An amount too small
-    // for the movement's scale keeps its own figure.
-    const atScale = rounding ? roundHalfUp(Number(qty), 3) : 0;
-    const shown = readableQty(atScale || qty, unit);
-    return formatQuantityLocalized(
-      t,
-      shown.qty,
-      shown.symbol,
-      shown.finer ? undefined : rounding,
-    );
-  };
+  ) => readableAmount(t, qty, unit, rounding);
   // In the recipe line's unit, as the preview reads: a 20 g ingredient must not
   // turn into one piece of stock.
   const shortBy = (short: ShortageEntry) =>
@@ -360,7 +180,6 @@ export function ProductionIngredientsTable({
     "sm:hidden text-[10px] uppercase tracking-widest text-on-muted font-medium";
   const { title, emptyTitle, plannedHint } = sectionWords(t, {
     isPlanned,
-    returned,
     stated,
     shortCount,
     hasRows: rows.length > 0,
@@ -404,7 +223,7 @@ export function ProductionIngredientsTable({
             data-testid="maker-line-shortfall"
           >
             {t("detail.line.shortfall", {
-              quantity: readable(row.shortfall, row.unit, consumptionRounding),
+              quantity: readable(row.shortfall, row.unit, CONSUMPTION_ROUNDING),
             })}
           </div>
         )}
@@ -438,11 +257,6 @@ export function ProductionIngredientsTable({
         title={title}
         hint={plannedHint}
         empty={rows.length === 0 ? emptyTitle : null}
-        otherCost={
-          otherCost === null
-            ? null
-            : formatMoney(otherCost, currency, i18n.language)
-        }
       >
         {rows.map((row, index) => (
           <LineRow
@@ -450,7 +264,7 @@ export function ProductionIngredientsTable({
             testId="maker-ingredient-row"
             name={nameOf(row)}
             detail={placesOf(row, shortOf(row, index))}
-            amount={readable(row.qty, row.unit, consumptionRounding)}
+            amount={readable(row.qty, row.unit, CONSUMPTION_ROUNDING)}
             amountDetail={lineCostOf(row)}
           >
             <dl className="text-sm">
@@ -463,7 +277,7 @@ export function ProductionIngredientsTable({
                 {costSourceLabel(row.costSource)}
               </p>
             )}
-            <EstimateNote row={row} currency={currency} />
+            <LineEstimateNote row={row} currency={currency} />
           </LineRow>
         ))}
       </PhoneLines>
@@ -513,7 +327,7 @@ export function ProductionIngredientsTable({
                   <div className="min-w-0 sm:text-right tabular-nums">
                     <div className={phoneLabel}>{qtyLabel}</div>
                     <div className="font-medium">
-                      {readable(row.qty, row.unit, consumptionRounding)}
+                      {readable(row.qty, row.unit, CONSUMPTION_ROUNDING)}
                     </div>
                   </div>
                   <div className="min-w-0 text-right tabular-nums">
@@ -527,7 +341,7 @@ export function ProductionIngredientsTable({
                       {t("detail.line.lineCost")}
                     </div>
                     <div className="font-medium">{lineCostOf(row)}</div>
-                    <EstimateNote row={row} currency={currency} />
+                    <LineEstimateNote row={row} currency={currency} />
                   </div>
                   {places && (
                     <div className="col-span-3 min-w-0 space-y-0.5 text-xs text-on-muted sm:col-span-2 sm:col-start-1 sm:row-start-2 sm:text-right">
@@ -542,19 +356,6 @@ export function ProductionIngredientsTable({
                 </div>
               );
             })}
-            {otherCost !== null && (
-              <div
-                className="flex items-center justify-between gap-4 p-3 text-sm text-on sm:col-span-4"
-                data-testid="maker-other-costs-row"
-              >
-                <span className="min-w-0 break-words">
-                  {t("detail.line.otherCosts")}
-                </span>
-                <span className="shrink-0 font-medium tabular-nums">
-                  {formatMoney(otherCost, currency, i18n.language)}
-                </span>
-              </div>
-            )}
           </div>
         </Card>
       )}

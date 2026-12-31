@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createRef } from "react";
 import { act, fireEvent, render, screen, waitFor, within } from "@/test/utils";
 import i18n from "@/i18n/config";
 import { FinishRunAction } from "@/modules/maker/components/FinishRunAction";
 import { ReverseRunAction } from "@/modules/maker/components/ReverseRunAction";
+import type { RunActionHandle } from "@/modules/maker/lib/runActionHandle";
 import type { ProductionOrder } from "@/modules/maker/types/maker";
 
 const mocks = vi.hoisted(() => ({
@@ -125,13 +127,10 @@ describe("a run's dialogs on a refusal", () => {
     mocks.reverse.mockRejectedValueOnce(
       refusal("Some of what it made has already left its location."),
     );
-    render(
-      <ReverseRunAction
-        order={{ ...run, status: "COMPLETED" } as ProductionOrder}
-      />,
-    );
+    const handle = createRef<RunActionHandle>();
+    render(<ReverseRunAction orderId={run.id} handle={handle} />);
 
-    fireEvent.click(screen.getByTestId("maker-detail-reverse-button"));
+    act(() => handle.current?.open());
     fireEvent.click(screen.getByRole("button", { name: "Yes, undo finish" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(

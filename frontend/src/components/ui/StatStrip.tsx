@@ -120,6 +120,7 @@ export function StatStrip({
   className,
   phoneRow = false,
   narrow = false,
+  footer,
 }: {
   items: readonly StatItem[];
   className?: string;
@@ -127,6 +128,8 @@ export function StatStrip({
   phoneRow?: boolean;
   /** The strip stands in a sheet or a column: more than three figures go two by two. */
   narrow?: boolean;
+  /** A full row under the figures, inside the frame: a drawing of them. */
+  footer?: ReactNode;
 }) {
   const tight = phoneRow && items.length === 3;
   return (
@@ -148,6 +151,9 @@ export function StatStrip({
           <Cell item={item} tight={tight} />
         </div>
       ))}
+      {footer && (
+        <div className="basis-full bg-surface-card px-5 py-4">{footer}</div>
+      )}
     </div>
   );
 }

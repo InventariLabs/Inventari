@@ -174,6 +174,39 @@ function renderPage() {
   );
 }
 
+/** The header as the shell draws it, actions and all. */
+function PageWithHeader() {
+  const [data, setHeader] = useState<PageHeaderData>({});
+  return (
+    <PageHeaderContext.Provider value={{ data, setHeader }}>
+      {data.actions}
+      <ProductionDetailPage />
+    </PageHeaderContext.Provider>
+  );
+}
+
+function renderWithHeaderActions() {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={qc}>
+      <MemoryRouter initialEntries={["/maker/production/ord-1"]}>
+        <Routes>
+          <Route
+            path="/maker/production/:orderId"
+            element={<PageWithHeader />}
+          />
+          <Route path="/inventory/items/:id" element={<ItemPageProbe />} />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+}
+
+/** Opens the three dots of the header. */
+function openDots() {
+  fireEvent.click(screen.getByRole("button", { name: "More actions" }));
+}
+
 /** What came out, typed into the closing dialog: it is never taken from the plan. */
 function typeWhatCameOut(qty: string) {
   fireEvent.change(screen.getByTestId("maker-complete-actual-qty-input"), {
@@ -431,7 +464,10 @@ describe("ProductionDetailPage — an account that may only read", () => {
   it("offers a completed run no Duplicate and no Undo", () => {
     currentOrder = { ...draftOrder, status: "COMPLETED" };
     signInWith(["maker:read"]);
-    renderPage();
+    renderWithHeaderActions();
+    openDots();
+    expect(screen.getByTestId("maker-detail-stock-moves")).toBeInTheDocument();
+    expect(screen.queryByTestId("maker-detail-make-again")).toBeNull();
     expect(
       screen.queryByTestId("maker-detail-duplicate-button"),
     ).not.toBeInTheDocument();
@@ -479,7 +515,11 @@ describe("ProductionDetailPage — an account that may write the module but not 
 
   it("offers a completed run no Undo", () => {
     currentOrder = { ...draftOrder, status: "COMPLETED" };
-    renderPage();
+    renderWithHeaderActions();
+    openDots();
+    expect(
+      screen.getByTestId("maker-detail-duplicate-button"),
+    ).toBeInTheDocument();
     expect(
       screen.queryByTestId("maker-detail-reverse-button"),
     ).not.toBeInTheDocument();
@@ -503,7 +543,8 @@ describe("ProductionDetailPage edit + duplicate", () => {
 
   it("hides the Edit button for non-DRAFT orders but keeps Duplicate", () => {
     currentOrder = { ...draftOrder, status: "COMPLETED" };
-    renderPage();
+    renderWithHeaderActions();
+    openDots();
     expect(
       screen.queryByTestId("maker-detail-edit-button"),
     ).not.toBeInTheDocument();
@@ -548,10 +589,13 @@ describe("ProductionDetailPage edit + duplicate", () => {
       status: "COMPLETED",
       production_date: "2020-01-02",
       planned_for: "2020-01-05",
+      started_on: "2020-01-02",
     };
     renderPage();
 
-    expect(screen.getByText(/Planned for: .*2020/)).toBeInTheDocument();
+    expect(screen.getByTestId("maker-timeline-start")).toHaveTextContent(
+      /Planned for: .*2020/,
+    );
   });
 
   it("completes a run planned for a later day on today, not on the plan", () => {
@@ -698,25 +742,12 @@ describe("ProductionDetailPage header identity", () => {
       produced_item_id: "item-jam",
       produced_item_name: "Jar of jam",
     };
-    renderPage();
+    renderWithHeaderActions();
+    openDots();
 
     fireEvent.click(screen.getByTestId("maker-detail-produced-item-link"));
 
     expect(screen.getByTestId("item-page")).toHaveTextContent("item-jam");
-  });
-
-  it("names the produced item instead of linking a bare id", () => {
-    currentOrder = {
-      ...draftOrder,
-      status: "COMPLETED",
-      produced_item_id: "11112222-3333-4444-5555-666677778888",
-      produced_item_name: "Jar of jam",
-    };
-    renderPage();
-
-    expect(
-      screen.getByTitle("11112222-3333-4444-5555-666677778888"),
-    ).toHaveTextContent("Jar of jam");
   });
 });
 
@@ -853,12 +884,13 @@ describe("ProductionDetailPage — undoing a completed run", () => {
     currentOrder = completed;
     reverseMutate.mockClear();
     signInWith(["maker:read", "maker:write", "maker:manage", "items:write"]);
-    renderPage();
+    renderWithHeaderActions();
+    openDots();
 
-    fireEvent.click(screen.getByRole("button", { name: "Undo finish" }));
+    fireEvent.click(screen.getByTestId("maker-detail-reverse-button"));
     expect(reverseMutate).not.toHaveBeenCalled();
     expect(
-      screen.getByText(/go back to the locations and batches/),
+      screen.getByText(/go back where they were taken from/),
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Yes, undo finish" }));
 
@@ -868,7 +900,8 @@ describe("ProductionDetailPage — undoing a completed run", () => {
   it("tells the floor account why it cannot undo the run", () => {
     currentOrder = completed;
     signInWith(["maker:read", "maker:write", "items:write"]);
-    renderPage();
+    renderWithHeaderActions();
+    openDots();
     const undo = screen.getByTestId("maker-detail-reverse-button");
     expect(undo).toBeDisabled();
     expect(undo).toHaveAccessibleDescription(
@@ -883,7 +916,9 @@ describe("ProductionDetailPage — undoing a completed run", () => {
     signInWith(["maker:read", "maker:write", "maker:manage", "items:write"]);
     for (const status of ["DRAFT", "CANCELLED", "REVERSED"] as const) {
       currentOrder = { ...draftOrder, status };
-      const { unmount } = renderPage();
+      const { unmount } = renderWithHeaderActions();
+      const dots = screen.queryByRole("button", { name: "More actions" });
+      if (dots) fireEvent.click(dots);
       expect(screen.queryByTestId("maker-detail-reverse-button")).toBeNull();
       unmount();
     }
@@ -891,21 +926,10 @@ describe("ProductionDetailPage — undoing a completed run", () => {
 });
 
 describe("ProductionDetailPage — the action row fits a phone", () => {
-  it("wraps instead of running off the screen, in every state", () => {
-    // The row carried the status badge and up to four buttons in one
-    // unwrapped flex line: at 390 px it ran past the edge under an
-    // overflow-hidden ancestor, so "Finish batch" was cut mid-label and
-    // "Duplicate" was off the screen entirely — the only ways to finish or
-    // duplicate a draft order. The warehouse module's action row
-    // (DocumentActionButtons) wraps; this one does too now, and the pin
-    // holds for every status the page can show, since the set of actions
-    // changes with the state.
-    for (const status of [
-      "DRAFT",
-      "COMPLETED",
-      "CANCELLED",
-      "REVERSED",
-    ] as const) {
+  it("wraps instead of running off the screen", () => {
+    // At 390 px one unwrapped line of buttons runs past the edge under an
+    // overflow-hidden ancestor, cutting the only ways to act on the run.
+    for (const status of ["DRAFT", "IN_PROGRESS"] as const) {
       currentOrder = { ...draftOrder, status };
       const { unmount } = renderPage();
       const row = screen.getByTestId(
@@ -1138,36 +1162,10 @@ describe("ProductionDetailPage — a trade add-on's log", () => {
 });
 
 describe("ProductionDetailPage — a draft on a phone", () => {
-  /** The header as the shell draws it, actions and all. */
-  function PhonePage() {
-    const [data, setHeader] = useState<PageHeaderData>({});
-    return (
-      <PageHeaderContext.Provider value={{ data, setHeader }}>
-        {data.actions}
-        <ProductionDetailPage />
-      </PageHeaderContext.Provider>
-    );
-  }
-
   function renderOnPhone() {
     mockPhoneViewport();
     currentOrder = draftOrder;
     renderWithHeaderActions();
-  }
-
-  function renderWithHeaderActions() {
-    const qc = new QueryClient({
-      defaultOptions: { queries: { retry: false } },
-    });
-    render(
-      <QueryClientProvider client={qc}>
-        <MemoryRouter initialEntries={["/maker/production/ord-1"]}>
-          <Routes>
-            <Route path="/maker/production/:orderId" element={<PhonePage />} />
-          </Routes>
-        </MemoryRouter>
-      </QueryClientProvider>,
-    );
   }
 
   it("leads to the recipe from the dots, when the run names one", async () => {
@@ -1227,6 +1225,8 @@ describe("ProductionDetailPage — a draft on a phone", () => {
       currentOrder = { ...draftOrder, status, number: "PR/1" };
       renderWithHeaderActions();
 
+      // Undoing a finished run stands behind the dots.
+      if (step === "reverse") openDots();
       fireEvent.click(screen.getByTestId(`maker-detail-${step}-button`));
       const dialog = screen.getByRole("alertdialog");
 
@@ -1362,27 +1362,227 @@ describe("ProductionDetailPage — a batch on a phone", () => {
     fireEvent.click(row);
     expect(screen.getByTestId("item-page")).toHaveTextContent("item-9");
   });
-
-  it("folds the records of a closed batch too and offers no ready part", () => {
-    renderOnPhone({ ...underWay, status: "COMPLETED", actual_qty: "5" });
-
-    expect(screen.queryByTestId("maker-run-part")).toBeNull();
-    expect(screen.getByTestId("maker-run-records")).not.toHaveAttribute("open");
-    expect(screen.getByText("Created")).toBeInTheDocument();
-    expect(screen.getByText("Actual output")).toBeInTheDocument();
-  });
 });
 
-describe("ProductionDetailPage — the steps of a finished batch", () => {
-  it("keeps them on the page with their days", () => {
+describe("ProductionDetailPage — a finished run", () => {
+  const finished: ProductionOrder = {
+    ...draftOrder,
+    status: "COMPLETED",
+    recipe_id: "recipe-9",
+    number: "PR/1",
+    actual_qty: "4",
+    started_on: "2020-12-30",
+    production_date: "2021-01-07",
+    total_cost: "6.00",
+    good_batch: true,
+    notes: "a little dry",
+    produced_item_id: "item-9",
+    produced_item_name: "Smoked jar",
+    output_lot_id: "lot-1",
+    output_lot_name: "20210107-1",
+    output_lot_status: "available",
+    steps: [{ text: "Cure", done_on: "2020-12-30" }],
+    lines: [
+      {
+        id: "line-1",
+        production_order_id: "ord-1",
+        child_template_id: "tpl-2",
+        child_template_name: "Sugar",
+        consumed_qty: "2",
+        unit: "kg",
+        unit_cost_snapshot: "3.00",
+        cost_source: "fifo",
+        source_location_id: null,
+        shortfall_qty: null,
+      },
+    ],
+  };
+
+  beforeEach(() => {
+    signInWith([
+      "maker:read",
+      "maker:write",
+      "maker:manage",
+      "items:write",
+      "inventory:write",
+    ]);
+  });
+
+  function headerOf(order: ProductionOrder) {
+    currentOrder = order;
+    const setHeader = vi.fn();
+    const qc = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    render(
+      <PageHeaderContext.Provider value={{ data: {}, setHeader }}>
+        <QueryClientProvider client={qc}>
+          <MemoryRouter>
+            <ProductionDetailPage />
+          </MemoryRouter>
+        </QueryClientProvider>
+      </PageHeaderContext.Provider>,
+    );
+    return setHeader.mock.lastCall![0] as PageHeaderData;
+  }
+
+  it("names the product and the days it took", () => {
+    const header = headerOf(finished);
+
+    expect(header.title).toBe("Jar");
+    expect(header.subtitle).toMatch(/Dec 30, 2020 to .*Jan 7, 2021/);
+  });
+
+  it("names one day for a run made in one go", () => {
+    const header = headerOf({ ...finished, started_on: null });
+
+    expect(header.subtitle).toMatch(/^Thursday, Jan 7, 2021$/);
+  });
+
+  it("reads result, making, ingredients, label and note, each once", () => {
+    currentOrder = finished;
+    renderPage();
+
+    expect(screen.getByTestId("maker-run-result")).toBeInTheDocument();
+    expect(screen.getByTestId("maker-timeline-step")).toHaveTextContent("Cure");
+    expect(screen.getAllByText("Sugar")).toHaveLength(1);
+    expect(screen.getByTestId("maker-output-batch-code")).toHaveTextContent(
+      "20210107-1",
+    );
+    expect(screen.getByText("a little dry")).toBeInTheDocument();
+    expect(screen.queryByRole("table")).toBeNull();
+    expect(screen.queryByText("Created")).toBeNull();
+  });
+
+  it("keeps everything else behind the dots", () => {
+    currentOrder = finished;
+    renderWithHeaderActions();
+
+    expect(screen.getByTestId("maker-print-batch-labels")).toBeInTheDocument();
+    expect(screen.getByTestId("maker-detail-make-again")).toBeInTheDocument();
+    expect(screen.queryByTestId("maker-detail-reverse-button")).toBeNull();
+    openDots();
+    for (const id of [
+      "maker-detail-good-batch",
+      "maker-open-batch-record",
+      "maker-detail-view-recipe",
+      "maker-detail-produced-item-link",
+      "maker-detail-stock-moves",
+      "maker-detail-duplicate-button",
+      "maker-hold-batch",
+      "maker-detail-reverse-button",
+    ]) {
+      expect(screen.getByTestId(id)).toBeInTheDocument();
+    }
+    expect(screen.queryByTestId("maker-release-batch")).toBeNull();
+  });
+
+  it("opens the stock movements from the dots", () => {
+    currentOrder = finished;
+    renderWithHeaderActions();
+    openDots();
+
+    fireEvent.click(screen.getByTestId("maker-detail-stock-moves"));
+
+    const sheet = screen.getByRole("dialog", { name: "Stock moves" });
+    expect(sheet).toHaveTextContent("Nothing moved in stock.");
+  });
+
+  it("marks an especially good run, and takes the mark back from the dots", () => {
+    updateMutate.mockClear();
+    currentOrder = finished;
+    renderWithHeaderActions();
+    openDots();
+
+    const item = screen.getByTestId("maker-detail-good-batch");
+    expect(item).toHaveTextContent("Remove “especially good”");
+    fireEvent.click(item);
+
+    expect(updateMutate).toHaveBeenCalledWith({
+      orderId: "ord-1",
+      data: { good_batch: false },
+    });
+  });
+
+  it("says a run on hold is on hold and offers its release", () => {
+    currentOrder = { ...finished, output_lot_status: "quarantined" };
+    renderWithHeaderActions();
+
+    expect(screen.getByTestId("maker-output-batch-card")).toHaveTextContent(
+      /on hold|quarantine/i,
+    );
+    openDots();
+    expect(screen.getByTestId("maker-release-batch")).toBeInTheDocument();
+    expect(screen.queryByTestId("maker-hold-batch")).toBeNull();
+  });
+
+  it("says a run was taken back, without its result", () => {
+    currentOrder = { ...finished, status: "REVERSED" };
+    renderPage();
+
+    expect(screen.getByTestId("maker-run-undone")).toBeInTheDocument();
+    expect(screen.queryByTestId("maker-run-result")).toBeNull();
+    expect(screen.getByTestId("maker-run-ingredients")).toHaveTextContent(
+      "Ingredients taken and put back",
+    );
+  });
+
+  it("says why a run was cancelled", () => {
     currentOrder = {
       ...draftOrder,
-      status: "COMPLETED",
-      steps: [{ text: "Cure", done_on: "2026-03-02" }],
+      status: "CANCELLED",
+      cancel_reason: "the fridge failed",
     };
     renderPage();
 
-    expect(screen.getByText("Cure")).toBeInTheDocument();
-    expect(screen.getByTestId("maker-step-0-day")).toHaveTextContent(/2026/);
+    expect(screen.getByText("the fridge failed")).toBeInTheDocument();
+    expect(screen.queryByTestId("maker-run-result")).toBeNull();
+    expect(screen.queryByTestId("maker-output-batch-card")).toBeNull();
+  });
+
+  it("has printing and making again in a phone's bar", () => {
+    mockPhoneViewport();
+    currentOrder = finished;
+    renderWithHeaderActions();
+
+    const bar = screen.getByRole("region", { name: "Actions" });
+    expect(
+      within(bar).getByTestId("maker-print-batch-labels"),
+    ).toHaveTextContent("Labels");
+    expect(
+      within(bar).getByTestId("maker-detail-make-again"),
+    ).toHaveTextContent("Again");
+  });
+
+  it("adds the best-before the run was closed without", async () => {
+    let sent: unknown;
+    server.use(
+      http.put("*/api/v1/items/item-9", async ({ request }) => {
+        sent = await request.json();
+        return HttpResponse.json({ id: "item-9" });
+      }),
+    );
+    currentOrder = finished;
+    renderPage();
+
+    fireEvent.click(screen.getByTestId("maker-add-best-before"));
+    const dialog = screen.getByRole("alertdialog");
+    fireEvent.click(within(dialog).getByTestId("maker-add-best-before-days-7"));
+    await act(async () => {
+      fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    });
+
+    await vi.waitFor(() =>
+      // Seven days from the day it was made.
+      expect(sent).toEqual({ expiry_date: "2021-01-14" }),
+    );
+  });
+
+  it("offers no best-before to an account that may not change the product", () => {
+    signInWith(["maker:read"]);
+    currentOrder = finished;
+    renderPage();
+
+    expect(screen.queryByTestId("maker-add-best-before")).toBeNull();
   });
 });
