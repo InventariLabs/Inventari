@@ -51,6 +51,11 @@ _AUTH = '/api/v1/auth/provider'
 _SETTINGS_PAGE = '/settings/sign-in'
 _WARN_AHEAD = timedelta(days=14)
 SECRET_CHECK_INTERVAL = timedelta(hours=1)
+#: What each warning says: its title, its sentence and how loud it is.
+_EXPIRY_WARNINGS = {
+    'soon': ('sign_in_secret_soon_title', 'sign_in_secret_soon_content', 'warning'),
+    'due': ('sign_in_secret_due_title', 'sign_in_secret_due_content', 'error'),
+}
 
 
 def _address(path: str) -> str:
@@ -365,22 +370,23 @@ async def warn_of_expiry_async(db: AsyncSession, today: date) -> list[Notificati
     if stage is None or stage == provider.client_secret_warned:
         return []
     provider.client_secret_warned = stage
+    title_key, content_key, severity = _EXPIRY_WARNINGS[stage]
     return await notification_service.notify_superusers_async(
         db,
         title={
-            str(lang): get_error_message(f'sign_in_secret_{stage}_title', lang)
+            str(lang): get_error_message(title_key, lang)
             for lang in SUPPORTED_LANGUAGES
         },
         content={
             str(lang): get_error_message(
-                f'sign_in_secret_{stage}_content',
+                content_key,
                 lang,
                 name=provider.name,
                 date=format_date_for(lang, expires),
             )
             for lang in SUPPORTED_LANGUAGES
         },
-        type='warning' if stage == 'soon' else 'error',
+        type=severity,
         link=_SETTINGS_PAGE,
         meta_data={'type': 'sign_in_secret_expiry', 'stage': stage},
     )

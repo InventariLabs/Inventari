@@ -44,6 +44,10 @@ const SAVED: SignInProvider = {
 
 const MICROSOFT = "https://login.microsoftonline.com/tenant-id/v2.0";
 
+// Two days of one month still ahead, so the calendar opens on both.
+const EXPIRY_YEAR = new Date().getFullYear() + 1;
+const STORED_EXPIRY = `${EXPIRY_YEAR}-03-10`;
+
 const NOTHING_YET: SignInProvider = {
   ...SAVED,
   is_configured: false,
@@ -291,22 +295,26 @@ describe("SettingsSignInSection", () => {
     const user = userEvent.setup();
     const sent = renderPage({
       ...SAVED,
-      client_secret_expires_on: "2027-03-10",
+      client_secret_expires_on: STORED_EXPIRY,
     });
 
     await user.click(await expiry());
-    await user.click(screen.getByRole("button", { name: "March 15, 2027" }));
+    await user.click(
+      screen.getByRole("button", { name: `March 15, ${EXPIRY_YEAR}` }),
+    );
     await user.click(await save());
 
     await waitFor(() => expect(sent).toHaveLength(1));
-    expect(sent[0]).toMatchObject({ client_secret_expires_on: "2027-03-15" });
+    expect(sent[0]).toMatchObject({
+      client_secret_expires_on: `${EXPIRY_YEAR}-03-15`,
+    });
   });
 
   it("takes the date away when it is cleared", async () => {
     const user = userEvent.setup();
     const sent = renderPage({
       ...SAVED,
-      client_secret_expires_on: "2027-03-10",
+      client_secret_expires_on: STORED_EXPIRY,
     });
 
     await user.click(await expiry());
@@ -321,13 +329,13 @@ describe("SettingsSignInSection", () => {
     const user = userEvent.setup();
     const sent = renderPage({
       ...SAVED,
-      client_secret_expires_on: "2027-03-10",
+      client_secret_expires_on: STORED_EXPIRY,
     });
-    expect(await expiry()).toHaveTextContent(/2027/);
+    expect(await expiry()).toHaveTextContent(String(EXPIRY_YEAR));
 
     await user.type(screen.getByLabelText(/Client secret/), "fresh");
 
-    expect(await expiry()).not.toHaveTextContent(/2027/);
+    expect(await expiry()).not.toHaveTextContent(String(EXPIRY_YEAR));
     await user.click(await save());
     await waitFor(() => expect(sent).toHaveLength(1));
     expect(sent[0]).not.toHaveProperty("client_secret_expires_on");
@@ -337,7 +345,7 @@ describe("SettingsSignInSection", () => {
     const user = userEvent.setup();
     const sent = renderPage({
       ...SAVED,
-      client_secret_expires_on: "2027-03-10",
+      client_secret_expires_on: STORED_EXPIRY,
     });
 
     await user.type(await screen.findByLabelText(/Name on the button/), " 2");
