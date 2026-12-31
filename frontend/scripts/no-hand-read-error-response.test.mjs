@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * The local rule that sends every read of a server error through `lib/errors`.
  * Runs the project's real ESLint config over inline code, so the rule and its

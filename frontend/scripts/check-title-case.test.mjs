@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from "vitest";
 
 import { findingsOf, isTitleCase } from "./check-title-case.mjs";

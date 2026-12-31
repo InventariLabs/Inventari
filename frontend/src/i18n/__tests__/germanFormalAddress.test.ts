@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * German copy addresses the reader one way: "Sie".
  *

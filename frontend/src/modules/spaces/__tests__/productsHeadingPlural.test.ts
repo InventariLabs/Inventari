@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { createInstance } from "i18next";
 import { expect, it } from "vitest";
 

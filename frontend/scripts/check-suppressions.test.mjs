@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * The register only works if it cannot be satisfied by a half-filled entry: a
  * suppression with nobody's name or no reason on it is the state this gate

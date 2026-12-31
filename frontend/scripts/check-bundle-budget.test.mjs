@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * The bundle budget gate reads a built `dist/` the way a browser does. These
  * specs lay out a miniature `dist/` — an entry, the chunks it imports, the

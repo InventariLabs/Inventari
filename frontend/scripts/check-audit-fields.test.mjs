@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * The gate that compares what the backend writes into audit snapshots with
  * what the six catalogues can say about it.

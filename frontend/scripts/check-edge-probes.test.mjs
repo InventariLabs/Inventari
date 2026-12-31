@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * The edge's 404 rules must spare every route and built file. These specs run
  * the gate over a scratch tree, so what is pinned is the sentence a red build

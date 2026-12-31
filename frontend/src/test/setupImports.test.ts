@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * What the test setup imports is part of every test file's import graph, so
  * `vitest related` answers a change to any of it with the whole suite. The

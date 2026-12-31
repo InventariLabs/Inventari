@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from "vitest";
 import { COUNTRY_CODES } from "./countries";
 import { CURRENCY_BY_COUNTRY, CURRENCY_CODES } from "./currencies";

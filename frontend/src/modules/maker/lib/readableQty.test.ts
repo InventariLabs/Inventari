@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from "vitest";
 import { coarserUnitOf, readableQty } from "@/modules/maker/lib/readableQty";
 

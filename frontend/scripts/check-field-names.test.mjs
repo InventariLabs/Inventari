@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * The scanner decides the verdict, so these pin the shapes it has to read.
  * Three of them are the false positives that broke earlier versions: a

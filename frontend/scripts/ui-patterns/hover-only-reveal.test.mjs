@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from "vitest";
 import hoverOnlyReveal from "./hover-only-reveal.mjs";
 

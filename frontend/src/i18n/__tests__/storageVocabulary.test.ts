@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * §14.2 — a place stock is kept has one name, and the register's picker keeps
  * it the same on every screen.

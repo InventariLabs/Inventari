@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * The required-field star is drawn, not written.
  *

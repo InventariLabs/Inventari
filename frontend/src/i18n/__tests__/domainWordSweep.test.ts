@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * Wording that docs/MODULE_NAMES.md ("Domain vocabulary") settled for words the
  * English gate cannot read: the place stock is kept is Lagerort in German

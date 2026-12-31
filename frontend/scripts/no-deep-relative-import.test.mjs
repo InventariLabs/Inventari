@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * The local rule that sends an import three levels up through the `@/` alias.
  * Runs the project's real ESLint config over inline code, so the rule and its

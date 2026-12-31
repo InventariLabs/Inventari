@@ -393,7 +393,8 @@ class ARound(unittest.TestCase):
         mocks = 'frontend/src/test/mocks/'
         tree = {
             SRC + 'test/setup.ts': (
-                'import { server } from "./mocks/server";\nimport "./mocks/browser";\n'
+                'import { server } from "./mocks/server";\n'
+                'if (hasDom) {\n  await import("./mocks/browser");\n}\n'
             ),
             mocks + 'browser.ts': '',
             mocks + 'server.ts': 'import { handlers } from "./handlers";\n',
