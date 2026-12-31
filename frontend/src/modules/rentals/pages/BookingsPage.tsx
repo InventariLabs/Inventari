@@ -222,7 +222,7 @@ export default function BookingsPage() {
                   <Link
                     key={booking.id}
                     to={`/rentals/bookings/${booking.id}`}
-                    className="flex flex-wrap items-center gap-3 border-b border-border px-4 py-3.5 text-inherit no-underline last:border-b-0 hover:bg-surface-raised"
+                    className="flex flex-wrap items-center gap-3 border-b border-border px-4 py-3.5 text-inherit no-underline -outline-offset-2 last:border-b-0 hover:bg-surface-raised"
                   >
                     <div className="min-w-0 flex-[1_1_240px]">
                       <span className="block text-sm font-semibold">

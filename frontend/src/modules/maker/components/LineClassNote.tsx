@@ -28,7 +28,7 @@ export function LineClassNote({
   if (line.group_name) {
     return (
       <span
-        className="shrink-0 rounded-full bg-accent-50 px-2 py-0.5 text-xs font-medium text-accent-700 dark:bg-accent-900/30 dark:text-accent-300"
+        className="shrink-0 rounded-full bg-accent-50 px-2 py-0.5 text-xs font-medium text-accent-700 dark:bg-accent-900/30"
         data-testid="maker-line-class"
       >
         {line.group_name}

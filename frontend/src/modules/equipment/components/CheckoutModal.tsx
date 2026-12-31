@@ -451,7 +451,7 @@ export function CheckoutModal({
                 "flex-1 px-2 py-1.5 min-h-control-sm md:min-h-0 rounded-md text-sm font-medium whitespace-nowrap",
                 mode === "person"
                   ? "bg-surface-card hover:bg-surface-card text-on shadow-sm"
-                  : "text-on-muted hover:text-on hover:bg-transparent",
+                  : "text-on-secondary hover:text-on hover:bg-transparent",
               )}
             >
               <User size={14} />
@@ -466,7 +466,7 @@ export function CheckoutModal({
                 "flex-1 px-2 py-1.5 min-h-control-sm md:min-h-0 rounded-md text-sm font-medium whitespace-nowrap",
                 mode === "location"
                   ? "bg-surface-card hover:bg-surface-card text-on shadow-sm"
-                  : "text-on-muted hover:text-on hover:bg-transparent",
+                  : "text-on-secondary hover:text-on hover:bg-transparent",
               )}
             >
               <MapPin size={14} />
@@ -574,7 +574,7 @@ export function CheckoutModal({
             onChange={(e) => set("checkout_notes", e.target.value)}
             rows={2}
             aria-label={t("assignments.checkout_modal.notes")}
-            className="w-full rounded-lg border border-border bg-surface-card text-on px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-accent-500 resize-none placeholder:text-on-muted"
+            className="w-full rounded-lg border border-border bg-surface-card text-on px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring resize-none placeholder:text-on-muted"
           />
         </form>
 

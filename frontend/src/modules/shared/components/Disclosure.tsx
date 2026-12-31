@@ -33,7 +33,7 @@ export function Disclosure({
       data-testid={testId}
     >
       <summary
-        className="flex min-h-touch cursor-pointer list-none items-center justify-between gap-3 px-4 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 [&::-webkit-details-marker]:hidden"
+        className="flex min-h-touch cursor-pointer list-none items-center justify-between gap-3 px-4 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden"
         data-testid={testId && `${testId}-toggle`}
       >
         <span className="flex flex-col gap-0.5">

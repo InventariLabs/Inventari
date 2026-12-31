@@ -22,7 +22,7 @@ export function PurgeOffHint() {
       {isAdmin ? (
         <Link
           to="/settings#permanent-delete"
-          className="text-primary underline underline-offset-2"
+          className="text-on-primary underline underline-offset-2"
         >
           {t("access.purgeOffLink")}
         </Link>

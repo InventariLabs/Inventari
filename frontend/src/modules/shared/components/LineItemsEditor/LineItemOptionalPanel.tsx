@@ -112,7 +112,7 @@ export function LineItemOptionalPanel({
             value={line.notes ?? ""}
             onChange={(event) => onUpdate({ notes: event.target.value })}
             rows={3}
-            className="min-h-[96px] w-full resize-y rounded-lg border border-border bg-surface-card px-3 py-2 text-sm text-on placeholder:text-on-muted focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20"
+            className="min-h-[96px] w-full resize-y rounded-lg border border-border bg-surface-card px-3 py-2 text-sm text-on placeholder:text-on-muted focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/20"
           />
         </div>
       </div>

@@ -101,7 +101,7 @@ export function StorageQrCodeField({
         </>
       )}
       {!shortCode && (
-        <p className="text-xs text-amber-600 dark:text-amber-400 mt-1.5">
+        <p className="text-xs text-amber-700 mt-1.5">
           {t("locations:edit.noCodeWarning", {
             defaultValue: "No QR code — QR download disabled until generated",
           })}

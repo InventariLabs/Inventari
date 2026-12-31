@@ -313,7 +313,7 @@ export function MaintenanceLogModal({
             value={form.description}
             onChange={(e) => set("description", e.target.value)}
             rows={2}
-            className="w-full rounded-lg border border-border bg-surface-card text-on px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-accent-500 resize-none placeholder:text-on-muted"
+            className="w-full rounded-lg border border-border bg-surface-card text-on px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring resize-none placeholder:text-on-muted"
           />
         </form>
         {/* Outside the scroll layer, so the sheet edge cannot cut the buttons.

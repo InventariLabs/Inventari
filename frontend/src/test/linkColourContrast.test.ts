@@ -16,7 +16,8 @@ import { describe, it, expect } from "vitest";
  * `text-primary-800 dark:text-on-primary` instead.
  *
  * The scan is written for the shape the defect took: a line that paints a
- * link or link-styled action at rest with the raw 600 step. `hover:` and
+ * link or link-styled action at rest with the raw 500 or 600 step, or with
+ * `text-primary`, which is the 600 step under another name. `hover:` and
  * `group-hover:` occurrences are a different state and stay allowed, as do
  * icons, checkbox accents and spinners, whose colour is not text.
  */
@@ -43,12 +44,9 @@ function isComment(line: string): boolean {
   );
 }
 
-/** A rest-state `text-primary-600`, with the hover-only pairs removed. */
+/** A raw step at rest: one behind a variant (`hover:`, `dark:`) is not. */
 function paintsRawRestStep(line: string): boolean {
-  const withoutHover = line
-    .replace(/group-hover:text-primary-600/g, "")
-    .replace(/hover:text-primary-600/g, "");
-  return withoutHover.includes("text-primary-600");
+  return /(?<![\w:-])text-primary(?:-[56]00)?(?![\w/-])/.test(line);
 }
 
 /**
@@ -65,7 +63,7 @@ const LINK_MARK = /underline|<Link\b|<a\s|variant="(?:link|ghost)"/;
 const LOGO = /<BrandLogo\b/;
 
 describe("links on a card use the brand-text token", () => {
-  it("paints no link with the raw primary-600 step", () => {
+  it("paints no link with a raw primary step below 700", () => {
     const offenders: string[] = [];
 
     for (const file of walk(SRC)) {

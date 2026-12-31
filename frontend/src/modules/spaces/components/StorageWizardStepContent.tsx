@@ -395,7 +395,7 @@ export function StepContent({
               rows={2}
               value={description}
               onChange={(e) => onDescriptionChange(e.target.value)}
-              className="w-full bg-surface border border-border rounded-xl px-4 py-2.5 text-sm text-on focus:bg-surface-card focus:border-primary-400 outline-none transition-all resize-none"
+              className="w-full bg-surface border border-border rounded-xl px-4 py-2.5 text-sm text-on focus:bg-surface-card focus:border-ring outline-none transition-all resize-none"
               placeholder={t("locations:onboarding.descriptionPlaceholder")}
             />
             <div>

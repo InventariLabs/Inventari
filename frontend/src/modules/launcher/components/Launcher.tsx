@@ -507,7 +507,7 @@ function DashedTile({
       to={to}
       className={cn(
         "relative block rounded-2xl md:h-full md:rounded-xl",
-        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2",
+        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
       )}
     >
       {/* Mobile */}

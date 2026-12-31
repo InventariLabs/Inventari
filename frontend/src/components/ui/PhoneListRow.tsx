@@ -70,7 +70,7 @@ export type PhoneListRowProps = Omit<
   };
 
 const ROW_TARGET =
-  "min-h-6 max-w-full rounded text-left after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-primary-500";
+  "min-h-6 max-w-full rounded text-left after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring";
 
 /** The name, as what the row is: a link, a button or words alone. */
 function RowName({

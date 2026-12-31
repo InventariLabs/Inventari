@@ -138,6 +138,15 @@ function surfaces(vars: Vars, mode: Mode): [string, Rgb][] {
   return found;
 }
 
+/** WCAG 1.4.11: what marks a control, its focus ring included. */
+const NON_TEXT = 3;
+
+/** The colour `ring-ring` computes to: `--ring` names a step of the palette. */
+function ring(vars: Vars): Rgb {
+  const step = /^var\((--[\w-]+)\)$/.exec(vars["--ring"]);
+  return rgb(vars, step ? step[1] : "--ring");
+}
+
 describe("shipped profile palettes", () => {
   it("finds the palettes it is supposed to read", () => {
     // Guards the scan: a refactor of the profile file that matches nothing
@@ -152,6 +161,14 @@ describe("shipped profile palettes", () => {
     describe.each(["light", "dark"] as const)("%s mode", (mode) => {
       const vars = resolvePalette(theme, mode);
       const text = brandText(vars);
+
+      it.each([
+        ["page", rgb(vars, "--surface-bg")] as const,
+        ["inset surface", rgb(vars, "--surface-inset")] as const,
+        ...surfaces(vars, mode),
+      ])("the focus ring stands out from a %s", (_surface, bg) => {
+        expect(ratio(ring(vars), bg)).toBeGreaterThanOrEqual(NON_TEXT);
+      });
 
       it.each(surfaces(vars, mode))(
         "brand text reads on a %s at small-text AA",

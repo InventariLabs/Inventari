@@ -132,9 +132,7 @@ export function RecipeCard({
         >
           <span className="min-w-0">
             <span className="block font-medium">{resultTerm.label}</span>
-            <span className="block text-xs opacity-80">
-              {resultTerm.definition}
-            </span>
+            <span className="block text-xs">{resultTerm.definition}</span>
           </span>
           <span className="font-medium tabular-nums shrink-0">
             {/* A margin or saving per unit is a rate like the cost: 0.0093 a

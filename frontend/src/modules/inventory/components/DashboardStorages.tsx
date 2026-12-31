@@ -148,7 +148,7 @@ export default function DashboardStorages({
               <li key={zone.id} className="min-w-0">
                 <Link
                   to={`/inventory/locations/${zone.id}`}
-                  className="block h-full rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+                  className="block h-full rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <Card hoverable className="flex h-full flex-col gap-1 p-4">
                     <div className="flex items-start justify-between gap-3">

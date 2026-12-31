@@ -72,7 +72,7 @@ export function NutritionEditForm({
                   step="0.1"
                   value={nutritionForm[field.key] ?? ""}
                   onChange={(e) => onFieldChange(field.key, e.target.value)}
-                  className="w-full rounded-lg border border-border px-2 py-1.5 text-xs text-on focus:border-primary-400 focus:outline-none"
+                  className="w-full rounded-lg border border-border px-2 py-1.5 text-xs text-on focus:border-ring focus:outline-none"
                 />
               </div>
             ))}

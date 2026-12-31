@@ -214,7 +214,7 @@ export default function StockTakesPage() {
             <Card
               key={stockTake.id}
               hoverable
-              className="group relative flex flex-col sm:flex-row sm:items-center justify-between p-4 sm:p-5 gap-4 md:gap-6 focus-within:border-primary-300"
+              className="group relative flex flex-col sm:flex-row sm:items-center justify-between p-4 sm:p-5 gap-4 md:gap-6 focus-within:border-ring"
             >
               <div className="flex-1 flex flex-col sm:flex-row sm:items-center gap-4 md:gap-6">
                 <div className="flex flex-col gap-1">
@@ -241,7 +241,7 @@ export default function StockTakesPage() {
                     {/* The title is a link stretched over the card (§2.3a). */}
                     <Link
                       to={destinationOf(stockTake)}
-                      className="after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 rounded-sm"
+                      className="after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
                     >
                       {stockTake.name}
                     </Link>

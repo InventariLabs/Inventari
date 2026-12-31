@@ -68,7 +68,7 @@ export function RecipeCover({
               variant="secondary"
               onClick={() => imageInputRef.current?.click()}
               disabled={uploading}
-              className="w-full h-24 bg-surface-inset/60 hover:bg-surface-inset text-on-secondary hover:text-on text-sm font-medium"
+              className="w-full h-24 focus-visible:ring-inset bg-surface-inset/60 hover:bg-surface-inset text-on-secondary hover:text-on text-sm font-medium"
             >
               {uploading ? (
                 <Loader2 size={16} className="animate-spin" />

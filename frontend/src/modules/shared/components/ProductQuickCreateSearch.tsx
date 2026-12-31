@@ -220,7 +220,7 @@ export function ProductQuickCreatePanel<T>({
         leftIcon={<Plus size={16} className="shrink-0" />}
         // Semantic accent tokens, not numbered shades: `accent` has no 950 in
         // tailwind.config.js, so such a dark variant would silently do nothing.
-        className="w-full justify-start rounded-lg border border-dashed border-accent/40 bg-accent/10 px-3 py-2.5 text-left text-sm text-accent-700 hover:bg-accent/20 dark:text-accent-300"
+        className="w-full justify-start rounded-lg border border-dashed border-accent/40 bg-accent/10 px-3 py-2.5 text-left text-sm text-accent-700 hover:bg-accent/20"
         data-testid={`${testId}-create`}
       >
         {/* A name without spaces has nowhere to break and would push the button

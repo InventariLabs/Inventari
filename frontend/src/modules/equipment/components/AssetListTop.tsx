@@ -297,7 +297,7 @@ function AssetListControls({
       />
 
       {listTab === "active" && locationFilter && (
-        <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-primary-50 dark:bg-primary-900/30 border border-primary-200 dark:border-primary-800 text-xs text-primary-700 dark:text-primary-200">
+        <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-primary-50 dark:bg-primary-900/30 border border-primary-200 dark:border-primary-800 text-xs text-on-primary">
           {/* Arriving from a location card, the list names its narrowing and offers
           the way out: silent narrowing reads as a broken list. */}
           <MapPin size={14} className="shrink-0" />
@@ -311,7 +311,7 @@ function AssetListControls({
             size="iconSm"
             onClick={() => handleLocationFilter("")}
             aria-label={t("list.clear_narrowed")}
-            className="text-primary-700 dark:text-primary-200"
+            className="text-on-primary"
           >
             ✕
           </Button>

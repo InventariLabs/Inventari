@@ -309,7 +309,9 @@ export default function RecipeAvailabilityChecker({
     </div>
   ) : (
     avail?.ingredients.length === 0 && (
-      <p className="py-3 text-sm text-on-muted">{t("recipe.no_ingredients")}</p>
+      <p className="py-3 text-sm text-on-secondary">
+        {t("recipe.no_ingredients")}
+      </p>
     )
   );
   const summary = ingredients.length > 0 && (

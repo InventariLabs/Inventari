@@ -101,7 +101,7 @@ export function ImportUploadStep({
                 <Database size={32} />
               </div>
               <div>
-                <p className="font-semibold text-primary-600">
+                <p className="font-semibold text-on-primary">
                   {secondaryUpload.label}
                 </p>
                 <p className="text-xs text-on-muted font-medium mt-1">

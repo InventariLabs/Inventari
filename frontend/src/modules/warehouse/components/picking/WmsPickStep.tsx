@@ -177,7 +177,7 @@ export default function WmsPickStep({
       uomSymbol={uomSymbol}
       value={quantity}
       onChange={(e) => onQuantityChange(e.target.value)}
-      className="rounded-xl border border-border bg-surface-card px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
+      className="rounded-xl border border-border bg-surface-card px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
       aria-label={t("picking.quantity")}
       // A scan taken while this field has the focus is still the barcode's;
       // what was typed here stays.
@@ -201,7 +201,7 @@ export default function WmsPickStep({
             type="text"
             aria-label={t("picking.lot_prompt")}
             placeholder={t("picking.lot_prompt")}
-            className="w-full rounded-xl border border-border bg-surface-card px-3 py-2 text-sm placeholder:text-on-muted focus:outline-none focus:ring-2 focus:ring-primary-500"
+            className="w-full rounded-xl border border-border bg-surface-card px-3 py-2 text-sm placeholder:text-on-muted focus:outline-none focus:ring-2 focus:ring-ring"
             onKeyDown={(e) => {
               if (e.key === "Enter") onScan();
             }}

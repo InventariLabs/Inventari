@@ -67,7 +67,7 @@ export function MakerResultWidget() {
   const resultTone = (result: string) => {
     const value = Number(result);
     if (value === 0) return "text-on";
-    return value > 0 ? "text-accent-600" : "text-on-danger";
+    return value > 0 ? "text-accent-700" : "text-on-danger";
   };
 
   // The name is a production setting, so the definition under the title links

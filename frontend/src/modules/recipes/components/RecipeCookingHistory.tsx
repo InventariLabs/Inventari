@@ -218,7 +218,7 @@ export default function RecipeCookingHistory({
                   onChange={(e) => setSessionNotes(e.target.value)}
                   rows={2}
                   placeholder={t("history.notes_placeholder")}
-                  className="w-full text-sm border border-border rounded-lg px-3 py-2 resize-none focus:outline-none focus:ring-2 focus:ring-primary-300"
+                  className="w-full text-sm border border-border rounded-lg px-3 py-2 resize-none focus:outline-none focus:ring-2 focus:ring-ring"
                 />
                 <div className="flex gap-2">
                   <Button

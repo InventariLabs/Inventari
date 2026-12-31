@@ -53,9 +53,9 @@ const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
         className={cn(
           // Native checkboxes take their tick and fill from `accent-color`,
           // not `text-*`; the app's green keeps them off the browser's blue.
-          "h-4 w-4 shrink-0 rounded border-border accent-emerald-600 focus:ring-primary-500 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-all",
+          "h-4 w-4 shrink-0 rounded border-border accent-emerald-600 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-all",
           shape === "round" &&
-            "peer h-[18px] w-[18px] appearance-none rounded-full border border-current text-on-muted checked:border-transparent checked:bg-primary-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-background dark:checked:bg-primary-800",
+            "peer h-[18px] w-[18px] appearance-none rounded-full border border-current text-on-muted checked:border-transparent checked:bg-primary-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background dark:checked:bg-primary-800",
           className,
         )}
         {...props}

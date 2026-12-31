@@ -203,7 +203,7 @@ export function UserMultiSelect({
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder={t("workflows.searchUsers", "Search users...")}
-                    className="w-full pr-9 py-2 bg-surface border border-border rounded-lg outline-none focus:border-primary-500 focus:bg-surface-card transition-all text-sm"
+                    className="w-full pr-9 py-2 bg-surface border border-border rounded-lg outline-none focus:border-ring focus:bg-surface-card transition-all text-sm"
                     autoFocus
                   />
                   {searchQuery && (

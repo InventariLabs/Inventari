@@ -195,7 +195,7 @@ function TermCards({
               <Button
                 variant="ghost"
                 size="row"
-                className="min-w-0 flex-1 flex-wrap gap-y-1 rounded-none pl-0 font-normal"
+                className="min-w-0 flex-1 flex-wrap gap-y-1 rounded-none pl-0 font-normal focus-visible:ring-inset"
                 onClick={() => onRecord(term)}
                 aria-label={t("inspections.record_named", {
                   name: controlName(term),

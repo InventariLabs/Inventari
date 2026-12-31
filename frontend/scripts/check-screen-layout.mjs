@@ -1,12 +1,15 @@
 #!/usr/bin/env node
 /**
- * Controls of one row line up, labels stay on one line, nothing is cut, and no
- * phone field is small enough for an iPhone to zoom.
+ * Controls of one row line up, labels stay on one line, nothing is cut, no
+ * phone field is small enough for an iPhone to zoom, and no text falls under the
+ * minimum contrast in a light palette.
  *
  * Opens every screen and main form in Chromium and reads element boxes (rules in
  * `screen-layout.mjs`): 1440 and 390px in Polish, German and French (the longest
  * labels); 1024, 768 and 320px in German only. Records are long or have nothing
- * optional filled in (`screen-layout-screens.mjs`).
+ * optional filled in (`screen-layout-screens.mjs`). Contrast
+ * (`screen-contrast.mjs`) is measured at 1440 and 390px, in every light palette
+ * and one language: the words do not change a colour.
  *
  * Serves the built `dist/` against the running stack and signs in to the QA
  * organization of `manage.py qa fixture --variant one`, switching every module
@@ -38,6 +41,7 @@ import {
   seed,
   SIGNED_OUT,
 } from "./screen-layout-screens.mjs";
+import { lightPalettes, measureContrast } from "./screen-contrast.mjs";
 import { visitWithRetry } from "./screen-layout-retry.mjs";
 
 const scripts = dirname(fileURLToPath(import.meta.url));
@@ -229,7 +233,7 @@ const resize = ({ page, device }, width) =>
 
 /** One screen, or one dialog of it, at every width of the device. */
 async function visit(worker, job) {
-  const { page, pending, origin, ids, device } = worker;
+  const { page, pending, origin, ids, device, contrast } = worker;
   const address = job.path.replace(/:(\w+)/g, (_, name) => ids[name]);
   await resize(worker, device.widths[0]);
   if (job.signedOut) {
@@ -248,6 +252,12 @@ async function visit(worker, job) {
   if (button) await openForm(page, button);
   if (button) await settle(page, pending);
   const faults = new Map();
+  const texts = await measureContrast(page, contrast.palettes);
+  for (const fault of texts.faults) {
+    const key = faultKey(job.screen, device.widths[0], fault);
+    faults.set(key, fault.detail);
+  }
+  contrast.undecided += texts.undecided;
   for (const [i, width] of device.widths.entries()) {
     if (i > 0) {
       await resize(worker, width);
@@ -265,7 +275,8 @@ async function visit(worker, job) {
   return faults;
 }
 
-async function openWorker(browser, origin, ids, device, signedOut) {
+async function openWorker(browser, shared, device, signedOut) {
+  const { origin } = shared;
   const { height, widths, ...touch } = device;
   const context = await browser.newContext({
     ...touch,
@@ -287,7 +298,7 @@ async function openWorker(browser, origin, ids, device, signedOut) {
   const pages = [];
   for (let i = 0; i < (signedOut ? 1 : PAGES); i++) {
     const page = await context.newPage();
-    const worker = { page, pending: watchRequests(page), origin, ids, device };
+    const worker = { ...shared, page, pending: watchRequests(page), device };
     const start = signedOut ? "/login" : "/launcher";
     await visitWithRetry(worker, start, async (_, path) => {
       await page.goto(`${origin}${path}`);
@@ -334,6 +345,10 @@ const { token } = await login({
 const call = caller(token);
 await switchEveryModuleOn(call);
 const ids = await seed(call);
+const contrast = {
+  palettes: lightPalettes((await call("GET", "/api/v1/profiles")).items),
+  undecided: 0,
+};
 const orderHash = await orderLinkFragment({ api: API, token });
 
 const jobs = [
@@ -368,8 +383,7 @@ try {
         if (list.length === 0) continue;
         const workers = await openWorker(
           browser,
-          origin,
-          ids,
+          { origin, ids, contrast },
           device,
           signedOut,
         );
@@ -392,6 +406,10 @@ console.log(
   `check:layout: ${count} screens and forms at ${WIDTHS.join(", ")} px ` +
     `in ${LANGUAGES.join(", ")}: ${seconds} s, ${verdict.faults.length} faults.`,
 );
+console.log(
+  `Contrast in ${contrast.palettes.map(([id]) => id).join(", ")}: axe left ` +
+    `${contrast.undecided} readings open (another layer over the text, or one letter).`,
+);
 
 if (!only) {
   for (const entry of verdict.idle) {
@@ -413,7 +431,9 @@ if (verdict.faults.length > 0) {
   }
   console.error(
     "\nLine the controls up, shorten or make room for the label, or — where the " +
-      "layout is meant to differ — add it to scripts/screen-layout-exceptions.json.",
+      "layout is meant to differ — add it to scripts/screen-layout-exceptions.json. " +
+      "A `contrast` fault takes the text token measured on that surface " +
+      "(UI_GUIDELINES §1.1).",
   );
 }
 process.exit(

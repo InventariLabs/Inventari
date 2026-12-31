@@ -383,7 +383,7 @@ function Group({
           <span className="text-sm font-semibold [overflow-wrap:anywhere]">
             {label}
           </span>
-          <span className="text-xs text-on-muted">
+          <span className="text-xs text-on-secondary">
             {t("calendar.units", { count: group.total_units })}
             {group.service_units
               ? ` · ${t("calendar.inService", { count: group.service_units })}`
