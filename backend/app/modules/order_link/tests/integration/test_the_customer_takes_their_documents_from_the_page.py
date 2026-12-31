@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import io
+from datetime import date
 from decimal import Decimal
 from typing import Any
 from uuid import UUID
@@ -96,6 +97,16 @@ def _pack(
     assert packed.status_code == 201, packed.text
 
 
+def _number_now(
+    client: TestClient, headers: dict[str, str], order_id: str, document_id: str
+) -> str:
+    """A shipment leaving before its planned year is numbered anew as it leaves."""
+
+    documents = sales_order(client, headers, order_id)['documents']
+    [number] = [d['number'] for d in documents if d['document_id'] == document_id]
+    return number
+
+
 @pytest.fixture
 def deli_token(
     client: TestClient,
@@ -181,11 +192,18 @@ class TestThePackingList:
         client: TestClient,
         headers: dict[str, str],
         h: ModuleTestHelper,
+        customer: Partner,
         syrup: ProductTemplate,
         token: str,
         deli_token: str,
     ) -> None:
-        order = _confirmed(client, headers, token, syrup)
+        order = order_of(
+            client,
+            headers,
+            customer,
+            [stock_line(syrup, '4')],
+            promised_date=f'{date.today().year + 1}-01-15',
+        )
         [shipment] = order['documents']
         document_id = shipment['document_id']
         path = f'{order["id"]}/packing-lists/{document_id}'
@@ -196,13 +214,15 @@ class TestThePackingList:
 
         ship(client, headers, order)
 
+        number = _number_now(client, headers, order['id'], document_id)
+        assert number != shipment['number']
         assert read(client, token)['content']['orders'][0]['packing_lists'] == [
-            {'document_id': document_id, 'number': shipment['number']}
+            {'document_id': document_id, 'number': number}
         ]
         mine = _get(client, token, path)
         assert mine.status_code == 200, mine.text
         assert mine.headers['content-type'] == 'application/pdf'
-        assert shipment['number'] in _text(mine.content)
+        assert number in _text(mine.content)
         assert 'Raspberry syrup' in _text(mine.content)
         assert _get(client, deli_token, path).status_code == 404
 
@@ -223,10 +243,11 @@ class TestThePackingList:
         )
         assert cancelled.status_code == 200, cancelled.text
 
+        number = _number_now(client, headers, order['id'], shipment['document_id'])
         [listed] = read(client, token)['content']['orders']
         assert listed['state'] == 'cancelled'
         assert listed['packing_lists'] == [
-            {'document_id': shipment['document_id'], 'number': shipment['number']}
+            {'document_id': shipment['document_id'], 'number': number}
         ]
         slip = _get(
             client, token, f'{order["id"]}/packing-lists/{shipment["document_id"]}'
