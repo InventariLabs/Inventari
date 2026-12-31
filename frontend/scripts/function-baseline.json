@@ -630,14 +630,6 @@
         21
       ]
     },
-    "src/modules/stock_takes/hooks/useStockTakeCounting.ts": {
-      "Async arrow function": [
-        22
-      ],
-      "useStockTakeCounting": [
-        21
-      ]
-    },
     "src/modules/stock_takes/pages/StockTakeCountingPage.tsx": {
       "StockTakeCountingPage": [
         23

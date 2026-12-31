@@ -73,74 +73,44 @@ export default function StockTakeCountingPage() {
   const { id } = useParams<{ id: string }>();
   const canWrite = useCanWrite("stock_takes");
   const {
-    stockTake,
-    isLoading,
-    isNotFound,
-    isError,
-    error,
-    refetch,
-    searchQuery,
-    setSearchQuery,
-    showDiscrepancies,
-    setShowDiscrepancies,
-    isAddingNewItem,
-    setIsAddingNewItem,
-    newItemName,
-    setNewItemName,
-    newItemBarcode,
-    setNewItemBarcode,
-    newItemQuantity,
-    setNewItemQuantity,
-    newItemCategoryId,
-    setNewItemCategoryId,
-    newItemUomId,
-    setNewItemUomId,
-    createItemMutation,
-    locationLevelFilter,
-    setLocationLevelFilter,
-    locationLevels,
-    countedQuantities,
-    notes,
-    handleNoteChange,
-    reasons,
-    saveErrors,
-    handleReasonChange,
-    triedToSave,
-    completeMutation,
-    handleQuantityChange,
-    handleQuantityStep,
-    handleAddItem,
-    handleAddNewItem,
-    handleSaveItem,
-    answerHeld,
-    startSave,
-    isUncounted,
-    countOneMore,
+    record,
+    drafts,
+    actions,
+    search,
+    adding,
+    filters,
+    totals,
+    ending,
     shelfCounting,
-    handleRequestRecount,
-    handleComplete,
-    handleCancel,
-    handleDelete,
+  } = useStockTakeCounting(id);
+  const { stockTake, isLoading, isNotFound, isError, error, refetch } = record;
+  const {
+    countedQuantities,
+    saveErrors,
+    allItemIds,
     itemById,
     lineByItemId,
     getItemById,
     getStockTakeItem,
-    getDiscrepancyType,
     isUnsaved,
-    allItemIds,
-    outsideItems,
+  } = drafts;
+  const { searchQuery, setSearchQuery } = search;
+  const { handleAddItem, isAddingNewItem, newItem } = adding;
+  const {
+    showDiscrepancies,
+    setShowDiscrepancies,
+    locationLevelFilter,
+    setLocationLevelFilter,
+    locationLevels,
+  } = filters;
+  const {
     countedCount,
     surplusCount,
     totalCount,
-    rowCount,
     progress,
     discrepanciesCount,
-    unsavedCount,
-    confirmDialogProps,
-    searchHere,
-    searchElsewhere,
-    searchNote,
-  } = useStockTakeCounting(id);
+    outsideItems,
+  } = totals;
 
   const [lastCountedId, setLastCountedId] = useState("");
   const onPhone = useRecordOnPhone();
@@ -177,9 +147,9 @@ export default function StockTakeCountingPage() {
   const phoneCounting = usePhoneCounting({
     enabled: onPhone && canWrite && inProgress,
     visibleIds,
-    isUncounted,
+    isUncounted: drafts.isUncounted,
     isUnsaved,
-    onSave: startSave,
+    onSave: actions.startSave,
   });
   /** On a phone the found row is opened, and unfiltered if hidden, so the scan is seen. */
   const openOnPhone = (itemId: string, focus: boolean) => {
@@ -252,7 +222,7 @@ export default function StockTakeCountingPage() {
     lines,
     outsideItemIds: outsideItems.map((item) => item.id),
     onCount: (itemId) => {
-      countOneMore(itemId);
+      actions.countOneMore(itemId);
       setLastCountedId(itemId);
       setSearchQuery("");
       openOnPhone(itemId, false);
@@ -283,15 +253,15 @@ export default function StockTakeCountingPage() {
     stockTake,
     countPath,
     canWrite,
-    isCompleting: completeMutation.isPending,
+    isCompleting: ending.completeMutation.isPending,
     hasSaveErrors,
     locationLevelFilter,
     hasLocationLevels: locationLevels.length > 0,
-    onAddProduct: setIsAddingNewItem,
+    onAddProduct: adding.setIsAddingNewItem,
     onOpenLevels: setLevelSheetOpen,
-    onCancel: handleCancel,
-    onComplete: handleComplete,
-    onDelete: handleDelete,
+    onCancel: ending.handleCancel,
+    onComplete: ending.handleComplete,
+    onDelete: ending.handleDelete,
   });
 
   if (isLoading) return <LoadingSpinner />;
@@ -341,7 +311,7 @@ export default function StockTakeCountingPage() {
         totalCount={totalCount}
         progress={progress}
         discrepanciesCount={discrepanciesCount}
-        unsavedCount={unsavedCount}
+        unsavedCount={totals.unsavedCount}
         surplusCount={surplusCount}
       />
 
@@ -352,11 +322,11 @@ export default function StockTakeCountingPage() {
         status={stockTake.status}
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
-        searchHere={searchHere}
-        searchElsewhere={searchElsewhere}
+        searchHere={search.searchHere}
+        searchElsewhere={search.searchElsewhere}
         lines={lines}
         twinOf={twinOf}
-        searchNote={searchNote}
+        searchNote={search.searchNote}
         onSubmitCode={(code) => void scanCounting.countByCode(code)}
         progress={t("stock_takes:progress.countedOf", {
           counted: countedCount,
@@ -364,27 +334,27 @@ export default function StockTakeCountingPage() {
         })}
         scanAnswer={(lastCountedId || shelf) && scanAnswer(lastCountedId)}
         isAddingNewItem={isAddingNewItem}
-        onToggleAddNewItem={() => setIsAddingNewItem(!isAddingNewItem)}
-        newItemName={newItemName}
-        onNewItemNameChange={setNewItemName}
-        newItemBarcode={newItemBarcode}
-        onNewItemBarcodeChange={setNewItemBarcode}
-        newItemQuantity={newItemQuantity}
-        onNewItemQuantityChange={setNewItemQuantity}
-        newItemCategoryId={newItemCategoryId}
-        onNewItemCategoryIdChange={setNewItemCategoryId}
-        newItemUomId={newItemUomId}
-        onNewItemUomIdChange={setNewItemUomId}
-        createPending={createItemMutation.isPending}
-        createError={createItemMutation.error}
+        onToggleAddNewItem={() => adding.setIsAddingNewItem(!isAddingNewItem)}
+        newItemName={newItem.newItemName}
+        onNewItemNameChange={newItem.setNewItemName}
+        newItemBarcode={newItem.newItemBarcode}
+        onNewItemBarcodeChange={newItem.setNewItemBarcode}
+        newItemQuantity={newItem.newItemQuantity}
+        onNewItemQuantityChange={newItem.setNewItemQuantity}
+        newItemCategoryId={newItem.newItemCategoryId}
+        onNewItemCategoryIdChange={newItem.setNewItemCategoryId}
+        newItemUomId={newItem.newItemUomId}
+        onNewItemUomIdChange={newItem.setNewItemUomId}
+        createPending={adding.createItemMutation.isPending}
+        createError={adding.createItemMutation.error}
         onAddItem={handleSearchSelect}
         onCreateNewItem={() =>
-          handleAddNewItem({
-            name: newItemName,
-            barcode: newItemBarcode,
-            quantity: newItemQuantity,
-            categoryId: newItemCategoryId || undefined,
-            uomId: newItemUomId || undefined,
+          adding.handleAddNewItem({
+            name: newItem.newItemName,
+            barcode: newItem.newItemBarcode,
+            quantity: newItem.newItemQuantity,
+            categoryId: newItem.newItemCategoryId || undefined,
+            uomId: newItem.newItemUomId || undefined,
           })
         }
       />
@@ -407,7 +377,7 @@ export default function StockTakeCountingPage() {
         showDiscrepancies={showDiscrepancies}
         onShowAll={() => setShowDiscrepancies(false)}
         onShowDiscrepancies={() => setShowDiscrepancies(true)}
-        totalCount={rowCount}
+        totalCount={totals.rowCount}
         discrepanciesCount={discrepanciesCount}
         surplusCount={surplusCount}
         locationLevels={locationLevels}
@@ -419,10 +389,10 @@ export default function StockTakeCountingPage() {
         rows={rows}
         soughtId={soughtId}
         countedQuantities={countedQuantities}
-        notes={notes}
-        reasons={reasons}
+        notes={drafts.notes}
+        reasons={drafts.reasons}
         saveErrors={saveErrors}
-        triedToSave={triedToSave}
+        triedToSave={drafts.triedToSave}
         reasonRequired={stockTake.tolerance_percent != null}
         stockTakeStatus={stockTake.status}
         blindMode={Boolean(stockTake.blind_mode)}
@@ -430,15 +400,15 @@ export default function StockTakeCountingPage() {
         countedPlace={countedPlace}
         getItemById={getItemById}
         getStockTakeItem={getStockTakeItem}
-        getDiscrepancyType={getDiscrepancyType}
+        getDiscrepancyType={drafts.getDiscrepancyType}
         isUnsaved={isUnsaved}
-        onNoteChange={handleNoteChange}
-        onReasonChange={handleReasonChange}
-        onQuantityChange={handleQuantityChange}
-        onQuantityStep={handleQuantityStep}
-        onSave={handleSaveItem}
-        onAnswerHeld={answerHeld}
-        onRequestRecount={handleRequestRecount}
+        onNoteChange={actions.handleNoteChange}
+        onReasonChange={actions.handleReasonChange}
+        onQuantityChange={actions.handleQuantityChange}
+        onQuantityStep={actions.handleQuantityStep}
+        onSave={actions.handleSaveItem}
+        onAnswerHeld={actions.answerHeld}
+        onRequestRecount={actions.handleRequestRecount}
         phone={onPhone ? phoneCounting : undefined}
       />
 
@@ -454,7 +424,7 @@ export default function StockTakeCountingPage() {
         onClose={scanCounting.dismissChoices}
       />
 
-      <ConfirmDialog {...confirmDialogProps} />
+      <ConfirmDialog {...ending.confirmDialogProps} />
       <StockTakeHeldAtClose counting={shelfCounting} lines={lines} />
     </div>
   );

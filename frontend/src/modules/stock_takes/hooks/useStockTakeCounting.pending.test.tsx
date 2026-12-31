@@ -62,7 +62,7 @@ const renderLoaded = async () => {
     wrapper: createWrapper().wrapper,
   });
   await waitFor(() =>
-    expect(rendered.result.current.stockTake?.location_id).toBeTruthy(),
+    expect(rendered.result.current.record.stockTake?.location_id).toBeTruthy(),
   );
   return rendered;
 };
@@ -82,7 +82,7 @@ describe("useStockTakeCounting — closing a shelf with an unreadable box", () =
     const onShelf = shelf("shelf-2");
 
     act(() => {
-      result.current.handleQuantityChange("item-1", "");
+      result.current.actions.handleQuantityChange("item-1", "");
       result.current.shelfCounting.setShelf(onShelf);
     });
     await act(async () => {
@@ -92,7 +92,7 @@ describe("useStockTakeCounting — closing a shelf with an unreadable box", () =
     expect(toast.error).toHaveBeenCalledWith(
       "One line at this location has changes that are not saved. Save it before closing the location.",
     );
-    expect(result.current.confirmDialogProps.open).toBe(false);
+    expect(result.current.ending.confirmDialogProps.open).toBe(false);
   });
 });
 
@@ -112,7 +112,7 @@ describe("useStockTakeCounting — a failed shelf find", () => {
     });
 
     await waitFor(() => expect(toast.error).toHaveBeenCalled());
-    expect(result.current.saveErrors).toEqual({});
+    expect(result.current.drafts.saveErrors).toEqual({});
   });
 
   it("does not mark a row hidden by the shelf filter", async () => {
@@ -145,7 +145,7 @@ describe("useStockTakeCounting — a failed shelf find", () => {
     });
 
     await waitFor(() => expect(toast.error).toHaveBeenCalled());
-    expect(result.current.saveErrors).toEqual({});
+    expect(result.current.drafts.saveErrors).toEqual({});
   });
 
   it("marks the row on this shelf under the record the server named", async () => {
@@ -178,9 +178,9 @@ describe("useStockTakeCounting — a failed shelf find", () => {
     });
 
     await waitFor(() =>
-      expect(result.current.saveErrors["item-1"]).toBeTruthy(),
+      expect(result.current.drafts.saveErrors["item-1"]).toBeTruthy(),
     );
-    expect(result.current.saveErrors["scanned-id"]).toBeUndefined();
+    expect(result.current.drafts.saveErrors["scanned-id"]).toBeUndefined();
   });
 });
 
@@ -227,44 +227,44 @@ describe("useStockTakeCounting — a shelf closed as 0", () => {
       closing = result.current.shelfCounting.closeShelf();
     });
     await waitFor(() =>
-      expect(result.current.confirmDialogProps.open).toBe(true),
+      expect(result.current.ending.confirmDialogProps.open).toBe(true),
     );
     act(() => {
-      result.current.confirmDialogProps.onConfirm();
+      result.current.ending.confirmDialogProps.onConfirm();
     });
     await act(async () => {
       await closing;
     });
     await waitFor(() =>
-      expect(result.current.countedQuantities["item-1"]).toBe("0"),
+      expect(result.current.drafts.countedQuantities["item-1"]).toBe("0"),
     );
 
     // Another counter recounts the row the close wrote as 0.
     items = [row({ counted_quantity: 2, location_id: "shelf-2", id: "sti-1" })];
     await act(async () => {
-      await result.current.refetch();
+      await result.current.record.refetch();
     });
     await waitFor(() =>
-      expect(result.current.countedQuantities["item-1"]).toBe("2"),
+      expect(result.current.drafts.countedQuantities["item-1"]).toBe("2"),
     );
-    expect(result.current.isUnsaved("item-1")).toBe(false);
-    expect(result.current.unsavedCount).toBe(0);
+    expect(result.current.drafts.isUnsaved("item-1")).toBe(false);
+    expect(result.current.totals.unsavedCount).toBe(0);
 
     let finishing: Promise<void> = Promise.resolve();
     act(() => {
-      finishing = result.current.handleComplete();
+      finishing = result.current.ending.handleComplete();
     });
     await waitFor(() =>
-      expect(result.current.confirmDialogProps.open).toBe(true),
+      expect(result.current.ending.confirmDialogProps.open).toBe(true),
     );
     act(() => {
-      result.current.confirmDialogProps.onConfirm();
+      result.current.ending.confirmDialogProps.onConfirm();
     });
     await act(async () => {
       await finishing;
     });
     await waitFor(() => expect(completes).toBe(1));
     expect(patches).toHaveLength(0);
-    expect(result.current.countedQuantities["item-1"]).toBe("2");
+    expect(result.current.drafts.countedQuantities["item-1"]).toBe("2");
   });
 });

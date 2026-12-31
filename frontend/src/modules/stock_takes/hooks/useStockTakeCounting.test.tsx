@@ -63,12 +63,15 @@ const renderLoaded = async () => {
     wrapper: createWrapper().wrapper,
   });
   await waitFor(() =>
-    expect(rendered.result.current.stockTake?.location_id).toBeTruthy(),
+    expect(rendered.result.current.record.stockTake?.location_id).toBeTruthy(),
   );
   // The drafts are seeded a tick after the rows arrive: a test that types or
   // saves before then writes into drafts the seed is about to replace.
   await waitFor(() => {
-    const { stockTake, countedQuantities } = rendered.result.current;
+    const {
+      record: { stockTake },
+      drafts: { countedQuantities },
+    } = rendered.result.current;
     for (const line of stockTake?.items ?? []) {
       if (line.item_id) expect(countedQuantities).toHaveProperty(line.item_id);
     }
@@ -90,17 +93,17 @@ describe("useStockTakeCounting", () => {
     const { result } = renderHook(() => useStockTakeCounting(undefined), {
       wrapper: createWrapper().wrapper,
     });
-    expect(result.current.isLoading).toBe(false);
-    expect(result.current.stockTake).toBeUndefined();
+    expect(result.current.record.isLoading).toBe(false);
+    expect(result.current.record.stockTake).toBeUndefined();
   });
 
   it("returns initial state with defaults", () => {
     const { result } = renderHook(() => useStockTakeCounting("st-1"), {
       wrapper: createWrapper().wrapper,
     });
-    expect(result.current.searchQuery).toBe("");
-    expect(result.current.showDiscrepancies).toBe(false);
-    expect(result.current.isAddingNewItem).toBe(false);
+    expect(result.current.search.searchQuery).toBe("");
+    expect(result.current.filters.showDiscrepancies).toBe(false);
+    expect(result.current.adding.isAddingNewItem).toBe(false);
   });
 
   it("updates searchQuery via setSearchQuery", () => {
@@ -108,9 +111,9 @@ describe("useStockTakeCounting", () => {
       wrapper: createWrapper().wrapper,
     });
     act(() => {
-      result.current.setSearchQuery("milk");
+      result.current.search.setSearchQuery("milk");
     });
-    expect(result.current.searchQuery).toBe("milk");
+    expect(result.current.search.searchQuery).toBe("milk");
   });
 
   it("toggles showDiscrepancies via setShowDiscrepancies", () => {
@@ -118,9 +121,9 @@ describe("useStockTakeCounting", () => {
       wrapper: createWrapper().wrapper,
     });
     act(() => {
-      result.current.setShowDiscrepancies(true);
+      result.current.filters.setShowDiscrepancies(true);
     });
-    expect(result.current.showDiscrepancies).toBe(true);
+    expect(result.current.filters.showDiscrepancies).toBe(true);
   });
 
   it("keeps a counted quantity exactly as it was typed", () => {
@@ -128,9 +131,9 @@ describe("useStockTakeCounting", () => {
       wrapper: createWrapper().wrapper,
     });
     act(() => {
-      result.current.handleQuantityChange("item-1", "10.5");
+      result.current.actions.handleQuantityChange("item-1", "10.5");
     });
-    expect(result.current.countedQuantities["item-1"]).toBe("10.5");
+    expect(result.current.drafts.countedQuantities["item-1"]).toBe("10.5");
   });
 
   it("stops the step button at nothing rather than below it", () => {
@@ -138,15 +141,15 @@ describe("useStockTakeCounting", () => {
       wrapper: createWrapper().wrapper,
     });
     act(() => {
-      result.current.handleQuantityChange("item-1", "1");
+      result.current.actions.handleQuantityChange("item-1", "1");
     });
     act(() => {
-      result.current.handleQuantityStep("item-1", -1);
+      result.current.actions.handleQuantityStep("item-1", -1);
     });
     act(() => {
-      result.current.handleQuantityStep("item-1", -1);
+      result.current.actions.handleQuantityStep("item-1", -1);
     });
-    expect(result.current.countedQuantities["item-1"]).toBe("0");
+    expect(result.current.drafts.countedQuantities["item-1"]).toBe("0");
   });
 
   // 4.35 minus one step is 3.3499999999999996 in binary floating point, and
@@ -158,12 +161,12 @@ describe("useStockTakeCounting", () => {
       wrapper: createWrapper().wrapper,
     });
     act(() => {
-      result.current.handleQuantityChange("item-1", "4.35");
+      result.current.actions.handleQuantityChange("item-1", "4.35");
     });
     act(() => {
-      result.current.handleQuantityStep("item-1", -1);
+      result.current.actions.handleQuantityStep("item-1", -1);
     });
-    expect(result.current.countedQuantities["item-1"]).toBe("3.35");
+    expect(result.current.drafts.countedQuantities["item-1"]).toBe("3.35");
   });
 
   // A refused save keeps the number in the box and marks the row with the
@@ -184,16 +187,16 @@ describe("useStockTakeCounting", () => {
     const { result } = await renderLoaded();
 
     act(() => {
-      result.current.handleQuantityChange("item-1", "7");
+      result.current.actions.handleQuantityChange("item-1", "7");
     });
     act(() => {
-      result.current.handleSaveItem("item-1");
+      result.current.actions.handleSaveItem("item-1");
     });
 
     await waitFor(() =>
-      expect(result.current.saveErrors["item-1"]).toBe("refused"),
+      expect(result.current.drafts.saveErrors["item-1"]).toBe("refused"),
     );
-    expect(result.current.countedQuantities["item-1"]).toBe("7");
+    expect(result.current.drafts.countedQuantities["item-1"]).toBe("7");
   });
 
   it("names the row whose count could not be saved, not only its product", async () => {
@@ -221,10 +224,10 @@ describe("useStockTakeCounting", () => {
 
     const { result } = await renderLoaded();
     act(() => {
-      result.current.handleQuantityChange("item-2", "7");
+      result.current.actions.handleQuantityChange("item-2", "7");
     });
     act(() => {
-      result.current.handleSaveItem("item-2");
+      result.current.actions.handleSaveItem("item-2");
     });
 
     await waitFor(() =>
@@ -249,10 +252,10 @@ describe("useStockTakeCounting", () => {
       const { result } = await renderLoaded();
 
       act(() => {
-        result.current.handleQuantityChange("item-1", text);
+        result.current.actions.handleQuantityChange("item-1", text);
       });
       act(() => {
-        result.current.handleSaveItem("item-1");
+        result.current.actions.handleSaveItem("item-1");
       });
       await settle();
 
@@ -281,13 +284,13 @@ describe("useStockTakeCounting", () => {
     // Seeding happens in an effect once the query resolves — waiting on a
     // fixed sleep instead of `waitFor` flakes under full-suite load.
     await waitFor(() => {
-      expect(result.current.countedQuantities["item-1"]).toBe("3");
+      expect(result.current.drafts.countedQuantities["item-1"]).toBe("3");
     });
 
     act(() => {
-      result.current.handleQuantityChange("item-1", "99");
+      result.current.actions.handleQuantityChange("item-1", "99");
     });
-    expect(result.current.countedQuantities["item-1"]).toBe("99");
+    expect(result.current.drafts.countedQuantities["item-1"]).toBe("99");
 
     // Return payload that differs (fresh updated_at) so React Query
     // structural sharing yields a NEW stockTake reference, exactly like
@@ -308,7 +311,7 @@ describe("useStockTakeCounting", () => {
     });
     // The refetched payload must not overwrite the user's edit.
     await waitFor(() => {
-      expect(result.current.countedQuantities["item-1"]).toBe("99");
+      expect(result.current.drafts.countedQuantities["item-1"]).toBe("99");
     });
   });
 
@@ -319,15 +322,15 @@ describe("useStockTakeCounting", () => {
 
     // item-1 is listed (seeded counted: 3); item-2 is a surplus.
     await waitFor(() => {
-      expect(result.current.countedQuantities["item-1"]).toBe("3");
+      expect(result.current.drafts.countedQuantities["item-1"]).toBe("3");
     });
     act(() => {
-      result.current.handleQuantityChange("item-2", "4");
+      result.current.actions.handleQuantityChange("item-2", "4");
     });
 
-    expect(result.current.totalCount).toBe(2);
-    expect(result.current.countedCount).toBe(1);
-    expect(result.current.surplusCount).toBe(1);
+    expect(result.current.totals.totalCount).toBe(2);
+    expect(result.current.totals.countedCount).toBe(1);
+    expect(result.current.totals.surplusCount).toBe(1);
   });
 
   it("derives location levels from stock take items", async () => {
@@ -357,7 +360,7 @@ describe("useStockTakeCounting", () => {
       ),
     );
     const { result } = await renderLoaded();
-    expect(result.current.locationLevels).toEqual(["A"]);
+    expect(result.current.filters.locationLevels).toEqual(["A"]);
   });
 
   // products in the location but not in the stock take snapshot
@@ -377,7 +380,9 @@ describe("useStockTakeCounting", () => {
       wrapper: createWrapper().wrapper,
     });
     await waitFor(() => {
-      expect(result.current.outsideItems.map((i) => i.id)).toEqual(["item-9"]);
+      expect(result.current.totals.outsideItems.map((i) => i.id)).toEqual([
+        "item-9",
+      ]);
     });
   });
 
@@ -402,7 +407,9 @@ describe("useStockTakeCounting", () => {
       wrapper: createWrapper().wrapper,
     });
     await waitFor(() => {
-      expect(result.current.outsideItems.map((i) => i.id)).toEqual(["item-8"]);
+      expect(result.current.totals.outsideItems.map((i) => i.id)).toEqual([
+        "item-8",
+      ]);
     });
   });
 
@@ -459,19 +466,23 @@ describe("useStockTakeCounting", () => {
     );
     const { result } = await renderLoaded();
     await waitFor(() =>
-      expect(result.current.outsideItems.map((item) => item.id)).toEqual([
-        "item-9",
-      ]),
+      expect(result.current.totals.outsideItems.map((item) => item.id)).toEqual(
+        ["item-9"],
+      ),
     );
 
     act(() => {
-      result.current.handleAddItem(result.current.outsideItems[0]);
+      result.current.adding.handleAddItem(
+        result.current.totals.outsideItems[0],
+      );
     });
 
     await waitFor(() => expect(posts).toHaveLength(1));
     expect(posts[0]).toEqual({ item_id: "item-9" });
-    expect(result.current.countedQuantities["item-9"]).toBe("");
-    await waitFor(() => expect(result.current.outsideItems).toHaveLength(0));
+    expect(result.current.drafts.countedQuantities["item-9"]).toBe("");
+    await waitFor(() =>
+      expect(result.current.totals.outsideItems).toHaveLength(0),
+    );
   });
 
   // Creating a product on the fly must POST /items in the
@@ -505,7 +516,7 @@ describe("useStockTakeCounting", () => {
     const { result } = await renderLoaded();
 
     act(() => {
-      result.current.handleAddNewItem({
+      result.current.adding.handleAddNewItem({
         name: "New Product",
         barcode: "BRC-1",
         quantity: 2,
@@ -555,7 +566,7 @@ describe("useStockTakeCounting", () => {
     const { result } = await renderLoaded();
 
     act(() => {
-      result.current.handleSaveItem("item-1");
+      result.current.actions.handleSaveItem("item-1");
     });
 
     await waitFor(() => expect(patches.length).toBe(1));
@@ -581,11 +592,11 @@ describe("useStockTakeCounting", () => {
     );
 
     act(() => {
-      result.current.handleSaveItem("item-1");
-      result.current.handleQuantityChange("item-2", "4");
+      result.current.actions.handleSaveItem("item-1");
+      result.current.actions.handleQuantityChange("item-2", "4");
     });
     act(() => {
-      result.current.handleSaveItem("item-2");
+      result.current.actions.handleSaveItem("item-2");
     });
     await until(() => sent.length > 0);
     expect(sent).toHaveLength(1);
@@ -615,10 +626,10 @@ describe("useStockTakeCounting", () => {
     const { result } = await renderLoaded();
 
     act(() => {
-      result.current.handleQuantityChange("item-2", "4");
+      result.current.actions.handleQuantityChange("item-2", "4");
     });
     act(() => {
-      result.current.handleSaveItem("item-2");
+      result.current.actions.handleSaveItem("item-2");
     });
 
     await waitFor(() => expect(posts.length).toBe(1));
@@ -641,7 +652,7 @@ describe("useStockTakeCounting", () => {
     );
 
     const { result } = await renderLoaded();
-    expect(result.current.isSavingCounts).toBe(false);
+    expect(result.current.totals.isSavingCounts).toBe(false);
 
     act(() => {
       result.current.shelfCounting.countFoundOnShelf("item-2", {
@@ -649,10 +660,14 @@ describe("useStockTakeCounting", () => {
         path: "Kitchen / A",
       } as never);
     });
-    await waitFor(() => expect(result.current.isSavingCounts).toBe(true));
+    await waitFor(() =>
+      expect(result.current.totals.isSavingCounts).toBe(true),
+    );
 
     release();
-    await waitFor(() => expect(result.current.isSavingCounts).toBe(false));
+    await waitFor(() =>
+      expect(result.current.totals.isSavingCounts).toBe(false),
+    );
   });
 
   // Closing a shelf writes 0 into what nobody counted on it: while that
@@ -690,15 +705,19 @@ describe("useStockTakeCounting", () => {
       void result.current.shelfCounting.closeShelf();
     });
     await waitFor(() =>
-      expect(result.current.confirmDialogProps.open).toBe(true),
+      expect(result.current.ending.confirmDialogProps.open).toBe(true),
     );
-    expect(result.current.isSavingCounts).toBe(false);
+    expect(result.current.totals.isSavingCounts).toBe(false);
 
-    act(() => result.current.confirmDialogProps.onConfirm());
-    await waitFor(() => expect(result.current.isSavingCounts).toBe(true));
+    act(() => result.current.ending.confirmDialogProps.onConfirm());
+    await waitFor(() =>
+      expect(result.current.totals.isSavingCounts).toBe(true),
+    );
 
     release();
-    await waitFor(() => expect(result.current.isSavingCounts).toBe(false));
+    await waitFor(() =>
+      expect(result.current.totals.isSavingCounts).toBe(false),
+    );
   });
 
   // A number typed into the box is one button press away from being a count,
@@ -739,52 +758,52 @@ describe("useStockTakeCounting", () => {
       const { result } = renderHook(() => useStockTakeCounting("st-1"), {
         wrapper: createWrapper().wrapper,
       });
-      await waitFor(() => expect(result.current.countedCount).toBe(1));
+      await waitFor(() => expect(result.current.totals.countedCount).toBe(1));
 
       act(() => {
-        result.current.handleQuantityChange("item-2", "20");
+        result.current.actions.handleQuantityChange("item-2", "20");
       });
 
-      expect(result.current.countedQuantities["item-2"]).toBe("20");
-      expect(result.current.countedCount).toBe(1);
-      expect(result.current.progress).toBe(50);
+      expect(result.current.drafts.countedQuantities["item-2"]).toBe("20");
+      expect(result.current.totals.countedCount).toBe(1);
+      expect(result.current.totals.progress).toBe(50);
     });
 
     it("is not counted as a discrepancy", async () => {
       const { result } = renderHook(() => useStockTakeCounting("st-1"), {
         wrapper: createWrapper().wrapper,
       });
-      await waitFor(() => expect(result.current.countedCount).toBe(1));
-      expect(result.current.discrepanciesCount).toBe(0);
+      await waitFor(() => expect(result.current.totals.countedCount).toBe(1));
+      expect(result.current.totals.discrepanciesCount).toBe(0);
 
       act(() => {
-        result.current.handleQuantityChange("item-2", "20");
+        result.current.actions.handleQuantityChange("item-2", "20");
       });
 
-      expect(result.current.discrepanciesCount).toBe(0);
-      expect(result.current.hasDiscrepancy("item-2")).toBe(false);
-      expect(result.current.getDiscrepancyType("item-2")).toBeNull();
+      expect(result.current.totals.discrepanciesCount).toBe(0);
+      expect(result.current.drafts.hasDiscrepancy("item-2")).toBe(false);
+      expect(result.current.drafts.getDiscrepancyType("item-2")).toBeNull();
     });
 
     it("is named on its own row and in the summary", async () => {
       const { result } = renderHook(() => useStockTakeCounting("st-1"), {
         wrapper: createWrapper().wrapper,
       });
-      await waitFor(() => expect(result.current.countedCount).toBe(1));
+      await waitFor(() => expect(result.current.totals.countedCount).toBe(1));
       // The drafts are seeded a tick after the server rows arrive; the first
       // line reads as saved once its count has been seeded.
       await waitFor(() =>
-        expect(result.current.isUnsaved("item-1")).toBe(false),
+        expect(result.current.drafts.isUnsaved("item-1")).toBe(false),
       );
-      expect(result.current.unsavedCount).toBe(0);
+      expect(result.current.totals.unsavedCount).toBe(0);
 
       act(() => {
-        result.current.handleQuantityChange("item-2", "20");
+        result.current.actions.handleQuantityChange("item-2", "20");
       });
 
-      expect(result.current.unsavedCount).toBe(1);
-      expect(result.current.isUnsaved("item-2")).toBe(true);
-      expect(result.current.isUnsaved("item-1")).toBe(false);
+      expect(result.current.totals.unsavedCount).toBe(1);
+      expect(result.current.drafts.isUnsaved("item-2")).toBe(true);
+      expect(result.current.drafts.isUnsaved("item-1")).toBe(false);
     });
 
     it("reads a note typed on a counted line as unsaved, and a cleared one too", async () => {
@@ -803,29 +822,32 @@ describe("useStockTakeCounting", () => {
       const { result } = renderHook(() => useStockTakeCounting("st-1"), {
         wrapper: createWrapper().wrapper,
       });
-      await waitFor(() => expect(result.current.countedCount).toBe(1));
+      await waitFor(() => expect(result.current.totals.countedCount).toBe(1));
       // The hook settles the saved note a tick after the count appears.
       await waitFor(() =>
-        expect(result.current.isUnsaved("item-1")).toBe(false),
+        expect(result.current.drafts.isUnsaved("item-1")).toBe(false),
       );
 
       act(() => {
-        result.current.setNotes((prev) => ({ ...prev, "item-1": "" }));
+        result.current.actions.setNotes((prev) => ({ ...prev, "item-1": "" }));
       });
-      expect(result.current.isUnsaved("item-1")).toBe(true);
+      expect(result.current.drafts.isUnsaved("item-1")).toBe(true);
 
       act(() => {
-        result.current.setNotes((prev) => ({
+        result.current.actions.setNotes((prev) => ({
           ...prev,
           "item-1": "Dented box",
         }));
       });
-      expect(result.current.isUnsaved("item-1")).toBe(false);
+      expect(result.current.drafts.isUnsaved("item-1")).toBe(false);
 
       act(() => {
-        result.current.setNotes((prev) => ({ ...prev, "item-1": "Torn lid" }));
+        result.current.actions.setNotes((prev) => ({
+          ...prev,
+          "item-1": "Torn lid",
+        }));
       });
-      expect(result.current.isUnsaved("item-1")).toBe(true);
+      expect(result.current.drafts.isUnsaved("item-1")).toBe(true);
     });
 
     it("holds the navigation gate until it is saved", async () => {
@@ -833,11 +855,11 @@ describe("useStockTakeCounting", () => {
         () => useStockTakeCounting("st-1"),
         { wrapper: createWrapper().wrapper },
       );
-      await waitFor(() => expect(result.current.countedCount).toBe(1));
+      await waitFor(() => expect(result.current.totals.countedCount).toBe(1));
       expect(useFormGuardStore.getState().dirtyForm).toBeNull();
 
       act(() => {
-        result.current.handleQuantityChange("item-1", "7");
+        result.current.actions.handleQuantityChange("item-1", "7");
       });
       await waitFor(() =>
         expect(useFormGuardStore.getState().dirtyForm).not.toBeNull(),
@@ -845,14 +867,14 @@ describe("useStockTakeCounting", () => {
 
       // Typing the saved number back leaves nothing to lose.
       act(() => {
-        result.current.handleQuantityChange("item-1", "5");
+        result.current.actions.handleQuantityChange("item-1", "5");
       });
       await waitFor(() =>
         expect(useFormGuardStore.getState().dirtyForm).toBeNull(),
       );
 
       act(() => {
-        result.current.handleQuantityChange("item-1", "7");
+        result.current.actions.handleQuantityChange("item-1", "7");
       });
       await waitFor(() =>
         expect(useFormGuardStore.getState().dirtyForm).not.toBeNull(),
@@ -892,13 +914,13 @@ describe("useStockTakeCounting", () => {
       const { result } = renderHook(() => useStockTakeCounting("st-1"), {
         wrapper: createWrapper().wrapper,
       });
-      await waitFor(() => expect(result.current.countedCount).toBe(1));
+      await waitFor(() => expect(result.current.totals.countedCount).toBe(1));
 
       // 103 against 100 is a difference; inside a 5% tolerance it is not a
       // discrepancy, and the screen must not invent one.
-      expect(result.current.hasDiscrepancy("item-1")).toBe(false);
-      expect(result.current.getDiscrepancyType("item-1")).toBeNull();
-      expect(result.current.discrepanciesCount).toBe(0);
+      expect(result.current.drafts.hasDiscrepancy("item-1")).toBe(false);
+      expect(result.current.drafts.getDiscrepancyType("item-1")).toBeNull();
+      expect(result.current.totals.discrepanciesCount).toBe(0);
     });
 
     it("follows the server when the difference is outside it", async () => {
@@ -910,11 +932,13 @@ describe("useStockTakeCounting", () => {
       const { result } = renderHook(() => useStockTakeCounting("st-1"), {
         wrapper: createWrapper().wrapper,
       });
-      await waitFor(() => expect(result.current.countedCount).toBe(1));
+      await waitFor(() => expect(result.current.totals.countedCount).toBe(1));
 
-      expect(result.current.hasDiscrepancy("item-1")).toBe(true);
-      expect(result.current.getDiscrepancyType("item-1")).toBe("surplus");
-      expect(result.current.discrepanciesCount).toBe(1);
+      expect(result.current.drafts.hasDiscrepancy("item-1")).toBe(true);
+      expect(result.current.drafts.getDiscrepancyType("item-1")).toBe(
+        "surplus",
+      );
+      expect(result.current.totals.discrepanciesCount).toBe(1);
     });
 
     /** A unit found on another location of the count keeps its one row,
@@ -941,9 +965,11 @@ describe("useStockTakeCounting", () => {
       const { result } = renderHook(() => useStockTakeCounting("st-1"), {
         wrapper: createWrapper().wrapper,
       });
-      await waitFor(() => expect(result.current.countedCount).toBe(1));
+      await waitFor(() => expect(result.current.totals.countedCount).toBe(1));
 
-      expect(result.current.getDiscrepancyType("item-1")).toBe("surplus");
+      expect(result.current.drafts.getDiscrepancyType("item-1")).toBe(
+        "surplus",
+      );
     });
   });
 });
