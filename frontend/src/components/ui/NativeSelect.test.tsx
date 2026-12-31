@@ -124,4 +124,17 @@ describe("NativeSelect marked invalid by its form", () => {
       "true",
     );
   });
+
+  it("is its chosen words over a dashed rule when written on a line", () => {
+    const { container } = render(
+      <NativeSelect aria-label="Unit" line>
+        <option value="min">min</option>
+      </NativeSelect>,
+    );
+
+    const select = screen.getByRole("combobox", { name: "Unit" });
+    expect(select).toHaveClass("border-b", "border-dashed", "px-0");
+    expect(select).not.toHaveClass("w-full", "rounded-lg");
+    expect(container.querySelector("svg")).toBeNull();
+  });
 });

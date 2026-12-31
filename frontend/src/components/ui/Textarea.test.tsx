@@ -41,4 +41,12 @@ describe("Textarea marked invalid by its form", () => {
     render(<Textarea label="Name" aria-invalid />);
     expect(screen.getByRole("textbox")).toHaveClass("border-red-500");
   });
+
+  it("starts one line tall when asked to, and stays boxed", () => {
+    render(<Textarea aria-label="Next step" oneLine />);
+
+    const field = screen.getByRole("textbox", { name: "Next step" });
+    expect(field).toHaveClass("min-h-control", "resize-none", "rounded-lg");
+    expect(field).not.toHaveClass("min-h-24");
+  });
 });

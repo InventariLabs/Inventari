@@ -141,7 +141,7 @@ _LABELS = {
     'Shelf life': ('items', 'shelfLife.title'),
     'Edit product': ('items', 'editItem'),
     'Ingredients and allergens': ('labels', 'composition.label'),
-    'How many does one batch make?': ('maker', 'newRecipe.piecesLabel'),
+    'How many does it make at a time?': ('maker', 'newRecipe.piecesLabel'),
     'Processing loss': ('maker', 'processingLoss.label'),
     'Make it the main recipe': ('maker', 'detail.setAsDefault'),
     'Shop price': ('maker', 'detail.cost.shopPrice'),

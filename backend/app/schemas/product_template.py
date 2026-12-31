@@ -126,8 +126,8 @@ class ProductTemplateNutritionUpdate(BaseModel):
 class ProductTemplateDefinitionUpdate(BaseModel):
     """Request body for PATCH /items/product-templates/{id}.
 
-    Only the fields sent are written; a weight or volume sent as null is
-    cleared. A product keeps a name and a unit: neither takes a null, and
+    Only the fields sent are written; a weight, a volume or the days sent as
+    null are cleared. A product keeps a name and a unit: neither takes a null, and
     their defaults only make them optional to send.
     """
 
@@ -141,6 +141,8 @@ class ProductTemplateDefinitionUpdate(BaseModel):
     #: What one unit of the product holds, and in which unit.
     volume_value: ProductMeasure | None = None
     volume_uom_id: UUID | None = None
+    #: How many days the goods keep sealed.
+    shelf_life_days: ShelfLifeDays | None = None
 
 
 class ProductTemplateMerge(BaseModel):

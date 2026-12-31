@@ -606,6 +606,8 @@ export const queryKeys = {
       ["maker", "bom", "summary", "batch", [...templateIds].sort()] as const,
     bomParents: ["maker", "bom", "parents"] as const,
     bomTemplateIds: () => ["maker", "bom", "template-ids"] as const,
+    /** The products a typed ingredient line may mean. */
+    lineProducts: (name: string) => ["maker", "line-products", name] as const,
     bomWhereUsed: ["maker", "bom", "where-used"] as const,
     bomCostEstimate: (templateId: string, recipeId?: string, qty?: string) =>
       [

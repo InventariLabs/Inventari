@@ -13,6 +13,8 @@ export interface TextareaProps extends React.TextareaHTMLAttributes<HTMLTextArea
   labelClassName?: string;
   /** A line to write on in place of the boxed field. */
   line?: boolean;
+  /** A boxed field one line tall until its text asks for more. */
+  oneLine?: boolean;
 }
 
 const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
@@ -24,6 +26,7 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
       wrapperClassName,
       labelClassName,
       line,
+      oneLine,
       id,
       required,
       "aria-required": ariaRequired,
@@ -79,7 +82,9 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
             "focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500",
             "transition-all duration-200",
             "disabled:opacity-50 disabled:cursor-not-allowed",
-            "min-h-24 resize-y",
+            oneLine
+              ? "min-h-control resize-none md:min-h-10"
+              : "min-h-24 resize-y",
             // One line tall until the text asks for more.
             writingLineClasses(
               line,

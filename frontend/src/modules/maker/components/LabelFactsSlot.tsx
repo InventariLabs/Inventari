@@ -59,7 +59,7 @@ function toggled(list: AllergenKey[], key: AllergenKey): AllergenKey[] {
 }
 
 /** One list as fourteen checkboxes: what the product contains, or may. */
-function AllergenChoice({
+export function AllergenChoice({
   legend,
   value,
   disabled,

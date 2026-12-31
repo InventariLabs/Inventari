@@ -2,19 +2,22 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { useLocation, useNavigate } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
 import { Save } from "lucide-react";
 import { toast } from "sonner";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import {
   AccessRefused,
   hasHistoryToPop,
+  PageActions,
+  PHONE_QUERY,
   useFormGuard,
   useHasPermission,
+  useMediaQuery,
 } from "@/module-sdk";
 import { useCanManage, useCanWrite } from "@/hooks/useCanWrite";
-import { Button } from "@/components/ui/Button";
+import { queryKeys } from "@/hooks/queries/keys";
 import { Card } from "@/components/ui/Card";
-import { Input } from "@/components/ui/Input";
 import { QueryFailure } from "@/components/ui/QueryResult";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
 import {
@@ -22,28 +25,46 @@ import {
   extractApiErrorCode,
   apiErrorStatus,
 } from "@/lib/errors";
-import { unitLabel } from "@/lib/i18nHelpers";
-import { formatQuantityLocale, typedDecimal } from "@/utils/formatters";
+import { typedDecimal } from "@/utils/formatters";
 import {
   getUomCategoryName,
   useFlatUoms,
   useUoms,
 } from "@/modules/shared/hooks/useUoms";
-import { ProductSearchInput } from "@/modules/maker/components/ProductSearchInput";
+import { NewRecipeHeading } from "@/modules/maker/components/NewRecipeHeading";
 import {
   NewRecipeIngredients,
-  type DraftIngredient,
-  type DraftIngredientError,
+  type IngredientDraft,
 } from "@/modules/maker/components/NewRecipeIngredients";
+import { NewRecipeMore } from "@/modules/maker/components/NewRecipeMore";
 import {
   EMPTY_STEP,
   NewRecipeSteps,
   type DraftStep,
 } from "@/modules/maker/components/NewRecipeSteps";
+import { NewRecipeYield } from "@/modules/maker/components/NewRecipeYield";
 import { useCreateMakerRecipe } from "@/modules/maker/hooks/useRecipes";
 import { useTemplateIdsWithBom } from "@/modules/maker/hooks/useBom";
-import type { ProductOption } from "@/modules/maker/api/products";
+import {
+  EMPTY_MORE,
+  moreChanged,
+  useNewRecipeMore,
+  validDays,
+  validPrice,
+  type MoreDraft,
+} from "@/modules/maker/hooks/useNewRecipeMore";
+import {
+  makerProductsApi,
+  type ProductOption,
+} from "@/modules/maker/api/products";
+import {
+  batchGrams,
+  isStaged,
+  lineRefusal,
+  type DraftIngredient,
+} from "@/modules/maker/lib/draftIngredient";
 import type { RecipeCatalogLocationState } from "@/modules/maker/types/maker";
+import type { Uom } from "@/types";
 
 /** What the last save refused, each sentence kept until its field is fixed. */
 interface FormErrors {
@@ -51,8 +72,10 @@ interface FormErrors {
   name?: string;
   loss?: string;
   made?: string;
-  /** One entry per refused row, keyed by the row itself. */
-  ingredients: Record<string, DraftIngredientError>;
+  price?: string;
+  days?: string;
+  /** A line still standing in an ingredient field. */
+  pending?: string;
 }
 
 /**
@@ -65,7 +88,9 @@ const ASK_WHAT_IT_MAKES = new Set([
   "RECIPE_LOSS_OUTPUT_UNWEIGHED",
 ]);
 
-const NO_ERRORS: FormErrors = { ingredients: {} };
+const NO_ERRORS: FormErrors = {};
+
+const NO_INGREDIENTS: IngredientDraft = { rows: [], line: "", edit: null };
 
 function positive(text: string): boolean {
   const n = Number(typedDecimal(text));
@@ -77,6 +102,11 @@ function stored(minutes: string): string | null {
   return minutes.trim() === "" ? null : minutes.trim();
 }
 
+/** A line typed or changed that Enter has not written yet. */
+function unwritten({ line, edit }: IngredientDraft): boolean {
+  return line.trim() !== "" || (!!edit && edit.text !== edit.original);
+}
+
 interface Draft {
   product: ProductOption | null;
   askName: boolean;
@@ -84,7 +114,9 @@ interface Draft {
   loss: string;
   /** How much a batch makes, when it is asked outright; null when not. */
   made: string | null;
-  rows: DraftIngredient[];
+  more: MoreDraft;
+  canEditDays: boolean;
+  ingredients: IngredientDraft;
 }
 
 function validLoss(loss: string): boolean {
@@ -93,57 +125,40 @@ function validLoss(loss: string): boolean {
   return n >= 0 && n < 100;
 }
 
-/** Why one ingredient row cannot be saved, each sentence under its field. */
-function ingredientIssues(
-  t: TFunction<"maker">,
-  row: DraftIngredient,
-): DraftIngredientError {
-  return {
-    qty: positive(row.qty) ? undefined : t("newRecipe.errors.qty"),
-    unitMessage: row.uomId ? undefined : t("newRecipe.errors.unit"),
-  };
-}
-
 /** Every field the draft cannot be saved with, each with its sentence. */
 function validateDraft(t: TFunction<"maker">, draft: Draft): FormErrors {
-  const ingredients: FormErrors["ingredients"] = {};
-  for (const row of draft.rows) {
-    const issues = ingredientIssues(t, row);
-    if (issues.qty || issues.unitMessage) {
-      ingredients[row.key] = issues;
-    }
-  }
+  const when = (broken: boolean, sentence: string) =>
+    broken ? sentence : undefined;
   return {
-    product: draft.product ? undefined : t("newRecipe.errors.product"),
-    name:
-      draft.askName && !draft.name.trim()
-        ? t("newRecipe.errors.name")
-        : undefined,
-    loss: validLoss(draft.loss) ? undefined : t("expectedLoss.invalid"),
-    made:
-      draft.made === null || positive(draft.made)
-        ? undefined
-        : t("newRecipe.errors.made"),
-    ingredients,
+    product: when(!draft.product, t("newRecipe.errors.product")),
+    name: when(draft.askName && !draft.name.trim(), t("newRecipe.errors.name")),
+    loss: when(!validLoss(draft.loss), t("expectedLoss.invalid")),
+    made: when(
+      draft.made !== null && !positive(draft.made),
+      t("newRecipe.errors.made"),
+    ),
+    price: when(!validPrice(draft.more.price), t("newRecipe.errors.price")),
+    days: when(
+      draft.canEditDays && !validDays(draft.more.days),
+      t("newRecipe.errors.days"),
+    ),
+    pending: when(
+      unwritten(draft.ingredients),
+      t("newRecipe.errors.pendingLine"),
+    ),
   };
 }
 
-/**
- * The row messages of the last save that still apply: one goes once its field
- * can be saved, and a row the save did not refuse stays quiet.
- */
-function shownIngredientErrors(
+/** Whether a row may not be saved; it says why under itself. */
+function refusedRows(
+  t: TFunction<"maker">,
+  uoms: Uom[],
   rows: DraftIngredient[],
-  refused: Record<string, DraftIngredientError>,
-): DraftIngredientError[] {
-  return rows.map((row) => {
-    const found = refused[row.key];
-    if (!found) return {};
-    return {
-      qty: found.qty && !positive(row.qty) ? found.qty : undefined,
-      unitMessage:
-        found.unitMessage && !row.uomId ? found.unitMessage : undefined,
-    };
+  output: ProductOption | null,
+): boolean {
+  return rows.some((row) => {
+    const others = rows.filter((other) => other !== row);
+    return !!lineRefusal({ t, uoms, others, output }, row.product, row.uomId);
   });
 }
 
@@ -159,154 +174,28 @@ interface ShownErrorsInput {
   asksLoss: boolean;
   loss: string;
   made: string;
+  more: MoreDraft;
+  ingredients: IngredientDraft;
 }
 
 /** The messages of the last save that still apply to the draft as typed. */
 function shownErrors(draft: ShownErrorsInput): FormErrors {
-  const nameError =
-    draft.errors.name &&
-    (draft.refusedName !== null
+  const { errors, more } = draft;
+  const nameStands =
+    draft.refusedName !== null
       ? draft.name.trim() === draft.refusedName
-      : draft.askName && !draft.name.trim())
-      ? draft.errors.name
-      : undefined;
-  const lossError =
-    draft.errors.loss && draft.asksLoss && !validLoss(draft.loss)
-      ? draft.errors.loss
-      : undefined;
-  const madeError =
-    draft.errors.made && !positive(draft.made) ? draft.errors.made : undefined;
+      : draft.askName && !draft.name.trim();
+  const still = (sentence: string | undefined, stands: boolean) =>
+    stands ? sentence : undefined;
   return {
-    ...draft.errors,
-    name: nameError,
-    loss: lossError,
-    made: madeError,
+    product: errors.product,
+    name: still(errors.name, nameStands),
+    loss: still(errors.loss, draft.asksLoss && !validLoss(draft.loss)),
+    made: still(errors.made, !positive(draft.made)),
+    price: still(errors.price, !validPrice(more.price)),
+    days: still(errors.days, !validDays(more.days)),
+    pending: still(errors.pending, unwritten(draft.ingredients)),
   };
-}
-
-/** What a typed loss means for one unit going in, or what the field is for. */
-function lossDescription(
-  t: TFunction<"maker">,
-  loss: string,
-  unitSymbol: string,
-): string {
-  const out = 1 - Number(typedDecimal(loss)) / 100;
-  if (loss.trim() === "" || !unitSymbol || !(out > 0 && out <= 1)) {
-    return t("newRecipe.lossHint");
-  }
-  return t("newRecipe.lossOut", {
-    unit: unitLabel(t, unitSymbol),
-    out: formatQuantityLocale(out, 3),
-  });
-}
-
-function hasErrors(found: FormErrors): boolean {
-  return Boolean(
-    found.product ||
-    found.name ||
-    found.loss ||
-    found.made ||
-    Object.keys(found.ingredients).length > 0,
-  );
-}
-
-interface YieldCardProps {
-  asksLoss: boolean;
-  loss: string;
-  onLoss: (value: string) => void;
-  made: string;
-  onMade: (value: string) => void;
-  errors: FormErrors;
-  unitSymbol: string;
-}
-
-/**
- * How much a batch makes, last on the page: the optional expected loss of a
- * weighed batch, or the quantity itself, asked outright.
- */
-function YieldCard({
-  asksLoss,
-  loss,
-  onLoss,
-  made,
-  onMade,
-  errors,
-  unitSymbol,
-}: YieldCardProps) {
-  const { t } = useTranslation("maker");
-  return (
-    <Card className="p-4 space-y-3">
-      <h3 className="text-sm font-semibold text-on">
-        {t("newRecipe.yieldTitle")}{" "}
-        {asksLoss && (
-          <span className="text-xs font-normal text-on-muted">
-            {t("newRecipe.optional")}
-          </span>
-        )}
-      </h3>
-      {asksLoss ? (
-        <Input
-          inputMode="decimal"
-          label={t("processingLoss.label")}
-          value={loss}
-          onChange={(e) => onLoss(e.target.value)}
-          error={errors.loss}
-          suffix="%"
-          description={lossDescription(t, loss, unitSymbol)}
-          wrapperClassName="max-w-xs"
-          data-testid="maker-new-recipe-loss"
-        />
-      ) : (
-        <Input
-          inputMode="decimal"
-          label={t("newRecipe.piecesLabel")}
-          value={made}
-          onChange={(e) => onMade(e.target.value)}
-          error={errors.made}
-          suffix={unitLabel(t, unitSymbol)}
-          description={t("newRecipe.piecesHint")}
-          wrapperClassName="max-w-xs"
-          data-testid="maker-new-recipe-pieces"
-        />
-      )}
-    </Card>
-  );
-}
-
-/**
- * What stands above the product field: the refusal after a save or, while a
- * name is being typed, the same instruction as a warning, since typing a name
- * does not pick it.
- */
-function ProductFieldNote({
-  error,
-  typed,
-}: {
-  error: string | undefined;
-  typed: boolean;
-}) {
-  const { t } = useTranslation("maker");
-  if (error) {
-    return (
-      <p
-        className="mb-1 text-xs text-red-600"
-        role="alert"
-        data-testid="maker-new-recipe-product-error"
-      >
-        {error}
-      </p>
-    );
-  }
-  if (!typed) return null;
-  return (
-    <p
-      className="mb-1 text-xs text-on-warning"
-      role="status"
-      data-testid="maker-new-recipe-product-unpicked"
-    >
-      {t("newRecipe.errors.product")}
-    </p>
-  );
 }
 
 /** Saving a new recipe asks for the module's write and its manage right. */
@@ -351,10 +240,84 @@ function useWayOut(canRead: boolean) {
 }
 
 /**
- * A new recipe in the order a cook writes one: what it makes, what goes in, how
- * it is done and, last and only if known, how much it loses. Nothing is saved
- * before the whole recipe is. The save button is never disabled: a missing
- * field says so under itself.
+ * Creates the products the lines name that nobody had yet, one at a time, and
+ * tells the draft of each, so a second try does not create it again.
+ */
+function useCreateStaged() {
+  const queryClient = useQueryClient();
+  return async (
+    rows: DraftIngredient[],
+    created: (rows: DraftIngredient[]) => void,
+  ): Promise<DraftIngredient[]> => {
+    const done = [...rows];
+    for (const [index, row] of done.entries()) {
+      if (!isStaged(row.product)) continue;
+      const product = await makerProductsApi.create(
+        row.product.name,
+        row.product.uom_id as string,
+      );
+      done[index] = { ...row, product };
+      created([...done]);
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.productTemplates.count,
+      });
+    }
+    return done;
+  };
+}
+
+/** Cancel and Save, in the header or, on a phone, in the bar at the bottom. */
+function useRecipeHeader(
+  backTo: string,
+  saving: boolean,
+  shown: boolean,
+  onCancel: () => void,
+  onSave: () => void,
+) {
+  const { t } = useTranslation(["maker", "common"]);
+  const { setHeader } = useModulePageHeader();
+  const phone = useMediaQuery(PHONE_QUERY);
+  // The header is set once; the presses reach the draft as it is now.
+  const press = useRef({ onCancel, onSave });
+  press.current = { onCancel, onSave };
+
+  useEffect(() => {
+    setHeader({
+      title: t("newRecipe.title"),
+      backTo,
+      actions: shown ? (
+        <PageActions
+          actions={[
+            {
+              id: "cancel",
+              label: t("create.cancel"),
+              role: "second",
+              variant: "ghost",
+              onSelect: () => press.current.onCancel(),
+              testId: "maker-new-recipe-cancel",
+            },
+            {
+              id: "save",
+              label: phone ? t("common:actions.save") : t("newRecipe.save"),
+              role: "next",
+              variant: "primary",
+              icon: <Save size={16} />,
+              isLoading: saving,
+              onSelect: () => press.current.onSave(),
+              testId: "maker-new-recipe-save",
+            },
+          ]}
+        />
+      ) : undefined,
+    });
+  }, [t, setHeader, backTo, saving, shown, phone]);
+}
+
+/**
+ * A new recipe written like a card: what it makes on top, what goes in beside
+ * how it is done, and last how much it loses. Nothing is saved before the whole
+ * recipe is. The save button is never disabled: a missing field says so under
+ * itself.
  *
  * A weighed product is asked its expected loss, from which the yield follows;
  * left empty, a batch makes what goes in. A counted product is asked how many
@@ -364,14 +327,15 @@ function useWayOut(canRead: boolean) {
 export default function RecipeNewPage() {
   const { t } = useTranslation("maker");
   const location = useLocation();
-  const { setHeader } = useModulePageHeader();
   const canSave = useCanSaveRecipe();
   // A role may write recipes without reading them. The list of products that
   // have one is then not asked for, and the server's refusal of a taken name
   // asks for another.
   const canRead = useHasPermission("maker:read");
   const { backTo, leaveFor } = useWayOut(canRead);
+  const phone = useMediaQuery(PHONE_QUERY);
   const createMutation = useCreateMakerRecipe();
+  const createStaged = useCreateStaged();
   const flatUoms = useFlatUoms();
   const uoms = flatUoms.data ?? [];
   const { data: categories } = useUoms();
@@ -387,44 +351,59 @@ export default function RecipeNewPage() {
   // What stands in the product field while nothing is picked from its list.
   const [typedProduct, setTypedProduct] = useState("");
   const [nameTaken, setNameTaken] = useState(false);
-  const [rows, setRows] = useState<DraftIngredient[]>([]);
+  const [ingredients, setIngredients] = useState(NO_INGREDIENTS);
   const [steps, setSteps] = useState<DraftStep[]>([EMPTY_STEP]);
   const [loss, setLoss] = useState("");
   const [made, setMade] = useState("");
   // A weighed batch the server could not weigh: how much it makes is asked.
   const [madeAsked, setMadeAsked] = useState(false);
+  const [more, setMore] = useState<MoreDraft>(EMPTY_MORE);
+  const [moreOpen, setMoreOpen] = useState(false);
   const [errors, setErrors] = useState<FormErrors>(NO_ERRORS);
   // What the name field held when the server refused a name as taken; null
   // when it refused none.
   const [refusedName, setRefusedName] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  // Sent under the product's name: the list of products with a recipe then
+  // holds this one because of this very save.
+  const [sentUnnamed, setSentUnnamed] = useState(false);
+  // A second press before the page redraws must not send a second recipe.
+  const sending = useRef(false);
   const productField = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    setHeader({
-      title: t("newRecipe.title"),
-      subtitle: t("newRecipe.subtitle"),
-      backTo,
-    });
-  }, [t, setHeader, backTo]);
+  const productMore = useNewRecipeMore(
+    product?.product_template_id ?? null,
+    more,
+    moreOpen,
+  );
 
   const dirty =
     product !== null ||
-    rows.length > 0 ||
-    steps.some((step) => step.text.trim() !== "");
+    ingredients.rows.length > 0 ||
+    unwritten(ingredients) ||
+    steps.some((step) => step.text.trim() !== "") ||
+    moreChanged(more);
   useFormGuard(dirty && !createMutation.isSuccess, t("newRecipe.title"));
+  useRecipeHeader(
+    backTo,
+    saving,
+    canSave,
+    () => leaveFor("/maker"),
+    () => void save(),
+  );
 
   // Two recipes of one product cannot share a name.
   const askName =
     product !== null &&
-    (nameTaken || withRecipe.includes(product.product_template_id));
+    (nameTaken ||
+      (!sentUnnamed && withRecipe.includes(product.product_template_id)));
   const unitSymbol =
     uoms.find((uom) => uom.id === product?.uom_id)?.symbol ?? "";
   const weighed = getUomCategoryName(categories, product?.uom_id) === "Weight";
   const asksLoss = (weighed || !product) && !madeAsked;
 
   // A save's messages follow the fields as typed: each goes once its value can
-  // be saved, and an ingredient added after the save stays quiet.
+  // be saved.
   const visibleErrors = shownErrors({
     errors,
     askName,
@@ -433,8 +412,9 @@ export default function RecipeNewPage() {
     asksLoss,
     loss,
     made,
+    more,
+    ingredients,
   });
-  const ingredientErrors = shownIngredientErrors(rows, errors.ingredients);
 
   function pick(next: ProductOption | null) {
     setProduct(next);
@@ -443,23 +423,53 @@ export default function RecipeNewPage() {
     setNameTaken(false);
     setRefusedName(null);
     setMadeAsked(false);
+    // These two belong to the product that was picked before.
+    setMore((prev) => ({ ...prev, days: null, allergens: null }));
     setErrors((prev) => ({ ...prev, product: undefined, name: undefined }));
   }
 
-  function save() {
+  function refused(err: unknown) {
+    if (apiErrorStatus(err) === 409) {
+      setNameTaken(true);
+      setRefusedName(name.trim());
+      setErrors((prev) => ({ ...prev, name: t("newRecipe.errors.nameTaken") }));
+      return;
+    }
+    const message = extractApiError(err, t("createRecipe.errors.create"));
+    if (ASK_WHAT_IT_MAKES.has(extractApiErrorCode(err) ?? "")) {
+      setMadeAsked(true);
+      setErrors((prev) => ({ ...prev, made: message }));
+      return;
+    }
+    setSaveError(message);
+  }
+
+  /** The recipe stands; what of its product did not save is said, and where. */
+  async function saved(recipeId: string) {
+    const failed = await productMore.save();
+    if (failed.length === 0) toast.success(t("createRecipe.success"));
+    for (const part of failed) toast.error(t(`newRecipe.notSaved.${part}`));
+    leaveFor(`/maker/recipes/${recipeId}`);
+  }
+
+  /** The draft's refusals, shown; whether it may be sent. */
+  function check(): boolean {
     const found = validateDraft(t, {
       product,
       askName,
       name,
       loss: asksLoss ? loss : "",
       made: asksLoss ? null : made,
-      rows,
+      more,
+      canEditDays: productMore.canEditDays,
+      ingredients,
     });
     setErrors(found);
     setSaveError(null);
     // This save's refusals replace the last save's, the taken name included: a
     // cleared name is then asked for, not called taken.
     setRefusedName(null);
+    if (found.price || found.days) setMoreOpen(true);
     // A typed name is not a product until its row is picked; focusing the field
     // brings the list back with that row in it. Both are scrolled into view
     // first: a phone's Save stands far below, and focus must not depend on the
@@ -470,12 +480,36 @@ export default function RecipeNewPage() {
         ?.querySelector("input")
         ?.focus({ preventScroll: true });
     }
-    if (hasErrors(found) || !product) return;
-    const recipeName = (askName ? name : product.name).trim();
+    return (
+      !Object.values(found).some(Boolean) &&
+      !refusedRows(t, uoms, ingredients.rows, product)
+    );
+  }
+
+  async function save() {
+    if (sending.current || !check() || !product) return;
+    sending.current = true;
+    setSaving(true);
+    setSentUnnamed(!askName);
+    const stop = () => {
+      sending.current = false;
+      setSaving(false);
+      setSentUnnamed(false);
+    };
+    let rows: DraftIngredient[];
+    try {
+      rows = await createStaged(ingredients.rows, (created) =>
+        setIngredients((prev) => ({ ...prev, rows: created })),
+      );
+    } catch (err) {
+      setSaveError(extractApiError(err, t("createRecipe.errors.create")));
+      stop();
+      return;
+    }
     createMutation.mutate(
       {
         output_template_id: product.product_template_id,
-        name: recipeName,
+        name: (askName ? name : product.name).trim(),
         process_steps: steps
           .filter((step) => step.text.trim() !== "")
           .map((step) => ({
@@ -483,38 +517,23 @@ export default function RecipeNewPage() {
             minutes: stored(step.minutes),
             wait_minutes: stored(step.wait),
           })),
+        reference_price:
+          more.price.trim() !== "" ? typedDecimal(more.price) : undefined,
         expected_loss_pct:
           asksLoss && loss.trim() !== "" ? typedDecimal(loss) : undefined,
         batch_yield_qty: asksLoss ? undefined : typedDecimal(made),
         lines: rows.map((row) => ({
           child_template_id: row.product.product_template_id,
-          qty_per_batch: typedDecimal(row.qty),
+          qty_per_batch: row.qty,
           unit: uoms.find((uom) => uom.id === row.uomId)?.symbol ?? "",
           uom_id: row.uomId,
         })),
       },
       {
-        onSuccess: (recipe) => {
-          toast.success(t("createRecipe.success"));
-          leaveFor(`/maker/recipes/${recipe.id}`);
-        },
+        onSuccess: (recipe) => void saved(recipe.id),
         onError: (err) => {
-          if (apiErrorStatus(err) === 409) {
-            setNameTaken(true);
-            setRefusedName(name.trim());
-            setErrors((prev) => ({
-              ...prev,
-              name: t("newRecipe.errors.nameTaken"),
-            }));
-            return;
-          }
-          const message = extractApiError(err, t("createRecipe.errors.create"));
-          if (ASK_WHAT_IT_MAKES.has(extractApiErrorCode(err) ?? "")) {
-            setMadeAsked(true);
-            setErrors((prev) => ({ ...prev, made: message }));
-            return;
-          }
-          setSaveError(message);
+          refused(err);
+          stop();
         },
       },
     );
@@ -522,8 +541,21 @@ export default function RecipeNewPage() {
 
   if (!canSave) return <CannotSaveRecipe />;
 
+  const moreSection = (
+    <NewRecipeMore
+      open={moreOpen}
+      onOpenChange={setMoreOpen}
+      draft={more}
+      onChange={(patch) => setMore((prev) => ({ ...prev, ...patch }))}
+      product={productMore}
+      picked={product !== null}
+      unitSymbol={unitSymbol}
+      errors={visibleErrors}
+    />
+  );
+
   return (
-    <div className="space-y-4 md:space-y-6">
+    <div className="space-y-4">
       {(flatUoms.isError || recipeProducts.isError) && (
         <QueryFailure
           error={flatUoms.error ?? recipeProducts.error}
@@ -538,98 +570,60 @@ export default function RecipeNewPage() {
           }}
         />
       )}
-      <Card className="p-4 space-y-3">
-        <h3 className="text-sm font-semibold text-on">
-          {t("newRecipe.making")}
-        </h3>
-        {product ? (
-          <div className="flex items-center justify-between gap-3">
-            <div className="min-w-0">
-              <p
-                className="truncate font-medium text-on"
-                data-testid="maker-new-recipe-product"
-              >
-                {product.name}
-              </p>
-              {unitSymbol && (
-                <p className="text-xs text-on-muted">
-                  {t("newRecipe.countedIn", {
-                    unit: unitLabel(t, unitSymbol),
-                  })}
-                </p>
-              )}
-            </div>
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={() => pick(null)}
-              data-testid="maker-new-recipe-change-product"
-            >
-              {t("create.change")}
-            </Button>
-          </div>
-        ) : (
-          <div ref={productField}>
-            {/* Above the field, not under it: Save reopens the field's list,
-                which covers whatever stands below. */}
-            <ProductFieldNote
-              error={visibleErrors.product}
-              typed={typedProduct !== ""}
-            />
-            <ProductSearchInput
-              onSelect={pick}
-              onQueryChange={setTypedProduct}
-              placeholder={t("newRecipe.makingPlaceholder")}
-              testId="maker-new-recipe-product-search"
-              formulaBadge={canRead}
-            />
-          </div>
-        )}
-        {askName && (
-          <Input
-            label={t("createRecipe.nameLabel")}
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            error={visibleErrors.name}
-            description={t("newRecipe.secondRecipe", { name: product?.name })}
-            data-testid="maker-new-recipe-name"
+      <Card>
+        <div ref={productField} className="border-b border-border p-4">
+          <NewRecipeHeading
+            product={product}
+            onPick={pick}
+            typed={typedProduct}
+            onTyped={setTypedProduct}
+            formulaBadge={canRead}
+            productError={visibleErrors.product}
+            askName={askName}
+            name={name}
+            onName={setName}
+            nameError={visibleErrors.name}
           />
+        </div>
+        <div className="lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+          <section className="space-y-3 border-b border-border p-4 lg:border-b-0 lg:bg-surface-raised/40">
+            <h2 className="text-base font-semibold text-on">
+              {t("newRecipe.ingredients")}
+            </h2>
+            <NewRecipeIngredients
+              draft={ingredients}
+              onChange={(patch) =>
+                setIngredients((prev) => ({ ...prev, ...patch }))
+              }
+              uoms={uoms}
+              output={product}
+              error={visibleErrors.pending}
+            />
+          </section>
+          <section className="space-y-3 p-4">
+            <h2 className="text-base font-semibold text-on">
+              {t("newRecipe.method")}
+            </h2>
+            <NewRecipeSteps steps={steps} onChange={setSteps} />
+          </section>
+        </div>
+        <div className="border-t border-border p-4">
+          <NewRecipeYield
+            asksLoss={asksLoss}
+            loss={loss}
+            onLoss={setLoss}
+            made={made}
+            onMade={setMade}
+            error={asksLoss ? visibleErrors.loss : visibleErrors.made}
+            unitSymbol={unitSymbol}
+            batch={batchGrams(ingredients.rows, uoms)}
+          />
+        </div>
+        {!phone && (
+          <div className="border-t border-border px-4">{moreSection}</div>
         )}
       </Card>
-
-      <Card className="p-4 space-y-3">
-        <div>
-          <h3 className="text-sm font-semibold text-on">
-            {t("composition.ingredientsTitle")}
-          </h3>
-          <p className="text-xs text-on-muted">
-            {t("newRecipe.ingredientsHint")}
-          </p>
-        </div>
-        <NewRecipeIngredients
-          rows={rows}
-          onChange={setRows}
-          errors={ingredientErrors}
-          outputTemplateId={product?.product_template_id ?? null}
-        />
-      </Card>
-
-      <Card className="p-4 space-y-3">
-        <h3 className="text-sm font-semibold text-on">
-          {t("newRecipe.method")}
-        </h3>
-        <NewRecipeSteps steps={steps} onChange={setSteps} />
-      </Card>
-
-      <YieldCard
-        asksLoss={asksLoss}
-        loss={loss}
-        onLoss={setLoss}
-        made={made}
-        onMade={setMade}
-        errors={visibleErrors}
-        unitSymbol={unitSymbol}
-      />
+      {phone && <div className="px-4">{moreSection}</div>}
 
       {saveError && (
         <p
@@ -640,20 +634,6 @@ export default function RecipeNewPage() {
           {saveError}
         </p>
       )}
-
-      <div className="flex items-center justify-end gap-3">
-        <Button variant="ghost" onClick={() => leaveFor("/maker")}>
-          {t("create.cancel")}
-        </Button>
-        <Button
-          onClick={save}
-          isLoading={createMutation.isPending}
-          leftIcon={<Save size={16} />}
-          data-testid="maker-new-recipe-save"
-        >
-          {t("newRecipe.save")}
-        </Button>
-      </div>
     </div>
   );
 }

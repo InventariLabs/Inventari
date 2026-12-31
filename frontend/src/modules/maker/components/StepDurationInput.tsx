@@ -19,6 +19,8 @@ interface StepDurationInputProps {
   minutes: string;
   onChange: (minutes: string) => void;
   testId: string;
+  /** The label before a line to write on, in a row of words. */
+  line?: boolean;
 }
 
 /**
@@ -36,6 +38,7 @@ export function StepDurationInput({
   minutes,
   onChange,
   testId,
+  line,
 }: StepDurationInputProps) {
   const { t } = useTranslation("maker");
   const [unit, setUnit] = useState<DurationUnit>(() => unitOf(minutes));
@@ -53,14 +56,18 @@ export function StepDurationInput({
     days: t("steps.units.days"),
   };
   return (
-    <div className="flex items-end gap-1.5">
+    <div
+      className={line ? "flex items-center gap-1" : "flex items-end gap-1.5"}
+    >
+      {line && <span className="text-sm text-on-muted">{label}</span>}
       <Input
-        wrapperClassName="w-20"
+        wrapperClassName={line ? "w-8 shrink-0" : "w-20"}
         type="number"
         min="0"
         step="any"
-        label={label}
-        aria-label={ariaLabel}
+        line={line}
+        label={line ? undefined : label}
+        aria-label={ariaLabel ?? label}
         value={typed}
         onChange={(e) => {
           setTyped(e.target.value);
@@ -69,7 +76,8 @@ export function StepDurationInput({
         data-testid={testId}
       />
       <NativeSelect
-        wrapperClassName="w-24 shrink-0"
+        line={line}
+        wrapperClassName={line ? "w-auto shrink-0" : "w-24 shrink-0"}
         aria-label={t("steps.unitOf", { label })}
         value={unit}
         onChange={(e) => {
