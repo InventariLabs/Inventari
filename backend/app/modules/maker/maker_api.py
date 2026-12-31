@@ -551,14 +551,15 @@ async def _shortfall_counts(
     organization_id: UUID,
     query: WorkItemQueryDTO,
 ) -> list[WorkItemDTO]:
-    """A count for each ingredient a run recorded after the fact found short.
+    """A count for each ingredient a run found short.
 
-    The run used goods the records did not hold, so the records are wrong where
-    the ingredient is kept, and that location is due a count: the one the line drew from, or the run's output location when it
-    drew nothing. The task stands until a count of that location closes after
-    the run (then it is ``done``, returned only when asked for), and only while
-    the stock takes module is on. ``subject`` is the ingredient, ``number`` the
-    run, ``count`` the shortfall.
+    A run recorded after the fact, or started short, used goods the records did
+    not hold, so the records are wrong where the ingredient is kept, and that
+    location is due a count: the one the line drew from, or the run's output
+    location when it drew nothing. The task stands until a count of that
+    location closes after the ingredients were taken (then it is ``done``,
+    returned only when asked for), and only while the stock takes module is on.
+    ``subject`` is the ingredient, ``number`` the run, ``count`` the shortfall.
     """
     from app.core.public_api import core_api
 
@@ -577,10 +578,12 @@ async def _shortfall_counts(
             )
             .where(
                 ProductionOrder.organization_id == organization_id,
-                ProductionOrder.status == 'COMPLETED',
+                ProductionOrder.status.in_(('IN_PROGRESS', 'COMPLETED')),
                 ProductionOrderLine.shortfall_qty > 0,
             )
-            .order_by(ProductionOrder.completed_at)
+            .order_by(
+                func.coalesce(ProductionOrder.started_at, ProductionOrder.completed_at)
+            )
         )
     ).all()
     if not rows:
@@ -604,10 +607,9 @@ async def _shortfall_counts(
             line.source_storage_location_id or order.output_storage_location_id
         )
         counted_at = counted.get(location_id)
+        taken_at = order.started_at or order.completed_at
         recounted = (
-            counted_at is not None
-            and order.completed_at is not None
-            and counted_at >= order.completed_at
+            counted_at is not None and taken_at is not None and counted_at >= taken_at
         )
         if recounted and (
             query.done_since is None
@@ -629,7 +631,7 @@ async def _shortfall_counts(
                 source_kind='production_shortfall',
                 source_id=line.id,
                 state='done' if recounted else 'todo',
-                due_date=order.production_date,
+                due_date=order.started_on or order.production_date,
                 number=order.number,
                 subject=template.name if template else None,
                 place=storage.name if storage else None,

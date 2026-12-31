@@ -852,6 +852,8 @@
         "price_unit": "Cena za",
         "price_currency": "Waluta ceny",
         "done_on": "Wykonano dnia",
+        "done_time": "Wykonano o godzinie",
+        "weight_g": "Waga (g)",
         "make_fresh": "Zawsze rób świeże",
         "material_cost": "Koszt pobranych materiałów",
         "started_on": "Rozpoczęto dnia",

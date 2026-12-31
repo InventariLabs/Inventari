@@ -409,10 +409,13 @@ class ProductionOrderStart(BaseModel):
     """Optional request body for POST /orders/{id}/start.
 
     ``started_on`` is the day the ingredients were taken; the organization's
-    today when omitted.
+    today when omitted. ``allow_shortfall`` starts the run with less of an
+    ingredient than it takes: what the records hold is consumed and the rest is
+    the line's ``shortfall_qty``.
     """
 
     started_on: date | None = None
+    allow_shortfall: bool = False
     #: The batches the person chose for ingredients; an ingredient left out
     #: is taken in the product's removal order.
     ingredient_lots: list[IngredientLotChoice] = Field(
@@ -469,10 +472,15 @@ class ProductionPortionCreate(BaseModel):
 class ProductionStepTick(BaseModel):
     """Request body for PUT /orders/{id}/steps/{index}: a step done on a day.
 
-    ``done_on`` null clears the tick.
+    ``done_on`` null clears the tick, and with it the time and the weight.
+    ``done_time`` is the time of that day on the organization's clock and
+    ``weight_g`` what the run weighed then, in grams. Either one left out keeps
+    what the step holds; sent as null, it is cleared.
     """
 
     done_on: date | None = None
+    done_time: str | None = Field(None, pattern=r'^([01][0-9]|2[0-3]):[0-5][0-9]$')
+    weight_g: Decimal | None = Field(None, gt=0, max_digits=12, decimal_places=3)
 
 
 class ProductionOrderUpdate(BaseModel):

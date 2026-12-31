@@ -16,6 +16,7 @@ from app.core.public_api import core_api
 
 from . import batch_events, output_batch
 from ._schemas_batches import IngredientLotChoice
+from ._schemas_production import ProductionStepTick
 from .models import ProductionOrder, ProductionPortion
 from .production_consumption import take_for_run
 from .production_cost import material_cost_of_lines, recipe_for_order
@@ -33,6 +34,7 @@ async def start_production(
     *,
     started_on: date | None = None,
     ingredient_lots: list[IngredientLotChoice] | None = None,
+    allow_shortfall: bool = False,
 ) -> ProductionOrder:
     """Begin a run that will be finished later: take the ingredients now.
 
@@ -43,7 +45,8 @@ async def start_production(
     (:func:`record_portion`, :func:`finish_production`).
 
     ``ingredient_lots`` are the batches the person chose; the run takes exactly
-    those.
+    those. ``allow_shortfall`` starts a run the records cannot cover: each
+    ingredient is taken as far as they go and the rest is its line's shortfall.
     """
     order = await lock_order(
         db,
@@ -57,7 +60,7 @@ async def start_production(
         organization_id,
         order,
         user,
-        record_shortfall=False,
+        record_shortfall=allow_shortfall,
         ingredient_lots=ingredient_lots,
     )
     recipe = await recipe_for_order(db, organization_id, order)
@@ -192,12 +195,12 @@ async def tick_step(
     organization_id: UUID,
     order_id: UUID,
     index: int,
-    done_on: date | None,
+    tick: ProductionStepTick,
     user: UserContextDTO,
 ) -> ProductionOrder:
     """Mark one process step of an in-progress run done on a day, or undone.
 
-    *done_on* ``None`` clears the tick.
+    ``done_on`` ``None`` clears the tick, its time and its weight.
     """
     order = await lock_order(
         db,
@@ -209,7 +212,13 @@ async def tick_step(
     steps = [dict(step) for step in (order.steps or [])]
     if not 0 <= index < len(steps):
         raise ServiceRejectionError('production_step_not_found')
-    steps[index]['done_on'] = done_on.isoformat() if done_on else None
+    step = steps[index]
+    kept = tick.model_dump(mode='json', include={'done_time', 'weight_g'})
+    if tick.done_on is None:
+        step.update(done_on=None, done_time=None, weight_g=None)
+    else:
+        step['done_on'] = tick.done_on.isoformat()
+        step.update({key: kept[key] for key in kept if key in tick.model_fields_set})
     # A new list: the column is JSONB, and an in-place edit of the loaded
     # value is not a change the session sees.
     order.steps = steps
@@ -222,8 +231,11 @@ async def tick_step(
         target_id=order.id,
         snapshot={
             'name': order.number,
-            'step': steps[index].get('text'),
-            'done_on': steps[index]['done_on'],
+            'step': step.get('text'),
+            'done_on': step['done_on'],
+            # Written here by name: the journal's field list is read from these.
+            **({'done_time': step['done_time']} if step.get('done_time') else {}),
+            **({'weight_g': step['weight_g']} if step.get('weight_g') else {}),
         },
     )
     await db.flush()

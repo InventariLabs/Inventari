@@ -455,8 +455,8 @@ class ProductionOrder(Base):
     #: filled in portions.
     unshelved_cost: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
     #: The formula's process steps as the run began, one object per step
-    #: (``{text, minutes, done_on}``). A copy, so that a later edit of the
-    #: formula does not move a run under way.
+    #: (``{text, minutes, wait_minutes, done_on, done_time, weight_g}``). A copy,
+    #: so that a later edit of the formula does not move a run under way.
     steps: Mapped[list[dict[str, Any]] | None] = mapped_column(JSONB, nullable=True)
     #: What a closed run's ingredients and its output weighed, in grams. NULL when
     #: something it took or made has no weight, and on runs closed before the

@@ -5120,7 +5120,10 @@ def _create_production_demo(db, org_id, created_by, maker_ids) -> int:
     async def _produce(adb) -> int:
         from app.core.contracts import UserContextDTO
         from app.modules.maker import production_service
-        from app.modules.maker._schemas_production import ProductionOrderCreate
+        from app.modules.maker._schemas_production import (
+            ProductionOrderCreate,
+            ProductionStepTick,
+        )
 
         user = await adb.get(User, created_by)
         context = UserContextDTO(
@@ -5166,7 +5169,12 @@ def _create_production_demo(db, org_id, created_by, maker_ids) -> int:
         )
         for index in (0, 1):
             await production_service.tick_step(
-                adb, org_id, under_way.id, index, started, context
+                adb,
+                org_id,
+                under_way.id,
+                index,
+                ProductionStepTick(done_on=started),
+                context,
             )
         await production_service.record_portion(
             adb,

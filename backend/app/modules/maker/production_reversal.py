@@ -31,6 +31,8 @@ from app.core.contracts import (
     UserContextDTO,
 )
 from app.core.exceptions import EntityNotFoundError, ServiceRejectionError
+from app.core.module_sdk import PRICE_SCALE
+from app.core.money import quantise
 from app.core.public_api import core_api
 
 from . import batch_events
@@ -386,7 +388,11 @@ async def _take_the_output_off(
 async def _ingredient_rates(
     db: AsyncSession, order_id: UUID
 ) -> dict[UUID, Decimal | None]:
-    """What each ingredient cost the run per unit, as its line recorded."""
+    """What one unit the run took off the records cost it, per ingredient.
+
+    A line's rate also covers its shortfall, valued at the estimate; that part
+    never left the records, so it is taken out of what goes back.
+    """
     lines = (
         await db.scalars(
             select(ProductionOrderLine).where(
@@ -394,7 +400,26 @@ async def _ingredient_rates(
             )
         )
     ).all()
-    return {line.child_template_id: line.unit_cost_snapshot for line in lines}
+    rates = {line.child_template_id: line.unit_cost_snapshot for line in lines}
+    for template_id, rate in rates.items():
+        own = [line for line in lines if line.child_template_id == template_id]
+        short = sum((line.shortfall_qty or Decimal('0') for line in own), Decimal('0'))
+        drawn = sum((line.consumed_qty for line in own), Decimal('0')) - short
+        if rate is None or not short or drawn <= 0:
+            continue
+        missing = sum(
+            (
+                (line.shortfall_qty or Decimal('0'))
+                * (line.estimated_unit_cost_snapshot or Decimal('0'))
+                for line in own
+            ),
+            Decimal('0'),
+        )
+        # An ingredient with no estimate has a rate of what was drawn alone.
+        if missing:
+            value = rate * (drawn + short) - missing
+            rates[template_id] = quantise(max(value, Decimal('0')) / drawn, PRICE_SCALE)
+    return rates
 
 
 async def _find_the_record_it_left(

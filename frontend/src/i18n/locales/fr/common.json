@@ -848,6 +848,8 @@
         "price_unit": "Prix par",
         "price_currency": "Devise du prix",
         "done_on": "Fait le",
+        "done_time": "Fait à",
+        "weight_g": "Poids (g)",
         "make_fresh": "Toujours fabriquer frais",
         "material_cost": "Coût des matières prélevées",
         "started_on": "Démarré le",

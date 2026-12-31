@@ -140,12 +140,15 @@ class ProductionAttachmentRead(BaseModel):
 
 class ProductionStepRead(BaseModel):
     """One process step of a started run: its text, its work and waiting
-    time in minutes, and the day it was done."""
+    time in minutes, the day it was done and, where recorded, the time of that
+    day on the organization's clock and the weight then, in grams."""
 
     text: str | None = None
     minutes: Decimal | None = None
     wait_minutes: Decimal | None = None
     done_on: date | None = None
+    done_time: str | None = None
+    weight_g: Decimal | None = None
 
 
 class BatchRecordRead(BaseModel):
