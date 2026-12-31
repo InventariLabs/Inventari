@@ -739,7 +739,7 @@
       "statusExpiredDesc": "Este link de atestação não é mais válido. Entre em contato com o administrador de TI.",
       "linkNotFound": "Link não encontrado",
       "linkNotFoundDesc": "Este link de atestação é inválido ou já expirou.",
-      "footer": "Powered by Inventari · Esta é uma solicitação de verificação automática.",
+      "footer": "Esta é uma solicitação de verificação automática.",
       "itemsSection": "Seus equipamentos",
       "selectItem": "Selecione o equipamento",
       "linkNotFoundNext": "Peça um novo link a quem enviou esta mensagem — a pessoa que cuida dos equipamentos na sua organização.",

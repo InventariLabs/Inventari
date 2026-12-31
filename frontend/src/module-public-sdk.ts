@@ -51,8 +51,10 @@ export { default as LoadingSpinner } from "@/components/LoadingSpinner";
 
 // A page behind a public link (`PublicLinks` on the server): the token from the
 // address and the header it is sent in, the frame with the owner's name and
-// colours, and the pages of a link that does not work and of a failed read.
+// colours, the frame's last line for a page laid out without it, and the pages of a
+// link that does not work and of a failed read.
 export {
+  PoweredByInventari,
   PUBLIC_LINK_HEADER,
   PublicPageFailed,
   PublicPageFrame,

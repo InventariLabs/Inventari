@@ -155,8 +155,7 @@
     "resent": "Enviado. Verifique o seu e-mail."
   },
   "footer": {
-    "onlyFor": "Esta página é apenas para {{customer}}. Não reencaminhe o link. Se chegar a um estranho, peça um novo a {{seller}}.",
-    "poweredBy": "Funciona com Inventari"
+    "onlyFor": "Esta página é apenas para {{customer}}. Não reencaminhe o link. Se chegar a um estranho, peça um novo a {{seller}}."
   },
   "state": {
     "active": "Ativo",

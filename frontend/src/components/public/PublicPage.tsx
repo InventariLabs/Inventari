@@ -5,12 +5,13 @@ import { HelpCircle, MapPin, type LucideIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
 import { Card, CardTitle } from "@/components/ui/Card";
+import { resolveLang, type Language } from "@/i18n/languages";
 import { cn } from "@/lib/utils";
 
 /**
  * The parts of a page behind a public link: the token, the frame, and what is
  * shown where the link opens nothing. The page belongs to whoever the reader got
- * the link from, so no part of it names the application by itself.
+ * the link from; the application is named only in the line at the frame's foot.
  */
 
 /** The header a page sends its token in; `PublicLinks.visitor` reads it. */
@@ -60,6 +61,37 @@ function useOwnerColours(theme: Theme) {
   }, [theme]);
 }
 
+/** The languages inventari.app has besides English, which is at its root. */
+const WEBSITE_LANGUAGES: readonly Language[] = ["pl", "de", "fr", "es", "pt"];
+
+/** The same on every installation, so a visit says nothing about where it began. */
+const WEBSITE_SOURCE = "utm_source=public-page";
+
+function websiteUrl(language: string): string {
+  const lang = resolveLang(language);
+  const path = WEBSITE_LANGUAGES.includes(lang) ? `${lang}/` : "";
+  return `https://inventari.app/${path}?${WEBSITE_SOURCE}`;
+}
+
+/** Names the application and links to its website; English in every language. */
+export function PoweredByInventari() {
+  const { t, i18n } = useTranslation("common");
+  return (
+    <p lang="en" className="m-0">
+      {t("publicLink.poweredBy")}{" "}
+      <a
+        href={websiteUrl(i18n.language)}
+        target="_blank"
+        // `noreferrer`: the page's address holds the access token.
+        rel="noopener noreferrer"
+        className="inline-flex min-h-touch items-center text-on-secondary underline md:min-h-0"
+      >
+        Inventari
+      </a>
+    </p>
+  );
+}
+
 /** The page of a working link: whose it is, what it is, and a line at its foot. */
 export function PublicPageFrame({
   owner,
@@ -88,7 +120,8 @@ export function PublicPageFrame({
   heading?: "owner" | "title";
   /** Beside the names in the header: how to reach the owner. */
   aside?: ReactNode;
-  footer: ReactNode;
+  /** The page's own words, above the line that names Inventari. */
+  footer?: ReactNode;
   children: ReactNode;
 }) {
   useOwnerColours(owner.theme);
@@ -147,6 +180,7 @@ export function PublicPageFrame({
         {children}
         <footer className="flex flex-col gap-1 border-t border-border pt-3 text-xs text-on-muted">
           {footer}
+          <PoweredByInventari />
         </footer>
       </div>
     </div>

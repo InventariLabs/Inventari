@@ -92,7 +92,8 @@
     "offTitle": "Désactiver le lien ?",
     "offMessage": "Plus personne ne pourra ouvrir la page avec ce lien, même depuis un code QR imprimé.",
     "unknownTitle": "Ce lien ne fonctionne pas",
-    "unknownBody": "Vérifiez que le lien a été copié en entier. Si c'est le cas, demandez-en un nouveau à la personne ou à l'entreprise qui vous l'a donné."
+    "unknownBody": "Vérifiez que le lien a été copié en entier. Si c'est le cas, demandez-en un nouveau à la personne ou à l'entreprise qui vous l'a donné.",
+    "poweredBy": "Powered by"
   },
   "form": {
     "save": "Enregistrer",

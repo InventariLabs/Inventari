@@ -20,6 +20,7 @@ import { queryKeys } from "@/hooks/queries/keys";
 import {
   apiErrorStatus,
   extractApiError,
+  PoweredByInventari,
   publicApi,
   useAppMutation,
 } from "@/module-public-sdk";
@@ -407,9 +408,10 @@ export default function AttestationPublicPage() {
           </>
         )}
 
-        <p className="text-xs text-on-muted text-center mt-4 md:mt-6">
-          {t("attestation.public.footer")}
-        </p>
+        <div className="flex flex-col gap-1 text-xs text-on-muted text-center mt-4 md:mt-6">
+          <p className="m-0">{t("attestation.public.footer")}</p>
+          <PoweredByInventari />
+        </div>
       </Card>
     </div>
   );

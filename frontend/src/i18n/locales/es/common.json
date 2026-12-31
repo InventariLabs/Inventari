@@ -92,7 +92,8 @@
     "offTitle": "¿Desactivar el enlace?",
     "offMessage": "Nadie podrá abrir la página con él, tampoco desde un código QR impreso.",
     "unknownTitle": "Este enlace no funciona",
-    "unknownBody": "Comprueba que copiaste el enlace entero. Si es así, pide uno nuevo a la persona o empresa que te lo dio."
+    "unknownBody": "Comprueba que copiaste el enlace entero. Si es así, pide uno nuevo a la persona o empresa que te lo dio.",
+    "poweredBy": "Powered by"
   },
   "form": {
     "save": "Guardar",

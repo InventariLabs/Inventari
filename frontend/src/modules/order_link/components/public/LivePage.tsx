@@ -122,15 +122,12 @@ export function LivePage({
         </div>
       }
       footer={
-        <>
-          <p className="m-0">
-            {t("footer.onlyFor", {
-              customer: content.customer_name,
-              seller: seller.name,
-            })}
-          </p>
-          <p className="m-0">{t("footer.poweredBy")}</p>
-        </>
+        <p className="m-0">
+          {t("footer.onlyFor", {
+            customer: content.customer_name,
+            seller: seller.name,
+          })}
+        </p>
       }
     >
       <div ref={topRef} className="flex flex-col gap-4">

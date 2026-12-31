@@ -92,7 +92,8 @@
     "offTitle": "Wyłączyć link?",
     "offMessage": "Nikt nie otworzy nim strony, także z wydrukowanego kodu QR.",
     "unknownTitle": "Ten link nie działa",
-    "unknownBody": "Sprawdź, czy link został skopiowany w całości. Jeśli tak, poproś o nowy link osobę lub firmę, od której go masz."
+    "unknownBody": "Sprawdź, czy link został skopiowany w całości. Jeśli tak, poproś o nowy link osobę lub firmę, od której go masz.",
+    "poweredBy": "Powered by"
   },
   "form": {
     "save": "Zapisz",

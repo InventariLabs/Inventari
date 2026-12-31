@@ -155,8 +155,7 @@
     "resent": "Envoyé. Consultez votre boîte de réception."
   },
   "footer": {
-    "onlyFor": "Cette page est réservée à {{customer}}. Ne transmettez pas le lien. S'il tombe entre de mauvaises mains, demandez-en un nouveau à {{seller}}.",
-    "poweredBy": "Propulsé par Inventari"
+    "onlyFor": "Cette page est réservée à {{customer}}. Ne transmettez pas le lien. S'il tombe entre de mauvaises mains, demandez-en un nouveau à {{seller}}."
   },
   "state": {
     "active": "Actif",

@@ -535,6 +535,8 @@ under each release's tag:
   setting that decides it.
 - Completing a stock take with nothing on its list asks whether there is really
   nothing in the location. A count with lines asks what it asked before.
+- The public pages, opened by a link without an account, now link to
+  inventari.app.
 
 ### Fixed
 

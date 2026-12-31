@@ -154,8 +154,7 @@
     "resent": "Gesendet. Sehen Sie in Ihrem Postfach nach."
   },
   "footer": {
-    "onlyFor": "Diese Seite ist nur für {{customer}}. Geben Sie den Link nicht weiter. Gerät er an Fremde, bitten Sie {{seller}} um einen neuen.",
-    "poweredBy": "Läuft mit Inventari"
+    "onlyFor": "Diese Seite ist nur für {{customer}}. Geben Sie den Link nicht weiter. Gerät er an Fremde, bitten Sie {{seller}} um einen neuen."
   },
   "state": {
     "active": "Aktiv",

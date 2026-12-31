@@ -583,6 +583,7 @@ describe("the agreement a client opens by link", () => {
 
     expect(await screen.findByText("Return it clean.")).toBeVisible();
     expect(screen.getByText("Delivery included")).toBeVisible();
+    expect(screen.getAllByText(/Inventari/)).toHaveLength(1);
     await user.click(
       screen.getByRole("button", { name: "I confirm the agreement" }),
     );

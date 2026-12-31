@@ -156,8 +156,7 @@
     "resent": "Wysłane. Sprawdź swoją skrzynkę."
   },
   "footer": {
-    "onlyFor": "Ta strona jest tylko dla: {{customer}}. Nie przekazuj linku dalej. Jeśli trafi do kogoś obcego, poproś firmę {{seller}} o nowy.",
-    "poweredBy": "Działa na Inventari"
+    "onlyFor": "Ta strona jest tylko dla: {{customer}}. Nie przekazuj linku dalej. Jeśli trafi do kogoś obcego, poproś firmę {{seller}} o nowy."
   },
   "state": {
     "active": "Działa",

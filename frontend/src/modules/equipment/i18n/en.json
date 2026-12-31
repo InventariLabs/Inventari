@@ -739,7 +739,7 @@
       "statusExpiredDesc": "This attestation link is no longer valid. Please contact your IT administrator.",
       "linkNotFound": "Link Not Found",
       "linkNotFoundDesc": "This attestation link is invalid or has already expired.",
-      "footer": "Powered by Inventari · This is an automated verification request.",
+      "footer": "This is an automated verification request.",
       "itemsSection": "Your assets",
       "selectItem": "Select the asset",
       "linkNotFoundNext": "Ask whoever sent you this message for a fresh link — the person who manages equipment in your organization.",

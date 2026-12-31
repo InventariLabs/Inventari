@@ -762,7 +762,10 @@ export default function PublicWarrantyPage() {
   then shows the organization's logo and address too, each where it has one.
   With `public_page_owner(db, organization_id)` it shows the name alone.
   `heading="title"` sets your title large and the owner's name above it, for a
-  page whose reader came for that one thing.
+  page whose reader came for that one thing. Under your footer, which you may
+  leave out, the frame adds "Powered by Inventari" with a link to inventari.app;
+  do not repeat it in your own. A page laid out without the frame ends with
+  `<PoweredByInventari />`.
 - **`UnknownPublicLink`** is the page of every link that opens nothing;
   `PublicPageNotice` is the same page with your own words.
 

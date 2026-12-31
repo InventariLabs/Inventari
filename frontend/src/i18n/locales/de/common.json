@@ -92,7 +92,8 @@
     "offTitle": "Link abschalten?",
     "offMessage": "Niemand kann die Seite dann noch damit öffnen, auch nicht über einen gedruckten QR-Code.",
     "unknownTitle": "Dieser Link funktioniert nicht",
-    "unknownBody": "Prüfen Sie, ob der Link vollständig kopiert wurde. Falls ja, bitten Sie die Person oder Firma, von der Sie ihn haben, um einen neuen."
+    "unknownBody": "Prüfen Sie, ob der Link vollständig kopiert wurde. Falls ja, bitten Sie die Person oder Firma, von der Sie ihn haben, um einen neuen.",
+    "poweredBy": "Powered by"
   },
   "form": {
     "save": "Speichern",
