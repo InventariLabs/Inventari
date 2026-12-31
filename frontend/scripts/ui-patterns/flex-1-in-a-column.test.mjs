@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from "vitest";
 import flex1InAColumn from "./flex-1-in-a-column.mjs";
 

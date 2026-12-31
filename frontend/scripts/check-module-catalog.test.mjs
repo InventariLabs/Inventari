@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * The store catalog snapshot gate: every module the API returns must be in the
  * frontend's list of what the App Store has to show, and vice versa, wherever

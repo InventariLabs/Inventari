@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from "vitest";
 import type { ProductionOrderLine } from "@/modules/maker/types/maker";
 import { effectsOf } from "./lineEffects";

@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * Where goods LAND is named after the destination, on every screen that asks.
  *

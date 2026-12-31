@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * What the layout check does with what the browser measured: the key a fault
  * is reported by, and the sorting against the exceptions.

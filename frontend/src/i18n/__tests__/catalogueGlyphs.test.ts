@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * A catalogue string is words. A check mark or a warning sign typed into one
  * is drawn by the font, not by the design system: it takes the text colour,

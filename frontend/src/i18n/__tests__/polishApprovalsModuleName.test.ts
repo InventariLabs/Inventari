@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * The approvals module is "Zatwierdzenia" in Polish (docs/MODULE_NAMES.md),
  * never "Akceptacje". Its launcher tile, store card and settings tab say so;

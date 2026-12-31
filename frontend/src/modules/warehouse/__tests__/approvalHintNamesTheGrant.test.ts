@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * The approval hint describes the grant, because that is what the API checks.
  *

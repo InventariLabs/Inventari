@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * The gate itself is code that fails silently: when it stops seeing the
  * `standalone` block, every focus module vanishes from the report and nothing

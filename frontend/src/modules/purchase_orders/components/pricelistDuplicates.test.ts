@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from "vitest";
 import { findDuplicates } from "./pricelistDuplicates";
 import type { PartnerPricelist } from "../api/pricelist";

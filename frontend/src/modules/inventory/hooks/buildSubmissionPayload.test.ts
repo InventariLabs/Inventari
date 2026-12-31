@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect } from "vitest";
 import { buildSubmissionPayload } from "./buildSubmissionPayload";
 import type { FieldDefinition } from "@/types";

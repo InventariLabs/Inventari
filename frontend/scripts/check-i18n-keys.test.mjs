@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * The i18n key gate, exercised end to end.
  *

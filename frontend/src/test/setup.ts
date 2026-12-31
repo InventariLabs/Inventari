@@ -1,12 +1,9 @@
 import "@testing-library/jest-dom/vitest";
 import { afterAll, afterEach, beforeAll, beforeEach, expect } from "vitest";
-import { cleanup, configure } from "@testing-library/react";
 import { server } from "./mocks/server";
 
-import "./mocks/i18n";
 import "./mocks/reactQuery";
 import "./mocks/lucide";
-import "./mocks/browser";
 
 // No module is registered here, and nothing else of the application is
 // imported: what this file imports is related to every test file, so
@@ -25,6 +22,17 @@ import {
 // components (Radix, sonner Toaster in AllTheProviders) are treated as
 // wrapped in act(...). Eliminates "not configured to support act(...)" warnings.
 (globalThis as Record<string, unknown>).IS_REACT_ACT_ENVIRONMENT = true;
+
+// A file that opens with `// @vitest-environment node` has no document: it
+// renders nothing and pays for neither Testing Library nor the catalogs.
+const testingLibrary =
+  typeof window === "undefined"
+    ? undefined
+    : await import("@testing-library/react");
+if (testingLibrary) {
+  await import("./mocks/i18n");
+  await import("./mocks/browser");
+}
 
 // A green run that printed React warnings is not a green run — the gate
 // (consoleGate.ts) takes over console.error and React's console.warn, absorbs
@@ -46,7 +54,7 @@ console.warn = (...args: unknown[]) => {
   originalConsoleWarn(...args);
 };
 
-configure({ asyncUtilTimeout: 5000 });
+testingLibrary?.configure({ asyncUtilTimeout: 5000 });
 
 beforeAll(() => server.listen({ onUnhandledFrame: "warn" }));
 
@@ -65,12 +73,12 @@ afterAll(() => {
 });
 
 afterEach(() => {
-  cleanup();
+  testingLibrary?.cleanup();
   // Per-tab memory must not carry a count from one test into the next.
-  window.sessionStorage.clear();
+  if (testingLibrary) window.sessionStorage.clear();
   server.resetHandlers();
   vi.clearAllMocks();
-  if (window.location && typeof window.location === "object") {
+  if (testingLibrary && typeof window.location === "object") {
     (window.location as unknown as Record<string, unknown>).href =
       "http://localhost:3000/";
   }

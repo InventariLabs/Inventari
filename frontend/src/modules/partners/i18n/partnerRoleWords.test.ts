@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * The quick-create partner layer names the record by the role the field that
  * opened it accepts, with the generic partner word only when either role fits.

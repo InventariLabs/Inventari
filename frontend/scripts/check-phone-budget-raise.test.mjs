@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * A ceiling that rises has to bring its own measurement. These specs pin the
  * two halves: the comparison the gate makes, and its refusal to pass when the

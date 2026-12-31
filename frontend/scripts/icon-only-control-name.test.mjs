@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * The local jsx-a11y rule that refuses a button holding nothing but an icon
  * and no accessible name. Runs the project's real ESLint config over inline

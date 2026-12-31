@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from "vitest";
 import { runSpan } from "./runSpan";
 import { productionOrder } from "@/test/factories/maker";

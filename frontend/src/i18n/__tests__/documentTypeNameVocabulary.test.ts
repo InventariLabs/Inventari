@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * Helps speak in type names; paperwork codes are the user's data, not ours.
  *

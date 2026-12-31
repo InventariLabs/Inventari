@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * The ratchet counts what it is named after: sleeps, not words that merely
  * contain the name.

@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * The module step lists what is always on under the optional Warehouse
  * module. The sentence names *locations* — the warehouse is a module the

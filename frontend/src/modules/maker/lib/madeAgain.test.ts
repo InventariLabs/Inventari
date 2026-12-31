@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from "vitest";
 import { referenceOf } from "@/modules/maker/lib/madeAgain";
 import { productionOrder, productionOrderLine } from "@/test/factories/maker";

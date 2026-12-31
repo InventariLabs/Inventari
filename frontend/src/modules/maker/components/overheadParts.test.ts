@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect } from "vitest";
 import { overheadParts } from "./overheadParts";
 import type { CostBreakdownResponse } from "@/modules/maker/types/maker";

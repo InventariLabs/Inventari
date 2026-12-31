@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * A baseline that carries the moment it was written changes on every
  * `--write-baseline`, so two branches that each touch the same baseline

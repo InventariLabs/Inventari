@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * What must hold: no source file turns a typed comma into a point on its own,
  * and a listed file may not gain one more than it is listed with.

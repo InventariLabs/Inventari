@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * The two kinds of test that pass whatever the product does: one that looks a
  * raw i18n key up as text, and one with nothing in it that can fail. The gate

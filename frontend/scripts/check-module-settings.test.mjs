@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * The settings snapshot gate: the frontend's list of modules that declare
  * settings must match the backend manifests wherever both trees are visible,

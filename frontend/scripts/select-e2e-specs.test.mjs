@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * What must hold: a diff selects every browser spec it can break — changed,
  * importing a changed file, spelling a removed text, or driving a changed

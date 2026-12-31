@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * The host half reads git's own listing; these tests pin how each kind of
  * change reaches the check: a modified file is compared with itself, a rename

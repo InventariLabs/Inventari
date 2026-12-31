@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from "vitest";
 import { findViolations } from "./check-on-error-refusals.mjs";
 
