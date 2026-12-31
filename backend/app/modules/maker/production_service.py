@@ -29,10 +29,12 @@ from app.core.public_api import core_api
 from app.modules.warehouse.warehouse_api import warehouse_api
 
 from . import batch_events, bom_service, ingredient_run, recipe_service
+from ._schemas_ingredient_run import IngredientRunInput
 from ._schemas_production import (
     ProductionMadeCreate,
     ProductionOrderCreate,
     ProductionOrderUpdate,
+    ProductionStartedCreate,
 )
 from ._status_labels import RunStatusRejectionError
 from .availability_service import ShortageItem
@@ -89,6 +91,7 @@ __all__ = [
     'recipe_of',
     'record_made',
     'record_portion',
+    'start_new',
     'start_production',
     'tick_step',
     'update_order',
@@ -271,6 +274,28 @@ def _plan_shape(order: ProductionOrder) -> dict[str, object]:
     }
 
 
+async def _size_from_ingredients(
+    db: AsyncSession,
+    organization_id: UUID,
+    order: ProductionOrder,
+    stated: IngredientRunInput,
+    user: UserContextDTO,
+) -> None:
+    """Size a draft again from what is now put in."""
+    recipe = await recipe_of(
+        db, organization_id, order.output_template_id, order.recipe_id
+    )
+    plan = await ingredient_run.plan_stated(db, organization_id, recipe, stated)
+    order.planned_qty = plan.planned_qty
+    order.estimate_method = stated.method
+    order.batches_put_in = plan.batches
+    order.estimate_yield_qty = recipe.batch_yield_qty
+    order.ingredient_inputs = plan.inputs
+    await ingredient_run.remember_method(
+        db, organization_id, recipe, stated.method, user
+    )
+
+
 async def update_order(
     db: AsyncSession,
     organization_id: UUID,
@@ -280,7 +305,8 @@ async def update_order(
 ) -> ProductionOrder:
     """Update editable fields of an order.
 
-    ``planned_qty`` and ``production_date`` change a DRAFT only. ``notes`` stay
+    ``planned_qty``, ``from_ingredients`` and ``production_date`` change a DRAFT
+    only. ``notes`` stay
     writable in every status. ``good_batch`` marks a closed run as one to make
     again and is refused before that: nobody knows yet how it turned out. Every
     change is journalled with both sides.
@@ -295,13 +321,19 @@ async def update_order(
     await db.refresh(order, with_for_update=True)
     # A date sent as null clears it, so naming the field is what moves the plan.
     moves_the_plan = (
-        data.planned_qty is not None or 'production_date' in data.model_fields_set
+        data.planned_qty is not None
+        or data.from_ingredients is not None
+        or 'production_date' in data.model_fields_set
     )
     if order.status != 'DRAFT' and moves_the_plan:
         raise RunStatusRejectionError(
             'production_update_not_draft', status=order.status
         )
     before = _plan_shape(order)
+    if data.from_ingredients is not None:
+        await _size_from_ingredients(
+            db, organization_id, order, data.from_ingredients, user
+        )
     planned_qty_changed = (
         data.planned_qty is not None and order.planned_qty != data.planned_qty
     )
@@ -314,6 +346,7 @@ async def update_order(
         )
     if data.planned_qty is not None:
         order.planned_qty = data.planned_qty
+    resized = before['planned_qty'] != stored_qty(order.planned_qty)
     # A field left out stays as it is; one sent as null is cleared.
     if 'production_date' in data.model_fields_set:
         order.production_date = data.production_date
@@ -325,13 +358,14 @@ async def update_order(
         order.good_batch = data.good_batch
     # The flag answers "was this run ever satisfiable?", which a changed planned
     # quantity changes.
-    if planned_qty_changed and order.recipe_id is not None:
+    if (resized or data.from_ingredients) and order.recipe_id is not None:
         shortages = await short_for_run(
             db,
             organization_id,
             order.recipe_id,
             order.planned_qty,
             output_location_id=order.output_storage_location_id,
+            formula=ingredient_run.entered_formula(order),
         )
         order.short_at_create = bool(shortages)
     await db.flush()
@@ -423,6 +457,36 @@ async def duplicate_order(
     await db.flush()
     await journal_opened(db, dup, user, copied_from=source.number)
     return dup
+
+
+async def start_new(
+    db: AsyncSession,
+    organization_id: UUID,
+    data: ProductionStartedCreate,
+    user: UserContextDTO,
+) -> ProductionOrder:
+    """Open a run and take its ingredients in one step.
+
+    As with a run already made, goods are being worked on now: the shortage
+    strategy is not asked, and what the records lack is recorded on the line.
+    """
+    order = await create_order(
+        db,
+        organization_id,
+        data.model_copy(update={'production_date': None}),
+        user,
+        ask_the_strategy=False,
+    )
+    return await start_production(
+        db,
+        organization_id,
+        order.id,
+        user,
+        started_on=data.production_date,
+        ingredient_lots=data.ingredient_lots,
+        allow_shortfall=True,
+        used=data,
+    )
 
 
 async def record_made(

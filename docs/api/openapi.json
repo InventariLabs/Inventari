@@ -17340,6 +17340,77 @@
         ]
       }
     },
+    "/api/v1/maker/production/orders/started": {
+      "post": {
+        "tags": [
+          "Production",
+          "maker"
+        ],
+        "summary": "Start New Production",
+        "description": "Create a run and start it in one step.\n\nA repeated ``Idempotency-Key`` gets the first answer back and starts\nnothing again.\n\nThe ingredients leave the records as ``POST /orders/{id}/start`` with\n``allow_shortfall`` takes them: a shortage does not refuse, and no draft is\nleft behind by a refusal. 422 ``insufficient_stock`` only for a line whose\nmeasure cannot be compared with its stock, and ``empty_bom`` for a recipe\nwith no ingredients.",
+        "operationId": "start_new_production_api_v1_maker_production_orders_started_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 8,
+                  "maxLength": 64
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductionStartedCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductionOrderRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/maker/production/orders/{order_id}": {
       "get": {
         "tags": [
@@ -18232,6 +18303,8 @@
               "schema": {
                 "$ref": "#/components/schemas/ProductionOrderStart",
                 "default": {
+                  "used": [],
+                  "confirm_difference": false,
                   "allow_shortfall": false,
                   "ingredient_lots": []
                 }
@@ -102473,6 +102546,19 @@
       },
       "ProductionOrderStart": {
         "properties": {
+          "used": {
+            "items": {
+              "$ref": "#/components/schemas/UsedIngredient"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "title": "Used"
+          },
+          "confirm_difference": {
+            "type": "boolean",
+            "title": "Confirm Difference",
+            "default": false
+          },
           "started_on": {
             "anyOf": [
               {
@@ -102520,6 +102606,16 @@
             ],
             "title": "Planned Qty"
           },
+          "from_ingredients": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/IngredientRunInput"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "production_date": {
             "anyOf": [
               {
@@ -102558,7 +102654,7 @@
         },
         "type": "object",
         "title": "ProductionOrderUpdate",
-        "description": "Request body for PATCH /orders/{id}, all fields optional.\n\n``planned_qty`` and ``production_date`` change on a DRAFT only, ``notes`` at\nany stage. The status, the product and the output location cannot change."
+        "description": "Request body for PATCH /orders/{id}, all fields optional.\n\n``planned_qty``, ``from_ingredients`` and ``production_date`` change on a\nDRAFT only, ``notes`` at any stage. ``from_ingredients`` sizes the run again\nfrom what is now put in, and takes the place of ``planned_qty``. The status,\nthe product and the output location cannot change."
       },
       "ProductionPortionCreate": {
         "properties": {
@@ -102991,6 +103087,126 @@
         ],
         "title": "ProductionPreviewResponse",
         "description": "Output for POST /production/orders/preview: what a run would take and cost.\n\nThe cost breakdown, plus each ingredient's need against what the records\nhold where the run would draw (``ingredients``, judged as completion\njudges), and the result against the recipe's reference price."
+      },
+      "ProductionStartedCreate": {
+        "properties": {
+          "used": {
+            "items": {
+              "$ref": "#/components/schemas/UsedIngredient"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "title": "Used"
+          },
+          "confirm_difference": {
+            "type": "boolean",
+            "title": "Confirm Difference",
+            "default": false
+          },
+          "output_template_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Output Template Id"
+          },
+          "recipe_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recipe Id"
+          },
+          "planned_qty": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Planned Qty"
+          },
+          "from_ingredients": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/IngredientRunInput"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "output_location_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Output Location Id"
+          },
+          "production_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Production Date"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "output_lot_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Output Lot Name"
+          },
+          "confirm_shortage": {
+            "type": "boolean",
+            "title": "Confirm Shortage",
+            "default": false
+          },
+          "ingredient_lots": {
+            "items": {
+              "$ref": "#/components/schemas/IngredientLotChoice"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "title": "Ingredient Lots"
+          }
+        },
+        "type": "object",
+        "required": [
+          "output_template_id",
+          "output_location_id"
+        ],
+        "title": "ProductionStartedCreate",
+        "description": "Input for POST /production/orders/started: a run begun as it is opened.\n\n``production_date`` is the day the ingredients were taken, the\norganization's today when omitted; it is not kept as a planned day.\n``ingredient_lots`` follows the removal order and ``used`` is what the run\ntakes, where left out."
       },
       "ProductionStepRead": {
         "properties": {

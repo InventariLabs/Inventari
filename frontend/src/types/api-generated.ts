@@ -4773,6 +4773,35 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/maker/production/orders/started": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start New Production
+         * @description Create a run and start it in one step.
+         *
+         *     A repeated ``Idempotency-Key`` gets the first answer back and starts
+         *     nothing again.
+         *
+         *     The ingredients leave the records as ``POST /orders/{id}/start`` with
+         *     ``allow_shortfall`` takes them: a shortage does not refuse, and no draft is
+         *     left behind by a refusal. 422 ``insufficient_stock`` only for a line whose
+         *     measure cannot be compared with its stock, and ``empty_bom`` for a recipe
+         *     with no ingredients.
+         */
+        post: operations["start_new_production_api_v1_maker_production_orders_started_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/maker/production/orders/{order_id}": {
         parameters: {
             query?: never;
@@ -30883,6 +30912,10 @@ export interface components {
          *     the line's ``shortfall_qty``.
          */
         ProductionOrderStart: {
+            /** Used */
+            used?: components["schemas"]["UsedIngredient"][];
+            /** Confirm Difference */
+            confirm_difference?: boolean;
             /** Started On */
             started_on?: string | null;
             /** Allow Shortfall */
@@ -30894,12 +30927,15 @@ export interface components {
          * ProductionOrderUpdate
          * @description Request body for PATCH /orders/{id}, all fields optional.
          *
-         *     ``planned_qty`` and ``production_date`` change on a DRAFT only, ``notes`` at
-         *     any stage. The status, the product and the output location cannot change.
+         *     ``planned_qty``, ``from_ingredients`` and ``production_date`` change on a
+         *     DRAFT only, ``notes`` at any stage. ``from_ingredients`` sizes the run again
+         *     from what is now put in, and takes the place of ``planned_qty``. The status,
+         *     the product and the output location cannot change.
          */
         ProductionOrderUpdate: {
             /** Planned Qty */
             planned_qty?: number | string | null;
+            from_ingredients?: components["schemas"]["IngredientRunInput"] | null;
             /** Production Date */
             production_date?: string | null;
             /** Notes */
@@ -31050,6 +31086,46 @@ export interface components {
             ingredient_batches?: components["schemas"]["IngredientBatchPlan"][] | null;
             /** Consumption Rule */
             consumption_rule?: ("ALLOW" | "WARN" | "BLOCK") | null;
+        };
+        /**
+         * ProductionStartedCreate
+         * @description Input for POST /production/orders/started: a run begun as it is opened.
+         *
+         *     ``production_date`` is the day the ingredients were taken, the
+         *     organization's today when omitted; it is not kept as a planned day.
+         *     ``ingredient_lots`` follows the removal order and ``used`` is what the run
+         *     takes, where left out.
+         */
+        ProductionStartedCreate: {
+            /** Used */
+            used?: components["schemas"]["UsedIngredient"][];
+            /** Confirm Difference */
+            confirm_difference?: boolean;
+            /**
+             * Output Template Id
+             * Format: uuid
+             */
+            output_template_id: string;
+            /** Recipe Id */
+            recipe_id?: string | null;
+            /** Planned Qty */
+            planned_qty?: number | string | null;
+            from_ingredients?: components["schemas"]["IngredientRunInput"] | null;
+            /**
+             * Output Location Id
+             * Format: uuid
+             */
+            output_location_id: string;
+            /** Production Date */
+            production_date?: string | null;
+            /** Notes */
+            notes?: string | null;
+            /** Output Lot Name */
+            output_lot_name?: string | null;
+            /** Confirm Shortage */
+            confirm_shortage?: boolean;
+            /** Ingredient Lots */
+            ingredient_lots?: components["schemas"]["IngredientLotChoice"][];
         };
         /**
          * ProductionStepRead
@@ -49395,6 +49471,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ShortageShoppingListResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_new_production_api_v1_maker_production_orders_started_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "idempotency-key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductionStartedCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductionOrderRead"];
                 };
             };
             /** @description Validation Error */

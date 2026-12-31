@@ -829,3 +829,38 @@ class TestTheRecipesYields:
             select(AuditLog).where(AuditLog.target_id == uuid.UUID(passata.recipe_id))
         ).all()
         assert any('batch_yield_qty' in str(entry.snapshot) for entry in entries)
+
+
+class TestAPlanSizedFromIngredientsIsSizedAgain:
+    """The plan said what would go in; on the day, something else does."""
+
+    def test_the_new_amounts_are_what_the_start_takes(self, passata: Passata) -> None:
+        passata.stock()
+        planned = passata.post(ORDERS, passata.run('5', '5'), expect=201)
+
+        resized = passata.client.patch(
+            f'{ORDERS}/{planned["id"]}',
+            headers=passata.headers,
+            json={'from_ingredients': passata.run('10', '10')['from_ingredients']},
+        )
+        assert resized.status_code == 200, resized.text
+        started = passata.post(f'{ORDERS}/{planned["id"]}/start')
+
+        assert _dec(resized.json()['planned_qty']) == 2 * _dec(planned['planned_qty'])
+        assert _dec(passata.line(started, passata.tomatoes)['consumed_qty']) == 10
+        assert passata.on_hand(passata.tomatoes) == Decimal('20')
+
+    def test_two_sizes_at_once_are_refused(self, passata: Passata) -> None:
+        passata.stock()
+        planned = passata.post(ORDERS, passata.run('5', '5'), expect=201)
+
+        refused = passata.client.patch(
+            f'{ORDERS}/{planned["id"]}',
+            headers=passata.headers,
+            json={
+                'planned_qty': '4',
+                'from_ingredients': passata.run('10', '10')['from_ingredients'],
+            },
+        )
+
+        assert refused.status_code == 422, refused.text

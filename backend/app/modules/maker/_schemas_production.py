@@ -405,7 +405,21 @@ class ProductionOrderComplete(UsedAtClosing):
         return value.strip() or None
 
 
-class ProductionOrderStart(BaseModel):
+class ProductionStartedCreate(ProductionOrderCreate, UsedAtClosing):
+    """Input for POST /production/orders/started: a run begun as it is opened.
+
+    ``production_date`` is the day the ingredients were taken, the
+    organization's today when omitted; it is not kept as a planned day.
+    ``ingredient_lots`` follows the removal order and ``used`` is what the run
+    takes, where left out.
+    """
+
+    ingredient_lots: list[IngredientLotChoice] = Field(
+        default_factory=list, max_length=500
+    )
+
+
+class ProductionOrderStart(UsedAtClosing):
     """Optional request body for POST /orders/{id}/start.
 
     ``started_on`` is the day the ingredients were taken; the organization's
@@ -486,15 +500,24 @@ class ProductionStepTick(BaseModel):
 class ProductionOrderUpdate(BaseModel):
     """Request body for PATCH /orders/{id}, all fields optional.
 
-    ``planned_qty`` and ``production_date`` change on a DRAFT only, ``notes`` at
-    any stage. The status, the product and the output location cannot change.
+    ``planned_qty``, ``from_ingredients`` and ``production_date`` change on a
+    DRAFT only, ``notes`` at any stage. ``from_ingredients`` sizes the run again
+    from what is now put in, and takes the place of ``planned_qty``. The status,
+    the product and the output location cannot change.
     """
 
     planned_qty: Decimal | None = Field(None, gt=0, max_digits=12, decimal_places=3)
+    from_ingredients: IngredientRunInput | None = None
     production_date: date | None = None
     notes: str | None = Field(None, max_length=500)
     #: Mark a closed run as an especially good batch, or take the mark back.
     good_batch: bool | None = None
+
+    @model_validator(mode='after')
+    def _not_two_sizes(self) -> ProductionOrderUpdate:
+        if self.planned_qty is not None and self.from_ingredients is not None:
+            raise ServiceRejectionError('production_run_one_size')
+        return self
 
 
 class ProductionOrderListResponse(PaginatedResponse[ProductionOrderRead]):

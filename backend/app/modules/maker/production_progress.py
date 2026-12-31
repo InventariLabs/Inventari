@@ -16,7 +16,7 @@ from app.core.public_api import core_api
 
 from . import batch_events, output_batch
 from ._schemas_batches import IngredientLotChoice
-from ._schemas_production import ProductionStepTick
+from ._schemas_production import ProductionStepTick, UsedAtClosing
 from .models import ProductionOrder, ProductionPortion
 from .production_consumption import take_for_run
 from .production_cost import material_cost_of_lines, recipe_for_order
@@ -35,6 +35,7 @@ async def start_production(
     started_on: date | None = None,
     ingredient_lots: list[IngredientLotChoice] | None = None,
     allow_shortfall: bool = False,
+    used: UsedAtClosing | None = None,
 ) -> ProductionOrder:
     """Begin a run that will be finished later: take the ingredients now.
 
@@ -44,7 +45,9 @@ async def start_production(
     off. The output comes later, in portions or all at once
     (:func:`record_portion`, :func:`finish_production`).
 
-    ``ingredient_lots`` are the batches the person chose; the run takes exactly
+    ``used`` is what really goes in where that differs from what the run takes,
+    under the recipe's rule. ``ingredient_lots`` are the batches the person
+    chose; the run takes exactly
     those. ``allow_shortfall`` starts a run the records cannot cover: each
     ingredient is taken as far as they go and the rest is its line's shortfall.
     """
@@ -62,6 +65,7 @@ async def start_production(
         user,
         record_shortfall=allow_shortfall,
         ingredient_lots=ingredient_lots,
+        used=used,
     )
     recipe = await recipe_for_order(db, organization_id, order)
     order.status = 'IN_PROGRESS'

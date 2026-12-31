@@ -56,6 +56,7 @@ from ._schemas_production import (
     ProductionPortionRead,
     ProductionPreviewRequest,
     ProductionPreviewResponse,
+    ProductionStartedCreate,
     ProductionStepTick,
     ProductionStockMoveRead,
     ShortageItemRead,
@@ -515,6 +516,50 @@ async def record_made_production(
 
 
 @router.post(
+    '/orders/started',
+    response_model=ProductionOrderRead,
+    status_code=201,
+)
+@map_service_errors
+async def start_new_production(
+    data: ProductionStartedCreate,
+    # Starting takes the ingredients off their records, as completing does.
+    _: object = require_permission(SystemPermission.ITEMS_WRITE),
+    current_user: UserContextDTO = Depends(get_current_user_context),
+    db: AsyncSession = Depends(get_async_db, scope='function'),
+    org_id: UUID = Depends(require_org),
+    once: Idempotency = Depends(idempotency),
+) -> ProductionOrderRead | JSONResponse:
+    """Create a run and start it in one step.
+
+    A repeated ``Idempotency-Key`` gets the first answer back and starts
+    nothing again.
+
+    The ingredients leave the records as ``POST /orders/{id}/start`` with
+    ``allow_shortfall`` takes them: a shortage does not refuse, and no draft is
+    left behind by a refusal. 422 ``insufficient_stock`` only for a line whose
+    measure cannot be compared with its stock, and ``empty_bom`` for a recipe
+    with no ingredients.
+    """
+
+    async def start() -> ProductionOrderRead:
+        try:
+            order = await production_service.start_new(db, org_id, data, current_user)
+        except InsufficientStockError as exc:
+            raise _shortage_refusal(
+                'insufficient_stock',
+                exc,
+                message_key='production_ingredient_unmeasurable',
+                short_at_create=exc.short_at_create,
+            ) from exc
+        except EmptyBillOfMaterialsError as exc:
+            raise _empty_bom_refusal(exc) from exc
+        return await _read_after(db, org_id, order)
+
+    return await once.run(start)
+
+
+@router.post(
     '/orders/preview',
     response_model=ProductionPreviewResponse,
 )
@@ -650,6 +695,7 @@ async def start_production_order(
             started_on=data.started_on,
             ingredient_lots=data.ingredient_lots,
             allow_shortfall=data.allow_shortfall,
+            used=data,
         )
     except InsufficientStockError as exc:
         raise _shortage_refusal(
