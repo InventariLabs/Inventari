@@ -38,6 +38,16 @@ then travels unencrypted there.
    the redirect address to **Authorized redirect URIs**.
 3. In Inventari the issuer address is `https://accounts.google.com`.
 
+Google answers for an email address only when it ends in `@gmail.com` or
+belongs to a Google Workspace. A personal Google account can also be made on a
+company address: Google checked that address once, and the mailbox may belong to
+somebody else by now. Inventari therefore treats any other address as
+unverified and refuses it the first time. Such a person signs in with a
+password; if invited, they create their account with a password through the
+invitation link. So leave passwords on while anybody has only such a Google
+account. Somebody already connected keeps signing in, because Inventari
+remembers their Google account itself.
+
 A Google Workspace is told apart by its domain, not by the ending of the email
 address: a personal Google account never counts as belonging to a domain you
 let in.
@@ -114,6 +124,24 @@ A person can sign in only if **Email verified** is on in their Keycloak account.
 - **Somebody removed from an organization** comes back only by a new invitation.
 
 An address the provider does not call verified is never used to find an account.
+
+## Shared computers and tablets
+
+**Sign out** ends the session in Inventari, not the one at the provider. The next
+press of the provider's button in that browser therefore has the provider ask
+who is signing in:
+
+- **Google and Microsoft** show their list of accounts. An account still signed
+  in there can be picked without a password, so on a shared computer sign out of
+  Google or Microsoft too.
+- **Keycloak** shows the previous name and asks for its password. Somebody else
+  presses the round arrows beside the name.
+- **authentik** asks for the name and password again.
+- **Another provider** is asked for a new sign-in (`prompt=login`). If it
+  ignores that and lets you straight back in, sign out at the provider too.
+
+This follows **Sign out**, in that browser. A session that merely ran out asks
+for nothing new, and neither does a browser whose cookies were cleared.
 
 ## Turning passwords off
 

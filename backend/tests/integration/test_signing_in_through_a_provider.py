@@ -30,6 +30,7 @@ from app.models.organization import OrganizationInvitation
 from app.models.sign_in_provider import SignInProvider
 from app.models.user import UNUSABLE_HASH, User
 from app.models.user_identity import UserIdentity
+from app.services import oidc_client
 from tests.integration._fake_token_store import FakeTokenStore
 
 pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
@@ -122,7 +123,11 @@ class Browser:
 
     def at_the_provider(self, address: str, email: str, **claims) -> str:
         """Sign in there; the address it sends the browser back to."""
-        person = self.iam.random_user(emails=[email], **claims)
+        return self.signs_in_there(
+            address, self.iam.random_user(emails=[email], **claims)
+        )
+
+    def signs_in_there(self, address: str, person) -> str:
         self.iam.login(person)
         self.iam.consent(person, self.registered)
         answer = self.iam.test_client.get(address)
@@ -142,6 +147,14 @@ class Browser:
         return self.back(
             self.at_the_provider(self.start(**query), email, **(claims or {}))
         )
+
+    def sign_out(self, **query) -> None:
+        """Leave Inventari; the session at the provider stays open."""
+        access = self.client.post(f'{AUTH}/refresh').json()['access_token']
+        answer = self.client.post(
+            f'{AUTH}/logout', params=query, headers=bearer(access)
+        )
+        assert answer.status_code == 200
 
     def session(self) -> dict[str, Any] | None:
         """Whom the browser's cookie is signed in as."""
@@ -299,6 +312,136 @@ class TestAPersonSignsIn:
 
         assert landed == '/login?signInError=outside_email_unverified'
         assert set_up.session() is None
+
+
+class SharedComputer(Browser):
+    """One whose person signed in on the provider's own form, so the provider
+    remembers them; ``login`` of the plugin fakes a new sign-in at every request."""
+
+    def __init__(self, browser: Browser, email: str) -> None:
+        super().__init__(browser.client, browser.iam, browser.registered)
+        self.there = self.iam.app.test_client()
+        person = self.iam.random_user(emails=[email], password='Correct-Horse-7')
+        self.iam.consent(person, self.registered)
+        self.there.post('/login', data={'login': person.user_name})
+        self.there.post('/auth/password', data={'password': 'Correct-Horse-7'})
+        self.person = person
+
+    def press(self, **query) -> str:
+        """Press the button and type nothing: where the provider sends then."""
+        return self.there.get(self.start(**query)).location
+
+
+class TestASharedComputer:
+    """The provider keeps its own session when somebody signs out of Inventari."""
+
+    @pytest.fixture
+    def computer(self, set_up, test_user2, frozen_clock) -> SharedComputer:
+        """Signed in once, a minute ago."""
+        computer = SharedComputer(set_up, test_user2.email)
+        assert computer.back(computer.press()) == '/'
+        # The provider takes a sign-in of this very second for a fresh one.
+        frozen_clock.shift(timedelta(minutes=1))
+        return computer
+
+    def test_after_signing_out_the_provider_asks_who_is_signing_in(self, computer):
+        computer.sign_out()
+
+        assert 'code=' not in computer.press()
+        assert computer.session() is None
+
+    @pytest.mark.parametrize('next_page', ['/', '/settings/sign-in'])
+    def test_who_did_not_sign_out_is_not_asked(self, computer, next_page):
+        assert 'code=' in computer.press(next=next_page)
+
+    def test_a_session_that_ran_out_is_no_sign_out(self, computer):
+        computer.sign_out(session_ended=True)
+
+        assert 'code=' in computer.press()
+
+    def test_it_stops_asking_once_somebody_has_said_who_they_are(
+        self, computer, test_user2
+    ):
+        def asked() -> bool:
+            return 'prompt' in parse_qs(urlsplit(computer.start()).query)
+
+        computer.sign_out()
+        assert asked()
+
+        # A sign-in given up at the provider has said nothing.
+        state = parse_qs(urlsplit(computer.start()).query)['state'][0]
+        computer.back(f'{AUTH}/provider/callback?error=access_denied&state={state}')
+        assert asked()
+
+        computer.client.post(
+            f'{AUTH}/login',
+            data={'username': test_user2.email, 'password': 'testpassword123'},
+        )
+        assert asked()
+
+        address = computer.signs_in_there(computer.start(), computer.person)
+        assert computer.back(address) == '/'
+        assert not asked()
+
+
+class TestGoogleVouchesOnlyForItsOwnAddresses:
+    """The test provider stands in for Google, whose rule goes by the issuer."""
+
+    @pytest.fixture
+    def google(self, set_up, monkeypatch) -> Browser:
+        monkeypatch.setattr(oidc_client, '_GOOGLE', set_up.iam.url.rstrip('/'))
+        return set_up
+
+    @pytest.fixture(params=['a member', 'an invited person', 'the administrator'])
+    def address(self, request, superuser, test_user2, db_session) -> str:
+        if request.param == 'a member':
+            return test_user2.email
+        if request.param == 'the administrator':
+            return superuser.email
+        db_session.add(_invitation(superuser, invited_email='new@example.com'))
+        db_session.commit()
+        return 'new@example.com'
+
+    def test_an_address_of_a_personal_account_opens_nothing(
+        self, google, address, db_session, client
+    ):
+        landed = google.sign_in(address)
+
+        assert landed == '/login?signInError=outside_email_unverified'
+        assert google.session() is None
+        assert db_session.scalar(select(func.count(UserIdentity.id))) == 0
+        said = client.get(
+            f'{AUTH}/provider/refusal',
+            params={'code': 'outside_email_unverified'},
+            headers={'Accept-Language': 'en'},
+        ).json()['message']
+        assert 'Sign in with your password, or ask your administrator.' in said
+
+    @pytest.fixture
+    def workspace(self, monkeypatch) -> dict[str, str]:
+        """``hd`` in the token; the test provider sends only the standard claims."""
+        added = {'hd': 'example.com'}
+        read = oidc_client._claims
+        monkeypatch.setattr(
+            oidc_client, '_claims', lambda *given: {**read(*given), **added}
+        )
+        return added
+
+    def test_a_workspace_address_gets_in(self, google, address, workspace):
+        assert google.sign_in(address) == '/'
+        assert google.session()['email'] == address
+
+    def test_who_is_connected_already_keeps_signing_in(
+        self, google, test_user2, workspace
+    ):
+        person = google.iam.random_user(emails=[test_user2.email])
+        assert google.back(google.signs_in_there(google.start(), person)) == '/'
+        workspace.clear()
+        google.client.cookies.clear()
+
+        assert google.back(google.signs_in_there(google.start(), person)) == '/'
+
+        assert google.session()['id'] == str(test_user2.id)
 
 
 class TestNewMembers:

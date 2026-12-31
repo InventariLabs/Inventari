@@ -32,12 +32,16 @@ from app.services.sign_in_provider_service import (
     redirect_uri,
 )
 
-from ._tokens import _login_limit, start_session_for_outside_identity
+from ._tokens import (
+    ASK_WHO_COOKIE,
+    PROVIDER_PATH,
+    _login_limit,
+    start_session_for_outside_identity,
+)
 
 router = APIRouter()
 
 _COOKIE = 'sign_in_flow'
-_COOKIE_PATH = '/api/v1/auth/provider'
 _FLOW_TYPE = 'sign_in_flow'
 _FLOW_LIFETIME = timedelta(minutes=10)
 #: An address inside the app, never another site's.
@@ -79,7 +83,7 @@ def _to_app(path: str, *, refusal: str | None = None) -> RedirectResponse:
     response = RedirectResponse(_in_app(path), status_code=303)
     response.delete_cookie(
         _COOKIE,
-        path=_COOKIE_PATH,
+        path=PROVIDER_PATH,
         secure=not (settings.DEBUG or settings.TESTING),
         httponly=True,
         samesite='lax',
@@ -154,7 +158,10 @@ async def start_provider_sign_in(
     flow = oidc_client.Flow.new()
     try:
         address = await oidc_client.authorization_url_async(
-            client_of(provider), flow, redirect_uri()
+            client_of(provider),
+            flow,
+            redirect_uri(),
+            ask_who=ASK_WHO_COOKIE in request.cookies,
         )
     except ServiceRejectionError as refused:
         return _to_app(path, refusal=refused.key)
@@ -163,7 +170,7 @@ async def start_provider_sign_in(
         _COOKIE,
         _seal(flow, path, invite),
         max_age=int(_FLOW_LIFETIME.total_seconds()),
-        path=_COOKIE_PATH,
+        path=PROVIDER_PATH,
         secure=not (settings.DEBUG or settings.TESTING),
         httponly=True,
         # Lax, not strict: the answer arrives as a navigation from the provider.
@@ -212,6 +219,14 @@ async def finish_provider_sign_in(
             newcomer=newcomer_for(provider, answer),
         )
         await note_proof_async(db, provider, answer.identity)
+        # Somebody has said who they are since the last sign-out.
+        response.delete_cookie(
+            ASK_WHO_COOKIE,
+            path=PROVIDER_PATH,
+            secure=not (settings.DEBUG or settings.TESTING),
+            httponly=True,
+            samesite='lax',
+        )
         if invite and await open_invitation(db, invite):
             # Somebody who had an account already: /join spends the invitation.
             response.headers['Location'] = _in_app(

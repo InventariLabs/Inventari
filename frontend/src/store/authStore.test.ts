@@ -261,6 +261,30 @@ describe("authStore", () => {
     expect(tokenStore.get()).toBeNull();
   });
 
+  it.each([
+    ["a sign-out the person chose", undefined, null],
+    ["one after a password change", "passwordChanged", null],
+    ["a session that ran out", "sessionEnded", "true"],
+  ] as const)("tells the server of %s", async (_, reason, sessionEnded) => {
+    // The server has the sign-in provider ask who signs in next, unless the
+    // session merely ran out.
+    const { server } = await import("../test/mocks/server");
+    const { http, HttpResponse } = await import("msw");
+    let asked: URL | undefined;
+    server.use(
+      http.post("/api/v1/auth/logout", ({ request }) => {
+        asked = new URL(request.url);
+        return HttpResponse.json({ message: "ok" });
+      }),
+    );
+
+    await act(async () => {
+      await useAuthStore.getState().logout(reason);
+    });
+
+    expect(asked?.searchParams.get("session_ended")).toBe(sessionEnded);
+  });
+
   it("logout forgets the scanner's remembered context", async () => {
     // The scan context outlived the identity that set it: a shared device
     // handed to a colleague kept scanning into the previous holder's shelf,

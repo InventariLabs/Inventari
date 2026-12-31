@@ -228,14 +228,31 @@ async def check_connection_async(client: Client, redirect_uri: str) -> None:
         raise ServiceRejectionError('sign_in_client_refused')
 
 
-async def authorization_url_async(client: Client, flow: Flow, redirect_uri: str) -> str:
-    """Where to send the browser to sign in."""
+def _asking_who(issuer: str) -> str:
+    """The ``prompt`` that makes the provider ask who is signing in although it
+    still holds somebody's session.
+
+    Google and Microsoft answer ``select_account`` with their account chooser. A
+    provider may ignore that value, so any other one is told ``login``.
+    """
+    if issuer == _GOOGLE or urlsplit(issuer).hostname in _MICROSOFT_HOSTS:
+        return 'select_account'
+    return 'login'
+
+
+async def authorization_url_async(
+    client: Client, flow: Flow, redirect_uri: str, *, ask_who: bool = False
+) -> str:
+    """Where to send the browser to sign in; *ask_who* when the provider's open
+    session must not decide who that is."""
     metadata = await _discover(client.issuer)
     challenge = base64.urlsafe_b64encode(
         hashlib.sha256(flow.verifier.encode()).digest()
     )
+    prompt = {'prompt': _asking_who(client.issuer)} if ask_who else {}
     query = urlencode(
-        {
+        prompt
+        | {
             'response_type': 'code',
             'client_id': client.client_id,
             'redirect_uri': redirect_uri,
@@ -289,10 +306,20 @@ def _vouches_for_address(issuer: str, claims: dict[str, object]) -> bool:
     Microsoft's ``email`` is whatever a tenant's administrator typed; there only
     ``xms_edov`` (the domain's owner is verified) counts, and it arrives as a
     boolean or as text.
+
+    Google checked an address of somebody else's domain once, when the personal
+    account was made, and it may have changed hands since. It answers only for
+    Gmail and for a Workspace, which it names in ``hd``.
     """
     if urlsplit(issuer).hostname in _MICROSOFT_HOSTS:
         return str(claims.get('xms_edov')).lower() in ('true', '1')
-    return claims.get('email_verified') is True
+    if claims.get('email_verified') is not True:
+        return False
+    if issuer != _GOOGLE:
+        return True
+    return bool(claims.get('hd')) or str(claims.get('email')).lower().endswith(
+        '@gmail.com'
+    )
 
 
 def _domain(issuer: str, email: str | None, claims: dict[str, object]) -> str | None:

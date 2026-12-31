@@ -41,6 +41,13 @@ logger = get_logger(__name__)
 
 router = APIRouter()
 
+#: Left in a browser that was signed out of: the next sign-in through a provider
+#: has the provider ask who it is, whatever session the provider still holds.
+ASK_WHO_COOKIE = 'sign_in_ask_who'
+PROVIDER_PATH = '/api/v1/auth/provider'
+#: The longest a browser keeps a cookie.
+_ASK_WHO_SECONDS = 400 * 24 * 60 * 60
+
 REFRESH_REUSE_GRACE_SECONDS = 10
 REFRESH_ABSOLUTE_EXPIRY_GRACE_SECONDS = 86400  # 1-day grace window
 
@@ -275,6 +282,7 @@ def _family_from(payload: dict[str, Any]) -> tuple[str, str] | None:
 async def logout(
     response: Response,
     request: Request,
+    session_ended: bool = False,
 ) -> LogoutResponse:
     """User logout.
 
@@ -284,6 +292,9 @@ async def logout(
     - Revokes the whole session family: everything else minted under the same
       ``sid`` dies with it, which blacklisting the two tokens of this request
       does not do.
+    - Leaves a cookie that has the next sign-in through a provider ask who is
+      signing in. Not with ``session_ended``, which the app sends when a session
+      ran out and nobody chose to sign out.
     """
     auth_header = request.headers.get('Authorization', '')
     token: str | None = None
@@ -337,4 +348,14 @@ async def logout(
         httponly=True,
         samesite='lax',
     )
+    if not session_ended:
+        response.set_cookie(
+            key=ASK_WHO_COOKIE,
+            value='1',
+            max_age=_ASK_WHO_SECONDS,
+            path=PROVIDER_PATH,
+            secure=not (settings.DEBUG or settings.TESTING),
+            httponly=True,
+            samesite='lax',
+        )
     return LogoutResponse(message='Logged out successfully')
