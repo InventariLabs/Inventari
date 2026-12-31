@@ -23,8 +23,7 @@ can drift from it while `tsc` stays green (the defects that cost:
    and a type whose name **is** a key of `components["schemas"]` must be this:
    `npm run check:api-types-mirror` (part of `make check-frontend`) fails on a
    new declaration that keeps a schema's name and is not that bare alias. Its
-   baseline, `scripts/api-types-mirror-baseline.txt` (one `path::Name` per
-   line), is empty. Never add a line.
+   baseline, `scripts/api-types-mirror-baseline.txt`, is empty. Never add a line.
    The same gate refuses the copy under the schema's name **minus its suffix**
    — an interface `AiConnection` beside `AiConnectionDTO` (`DTO`, `Response`,
    `Out`, `Read` and `Schema` are the suffixes it strips). That one is an alias
@@ -42,11 +41,9 @@ can drift from it while `tsc` stays green (the defects that cost:
 3. **Neither.** A type that is not a copy of one schema — a list response
    with computed counts, a form's own working shape. Say so in the comment,
    the way `LabelScanView` in `types/inventory.ts` does: tagging it `@mirrors` would make the check
-   meaningless, and silence would leave the next reader guessing.
+   meaningless.
 
-The direction of travel is 3 → 2 → 1: a mirror is a stop on the way, never
-the destination. When you touch a hand-written type, ask whether the alias
-works now.
+When you touch a hand-written type, ask whether the alias works now.
 
 **UI-only types stay hand-written.** `…Props`, `…State`, `…Options`, a form's
 working state, a list response with computed counts — these are the frontend's
@@ -54,15 +51,10 @@ own vocabulary, not a schema in different words. They carry no schema name, so
 neither check sees them. When one *does* collide with a schema's name, rename
 it; do not put a frontend shape under a wire name to keep the gate quiet.
 
-**The type at the call.** `api.get<T>` takes any `T`, so `tsc` cannot tell that
-the route answers something else. `npm run check:api-response-types` (part of
-`make check-frontend`) compares `T` with what `paths` holds for the route and
-method: declaring fewer fields is allowed; a field the answer lacks, may leave
-out or may answer null, a narrower value, and a read result with no `T` are
-not. Its baseline, `scripts/api-response-types-baseline.json`, lists the calls
-that differ today, most because the route has no response model. It only
-shrinks: give the route a model, declare the schema's type, then run
-`check:api-response-types:baseline`.
+**The type at the call.** `tsc` accepts any `T` in `api.get<T>`;
+`npm run check:api-response-types` (part of `make check-frontend`) refuses one
+that promises more than the route's answer in `paths`, and a result read with
+no `T`. Its baseline only shrinks: give the route a response model.
 
 **Tests:** mock data and waiting follow [`TESTING.md`](TESTING.md).
 
