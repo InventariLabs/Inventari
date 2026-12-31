@@ -140,7 +140,7 @@ export function RunTimeline({
                 className={cn(
                   "flex h-8 w-8 shrink-0 items-center justify-center rounded-full",
                   entry.done
-                    ? "bg-success-600 text-white"
+                    ? "bg-success-600 text-surface-card"
                     : "border border-border bg-surface-card",
                 )}
               >
