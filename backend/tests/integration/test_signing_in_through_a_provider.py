@@ -25,6 +25,7 @@ from app.config import settings
 from app.core.contributions import contribution_registry
 from app.core.testing import auth_headers_for, bearer
 from app.core.token_blacklist import token_blacklist
+from app.i18n import MAINTAINED_LANGUAGES
 from app.models.audit_log import AuditLog
 from app.models.organization import OrganizationInvitation
 from app.models.sign_in_provider import SignInProvider
@@ -39,6 +40,15 @@ pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 ADMIN = '/api/v1/admin/sign-in-provider'
 AUTH = '/api/v1/auth'
 SECRET = 'the-client-secret'
+#: What a sentence that speaks of a password cannot do without.
+PASSWORD_WORDS = {
+    'en': 'password',
+    'pl': 'hasł',
+    'de': 'passwort',
+    'es': 'contraseña',
+    'fr': 'mot de passe',
+    'pt': 'senha',
+}
 
 # Its fixtures, taken by hand: pytest.ini keeps the plugin out of every other file.
 iam_configuration = pytest_iam.iam_configuration
@@ -672,6 +682,22 @@ class TestPasswordsAreTurnedOff:
         saved = set_up.save(superuser, passwords_enabled=False)
         assert saved.json()['passwords_enabled'] is False
         return set_up
+
+    def test_no_refusal_sends_anybody_to_a_password(self, off):
+        assert set(PASSWORD_WORDS) == set(MAINTAINED_LANGUAGES)
+        for code in sorted(_SAID_AS_IS):
+            said = {
+                lang: off.client.get(
+                    f'{AUTH}/provider/refusal',
+                    params={'code': code},
+                    headers={'Accept-Language': lang},
+                ).json()['message']
+                for lang in PASSWORD_WORDS
+            }
+            # A missing translation would answer in another language.
+            assert len(set(said.values())) == len(said), (code, said)
+            for lang, sentence in said.items():
+                assert PASSWORD_WORDS[lang] not in sentence.lower(), (code, sentence)
 
     def test_every_door_that_takes_one_is_shut(
         self, off, superuser, test_user2, db_session

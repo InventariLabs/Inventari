@@ -29,6 +29,7 @@ from app.services.sign_in_provider_service import (
     enabled_provider_async,
     newcomer_for,
     note_proof_async,
+    passwords_are_off_async,
     redirect_uri,
 )
 
@@ -74,6 +75,18 @@ _SAID_AS_IS = frozenset(
 )
 #: Refusals the administrator trying the provider is told more about.
 _SAID_ON_TRIAL = {'outside_email_claim_missing': 'outside_email_claim_missing_trial'}
+#: Refusals that advise a password, as they are said while passwords are off.
+_SAID_WITHOUT_PASSWORDS = {
+    code: f'{code}_passwords_off'
+    for code in (
+        'outside_email_ambiguous',
+        'outside_email_claim_missing',
+        'outside_email_domain_unverified',
+        'outside_email_missing',
+        'outside_email_unverified',
+        'outside_identity_other_subject',
+    )
+}
 
 
 def _in_app(path: str) -> str:
@@ -141,7 +154,11 @@ class SignInRefusal(BaseModel):
 
 
 @router.get('/refusal', response_model=SignInRefusal)
-async def read_sign_in_refusal(code: str, trial: bool = False) -> SignInRefusal:
+async def read_sign_in_refusal(
+    code: str,
+    trial: bool = False,
+    db: AsyncSession = Depends(get_async_db, scope='function'),
+) -> SignInRefusal:
     """The sentence for a refusal code the sign-in screen was opened with.
 
     The address carries a code, not the sentence, so a crafted link cannot put
@@ -151,6 +168,8 @@ async def read_sign_in_refusal(code: str, trial: bool = False) -> SignInRefusal:
     key = code if code in _SAID_AS_IS else 'sign_in_answer_invalid'
     if trial:
         key = _SAID_ON_TRIAL.get(key, key)
+    if key in _SAID_WITHOUT_PASSWORDS and await passwords_are_off_async(db):
+        key = _SAID_WITHOUT_PASSWORDS[key]
     return SignInRefusal(message=get_error_message(key, get_current_lang()))
 
 

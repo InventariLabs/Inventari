@@ -836,15 +836,21 @@ class ErrorMessages(TypedDict):
     account_has_no_password: str
     account_inactive: str
     outside_email_unverified: str
+    outside_email_unverified_passwords_off: str
     outside_email_claim_missing: str
+    outside_email_claim_missing_passwords_off: str
     outside_email_claim_missing_trial: str
     outside_email_missing: str
+    outside_email_missing_passwords_off: str
     outside_email_domain_unverified: str
+    outside_email_domain_unverified_passwords_off: str
     outside_email_ambiguous: str
+    outside_email_ambiguous_passwords_off: str
     outside_identity_incomplete: str
     outside_identity_not_invited: str
     outside_identity_several_invitations: str
     outside_identity_other_subject: str
+    outside_identity_other_subject_passwords_off: str
     passwords_turned_off: str
     sign_in_again: str
     sign_in_issuer_insecure: str
