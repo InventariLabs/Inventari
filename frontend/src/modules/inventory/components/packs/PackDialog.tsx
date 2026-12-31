@@ -77,7 +77,9 @@ export function PackDialog({
   const dateRow = useRef<HTMLDivElement>(null);
   const [startsOnDate] = useState(startOnDate);
   useEffect(() => {
-    if (startsOnDate) dateRow.current?.querySelector("button")?.focus();
+    // A box to type in on a desktop, a button on a phone: the role is on both.
+    if (startsOnDate)
+      dateRow.current?.querySelector<HTMLElement>('[role="combobox"]')?.focus();
     else amountRow.current?.querySelector("input")?.focus();
   }, [startsOnDate]);
   const ready =
