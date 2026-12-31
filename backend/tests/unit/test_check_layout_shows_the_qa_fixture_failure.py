@@ -1,7 +1,7 @@
-"""`check-layout` reports a failed QA fixture instead of hiding its message.
+"""The screen checks report a failed QA fixture instead of hiding its message.
 
-The screen layout check first provisions the QA organization with
-``manage.py qa fixture --variant one``. The fixture prints its own refusal on
+The layout check and the screen comparison first provision the QA organization
+with ``manage.py qa fixture --variant one``. The fixture prints its own refusal on
 stdout and exits nonzero; redirecting that stream to ``/dev/null`` leaves the
 make failure with no message beside it. The recipe captures the output and
 prints it when the command fails, while a successful run stays quiet.
@@ -10,6 +10,7 @@ prints it when the command fails, while a successful run stays quiet.
 from __future__ import annotations
 
 import os
+import re
 import subprocess
 from pathlib import Path
 
@@ -36,7 +37,23 @@ def _recipe(makefile: str, target: str) -> list[str]:
         body.append(line)
     while body and not body[-1].strip():
         body.pop()
-    return body
+    return _written_out(makefile, body)
+
+
+def _written_out(makefile: str, recipe: list[str]) -> list[str]:
+    """The recipe with each canned sequence it names replaced by its lines."""
+    lines: list[str] = []
+    for line in recipe:
+        name = re.fullmatch(r'\t\$\((\w+)\)', line)
+        if not name:
+            lines.append(line)
+            continue
+        define = re.search(
+            rf'^define {name[1]}\n(.*?)\nendef$', makefile, re.MULTILINE | re.DOTALL
+        )
+        assert define is not None, name[1]
+        lines.extend(f'\t{inner}' for inner in define[1].splitlines())
+    return lines
 
 
 def _commands(recipe: list[str]) -> list[str]:
@@ -95,10 +112,10 @@ def _stubs(tmp_path: Path) -> Path:
 
 
 def _run(
-    tmp_path: Path, *, status: int, output: str
+    tmp_path: Path, *, status: int, output: str, target: str = 'check-layout'
 ) -> subprocess.CompletedProcess[str]:
     makefile = (_REPO_ROOT / 'Makefile').read_text(encoding='utf-8')
-    commands = _commands(_recipe(makefile, 'check-layout'))
+    commands = _commands(_recipe(makefile, target))
     bin_dir = _stubs(tmp_path)
     env = {
         **os.environ,
@@ -128,10 +145,11 @@ def _run(
     )
 
 
+@pytest.mark.parametrize('target', ['check-layout', 'compare-screens'])
 def test_a_failed_fixture_prints_its_message_and_stops_the_check(
-    tmp_path: Path,
+    tmp_path: Path, target: str
 ) -> None:
-    completed = _run(tmp_path, status=1, output=_FIXTURE_FAILED)
+    completed = _run(tmp_path, status=1, output=_FIXTURE_FAILED, target=target)
 
     assert completed.returncode == 1
     assert _FIXTURE_FAILED in completed.stdout

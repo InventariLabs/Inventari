@@ -29,7 +29,7 @@ function NextDates({
       >
         <div className="min-w-0">
           <p className="text-sm text-on">{t("inspections.next_due")}</p>
-          <p className="text-xs text-on-muted">
+          <p className="text-xs text-on-secondary">
             {t("inspections.next_due_rule", {
               count: terms[0].interval_months,
             })}
@@ -54,7 +54,7 @@ function NextDates({
             key={entryKey(term)}
             className="flex items-start justify-between gap-3 text-xs"
           >
-            <span className="min-w-0 break-words text-on-muted">
+            <span className="min-w-0 break-words text-on-secondary">
               {assetAndPlan(term)}
             </span>
             <span className="shrink-0 font-semibold text-on tabular-nums">
