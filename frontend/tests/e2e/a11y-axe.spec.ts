@@ -214,13 +214,13 @@ test.describe("Accessibility — axe scan of the first screens", () => {
         who: "the organization",
         path: "focus",
         shown: { applied: true, focus_module: "equipment" },
-        marker: /\. Only this module$/,
+        marker: "Equipment Tracking. Only this module",
       },
       {
         who: "the reader",
         path: "focus/mine",
         shown: { focus_module: "equipment" },
-        marker: /\. Show all$/,
+        marker: "Equipment Tracking. Show all",
       },
     ]) {
       test(`one module shown by ${who} at 390`, async ({
