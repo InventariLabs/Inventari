@@ -79,7 +79,9 @@ export function useStockTakeCounting(id: string | undefined) {
   const adding = useCountAdding({
     stockTake,
     surplusMutation: saving.queue.surplusMutation,
-    setCountedQuantities: rows.drafts.setCountedQuantities,
+    getStockTakeItem: record.getStockTakeItem,
+    addEmptyRow: rows.drafts.addEmptyRow,
+    dropUntouchedRow: rows.drafts.dropUntouchedRow,
     addOne: rows.edit.handleQuantityStep,
     clearSearch,
   });

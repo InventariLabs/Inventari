@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter } from "react-router-dom";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { useStockTakeCounting } from "./useStockTakeCounting";
+import type { Item } from "@/types";
 import { queryKeys } from "@/hooks/queries/keys";
 import { useFormGuardStore } from "@/store/formGuardStore";
 import { server } from "@/test/mocks/server";
@@ -483,6 +484,47 @@ describe("useStockTakeCounting", () => {
     await waitFor(() =>
       expect(result.current.totals.outsideItems).toHaveLength(0),
     );
+  });
+
+  // Picked twice before the first answer: the line the first one made stays,
+  // whatever becomes of the second.
+  it("keeps the row of a listed find when a second add of it fails", async () => {
+    let listed = false;
+    let asked = 0;
+    let fail = () => {};
+    const held = new Promise<void>((resolve) => (fail = resolve));
+    const find = { id: "sti-9", item_id: "item-9", counted_quantity: null };
+    server.use(
+      http.get("/api/v1/stock-takes/:id", () =>
+        HttpResponse.json({
+          ...mockStockTake,
+          items: listed ? [...mockStockTake.items, find] : mockStockTake.items,
+        }),
+      ),
+      http.post("/api/v1/stock-takes/:id/items", async () => {
+        asked += 1;
+        if (asked === 1) {
+          listed = true;
+          return HttpResponse.json(find, { status: 201 });
+        }
+        await held;
+        return HttpResponse.json({}, { status: 500 });
+      }),
+    );
+    const { result } = await renderLoaded();
+
+    act(() => {
+      const item = { id: "item-9", name: "New Arrival" } as Item;
+      result.current.adding.handleAddItem(item);
+      result.current.adding.handleAddItem(item);
+    });
+    await waitFor(() =>
+      expect(result.current.drafts.getStockTakeItem("item-9")).toBeDefined(),
+    );
+    act(() => fail());
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+    expect(result.current.drafts.countedQuantities["item-9"]).toBe("");
   });
 
   // Creating a product on the fly must POST /items in the

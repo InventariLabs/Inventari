@@ -359,6 +359,23 @@ export function useCountingDrafts(
     setCountedQuantities((prev) => ({ ...prev, [itemId]: text }));
   };
 
+  /** An empty box for a find the count does not list yet. Nobody's edit. */
+  const addEmptyRow = (itemId: string) => {
+    setCountedQuantitiesRaw((prev) =>
+      prev[itemId] === undefined ? { ...prev, [itemId]: "" } : prev,
+    );
+  };
+
+  /** Takes such a row away again, unless somebody has typed into it. */
+  const dropUntouchedRow = (itemId: string) => {
+    if (dirtyRef.current[itemId]) return;
+    setCountedQuantitiesRaw((prev) => {
+      const next = { ...prev };
+      delete next[itemId];
+      return next;
+    });
+  };
+
   /** One more, or one fewer — never below nothing on the shelf. */
   const handleQuantityStep = (itemId: string, delta: number) => {
     // The box's formatter, or binary floats show 3.3499999999999996.
@@ -374,7 +391,8 @@ export function useCountingDrafts(
 
   return {
     countedQuantities,
-    setCountedQuantities,
+    addEmptyRow,
+    dropUntouchedRow,
     countedRef,
     notes,
     setNotes,
