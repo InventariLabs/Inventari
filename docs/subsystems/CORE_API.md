@@ -468,7 +468,7 @@ The **CoreAPI** (`core_api`, imported with `from app.core.public_api import core
 | `resolve_default_async` | `(db: AsyncSession, org_id: UUID, *, name: str, brand: str \| None=None, barcode: str \| None=None, uom_id: UUID \| None=None) -> ProductTemplateDTO` | WRITE | The card this product belongs to, minting one when none matches. |
 | `search_fuzzy_async` | `(db: AsyncSession, org_id: UUID, query: str, limit: int=10) -> list[ProductTemplateDTO]` | READ | ILIKE search across org + global templates, by name only. |
 | `search_fuzzy_many_async` | `(db: AsyncSession, org_id: UUID, queries: list[str]) -> dict[str, list[ProductTemplateCandidateDTO]]` | READ | Batch name-fragment search: fragment -> the templates containing it. |
-| `search_ranked_async` | `(db: AsyncSession, org_id: UUID, query: str, limit: int=10) -> list[ProductTemplateDTO]` | READ | Search templates with priority ranking: exact barcode > exact SKU > ILIKE name. |
+| `search_ranked_async` | `(db: AsyncSession, org_id: UUID, query: str, limit: int=10) -> list[ProductTemplateDTO]` | READ | Search templates ranked: exact barcode, SKU, name, then partial matches. |
 | `update_async` | `(db: AsyncSession, template_id: UUID, org_id: UUID, name: str \| None=None, brand: str \| None=None, barcode: str \| None=None, description: str \| None=None, image_url: str \| None=None, meta_data: dict[str, Any] \| None=None, user_id: UUID \| None=None) -> ProductTemplateDTO` | WRITE | — |
 
 ---

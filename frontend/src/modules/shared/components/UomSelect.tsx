@@ -353,11 +353,15 @@ export const UomSelect: React.FC<UomSelectProps> = ({
 
   // COMMON_ORDER and RARE_ORDER say where a unit stands, never whether it is
   // offered: a unit in neither (the seeded can, bottle, box and bag, or one the
-  // organization added) joins the default grid after the common ones.
+  // organization added) joins the default grid after the common ones. So does a
+  // unit `convertibleTo` names, however rare: it is the product's own. A list of
+  // rare units only is shown whole, or the picker would open empty.
   const inOrder = (order: string[]) =>
     order.flatMap((sym) => allUoms.filter((u) => u.symbol === sym));
   const commonOrdered = inOrder(COMMON_ORDER);
-  const rareUoms = inOrder(RARE_ORDER);
+  const own = [convertibleTo ?? []].flat();
+  const rare = inOrder(RARE_ORDER).filter((u) => !own.includes(u.id));
+  const rareUoms = rare.length < allUoms.length ? rare : [];
   const orderedIds = new Set([...commonOrdered, ...rareUoms].map((u) => u.id));
   const commonUoms = [
     ...commonOrdered,

@@ -788,6 +788,7 @@
     "portionFailed": "Nie udało się odłożyć gotowej części",
     "steps": "Kroki",
     "stepDay": "Dzień wykonania kroku „{{step}}”",
+    "stepNotDone": "nieodhaczony",
     "stepFailed": "Nie udało się zapisać kroku",
     "cancelConfirm": "Anulowanie oddaje składniki pobrane do tej partii na stan, do partii, z których pochodziły. Partię, z której odłożono już gotową część, trzeba zakończyć.",
     "finishQtyPortions": "Odłożone już części się liczą. Jeśli zostawisz puste, partia da tyle, ile wynoszą razem: {{sum}}.",
@@ -1193,6 +1194,7 @@
     "wait": "Czekanie",
     "waitOf": "Czekanie po kroku {{number}}",
     "waits": "czeka {{duration}}",
+    "waitsUntil": "czeka {{duration}}, do {{date}}",
     "waitHint": "Czekanie — suszenie, studzenie, leżakowanie — zostaje przy kroku, ale to nie praca: do kosztu liczy się tylko praca.",
     "duration": {
       "minutes_one": "{{value}} min",

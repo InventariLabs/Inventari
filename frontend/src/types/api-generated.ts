@@ -16151,6 +16151,8 @@ export interface components {
             output_location_name?: string | null;
             /** Ingredients */
             ingredients?: components["schemas"]["BatchRecordIngredient"][];
+            /** Steps */
+            steps?: components["schemas"]["ProductionStepRead"][];
             /** Material Cost */
             material_cost?: string | null;
             /**
@@ -16390,6 +16392,8 @@ export interface components {
             used_unit_price?: string | null;
             /** Stock Uom Id */
             stock_uom_id?: string | null;
+            /** Measure Uom Ids */
+            measure_uom_ids?: string[];
             /** Qty Taken */
             qty_taken?: string | null;
             /** Stock On Hand */
@@ -31032,7 +31036,7 @@ export interface components {
         };
         /**
          * ProductionStepRead
-         * @description One process step of a run in progress: its text, its work and waiting
+         * @description One process step of a started run: its text, its work and waiting
          *     time in minutes, and the day it was done.
          */
         ProductionStepRead: {

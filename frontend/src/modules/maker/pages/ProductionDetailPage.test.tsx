@@ -1372,3 +1372,17 @@ describe("ProductionDetailPage — a batch on a phone", () => {
     expect(screen.getByText("Actual output")).toBeInTheDocument();
   });
 });
+
+describe("ProductionDetailPage — the steps of a finished batch", () => {
+  it("keeps them on the page with their days", () => {
+    currentOrder = {
+      ...draftOrder,
+      status: "COMPLETED",
+      steps: [{ text: "Cure", done_on: "2026-03-02" }],
+    };
+    renderPage();
+
+    expect(screen.getByText("Cure")).toBeInTheDocument();
+    expect(screen.getByTestId("maker-step-0-day")).toHaveTextContent(/2026/);
+  });
+});

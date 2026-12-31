@@ -745,6 +745,7 @@
     "portionFailed": "No se pudo añadir la parte lista",
     "steps": "Pasos",
     "stepDay": "Día en que se hizo «{{step}}»",
+    "stepNotDone": "sin marcar",
     "stepFailed": "No se pudo guardar el paso",
     "cancelConfirm": "Anular devuelve al stock los ingredientes que retiró este lote, en los lotes de donde salieron. Un lote que ya puso partes listas en el almacén se termina en su lugar.",
     "finishQtyPortions": "Las partes ya añadidas cuentan. Si lo deja vacío, el lote dio lo que suman: {{sum}}.",
@@ -1135,6 +1136,7 @@
     "wait": "Espera",
     "waitOf": "Espera tras el paso {{number}}",
     "waits": "espera {{duration}}",
+    "waitsUntil": "espera {{duration}}, hasta el {{date}}",
     "waitHint": "La espera — secado, enfriado, reposo — queda con el paso pero no es trabajo: solo el trabajo se costea.",
     "duration": {
       "minutes_one": "{{value}} min",

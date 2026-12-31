@@ -25,8 +25,12 @@ import { FinishedScreen } from "./FinishedScreen";
 import { StepCard } from "./StepCard";
 import type { RecipeIngredient } from "@/modules/recipes/types/core";
 import type { CookingHistoryItem } from "@/modules/recipes/types/nutrition";
-import { hasMarkdown } from "@/modules/shared/components/MarkdownView";
-import { parseInstructions, type ParsedBlock } from "./InstructionsView";
+import {
+  MarkdownView,
+  hasMarkdown,
+} from "@/modules/shared/components/MarkdownView";
+import { parseInstructions } from "./InstructionsView";
+import { markdownSteps, type CookingBlock } from "../markdownSteps";
 import { unitLabel } from "@/lib/i18nHelpers";
 import { groupBySection, SECTION_HEADING_CLASS } from "../utils";
 
@@ -110,51 +114,26 @@ function extractTimerSeconds(text: string): number | null {
   return value * 60;
 }
 
-export function buildSteps(instructions: string): ParsedBlock[] {
-  const inlineSteps = splitInlineSteps(instructions.trim());
-  if (inlineSteps && inlineSteps.length >= 2) {
+export function buildSteps(instructions: string): CookingBlock[] {
+  const text = instructions.trim();
+  const markdown = hasMarkdown(instructions);
+  // Over more than one line, the numbers are Markdown's or the lines'.
+  const inlineSteps = text.includes("\n") ? null : splitInlineSteps(text);
+  if (inlineSteps) {
     return inlineSteps.map((body, i) => ({
       type: "step" as const,
       stepNumber: i + 1,
       body,
       title: "",
+      markdown,
     }));
   }
 
-  if (hasMarkdown(instructions)) {
-    const lines = instructions.split("\n");
-    const result: ParsedBlock[] = [];
-    let current: ParsedBlock | null = null;
-    let stepNum = 0;
-    for (const line of lines) {
-      const trimmed = line.trim();
-      if (/^#{1,6}\s+/.test(trimmed)) {
-        // Markdown headings are section labels, not cooking steps.
-        continue;
-      }
-      if (/^\d+\.\s+/.test(trimmed)) {
-        if (current) result.push(current);
-        stepNum++;
-        const title = trimmed.replace(/^\d+\.\s+/, "");
-        current = { type: "step", stepNumber: stepNum, title, body: "" };
-      } else if (trimmed) {
-        if (current) {
-          current.body += (current.body ? "\n" : "") + trimmed;
-        } else {
-          stepNum++;
-          current = {
-            type: "step",
-            stepNumber: stepNum,
-            title: "",
-            body: trimmed,
-          };
-        }
-      }
-    }
-    if (current) result.push(current);
-    return result.length > 0
-      ? result
-      : [{ type: "step", stepNumber: 1, body: instructions, title: "" }];
+  if (markdown) {
+    const blocks = markdownSteps(instructions);
+    return blocks.length > 0
+      ? blocks
+      : [{ type: "step", stepNumber: 1, body: text, title: "", markdown }];
   }
 
   const parsed = parseInstructions(instructions);
@@ -170,9 +149,7 @@ export function buildSteps(instructions: string): ParsedBlock[] {
     .map((p) => p.trim())
     .filter(Boolean);
   if (chunks.length <= 1) {
-    return [
-      { type: "step", stepNumber: 1, body: instructions.trim(), title: "" },
-    ];
+    return [{ type: "step", stepNumber: 1, body: text, title: "" }];
   }
   return chunks.map((p, i) => ({
     type: "step" as const,
@@ -182,8 +159,15 @@ export function buildSteps(instructions: string): ParsedBlock[] {
   }));
 }
 
+/** The words of a step as read: emphasis marks and link targets would otherwise
+ * part a number from its unit, or add one. */
+function readableText(step: CookingBlock | undefined): string {
+  const text = `${step?.title ?? ""} ${step?.body ?? ""}`;
+  return step?.markdown ? text.replace(/\]\([^)]*\)|[*_[]/g, "") : text;
+}
+
 interface CookingStepCardProps {
-  step: ParsedBlock;
+  step: CookingBlock;
   index: number;
   isActive: boolean;
   timerForStep: number | null;
@@ -268,6 +252,8 @@ function CookingStepCard({
       tabIndex={0}
       onClick={() => onSelect(index)}
       onKeyDown={(e) => {
+        // A link or a button inside the card keeps its own keys.
+        if (e.target !== e.currentTarget) return;
         if (e.key === "Enter" || e.key === " ") {
           e.preventDefault();
           onSelect(index);
@@ -361,7 +347,13 @@ export default function CookingMode({
     pickingSessionId ?? deductionSessionId,
     onSessionConsumed,
   );
-  const steps = useMemo(() => buildSteps(instructions), [instructions]);
+  const blocks = useMemo(() => buildSteps(instructions), [instructions]);
+  const steps = useMemo(
+    () => blocks.filter((b) => b.type === "step"),
+    [blocks],
+  );
+  // What follows the last step is read, not cooked: no number, no card to pick.
+  const notes = blocks.find((b) => b.type === "text");
   const stepRefs = useRef<(HTMLDivElement | null)[]>([]);
 
   // The overlay is a modal dialog: the trap starts focus inside it, keeps Tab
@@ -379,11 +371,10 @@ export default function CookingMode({
   const isFirst = activeStep === 0;
   const isLast = activeStep === steps.length - 1;
 
-  const detectedTimer = useMemo(() => {
-    const step = steps[activeStep];
-    const fullText = (step?.title ?? "") + " " + (step?.body ?? "");
-    return extractTimerSeconds(fullText);
-  }, [steps, activeStep]);
+  const detectedTimer = useMemo(
+    () => extractTimerSeconds(readableText(steps[activeStep])),
+    [steps, activeStep],
+  );
 
   useEffect(() => {
     let wakeLock: WakeLockSentinel | null = null;
@@ -608,7 +599,7 @@ export default function CookingMode({
       {/* The steps, the active one magnified. */}
       <div
         className={`flex-1 overflow-y-auto px-4 py-4 space-y-3 ${
-          steps.length === 1 ? "flex items-center justify-center" : ""
+          steps.length === 1 && !notes ? "flex items-center justify-center" : ""
         }`}
       >
         {steps.map((step, i) => (
@@ -630,6 +621,15 @@ export default function CookingMode({
             onResetTimer={resetTimer}
           />
         ))}
+        {notes && (
+          <div className="rounded-xl border border-border bg-surface-card px-5 py-4 break-words">
+            <MarkdownView
+              markdown
+              text={notes.body}
+              className="text-base text-on-secondary"
+            />
+          </div>
+        )}
       </div>
 
       {/* 48px touch targets, clear of the home indicator and the Safari bottom

@@ -7,6 +7,7 @@ import {
   fireEvent,
   renderHook,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { CompositionTab } from "./CompositionTab";
 import { tFor, withLanguage } from "@/test/mocks/i18n";
@@ -98,6 +99,39 @@ vi.mock("@/modules/shared/hooks/useUoms", async (importOriginal) => ({
             name: "Kilogram",
             category_id: "cat-weight",
             factor: 1000,
+          },
+        ],
+      },
+      {
+        id: "cat-length",
+        name: "Length",
+        uoms: [
+          {
+            id: "uom-m",
+            symbol: "m",
+            name: "Meter",
+            category_id: "cat-length",
+            factor: 1,
+          },
+          {
+            id: "uom-cm",
+            symbol: "cm",
+            name: "Centimeter",
+            category_id: "cat-length",
+            factor: 0.01,
+          },
+        ],
+      },
+      {
+        id: "cat-count",
+        name: "Count",
+        uoms: [
+          {
+            id: "uom-pcs",
+            symbol: "pcs",
+            name: "Piece",
+            category_id: "cat-count",
+            factor: 1,
           },
         ],
       },
@@ -639,6 +673,75 @@ describe("CompositionTab ingredients", () => {
     expect(pickers.every((b) => !b.textContent?.includes("Kilogram"))).toBe(
       true,
     );
+  });
+});
+
+describe("CompositionTab units offered to a line being edited", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    localStorage.clear();
+    drafts.items = [];
+    signInWith(["maker:read", "maker:write", "maker:manage"]);
+  });
+
+  afterEach(() => {
+    signOut();
+  });
+
+  function openUnits(overrides: Partial<BomLine>, phone = false) {
+    renderTab({ lines: [{ ...line, ...overrides }] });
+    // On a phone a line's actions open with its row.
+    if (phone) fireEvent.click(screen.getByRole("button", { name: /Oats/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    // The line's editor stands above the form that adds an ingredient.
+    fireEvent.click(screen.getAllByRole("button", { name: /^Unit\b/ })[0]);
+    return within(screen.getByRole("dialog", { name: "Unit" }));
+  }
+
+  it.each([false, true])(
+    "offers a product kept in metres its own unit at once (phone: %s)",
+    (phone) => {
+      if (phone) mockPhoneViewport();
+      const panel = openUnits(
+        { uom_id: "uom-m", unit: "m", stock_uom_id: "uom-m" },
+        phone,
+      );
+
+      expect(panel.getByRole("button", { name: /Meter$/ })).toBeVisible();
+      // The rest of its kind waits behind "More options".
+      expect(panel.queryByRole("button", { name: /Centimeter$/ })).toBeNull();
+      expect(panel.queryByRole("button", { name: /Kilogram$/ })).toBeNull();
+      expect(panel.queryByRole("button", { name: /Piece$/ })).toBeNull();
+    },
+  );
+
+  it("also offers the kind of unit the product states its weight in", () => {
+    const panel = openUnits({
+      uom_id: "uom-pcs",
+      unit: "pcs",
+      stock_uom_id: "uom-pcs",
+      measure_uom_ids: ["uom-kg"],
+    });
+
+    expect(panel.getByRole("button", { name: /Piece$/ })).toBeVisible();
+    expect(panel.getByRole("button", { name: /Kilogram$/ })).toBeVisible();
+    expect(panel.queryByRole("button", { name: /Meter$/ })).toBeNull();
+  });
+
+  it("still names the unit of a line its product cannot be read in", () => {
+    renderTab({
+      lines: [{ ...line, stock_uom_id: "uom-m", unit_mismatch: true }],
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+
+    expect(screen.getByRole("button", { name: "Unit kg" })).toBeInTheDocument();
+  });
+
+  it("offers every unit when the product names none", () => {
+    const panel = openUnits({ stock_uom_id: null });
+
+    expect(panel.getByRole("button", { name: /Kilogram$/ })).toBeVisible();
+    expect(panel.getByRole("button", { name: /Piece$/ })).toBeVisible();
   });
 });
 

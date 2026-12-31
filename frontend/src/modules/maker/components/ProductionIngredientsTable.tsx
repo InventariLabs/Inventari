@@ -486,8 +486,8 @@ export function ProductionIngredientsTable({
         >
           {/* A phone reads each ingredient as a card: four columns on 390 px
               leave the name one letter wide. */}
-          <div className="divide-y divide-border">
-            <div className="hidden sm:grid grid-cols-[1fr_auto_auto_auto] gap-4 p-3 text-xs uppercase tracking-widest text-on-muted font-medium">
+          <div className="divide-y divide-border sm:grid sm:grid-cols-[1fr_auto_auto_auto] sm:gap-x-4">
+            <div className="hidden sm:col-span-4 sm:grid sm:grid-cols-subgrid p-3 text-xs uppercase tracking-widest text-on-muted font-medium">
               <span>{t("detail.line.ingredient")}</span>
               <span className="text-right">{qtyLabel}</span>
               {/* "UNIT COST" holds the rate in the closed run and in the draft
@@ -504,7 +504,7 @@ export function ProductionIngredientsTable({
                   // its unit, "42.50 USD / kg", which thirds would split over
                   // two lines. None is narrower than an amount with its
                   // currency.
-                  className="grid grid-cols-[minmax(min-content,4fr)_minmax(min-content,5fr)_minmax(min-content,4fr)] gap-x-3 gap-y-1.5 sm:grid-cols-[1fr_auto_auto_auto] sm:gap-x-4 sm:gap-y-1 p-3 items-start sm:items-center text-sm"
+                  className="grid grid-cols-[minmax(min-content,4fr)_minmax(min-content,5fr)_minmax(min-content,4fr)] gap-x-3 gap-y-1.5 sm:col-span-4 sm:grid-cols-subgrid sm:gap-x-4 sm:gap-y-1 p-3 items-start sm:items-center text-sm"
                   data-testid="maker-ingredient-row"
                 >
                   <div className="col-span-3 sm:col-span-1 min-w-0 break-words font-medium sm:font-normal text-on">
@@ -530,7 +530,7 @@ export function ProductionIngredientsTable({
                     <EstimateNote row={row} currency={currency} />
                   </div>
                   {places && (
-                    <div className="col-span-3 min-w-0 space-y-0.5 text-xs text-on-muted sm:col-span-1 sm:col-start-2 sm:row-start-2 sm:text-right">
+                    <div className="col-span-3 min-w-0 space-y-0.5 text-xs text-on-muted sm:col-span-2 sm:col-start-1 sm:row-start-2 sm:text-right">
                       {places}
                     </div>
                   )}
@@ -544,7 +544,7 @@ export function ProductionIngredientsTable({
             })}
             {otherCost !== null && (
               <div
-                className="flex items-center justify-between gap-4 p-3 text-sm text-on"
+                className="flex items-center justify-between gap-4 p-3 text-sm text-on sm:col-span-4"
                 data-testid="maker-other-costs-row"
               >
                 <span className="min-w-0 break-words">

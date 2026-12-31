@@ -745,6 +745,7 @@
     "portionFailed": "Impossible d’ajouter la partie prête",
     "steps": "Étapes",
     "stepDay": "Jour où « {{step}} » a été fait",
+    "stepNotDone": "non cochée",
     "stepFailed": "Impossible d’enregistrer l’étape",
     "cancelConfirm": "L’annulation remet les ingrédients prélevés par ce lot dans leur stock, dans les lots d’où ils venaient. Un lot qui a déjà mis des parties prêtes en stock se termine à la place.",
     "finishQtyPortions": "Les parties déjà ajoutées comptent. Laissé vide, le lot a donné leur total : {{sum}}.",
@@ -1135,6 +1136,7 @@
     "wait": "Attente",
     "waitOf": "Attente après l’étape {{number}}",
     "waits": "attente {{duration}}",
+    "waitsUntil": "attente {{duration}}, jusqu’au {{date}}",
     "waitHint": "L’attente — séchage, refroidissement, repos — reste avec l’étape mais n’est pas du travail : seul le travail est chiffré.",
     "duration": {
       "minutes_one": "{{value}} min",

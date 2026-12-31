@@ -346,7 +346,7 @@ export default function ProductionDetailPage() {
             </>
           )}
 
-          {underWay && <RunSteps order={order} canWrite={canWrite} />}
+          <RunSteps order={order} canWrite={canWrite} />
 
           <RunCoverageCard order={order} />
 

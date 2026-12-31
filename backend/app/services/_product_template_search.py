@@ -34,7 +34,11 @@ async def search_ranked_async(
     query: str,
     limit: int = 10,
 ) -> list[ProductTemplate]:
-    """Search by barcode (exact, main or further), SKU or name, ranked in that order.
+    """Search by barcode, SKU or name.
+
+    Ranked: exact barcode (main or further), exact SKU, exact name, part of the
+    SKU, part of the name. An exact match is never cut off by ``limit`` behind
+    partial ones, so a caller can tell that the catalogue has it.
 
     A fragment shorter than ``db_utils.SUBSTRING_MIN_LENGTH`` matches the start of
     the SKU and name; a longer one matches anywhere in them.
@@ -50,9 +54,10 @@ async def search_ranked_async(
         named = or_(named, names_product(org_id, saved))
     rank = case(
         (named, 0),
-        (ProductTemplate.sku.ilike(pattern), 1),
-        (ProductTemplate.name.ilike(pattern), 2),
-        else_=3,
+        (ProductTemplate.sku.ilike(escape_ilike(q)), 1),
+        (ProductTemplate.name.ilike(escape_ilike(q)), 2),
+        (ProductTemplate.sku.ilike(pattern), 3),
+        else_=4,
     )
 
     result = await db.scalars(

@@ -725,3 +725,19 @@ describe("ProductionIngredientsTable — the quantity is named for the run's sta
     expect(screen.getAllByText(key)).toHaveLength(2);
   });
 });
+
+describe("ProductionIngredientsTable — figures stand under their headers", () => {
+  it("lays every row on the header's own columns", () => {
+    render(<ProductionIngredientsTable lines={[line]} />);
+
+    // Columns sized row by row would each take their own widths.
+    const row = screen.getByTestId("maker-ingredient-row");
+    const header = screen.getByText(UNIT_HEADER, {
+      selector: "span",
+    }).parentElement!;
+    for (const part of [header, row]) {
+      expect(part).toHaveClass("sm:col-span-4", "sm:grid-cols-subgrid");
+    }
+    expect(row.parentElement).toHaveClass("sm:grid-cols-[1fr_auto_auto_auto]");
+  });
+});

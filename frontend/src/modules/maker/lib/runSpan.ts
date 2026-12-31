@@ -11,6 +11,16 @@ export interface RunSpan {
 
 const day = (date: Date) => format(date, "yyyy-MM-dd");
 
+const readyAt = (
+  doneOn: string,
+  waitMinutes: string | number | null | undefined,
+) => addMinutes(parseISO(doneOn), Number(waitMinutes ?? 0));
+
+/** The day a step done on *doneOn* is through its wait, as `yyyy-MM-dd`. */
+export function waitEndDay(doneOn: string, waitMinutes: string | number) {
+  return day(readyAt(doneOn, waitMinutes));
+}
+
 /**
  * From the day a batch started to the day its steps are through. A step ticked
  * off waits from the day it was done; the steps ahead follow one another from
@@ -28,7 +38,7 @@ export function runSpan(order: ProductionOrder, today: string): RunSpan {
   for (const step of steps) {
     const wait = Number(step.wait_minutes ?? 0);
     if (step.done_on) {
-      const ready = addMinutes(parseISO(step.done_on), wait);
+      const ready = readyAt(step.done_on, wait);
       if (ready > end) end = ready;
       continue;
     }

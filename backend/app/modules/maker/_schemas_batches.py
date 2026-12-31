@@ -138,6 +138,16 @@ class ProductionAttachmentRead(BaseModel):
     created_at: datetime
 
 
+class ProductionStepRead(BaseModel):
+    """One process step of a started run: its text, its work and waiting
+    time in minutes, and the day it was done."""
+
+    text: str | None = None
+    minutes: Decimal | None = None
+    wait_minutes: Decimal | None = None
+    done_on: date | None = None
+
+
 class BatchRecordRead(BaseModel):
     """Everything the printed batch record of a completed run says."""
 
@@ -158,6 +168,8 @@ class BatchRecordRead(BaseModel):
     best_before: date | None = None
     output_location_name: str | None = None
     ingredients: list[BatchRecordIngredient] = Field(default_factory=list)
+    #: The process steps of a run that was started, with the day each was done.
+    steps: list[ProductionStepRead] = Field(default_factory=list)
     material_cost: Decimal | None = None
     #: Ingredients drawn with no cost, which the totals leave out.
     uncosted_ingredients: int = 0
