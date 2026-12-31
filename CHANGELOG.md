@@ -260,6 +260,9 @@ under each release's tag:
     In the other languages Production no longer calls making something by the
     word for a batch of stock: Polish says *wyrób*, German *Ansatz*, French
     *préparation*, Spanish *tanda* and Portuguese *preparo*.
+- **The menu of a module's screens** on a computer and a tablet is drawn like the
+  tabs of a page, in one header with the bar above it: the open screen stands on
+  white in a grey track, in place of the green line under its name.
 - **Smaller letters and bigger figures on a computer**, the same in every screen
   and module. A phone keeps its sizes. A module takes the new look by itself;
   for a headline figure of its own it can use `StatStrip` or the new
@@ -309,7 +312,7 @@ under each release's tag:
   module's navigation and the boxes to tick are at least 44 px to press, as on
   a phone held upright. They used to shrink to the size made for a mouse as
   soon as the screen was wide enough. The layout stays that of the wider
-  screen, the two bars at the top are no taller, and with a mouse nothing
+  screen, the bar of a module's screens is 8 px taller, and with a mouse nothing
   changes; a table row with a box to tick is a few pixels taller under a
   finger where it was shorter than 44 px. On a narrow tablet the scan field
   of the receiving screen moves to a line of its own instead of being

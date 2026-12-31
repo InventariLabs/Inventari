@@ -27,7 +27,17 @@ describe("AppShell — the shell root pads scrolls past the fixed bars", () => {
       /scroll-padding-top\s*:[^;]*var\(--app-bar-height\)/,
     );
     expect(desktopBlock).toMatch(
-      /scroll-padding-top\s*:[^;]*var\(--app-bar-height\) \+ 2\.75rem/,
+      /scroll-padding-top\s*:[^;]*var\(--app-bar-height\) \+ var\(--module-nav-height\)/,
+    );
+  });
+
+  it("knows the module menu as taller under a finger, whose entries are 44px", () => {
+    expect(css.match(/--module-nav-height\s*:\s*[\d.]+rem/g)).toEqual([
+      "--module-nav-height: 2.75rem",
+      "--module-nav-height: 3.25rem",
+    ]);
+    expect(css).toMatch(
+      /@media \(pointer: coarse\) \{\s*:root \{\s*--module-nav-height: 3\.25rem/,
     );
   });
 

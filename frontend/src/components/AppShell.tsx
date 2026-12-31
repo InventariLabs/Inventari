@@ -358,8 +358,9 @@ export default function AppShell() {
         {t("common:a11y.skipToContent", "Skip to content")}
       </a>
       {/* ── Top Bar ────────────────────────────────────────────────── */}
+      {/* The module's menu under the bar carries the line of both. */}
       <header
-        className="fixed top-0 left-0 right-0 z-[var(--z-app-bar)] h-[var(--app-bar-height)] pt-[env(safe-area-inset-top,0px)] bg-surface-card border-b border-border flex items-center pl-[calc(0.75rem+env(safe-area-inset-left,0px))] pr-[calc(0.75rem+env(safe-area-inset-right,0px))] lg:px-4 gap-1 sm:gap-2"
+        className="fixed top-0 left-0 right-0 z-[var(--z-app-bar)] h-[var(--app-bar-height)] pt-[env(safe-area-inset-top,0px)] bg-surface-card border-b border-border md:has-[+main_[data-module-nav]]:border-b-transparent flex items-center pl-[calc(0.75rem+env(safe-area-inset-left,0px))] pr-[calc(0.75rem+env(safe-area-inset-right,0px))] lg:px-4 gap-1 sm:gap-2"
         onClickCapture={guardClick}
       >
         {/* ── Left: Logo + module breadcrumb ── */}

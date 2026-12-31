@@ -890,8 +890,7 @@ does the same for its own tabs; one that must not goes inside a `<ScrollRow>` (`
   `data-current` on a filter chip; a `TabsList` does it for its own. The answers to a form question
   or a setting may wrap, so that each can be read before one is picked.
 - From `md` up a page's own handful of sections may take `<TabsList wrap>` and break onto a second
-  line. A row of underlined links never wraps: the line under it belongs to one row, and whatever
-  stands beside it loses its place.
+  line. The module menu (§2.14) never wraps.
 
 ### 2.13a Destructive actions in a row are separated and coloured
 
@@ -958,6 +957,19 @@ one** desktop nav item. A tab that selects the module's only page is noise, so a
 single-screen module (partners, shopping lists) renders no bar — and that is the
 rule, not an oversight to fix.
 
+The bar is a segmented control: one track on `surface-raised` that holds the
+module's screens, the open one on `surface-card` with the small shadow and hairline
+ring of an open `TabsTrigger`. It borrows the look of the tabs and stays
+navigation: links in a `nav`, the open one with `aria-current="page"`, never a
+`tablist`. `Tabs` is for tabs (§2.5), which switch what one page shows. The label
+stays neutral (§1.1): a profile repaints the primary colour. An item is 32px with a
+mouse and 44px under a finger; a menu that does not fit scrolls inside its track
+(`ScrollRow`, §2.13).
+
+The app bar and the menu are one header: the track starts level with the logo, no
+line stands between the two, and the one under the menu belongs to both. The app
+bar draws its own line only where no menu follows (`data-module-nav`).
+
 A single-screen module draws no bar and no blank spacer in its place; its page
 title starts under the app bar. Do not add a placeholder tab or an empty band to
 stand in for it.
@@ -999,8 +1011,8 @@ working screens, and never only in the global settings shell.
 ```
 ┌─── APP SHELL (top bar, always visible) ─────────────────────────────────────┐
 │  [🏠] [📦][🖥️][👨‍🍳][📊]  · Active Module ·  [⌘K]  🔔  👤              │
-├─── MODULE SHELL (module-scoped nav, when module has nav) ───────────────────┤
-│  [Dashboard] [Items] [Storages] [Labels] [Scan]          (desktop: 44px bar) │
+│  MODULE SHELL (module-scoped nav, when module has nav; no line above it)     │
+│  ( [Dashboard]  Items   Storages   Labels   Scan )       (desktop: 44px bar) │
 ├─── MODULE CONTENT ──────────────────────────────────────────────────────────┤
 │  Header / Title / Filters (sticky if needed)                                 │
 │  Content: grid/list                                                          │
@@ -1093,7 +1105,7 @@ Every new page outside `ModuleShell` MUST use `<PageContainer>` (wraps `max-w-sc
 
 > **Module pages** (inside `ModuleShell`) are an exception: they must NOT wrap in `<PageContainer>` because the shell already provides sizing and padding. Return `<div className="space-y-4 md:space-y-6">` directly.
 
-> **Shell height tokens**: AppShell top bar = `var(--app-bar-height)` (56px plus the status bar's inset, `top-0`); whatever stands under it takes its offset from that variable, never from `3.5rem`. ModuleShell nav bar = `h-touch` (44px, `sticky`, its links as tall as the bar under a finger, below the top bar and any app notice: `top-[calc(var(--app-bar-height)+var(--app-notice-height,0px))]`). The mobile bottom nav (`MobileModuleNav`, rendered by AppShell) is `fixed bottom-0` at `--mobile-nav-height` (3.25rem, 52px). A screen with a step that is due shows its action bar there instead (§11.4), and the bar sets the same variable to its own height. AppShell pads `<main>` by that height and the safe-area inset on phones, so a page adds no bottom padding for either. The page reaches the screen's edges (`viewport-fit=cover`): `body` pads the top and side insets for what is in the flow, and anything `fixed` to an edge of the screen pads that edge's `env(safe-area-inset-*)` itself (`Sheet` and `ModalShell` already do).
+> **Shell height tokens**: AppShell top bar = `var(--app-bar-height)` (56px plus the status bar's inset, `top-0`); whatever stands under it takes its offset from that variable, never from `3.5rem`. ModuleShell nav bar = `var(--module-nav-height)` (44px, 52px under a finger; `sticky` below the top bar and any app notice: `top-[calc(var(--app-bar-height)+var(--app-notice-height,0px))]`). The mobile bottom nav (`MobileModuleNav`, rendered by AppShell) is `fixed bottom-0` at `--mobile-nav-height` (3.25rem, 52px). A screen with a step that is due shows its action bar there instead (§11.4), and the bar sets the same variable to its own height. AppShell pads `<main>` by that height and the safe-area inset on phones, so a page adds no bottom padding for either. The page reaches the screen's edges (`viewport-fit=cover`): `body` pads the top and side insets for what is in the flow, and anything `fixed` to an edge of the screen pads that edge's `env(safe-area-inset-*)` itself (`Sheet` and `ModalShell` already do).
 
 The widths are the two tiers of §3.2a — `<PageContainer>` (1536px) and `<PageContainer wide>`
 (1920px) — and `PageContainer` sets them; a page root never writes `max-w-*` itself.

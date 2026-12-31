@@ -61,7 +61,7 @@ export function BulkActionBar({
 }: BulkActionBarProps) {
   if (selectedCount === 0) return null;
   return (
-    <div className="sticky top-[calc(var(--app-bar-height)+var(--app-notice-height,0px)+0.5rem)] md:top-[calc(var(--app-bar-height)+2.75rem+var(--app-notice-height,0px)+0.5rem)] z-[var(--z-sticky)] flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-lg border border-primary-200 bg-primary-50/95 px-3 py-2 backdrop-blur dark:border-primary-800 dark:bg-primary-950/80">
+    <div className="sticky top-[calc(var(--app-bar-height)+var(--app-notice-height,0px)+0.5rem)] md:top-[calc(var(--app-bar-height)+var(--module-nav-height)+var(--app-notice-height,0px)+0.5rem)] z-[var(--z-sticky)] flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-lg border border-primary-200 bg-primary-50/95 px-3 py-2 backdrop-blur dark:border-primary-800 dark:bg-primary-950/80">
       <div className="flex items-center gap-3 text-sm">
         {/* Beside the count: after the actions it would wrap onto a row of
             its own on a phone. */}
