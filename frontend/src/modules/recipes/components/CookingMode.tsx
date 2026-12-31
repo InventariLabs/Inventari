@@ -5,6 +5,7 @@ import {
   useEffect,
   useCallback,
   useRef,
+  type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
@@ -41,6 +42,8 @@ export interface CookingModeProps {
   ingredients?: RecipeIngredient[];
   /** The product cooked with in a line's place, by ingredient id. */
   substitutes?: Record<string, string>;
+  /** Stands above the list while the substitutes are not known. */
+  substitutesNotice?: ReactNode;
   /** Servings this run cooks — the number its history entry carries. */
   servings?: number;
   /** The picking run this cook continues, when it follows one. Picking and then
@@ -356,6 +359,7 @@ export default function CookingMode({
   instructions,
   ingredients,
   substitutes,
+  substitutesNotice,
   servings,
   pickingSessionId,
   onSessionConsumed,
@@ -591,6 +595,7 @@ export default function CookingMode({
           </Button>
           {showIngredients && (
             <ul className="mt-2 rounded-xl border border-border bg-surface-card p-3 space-y-1.5">
+              {substitutesNotice && <li>{substitutesNotice}</li>}
               {groupBySection(ingredients).map((section) => (
                 <Fragment key={section.name ?? ""}>
                   {section.name && (

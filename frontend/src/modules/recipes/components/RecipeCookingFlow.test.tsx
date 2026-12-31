@@ -11,7 +11,7 @@
  * without recording anything has not used the thread, and the dinner it was
  * picked for is still waiting to be cooked.
  */
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { RecipeCookingFlow } from "./RecipeCookingFlow";
@@ -27,10 +27,18 @@ const server = vi.hoisted(() => ({
     ingredient_id: string;
     substitute: { name: string } | null;
   }[],
+  state: "read" as "read" | "loading" | "failed",
+  refetch: vi.fn(),
 }));
 
 vi.mock("@/modules/recipes/hooks/useRecipes", () => ({
-  useRecipeAvailability: () => ({ data: server }),
+  useRecipeAvailability: () => ({
+    data: server.state === "read" ? server : undefined,
+    isPending: server.state === "loading",
+    isError: server.state === "failed",
+    error: server.state === "failed" ? new Error("boom") : null,
+    refetch: server.refetch,
+  }),
 }));
 
 vi.mock("./PickingView", () => ({
@@ -47,11 +55,13 @@ vi.mock("./CookingMode", () => ({
   default: ({
     pickingSessionId,
     substitutes,
+    substitutesNotice,
     onSessionConsumed,
     onClose,
   }: {
     pickingSessionId?: string;
     substitutes?: Record<string, string>;
+    substitutesNotice?: ReactNode;
     onSessionConsumed?: () => void;
     onClose: () => void;
   }) => {
@@ -59,6 +69,7 @@ vi.mock("./CookingMode", () => ({
     seen.substitutes.push(substitutes);
     return (
       <div>
+        {substitutesNotice}
         <button
           onClick={() => {
             onSessionConsumed?.();
@@ -117,6 +128,8 @@ beforeEach(() => {
   seen.sessionIds = [];
   seen.substitutes = [];
   server.ingredients = [];
+  server.state = "read";
+  server.refetch.mockClear();
 });
 
 describe("RecipeCookingFlow — the thread is pulled once", () => {
@@ -175,5 +188,38 @@ describe("RecipeCookingFlow — the substitutes the cook reads", () => {
     fireEvent.click(screen.getByRole("button", { name: "record and close" }));
     fireEvent.click(screen.getByRole("button", { name: "cook" }));
     expect(shownSubstitutes()).toEqual({});
+  });
+});
+
+describe("RecipeCookingFlow — substitutes not known", () => {
+  const cook = () => {
+    render(<Harness startPicking={false} />);
+    fireEvent.click(screen.getByRole("button", { name: "cook" }));
+  };
+
+  it("says they could not be checked, and reads them again on request", () => {
+    server.state = "failed";
+    cook();
+
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Could not check for substitutes",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(server.refetch).toHaveBeenCalledOnce();
+  });
+
+  it("shows that they are still being read", () => {
+    server.state = "loading";
+    cook();
+
+    expect(screen.getByRole("status")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("says nothing once they are read", () => {
+    cook();
+
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 });

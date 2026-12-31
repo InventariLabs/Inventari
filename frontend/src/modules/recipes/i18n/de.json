@@ -103,7 +103,8 @@
     "name_another": "Anderen Ersatz angeben",
     "search_placeholder": "Welches Produkt kann es ersetzen?",
     "named": "Ersatz für alle Rezepte gespeichert",
-    "failed": "Ersatz konnte nicht gespeichert werden"
+    "failed": "Ersatz konnte nicht gespeichert werden",
+    "load_failed": "Ersatz konnte nicht geprüft werden"
   },
   "linking": {
     "title": "Zutaten ohne Produkt",

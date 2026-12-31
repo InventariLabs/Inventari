@@ -103,7 +103,8 @@
     "name_another": "Name another substitute",
     "search_placeholder": "Which product can stand in for it?",
     "named": "Substitute saved for all recipes",
-    "failed": "Could not save the substitute"
+    "failed": "Could not save the substitute",
+    "load_failed": "Could not check for substitutes"
   },
   "linking": {
     "title": "Ingredients without a product",

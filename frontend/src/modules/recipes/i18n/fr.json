@@ -103,7 +103,8 @@
     "name_another": "Indiquer un autre substitut",
     "search_placeholder": "Quel produit peut le remplacer ?",
     "named": "Substitut enregistré pour toutes les recettes",
-    "failed": "Impossible d'enregistrer le substitut"
+    "failed": "Impossible d'enregistrer le substitut",
+    "load_failed": "Impossible de vérifier les substituts"
   },
   "linking": {
     "title": "Ingrédients sans produit",

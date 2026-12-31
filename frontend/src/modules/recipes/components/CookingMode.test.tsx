@@ -336,6 +336,21 @@ describe("CookingMode — a chosen substitute", () => {
         .map((item) => item.firstChild?.textContent),
     ).toEqual(["Goudainstead of: Parmesan", "Salt"]);
   });
+
+  it("puts the word that they are not known above the list", () => {
+    render(
+      withClient(
+        <CookingMode
+          {...baseProps()}
+          ingredients={[ingredient({ id: "i1", name: "Parmesan" })]}
+          substitutesNotice={<span>not checked</span>}
+        />,
+      ),
+    );
+    fireEvent.click(screen.getByRole("button", { name: /ingredients/i }));
+
+    expect(screen.getAllByRole("listitem")[0]).toHaveTextContent("not checked");
+  });
 });
 
 describe("CookingMode — ingredient groups", () => {

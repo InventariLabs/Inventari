@@ -103,7 +103,8 @@
     "name_another": "Indicar outro substituto",
     "search_placeholder": "Que produto pode substituí-lo?",
     "named": "Substituto salvo para todas as receitas",
-    "failed": "Não foi possível salvar o substituto"
+    "failed": "Não foi possível salvar o substituto",
+    "load_failed": "Não foi possível verificar os substitutos"
   },
   "linking": {
     "title": "Ingredientes sem produto",

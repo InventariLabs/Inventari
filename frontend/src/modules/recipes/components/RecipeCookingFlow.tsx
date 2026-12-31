@@ -1,6 +1,9 @@
 import PickingView from "./PickingView";
 import CookingMode from "./CookingMode";
 import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Loader2 } from "lucide-react";
+import { InlineQueryError } from "@/components/ui/QueryResult";
 import { useRecipeAvailability } from "../hooks/useRecipes";
 import type { RecipeIngredient } from "@/modules/recipes/types/core";
 
@@ -40,6 +43,7 @@ export function RecipeCookingFlow({
     sessionId?: string;
     substitutes: Record<string, string>;
   }>();
+  const { t } = useTranslation("recipes");
   const availability = useRecipeAvailability(recipeId, activeServings);
   const chosen = Object.fromEntries(
     (availability.data?.ingredients ?? []).flatMap((line) =>
@@ -51,6 +55,27 @@ export function RecipeCookingFlow({
   useEffect(() => {
     if (!picking) beforePicking.current = chosen;
   });
+  // Until the read answers, a recipe's own name is not known to be what is cooked with.
+  let substitutesNotice;
+  if (availability.isError) {
+    substitutesNotice = (
+      <InlineQueryError
+        error={availability.error}
+        message={t("substitutes.load_failed")}
+        onRetry={() => availability.refetch()}
+      />
+    );
+  } else if (availability.isPending) {
+    substitutesNotice = (
+      <div
+        role="status"
+        aria-label={t("common:a11y.loading")}
+        className="flex justify-center"
+      >
+        <Loader2 size={18} className="animate-spin text-on-muted" />
+      </div>
+    );
+  }
 
   return (
     <>
@@ -78,6 +103,7 @@ export function RecipeCookingFlow({
           ingredients={ingredients}
           servings={activeServings}
           substitutes={{ ...picked?.substitutes, ...chosen }}
+          substitutesNotice={substitutesNotice}
           pickingSessionId={picked?.sessionId}
           onSessionConsumed={() => setPicked(undefined)}
           onClose={onCookingClose}
