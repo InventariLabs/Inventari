@@ -56,6 +56,9 @@ _SAID_AS_IS = frozenset(
         'invitation_other_address',
         'organization_member_limit',
         'outside_email_ambiguous',
+        'outside_email_claim_missing',
+        'outside_email_domain_unverified',
+        'outside_email_missing',
         'outside_email_unverified',
         'outside_identity_incomplete',
         'outside_identity_not_invited',
@@ -69,6 +72,8 @@ _SAID_AS_IS = frozenset(
         'sign_in_secret_unreadable',
     }
 )
+#: Refusals the administrator trying the provider is told more about.
+_SAID_ON_TRIAL = {'outside_email_claim_missing': 'outside_email_claim_missing_trial'}
 
 
 def _in_app(path: str) -> str:
@@ -128,18 +133,17 @@ class SignInRefusal(BaseModel):
 
 
 @router.get('/refusal', response_model=SignInRefusal)
-async def read_sign_in_refusal(code: str) -> SignInRefusal:
+async def read_sign_in_refusal(code: str, trial: bool = False) -> SignInRefusal:
     """The sentence for a refusal code the sign-in screen was opened with.
 
     The address carries a code, not the sentence, so a crafted link cannot put
-    words of its own on the sign-in screen.
+    words of its own on the sign-in screen. *trial* asks for the words meant for
+    the administrator who tried the provider from its settings.
     """
-    return SignInRefusal(
-        message=get_error_message(
-            code if code in _SAID_AS_IS else 'sign_in_answer_invalid',
-            get_current_lang(),
-        )
-    )
+    key = code if code in _SAID_AS_IS else 'sign_in_answer_invalid'
+    if trial:
+        key = _SAID_ON_TRIAL.get(key, key)
+    return SignInRefusal(message=get_error_message(key, get_current_lang()))
 
 
 @router.get('/start', status_code=303, response_class=RedirectResponse)

@@ -120,9 +120,11 @@ export const authApi = {
   /** The sentence for a refusal code the provider's flow came back with. */
   getSignInRefusal: async (
     code: string,
+    trial: boolean,
   ): Promise<components["schemas"]["SignInRefusal"]> => {
     const response = await api.get("/auth/provider/refusal", {
-      params: { code },
+      // Named only for a trial: the sign-in screen asks as anybody.
+      params: { code, trial: trial || undefined },
     });
     return response.data;
   },

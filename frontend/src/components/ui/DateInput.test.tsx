@@ -62,6 +62,21 @@ describe("DateInput", () => {
     }
   });
 
+  it("reads its hint and its error out with the field", () => {
+    render(
+      <DateInput
+        value=""
+        onChange={vi.fn()}
+        description="Optional."
+        error="Pick a day."
+      />,
+    );
+
+    expect(screen.getByRole("combobox")).toHaveAccessibleDescription(
+      "Pick a day. Optional.",
+    );
+  });
+
   it("paints the selected day on a fill white text clears 4.5:1 on", () => {
     render(<DateInput value="2026-08-15" onChange={vi.fn()} />);
     fireEvent.click(screen.getByRole("combobox"));

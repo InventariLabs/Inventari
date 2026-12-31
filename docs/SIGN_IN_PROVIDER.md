@@ -58,8 +58,8 @@ let in.
    application for **Accounts in this organizational directory only**, with a
    redirect URI of the type **Web**.
 2. Under **Certificates & secrets**, create a client secret and copy its value,
-   not its ID. It expires: note the date, and enter the new one in Inventari
-   before then.
+   not its ID. It expires: note the date and enter it in Inventari under
+   **Secret expires on**.
 3. Microsoft does not say by itself whether an email address is verified, and
    Inventari refuses an unverified one. Under **Token configuration**, add the
    optional claim `email` for the ID token. Then open **Manifest** and add
@@ -110,6 +110,16 @@ A person can sign in only if **Email verified** is on in their Keycloak account.
 3. The issuer address is `https://<host>/application/o/<application slug>/`, with
    the slash at the end.
 
+## When the secret expires
+
+A client secret may have an end date; at Microsoft it always has one. Inventari
+cannot read it from the provider, so enter it under **Secret expires on** in
+**Settings → Sign-in**. The administrators of the installation then get a
+notification 14 days before that day and another on the day. It comes while the
+provider's button is shown on the sign-in screen.
+
+Saving a new secret takes the old date away, so enter the new one with it.
+
 ## Who gets in
 
 - **A member** is recognized by their email address the first time. From then on
@@ -158,6 +168,18 @@ their email address once more.
 Turning passwords off ends no session that is already open. Neither does
 blocking a person at the provider: block them in Inventari too, which ends their
 sessions there.
+
+## When a sign-in is refused
+
+With Microsoft, these are the refusals to expect. The backend's log names the
+reason of each, without the person's address.
+
+| What the person reads | Cause | What to do |
+| --- | --- | --- |
+| "Signing in through this provider is not finished being set up here…" After **Try it** you read instead: "The application registered at Microsoft does not send the xms_edov claim…" | The token has an address but no `xms_edov`. | Add the claim, as step 3 of [Microsoft Entra ID](#microsoft-entra-id) says. Nobody new can be connected until then. |
+| "Your account at the sign-in provider has no email address…" | The person's account in the directory has no address, or step 3 did not add the `email` claim. | Give the account an email address in Entra. If it has one, check the claim. |
+| "Your email address is not on a domain that your organization's directory has verified…" | `xms_edov` is false, as for a guest from another organization. | Verify the domain in Entra if it is yours. Otherwise the person signs in with a password. |
+| "The sign-in provider's answer could not be accepted…" | Among other causes, the client secret has expired. **Test connection** then says that the provider does not accept the client ID and secret. | Create a new secret, enter it with its date and save. If passwords are off, [turn them on from the server](#when-nobody-can-sign-in) first. |
 
 ## When nobody can sign in
 

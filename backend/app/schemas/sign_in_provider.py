@@ -1,6 +1,7 @@
 """The installation's sign-in provider as its superuser reads and saves it."""
 
 import re
+from datetime import date
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, StringConstraints, field_validator
@@ -37,6 +38,10 @@ class SignInProviderIn(SignInConnection):
         str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)
     ]
     is_enabled: bool
+    client_secret_expires_on: date | None = Field(
+        default=None,
+        description='Left out, the stored date stays unless the secret is new.',
+    )
     passwords_enabled: bool = True
     creates_members: bool = False
     member_role: Literal['user', 'viewer'] = 'user'
@@ -61,6 +66,7 @@ class SignInProviderOut(BaseModel):
     issuer: str
     client_id: str
     has_client_secret: bool
+    client_secret_expires_on: date | None
     is_enabled: bool
     passwords_enabled: bool
     #: Whether a superuser has signed in through the current connection, which

@@ -3437,7 +3437,7 @@
           "Authentication"
         ],
         "summary": "Read Sign In Refusal",
-        "description": "The sentence for a refusal code the sign-in screen was opened with.\n\nThe address carries a code, not the sentence, so a crafted link cannot put\nwords of its own on the sign-in screen.",
+        "description": "The sentence for a refusal code the sign-in screen was opened with.\n\nThe address carries a code, not the sentence, so a crafted link cannot put\nwords of its own on the sign-in screen. *trial* asks for the words meant for\nthe administrator who tried the provider from its settings.",
         "operationId": "read_sign_in_refusal_api_v1_auth_provider_refusal_get",
         "parameters": [
           {
@@ -3447,6 +3447,16 @@
             "schema": {
               "type": "string",
               "title": "Code"
+            }
+          },
+          {
+            "name": "trial",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Trial"
             }
           }
         ],
@@ -116425,6 +116435,19 @@
             "type": "boolean",
             "title": "Is Enabled"
           },
+          "client_secret_expires_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Secret Expires On",
+            "description": "Left out, the stored date stays unless the secret is new."
+          },
           "passwords_enabled": {
             "type": "boolean",
             "title": "Passwords Enabled",
@@ -116484,6 +116507,18 @@
             "type": "boolean",
             "title": "Has Client Secret"
           },
+          "client_secret_expires_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Secret Expires On"
+          },
           "is_enabled": {
             "type": "boolean",
             "title": "Is Enabled"
@@ -116542,6 +116577,7 @@
           "issuer",
           "client_id",
           "has_client_secret",
+          "client_secret_expires_on",
           "is_enabled",
           "passwords_enabled",
           "is_proved",

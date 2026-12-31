@@ -35,7 +35,7 @@ from app.core.scheduler import task_scheduler
 from app.core.token_blacklist import token_blacklist
 from app.core.worker_recycle import start_watch
 from app.seed_data import seed_all_async
-from app.services import backup_service
+from app.services import backup_service, sign_in_provider_service
 from app.services.bootstrap_service import run_startup_bootstrap_async
 from app.services.email_jobs import run_email_jobs_once
 from app.services.email_service import warn_if_system_smtp_is_plaintext
@@ -276,6 +276,13 @@ def _register_background_jobs(task_scheduler, event_bus) -> None:
         name='backup_check',
         interval=backup_service.CHECK_INTERVAL,
         handler=backup_service.run_backup_check_once,
+        module_name='core',
+    )
+    # The sign-in provider's client secret nears its date: the superusers are warned.
+    task_scheduler.register(
+        name='sign_in_secret_check',
+        interval=sign_in_provider_service.SECRET_CHECK_INTERVAL,
+        handler=sign_in_provider_service.run_secret_expiry_check_once,
         module_name='core',
     )
     if event_bus.redis is not None or task_scheduler._redis is not None:

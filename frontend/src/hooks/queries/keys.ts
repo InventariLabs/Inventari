@@ -184,8 +184,8 @@ export const queryKeys = {
     initStatus: ["init-status"] as const,
     signInProvider: ["sign-in-provider"] as const,
     backups: ["backups"] as const,
-    signInRefusal: (code: string | null, language: string) =>
-      ["sign-in-refusal", code, language] as const,
+    signInRefusal: (code: string | null, trial: boolean, language: string) =>
+      ["sign-in-refusal", code, trial, language] as const,
     registerApprovedRequest: (token: string | null) =>
       ["register-approved-request", token] as const,
     appVersion: ["app-version"] as const,

@@ -22,7 +22,7 @@ from app.core.async_utils import run_sync_in_thread
 from app.core.exceptions import ServiceRejectionError
 from app.core.logging import get_logger
 from app.core.ssrf_guard import _is_private_ip
-from app.services.outside_identity_service import OutsideIdentity
+from app.services.outside_identity_service import OutsideIdentity, Unverified
 
 logger = get_logger(__name__)
 
@@ -322,6 +322,24 @@ def _vouches_for_address(issuer: str, claims: dict[str, object]) -> bool:
     )
 
 
+def _why_unverified(
+    issuer: str, email: str | None, claims: dict[str, object]
+) -> Unverified:
+    """What keeps an address from counting.
+
+    Microsoft returns ``xms_edov`` only beside an ``email``, so a missing
+    address is looked for first; a claim missing beside one is the
+    application's to add.
+    """
+    if urlsplit(issuer).hostname not in _MICROSOFT_HOSTS:
+        return 'unsaid'
+    if not email:
+        return 'no_address'
+    if claims.get('xms_edov') is None:
+        return 'no_claim'
+    return 'domain'
+
+
 def _domain(issuer: str, email: str | None, claims: dict[str, object]) -> str | None:
     """Google's ``hd``, because a personal Google account can carry any address;
     elsewhere the domain of the address."""
@@ -363,6 +381,7 @@ async def read_answer_async(
             email=email,
             email_verified=_vouches_for_address(client.issuer, claims),
             full_name=name if isinstance(name, str) else None,
+            unverified_because=_why_unverified(client.issuer, email, claims),
         ),
         domain=_domain(client.issuer, email, claims),
     )

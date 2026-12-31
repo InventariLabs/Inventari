@@ -10,6 +10,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/Card";
+import { DateInput } from "@/components/ui/DateInput";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import type { SignInProvider, SignInProviderDraft } from "@/lib/api/admin";
@@ -20,11 +21,13 @@ import {
   extractFieldValidationError,
   ReadableError,
 } from "@/lib/errors";
+import { MICROSOFT_SIGN_IN_GUIDE_URL } from "@/lib/userGuide";
 import { Switch, usePageSavePart } from "@/module-sdk";
 import {
   useSaveSignInProvider,
   useTestSignInProvider,
 } from "../hooks/useSignInProvider";
+import { OutLink } from "./OutLink";
 
 /** The page's own copy: the domains as one line of text, the secret as typed. */
 interface Form {
@@ -32,6 +35,8 @@ interface Form {
   issuer: string;
   client_id: string;
   client_secret: string;
+  /** The date as picked, "" once taken away; `null` while nobody has touched it. */
+  client_secret_expires_on: string | null;
   is_enabled: boolean;
   passwords_enabled: boolean;
   creates_members: boolean;
@@ -50,12 +55,32 @@ const formOf = (saved: SignInProvider): Form => ({
   issuer: saved.issuer,
   client_id: saved.client_id,
   client_secret: "",
+  client_secret_expires_on: null,
   is_enabled: saved.is_enabled,
   passwords_enabled: saved.passwords_enabled,
   creates_members: saved.creates_members,
   member_role: saved.member_role,
   member_domains: saved.member_domains.join(", "),
 });
+
+/** The stored date belongs to the stored secret, so a new one starts without it. */
+const untouchedExpiry = (saved: SignInProvider, form: Form) =>
+  form.client_secret.trim() ? "" : (saved.client_secret_expires_on ?? "");
+
+/** The hosts the server takes for Microsoft's (`oidc_client`). */
+const MICROSOFT_HOSTS = [
+  "login.microsoftonline.com",
+  "login.microsoftonline.us",
+  "login.partner.microsoftonline.cn",
+];
+
+function isMicrosoft(issuer: string): boolean {
+  try {
+    return MICROSOFT_HOSTS.includes(new URL(issuer.trim()).hostname);
+  } catch {
+    return false; // not an address yet
+  }
+}
 
 /** The refusals the server ties to one field, whichever shape they arrive in. */
 function refusedFields(error: unknown): Errors {
@@ -105,6 +130,42 @@ function RedirectAddress({ address }: { address: string }) {
   );
 }
 
+/** The issuer address, and for Microsoft what else it takes. */
+function IssuerField({
+  form,
+  field,
+}: {
+  form: Form;
+  field: React.ComponentProps<typeof Input>;
+}) {
+  const { t } = useTranslation("common");
+  const microsoft = isMicrosoft(form.issuer);
+  const hintId = `${fieldId("issuer")}-microsoft`;
+  return (
+    <div className="space-y-1.5">
+      <Input
+        {...field}
+        type="url"
+        label={t("settings.signIn.issuer")}
+        description={t("settings.signIn.issuerHint")}
+        placeholder="https://accounts.google.com"
+        autoComplete="off"
+        aria-describedby={microsoft ? hintId : undefined}
+      />
+      {microsoft && (
+        <div data-field-note className="space-y-1">
+          <p id={hintId} className="text-xs text-on-warning">
+            {t("settings.signIn.microsoftHint")}
+          </p>
+          <OutLink href={MICROSOFT_SIGN_IN_GUIDE_URL}>
+            {t("settings.signIn.microsoftGuide")}
+          </OutLink>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function ConnectionCard({
   saved,
   form,
@@ -137,14 +198,7 @@ function ConnectionCard({
             description={t("settings.signIn.nameHint")}
             autoComplete="off"
           />
-          <Input
-            {...text("issuer")}
-            type="url"
-            label={t("settings.signIn.issuer")}
-            description={t("settings.signIn.issuerHint")}
-            placeholder="https://accounts.google.com"
-            autoComplete="off"
-          />
+          <IssuerField form={form} field={text("issuer")} />
           <Input
             {...text("client_id")}
             label={t("settings.signIn.clientId")}
@@ -161,6 +215,21 @@ function ConnectionCard({
                 : t("settings.signIn.secretHint")
             }
             autoComplete="new-password"
+          />
+          {/* Under the secret it belongs to. */}
+          <DateInput
+            wrapperClassName="md:col-start-2"
+            label={t("settings.signIn.expiresOn")}
+            description={t("settings.signIn.expiresOnHint")}
+            value={
+              form.client_secret_expires_on ?? untouchedExpiry(saved, form)
+            }
+            onChange={(date) =>
+              set({
+                client_secret_expires_on:
+                  date === untouchedExpiry(saved, form) ? null : date,
+              })
+            }
           />
         </div>
         {/^http:/i.test(form.issuer.trim()) && (
@@ -389,8 +458,13 @@ export default function SignInProviderForm({
       throw new ReadableError(t("settings.signIn.incomplete"));
     }
     try {
+      const expires = form.client_secret_expires_on;
       await save.mutateAsync({
         ...connection(),
+        // Left out, the server keeps the date unless the secret is new.
+        ...(expires !== null && {
+          client_secret_expires_on: expires || null,
+        }),
         name: form.name.trim(),
         is_enabled: form.is_enabled,
         passwords_enabled: !mayTurnOff || form.passwords_enabled,
@@ -398,7 +472,11 @@ export default function SignInProviderForm({
         member_role: form.member_role as SignInProviderDraft["member_role"],
         member_domains: form.member_domains.split(/[\s,;]+/).filter(Boolean),
       });
-      setForm((current) => ({ ...current, client_secret: "" }));
+      setForm((current) => ({
+        ...current,
+        client_secret: "",
+        client_secret_expires_on: null,
+      }));
     } catch (error) {
       point(refusedFields(error));
       throw error;
