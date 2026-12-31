@@ -267,7 +267,7 @@ class CoreProductTemplatesAPI:
         query: str,
         limit: int = 10,
     ) -> list[ProductTemplateDTO]:
-        """Search templates with priority ranking: exact barcode > exact SKU > ILIKE name.
+        """Search templates ranked: exact barcode, SKU, name, then partial matches.
 
         Returns results ordered by relevance rather than creation date.
         """

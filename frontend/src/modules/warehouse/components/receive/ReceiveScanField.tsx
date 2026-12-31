@@ -1,11 +1,17 @@
-import { forwardRef, useEffect, useRef, useState } from "react";
+import {
+  forwardRef,
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+} from "react";
 import { flushSync } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { Search } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
-import { hasModalLayerOpen } from "@/module-sdk";
+import { focusPanelAction, hasModalLayerOpen } from "@/module-sdk";
 import { useCanWrite } from "@/hooks/useCanWrite";
 import { useScannerInput } from "@/hooks/useScannerInput";
 import { foldHyphens } from "@/module-sdk";
@@ -15,6 +21,7 @@ import { createProductTemplate } from "@/lib/api/productTemplateOptions";
 import { extractApiError } from "@/lib/errors";
 import { placeListPanel, type ListPanelPlace } from "@/module-sdk";
 import { ProductQuickCreatePanel } from "@/modules/shared/components/ProductQuickCreateSearch";
+import { isNewProductName } from "@/modules/shared/lib/newProductName";
 import { cn } from "@/lib/utils";
 import { GS1_SEPARATOR, isSeparatorKey } from "@/module-sdk";
 import {
@@ -53,8 +60,9 @@ interface Props {
  * GTIN is no product's barcode: the field clears and hands the code on, for the
  * person to pick the product.
  *
- * When a search matched nothing, an account that may write the catalogue is
- * offered to create the product here.
+ * When no match carries the typed name, an account that may write the catalogue
+ * is offered to create the product here. Under matches the offer waits for a
+ * click or Arrow Down: Enter still takes the first match.
  */
 export const ReceiveScanField = forwardRef<HTMLInputElement, Props>(
   function ReceiveScanField(
@@ -64,6 +72,7 @@ export const ReceiveScanField = forwardRef<HTMLInputElement, Props>(
     const { t } = useTranslation("warehouse");
     const canCreate = useCanWrite("items");
     const fieldRef = useRef<HTMLDivElement>(null);
+    const panelRef = useRef<HTMLDivElement>(null);
     useEffect(() => {
       if (focusOnOpen) fieldRef.current?.querySelector("input")?.focus();
     }, [focusOnOpen]);
@@ -92,6 +101,11 @@ export const ReceiveScanField = forwardRef<HTMLInputElement, Props>(
     // An empty list is then the catalogue's answer, not a search still on its
     // way.
     const settledEmpty = !isLoading && !error;
+    const offersBesideMatches =
+      canCreate &&
+      settledEmpty &&
+      results.length > 0 &&
+      isNewProductName(typed, results);
 
     // Fixed against the viewport and placed by the field: the lines card's
     // overflow-hidden would cut an absolutely placed panel to a sliver.
@@ -105,7 +119,11 @@ export const ReceiveScanField = forwardRef<HTMLInputElement, Props>(
         if (!rect) return;
         const estimatedHeight =
           results.length > 0
-            ? Math.min(240, Math.max(56, results.length * 48))
+            ? Math.min(
+                240,
+                Math.max(56, results.length * 48) +
+                  (offersBesideMatches ? 160 : 0),
+              )
             : 220;
         const next = placeListPanel(
           rect,
@@ -135,7 +153,7 @@ export const ReceiveScanField = forwardRef<HTMLInputElement, Props>(
         window.removeEventListener("scroll", update, true);
         window.removeEventListener("animationend", update, true);
       };
-    }, [open, results.length]);
+    }, [open, results.length, offersBesideMatches]);
 
     const choose = (
       product: ProductSearchResult,
@@ -221,6 +239,36 @@ export const ReceiveScanField = forwardRef<HTMLInputElement, Props>(
       { enabled: hearsScanner && !disabled },
     );
 
+    // The way back from the controls under the rows. A unit select keeps its own
+    // arrows, so only a button answers Arrow Up.
+    const handlePanelKeyDown = (event: KeyboardEvent) => {
+      const up =
+        event.key === "ArrowUp" && event.target instanceof HTMLButtonElement;
+      if (!up && event.key !== "Escape") return;
+      event.preventDefault();
+      fieldRef.current?.querySelector("input")?.focus();
+    };
+
+    const createPanel = (
+      // Only hears the keys of the controls it holds.
+      <div role="presentation" onKeyDown={handlePanelKeyDown}>
+        <ProductQuickCreatePanel
+          query={typed}
+          besideMatches={offersBesideMatches}
+          createProduct={createFromQuery}
+          onSelect={(product, unit) =>
+            choose({
+              ...product,
+              uom_id: unit.id,
+              uom_symbol: unit.symbol,
+              is_stub: false,
+            })
+          }
+          testId="receive-scan"
+        />
+      </div>
+    );
+
     return (
       <div ref={fieldRef} className="min-w-48 flex-1">
         <Input
@@ -238,7 +286,9 @@ export const ReceiveScanField = forwardRef<HTMLInputElement, Props>(
           role="combobox"
           aria-autocomplete="list"
           aria-expanded={open}
-          aria-controls="receive-scan-results"
+          aria-controls={
+            results.length > 0 ? "receive-scan-options" : "receive-scan-results"
+          }
           onChange={(event) => {
             const value = event.target.value;
             setHighlighted(0);
@@ -257,6 +307,12 @@ export const ReceiveScanField = forwardRef<HTMLInputElement, Props>(
             }
             if (event.key === "ArrowDown") {
               event.preventDefault();
+              if (
+                offersBesideMatches &&
+                highlighted >= results.length - 1 &&
+                focusPanelAction(panelRef.current)
+              )
+                return;
               setHighlighted((current) =>
                 Math.min(current + 1, Math.max(results.length - 1, 0)),
               );
@@ -273,10 +329,12 @@ export const ReceiveScanField = forwardRef<HTMLInputElement, Props>(
         />
         {open && panelPos && (
           <div
+            ref={panelRef}
             id="receive-scan-results"
-            // The empty answer holds the offer to create, with a unit select
-            // and a button, so it is a group of controls and not a listbox.
-            role={results.length > 0 ? "listbox" : "group"}
+            data-line-item-dropdown
+            // The offer to create holds a unit select and a button, so the panel
+            // is a group of controls, and only the matches in it are a listbox.
+            role="group"
             aria-label={t("receive.scanLabel")}
             style={{ position: "fixed", ...panelPos }}
             className="z-[var(--z-popover)] overflow-y-auto rounded-lg border border-border bg-surface-card p-1 shadow-xl"
@@ -286,49 +344,48 @@ export const ReceiveScanField = forwardRef<HTMLInputElement, Props>(
                 {error}
               </p>
             ) : results.length > 0 ? (
-              results.map((product, index) => (
-                <Button
-                  key={`${product.product_template_id ?? "item"}-${product.item_id ?? index}`}
-                  type="button"
-                  variant="ghost"
-                  size="row"
-                  role="option"
-                  aria-selected={index === highlighted}
-                  className={cn(
-                    "w-full flex-col items-start justify-start gap-0 rounded-md px-2 py-1.5 text-left",
-                    index === highlighted
-                      ? "bg-surface-raised"
-                      : "hover:bg-surface-raised",
-                  )}
-                  onMouseEnter={() => setHighlighted(index)}
-                  onClick={() => choose(product)}
+              <>
+                <div
+                  id="receive-scan-options"
+                  role="listbox"
+                  aria-label={t("receive.scanLabel")}
                 >
-                  <span className="text-sm text-on">{product.name}</span>
-                  {(product.sku || product.barcode) && (
-                    <span className="text-xs text-on-secondary">
-                      {product.sku || product.barcode}
-                    </span>
-                  )}
-                </Button>
-              ))
+                  {results.map((product, index) => (
+                    <Button
+                      key={`${product.product_template_id ?? "item"}-${product.item_id ?? index}`}
+                      type="button"
+                      variant="ghost"
+                      size="row"
+                      role="option"
+                      aria-selected={index === highlighted}
+                      className={cn(
+                        "w-full flex-col items-start justify-start gap-0 rounded-md px-2 py-1.5 text-left",
+                        index === highlighted
+                          ? "bg-surface-raised"
+                          : "hover:bg-surface-raised",
+                      )}
+                      onMouseEnter={() => setHighlighted(index)}
+                      onClick={() => choose(product)}
+                    >
+                      <span className="text-sm text-on">{product.name}</span>
+                      {(product.sku || product.barcode) && (
+                        <span className="text-xs text-on-secondary">
+                          {product.sku || product.barcode}
+                        </span>
+                      )}
+                    </Button>
+                  ))}
+                </div>
+                {offersBesideMatches && (
+                  <div className="border-t border-border">{createPanel}</div>
+                )}
+              </>
             ) : isLoading ? (
               <p className="px-2 py-1.5 text-sm text-on-secondary">
                 {t("receive.scanSearching")}
               </p>
             ) : canCreate && settledEmpty && !isCartonGtin(typed) ? (
-              <ProductQuickCreatePanel
-                query={typed}
-                createProduct={createFromQuery}
-                onSelect={(product, unit) =>
-                  choose({
-                    ...product,
-                    uom_id: unit.id,
-                    uom_symbol: unit.symbol,
-                    is_stub: false,
-                  })
-                }
-                testId="receive-scan"
-              />
+              createPanel
             ) : (
               <p className="px-2 py-1.5 text-sm text-on-secondary">
                 {isCartonGtin(typed)

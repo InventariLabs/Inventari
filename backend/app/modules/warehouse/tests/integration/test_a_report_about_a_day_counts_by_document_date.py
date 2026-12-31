@@ -33,6 +33,22 @@ from app.modules.warehouse.tests.integration._documents import (
 
 pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
+# Far enough apart for the books to tell which posting came first.
+STEP = timedelta(minutes=5)
+
+
+@pytest.fixture
+def frozen_clock(frozen_clock: time_machine.Traveller) -> time_machine.Traveller:
+    """The held clock, early enough that one ``STEP`` stays on the same day.
+
+    Documents and reports here are dated from the day the test starts on, so a
+    step over midnight would leave a reversal out of the day asked about.
+    """
+    now = datetime.now(UTC)
+    if (now + STEP).date() != now.date():
+        frozen_clock.move_to(now - STEP)
+    return frozen_clock
+
 
 class _Books:
     """Documents and reports of one organization, about its one product."""
@@ -188,7 +204,7 @@ def test_a_receipt_typed_in_late_changes_quantity_and_value_of_its_day(
     first_look = datetime.now(UTC)
     assert books.held(first_look) == _figures('110', '352.00')
 
-    frozen_clock.shift(timedelta(minutes=5))
+    frozen_clock.shift(STEP)
     books.receive(10, '3.20', days_ago=10)
 
     assert books.held(first_look) == _figures('120', '384.00')
@@ -254,7 +270,7 @@ def test_a_returned_receipt_leaves_at_its_own_price(
     books.receive(10, '5.00', days_ago=2)
     books.issue(12, days_ago=2)
     # An undo is refused where anything left the shelf after the posting.
-    frozen_clock.shift(timedelta(minutes=5))
+    frozen_clock.shift(STEP)
     dearest = books.receive(10, '7.00', days_ago=1)
 
     books.undo(dearest)
@@ -277,7 +293,7 @@ def test_stock_typed_in_without_a_price_is_worth_what_the_list_says(
     assert jars is not None
     books.template_id = jars
     # The typed stock is the older one in the queue of receipts.
-    frozen_clock.shift(timedelta(minutes=5))
+    frozen_clock.shift(STEP)
     delivery = books.receive(11, '4.50', days_ago=0)
 
     books.undo(delivery)

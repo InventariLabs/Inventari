@@ -10,6 +10,7 @@ import {
 import { productTemplatesApi } from "@/lib/api/productTemplates";
 import { extractApiError } from "@/lib/errors";
 import { queryKeys } from "@/hooks/queries/keys";
+import { useCanWrite } from "@/hooks/useCanWrite";
 import { newUuid } from "@/module-sdk";
 
 /**
@@ -72,6 +73,7 @@ export function useQuickAddLine(
   const catalogue = receipt?.namesAProduct ? receipt : undefined;
   const { t } = useTranslation(["warehouse", "common"]);
   const queryClient = useQueryClient();
+  const canCreateProduct = useCanWrite("items");
   const [quickAddOpen, setQuickAddOpen] = useState(false);
   const [creating, setCreating] = useState(false);
   const [quickAddDraft, setQuickAddDraft] = useState<QuickAddLineDraft>(
@@ -213,7 +215,8 @@ export function useQuickAddLine(
         setQuickAddDraft((current) => ({ ...current, ...updates })),
       onQuickAddSubmit: () => void handleQuickAddSubmit(),
       onQuickAddCancel: closeQuickAdd,
-      onCreateProduct: catalogue ? openForTypedLine : undefined,
+      onCreateProduct:
+        catalogue && canCreateProduct ? openForTypedLine : undefined,
     },
   };
 }
