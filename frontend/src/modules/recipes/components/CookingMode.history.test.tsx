@@ -165,29 +165,6 @@ describe("CookingMode — the cook that follows a picking run", () => {
     expect(await screen.findByRole("alert")).toBeVisible();
   });
 
-  it("records an entry of its own when the run is closed to this cook", async () => {
-    // Rated from another device, or another person's: the server knows no such
-    // open run, and naming it again could never close this screen.
-    const consumed = vi.fn();
-    mocks.createMutateAsync.mockRejectedValueOnce({
-      isAxiosError: true,
-      response: { status: 404, data: { detail: "gone" } },
-    });
-    renderMode({
-      servings: 4,
-      pickingSessionId: "picked-session",
-      onSessionConsumed: consumed,
-    });
-
-    finish();
-
-    await waitFor(() => expect(consumed).toHaveBeenCalledTimes(1));
-    expect(mocks.createMutateAsync.mock.calls).toEqual([
-      [{ servings: 4, sessionId: "picked-session" }],
-      [{ servings: 4 }],
-    ]);
-  });
-
   it("records the servings this run cooks, not the recipe's own", async () => {
     // The page scales a recipe on screen; the entry that says "I cooked
     // this" has to carry the number that was cooked.

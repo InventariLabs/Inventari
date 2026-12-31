@@ -2,7 +2,9 @@ import type { ReactNode } from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook, waitFor, act } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { http, HttpResponse } from "msw";
 import { recordRequests } from "@/test/requestLog";
+import { server } from "@/test/mocks/server";
 import { queryKeys } from "@/hooks/queries/keys";
 import {
   useAddRecipeToCollection,
@@ -416,6 +418,35 @@ describe("recipe writes", () => {
     expect(readPickedRun("r1")).toBeUndefined();
   });
 
+  // Rated from another device, or another person's run: the server knows no such
+  // open run, and naming it again could never record the dinner.
+  it.each([
+    [404, [{ servings: 4, session_id: "picked" }, { servings: 4 }]],
+    [500, [{ servings: 4, session_id: "picked" }]],
+  ])(
+    "answers a %i for the named run with the requests it calls for",
+    async (status, bodies) => {
+      const sent: unknown[] = [];
+      server.use(
+        http.post("/api/v1/recipes/r1/history", async ({ request }) => {
+          sent.push(await request.json());
+          return sent.length === 1
+            ? HttpResponse.json({ detail: "gone" }, { status })
+            : HttpResponse.json({ session_id: "new" });
+        }),
+      );
+      const { result } = renderHook(() => useCreateCookingHistory("r1"), {
+        wrapper,
+      });
+      await act(() =>
+        result.current
+          .mutateAsync({ servings: 4, sessionId: "picked" })
+          .catch(() => undefined),
+      );
+      expect(sent).toEqual(bodies);
+    },
+  );
+
   it("sends no servings or session when a cook is recorded without them", async () => {
     const log = recordRequests();
     const { result } = renderHook(() => useCreateCookingHistory("r1"), {
@@ -465,8 +496,6 @@ describe("useToggleRecipeFavorite", () => {
       return undefined;
     });
     seed(queryKeys.recipes.all(), { items: [recipe("r1", false)], total: 1 });
-    const { server } = await import("@/test/mocks/server");
-    const { http, HttpResponse } = await import("msw");
     server.use(
       http.put("/api/v1/recipes/r1", () =>
         HttpResponse.json({ detail: "no" }, { status: 500 }),

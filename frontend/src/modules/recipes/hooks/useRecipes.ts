@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAppMutation } from "@/lib/api/mutationFactory";
+import { apiErrorStatus } from "@/lib/errors";
 import { recipesApi } from "@/modules/recipes/api/recipes";
 import { invalidation } from "@/lib/api/invalidation";
 import type {
@@ -239,7 +240,14 @@ export function useRecipeHistory(id: string | undefined) {
 export function useCreateCookingHistory(recipeId: string) {
   return useAppMutation(
     (options?: { servings?: number; sessionId?: string }) =>
-      recipesApi.recordCooking(recipeId, options),
+      recipesApi.recordCooking(recipeId, options).catch((error: unknown) => {
+        // The run is closed to this cook: rated since, or another person's.
+        // The dinner gets an entry of its own, or it could not be recorded.
+        if (!options?.sessionId || apiErrorStatus(error) !== 404) throw error;
+        return recipesApi.recordCooking(recipeId, {
+          servings: options.servings,
+        });
+      }),
     (qc) => {
       qc.invalidateQueries({ queryKey: queryKeys.recipes.history(recipeId) });
       // Recording a cook drops the substitute choices its lines were read with.
