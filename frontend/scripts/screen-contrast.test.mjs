@@ -51,6 +51,21 @@ describe("contrastFaults", () => {
     );
   });
 
+  it("reports a text axe could not judge as a fault of its own kind", () => {
+    const [measured, unmeasured] = contrastFaults([
+      finding("warehouse"),
+      { element: 'span "Price"', palette: "home", undecided: "bgOverlap" },
+      { element: 'span "Price"', palette: "home", undecided: "bgOverlap" },
+    ]);
+
+    expect(measured.kind).toBe("contrast");
+    expect(unmeasured).toEqual({
+      kind: "unmeasured",
+      elements: ['span "Price"'],
+      detail: "home: axe could not decide (bgOverlap)",
+    });
+  });
+
   it("keeps two texts apart", () => {
     expect(
       contrastFaults([

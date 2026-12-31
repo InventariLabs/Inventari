@@ -147,6 +147,31 @@ function ring(vars: Vars): Rgb {
   return rgb(vars, step ? step[1] : "--ring");
 }
 
+/**
+ * Every drawn switch, with the track it has when on and its knob. A switch sits
+ * on the page or a card; on `surface-raised` in dark mode the off track is
+ * 2.2:1, so one placed there needs another colour.
+ */
+const SWITCHES = [
+  ["components/ui/Switch.tsx", "primary-600", "white"],
+  ["components/ui/FieldBuilderRequiredToggle.tsx", "primary-600", "white"],
+  ["modules/maker/components/MakerSettingsPanel.tsx", "accent-600", "white"],
+  [
+    "modules/webhooks/components/WebhookForm.tsx",
+    "primary-600",
+    "surface-card",
+  ],
+] as const;
+const OFF = "gray-500";
+
+const colour = (vars: Vars, name: string): Rgb => {
+  if (name === "white") return [255, 255, 255];
+  return rgb(
+    vars,
+    name.startsWith("surface") ? `--${name}` : `--color-${name}`,
+  );
+};
+
 describe("shipped profile palettes", () => {
   it("finds the palettes it is supposed to read", () => {
     // Guards the scan: a refactor of the profile file that matches nothing
@@ -170,6 +195,22 @@ describe("shipped profile palettes", () => {
         expect(ratio(ring(vars), bg)).toBeGreaterThanOrEqual(NON_TEXT);
       });
 
+      it.each(
+        SWITCHES.flatMap(([file, on, knob]) => [
+          [file, OFF, knob] as const,
+          [file, on, knob] as const,
+        ]),
+      )("the track of %s in %s stands out", (_file, track, knob) => {
+        const drawn = colour(vars, track);
+        for (const under of [
+          rgb(vars, "--surface-bg"),
+          rgb(vars, "--surface-card"),
+          colour(vars, knob),
+        ]) {
+          expect(ratio(drawn, under)).toBeGreaterThanOrEqual(NON_TEXT);
+        }
+      });
+
       it.each(surfaces(vars, mode))(
         "brand text reads on a %s at small-text AA",
         (_surface, bg) => {
@@ -177,5 +218,15 @@ describe("shipped profile palettes", () => {
         },
       );
     });
+  });
+});
+
+// The ratios above hold for these classes, so the switches must draw with them.
+describe("a drawn switch", () => {
+  it.each(SWITCHES)("%s uses the measured colours", (file, on, knob) => {
+    const source = readFileSync(resolve(process.cwd(), "src", file), "utf8");
+    for (const name of [OFF, on, knob]) {
+      expect(source).toMatch(new RegExp(`[\\s":]bg-${name}[\\s"]`));
+    }
   });
 });

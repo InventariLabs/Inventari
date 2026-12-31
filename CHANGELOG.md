@@ -771,6 +771,8 @@ under each release's tag:
 - On a narrow phone, the Inventari wordmark in the top bar of the settings
   and other screens outside a module no longer runs into the search button.
   A subtitle that does not fit ends in an ellipsis.
+- A switch that is off stands out from the page. Its track was almost as light
+  as the card behind it, and in the Production settings it was not drawn at all.
 - A DPD shipment of an organization outside Poland links to DPD Germany's
   tracking page instead of DPD Poland's, which does not find it. The country is
   the organization's; with none set the link stays DPD Poland's.
