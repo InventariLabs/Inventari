@@ -1,4 +1,5 @@
-import { act, type ReactElement } from "react";
+import { act, type ReactElement, type ComponentProps } from "react";
+import type { DocumentHeaderActions as HeaderActions } from "@/modules/warehouse/components/ModuleDocumentActions";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -194,17 +195,20 @@ function press(child: string, prop: string, ...args: unknown[]) {
 function pressHeader(prop: string, ...args: unknown[]) {
   const calls = m.header.mock.calls;
   const data = calls[calls.length - 1][0] as PageHeaderData;
-  const actions = data.actions as ReactElement<Record<string, Fn>>;
+  const actions = data.actions as ReactElement<{
+    handlers: Record<string, Fn>;
+  }>;
   act(() => {
-    actions.props[prop](...args);
+    actions.props.handlers[prop](...args);
   });
 }
 
 /** The props the page handed the header's action bar. */
-function headerProps(): Record<string, unknown> {
+function headerProps() {
   const calls = m.header.mock.calls;
   const data = calls[calls.length - 1][0] as PageHeaderData;
-  return (data.actions as ReactElement<Record<string, unknown>>).props;
+  return (data.actions as ReactElement<ComponentProps<typeof HeaderActions>>)
+    .props;
 }
 
 function modals() {
@@ -387,7 +391,7 @@ describe("DocumentDetailPage — header actions open what they name", () => {
       stock_already_applied: true,
     });
     renderPage();
-    expect(headerProps().canUndo).toBe(false);
+    expect(headerProps().offers?.canUndo).toBe(false);
     expect(seen.props.corrections).toBeUndefined();
   });
 
@@ -406,7 +410,7 @@ describe("DocumentDetailPage — header actions open what they name", () => {
       ],
     });
     renderPage();
-    expect(headerProps().canUndo).toBe(false);
+    expect(headerProps().offers?.canUndo).toBe(false);
     expect(screen.getByText(/set aside in quarantine/)).toBeInTheDocument();
   });
 
@@ -419,7 +423,7 @@ describe("DocumentDetailPage — header actions open what they name", () => {
       stock_used_since: true,
     });
     renderPage();
-    expect(headerProps().canUndo).toBe(false);
+    expect(headerProps().offers?.canUndo).toBe(false);
     expect(
       screen.getByText(/later movements used the stock/),
     ).toBeInTheDocument();
@@ -492,7 +496,7 @@ describe("DocumentDetailPage — a receipt an assistant prepared", () => {
       lines: [documentLine({ id: "line-1", product_template_id: "p-1" })],
     });
     renderPage();
-    expect(headerProps().decidedOnThePage).toBe(true);
+    expect(headerProps().approval?.decidedOnThePage).toBe(true);
 
     await press("approve");
     expect(modals().confirmAction).toBe("confirm");
@@ -506,7 +510,7 @@ describe("DocumentDetailPage — a receipt an assistant prepared", () => {
     givenDocument();
     renderPage();
     expect(screen.queryByTestId("prepared-receipt")).toBeNull();
-    expect(headerProps().decidedOnThePage).toBe(false);
+    expect(headerProps().approval?.decidedOnThePage).toBe(false);
     givenDocument({ created_by_assistant: true, status: "CONFIRMED" });
     renderPage();
     expect(screen.queryByTestId("prepared-receipt")).toBeNull();

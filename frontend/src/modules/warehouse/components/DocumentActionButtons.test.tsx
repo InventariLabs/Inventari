@@ -5,7 +5,11 @@ import userEvent from "@testing-library/user-event";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { mayBePlanned, undoLabelKey } from "@/modules/warehouse/types";
 import { mockPhoneViewport } from "@/test/viewport";
-import { DocumentActionButtons } from "./DocumentActionButtons";
+import { DocumentActionButtons as ActionRow } from "./DocumentActionButtons";
+import {
+  groupActionProps,
+  type FlatActionProps,
+} from "@/test/factories/documentActions";
 import { tFor } from "@/test/mocks/i18n";
 
 // The component asks for the permissions the API checks, so the spec grants
@@ -68,6 +72,10 @@ const baseProps = {
 };
 
 const render = (ui: ReactElement) => renderBare(ui, { wrapper: MemoryRouter });
+
+function DocumentActionButtons(props: FlatActionProps) {
+  return <ActionRow {...groupActionProps(props)} />;
+}
 
 describe("DocumentActionButtons permission gating", () => {
   beforeEach(() => {

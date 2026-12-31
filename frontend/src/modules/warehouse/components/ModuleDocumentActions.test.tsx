@@ -102,21 +102,25 @@ function HeaderActions({
   return (
     <DocumentHeaderActions
       doc={doc}
-      hasPendingApproval={hasPendingApproval}
-      isApplyCorrectionPending={false}
-      isCompletePending={false}
-      isPdfDownloading={false}
-      onApplyCorrection={nothing}
-      onEdit={nothing}
-      onConfirm={nothing}
-      onPostNow={nothing}
-      onCancel={nothing}
-      onDelete={nothing}
-      onExecute={nothing}
-      onReturn={nothing}
-      onDownloadPdf={nothing}
-      onStartReceiving={nothing}
-      onStartPicking={nothing}
+      approval={{ hasPendingApproval }}
+      pending={{
+        isApplyCorrectionPending: false,
+        isCompletePending: false,
+        isPdfDownloading: false,
+      }}
+      handlers={{
+        onApplyCorrection: nothing,
+        onEdit: nothing,
+        onConfirm: nothing,
+        onPostNow: nothing,
+        onCancel: nothing,
+        onDelete: nothing,
+        onExecute: nothing,
+        onReturn: nothing,
+        onDownloadPdf: nothing,
+        onStartReceiving: nothing,
+        onStartPicking: nothing,
+      }}
       onSessionComplete={nothing}
       t={tFor("warehouse")}
     />

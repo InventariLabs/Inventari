@@ -203,6 +203,28 @@ function LineQuantityControls({
   );
 }
 
+/** Maps by line id, of which a card reads its own entry only. */
+const BY_LINE = new Set<string>(["values", "heldValues", "codes", "reasons"]);
+
+/**
+ * Whether a card would print the same: another line's keystroke changes the
+ * maps and the scan's mark, not what this line reads from them.
+ */
+function sameForThisLine(
+  prev: ExecutionLineCardProps,
+  next: ExecutionLineCardProps,
+): boolean {
+  const id = next.line.id;
+  const read = (props: ExecutionLineCardProps, key: string): unknown => {
+    if (key === "lastScannedLineId") return props.lastScannedLineId === id;
+    const value = props[key as keyof ExecutionLineCardProps];
+    return BY_LINE.has(key) ? (value as Record<string, string>)[id] : value;
+  };
+  return Object.keys(next).every((key) =>
+    Object.is(read(prev, key), read(next, key)),
+  );
+}
+
 const ExecutionLineCard = memo(function ExecutionLineCard({
   line,
   documentStatus: _documentStatus,
@@ -323,6 +345,6 @@ const ExecutionLineCard = memo(function ExecutionLineCard({
       />
     </div>
   );
-});
+}, sameForThisLine);
 
 export { ExecutionLineCard };

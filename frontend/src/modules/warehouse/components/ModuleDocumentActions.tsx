@@ -1,10 +1,16 @@
-import { useState, type ComponentProps } from "react";
+import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import type { PageAction } from "@/module-sdk";
 import { usePickListAction } from "@/modules/warehouse/components/picking/PickListButton";
-import { DocumentActionButtons } from "@/modules/warehouse/components/DocumentActionButtons";
+import {
+  DocumentActionButtons,
+  type ActionApproval,
+  type ActionDocument,
+  type ActionHandlers,
+  type ActionPending,
+} from "@/modules/warehouse/components/DocumentActionButtons";
 import { workingStatus } from "@/modules/warehouse/components/documentApprovalGate";
 import { queryKeys } from "@/hooks/queries/keys";
 import { useCanWrite } from "@/hooks/useCanWrite";
@@ -71,19 +77,16 @@ function useModuleActions(doc: WarehouseDocument): PageAction[] {
     });
 }
 
-type HeaderActionsProps = Omit<
-  ComponentProps<typeof DocumentActionButtons>,
-  | "isDraft"
-  | "isConfirmed"
-  | "docStatus"
-  | "docType"
-  | "canStartPicking"
-  | "canStartReceiving"
-  | "others"
-> & {
+interface HeaderActionsProps {
   doc: WarehouseDocument;
+  /** What the page alone knows about the document. */
+  offers?: Pick<ActionDocument, "isPlanned" | "canUndo">;
+  approval?: ActionApproval;
+  pending: ActionPending;
+  handlers: ActionHandlers;
   onSessionComplete: ScanSessionDoors["onComplete"];
-};
+  t: (key: string, options?: Record<string, unknown>) => string;
+}
 
 /**
  * Whether a dispatch's picking scan has ended and its Pack step stands on the
@@ -111,6 +114,28 @@ function useOpenScanSession(doc: WarehouseDocument, enabled: boolean): boolean {
   return session?.status === "active" || session?.status === "paused";
 }
 
+function documentFacts(
+  doc: WarehouseDocument,
+  userId: string | undefined,
+): ActionDocument {
+  const status = workingStatus(doc);
+  return {
+    isDraft: doc.status === "DRAFT",
+    isConfirmed: status === "CONFIRMED",
+    docStatus: status,
+    docType: doc.type,
+    number: doc.number,
+    createdBy: doc.created_by,
+    isOwnEmptyReceipt: mayCancelOwnEmptyReceipt(doc, userId),
+    backorderId: doc.backorder_id,
+    createdByModule: doc.created_by_module,
+    stockAlreadyApplied: doc.stock_already_applied,
+    requestedBy: doc.requested_by,
+    isReversed: !!doc.reversed_by_id,
+    isItselfACorrection: !!doc.corrects_document_id,
+  };
+}
+
 /**
  * The warehouse's own actions, then what enabled modules add. The state is
  * `workingStatus`: a document parked for a module switched off since is worked
@@ -118,13 +143,18 @@ function useOpenScanSession(doc: WarehouseDocument, enabled: boolean): boolean {
  */
 export function DocumentHeaderActions({
   doc,
+  offers,
+  approval,
+  pending,
+  handlers,
   onSessionComplete,
-  ...actions
+  t,
 }: HeaderActionsProps) {
-  const isConfirmed = workingStatus(doc) === "CONFIRMED";
+  const userId = useAuthStore((state) => state.user?.id);
+  const facts = documentFacts(doc, userId);
+  const { isConfirmed } = facts;
   const canStartPicking = isConfirmed && isPickedBeforePosting(doc.type);
   const picked = usePickedAndAtPacking(doc);
-  const userId = useAuthStore((state) => state.user?.id);
   const scanSessionOpen = useOpenScanSession(doc, isConfirmed);
   const pickList = usePickListAction({
     documentId: doc.id,
@@ -134,10 +164,10 @@ export function DocumentHeaderActions({
   // From `md` up the session's notice holds its own buttons.
   const session = useScanSession({
     document: doc,
-    onResumeReceiving: () => actions.onStartReceiving?.(),
-    onResumePicking: () => actions.onStartPicking?.(),
+    onResumeReceiving: () => handlers.onStartReceiving?.(),
+    onResumePicking: () => handlers.onStartPicking?.(),
     onComplete: onSessionComplete,
-    isCompletePending: actions.isCompletePending,
+    isCompletePending: pending.isCompletePending,
   });
   const fromSession =
     session?.actions.map((action): PageAction => ({
@@ -147,31 +177,23 @@ export function DocumentHeaderActions({
   return (
     <>
       <DocumentActionButtons
-        isDraft={doc.status === "DRAFT"}
-        isConfirmed={isConfirmed}
-        docStatus={workingStatus(doc)}
-        docType={doc.type}
-        number={doc.number}
-        createdBy={doc.created_by}
-        isOwnEmptyReceipt={mayCancelOwnEmptyReceipt(doc, userId)}
-        backorderId={doc.backorder_id}
-        createdByModule={doc.created_by_module}
-        stockAlreadyApplied={doc.stock_already_applied}
-        requestedBy={doc.requested_by}
-        isReversed={!!doc.reversed_by_id}
-        isItselfACorrection={!!doc.corrects_document_id}
-        canStartPicking={canStartPicking}
-        pickingDone={picked}
-        scanSessionOpen={scanSessionOpen}
-        canStartReceiving={
-          isConfirmed && ["IN", "INTERNAL_IN"].includes(doc.type)
-        }
-        {...actions}
+        doc={{ ...facts, ...offers }}
+        approval={approval}
+        scan={{
+          canStartPicking,
+          pickingDone: picked,
+          scanSessionOpen,
+          canStartReceiving:
+            isConfirmed && ["IN", "INTERNAL_IN"].includes(doc.type),
+        }}
+        pending={pending}
+        handlers={handlers}
         others={[
           ...fromSession,
           ...(canStartPicking ? [pickList] : []),
           ...fromModules,
         ]}
+        t={t}
       />
       {session?.dialogs}
     </>
