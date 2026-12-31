@@ -10,6 +10,7 @@ import { renderHook, act } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useStockDeduction } from "./useStockDeduction";
 import { queryKeys } from "@/hooks/queries/keys";
+import { readPickedRun } from "../pickedRun";
 import type {
   PickingItem,
   PickingScanResponse,
@@ -86,6 +87,7 @@ function startResponse(
 }
 
 beforeEach(() => {
+  localStorage.clear();
   mocks.startPicking.mockReset();
   mocks.scanPicking.mockReset();
   mocks.completePicking.mockReset();
@@ -125,6 +127,36 @@ const seedStockViews = (client: QueryClient, recipeId: string) => {
     client.setQueryData(key, {});
   }
 };
+
+describe("useStockDeduction — the run kept for the dinner's entry", () => {
+  const deductOne = async () => {
+    mocks.startPicking.mockResolvedValue(
+      startResponse([row({ substitute_name: "Spelt flour" })]),
+    );
+    mocks.completePicking.mockResolvedValue({ status: "completed" });
+    const { result } = renderDeduction();
+    await act(() => result.current.deduct(4, "failed"));
+  };
+
+  it("is kept with what stood in for what once stock moved", async () => {
+    mocks.scanPicking.mockResolvedValue(pickedResult());
+    await deductOne();
+
+    expect(readPickedRun("r-1")).toEqual({
+      sessionId: "sess-1",
+      substitutes: { "ing-1": "Spelt flour" },
+    });
+  });
+
+  it("is not kept when nothing left the shelf", async () => {
+    mocks.scanPicking.mockResolvedValue(
+      pickedResult({ status: "already_picked" }),
+    );
+    await deductOne();
+
+    expect(readPickedRun("r-1")).toBeUndefined();
+  });
+});
 
 describe("useStockDeduction", () => {
   it("starts a session, scans each pending row by its recommendation, completes", async () => {
@@ -506,6 +538,35 @@ describe("useStockDeduction — the stock views the walk moved", () => {
 
       expect(scanned()).toEqual(["carton-300", "carton-1000"]);
       expect(outcome.taken).toBe(1);
+    });
+  });
+});
+
+describe("useStockDeduction — a line cooked with a substitute", () => {
+  it("names the substitute on a row that came back untaken", async () => {
+    mocks.startPicking.mockResolvedValue(
+      startResponse([
+        row({
+          name: "Parmesan",
+          substitute_name: "Gouda",
+          recommended_item_id: null,
+        }),
+      ]),
+    );
+    mocks.completePicking.mockResolvedValue({});
+    const { result } = renderHook(() => useStockDeduction("r1"), {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <QueryClientProvider client={new QueryClient()}>
+          {children}
+        </QueryClientProvider>
+      ),
+    });
+
+    const done = await act(() => result.current.deduct(4, "failed"));
+
+    expect(done).toMatchObject({
+      kind: "done",
+      outcome: { notTaken: [{ name: "Gouda", reason: "nothing_on_shelf" }] },
     });
   });
 });

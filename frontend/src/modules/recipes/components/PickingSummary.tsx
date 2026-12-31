@@ -9,7 +9,7 @@ import {
 } from "@/components/ui/Sheet";
 import { unitLabel } from "@/lib/i18nHelpers";
 import type { PickingItem } from "@/modules/recipes/types/core";
-import { fmtQty, isPickingItemPartial } from "../utils";
+import { fmtQty, isPickingItemPartial, takenName } from "../utils";
 
 interface Props {
   recipeName: string;
@@ -46,7 +46,12 @@ export default function PickingSummary({ recipeName, items, onDone }: Props) {
               className="flex items-baseline justify-between gap-3 py-2 text-sm"
             >
               <span className="min-w-0 break-words text-on">
-                {item.name}
+                {takenName(item)}
+                {item.substitute_name && (
+                  <span className="block text-xs text-on-muted">
+                    {t("substitutes.instead_of", { name: item.name })}
+                  </span>
+                )}
                 {isPickingItemPartial(item) && (
                   <span className="block text-xs text-on-warning">
                     {t("picking.partial_remaining", {
@@ -67,7 +72,7 @@ export default function PickingSummary({ recipeName, items, onDone }: Props) {
         {notTaken.length > 0 && (
           <p className="text-sm text-on-secondary">
             {t("picking.summary_not_taken")}{" "}
-            {notTaken.map((item) => item.name).join(", ")}
+            {notTaken.map(takenName).join(", ")}
           </p>
         )}
       </SheetBody>

@@ -4,6 +4,7 @@ import i18n from "i18next";
 import { extractApiError } from "@/lib/errors";
 import { invalidation } from "@/lib/api/invalidation";
 import { recipesApi } from "@/modules/recipes/api/recipes";
+import { rememberPickedRun } from "@/modules/recipes/pickedRun";
 import type {
   PickingStartResponse,
   PickingScanResponse,
@@ -257,9 +258,10 @@ export function usePickingSession(recipeId: string, mealPlanEntryId?: string) {
   // the session open on the sheet, with the error above the checklist, so it
   // can be finished again.
   const finishInDatabase = useCallback(
-    async (sessionId: string): Promise<boolean> => {
+    async (sessionId: string, items: PickingItem[]): Promise<boolean> => {
       try {
         await recipesApi.completePicking(recipeId, sessionId);
+        rememberPickedRun(recipeId, sessionId, items);
         // After the close, not on the scan before it: the close is what writes
         // the session into the recipe's cooking history.
         invalidateStock();
@@ -328,7 +330,10 @@ export function usePickingSession(recipeId: string, mealPlanEntryId?: string) {
           markPicked(result.ingredient_id);
           // The last ingredient is off the shelf either way; the session is
           // over only if the database closed it.
-          const closed = await finishInDatabase(session.picking_session_id);
+          const closed = await finishInDatabase(
+            session.picking_session_id,
+            items,
+          );
           setState(
             afterLastPick(
               closed,
@@ -392,7 +397,10 @@ export function usePickingSession(recipeId: string, mealPlanEntryId?: string) {
       if (result.status === "picked") invalidateStock();
       if (result.status === "picked" && result.session_complete) {
         markPicked(result.ingredient_id);
-        const closed = await finishInDatabase(session.picking_session_id);
+        const closed = await finishInDatabase(
+          session.picking_session_id,
+          items,
+        );
         setState(
           afterLastPick(closed, session, pickedIn(items, result, quantity)),
         );
@@ -431,7 +439,7 @@ export function usePickingSession(recipeId: string, mealPlanEntryId?: string) {
     if (state.scanResult.session_complete) {
       // A refused close keeps the suggestion where it is; dismissing it again
       // is the retry.
-      if (await finishInDatabase(session.picking_session_id)) {
+      if (await finishInDatabase(session.picking_session_id, items)) {
         setState({
           phase: "complete",
           sessionId: session.picking_session_id,
@@ -499,6 +507,13 @@ export function usePickingSession(recipeId: string, mealPlanEntryId?: string) {
         recipeId,
         state.session.picking_session_id,
       );
+      if (status !== "cancelled") {
+        rememberPickedRun(
+          recipeId,
+          state.session.picking_session_id,
+          state.items,
+        );
+      }
       invalidateStock();
       setState(
         status === "cancelled"

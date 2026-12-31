@@ -107,7 +107,8 @@
     "remove_named": "Ersatz entfernen: {{name}}",
     "remove_title": "Diesen Ersatz entfernen?",
     "remove_message": "{{name}} und {{ingredient}} ersetzen einander in keinem Rezept mehr. Das Produkt selbst bleibt erhalten.",
-    "remove_failed": "Ersatz konnte nicht entfernt werden"
+    "remove_failed": "Ersatz konnte nicht entfernt werden",
+    "load_failed": "Ersatz konnte nicht geprüft werden"
   },
   "linking": {
     "title": "Zutaten ohne Produkt",

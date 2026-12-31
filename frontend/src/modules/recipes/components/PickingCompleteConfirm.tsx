@@ -3,7 +3,7 @@ import type { TFunction } from "i18next";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import type { PickingItem } from "@/modules/recipes/types/core";
 import { unitLabel } from "@/lib/i18nHelpers";
-import { fmtQty, isPickingItemPartial } from "../utils";
+import { fmtQty, isPickingItemPartial, takenName } from "../utils";
 
 /** What a partly picked list leaves short, by ingredient, named before the
  * cooking is saved. */
@@ -13,7 +13,7 @@ function ShortfallList({ items, t }: { items: PickingItem[]; t: TFunction }) {
     <ul className="list-disc list-inside text-sm text-on-secondary space-y-1">
       {items.map((item) => (
         <li key={item.ingredient_id}>
-          {item.name} —{" "}
+          {takenName(item)} —{" "}
           {t("picking.partial_remaining", {
             quantity: fmtQty(
               Math.max(0, item.quantity_to_pick - (item.quantity_picked ?? 0)),

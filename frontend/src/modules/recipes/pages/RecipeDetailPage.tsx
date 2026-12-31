@@ -336,6 +336,8 @@ export default function RecipeDetailPage() {
         </div>
 
         <RecipeCookingFlow
+          // The run it holds is this recipe's; a copy opened from here has none.
+          key={recipe.id}
           recipeId={recipe.id}
           recipeName={recipe.name}
           instructions={recipe.instructions}
