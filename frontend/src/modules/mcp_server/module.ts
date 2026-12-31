@@ -23,6 +23,7 @@ moduleRegistry.register({
     displayName: "mcp_server:navigation.title",
     description: "mcp_server:description",
     icon: Server,
+    color: "bg-gray-500",
     category: "business",
   },
   // The settings sidebar builds its entries from this list, and the page's own link to

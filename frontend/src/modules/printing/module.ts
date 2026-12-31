@@ -21,6 +21,7 @@ moduleRegistry.register({
   launcher: {
     displayName: "",
     icon: Printer,
+    color: "bg-module-indigo",
     hidden: true,
   },
   // The label's screen answers a refusal itself, with a way back for a reader who came

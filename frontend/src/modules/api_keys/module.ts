@@ -10,6 +10,7 @@ moduleRegistry.register({
   launcher: {
     displayName: "api_keys:title",
     icon: KeyRound,
+    color: "bg-gray-500",
     category: "integrations",
     order: 210,
     hidden: true,

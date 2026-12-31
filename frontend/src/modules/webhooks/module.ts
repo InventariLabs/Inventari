@@ -6,8 +6,15 @@ const WebhooksPage = lazy(() => import("./pages/WebhooksPage"));
 
 moduleRegistry.register({
   name: "webhooks",
-  // No launcher tile and no flat route: the screen lives in settings, whose shell
-  // provides the page header it needs. `/webhooks` is a redirect in App.tsx.
+  // Hidden: no tile, only the colour and the name the module store reads.
+  launcher: {
+    displayName: "modules:modules.webhooks.name",
+    icon: Webhook,
+    color: "bg-gray-500",
+    hidden: true,
+  },
+  // No flat route: the screen lives in settings, whose shell provides the page
+  // header it needs. `/webhooks` is a redirect in App.tsx.
   routes: [],
   settingsSections: [
     {

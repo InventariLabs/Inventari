@@ -606,7 +606,7 @@ moduleRegistry.register({
     description: "my_feature:launcher.description",
     icon: Shield,
     category: "business",     // "core" | "business" | "analytics" | "integrations" | "system"
-    color: "bg-blue-500",     // One background class; the icon square is tinted with it
+    color: "bg-module-blue",  // One background class (UI_GUIDELINES §6); tints the icon square
     order: 20,
     required: false,          // true = tile always shows, can't deactivate
     hidden: false,            // true = invisible infra module (e.g. "printing")

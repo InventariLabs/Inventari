@@ -176,6 +176,15 @@ export default {
         // compiled to nothing and rendered transparent.
         border: "rgb(var(--border-default) / <alpha-value>)",
       },
+      // Module identity (`launcher.color`), a background only: no status, no
+      // control. `ModuleIcon` derives both themes from the one value.
+      backgroundColor: {
+        module: {
+          blue: "rgb(var(--module-blue) / <alpha-value>)",
+          cyan: "rgb(var(--module-cyan) / <alpha-value>)",
+          indigo: "rgb(var(--module-indigo) / <alpha-value>)",
+        },
+      },
       textColor: {
         on: {
           DEFAULT: "rgb(var(--text-primary) / <alpha-value>)",

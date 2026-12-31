@@ -19,6 +19,7 @@ moduleRegistry.register({
   launcher: {
     displayName: "",
     icon: Apple,
+    color: "bg-success-500",
     hidden: true,
   },
   routes: [],

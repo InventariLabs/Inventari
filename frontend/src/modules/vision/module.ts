@@ -14,6 +14,7 @@ moduleRegistry.register({
   launcher: {
     displayName: "",
     icon: Camera,
+    color: "bg-success-500",
     hidden: true,
   },
   routes: [],

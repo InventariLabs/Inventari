@@ -28,6 +28,7 @@ moduleRegistry.register({
     displayName: "sales:navigation.title",
     description: "sales:description",
     icon: Receipt,
+    color: "bg-module-blue",
     category: "business",
     order: 20,
   },

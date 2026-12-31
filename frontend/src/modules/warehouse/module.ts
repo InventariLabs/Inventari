@@ -87,7 +87,7 @@ moduleRegistry.register({
     displayName: "warehouse:launcher.title",
     description: "warehouse:launcher.description",
     icon: FileCheck,
-    color: "bg-cyan-600",
+    color: "bg-module-cyan",
     category: "business",
     order: 70,
     // Opens on the floor's work, not the office's register of documents.

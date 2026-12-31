@@ -31,6 +31,7 @@ moduleRegistry.register({
     mobileDisplayName: "rentals:navigation.titleShort",
     description: "rentals:description",
     icon: CalendarClock,
+    color: "bg-primary-500",
     category: "business",
     order: 30,
   },
