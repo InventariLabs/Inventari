@@ -363,7 +363,9 @@ describe("IngredientDetailsSheet — substitutes", () => {
     );
     expect(details).toHaveTextContent("Also fits, but you don't have it");
     expect(
-      card("Chicken stock cubes").getByRole("button", { name: "Buy" }),
+      card("Chicken stock cubes").getByRole("button", {
+        name: "Buy: Chicken stock cubes",
+      }),
     ).toBeInTheDocument();
     expect(button(/^add dashi stock to shopping$/i)).toBeInTheDocument();
     expect(button(/^name another substitute$/i)).toBeInTheDocument();
@@ -372,7 +374,7 @@ describe("IngredientDetailsSheet — substitutes", () => {
   it("cooks with the one picked and closes", async () => {
     show({ ...missing, substitutes });
 
-    await userEvent.click(button(/^use$/i)!);
+    await userEvent.click(button(/^use: vegetable stock$/i)!);
 
     expect(mocks.chooseSubstitute).toHaveBeenCalledWith({
       ingredientId: "i1",
@@ -388,7 +390,7 @@ describe("IngredientDetailsSheet — substitutes", () => {
     });
     show({ ...missing, substitutes });
 
-    await userEvent.click(button(/^buy$/i)!);
+    await userEvent.click(button(/^buy: chicken stock cubes$/i)!);
 
     await waitFor(() =>
       expect(mocks.addToList).toHaveBeenCalledWith({

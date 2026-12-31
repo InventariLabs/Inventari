@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Plus } from "lucide-react";
 import { toast } from "sonner";
@@ -31,18 +31,15 @@ function ProductCard({
 }: {
   name: string;
   note?: string;
-  action?: (describedBy: string) => React.ReactNode;
+  action?: React.ReactNode;
 }) {
-  const nameId = useId();
   return (
     <li className="flex items-center gap-3 rounded-xl border border-border p-3">
       <div className="min-w-0 flex-1">
-        <p id={nameId} className="row-name text-sm text-on">
-          {name}
-        </p>
+        <p className="row-name text-sm text-on">{name}</p>
         {note && <p className="text-xs text-on-muted">{note}</p>}
       </div>
-      {action && <div className="shrink-0">{action(nameId)}</div>}
+      {action && <div className="shrink-0">{action}</div>}
     </li>
   );
 }
@@ -82,19 +79,16 @@ function Chosen({ ingredient, recipeId }: LineProps) {
         name={ingredient.substitute?.name ?? ""}
         note={t("substitutes.instead_of", { name: ingredient.name })}
         action={
-          canWrite
-            ? (describedBy) => (
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => void undo()}
-                  isLoading={drop.isPending}
-                  aria-describedby={describedBy}
-                >
-                  {t("common:actions.undo")}
-                </Button>
-              )
-            : undefined
+          canWrite && (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => void undo()}
+              isLoading={drop.isPending}
+            >
+              {t("common:actions.undo")}
+            </Button>
+          )
         }
       />
     </CardList>
@@ -140,19 +134,19 @@ function AtHome({
               .filter(Boolean)
               .join(" · ")}
             action={
-              canWrite
-                ? (describedBy) => (
-                    <Button
-                      type="button"
-                      variant={index === 0 ? "primary" : "outline"}
-                      onClick={() => void use(product.template_id)}
-                      disabled={choose.isPending}
-                      aria-describedby={describedBy}
-                    >
-                      {t("substitutes.use")}
-                    </Button>
-                  )
-                : undefined
+              canWrite && (
+                <Button
+                  type="button"
+                  variant={index === 0 ? "primary" : "outline"}
+                  onClick={() => void use(product.template_id)}
+                  disabled={choose.isPending}
+                  aria-label={t("substitutes.use_named", {
+                    name: product.name,
+                  })}
+                >
+                  {t("substitutes.use")}
+                </Button>
+              )
             }
           />
         );
@@ -180,24 +174,22 @@ function NotAtHome({
           key={product.template_id}
           name={product.name}
           action={
-            offered
-              ? (describedBy) => (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() =>
-                      void shopping.add(
-                        ingredient.ingredient_id,
-                        product.template_id,
-                      )
-                    }
-                    disabled={shopping.busy}
-                    aria-describedby={describedBy}
-                  >
-                    {t("substitutes.buy")}
-                  </Button>
-                )
-              : undefined
+            offered && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() =>
+                  void shopping.add(
+                    ingredient.ingredient_id,
+                    product.template_id,
+                  )
+                }
+                disabled={shopping.busy}
+                aria-label={t("substitutes.buy_named", { name: product.name })}
+              >
+                {t("substitutes.buy")}
+              </Button>
+            )
           }
         />
       ))}
