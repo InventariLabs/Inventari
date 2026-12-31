@@ -15,7 +15,8 @@ interface Session {
 /**
  * The steps a session sheet takes on the floor, the same for picking and
  * receiving. Each toast waits for the server's yes, so a refusal never appears
- * under a green "done".
+ * under a green "done". Closing is each sheet's own `handleClose`, where
+ * `session-close-gate.test.ts` reads that it cancels nothing.
  */
 export function useWmsSessionSteps<
   Line extends { id: string; product_name?: string | null },
@@ -75,15 +76,6 @@ export function useWmsSessionSteps<
     screen.onClose();
   };
 
-  const close = () => {
-    // Closing the sheet puts nothing back: what was counted stays on the
-    // session and the next start hands it back. Putting things back is the
-    // Cancel button's job.
-    screen.refresh();
-    reset();
-    screen.onClose();
-  };
-
   const undo = async (line: Line) => {
     const undone = await undoLine(line.id);
     if (undone) toast(said.undone(line.product_name ?? ""));
@@ -101,5 +93,5 @@ export function useWmsSessionSteps<
     dismiss: () => setSkipAsk(null),
   };
 
-  return { complete, cancel, close, undo, skip };
+  return { complete, cancel, undo, skip };
 }

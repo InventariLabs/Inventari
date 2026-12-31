@@ -389,6 +389,15 @@ function WmsPickingView({
   // row, and what it adds is marked as never scanned.
   const [fillAsk, setFillAsk] = useState<WmsPickLine | null>(null);
 
+  const handleClose = () => {
+    // Closing the sheet puts nothing back: what was picked stays on the
+    // session and the next start hands it back. Putting things back is the
+    // Cancel button's job.
+    invalidateDocument();
+    reset();
+    onClose();
+  };
+
   if (state.phase === "idle") {
     // A failed start (a 409 APPROVAL_REQUIRED, say) leaves the phase "idle".
     // Branch on `errorStatus`, not `error`: a 500 carries no message worth
@@ -519,7 +528,7 @@ function WmsPickingView({
         onSkipLine={steps.skip.ask}
         onComplete={steps.complete}
         onCancel={() => steps.cancel()}
-        onClose={steps.close}
+        onClose={handleClose}
       />
 
       <WmsSkipConfirm

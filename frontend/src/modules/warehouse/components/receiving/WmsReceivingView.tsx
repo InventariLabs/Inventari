@@ -771,6 +771,15 @@ export default function WmsReceivingView({
     void handleShortReceiveConfirm(line.id, Number(line.expected_quantity), "");
   };
 
+  const handleClose = () => {
+    // Closing the sheet puts nothing back: what was received stays on the
+    // session and the next start hands it back. Putting things back is the
+    // Cancel button's job.
+    invalidateDocument();
+    reset();
+    onClose();
+  };
+
   if (state.phase === "idle") {
     // A failed start (a 409 APPROVAL_REQUIRED, say) leaves the phase "idle".
     // Branch on `errorStatus`, not `error`: a 500 carries no message worth
@@ -907,7 +916,7 @@ export default function WmsReceivingView({
             setSplitting({ line, quantity, tracking })
           }
           onComplete={steps.complete}
-          onClose={steps.close}
+          onClose={handleClose}
         />
       ) : (
         <WmsReceivingActive
@@ -925,7 +934,7 @@ export default function WmsReceivingView({
           onSkipLine={steps.skip.ask}
           onComplete={steps.complete}
           onCancel={() => void steps.cancel()}
-          onClose={steps.close}
+          onClose={handleClose}
         />
       )}
 
