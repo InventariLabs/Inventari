@@ -12,12 +12,6 @@ import {
 import { server } from "@/test/mocks/server";
 import { http, HttpResponse } from "msw";
 
-vi.mock("../../lib/api/invalidation", () => ({
-  invalidation: {
-    labels: vi.fn(),
-  },
-}));
-
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn() },
 }));

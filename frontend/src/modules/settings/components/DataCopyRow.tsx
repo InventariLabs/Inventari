@@ -11,7 +11,7 @@ import {
 } from "@/modules/settings/hooks/useDataExport";
 import { formatBytes, formatDateTime } from "@/utils/formatters";
 
-const ROW = "gap-4 px-4 py-4 rounded-none group";
+const ROW = "gap-4 px-4 py-4 rounded-none focus-visible:ring-inset group";
 
 function RowIcon({ children }: { children: React.ReactNode }) {
   return (

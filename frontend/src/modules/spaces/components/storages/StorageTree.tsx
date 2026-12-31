@@ -404,7 +404,7 @@ const TreeRow = memo(function TreeRow({
           "group flex min-h-touch cursor-pointer items-center gap-1 rounded-lg pr-1 text-sm md:min-h-0",
           "hover:bg-surface-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
           selected
-            ? "bg-primary-50 text-primary-800 dark:bg-primary-950/40 dark:text-primary-200"
+            ? "bg-primary-50 text-on-primary dark:bg-primary-950/40"
             : "text-on",
           dragOver && "ring-2 ring-primary-400",
           dragging && "opacity-50",

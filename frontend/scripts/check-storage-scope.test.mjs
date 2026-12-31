@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * The rule is "state a scope", so these pin what counts as stating one — and
  * that a call spread over several lines, or holding a call of its own, is

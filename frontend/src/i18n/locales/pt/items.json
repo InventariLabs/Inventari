@@ -617,7 +617,7 @@
     "backToList": "Voltar aos produtos",
     "removalStrategy": "Ordem de saída",
     "batch": "Lote",
-    "productionBatch": "Lote de produção",
+    "productionBatch": "Número de produção",
     "productionCost": "Custo de produção",
     "previousPlace": "Antes: {{lastLocation}}",
     "virtualStorageHintUsedUp": "{{location}}: o sistema arquivou este registro aqui quando o estoque acabou — ele não conta mais para o estoque. \"Devolver ao local\" devolve o item para {{lastLocation}}; depois disso você pode adicionar a quantidade de volta."

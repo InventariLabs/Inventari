@@ -24,6 +24,7 @@ import formatWithoutLocale from "./format-without-locale.mjs";
 import fieldRowBaseline from "./field-row-baseline.mjs";
 import flex1InAColumn from "./flex-1-in-a-column.mjs";
 import iconButtonUnnamed from "./icon-button-unnamed.mjs";
+import focusRingToken from "./focus-ring-token.mjs";
 import footerActionRows from "./footer-action-rows.mjs";
 import footerHalfWidth from "./footer-half-width.mjs";
 import hoverOnlyReveal from "./hover-only-reveal.mjs";
@@ -61,6 +62,7 @@ export const DETECTORS = [
   fieldRowBaseline,
   formatWithoutLocale,
   flex1InAColumn,
+  focusRingToken,
   hoverOnlyReveal,
   heavyWeight,
   iconButtonUnnamed,
@@ -103,6 +105,7 @@ export const BLOCKING = new Set([
   "field-box-class",
   "field-row-baseline",
   "flex-1-in-a-column",
+  "focus-ring-token",
   "format-without-locale",
   "footer-action-rows",
   "footer-half-width",

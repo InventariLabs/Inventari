@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * The gate is code that fails silently: when it stops recognising an import
  * shape, every file imported that way turns "reachable" and nothing reports

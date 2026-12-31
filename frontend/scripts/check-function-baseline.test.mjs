@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * The ratchet's judgement, without ESLint in the loop: what counts as growth,
  * what counts as a paid debt, and what counts as an entry that silences

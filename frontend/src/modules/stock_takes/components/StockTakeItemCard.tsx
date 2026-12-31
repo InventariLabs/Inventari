@@ -44,9 +44,6 @@ export interface StockTakeRowProps {
   awaitingRecount: boolean;
   counts: StockTakeCount[];
   onRequestRecount: (itemId: string) => void;
-  /** Saves are queued one by one and deduplicated per row; a save on
-   * another row must not hold this box's Enter or blur back. */
-  isUpdatePending?: boolean;
   isInProgress: boolean;
   blindMode: boolean;
   /** Why the last save of this row was refused, shown on the row itself. */

@@ -171,7 +171,7 @@ const TabsTrigger = React.forwardRef<
       {...(!hasPanels && { "aria-controls": undefined })}
       className={cn(
         "inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg font-medium ring-offset-background transition-all duration-200 md:overflow-hidden",
-        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2",
+        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
         "disabled:pointer-events-none disabled:opacity-50",
         // Card background and ring mark "active"; the label stays neutral, as
         // `primary-600` fails contrast in dark mode and profiles repaint it.
@@ -181,8 +181,8 @@ const TabsTrigger = React.forwardRef<
         // floor of its own. The compact tab above `md:` is for a mouse.
         "hit-y h-control-sm min-w-touch md:h-auto md:min-w-0 max-md:[&>svg]:size-3.5",
         size === "sm"
-          ? "px-3 md:py-1.5 text-xs gap-1 rounded-lg data-[state=active]:ring-1 data-[state=active]:ring-border/60"
-          : "px-3 sm:px-6 md:py-2.5 text-xs sm:text-sm data-[state=active]:ring-1 data-[state=active]:ring-gray-200 dark:data-[state=active]:ring-border",
+          ? "px-3 md:py-1.5 text-xs gap-1 rounded-lg [&[data-state=active]:not(:focus-visible)]:ring-1 [&[data-state=active]:not(:focus-visible)]:ring-border/60"
+          : "px-3 sm:px-6 md:py-2.5 text-xs sm:text-sm [&[data-state=active]:not(:focus-visible)]:ring-1 [&[data-state=active]:not(:focus-visible)]:ring-gray-200 dark:[&[data-state=active]:not(:focus-visible)]:ring-border",
         "flex-none",
         // Inset rings on a phone and touch: with no vertical padding an outer
         // ring would be clipped.
@@ -217,7 +217,7 @@ const TabsContent = React.forwardRef<
     ref={ref}
     forceMount={stacked ? true : undefined}
     className={cn(
-      "mt-2 min-w-0 ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2",
+      "mt-2 min-w-0 ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
       // `block` outranks the `hidden` attribute Radix puts on a force-mounted
       // inactive panel; `invisible` is what actually hides it.
       stacked &&

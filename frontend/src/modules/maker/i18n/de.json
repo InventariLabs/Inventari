@@ -2,28 +2,28 @@
   "launcher": {
     "title": "Produktion",
     "titleShort": "Produktion",
-    "description": "Sie stellen etwas her und wollen Kosten und Bestand kennen: Formeln, Chargen, Kosten"
+    "description": "Sie stellen etwas her und wollen Kosten und Bestand kennen: Formeln, Ansätze, Kosten"
   },
   "navigation": {
-    "production": "Chargen",
+    "production": "Ansätze",
     "catalog": "Formeln",
     "settings": "Einstellungen",
     "plan": "Plan"
   },
   "productionList": {
-    "title": "Chargen",
-    "subtitle": "Geplante und hergestellte Chargen mit Kosten und Ergebnis.",
-    "newProduction": "Neue Charge",
+    "title": "Ansätze",
+    "subtitle": "Was gerade läuft, was geplant ist und was schon fertig ist, mit Kosten.",
+    "newProduction": "Ansatz starten",
     "searchPlaceholder": "Nach dem Hergestellten suchen…",
-    "loading": "Chargen werden geladen…",
-    "error": "Chargen konnten nicht geladen werden",
+    "loading": "Ansätze werden geladen…",
+    "error": "Ansätze konnten nicht geladen werden",
     "empty": {
-      "title": "Noch keine Chargen",
-      "subtitle": "Planen Sie eine Charge oder erfassen Sie eine fertige, um zu sehen, was sie verbraucht und gekostet hat.",
-      "subtitleReadOnly": "Chargen erscheinen hier, sobald sie jemand plant oder erfasst."
+      "title": "Noch keine Ansätze",
+      "subtitle": "Legen Sie zuerst eine Formel an, oder starten Sie einen Ansatz aus einer vorhandenen.",
+      "subtitleReadOnly": "Ansätze erscheinen hier, sobald sie jemand plant oder erfasst."
     },
     "noMatches": {
-      "title": "Keine passende Charge",
+      "title": "Kein passender Ansatz",
       "subtitle": "Mit diesen Filtern wurde nichts gefunden. Erweitern Sie die Auswahl."
     },
     "card": {
@@ -32,18 +32,20 @@
       "resultPerUnit": "({{amount}} pro {{unit}})",
       "shortage_one": "Kein Bestand: {{count}} Zutat fehlt. Abschluss wird abgelehnt.",
       "shortage_other": "Kein Bestand: {{count}} Zutaten fehlen. Abschluss wird abgelehnt.",
-      "batch": "Charge {{batch}}",
+      "batch": "Nummer fürs Etikett: {{batch}}",
       "plannedFor": "Geplant für {{date}}",
       "startedOn": "Gestartet am {{date}}",
       "made": "Hergestellt",
       "shortageBrief_one": "{{count}} Zutat fehlt, Abschluss wird abgelehnt",
-      "shortageBrief_other": "{{count}} Zutaten fehlen, Abschluss wird abgelehnt"
+      "shortageBrief_other": "{{count}} Zutaten fehlen, Abschluss wird abgelehnt",
+      "nextStep": "Als Nächstes: {{step}} · {{day}}"
     },
     "sortLabel": "Sortieren",
     "sort": {
       "newest": "Neueste zuerst",
       "oldest": "Älteste zuerst",
-      "costDesc": "Höchste Kosten"
+      "costDesc": "Höchste Kosten",
+      "stage": "Laufende zuerst"
     },
     "dateFrom": "Von",
     "dateTo": "Bis",
@@ -65,9 +67,9 @@
       "actions": "Aktionen",
       "qty": "Menge"
     },
-    "newShort": "Neu",
-    "count_one": "{{count}} Charge",
-    "count_other": "{{count}} Chargen",
+    "newShort": "Starten",
+    "count_one": "{{count}} Ansatz",
+    "count_other": "{{count}} Ansätze",
     "foundOnPage": "Auf dieser Seite gefunden: {{found}}"
   },
   "preview": {
@@ -91,10 +93,10 @@
     "storageSearchPlaceholder": "Nach Name oder Pfad suchen…",
     "storageEmpty": "Kein passender Lagerort",
     "notesLabel": "Notizen (optional)",
-    "notesPlaceholder": "Interne Notizen zu dieser Charge…",
-    "outputLotLabel": "Charge des Erzeugnisses (optional)",
-    "outputLotHint": "Mit einer Nummer können Sie später prüfen, woraus die Charge hergestellt wurde und wer sie erhalten hat. Leer lassen, damit eine vergeben wird.",
-    "guardName": "Die Charge",
+    "notesPlaceholder": "Interne Notizen zu diesem Ansatz…",
+    "outputLotLabel": "Nummer fürs Etikett (optional)",
+    "outputLotHint": "Mit einer Nummer können Sie später prüfen, woraus der Ansatz hergestellt wurde und wer ihn erhalten hat. Leer lassen, damit eine vergeben wird.",
+    "guardName": "Der Ansatz",
     "hints": {
       "quantity": "Geben Sie eine Menge größer als null ein.",
       "quantityMade": "Geben Sie an, wie viel herausgekommen ist.",
@@ -102,10 +104,10 @@
     },
     "preview": "Kosten anzeigen",
     "cancel": "Abbrechen",
-    "success": "Charge gespeichert",
+    "success": "Ansatz gespeichert",
     "errors": {
       "missingFields": "Wählen Sie Produkt, Menge und Lagerort.",
-      "create": "Die Charge konnte nicht gespeichert werden"
+      "create": "Der Ansatz konnte nicht gespeichert werden"
     },
     "hasBom": "Hat eine Formel",
     "submitNeedsBom": "Zuerst eine Formel hinzufügen",
@@ -119,8 +121,8 @@
       "marginLost": "Sie verkaufen zu {{price}}, das sind {{result}} pro {{unit}} unter den Kosten.",
       "savingsLeft": "Im Laden kostet es {{price}}, pro {{unit}} sparen Sie {{result}}.",
       "savingsLost": "Im Laden kostet es {{price}}, das sind {{result}} pro {{unit}} weniger als die Herstellung.",
-      "unmeasurable": "Die Einheit einer Zutat lässt sich nicht mit ihrem Bestand vergleichen, daher ist unklar, was die Charge entnehmen soll. Korrigieren Sie zuerst die Einheit in der Formelzeile.",
-      "shortMade": "Es ist schon hergestellt, die Ware war also da — der Bestand ist zu niedrig erfasst. Die Charge wird gespeichert, und die fehlenden Zutaten werden zur Zählung vorgemerkt.",
+      "unmeasurable": "Die Einheit einer Zutat lässt sich nicht mit ihrem Bestand vergleichen, daher ist unklar, was der Ansatz entnehmen soll. Korrigieren Sie zuerst die Einheit in der Formelzeile.",
+      "shortMade": "Es ist schon hergestellt, die Ware war also da — der Bestand ist zu niedrig erfasst. Der Ansatz wird gespeichert, und die fehlenden Zutaten werden zur Zählung vorgemerkt.",
       "addOne": "{{quantity}} {{name}} auf die Einkaufsliste setzen",
       "addAll": "Fehlendes auf die Einkaufsliste setzen",
       "added": "Zu {{name}} hinzugefügt",
@@ -140,26 +142,26 @@
     "subtitle": "Zutaten, Kosten und Status.",
     "back": "Zurück zur Liste",
     "loading": "Wird geladen…",
-    "complete": "Charge abschließen",
-    "cancel": "Charge stornieren",
+    "complete": "Ansatz abschließen",
+    "cancel": "Ansatz stornieren",
     "completeSuccess": "Produktion abgeschlossen",
     "cancelSuccess": "Produktion storniert",
-    "cancelNeedsManager": "Eine Charge zu stornieren ist Sache der Leitung — bitten Sie jemanden, der die Produktion verwalten darf.",
+    "cancelNeedsManager": "Einen Ansatz zu stornieren ist Sache der Leitung — bitten Sie jemanden, der die Produktion verwalten darf.",
     "completeConfirm": {
-      "title": "Diese Charge abschließen?",
+      "title": "Diesen Ansatz abschließen?",
       "description": "Verbraucht die aufgeführten Zutaten und bucht das Hergestellte in den Bestand. Solange nichts davon verwendet wurde, nimmt „Abschluss zurücknehmen“ das zurück.",
       "actualQtyLabel": "Wie viel herauskam",
       "actualQtyPositive": "Geben Sie eine Menge größer als null ein.",
       "madeOnLabel": "Herstellungstag",
       "actualQtyHint": "Wiegen oder zählen Sie, was herauskam; geplant waren {{planned}}. Die verbrauchten Zutaten geben Sie unten ein.",
-      "heldBatch": "Das Ergebnis kommt in diese Charge und bleibt bis zu ihrer Freigabe nicht verfügbar.",
-      "heldConfirm": "Das Ergebnis trotzdem in diese Charge füllen"
+      "heldBatch": "Das Ergebnis kommt unter diese Nummer und bleibt bis zur Freigabe nicht verfügbar.",
+      "heldConfirm": "Das Ergebnis trotzdem unter diese Nummer legen"
     },
     "cancelConfirm": {
-      "title": "Charge stornieren?",
-      "description": "Stornierung markiert die Charge als storniert. Keine Bestandsänderung.",
-      "confirm": "Ja, Charge stornieren",
-      "keep": "Charge behalten"
+      "title": "Ansatz stornieren?",
+      "description": "Stornierung markiert den Ansatz als storniert. Keine Bestandsänderung.",
+      "confirm": "Ja, Ansatz stornieren",
+      "keep": "Ansatz behalten"
     },
     "reverseConfirm": {
       "title": "Abschluss zurücknehmen?",
@@ -167,7 +169,7 @@
       "confirm": "Ja, Abschluss zurücknehmen"
     },
     "card": {
-      "outputLot": "Charge des Erzeugnisses",
+      "outputLot": "Nummer fürs Etikett",
       "totalCostUndone": "Kosten vor dem Zurücknehmen",
       "created": "Erstellt",
       "productionDate": "Produktionsdatum",
@@ -185,11 +187,11 @@
       "estimatedAtCompletion": "Schätzung bei Abschluss",
       "takenSoFar": "Kosten der Zutaten"
     },
-    "ingredients": "Was in diese Charge ging",
+    "ingredients": "Was in diesen Ansatz ging",
     "emptyLines": "Es wurden keine Zutaten erfasst.",
     "plannedIngredients": "Geplanter Verbrauch",
-    "plannedIngredientsHint": "So viel wird die Charge entnehmen. Noch hat nichts das Lager verlassen. Die Mengen werden erst beim Abschluss aus der Formel gelesen — Änderungen an der Formel wirken sich auf geplante Chargen aus.",
-    "emptyLinesPlanned": "Diese Charge würde nichts verbrauchen — ihre Formel nennt keine Zutaten.",
+    "plannedIngredientsHint": "So viel wird der Ansatz entnehmen. Noch hat nichts das Lager verlassen. Die Mengen werden erst beim Abschluss aus der Formel gelesen — Änderungen an der Formel wirken sich auf geplante Ansätze aus.",
+    "emptyLinesPlanned": "Dieser Ansatz würde nichts verbrauchen — seine Formel nennt keine Zutaten.",
     "cancelReason": "Stornogrund",
     "cancelReasonPlaceholder": "Grund (optional)…",
     "producedItem": "Fertigprodukt",
@@ -210,7 +212,7 @@
       "lineCost": "Kosten",
       "otherCosts": "Arbeitszeit und Fixkosten",
       "unknownLocation": "Unbekannter Lagerort",
-      "qtyLabel": "Menge pro Charge",
+      "qtyLabel": "Menge pro Ansatz",
       "yieldLabel": "Ertragsverlust %",
       "saved": "Zeile aktualisiert",
       "saveFailed": "Zeile konnte nicht aktualisiert werden",
@@ -244,9 +246,9 @@
     "recipeDeleteFailed": "Formel konnte nicht gelöscht werden",
     "processSteps": "Zubereitung",
     "cost": {
-      "fixedCosts": "Fixe Kosten / Charge",
+      "fixedCosts": "Fixe Kosten / Ansatz",
       "referencePrice": "Verkaufspreis",
-      "perYieldUnit": "pro {{unit}} — eine Charge ergibt {{qty}}",
+      "perYieldUnit": "pro {{unit}} — ein Ansatz ergibt {{qty}}",
       "noFixed": "Keine fixen Kosten festgelegt",
       "ingredients": "Zutaten",
       "emptyLines": "Nichts zu bewerten — Zutaten im Reiter Zutaten hinzufügen.",
@@ -259,7 +261,7 @@
       "lineKind": "Art",
       "lineLabel": "Bezeichnung",
       "lineLabelPlaceholder": "z. B. Strom",
-      "lineAmount": "Betrag (pro Charge)",
+      "lineAmount": "Betrag (pro Ansatz)",
       "editReferencePrice": "Verkaufspreis bearbeiten",
       "referencePriceSaved": "Verkaufspreis gespeichert",
       "referencePriceSaveFailed": "Verkaufspreis konnte nicht gespeichert werden",
@@ -287,19 +289,19 @@
     },
     "history": {
       "title": "Produktionsverlauf",
-      "empty": "Noch keine Chargen für diese Formel.",
+      "empty": "Noch keine Ansätze für diese Formel.",
       "date": "Datum",
       "status": "Status",
       "made": "Hergestellt",
       "unitCostColumn": "Stückkosten",
       "resultColumn": "{{result}} pro Stück",
-      "totalColumn": "Chargenkosten",
-      "open": "Charge öffnen"
+      "totalColumn": "Kosten des Ansatzes",
+      "open": "Ansatz öffnen"
     },
     "completeFailed": "Produktion konnte nicht abgeschlossen werden",
-    "emptyBom": "Diese Formel enthält keine Zutaten — die Charge würde Ware aus dem Nichts erzeugen. Fügen Sie zuerst Zutaten hinzu.",
+    "emptyBom": "Diese Formel enthält keine Zutaten — der Ansatz würde Ware aus dem Nichts erzeugen. Fügen Sie zuerst Zutaten hinzu.",
     "emptyBomAction": "Zutaten hinzufügen",
-    "noBom": "Dieses Produkt hat keine Formel — die Charge würde Ware aus dem Nichts erzeugen. Erstellen Sie zuerst eine Formel.",
+    "noBom": "Dieses Produkt hat keine Formel — der Ansatz würde Ware aus dem Nichts erzeugen. Erstellen Sie zuerst eine Formel.",
     "noRecipeTitle": "„{{name}}“ hat noch keine Formel",
     "noRecipeWayOut": "Legen Sie eine an oder wählen Sie ein anderes Produkt.",
     "noBomAction": "Formel anlegen",
@@ -321,7 +323,7 @@
     "plannedSummary": "Geplant {{qty}}",
     "deleteConfirm": {
       "title": "Diese Formel löschen?",
-      "description": "Zutaten und Prozessschritte verschwinden mit ihr. Bereits erfasste Chargen bleiben erhalten."
+      "description": "Zutaten und Prozessschritte verschwinden mit ihr. Bereits erfasste Ansätze bleiben erhalten."
     },
     "notFound": "Nicht gefunden",
     "plannedShortageHint_one": "Der geplante Verbrauch übersteigt den Bestand — {{count}} Zutat fehlt. Der Abschluss dieser Produktion wird abgelehnt.",
@@ -333,18 +335,18 @@
     "processStepsDiscardConfirm": "Schritt verwerfen",
     "processStepsDiscardKeep": "Weiter bearbeiten",
     "ingredientsReturned": "Entnommene und zurückgelegte Zutaten",
-    "makesPerBatch": "Eine Charge ergibt {{qty}}",
+    "makesPerBatch": "Ein Ansatz ergibt {{qty}}",
     "makesFromWeight": "Aus {{weight}} Zutaten werden etwa {{qty}}",
     "lossShort": "Verarbeitungsverlust {{percent}}%",
-    "makeBatch": "Charge herstellen",
-    "titleNumbered": "{{name}} · Charge {{number}}"
+    "makeBatch": "Ansatz starten",
+    "documentNumber": "Belegnummer: {{number}}"
   },
   "bom": {
     "childLabel": "Zutat",
     "qtyLabel": "Menge",
     "unitLabel": "Einheit",
     "yieldLabel": "Verlust %",
-    "yieldHint": "Eine Planungsgröße: wie viel zusätzlich reserviert wird, damit die Planung aufgeht. 0 ist ein normaler Wert — der tatsächliche Verlust ergibt sich beim Abschluss der Charge aus der Menge, die wirklich herauskam.",
+    "yieldHint": "Eine Planungsgröße: wie viel zusätzlich reserviert wird, damit die Planung aufgeht. 0 ist ein normaler Wert — der tatsächliche Verlust ergibt sich beim Abschluss des Ansatzes aus der Menge, die wirklich herauskam.",
     "notesLabel": "Notizen",
     "notesPlaceholder": "Optionale Notizen…",
     "add": "Zutat hinzufügen",
@@ -364,12 +366,12 @@
       "submit": "Verknüpfen"
     },
     "ingredientsTitle": "Zutaten",
-    "perBatchHint": "Mengen gelten pro Charge.",
-    "perBatchShort": "pro Charge",
+    "perBatchHint": "Mengen gelten pro Ansatz.",
+    "perBatchShort": "pro Ansatz",
     "batchYield": "Diese Formel ergibt {{qty}}",
     "batchYieldLabel": "Diese Formel ergibt",
     "batchYieldEdit": "Ändern, wie viel diese Formel ergibt",
-    "batchYieldHint": "Wie viel eine Charge dieser Formel ergibt. Stückkosten = Chargenkosten ÷ diese Zahl.",
+    "batchYieldHint": "Wie viel ein Ansatz dieser Formel ergibt. Stückkosten = Kosten eines Ansatzes ÷ diese Zahl.",
     "addIngredient": "Zutat hinzufügen",
     "moreFields": "Mehr",
     "removeIngredient": "Entfernen",
@@ -377,8 +379,8 @@
     "ingredientRemoved": "Zutat entfernt",
     "emptyLines": "Noch keine Zutaten — fügen Sie unten die erste hinzu.",
     "emptyLinesReadOnly": "Noch keine Zutaten.",
-    "unitMismatch": "Die Einheit dieser Zeile lässt sich nicht als Bestandseinheit der Zutat lesen — legen Sie sie vor der nächsten Charge fest.",
-    "introduction": "Eine Formel ist die Liste dessen, was in eine Charge dieses Produkts geht. Daraus summieren sich die Kosten auf dem Tab „Kosten“, und daraus wird beim Abschluss einer Charge Bestand entnommen.",
+    "unitMismatch": "Die Einheit dieser Zeile lässt sich nicht als Bestandseinheit der Zutat lesen — legen Sie sie vor dem nächsten Ansatz fest.",
+    "introduction": "Eine Formel ist die Liste dessen, was in einen Ansatz dieses Produkts geht. Daraus summieren sich die Kosten auf dem Tab „Kosten“, und daraus wird beim Abschluss eines Ansatzes Bestand entnommen.",
     "removeConfirm": {
       "title": "Zutat entfernen?",
       "description": "\"{{name}}\" aus dieser Formel entfernen?"
@@ -404,17 +406,17 @@
     "yieldConfirm": {
       "title": "Ändern, was diese Formel ergibt?"
     },
-    "openDraftsChange": "Geplante Chargen: {{number}}. Die Formel bestimmt, was sie beim Abschluss verbrauchen.",
-    "openDraftsUnknown": "Geplante Chargen verbrauchen beim Abschluss nach der Formel; wie viele es sind, ist nicht bekannt.",
-    "openDraftsKeepPlan": "Geplante Chargen: {{number}}. Jede behält die geplante Menge; die Formel wird beim Abschluss gelesen.",
-    "openDraftsKeepPlanUnknown": "Geplante Chargen behalten die geplante Menge; die Formel wird beim Abschluss gelesen. Wie viele es sind, ist nicht bekannt.",
+    "openDraftsChange": "Geplante Ansätze: {{number}}. Die Formel bestimmt, was sie beim Abschluss verbrauchen.",
+    "openDraftsUnknown": "Geplante Ansätze verbrauchen beim Abschluss nach der Formel; wie viele es sind, ist nicht bekannt.",
+    "openDraftsKeepPlan": "Geplante Ansätze: {{number}}. Jeder behält die geplante Menge; die Formel wird beim Abschluss gelesen.",
+    "openDraftsKeepPlanUnknown": "Geplante Ansätze behalten die geplante Menge; die Formel wird beim Abschluss gelesen. Wie viele es sind, ist nicht bekannt.",
     "perKgOfClasses": "{{qty}} je kg aller Klassen",
     "classLabel": "Klasse (optional)",
     "classPlaceholder": "z. B. Klasse I",
     "classHint": "Eine Zeile mit Klasse steht für jedes Produkt dieser Klasse: Beim Herstellen wählen Sie das Produkt, das Sie haben. Die übrigen Zeilen lassen sich je Kilogramm aller Klassen zusammen rechnen.",
     "ingredientGuard": "Die Zutat, die Sie hinzufügen",
     "moreSettings": "Weitere Einstellungen",
-    "moreSettingsHint": "Was eine Charge ergibt und was geschieht, wenn eine Charge andere Mengen verbraucht"
+    "moreSettingsHint": "Was ein Ansatz ergibt und was geschieht, wenn ein Ansatz andere Mengen verbraucht"
   },
   "tree": {
     "title": "Formeln in Formeln",
@@ -432,7 +434,7 @@
     "collapse": "Zuklappen",
     "onHand": "{{qty}} vorrätig",
     "makeFresh": "Immer frisch herstellen",
-    "makeFreshHint": "Eine Charge stellt diese Zutat jedes Mal nach ihrer eigenen Formel her, statt zuerst zu nehmen, was im Regal liegt.",
+    "makeFreshHint": "Jeder Ansatz stellt diese Zutat neu nach ihrer eigenen Formel her, statt zuerst zu nehmen, was im Regal liegt.",
     "makeFreshFailed": "Die Zeile konnte nicht geändert werden"
   },
   "pricing": {
@@ -456,7 +458,7 @@
     "saved": "Standardmarge gespeichert",
     "saveFailed": "Standardmarge konnte nicht gespeichert werden",
     "openButton": "Verkaufspreis",
-    "recipeFallback": "Die Charge lässt sich aus den eingegebenen Zutaten nicht schätzen, daher bezieht sich der Preis auf die Formel, nicht auf diese Charge.",
+    "recipeFallback": "Der Ansatz lässt sich aus den eingegebenen Zutaten nicht schätzen, daher bezieht sich der Preis auf die Formel, nicht auf diesen Ansatz.",
     "errors": {
       "qty": "Menge muss > 0 sein.",
       "compute": "Der Preis konnte nicht berechnet werden"
@@ -480,14 +482,14 @@
     "addIngredients": "Zutaten hinzufügen",
     "details": "Details",
     "unitCost": "Stückkosten",
-    "unitCostIncomplete_one": "Für 1 Zutat der letzten Charge ist kein Einkaufspreis hinterlegt.",
-    "unitCostIncomplete_other": "Für {{count}} Zutaten der letzten Charge ist kein Einkaufspreis hinterlegt.",
+    "unitCostIncomplete_one": "Für 1 Zutat des letzten Ansatzes ist kein Einkaufspreis hinterlegt.",
+    "unitCostIncomplete_other": "Für {{count}} Zutaten des letzten Ansatzes ist kein Einkaufspreis hinterlegt.",
     "stock": "Bestand des Produkts",
     "lastProduced": "Zuletzt produziert",
     "ingredientCount": "{{count}} Zutaten",
     "ingredientCount_one": "{{count}} Zutat",
     "ingredientCount_other": "{{count}} Zutaten",
-    "viewProduction": "Chargen",
+    "viewProduction": "Ansätze",
     "newRecipe": "Neue Formel",
     "empty": {
       "title": "Noch keine Formeln",
@@ -510,11 +512,11 @@
       "availability": "Verfügbarkeit",
       "actions": "Aktionen"
     },
-    "unitCostAfterRun": "Stückkosten nach der letzten Charge",
+    "unitCostAfterRun": "Stückkosten nach dem letzten Ansatz",
     "unitCostEstimated": "Geschätzte Stückkosten",
     "estimateCostIncomplete_one": "Für 1 Zutat dieser Schätzung ist kein Einkaufspreis hinterlegt.",
     "estimateCostIncomplete_other": "Für {{count}} Zutaten dieser Schätzung ist kein Einkaufspreis hinterlegt.",
-    "unitCostOverproduced": "Die letzte Charge hat mehr ergeben als geplant; diese Kosten sind auf eine Menge verteilt, für die die Zutaten nicht gewachsen sind.",
+    "unitCostOverproduced": "Der letzte Ansatz hat mehr ergeben als geplant; diese Kosten sind auf eine Menge verteilt, für die die Zutaten nicht gewachsen sind.",
     "unitCostMissingPrices_one": "Kein Preis für 1 Zutat",
     "unitCostMissingPrices_other": "Kein Preis für {{count}} Zutaten",
     "unitCostMissingStockPrices_one": "Kein Preis am verbrauchten Bestand für 1 Zutat",
@@ -523,9 +525,9 @@
     "count_one": "{{count}} Formel",
     "count_other": "{{count}} Formeln",
     "inStock": "Auf Lager {{qty}}",
-    "ingredientsShort": "Zutaten: {{available}} von {{total}}, reicht nicht für eine Charge",
-    "ingredientsEnough_one": "Zutaten: {{available}} von {{total}}, reicht für {{count}} Charge",
-    "ingredientsEnough_other": "Zutaten: {{available}} von {{total}}, reicht für {{count}} Chargen",
+    "ingredientsShort": "Zutaten: {{available}} von {{total}}, reicht nicht für einen Ansatz",
+    "ingredientsEnough_one": "Zutaten: {{available}} von {{total}}, reicht für {{count}} Ansatz",
+    "ingredientsEnough_other": "Zutaten: {{available}} von {{total}}, reicht für {{count}} Ansätze",
     "produceNamed": "Produzieren: {{name}}",
     "addIngredientsNamed": "Zutaten hinzufügen: {{name}}"
   },
@@ -535,7 +537,7 @@
     "referenceDirection": "Womit das Ergebnis verglichen wird",
     "referenceDirectionHint": "Marge, wenn Sie verkaufen, was Sie herstellen; Ersparnis, wenn Sie etwas herstellen, statt es zu kaufen. Der Preis an jeder Formel ist dann Ihr Verkaufspreis oder der Ladenpreis.",
     "allowOverproduction": "Überproduktion erlauben",
-    "allowOverproductionHint": "Wenn aktiv, darf beim Abschluss einer Charge mehr als geplant erfasst werden.",
+    "allowOverproductionHint": "Wenn aktiv, darf beim Abschluss eines Ansatzes mehr als geplant erfasst werden.",
     "saved": "Einstellungen gespeichert",
     "saveFailed": "Speichern fehlgeschlagen",
     "availabilityCheckScope": "Verfügbarkeitsprüfung",
@@ -543,12 +545,12 @@
     "scopeGlobal": "Global",
     "scopePerLocation": "Je Lagerort",
     "createOnShortageStrategy": "Knappheitsstrategie",
-    "createOnShortageStrategyHint": "Was passiert, wenn eine Charge ohne genug Zutaten angelegt wird: erlauben, warnen oder sperren.",
+    "createOnShortageStrategyHint": "Was passiert, wenn ein Ansatz ohne genug Zutaten angelegt wird: erlauben, warnen oder sperren.",
     "strategyAllow": "Erlauben",
     "strategyWarn": "Warnen",
     "strategyBlock": "Sperren",
     "subtitle": "Was das Ergebnis bedeutet und wie die Produktion mit Fehlmengen umgeht.",
-    "whereReferenceDirection": "So heißt das Ergebnis auf den Formelkarten, in den Chargen und in der Monatsübersicht.",
+    "whereReferenceDirection": "So heißt das Ergebnis auf den Formelkarten, bei den Ansätzen und in der Monatsübersicht.",
     "immediateNote": "Jede Auswahl wird sofort gespeichert. Zum Zurücknehmen wählen Sie einfach wieder die vorherige Option.",
     "advanced": "Erweitert",
     "advancedHint": "Regeln für Fehlmengen und Überproduktion. Die Standardwerte passen für eine kleine Werkstatt.",
@@ -558,7 +560,7 @@
     "loadFailed": "Die Produktionseinstellungen konnten nicht geladen werden."
   },
   "availability": {
-    "maxBatches": "Max. Chargen aus Bestand",
+    "maxBatches": "Max. Ansätze aus Bestand",
     "shortageList": "Fehlliste",
     "ingredient": "Zutat",
     "needed": "Benötigt",
@@ -568,41 +570,41 @@
     "blocked": "Erstellung nicht möglich — Zutaten fehlen",
     "blockedHint": "Füllen Sie diese Zutaten auf oder ändern Sie die Strategie in den Einstellungen.",
     "warnTitle": "Einige Zutaten fehlen",
-    "warnHint": "Sie können die Charge dennoch planen — die Verfügbarkeit wird beim Abschluss erneut geprüft.",
+    "warnHint": "Sie können den Ansatz dennoch planen — die Verfügbarkeit wird beim Abschluss erneut geprüft.",
     "warnConfirm": "Trotzdem planen",
-    "completeShortage": "Charge kann nicht abgeschlossen werden — Bestand reicht nicht",
-    "completeNeedsStock": "Nur „Schon hergestellt“ speichert eine Charge ohne diese Menge, denn sie ist schon fertig.",
-    "completeShortageHint": "Diese Zutaten sind seit der Planung der Charge ausgegangen.",
+    "completeShortage": "Ansatz kann nicht abgeschlossen werden — Bestand reicht nicht",
+    "completeNeedsStock": "Nur „Schon hergestellt“ speichert einen Ansatz ohne diese Menge, denn er ist schon fertig.",
+    "completeShortageHint": "Diese Zutaten sind seit der Planung des Ansatzes ausgegangen.",
     "unknown_one": "{{count}} Zutat ist nicht vergleichbar",
     "unknown_other": "{{count}} Zutaten sind nicht vergleichbar",
     "shortUnknown": "unbekannt",
-    "completeShortageHintNever": "Diese Zutaten reichten nie für diese Charge — sie wurde für mehr geplant, als vorhanden ist.",
+    "completeShortageHintNever": "Diese Zutaten reichten nie für diesen Ansatz — er wurde für mehr geplant, als vorhanden ist.",
     "unitMismatchTitle": "Weiter nicht möglich — eine Einheit passt nicht",
     "unitMismatchHint": "Es fehlt keine Menge: Die Einheit der Zeile lässt sich nicht mit dem Bestand vergleichen. Korrigieren Sie die Einheit in der Formelzeile."
   },
   "widget": {
-    "unpriced_one": "{{count}} Charge ist nicht enthalten: keine Kosten erfasst für {{names}}.",
-    "unpriced_other": "{{count}} Chargen sind nicht enthalten: keine Kosten erfasst für {{names}}.",
+    "unpriced_one": "{{count}} Ansatz ist nicht enthalten: keine Kosten erfasst für {{names}}.",
+    "unpriced_other": "{{count}} Ansätze sind nicht enthalten: keine Kosten erfasst für {{names}}.",
     "title": "{{result}} pro Monat",
     "viewAll": "Produktion",
     "hintSource": "Wird in den Einstellungen des Produktionsmoduls gesetzt",
-    "orders_one": "{{count}} Charge",
-    "orders_other": "{{count}} Chargen",
-    "empty": "Noch nichts anzuzeigen: Eine Charge erhält ein Ergebnis, wenn sie abgeschlossen wird, während ihre Formel einen Verkaufspreis hat und jede Zutat einen Preis.",
-    "overproduced_one": "{{count}} Charge wurde über dem Plan abgeschlossen; ihr Ergebnis zählt die Mehrmenge mit.",
-    "overproduced_other": "{{count}} Chargen wurden über dem Plan abgeschlossen; ihr Ergebnis zählt die Mehrmenge mit."
+    "orders_one": "{{count}} Ansatz",
+    "orders_other": "{{count}} Ansätze",
+    "empty": "Noch nichts anzuzeigen: Ein Ansatz erhält ein Ergebnis, wenn er abgeschlossen wird, während seine Formel einen Verkaufspreis hat und jede Zutat einen Preis.",
+    "overproduced_one": "{{count}} Ansatz wurde über dem Plan abgeschlossen; sein Ergebnis zählt die Mehrmenge mit.",
+    "overproduced_other": "{{count}} Ansätze wurden über dem Plan abgeschlossen; ihr Ergebnis zählt die Mehrmenge mit."
   },
   "whereUsed": {
     "title": "In Formeln verwendet",
-    "perBatch": "{{qty}} pro Charge"
+    "perBatch": "{{qty}} pro Ansatz"
   },
   "permissions": {
     "read": "Produktion ansehen",
-    "readDesc": "Kann Formeln, Kosten und Chargen einsehen",
-    "write": "Chargen herstellen",
-    "writeDesc": "Kann Chargen planen, herstellen und abschließen — das bewegt Bestand",
+    "readDesc": "Kann Formeln, Kosten und Ansätze einsehen",
+    "write": "Ansätze herstellen",
+    "writeDesc": "Kann Ansätze planen, herstellen und abschließen — das bewegt Bestand",
     "manage": "Formeln und Einstellungen verwalten",
-    "manageDesc": "Kann Formeln, Prozessschritte und Moduleinstellungen bearbeiten sowie Chargen stornieren — eine Formel entscheidet, was die Produktion dem Bestand entnimmt"
+    "manageDesc": "Kann Formeln, Prozessschritte und Moduleinstellungen bearbeiten sowie Ansätze stornieren — eine Formel entscheidet, was die Produktion dem Bestand entnimmt"
   },
   "bomDetail": {
     "notFound": "Formel nicht gefunden",
@@ -650,7 +652,7 @@
     "ordered": "Bestellentwurf {{number}} mit {{lines}} Positionen angelegt.",
     "orderFailed": "Bestellung konnte nicht angelegt werden",
     "addStockTitle": "Vorhandenes eintragen",
-    "addStockHint": "Wie viel Sie haben und was es gekostet hat. Daraus werden die Kosten einer Charge berechnet; den Preis können Sie weglassen.",
+    "addStockHint": "Wie viel Sie haben und was es gekostet hat. Daraus werden die Kosten eines Ansatzes berechnet; den Preis können Sie weglassen.",
     "location": "Lagerort",
     "locationPlaceholder": "Lagerort wählen",
     "noLocations": "Kein Lagerort verfügbar",
@@ -672,35 +674,35 @@
     "missingNames": "Es fehlt: {{names}}"
   },
   "progress": {
-    "startSuccess": "Charge gestartet — die Zutaten sind entnommen",
+    "startSuccess": "Ansatz gestartet — die Zutaten sind entnommen",
     "startedOn": "Gestartet",
-    "finish": "Charge abschließen",
-    "finishQty": "Wie viel die ganze Charge ergab",
-    "finishQtyHint": "Wiegen oder zählen Sie, was die ganze Charge ergab; geplant waren {{planned}}.",
-    "finishQtyEstimated": "Wiegen oder zählen Sie, was die ganze Charge ergab; geschätzt waren {{planned}}.",
+    "finish": "Ansatz abschließen",
+    "finishQty": "Wie viel der ganze Ansatz ergab",
+    "finishQtyHint": "Wiegen oder zählen Sie, was der ganze Ansatz ergab; geplant waren {{planned}}.",
+    "finishQtyEstimated": "Wiegen oder zählen Sie, was der ganze Ansatz ergab; geschätzt waren {{planned}}.",
     "finishDay": "Abschlusstag",
-    "finishSuccess": "Charge abgeschlossen",
-    "finishFailed": "Die Charge konnte nicht abgeschlossen werden",
-    "finishHeldBatch": "Das Übrige kommt in diese Charge und bleibt bis zu ihrer Freigabe nicht verfügbar.",
-    "finishHeldConfirm": "Das Übrige trotzdem in diese Charge füllen",
-    "portionHeldBatch": "Dieser fertige Teil kommt in die Charge und bleibt bis zu ihrer Freigabe nicht verfügbar.",
-    "portionHeldConfirm": "Diesen fertigen Teil trotzdem in die Charge füllen",
+    "finishSuccess": "Ansatz abgeschlossen",
+    "finishFailed": "Der Ansatz konnte nicht abgeschlossen werden",
+    "finishHeldBatch": "Das Übrige kommt unter diese Nummer und bleibt bis zur Freigabe nicht verfügbar.",
+    "finishHeldConfirm": "Das Übrige trotzdem unter diese Nummer legen",
+    "portionHeldBatch": "Dieser fertige Teil kommt unter diese Nummer und bleibt bis zur Freigabe nicht verfügbar.",
+    "portionHeldConfirm": "Diesen fertigen Teil trotzdem unter diese Nummer legen",
     "portions": "Bisheriger Output",
     "noPortions": "Es wurde noch nichts eingelagert.",
     "portionQty": "Fertiger Teil",
     "portionDay": "Tag",
-    "pastDayNote": "Bestands- und Wertauswertungen zählen die Bewegungen der Charge an dem Tag, an dem sie erfasst wird, nicht an diesem Tag.",
-    "portionLot": "Charge des Erzeugnisses (optional)",
+    "pastDayNote": "Bestands- und Wertauswertungen zählen die Bewegungen des Ansatzes an dem Tag, an dem er erfasst wird, nicht an diesem Tag.",
+    "portionLot": "Nummer fürs Etikett (optional)",
     "addPortion": "Fertigen Teil hinzufügen",
     "portionAdded": "Fertiger Teil eingelagert",
     "portionFailed": "Der fertige Teil konnte nicht hinzugefügt werden",
     "steps": "Schritte",
     "stepNotDone": "nicht abgehakt",
     "stepFailed": "Der Schritt konnte nicht gespeichert werden",
-    "cancelConfirm": "Beim Stornieren gehen die Zutaten, die diese Charge entnommen hat, in ihren Bestand zurück — in die Chargen, aus denen sie kamen. Eine Charge, die schon fertige Teile eingelagert hat, wird stattdessen abgeschlossen.",
-    "finishQtyPortions": "Bereits hinzugefügte Teile zählen mit. Leer gelassen, ergab die Charge so viel wie sie zusammen: {{sum}}.",
-    "portionOrFinish": "Ein Teil schon fertig? Jetzt einlagern, die Charge bleibt offen. Schließen Sie die Charge ab, wenn alles fertig ist: Der Rest kommt in den Bestand, und die Charge schließt mit den Kosten, die sie hatte.",
-    "partFold": "Schon ein Teil fertig? Jetzt einbuchen – die Charge bleibt offen",
+    "cancelConfirm": "Beim Stornieren gehen die Zutaten, die dieser Ansatz entnommen hat, in ihren Bestand zurück — in die Chargen, aus denen sie kamen. Ein Ansatz, der schon fertige Teile eingelagert hat, wird stattdessen abgeschlossen.",
+    "finishQtyPortions": "Bereits hinzugefügte Teile zählen mit. Leer gelassen, ergab der Ansatz so viel wie sie zusammen: {{sum}}.",
+    "portionOrFinish": "Ein Teil schon fertig? Jetzt einlagern, der Ansatz bleibt offen. Schließen Sie den Ansatz ab, wenn alles fertig ist: Der Rest kommt in den Bestand, und der Ansatz schließt mit den Kosten, die er hatte.",
+    "partFold": "Schon ein Teil fertig? Jetzt einbuchen – der Ansatz bleibt offen",
     "recordsFold": "Bestandsänderungen, Fotos und Notizen",
     "usedFold": "Andere Menge als geplant verwendet? Zutaten korrigieren",
     "lossSentence": "{{in}} eingesetzt, {{out}} herausgekommen: Verarbeitungsverlust {{percent}} %.",
@@ -713,7 +715,7 @@
     "hint": "Jede Zutat wird in ihrer eigenen Ausgabereihenfolge aus einer Charge genommen, außer Sie wählen eine andere. Scannen Sie ein Chargenetikett, um sie zu wählen.",
     "scanLabel": "Chargenetikett scannen",
     "scanPlaceholder": "Chargencode",
-    "scanMiss": "Keine Zutat dieser Charge hat eine Charge {{code}}, aus der entnommen werden kann.",
+    "scanMiss": "Keine Zutat dieses Ansatzes hat eine Charge {{code}}, aus der entnommen werden kann.",
     "notBatched": "Ohne Chargen geführt: {{names}}",
     "noBatch": "ohne Charge",
     "ingredientLabel": "{{name}} — {{qty}}",
@@ -727,13 +729,13 @@
     "bestBeforeNoShelfLife": "Das Produkt hat keine Haltbarkeit auf seiner Karte, daher wird nichts vorgeschlagen. Leer lassen, wenn es kein Datum gibt.",
     "bestBeforeNoShelfLifeHome": "Tragen Sie auf der Produktkarte ein, wie viele Tage es hält, dann füllt sich das Datum beim nächsten Mal selbst.",
     "card": {
-      "title": "Erzeugnischarge",
-      "titleHome": "Gläser aus dieser Charge",
-      "codeHome": "Chargencode {{code}}",
+      "title": "Nummer fürs Etikett",
+      "titleHome": "Gläser aus diesem Ansatz",
+      "codeHome": "Nummer {{code}}",
       "madeOn": "Hergestellt am",
       "expired": "Abgelaufen",
       "recalled": "Zurückgerufen",
-      "printLabels": "Chargenetiketten drucken",
+      "printLabels": "Etiketten drucken",
       "printJarLabels": "Glasetiketten drucken",
       "jarLabelsTitle": "Glasetiketten",
       "record": "Herstellungsprotokoll",
@@ -761,10 +763,9 @@
   },
   "record": {
     "title": "Herstellungsprotokoll",
-    "subtitle": "Charge {{batch}}",
     "kicker": "Herstellungsprotokoll · {{number}}",
     "recipe": "Formel",
-    "batch": "Charge",
+    "batch": "Nummer fürs Etikett",
     "planned": "Geplant",
     "actual": "Hergestellt",
     "location": "Eingelagert in",
@@ -781,10 +782,10 @@
     "completedBy": "Abgeschlossen",
     "byAt": "{{who}}, {{when}}",
     "print": "Drucken",
-    "failed": "Das Chargenprotokoll konnte nicht gelesen werden.",
+    "failed": "Das Protokoll des Ansatzes konnte nicht gelesen werden.",
     "costBasis": "Zutaten werden mit dem bewertet, was für den Bestand bezahlt wurde, aus dem sie stammen — der älteste Bestand zuerst.",
     "batchLineNoDate": "{{batch}} — {{qty}}",
-    "openBatch": "Charge öffnen"
+    "openBatch": "Ansatz öffnen"
   },
   "attachments": {
     "title": "Fotos und Dateien",
@@ -848,8 +849,8 @@
       "unweighed": "Nichts sagt, was diese wiegen, deshalb stehen sie zuletzt: {{names}}. Geben Sie auf der Karte das Gewicht einer Einheit an oder schreiben Sie die Zeile in einem Gewicht.",
       "nutrition": "Nährwerte je 100 g",
       "nutritionNone": "Keine Zutatenkarte enthält Nährwerte, daher gibt es noch keine Nährwertdeklaration.",
-      "perYield": "Je 100 g der {{weight}} g, die eine Charge ergibt.",
-      "yieldUnknown": "Was eine Charge wiegt, ist nicht bekannt: Geben Sie die Ausbeute der Formel als Gewicht an oder das Gewicht einer Einheit des Produkts.",
+      "perYield": "Je 100 g der {{weight}} g, die ein Ansatz ergibt.",
+      "yieldUnknown": "Was ein Ansatz wiegt, ist nicht bekannt: Geben Sie die Ausbeute der Formel als Gewicht an oder das Gewicht einer Einheit des Produkts.",
       "notKnown": "nicht bekannt",
       "missing": "Nicht als null gezählt, daher ist ein Wert nicht bekannt:",
       "missingLine": "{{name}} hat keinen Wert für {{nutrients}}",
@@ -881,7 +882,7 @@
   },
   "planning": {
     "title": "Produktionsplan",
-    "subtitle": "Geplante Chargen nach Tag und alles, was sie brauchen, in einer Liste.",
+    "subtitle": "Geplante Ansätze nach Tag und alles, was sie brauchen, in einer Liste.",
     "previous": "Voriger Zeitraum",
     "next": "Nächster Zeitraum",
     "view": {
@@ -897,16 +898,16 @@
       "now": "Derzeit geplant für {{date}}.",
       "save": "Verschieben",
       "cancel": "Abbrechen",
-      "failed": "Die Charge konnte nicht verschoben werden."
+      "failed": "Der Ansatz konnte nicht verschoben werden."
     },
     "coverage": {
       "title": "Reicht es dafür?",
-      "coveredNote": "Nach den davor geplanten Chargen deckt der Bestand diese Charge noch.",
-      "shortNote": "Nach den davor geplanten Chargen reicht der Bestand für diese Charge nicht. Dafür bleibt:",
+      "coveredNote": "Nach den davor geplanten Ansätzen deckt der Bestand diesen Ansatz noch.",
+      "shortNote": "Nach den davor geplanten Ansätzen reicht der Bestand für diesen Ansatz nicht. Dafür bleibt:",
       "leftOf": "{{left}} von {{needed}} übrig"
     },
     "needs": {
-      "title": "Was die geplanten Chargen brauchen",
+      "title": "Was die geplanten Ansätze brauchen",
       "ingredient": "Zutat",
       "needed": "Benötigt",
       "inStock": "Auf Lager",
@@ -915,10 +916,10 @@
       "make": "Herstellen",
       "planned": "Geplant: {{qty}}",
       "noDate": "ohne Datum",
-      "emptyTitle": "In diesem Zeitraum wartet keine Charge auf den Start",
-      "emptyDescription": "Eine gestartete Charge hat ihre Zutaten schon entnommen. Planen Sie eine Charge mit einem Tag, und hier erscheint, was sie braucht.",
+      "emptyTitle": "In diesem Zeitraum wartet kein Ansatz auf den Start",
+      "emptyDescription": "Ein gestarteter Ansatz hat seine Zutaten schon entnommen. Planen Sie einen Ansatz mit einem Tag, und hier erscheint, was er braucht.",
       "unmeasured": "Nicht gezählt, ihre Einheiten lassen sich nicht mit dem Bestand vergleichen: {{names}}.",
-      "loadFailed": "Der Bedarf der geplanten Chargen konnte nicht geladen werden."
+      "loadFailed": "Der Bedarf der geplanten Ansätze konnte nicht geladen werden."
     },
     "order": {
       "button": "Fehlendes bestellen",
@@ -934,10 +935,10 @@
       "failed": "Die Bestellung konnte nicht aufgegeben werden."
     },
     "intermediates": {
-      "button": "Chargen für Fehlendes planen",
-      "planned_one": "{{count}} Charge geplant",
-      "planned_other": "{{count}} Chargen geplant",
-      "failed": "Die Chargen konnten nicht geplant werden."
+      "button": "Ansätze für Fehlendes planen",
+      "planned_one": "{{count}} Ansatz geplant",
+      "planned_other": "{{count}} Ansätze geplant",
+      "failed": "Die Ansätze konnten nicht geplant werden."
     },
     "running": "läuft, wartet bis {{date}}",
     "runningNow": "läuft",
@@ -946,28 +947,28 @@
       "hint": "Was Daueraufträge in den nächsten vier Wochen verlangen.",
       "loadFailed": "Der erwartete Bedarf der kommenden Wochen konnte nicht geladen werden."
     },
-    "calendarLoadFailed": "Die Chargen im Plan konnten nicht geladen werden.",
+    "calendarLoadFailed": "Die Ansätze im Plan konnten nicht geladen werden.",
     "today": "Heute"
   },
   "overproduction": {
-    "warning": "Das sind {{extra}} mehr als die geplanten {{planned}}. Wenn Sie die Zutaten unten nicht ändern, fallen die Kosten pro Einheit deutlich niedriger aus als bei einer echten Charge.",
-    "estimateWarning": "Das sind {{extra}} mehr als die geschätzten {{estimate}} aus den Zutaten. Wenn wirklich so viel herausgekommen ist, fällt der Stückpreis niedriger aus als bei einer echten Charge.",
-    "inputWarning": "Das sind {{extra}} mehr als die {{input}} Zutaten, die für diese Charge erfasst sind. Prüfen Sie Menge und Einheit; die Formel nennt vielleicht nicht alles, was hineingeht, etwa Wasser.",
-    "confirm": "Ja, diese Charge hat so viel ergeben"
+    "warning": "Das sind {{extra}} mehr als die geplanten {{planned}}. Wenn Sie die Zutaten unten nicht ändern, fallen die Kosten pro Einheit deutlich niedriger aus als bei einem echten Ansatz.",
+    "estimateWarning": "Das sind {{extra}} mehr als die geschätzten {{estimate}} aus den Zutaten. Wenn wirklich so viel herausgekommen ist, fällt der Stückpreis niedriger aus als bei einem echten Ansatz.",
+    "inputWarning": "Das sind {{extra}} mehr als die {{input}} Zutaten, die für diesen Ansatz erfasst sind. Prüfen Sie Menge und Einheit; die Formel nennt vielleicht nicht alles, was hineingeht, etwa Wasser.",
+    "confirm": "Ja, dieser Ansatz hat so viel ergeben"
   },
   "fromIngredients": {
     "unitOf": "Einheit von {{name}}",
     "method": {
       "label": "Ausbringung schätzen",
       "weight": "Nach Gewicht",
-      "weightHint": "Eingesetztes Gesamtgewicht mal Gewichtsausbeute einer Charge. Für Eingemachtes, Suppen und Saucen.",
+      "weightHint": "Eingesetztes Gesamtgewicht mal Gewichtsausbeute eines Ansatzes. Für Eingemachtes, Suppen und Saucen.",
       "limiting": "Nach der knappsten Zutat",
-      "limitingHint": "Die knappste Zutat bestimmt die Zahl der Chargen. Für Gebäck und gezählte Stücke."
+      "limitingHint": "Die knappste Zutat bestimmt die Zahl der Ansätze. Für Gebäck und gezählte Stücke."
     },
     "requirement": "Geben Sie an, was hineinkommt, damit die Ausbringung geschätzt werden kann.",
     "estimate": "Geschätzte Ausbringung: {{qty}}",
     "byWeight": "Aus {{putIn}}: etwa {{output}}",
-    "byLimiting": "{{name}} begrenzt: {{batches}} × Charge zu {{yield}}",
+    "byLimiting": "{{name}} begrenzt: {{batches}} × Ansatz zu {{yield}}",
     "skipped": "Weggelassen und nicht gezählt: {{names}}",
     "noWeight": "Es ist nicht bekannt, was {{names}} wiegt, daher kann nicht nach Gewicht geschätzt werden. Hinterlegen Sie beim Produkt ein Gewicht je Einheit oder schätzen Sie nach der knappsten Zutat.",
     "useLimiting": "Nach der knappsten Zutat schätzen",
@@ -975,10 +976,10 @@
     "fraction": "Die Menge von {{names}} ist feiner, als die Lagereinheit erlaubt: Was in ganzen Stück geführt wird, verlässt den Bestand in ganzen Stück.",
     "nothing": "Noch ist nichts eingesetzt.",
     "completeHint": "Wiegen oder zählen Sie, was herauskam; geschätzt waren {{planned}}. Was Sie als eingesetzt angegeben haben, wird vom Bestand genommen, egal was herauskam, es sei denn, Sie ändern es unten.",
-    "plannedHint": "Was diese Charge laut Eingabe verbraucht. Noch ist nichts abgebucht.",
+    "plannedHint": "Was dieser Ansatz laut Eingabe verbraucht. Noch ist nichts abgebucht.",
     "estimateSummary": "Geschätzt: {{qty}}",
     "estimateSuffix": "geschätzt: {{qty}}",
-    "perBatch": "{{qty}} je Charge",
+    "perBatch": "{{qty}} je Ansatz",
     "percent": "{{value}} %",
     "classLabel": "{{group}} · {{name}}",
     "follow": "Wieder im Verhältnis rechnen",
@@ -990,23 +991,23 @@
     "splitShare": "{{share}} % ({{planned}} %)"
   },
   "yields": {
-    "title": "Was die letzten Chargen ergaben",
-    "average": "Im Schnitt {{qty}} je Charge · Formel: {{current}}",
+    "title": "Was die letzten Ansätze ergaben",
+    "average": "Im Schnitt {{qty}} je Ansatz · Formel: {{current}}",
     "adopt": "Durchschnitt übernehmen",
     "wentIn": "Eingesetzt: {{ingredients}}",
     "cameOut": "Ergeben: {{qty}}",
     "confirmTitle": "Ausbeute der Formel ändern?",
-    "confirmMessage": "Die Ausbeute einer Charge ändert sich von {{from}} auf {{to}}, und die Änderung wird im Auditprotokoll festgehalten."
+    "confirmMessage": "Die Ausbeute eines Ansatzes ändert sich von {{from}} auf {{to}}, und die Änderung wird im Auditprotokoll festgehalten."
   },
   "used": {
     "heading": "Verbrauchte Zutaten",
-    "hint": "Jede steht zunächst auf dem, was die Charge verbraucht. Ändern Sie sie auf das, was wirklich hineinging: so viel geht ab.",
+    "hint": "Jede steht zunächst auf dem, was der Ansatz verbraucht. Ändern Sie sie auf das, was wirklich hineinging: so viel geht ab.",
     "hintFinish": "Jede steht zunächst auf dem, was der Start nahm. Mehr wird jetzt genommen, weniger geht zurück.",
     "blocked": "Diese Formel verbraucht ihre Zutaten wie angegeben. Ihre Regel steht unter „Weitere Einstellungen“ auf dem Reiter Zutaten.",
-    "difference": "{{change}} gegenüber der Charge",
-    "warning": "Diese Zutaten weichen von dem ab, was die Charge verbraucht:",
+    "difference": "{{change}} gegenüber dem Ansatz",
+    "warning": "Diese Zutaten weichen von dem ab, was der Ansatz verbraucht:",
     "warningLine": "{{name}}: {{taken}} → {{used}} ({{change}})",
-    "confirm": "Charge mit diesen Mengen abschließen",
+    "confirm": "Ansatz mit diesen Mengen abschließen",
     "invalid": "Geben Sie eine Menge von 0 oder mehr ein."
   },
   "consumptionRule": {
@@ -1014,7 +1015,7 @@
     "allow": "Erlaubt",
     "warn": "Erlaubt nach einer Warnung",
     "block": "Abgelehnt",
-    "hint": "Wenn eine Charge mit anderen Zutatenmengen als in der Formel abgeschlossen wird.",
+    "hint": "Wenn ein Ansatz mit anderen Zutatenmengen als in der Formel abgeschlossen wird.",
     "saved": "Regel gespeichert",
     "saveFailed": "Regel nicht gespeichert"
   },
@@ -1027,8 +1028,8 @@
     "label": "Verarbeitungsverlust"
   },
   "closing": {
-    "batch": "Charge des Erzeugnisses",
-    "batchNamedAfterDay": "Leer gelassen, wird die Charge nach dem Herstellungstag benannt, etwa {{example}}."
+    "batch": "Nummer fürs Etikett",
+    "batchNamedAfterDay": "Leer gelassen, ist die Nummer der Herstellungstag, etwa {{example}}."
   },
   "goodBatch": {
     "mark": "Als besonders gut markieren",
@@ -1042,7 +1043,7 @@
     "impliedGain": "Gewichtszunahme laut Ausbeute: {{percent}}%",
     "none": "Erwarteten Verarbeitungsverlust angeben",
     "edit": "Erwarteten Verarbeitungsverlust ändern",
-    "hint": "Was eine Charge von {{weight}} bei der Herstellung verliert, zum Beispiel beim Trocknen, Zuschneiden oder Erhitzen. Danach richtet sich, wie viel eine Charge ergibt. Leer lassen, um das von Hand anzugeben; „Durchschnitt übernehmen“ unten nimmt ihn aus früheren Chargen.",
+    "hint": "Was ein Ansatz von {{weight}} bei der Herstellung verliert, zum Beispiel beim Trocknen, Zuschneiden oder Erhitzen. Danach richtet sich, wie viel ein Ansatz ergibt. Leer lassen, um das von Hand anzugeben; „Durchschnitt übernehmen“ unten nimmt ihn aus früheren Ansätzen.",
     "invalid": "Geben Sie einen Prozentsatz von 0 bis unter 100 ein.",
     "saved": "Erwarteter Verarbeitungsverlust gespeichert",
     "saveFailed": "Erwarteter Verarbeitungsverlust konnte nicht gespeichert werden",

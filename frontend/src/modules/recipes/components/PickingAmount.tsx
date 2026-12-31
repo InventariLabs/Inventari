@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/Sheet";
 import { unitLabel } from "@/lib/i18nHelpers";
 import type { PickingItem } from "@/modules/recipes/types/core";
-import { fmtQty } from "../utils";
+import { fmtQty, takenName } from "../utils";
 
 /** The quantity columns keep three decimals. */
 const toStep = (value: number) => Math.round(value * 1000) / 1000;
@@ -49,7 +49,7 @@ function PickingAmountForm({
         if (valid) onTake(String(amount));
       }}
     >
-      <SheetHeader title={item.name} onClose={onClose} />
+      <SheetHeader title={takenName(item)} onClose={onClose} />
       <SheetBody className="p-5 space-y-3">
         <p className="text-sm text-on-secondary">
           {t("picking.amount.proposed", {
@@ -103,7 +103,7 @@ export function PickingAmountSheet({
       onClose={onClose}
       zIndex="modal-nested"
       maxWidth="sm"
-      aria-label={item.name}
+      aria-label={takenName(item)}
     >
       <PickingAmountForm
         item={item}

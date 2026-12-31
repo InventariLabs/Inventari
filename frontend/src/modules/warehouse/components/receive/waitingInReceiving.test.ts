@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from "vitest";
 import type { WarehouseReceiving } from "@/modules/warehouse/api/putaway";
 import type { WarehouseDocument } from "@/modules/warehouse/types";

@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * Words a reader outside the trade does not use stay off the screens they meet.
  *

@@ -107,7 +107,8 @@
     "remove_named": "Quitar sustituto: {{name}}",
     "remove_title": "¿Quitar este sustituto?",
     "remove_message": "{{name}} y {{ingredient}} dejarán de sustituirse entre sí en todas las recetas. El producto se conserva.",
-    "remove_failed": "No se pudo quitar el sustituto"
+    "remove_failed": "No se pudo quitar el sustituto",
+    "load_failed": "No se pudieron comprobar los sustitutos"
   },
   "linking": {
     "title": "Ingredientes sin producto",
@@ -337,7 +338,7 @@
     "delete_planned_more": "+{{rest}} más",
     "start_picking": "Tomar del inventario",
     "start_picking_short": "Tomar",
-    "cook_for_stock_hint": "Planifica un lote para cocinar; lo cocinado entra en existencias",
+    "cook_for_stock_hint": "Planifica una tanda para cocinar; lo cocinado entra en existencias",
     "add_to_meal_plan_hint": "Programa esta receta en el calendario de comidas",
     "duplicate": "Duplicar"
   },
@@ -954,9 +955,9 @@
   },
   "cookForStock": {
     "missingIntro": "La receta de producción no pudo recoger todo. Vincule lo que falta ahora, o más tarde en la receta.",
-    "button": "Cocinar un lote para el stock",
-    "title": "Cocinar un lote para el stock",
-    "subtitle": "Cocinar «{{name}}» para el stock: elige el producto, cuánto hace un lote y adónde va.",
+    "button": "Cocinar para el stock",
+    "title": "Cocinar para el stock",
+    "subtitle": "Cocinar «{{name}}» para el stock: elige el producto, cuánto hace una tanda y adónde va.",
     "productLabel": "Producto de salida",
     "productPlaceholder": "Buscar producto…",
     "changeProduct": "Cambiar",
@@ -965,7 +966,7 @@
     "yieldAsk": "La receta es para {{servings}} raciones, que no es una cantidad en la unidad de este producto. Indica cuánto produce una tanda.",
     "yieldStored": "Esta receta ya tiene un tamaño de tanda para este producto: una tanda produce {{amount}}. Cámbialo en Fabricación si quieres cocinar otra cantidad.",
     "yieldStoredDoubtful": "Esta receta ya tiene un tamaño de tanda para este producto: {{amount}} por tanda. Es el número de raciones, que quizá no sea una cantidad en esta unidad; revisa el tamaño de la tanda en Fabricación antes de cocinar.",
-    "scaleLabel": "Lotes",
+    "scaleLabel": "Tandas",
     "scaleHint": "Cuántas veces cocinar la receta",
     "plannedQty": "Cantidad planificada",
     "plannedQtyFormula": "{{qty}} por tanda × {{batches}}",
@@ -973,10 +974,10 @@
     "storagePlaceholder": "Seleccionar ubicación destino",
     "storageSearchPlaceholder": "Buscar por nombre o ruta…",
     "storageEmpty": "Ninguna ubicación coincide",
-    "submit": "Planificar el lote",
+    "submit": "Planificar la tanda",
     "submitting": "Creando…",
-    "success": "Lote planificado",
-    "error": "No se pudo planificar el lote"
+    "success": "Tanda planificada",
+    "error": "No se pudo planificar la tanda"
   },
   "page": {
     "title": "Recetas",

@@ -13,9 +13,9 @@ interface ProductionPhoneTopProps extends ProductionFilterFieldsProps {
     options: { value: string; label: string }[];
     onChange: (value: string) => void;
   };
-  /** Every batch the filters leave, on all pages. */
+  /** Everything the filters leave, on all pages. */
   total: number;
-  /** The batches of this page, and those of them the search leaves. */
+  /** The rows of this page, and those of them the search leaves. */
   onPage: number;
   found: number;
   /** The list is loading or failed, so there is nothing to count. */

@@ -5,6 +5,7 @@ import {
   useEffect,
   useCallback,
   useRef,
+  type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
@@ -39,6 +40,10 @@ export interface CookingModeProps {
   recipeName: string;
   instructions: string;
   ingredients?: RecipeIngredient[];
+  /** The product cooked with in a line's place, by ingredient id. */
+  substitutes?: Record<string, string>;
+  /** Stands above the list while the substitutes are not known. */
+  substitutesNotice?: ReactNode;
   /** Servings this run cooks — the number its history entry carries. */
   servings?: number;
   /** The picking run this cook continues, when it follows one. Picking and then
@@ -277,6 +282,33 @@ function CookingStepCard({
   );
 }
 
+/** One line of the list, under the name of what is cooked with. */
+function IngredientLine({
+  ingredient: { name, quantity, uom_symbol },
+  substitute,
+  t,
+}: {
+  ingredient: RecipeIngredient;
+  substitute?: string;
+  t: TFunction;
+}) {
+  return (
+    <li className="flex items-baseline justify-between gap-3 text-sm">
+      <span className="text-on min-w-0 break-words">
+        {substitute ?? name}
+        {substitute && (
+          <span className="block text-xs text-on-muted">
+            {t("substitutes.instead_of", { name })}
+          </span>
+        )}
+      </span>
+      <span className="text-on-secondary whitespace-nowrap">
+        {formatQty(quantity)} {unitLabel(t, uom_symbol)}
+      </span>
+    </li>
+  );
+}
+
 /**
  * The history entry this cook records, and the one request that writes it.
  *
@@ -326,6 +358,8 @@ export default function CookingMode({
   recipeName,
   instructions,
   ingredients,
+  substitutes,
+  substitutesNotice,
   servings,
   pickingSessionId,
   onSessionConsumed,
@@ -561,6 +595,7 @@ export default function CookingMode({
           </Button>
           {showIngredients && (
             <ul className="mt-2 rounded-xl border border-border bg-surface-card p-3 space-y-1.5">
+              {substitutesNotice && <li>{substitutesNotice}</li>}
               {groupBySection(ingredients).map((section) => (
                 <Fragment key={section.name ?? ""}>
                   {section.name && (
@@ -569,15 +604,12 @@ export default function CookingMode({
                     </li>
                   )}
                   {section.items.map((ing) => (
-                    <li
+                    <IngredientLine
                       key={ing.id ?? ing.name}
-                      className="flex items-baseline justify-between gap-3 text-sm"
-                    >
-                      <span className="text-on min-w-0">{ing.name}</span>
-                      <span className="text-on-secondary whitespace-nowrap">
-                        {formatQty(ing.quantity)} {unitLabel(t, ing.uom_symbol)}
-                      </span>
-                    </li>
+                      ingredient={ing}
+                      substitute={substitutes?.[ing.id]}
+                      t={t}
+                    />
                   ))}
                 </Fragment>
               ))}

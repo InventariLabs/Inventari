@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it, vi } from "vitest";
 import type { FieldDefinition } from "@/types";
 import { getLabel, getPlaceholder } from "./helpers";

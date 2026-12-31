@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * The world outside the organisation is named after the end of the arrow it
  * stands on.

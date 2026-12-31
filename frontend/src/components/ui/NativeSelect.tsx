@@ -99,18 +99,18 @@ const NativeSelect = React.forwardRef<HTMLSelectElement, NativeSelectProps>(
             "appearance-none truncate",
             "border border-border bg-surface-card",
             "text-sm text-on",
-            "focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500",
+            "focus:outline-none focus:ring-2 focus:ring-ring/20 focus:border-ring",
             "transition-all duration-200",
             "disabled:opacity-50 disabled:cursor-not-allowed",
             "dark:[color-scheme:dark]",
             plain &&
-              "w-auto max-w-full border-0 bg-transparent pl-2 pr-8 text-right text-xs text-on-secondary [text-align-last:right]",
+              "w-auto max-w-full border-0 bg-transparent pl-2 pr-8 text-right text-xs text-on-secondary focus:ring-ring [text-align-last:right]",
             writingLineClasses(
               line,
               "w-auto max-w-full py-0 md:h-8 [field-sizing:content]",
             ),
             rowIcon &&
-              "w-auto max-w-full border-0 bg-transparent pl-8 pr-8 hover:bg-surface-raised focus:ring-primary-500 [field-sizing:content] [&>option]:text-on",
+              "w-auto max-w-full border-0 bg-transparent pl-8 pr-8 hover:bg-surface-raised focus:ring-ring [field-sizing:content] [&>option]:text-on",
             invalid &&
               "border-red-500 focus:ring-red-500/20 focus:border-red-500",
             className,

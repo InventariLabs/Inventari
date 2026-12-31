@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * Vite reads `vite.config.js` before `vite.config.ts`, so a compiled copy left
  * beside the source silently replaces it in dev, in the tests and in the

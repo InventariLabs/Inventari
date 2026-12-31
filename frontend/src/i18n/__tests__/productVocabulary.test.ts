@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * One concept, one word (UI_GUIDELINES §14.3).
  *

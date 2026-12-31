@@ -116,7 +116,7 @@ export function ShoppingListItemCard({
               {unitLabel(t, item.uom?.symbol)}
             </span>
             {item.estimated_price && (
-              <span className="text-primary-600 normal-case">
+              <span className="text-on-primary normal-case">
                 ~{money(item.estimated_price, currency)}
               </span>
             )}

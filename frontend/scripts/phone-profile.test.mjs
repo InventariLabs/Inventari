@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * The bytes the phone measurement reads off a page are information only, so a
  * size the browser can no longer give must not be what ends the measurement.

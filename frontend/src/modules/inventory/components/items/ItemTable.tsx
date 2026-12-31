@@ -208,7 +208,7 @@ export default memo(function ItemTable({
                   onChange={() =>
                     onSelectAll(allSelected ? [] : items.map((i) => i.id))
                   }
-                  className="w-4 h-4 text-accent-600 focus:ring-accent-500"
+                  className="w-4 h-4 text-accent-600 focus:ring-ring"
                   aria-label={t("common:actions.selectAll", {
                     defaultValue: "Select all",
                   })}

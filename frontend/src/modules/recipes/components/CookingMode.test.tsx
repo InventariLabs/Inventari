@@ -314,6 +314,45 @@ describe("CookingMode kitchen ergonomics", () => {
   });
 });
 
+describe("CookingMode — a chosen substitute", () => {
+  it("lists the substitute, and says what it stands in for", () => {
+    render(
+      withClient(
+        <CookingMode
+          {...baseProps()}
+          ingredients={[
+            ingredient({ id: "i1", name: "Parmesan" }),
+            ingredient({ id: "i2", name: "Salt" }),
+          ]}
+          substitutes={{ i1: "Gouda" }}
+        />,
+      ),
+    );
+    fireEvent.click(screen.getByRole("button", { name: /ingredients/i }));
+
+    expect(
+      screen
+        .getAllByRole("listitem")
+        .map((item) => item.firstChild?.textContent),
+    ).toEqual(["Goudainstead of: Parmesan", "Salt"]);
+  });
+
+  it("puts the word that they are not known above the list", () => {
+    render(
+      withClient(
+        <CookingMode
+          {...baseProps()}
+          ingredients={[ingredient({ id: "i1", name: "Parmesan" })]}
+          substitutesNotice={<span>not checked</span>}
+        />,
+      ),
+    );
+    fireEvent.click(screen.getByRole("button", { name: /ingredients/i }));
+
+    expect(screen.getAllByRole("listitem")[0]).toHaveTextContent("not checked");
+  });
+});
+
 describe("CookingMode — ingredient groups", () => {
   it("lists each group's lines under its heading", () => {
     render(

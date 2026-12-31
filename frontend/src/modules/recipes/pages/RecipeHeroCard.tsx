@@ -222,7 +222,7 @@ export function RecipeHeroCard({
                   placeholder={t("recipes:tags_manager.add_placeholder", {
                     defaultValue: "+",
                   })}
-                  className="w-full text-xs border-dashed rounded-full px-2.5 py-0.5 h-auto min-h-control-sm md:min-h-0 bg-transparent focus:border-primary-300 placeholder:text-on-muted"
+                  className="w-full text-xs border-dashed rounded-full px-2.5 py-0.5 h-auto min-h-control-sm md:min-h-0 bg-transparent focus:border-ring placeholder:text-on-muted"
                 />
               </form>
             )}
@@ -245,7 +245,7 @@ export function RecipeHeroCard({
                 onChange={(e) => onTagInputChange(e.target.value)}
                 aria-label={t("recipes:tags_manager.add_placeholder")}
                 placeholder={t("recipes:tags_manager.add_placeholder")}
-                className="text-xs border-dashed rounded-full px-2.5 py-1 h-auto min-h-control-sm md:min-h-0 bg-transparent focus:border-primary-300 placeholder:text-on-muted"
+                className="text-xs border-dashed rounded-full px-2.5 py-1 h-auto min-h-control-sm md:min-h-0 bg-transparent focus:border-ring placeholder:text-on-muted"
               />
             </form>
           </div>

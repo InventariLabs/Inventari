@@ -128,7 +128,7 @@ function CreateOffer({
           onRequestClose?.();
         }}
         leftIcon={<Plus size={16} className="shrink-0" />}
-        className="min-h-control w-full justify-start rounded-lg border border-dashed border-accent/40 bg-accent/10 px-3 py-2.5 text-left text-sm text-accent-700 hover:bg-accent/20 aria-selected:border-solid aria-selected:border-accent aria-selected:bg-accent/20 md:min-h-10 dark:text-accent-300"
+        className="min-h-control w-full justify-start rounded-lg border border-dashed border-accent/40 bg-accent/10 px-3 py-2.5 text-left text-sm text-accent-700 hover:bg-accent/20 aria-selected:border-solid aria-selected:border-accent aria-selected:bg-accent/20 md:min-h-10"
         data-testid="line-item-create-product"
       >
         <span className="min-w-0 whitespace-normal [overflow-wrap:anywhere]">

@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * One ledger, one name — the refusal and the footnote agree, per language.
  *

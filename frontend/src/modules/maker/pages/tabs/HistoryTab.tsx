@@ -194,7 +194,7 @@ export function HistoryTab({ recipe }: HistoryTabProps) {
                       order.result_per_unit !== null &&
                       Number(order.result_per_unit) < 0
                         ? "text-red-500"
-                        : "text-accent-600"
+                        : "text-accent-700"
                     }`}
                   >
                     {unitPrice(order.result_per_unit)}
@@ -266,7 +266,7 @@ function RunRow({ order }: { order: ProductionOrder }) {
                 className={
                   Number(order.result_per_unit) < 0
                     ? "text-red-500"
-                    : "text-accent-600"
+                    : "text-accent-700"
                 }
               >
                 {t("detail.history.resultColumn", {

@@ -1110,15 +1110,18 @@ describe("ProductionDetailPage — a batch under way", () => {
     return setHeader;
   }
 
-  it("names the batch in the title and says since when it is under way", () => {
+  it("heads the page with the product and the day, the number further down", () => {
     currentOrder = underWay;
     const setHeader = renderWithHeader();
 
     expect(setHeader).toHaveBeenLastCalledWith(
       expect.objectContaining({
-        title: "Jar · batch BOCZ-0001",
+        title: "Jar",
         subtitle: expect.stringMatching(/^Since .*4/),
       }),
+    );
+    expect(screen.getByTestId("maker-detail-number")).toHaveTextContent(
+      "Document number: BOCZ-0001",
     );
   });
 
@@ -1350,7 +1353,7 @@ describe("ProductionDetailPage — a batch on a phone", () => {
     expect(setHeader).toHaveBeenLastCalledWith(
       expect.objectContaining({
         title: "Jar",
-        subtitle: expect.stringMatching(/^BOCZ-0001 · Ready /),
+        subtitle: expect.stringMatching(/^Ready /),
       }),
     );
   });

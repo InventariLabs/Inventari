@@ -87,9 +87,11 @@ test.describe("Maker — financial result (Phase C)", () => {
     // for one element: in a full run on a 2-CPU runner the dev server took 8 s
     // to serve the page's modules before the list query was even sent — past
     // the 5 s default, so the test failed while the server had answered nothing.
-    await page.goto("/maker/production");
+    // Newest first: the list opens on what is being made and planned, and other
+    // specs' drafts can fill its first page.
+    await page.goto("/maker/production?sort=newest");
     // By the run's own number: a spec in another worker may plan a draft of
-    // this product through the form, and the newest card comes first.
+    // this product through the form.
     const card = page
       .getByText(orderNumber, { exact: true })
       .locator("xpath=ancestor::div[contains(@class, 'rounded-xl')][1]");

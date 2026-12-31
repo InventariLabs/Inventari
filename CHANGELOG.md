@@ -250,6 +250,12 @@ under each release's tag:
     labels** and **Make again** stand in the header; the production record
     (formerly the batch record), hold, stock moves and **Undo finish** are in
     the ⋯ menu.
+  - The list starts with what is being made, with the next step and its day,
+    then what is planned, then what is finished. The button that starts one
+    says **Start making**, and the number on the goods is the **Label number**.
+    In the other languages Production no longer calls making something by the
+    word for a batch of stock: Polish says *wyrób*, German *Ansatz*, French
+    *préparation*, Spanish *tanda* and Portuguese *preparo*.
 - **Smaller letters and bigger figures on a computer**, the same in every screen
   and module. A phone keeps its sizes. A module takes the new look by itself;
   for a headline figure of its own it can use `StatStrip` or the new
@@ -542,6 +548,10 @@ under each release's tag:
   opened from the list, a file or photo can be chosen, a line of a multi-level
   recipe can be moved, and focus stays in an open window and follows you to the
   next page, which a screen reader now names.
+- **Counting a long stock take stays quick.** With a thousand rows or more,
+  every digit typed took a noticeable moment to appear. Only the rows near the
+  screen are drawn now, so the browser's own find on the page does not reach the
+  others; the search and the scanner do.
 - **Undoing a production run recorded as already made**, when it was short of
   an ingredient, put the goods back at a price that counted the missing part
   too, so the stock value could end up wrong. They now go back at what was

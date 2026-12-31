@@ -191,7 +191,7 @@ function LineBuckets({
           {picked.map((ln) => (
             <p
               key={ln.id}
-              className="text-xs text-accent-600 ml-6 [overflow-wrap:anywhere]"
+              className="text-xs text-accent-700 ml-6 [overflow-wrap:anywhere]"
             >
               {ln.product_name} — {formatQuantityValue(ln.picked_quantity)}{" "}
               {unitLabel(t, ln.uom_symbol)}
@@ -212,7 +212,7 @@ function LineBuckets({
           {shortPicked.map((ln) => (
             <p
               key={ln.id}
-              className="text-xs text-amber-600 ml-6 [overflow-wrap:anywhere]"
+              className="text-xs text-amber-700 ml-6 [overflow-wrap:anywhere]"
             >
               {ln.product_name} — {formatQuantityValue(ln.picked_quantity)}/
               {formatQuantityValue(ln.expected_quantity)}{" "}

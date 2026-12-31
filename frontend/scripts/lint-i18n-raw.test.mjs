@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * A gate nobody can make fail is a gate nobody can trust.
  *

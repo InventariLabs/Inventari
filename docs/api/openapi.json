@@ -16940,7 +16940,7 @@
             "required": false,
             "schema": {
               "type": "string",
-              "pattern": "^(newest|oldest|cost_desc)$",
+              "pattern": "^(newest|oldest|cost_desc|stage)$",
               "default": "newest",
               "title": "Sort"
             }

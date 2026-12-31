@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * Polish copy that speaks to the reader must not guess their gender.
  *

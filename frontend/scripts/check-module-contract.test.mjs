@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect } from "vitest";
 import {
   breakingChanges,
@@ -112,11 +113,7 @@ const FIELDS = `# Guide
 ---
 `;
 
-// Every case builds one to three TypeScript programs, and each program parses
-// the standard library from disk: about a second of CPU a case on an idle
-// host, and 15 s when another full suite shares the machine. The budget
-// covers that load; it is this file's own, not the suite's.
-describe("check-module-contract", { timeout: 60_000 }, () => {
+describe("check-module-contract", () => {
   it("records every slot, its props and their resolved types", () => {
     const recorded = contract();
 

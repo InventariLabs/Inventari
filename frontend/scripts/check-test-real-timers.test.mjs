@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * What must hold: the ratchet counts the waits on a real timer in unit-test
  * code, not the turns of the event loop, and refuses a file that holds more of

@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * The helper decides what every text-scanning gate is allowed to see, so
  * these pin both halves of its contract: what it hides, and what it must

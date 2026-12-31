@@ -612,6 +612,64 @@ class TestListOrders:
         assert [o.id for o in to_feb] == [second.id, first.id]
 
     @pytest.mark.asyncio
+    async def test_what_is_being_made_leads_however_long_the_history(
+        self,
+        real_async_db_session: AsyncSession,
+        prod_org: Organization,
+        prod_user: User,
+        prod_storage_type: StorageType,
+    ) -> None:
+        output = await _template(real_async_db_session, prod_org, name='Staged Out')
+        location = await _location(
+            real_async_db_session,
+            prod_org,
+            prod_user,
+            prod_storage_type,
+            name='Stage Loc',
+        )
+
+        async def run(status: str, month: int, **days: date) -> UUID:
+            order = await _insert_order(
+                real_async_db_session,
+                prod_org,
+                prod_user,
+                output_template=output,
+                output_location=location,
+                status=status,
+                created_at=datetime(2026, month, 1, tzinfo=UTC),
+            )
+            for name, value in days.items():
+                setattr(order, name, value)
+            await real_async_db_session.flush()
+            return order.id
+
+        older_done = await run('COMPLETED', 1)
+        started_last = await run('IN_PROGRESS', 2, started_on=date(2026, 6, 2))
+        planned_later = await run('DRAFT', 3, production_date=date(2026, 8, 1))
+        cancelled = await run('CANCELLED', 9)
+        planned_no_day = await run('DRAFT', 4)
+        started_first = await run('IN_PROGRESS', 5, started_on=date(2026, 6, 1))
+        planned_sooner = await run('DRAFT', 6, production_date=date(2026, 7, 1))
+        newer_done = await run('COMPLETED', 7)
+
+        first_page, total = await production_service.list_orders(
+            real_async_db_session, prod_org.id, sort='stage', limit=5
+        )
+        rest, _ = await production_service.list_orders(
+            real_async_db_session, prod_org.id, sort='stage', offset=5
+        )
+
+        assert [o.id for o in first_page] == [
+            started_first,
+            started_last,
+            planned_sooner,
+            planned_later,
+            planned_no_day,
+        ]
+        assert [o.id for o in rest] == [newer_done, older_done, cancelled]
+        assert total == 8
+
+    @pytest.mark.asyncio
     async def test_the_creation_dates_are_whole_days_of_the_organisation(
         self,
         real_async_db_session: AsyncSession,

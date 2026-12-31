@@ -131,7 +131,7 @@ export default function QuickAddModal({
               <p className="text-xs text-on-secondary flex items-center gap-1 mt-1">
                 {/* Named neutrally: a label's short code or a product's barcode. */}
                 {t("quickAdd.scannedCode")}:{" "}
-                <span className="font-mono font-bold px-1.5 py-0.5 rounded text-primary-600 bg-primary-50">
+                <span className="font-mono font-bold px-1.5 py-0.5 rounded text-on-primary bg-primary-50">
                   {labelCode}
                 </span>
               </p>

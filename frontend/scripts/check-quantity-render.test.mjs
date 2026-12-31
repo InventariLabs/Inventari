@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * Four of these are the measurements that changed the scanner: the three
  * false positives it used to report (a column name in an import mapping, a

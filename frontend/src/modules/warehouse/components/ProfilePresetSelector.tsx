@@ -81,7 +81,7 @@ export function ProfilePresetSelector({
         })}
       </NativeSelect>
       {isPending && (
-        <p className="text-[10px] text-primary-600 font-medium mt-1.5 animate-pulse">
+        <p className="text-[10px] text-on-primary font-medium mt-1.5 animate-pulse">
           {t("profile.applyPreset")}...
         </p>
       )}

@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * Wording the catalogues settled on, kept so a later edit does not bring the
  * old sentence back: the product-form tab that reads a photo, the German word

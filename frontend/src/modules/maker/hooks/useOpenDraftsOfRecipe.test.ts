@@ -37,8 +37,8 @@ describe("what a recipe confirmation says about open drafts", () => {
       const t = tFor("maker");
       const sentence = openDraftsSentence(t, 1, "keep-plan") ?? "";
 
-      expect(sentence).toContain("Zaplanowane partie: 1.");
-      expect(sentence).toContain("Każda zachowa zaplanowaną ilość");
+      expect(sentence).toContain("Zaplanowane wyroby: 1.");
+      expect(sentence).toContain("Każdy zachowa zaplanowaną ilość");
       expect(sentence).not.toContain("czytające");
     });
   });

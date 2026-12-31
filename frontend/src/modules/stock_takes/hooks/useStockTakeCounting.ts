@@ -1,6 +1,6 @@
 import { onlineManager } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
-import { useState, useCallback, useEffect, useRef } from "react";
+import { useState, useCallback, useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { toAmount } from "@/utils/formatters";
@@ -22,6 +22,7 @@ import { toast } from "sonner";
 import { useConfirm } from "@/hooks/useConfirm";
 import { reasonIsComplete } from "@/modules/shared/components/ReasonCodeField";
 import { recordMarks } from "@/modules/stock_takes/recordMarks";
+import { isDiscrepancy } from "@/modules/stock_takes/countRows";
 import {
   useCountingDrafts,
   type DraftReason,
@@ -189,6 +190,37 @@ function saveFailureMessage(
   );
 }
 
+/**
+ * The products inside the counted place and the count's rows by item id: every
+ * comparison of the sort and every drawn row asks for both.
+ */
+function useRecordsById(
+  inside: Item[] | { items?: Item[] } | undefined,
+  stockTake: { items?: StockTakeItem[] } | undefined,
+) {
+  const lines = stockTake?.items;
+  const itemById = useMemo(
+    () => new Map(itemList(inside).map((item) => [item.id, item])),
+    [inside],
+  );
+  const lineByItemId = useMemo(
+    () =>
+      new Map(
+        (lines ?? []).flatMap((line) =>
+          line.item_id ? [[line.item_id, line] as const] : [],
+        ),
+      ),
+    [lines],
+  );
+  return { itemById, lineByItemId };
+}
+
+/** The same array until a row joins or leaves, so typing does not reorder. */
+function useRowIds(byItemId: Record<string, string>): string[] {
+  const joined = Object.keys(byItemId).join("\n");
+  return useMemo(() => (joined ? joined.split("\n") : []), [joined]);
+}
+
 /** Distinct first segments of shelf codes, for the location-level filter. */
 function shelfLevels(items: StockTakeItem[] | undefined): string[] {
   return [
@@ -243,6 +275,10 @@ export function useStockTakeCounting(id: string | undefined) {
   const saveErrorsRef = useRef<Record<string, string>>({});
   const latestLinesRef = useRef<StockTakeItem[] | undefined>(undefined);
   latestLinesRef.current = stockTake?.items;
+  const { itemById, lineByItemId } = useRecordsById(itemsInside, stockTake);
+  // Read after an await too, so always the newest.
+  const latestLineByItemIdRef = useRef(lineByItemId);
+  latestLineByItemIdRef.current = lineByItemId;
   const inFlightSavesRef = useRef<
     Map<string, { key: string; promise: Promise<boolean> }>
   >(new Map());
@@ -308,10 +344,10 @@ export function useStockTakeCounting(id: string | undefined) {
   const createdLinesRef = useRef<Record<string, string>>({});
 
   const getItemById = (itemId: string): Item | undefined =>
-    itemList(itemsInside).find((item) => item.id === itemId);
+    itemById.get(itemId);
 
   const getStockTakeItem = (itemId: string): StockTakeItem | undefined =>
-    (latestLinesRef.current ?? []).find((item) => item.item_id === itemId);
+    latestLineByItemIdRef.current.get(itemId);
 
   const savedQuantityOf = (itemId: string): number | null =>
     toAmount(getStockTakeItem(itemId)?.counted_quantity);
@@ -336,11 +372,10 @@ export function useStockTakeCounting(id: string | undefined) {
 
   const isUnsavedAgainst = (
     itemId: string,
-    lines: StockTakeItem[],
+    line: StockTakeItem | undefined,
   ): boolean => {
     const dirty = dirtyRef.current[itemId];
     if (!dirty) return false;
-    const line = lines.find((item) => item.item_id === itemId);
     const reason = reasonsRef.current[itemId] ?? NO_REASON;
     if (dirty.quantity && quantityDiffers(countedRef.current[itemId], line)) {
       return true;
@@ -362,7 +397,7 @@ export function useStockTakeCounting(id: string | undefined) {
   };
 
   const isUnsaved = (itemId: string): boolean =>
-    isUnsavedAgainst(itemId, latestLinesRef.current ?? []);
+    isUnsavedAgainst(itemId, getStockTakeItem(itemId));
 
   const handleAddItem = (item: Item) => {
     if (!item.id) return;
@@ -595,6 +630,7 @@ export function useStockTakeCounting(id: string | undefined) {
     itemIds?: string[],
   ): Promise<{ lines: StockTakeItem[]; pending: number } | null> => {
     const lines = latestLinesRef.current ?? [];
+    const lineAtStart = latestLineByItemIdRef.current;
     const ids = new Set<string>(itemIds ?? []);
     if (!itemIds) {
       for (const [itemId, fields] of Object.entries(dirtyRef.current)) {
@@ -612,7 +648,7 @@ export function useStockTakeCounting(id: string | undefined) {
     let pending = 0;
     const savedInFlush = new Map<string, SavedDraftFields>();
     for (const itemId of ids) {
-      if (!isUnsavedAgainst(itemId, lines)) continue;
+      if (!isUnsavedAgainst(itemId, lineAtStart.get(itemId))) continue;
       const text = countedRef.current[itemId] ?? "";
       const quantity = countedAmount(text);
       if (quantity === null) {
@@ -727,7 +763,7 @@ export function useStockTakeCounting(id: string | undefined) {
   // The server decides discrepancy (a stock take may have a tolerance); "counted
   // != system" here would disagree with the report.
   const hasDiscrepancy = (itemId: string): boolean =>
-    getStockTakeItem(itemId)?.is_discrepancy === 1;
+    isDiscrepancy(getStockTakeItem(itemId));
 
   // The flag says whether it counts; the numbers say which way.
   const getDiscrepancyType = (itemId: string): "missing" | "surplus" | null => {
@@ -746,7 +782,7 @@ export function useStockTakeCounting(id: string | undefined) {
     return null;
   };
 
-  const allItemIds = Object.keys(countedQuantities);
+  const allItemIds = useRowIds(countedQuantities);
   // Progress counts listed items only; surpluses have their own counter.
   const listedItemIds = new Set(
     (stockTake?.items ?? [])
@@ -850,6 +886,8 @@ export function useStockTakeCounting(id: string | undefined) {
     handleComplete,
     handleCancel,
     handleDelete,
+    itemById,
+    lineByItemId,
     getItemById,
     getStockTakeItem,
     hasDiscrepancy,

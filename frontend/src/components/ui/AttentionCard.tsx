@@ -336,7 +336,7 @@ function AttentionStrip({
                 <Link
                   key={chip.key}
                   to={chip.href}
-                  className="inline-flex min-h-control-sm md:min-h-8 items-center gap-1.5 rounded-full border border-border bg-surface-card px-3 text-xs font-medium text-on hover:bg-surface-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+                  className="inline-flex min-h-control-sm md:min-h-8 items-center gap-1.5 rounded-full border border-border bg-surface-card px-3 text-xs font-medium text-on hover:bg-surface-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   {severity && (
                     <span

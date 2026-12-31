@@ -182,7 +182,7 @@
     "needCustomer": "Elija primero el cliente.",
     "saveOffer": "Guardar como oferta",
     "saveAndConfirm": "Guardar y confirmar",
-    "needRunDay": "Elija el día del lote planificado.",
+    "needRunDay": "Elija el día de la tanda planificada.",
     "fromMessage": "Borrador desde un mensaje. Revise cada línea: todavía no se ha guardado nada.",
     "sender": "El mensaje es de «{{name}}»: compruebe el cliente.",
     "fixLines": "En cada línea marcada elija un producto y una cantidad, o quítela.",
@@ -520,7 +520,7 @@
       "approval": "Una entrega retenida por aprobaciones aparece reservada y en espera de aprobación.",
       "import": "Una importación responde una vez con lo creado y lo rechazado; no se envía correo por fila.",
       "link": "Un pedido del cliente le espera; no se retiene nada hasta que confirme.",
-      "promise": "Lo que falta de una línea se puede prometer desde un lote de producción con fecha o un pedido de compra abierto. La entrega se crea sola cuando llega la mercancía, y un origen aplazado o escaso aparece en el pedido y en Start.",
+      "promise": "Lo que falta de una línea se puede prometer desde una tanda con fecha o un pedido de compra abierto. La entrega se crea sola cuando llega la mercancía, y un origen aplazado o escaso aparece en el pedido y en Start.",
       "urgent": "Quién recibe la mercancía que llega lo deciden: urgente, luego la fecha de entrega, luego la del pedido; lo que una entrega ya retiene nunca se quita.",
       "message": "Un pedido por correo, mensaje de texto o lista fotografiada: con una conexión de IA elegida para ello en los ajustes de IA, «Desde un mensaje» prepara las líneas. Una línea que no encaja con un único producto lo indica, y no se guarda nada hasta que guarde el pedido.",
       "cost": "Un envío de coste desconocido, o en otra moneda, cuenta en las ventas pero no en el margen. Los servicios y cargos nunca suben el margen.",
@@ -562,20 +562,20 @@
     "short": "{{available}} disponibles, faltan {{missing}}",
     "choices": "De dónde sale el resto de {{name}}",
     "source": {
-      "run": "lote {{number}}, {{date}}",
+      "run": "tanda {{number}}, {{date}}",
       "purchase": "pedido de compra {{number}}, {{date}}"
     },
     "partNow": "{{now}} ahora, {{rest}} de: {{from}}",
     "from": "{{rest}} de: {{from}}",
     "leftover": "({{left}} más a la espera de existencias)",
-    "planRun": "Planificar un lote",
-    "planRunNamed": "Planificar un lote: {{name}}",
+    "planRun": "Planificar una tanda",
+    "planRunNamed": "Planificar una tanda: {{name}}",
     "only": "Solo {{available}}",
     "backorder": "{{missing}} a la espera de existencias",
-    "runDay": "Día del lote",
+    "runDay": "Día de la tanda",
     "onConfirm": "Se aplica al confirmar el pedido; una oferta no promete nada.",
     "home": {
-      "run": "lote del {{date}} ({{number}})",
+      "run": "tanda del {{date}} ({{number}})",
       "purchase": "entrega del {{date}} ({{number}})",
       "partNow": "{{now}} ahora, {{rest}} después: {{from}}",
       "from": "{{rest}} después: {{from}}",
@@ -590,11 +590,11 @@
   },
   "promise": {
     "from": {
-      "run": "{{quantity}} del lote {{number}}, {{date}}",
+      "run": "{{quantity}} de la tanda {{number}}, {{date}}",
       "purchase": "{{quantity}} del pedido de compra {{number}}, {{date}}"
     },
     "option": {
-      "run": "Lote {{number}} · {{date}} · disponible {{free}}",
+      "run": "Tanda {{number}} · {{date}} · disponible {{free}}",
       "purchase": "Pedido de compra {{number}} · {{date}} · disponible {{free}}"
     },
     "moved": "Aplazado: estaba previsto el {{date}}",
@@ -608,9 +608,9 @@
     "find": "Buscar origen para {{quantity}}",
     "sheetTitle": "Origen para {{name}}",
     "sourceLabel": "De dónde",
-    "newRun": "Planificar un lote nuevo",
-    "none": "No hay nada en camino ni se puede planificar un lote, así que todavía no hay nada que prometer. La línea sigue a la espera: vuelva aquí cuando la mercancía esté pedida, o resérvela cuando llegue.",
-    "noneOrder": "No hay nada en camino ni se puede planificar un lote. Pida a un proveedor la mercancía que falta: se crea un borrador de pedido de compra y la línea espera su entrega.",
+    "newRun": "Planificar una tanda nueva",
+    "none": "No hay nada en camino ni se puede planificar una tanda, así que todavía no hay nada que prometer. La línea sigue a la espera: vuelva aquí cuando la mercancía esté pedida, o resérvela cuando llegue.",
+    "noneOrder": "No hay nada en camino ni se puede planificar una tanda. Pida a un proveedor la mercancía que falta: se crea un borrador de pedido de compra y la línea espera su entrega.",
     "save": "Prometer",
     "order": "Pedir {{quantity}} a un proveedor",
     "orderNamed": "Pedir a un proveedor: {{name}}"

@@ -143,7 +143,7 @@ export function ManualTab({
                 href={`https://world.openfoodfacts.org/product/${formData.barcode || ""}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-[10px] text-primary-500 font-medium hover:underline uppercase"
+                className="text-[10px] text-on-primary font-medium hover:underline uppercase"
               >
                 {t("common:actions.source")} (ODbL) ↗
               </a>

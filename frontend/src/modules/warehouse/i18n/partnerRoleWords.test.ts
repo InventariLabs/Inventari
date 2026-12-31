@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * The receive and issue screens name the partner record by the role its
  * field knows: the customer word where it takes customers, the supplier word

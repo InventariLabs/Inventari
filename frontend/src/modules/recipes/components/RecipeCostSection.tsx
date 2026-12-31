@@ -90,7 +90,7 @@ export default function RecipeCostSection({
                 pct: Math.round(data.cost_coverage * 100),
               })}
               {data.mixed_currencies && (
-                <span className="ml-2 text-amber-600">
+                <span className="ml-2 text-amber-700">
                   · {t("cost.mixed_currencies")}
                 </span>
               )}

@@ -13,13 +13,13 @@
   "productionList": {
     "title": "Batches",
     "subtitle": "Batches you have planned or made, with their cost and what came out.",
-    "newProduction": "New batch",
+    "newProduction": "Start making",
     "searchPlaceholder": "Search by what is made…",
     "loading": "Loading batches…",
     "error": "Failed to load the batches",
     "empty": {
       "title": "No batches yet",
-      "subtitle": "Plan a batch, or record one already made, to see what it took and what it cost.",
+      "subtitle": "Write a recipe first, or start making from one you have.",
       "subtitleReadOnly": "Batches appear here once someone plans or records them."
     },
     "noMatches": {
@@ -32,18 +32,20 @@
       "resultPerUnit": "({{amount}} per {{unit}})",
       "shortage_one": "Short of stock: {{count}} ingredient. Completing will be refused.",
       "shortage_other": "Short of stock: {{count}} ingredients. Completing will be refused.",
-      "batch": "Batch {{batch}}",
+      "batch": "Label number {{batch}}",
       "plannedFor": "Planned for {{date}}",
       "startedOn": "Started {{date}}",
       "made": "Made",
       "shortageBrief_one": "{{count}} ingredient short, completing will be refused",
-      "shortageBrief_other": "{{count}} ingredients short, completing will be refused"
+      "shortageBrief_other": "{{count}} ingredients short, completing will be refused",
+      "nextStep": "Next: {{step}} · {{day}}"
     },
     "sortLabel": "Sort",
     "sort": {
       "newest": "Newest first",
       "oldest": "Oldest first",
-      "costDesc": "Highest cost"
+      "costDesc": "Highest cost",
+      "stage": "Being made first"
     },
     "dateFrom": "From",
     "dateTo": "To",
@@ -65,7 +67,7 @@
       "actions": "Actions",
       "qty": "Quantity"
     },
-    "newShort": "New",
+    "newShort": "Start",
     "count_one": "{{count}} batch",
     "count_other": "{{count}} batches",
     "foundOnPage": "Found on this page: {{found}}"
@@ -92,7 +94,7 @@
     "storageEmpty": "No location matches",
     "notesLabel": "Notes (optional)",
     "notesPlaceholder": "Internal notes about this batch…",
-    "outputLotLabel": "Batch of the output (optional)",
+    "outputLotLabel": "Number for the label (optional)",
     "outputLotHint": "With a number you can later check what the batch was made from and who received it. Leave empty to have one given.",
     "guardName": "The batch",
     "hints": {
@@ -152,8 +154,8 @@
       "actualQtyPositive": "Enter a quantity greater than zero.",
       "madeOnLabel": "Day it was made",
       "actualQtyHint": "Weigh or count what came out; the plan was {{planned}}. Ingredients used are entered below.",
-      "heldBatch": "The output will join this batch and stay unavailable until it is released.",
-      "heldConfirm": "Put the output into this batch anyway"
+      "heldBatch": "The output will join this number and stay unavailable until it is released.",
+      "heldConfirm": "Put the output under this number anyway"
     },
     "cancelConfirm": {
       "title": "Cancel batch?",
@@ -167,7 +169,7 @@
       "confirm": "Yes, undo finish"
     },
     "card": {
-      "outputLot": "Output batch",
+      "outputLot": "Label number",
       "totalCostUndone": "Cost before the finish was undone",
       "created": "Created",
       "productionDate": "Production date",
@@ -336,8 +338,8 @@
     "makesPerBatch": "One batch makes {{qty}}",
     "makesFromWeight": "{{weight}} of ingredients makes about {{qty}}",
     "lossShort": "processing loss {{percent}}%",
-    "makeBatch": "Make a batch",
-    "titleNumbered": "{{name}} · batch {{number}}"
+    "makeBatch": "Start making",
+    "documentNumber": "Document number: {{number}}"
   },
   "bom": {
     "childLabel": "Ingredient",
@@ -681,16 +683,16 @@
     "finishDay": "Day it finished",
     "finishSuccess": "Batch finished",
     "finishFailed": "Could not finish the batch",
-    "finishHeldBatch": "What is left will join this batch and stay unavailable until it is released.",
-    "finishHeldConfirm": "Put what is left into this batch anyway",
-    "portionHeldBatch": "This ready part will join the batch and stay unavailable until it is released.",
-    "portionHeldConfirm": "Put this ready part into the batch anyway",
+    "finishHeldBatch": "What is left will join this number and stay unavailable until it is released.",
+    "finishHeldConfirm": "Put what is left under this number anyway",
+    "portionHeldBatch": "This ready part will join this number and stay unavailable until it is released.",
+    "portionHeldConfirm": "Put this ready part under this number anyway",
     "portions": "Output so far",
     "noPortions": "No output has been added yet.",
     "portionQty": "Ready part",
     "portionDay": "Day",
     "pastDayNote": "Stock and value statements count the batch's movements on the day it is recorded, not on this day.",
-    "portionLot": "Output batch (optional)",
+    "portionLot": "Label number (optional)",
     "addPortion": "Add a ready part",
     "portionAdded": "Ready part added to stock",
     "portionFailed": "Could not add the ready part",
@@ -727,13 +729,13 @@
     "bestBeforeNoShelfLife": "The product has no shelf life on its card, so nothing is proposed. Leave empty if there is no date.",
     "bestBeforeNoShelfLifeHome": "Set how many days it keeps on the product card and the date fills in by itself next time.",
     "card": {
-      "title": "Output batch",
+      "title": "Label number",
       "titleHome": "Jars from this batch",
-      "codeHome": "Batch code {{code}}",
+      "codeHome": "Number {{code}}",
       "madeOn": "Made on",
       "expired": "Expired",
       "recalled": "Recalled",
-      "printLabels": "Print batch labels",
+      "printLabels": "Print labels",
       "printJarLabels": "Print jar labels",
       "jarLabelsTitle": "Jar labels",
       "record": "Production record",
@@ -761,10 +763,9 @@
   },
   "record": {
     "title": "Production record",
-    "subtitle": "Batch {{batch}}",
     "kicker": "Production record · {{number}}",
     "recipe": "Recipe",
-    "batch": "Batch",
+    "batch": "Label number",
     "planned": "Planned",
     "actual": "Made",
     "location": "Put away at",
@@ -1027,8 +1028,8 @@
     "label": "Processing loss"
   },
   "closing": {
-    "batch": "Output batch",
-    "batchNamedAfterDay": "Left empty, the batch is named after the day it was made, such as {{example}}."
+    "batch": "Label number",
+    "batchNamedAfterDay": "Left empty, the number is the day it was made, such as {{example}}."
   },
   "goodBatch": {
     "mark": "Mark as especially good",

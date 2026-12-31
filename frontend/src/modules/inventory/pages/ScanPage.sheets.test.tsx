@@ -56,7 +56,6 @@ vi.mock("@/modules/shared/lib/productLookup", () => ({
 }));
 
 vi.mock("@/hooks/useScanCamera", () => ({
-  useTorchAvailable: () => false,
   useScanCamera: ({
     onCodeScanned,
   }: {

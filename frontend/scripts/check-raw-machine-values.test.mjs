@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * The measurements of the raw-machine-values gate: each shape is planted in a
  * snippet no baseline holds and has to be found, and each shape the app does

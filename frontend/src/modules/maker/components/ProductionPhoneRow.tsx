@@ -3,6 +3,7 @@ import { cn } from "@/lib/utils";
 import { formatQuantityLocalized } from "@/lib/i18nHelpers";
 import { PhoneListRow } from "@/module-sdk";
 import { CostFigure } from "@/modules/maker/components/CostFigure";
+import { NextStepLine } from "@/modules/maker/components/NextStepLine";
 import { ProductionShortageSignal } from "@/modules/maker/components/ProductionShortageSignal";
 import { ProductionStatusBadge } from "@/modules/maker/components/ProductionStatusBadge";
 import { RunDayText } from "@/modules/maker/components/RunDayText";
@@ -30,7 +31,7 @@ function RowSize({ order }: { order: ProductionOrder }) {
 }
 
 const COVERAGE_COLOR: Record<PlanCoverage, string> = {
-  covered: "text-accent-700 dark:text-accent-400",
+  covered: "text-accent-700",
   partial: "text-on-warning",
   short: "text-on-danger",
 };
@@ -54,8 +55,8 @@ function CoverageText({ coverage }: { coverage: PlanCoverage }) {
 }
 
 /**
- * One batch of the list on a phone. The result, the recipe and duplicating are
- * on the batch's page.
+ * One row of the list on a phone. The result, the recipe and duplicating are
+ * on its own page.
  */
 export function ProductionPhoneRow({ order }: { order: ProductionOrder }) {
   const { t } = useTranslation("maker");
@@ -78,6 +79,7 @@ export function ProductionPhoneRow({ order }: { order: ProductionOrder }) {
       }
     >
       <div className="mt-0.5 space-y-0.5 text-xs text-on-muted">
+        <NextStepLine order={order} />
         <p className="break-words">
           {order.number && (
             <>

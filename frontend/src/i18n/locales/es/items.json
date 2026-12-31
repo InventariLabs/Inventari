@@ -617,7 +617,7 @@
     "backToList": "Volver a los productos",
     "removalStrategy": "Orden de salida",
     "batch": "Lote",
-    "productionBatch": "Lote de producción",
+    "productionBatch": "Número de fabricación",
     "productionCost": "Coste de producción",
     "previousPlace": "Antes: {{lastLocation}}",
     "virtualStorageHintUsedUp": "{{location}}: el sistema archivó este registro aquí cuando su stock se agotó — ya no cuenta para el stock. «Devolver» lo devuelve a {{lastLocation}}; después podrás añadir la cantidad."

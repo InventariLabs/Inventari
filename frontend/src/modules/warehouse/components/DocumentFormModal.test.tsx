@@ -135,12 +135,7 @@ vi.mock("sonner", () => ({
   Toaster: () => null,
 }));
 
-vi.mock("@/lib/api", () => ({
-  labelsApi: { scan: vi.fn() },
-}));
-
 vi.mock("@/hooks/useScanCamera", () => ({
-  useTorchAvailable: () => false,
   useScanCamera: vi.fn(() => ({
     isCameraActive: false,
     scannerError: null,

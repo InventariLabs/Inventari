@@ -90,7 +90,7 @@
     },
     "maker": {
       "name": "Produktion",
-      "description": "Sie stellen etwas her und wollen Kosten und Bestand kennen: Formeln, Wochenplan, mehrtägige Chargen, Etiketten, Rückverfolgung."
+      "description": "Sie stellen etwas her und wollen Kosten und Bestand kennen: Formeln, Wochenplan, mehrtägige Ansätze, Etiketten, Rückverfolgung."
     },
     "items": {
       "name": "Inventar"

@@ -40,7 +40,6 @@ vi.mock("@/modules/warehouse/moduleApi", () => ({
 }));
 
 vi.mock("@/hooks/useScanCamera", () => ({
-  useTorchAvailable: () => false,
   useScanCamera: vi.fn(() => ({
     isCameraActive: false,
     scannerError: null,

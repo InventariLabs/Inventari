@@ -55,20 +55,14 @@ test.describe("Item lifecycle — a new item and its quantity", () => {
     ).toBeVisible({ timeout: 15000 });
   });
 
-  test("item detail page shows correct initial quantity", async ({
+  test("the product card shows the initial quantity", async ({
     page,
     authenticatedPage,
   }) => {
     await page.goto(listUrl);
     await page.waitForLoadState("networkidle").catch(() => {});
-    const itemRow = page
-      .locator('[data-testid="item-row"]')
-      .filter({ hasText: itemName })
-      .first();
-    await expect(itemRow).toBeVisible({ timeout: 15000 });
-    await expect(
-      page.getByTestId("item-name").filter({ hasText: itemName }),
-    ).toBeVisible();
+    const card = await openProductCard(page, itemName);
+    await expect(card.getByTestId("product-total")).toHaveText(/^10\s*pcs/);
   });
 
   test("quantity update via UI is reflected immediately", async ({

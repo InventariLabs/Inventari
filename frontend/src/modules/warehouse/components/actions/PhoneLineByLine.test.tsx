@@ -53,7 +53,6 @@ vi.mock("sonner", () => ({
 vi.mock("@/lib/api/labels", () => ({ labelsApi: { scan } }));
 // The camera is a live device: the test hands the screen the code it read.
 vi.mock("@/hooks/useScanCamera", () => ({
-  useTorchAvailable: () => false,
   useScanCamera: ({
     onCodeScanned,
   }: {

@@ -89,7 +89,6 @@ describe("StockTakeCountingPage", () => {
         HttpResponse.json({}, { status: 201 }),
       ),
       http.post("/api/v1/stock-takes/1/complete", () => HttpResponse.json({})),
-      http.post("/api/v1/stock-takes/1/cancel", () => HttpResponse.json({})),
     );
   });
 
@@ -1151,12 +1150,7 @@ describe("StockTakeCountingPage — filter, notes and a product that was not lis
     // A miss must read as a miss, not as a slow answer: the sentence appears
     // only once the search has answered and found nothing.
     const user = userEvent.setup();
-    server.use(
-      http.get("/api/v1/items", () => HttpResponse.json(onePage([]))),
-      http.get("/api/v1/scan/resolve", () =>
-        HttpResponse.json({}, { status: 404 }),
-      ),
-    );
+    server.use(http.get("/api/v1/items", () => HttpResponse.json(onePage([]))));
     await renderPage();
 
     await user.type(screen.getByTestId("stock-take-counting-input"), "zzzzqq");

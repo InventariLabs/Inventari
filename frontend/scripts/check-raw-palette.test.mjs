@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * The gate reads the theme as configured, so these tests pin both sides of
  * the line it draws: Tailwind's literal palette (`bg-white`, `text-zinc-900`,

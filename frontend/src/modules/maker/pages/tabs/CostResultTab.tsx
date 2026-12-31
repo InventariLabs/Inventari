@@ -488,7 +488,7 @@ function PhoneCostSummary({
             <dl>
               <FieldRow label={resultTerm.label} note={resultTerm.definition}>
                 <span
-                  className={result >= 0 ? "text-accent-600" : "text-on-danger"}
+                  className={result >= 0 ? "text-accent-700" : "text-on-danger"}
                 >
                   {unitPrice(result)}
                 </span>

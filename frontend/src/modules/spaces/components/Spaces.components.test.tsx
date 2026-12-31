@@ -21,15 +21,6 @@ vi.mock("@/contexts/ModulesContext", () => ({
   }),
 }));
 
-vi.mock("@/lib/api", () => ({
-  storagesApi: {
-    printLabel: vi.fn().mockResolvedValue(new Blob()),
-  },
-  itemsApi: {
-    exportXlsx: vi.fn().mockResolvedValue(new Blob()),
-  },
-}));
-
 vi.mock("sonner", () => ({
   toast: {
     loading: vi.fn(),

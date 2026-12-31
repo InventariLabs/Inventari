@@ -156,7 +156,7 @@ export function RecipeTable({
                       result === null
                         ? "text-on-muted"
                         : result >= 0
-                          ? "text-accent-700 dark:text-accent-400"
+                          ? "text-accent-700"
                           : "text-red-600 dark:text-red-400"
                     }`}
                     data-testid="maker-recipe-row-result"

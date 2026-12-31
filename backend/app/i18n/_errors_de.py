@@ -74,7 +74,7 @@ ERRORS_DE: ErrorMessages = {
     'product_merge_unsettled': 'Beide Produkte haben einen eigenen Eintrag in „{table}“, von dem andere Daten abhängen, und lassen sich deshalb nicht zusammenführen.',
     'product_merge_recipe_has_both': 'Die Formel „{recipe}“ verwendet beide Produkte. Entfernen Sie eine der beiden Positionen und führen Sie die Produkte dann zusammen.',
     'product_merge_made_from_other': 'Eines dieser Produkte wird aus dem anderen hergestellt, sie können also nicht ein Produkt sein.',
-    'product_merge_run_has_both': 'Der Produktionslauf {number} ist noch offen und verwendet beide Produkte. Schließen Sie ihn ab oder stornieren Sie ihn und führen Sie die Produkte dann zusammen.',
+    'product_merge_run_has_both': 'Der Ansatz {number} ist noch offen und verwendet beide Produkte. Schließen Sie ihn ab oder stornieren Sie ihn und führen Sie die Produkte dann zusammen.',
     'product_merge_allergens_differ': 'Beide Produkte haben eine bestätigte Allergenliste, und die Listen unterscheiden sich. Gleichen Sie sie an und führen Sie die Produkte dann zusammen.',
     'unit_weight_of_shared_product': (
         'Dieses Produkt stammt aus dem gemeinsamen Katalog, daher '
@@ -131,7 +131,7 @@ ERRORS_DE: ErrorMessages = {
     'storage_update_failed': 'Lagerort konnte nicht aktualisiert werden',
     'storage_delete_failed': 'Lagerort konnte nicht gelöscht werden',
     'storage_delete_failed_items': 'Ein Lagerort, in dem Artikel liegen oder an den Artikel ausgegeben sind, kann nicht gelöscht werden. Verschieben, zurückgeben oder löschen Sie die Artikel zuerst.',
-    'storage_delete_blocked_by_production_orders': 'Lagerort kann nicht gelöscht werden: Er wird von Produktionsläufen verwendet.',
+    'storage_delete_blocked_by_production_orders': 'Lagerort kann nicht gelöscht werden: Er wird in der Produktion verwendet.',
     'storage_type_not_found': 'Lagerorttyp nicht gefunden',
     'storage_type_create_failed': 'Lagerorttyp konnte nicht erstellt werden',
     'storage_type_update_failed': 'Lagerorttyp konnte nicht aktualisiert werden',
@@ -488,8 +488,8 @@ ERRORS_DE: ErrorMessages = {
     'document_adjustment_lines_reference_items': 'Positionen eines Bestandskorrekturbelegs müssen sich auf vorhandene Produkte beziehen',
     'recipe_collection_name_taken': 'Eine Rezeptsammlung mit dem Namen „{name}“ existiert in dieser Organisation bereits.',
     'recipe_name_taken': 'Eine Formel mit diesem Namen existiert für dieses Produkt bereits.',
-    'bridge_yield_differs': 'Für dieses Produkt gibt es aus dieser Quelle bereits eine Formel, die {qty} pro Charge ergibt; geben Sie diese Menge ein oder ändern Sie zuerst die Chargenausbeute der Formel.',
-    'bridge_yield_required': 'Dieses Produkt wird in {unit} geführt, daher kann die Portionszahl nicht die Chargenausbeute sein; geben Sie an, wie viel eine Charge in {unit} ergibt.',
+    'bridge_yield_differs': 'Für dieses Produkt gibt es aus dieser Quelle bereits eine Formel, die {qty} pro Ansatz ergibt; geben Sie diese Menge ein oder ändern Sie zuerst die Ausbeute der Formel.',
+    'bridge_yield_required': 'Dieses Produkt wird in {unit} geführt, daher kann die Portionszahl nicht die Ausbeute sein; geben Sie an, wie viel ein Ansatz in {unit} ergibt.',
     'recipe_not_found': 'Rezept nicht gefunden',
     'picking_active_recipe_locked': 'Zutaten können nicht bearbeitet werden, solange eine Kommissionierungssitzung aktiv ist. Brechen Sie die Sitzung zuerst ab oder schließen Sie sie ab.',
     'meal_plan_dates_exclude_entries': 'Entfernen Sie zuerst die Einträge an den ausgeschlossenen Tagen.',
@@ -564,11 +564,11 @@ ERRORS_DE: ErrorMessages = {
         'zu tief, um sie aufzulösen.'
     ),
     'cost_line_not_found': 'Kostenposition nicht gefunden',
-    'production_order_not_found': 'Produktionslauf nicht gefunden',
-    'production_needs_scope': 'Der Bedarf geplanter Produktionsläufe wird für einen Produktionslauf oder für beide Enden eines Zeitraums gelesen',
+    'production_order_not_found': 'Ansatz nicht gefunden',
+    'production_needs_scope': 'Der Bedarf geplanter Ansätze wird für einen Ansatz oder für beide Enden eines Zeitraums gelesen',
     'production_needs_period_reversed': 'Der Zeitraum endet, bevor er beginnt',
-    'production_output_receiving': 'Ein Wareneingangsbereich kann nicht aufnehmen, was ein Produktionslauf herstellt: Die Ware wartet dort nur. Wählen Sie den Lagerort, an dem sie aufbewahrt wird.',
-    'production_output_quarantine': 'Ein Quarantäne-Lagerort kann nicht aufnehmen, was ein Produktionslauf herstellt: Zurückgehaltene Ware wird dort nicht aufbewahrt. Wählen Sie den Lagerort, an dem sie aufbewahrt wird.',
+    'production_output_receiving': 'Ein Wareneingangsbereich kann nicht aufnehmen, was ein Ansatz ergibt: Die Ware wartet dort nur. Wählen Sie den Lagerort, an dem sie aufbewahrt wird.',
+    'production_output_quarantine': 'Ein Quarantäne-Lagerort kann nicht aufnehmen, was ein Ansatz ergibt: Zurückgehaltene Ware wird dort nicht aufbewahrt. Wählen Sie den Lagerort, an dem sie aufbewahrt wird.',
     'production_no_recipe': (
         'Keine Formel für dieses Produkt — legen Sie zuerst eine Formel an'
     ),
@@ -577,69 +577,64 @@ ERRORS_DE: ErrorMessages = {
     ),
     'production_recipe_product_mismatch': ('Die Formel gehört nicht zu diesem Produkt'),
     'production_complete_not_draft': (
-        'Dieser Produktionslauf hat bereits den Status {status} — nur ein '
-        'Entwurf kann abgeschlossen werden.'
+        'Dieser Ansatz hat bereits den Status {status} — nur ein geplanter kann abgeschlossen werden.'
     ),
     'production_reverse_not_completed': (
-        'Dieser Produktionslauf hat den Status {status}, es gibt also nichts zurückzunehmen — nur ein abgeschlossener Lauf kann rückgängig gemacht werden.'
+        'Dieser Ansatz hat den Status {status}, es gibt also nichts zurückzunehmen — nur ein fertiger Ansatz kann rückgängig gemacht werden.'
     ),
     'production_reverse_output_used': (
-        'Dieser Lauf kann nicht rückgängig gemacht werden: Ein Teil seiner Erzeugnisse hat den Lagerplatz bereits verlassen. Erfassen Sie stattdessen eine Bestandskorrektur für den Rest.'
+        'Dieser Ansatz kann nicht rückgängig gemacht werden: Ein Teil seiner Erzeugnisse hat den Lagerplatz bereits verlassen. Erfassen Sie stattdessen eine Bestandskorrektur für den Rest.'
     ),
-    'production_cancel_not_draft': 'Dieser Produktionslauf hat bereits den Status {status} — nur ein Entwurf oder ein laufender Produktionslauf kann storniert werden.',
-    'production_start_not_draft': 'Dieser Produktionslauf hat bereits den Status {status} — nur ein Entwurf kann gestartet werden.',
-    'production_run_not_in_progress': 'Dieser Produktionslauf hat den Status {status} — nur ein laufender Produktionslauf kann in Teilmengen gemeldet, abgehakt oder beendet werden.',
-    'production_finish_below_portions': 'Dieser Produktionslauf hat bereits {made} in Teilmengen ins Lager gebracht und kann daher nicht mit weniger abgeschlossen werden.',
-    'production_portion_above_plan': 'Eine Teilmenge darf den Produktionslauf nicht über die geplante Menge {planned} hinausheben — Mehrmengen kommen beim Abschließen ins Lager.',
+    'production_cancel_not_draft': 'Dieser Ansatz hat bereits den Status {status} — nur ein geplanter oder laufender Ansatz kann storniert werden.',
+    'production_start_not_draft': 'Dieser Ansatz hat bereits den Status {status} — nur ein geplanter kann gestartet werden.',
+    'production_run_not_in_progress': 'Dieser Ansatz hat den Status {status} — nur ein laufender Ansatz kann in Teilmengen gemeldet, abgehakt oder beendet werden.',
+    'production_finish_below_portions': 'Dieser Ansatz hat bereits {made} in Teilmengen ins Lager gebracht und kann daher nicht mit weniger abgeschlossen werden.',
+    'production_portion_above_plan': 'Eine Teilmenge darf den Ansatz nicht über die geplante Menge {planned} hinausheben — Mehrmengen kommen beim Abschließen ins Lager.',
     'production_estimate_not_in_recipe': '{ingredient} ist keine Zutat dieser Formel.',
     'production_estimate_ingredient_missing': 'Gib an, wie viel von {ingredient} verwendet wurde; trage 0 ein, wenn nichts.',
     'production_estimate_no_weight': 'Die Ausbeute lässt sich nicht nach Gewicht schätzen: Es ist nicht bekannt, was {ingredient} wiegt. Hinterlege beim Produkt ein Gewicht je Einheit oder schätze nach der knappsten Zutat.',
     'production_estimate_unit': 'Die für {ingredient} angegebene Einheit lässt sich nicht in die Einheit der Formel umrechnen.',
     'production_estimate_fraction': 'Die Menge von {ingredient} ist feiner, als die Lagereinheit erlaubt: Was in ganzen Stück geführt wird, verlässt den Bestand in ganzen Stück.',
-    'production_good_batch_not_closed': 'Nur ein abgeschlossener Lauf kann als gelungene Charge markiert werden: Vorher weiß niemand, wie er ausfällt.',
-    'recipe_loss_unweighed': 'Der Verarbeitungsverlust wird am Gewicht einer Charge gemessen, und das Gewicht von {ingredient} ist nicht bekannt. Geben Sie dem Produkt ein Gewicht je Einheit oder tragen Sie stattdessen die Ausbeute der Formel ein.',
-    'recipe_loss_output_unweighed': 'Der Verarbeitungsverlust wird am Gewicht einer Charge gemessen, und das Gewicht einer Einheit des Erzeugnisses ist nicht bekannt. Geben Sie ihm ein Gewicht je Einheit oder tragen Sie stattdessen die Ausbeute der Formel ein.',
-    'recipe_yield_unknown': 'Das Gewicht von {ingredient} ist nicht bekannt, daher lässt sich nicht berechnen, wie viel eine Charge ergibt. Tragen Sie ein, wie viel eine Charge ergibt.',
+    'production_good_batch_not_closed': 'Nur ein fertiger Ansatz kann als gelungen markiert werden: Vorher weiß niemand, wie er ausfällt.',
+    'recipe_loss_unweighed': 'Der Verarbeitungsverlust wird am Gewicht eines Ansatzes gemessen, und das Gewicht von {ingredient} ist nicht bekannt. Geben Sie dem Produkt ein Gewicht je Einheit oder tragen Sie stattdessen die Ausbeute der Formel ein.',
+    'recipe_loss_output_unweighed': 'Der Verarbeitungsverlust wird am Gewicht eines Ansatzes gemessen, und das Gewicht einer Einheit des Erzeugnisses ist nicht bekannt. Geben Sie ihm ein Gewicht je Einheit oder tragen Sie stattdessen die Ausbeute der Formel ein.',
+    'recipe_yield_unknown': 'Das Gewicht von {ingredient} ist nicht bekannt, daher lässt sich nicht berechnen, wie viel ein Ansatz ergibt. Tragen Sie ein, wie viel ein Ansatz ergibt.',
     'production_estimate_not_a_group': '{ingredient} ist keine Klasse der Formel, daher kann kein anderes Produkt dafür eingesetzt werden.',
     'production_estimate_nothing': 'Es wurde nichts verwendet, also gibt es nichts zu schätzen.',
-    'production_estimate_too_large': 'Diese Mengen ergeben mehr, als ein Produktionslauf fassen kann.',
-    'production_planned_from_ingredients': 'Die Menge dieses Produktionslaufs wird aus den Zutaten geschätzt. Plane einen neuen Lauf, um die Zutaten zu ändern.',
-    'production_run_one_size': 'Die Größe des Laufs wird auf eine Weise angegeben: die herzustellende Menge oder die verwendeten Zutaten.',
-    'production_actual_without_ingredients': 'Die erzeugte Menge gehört zu einem Lauf, der mit seinen Zutaten beginnt; sonst ist sie die herzustellende Menge.',
+    'production_estimate_too_large': 'Diese Mengen ergeben mehr, als ein Ansatz fassen kann.',
+    'production_planned_from_ingredients': 'Die Menge dieses Ansatzes wird aus den Zutaten geschätzt. Planen Sie einen neuen Ansatz, um die Zutaten zu ändern.',
+    'production_run_one_size': 'Die Größe eines Ansatzes wird auf eine Weise angegeben: die herzustellende Menge oder die verwendeten Zutaten.',
+    'production_actual_without_ingredients': 'Die erzeugte Menge gehört zu einem Ansatz, der mit seinen Zutaten beginnt; sonst ist sie die herzustellende Menge.',
     'production_estimate_ingredient_twice': 'Eine Zutat ist mehrfach aufgeführt.',
-    'production_used_not_in_run': '{ingredient} ist keine Zutat, die dieser Lauf verbraucht.',
+    'production_used_not_in_run': '{ingredient} ist keine Zutat, die dieser Ansatz verbraucht.',
     'production_used_refused': 'Diese Formel verbraucht ihre Zutaten wie angegeben, eine andere Menge wird abgelehnt: {lines}. Ändern Sie ihre Regel für Abweichungen, um die tatsächlich verbrauchte Menge zu erfassen.',
-    'production_used_differs': 'Der Verbrauch weicht von dem ab, was der Lauf verbraucht: {lines}. Bestätigen Sie, um den Lauf mit diesen Mengen abzuschließen.',
-    'production_cancel_has_portions': 'Dieser Produktionslauf hat bereits Erzeugnisse in Teilmengen ins Lager gebracht und kann nicht storniert werden — schließen Sie ihn stattdessen ab.',
-    'production_step_not_found': 'Dieser Produktionslauf hat keinen solchen Schritt.',
+    'production_used_differs': 'Der Verbrauch weicht von dem ab, was der Ansatz verbraucht: {lines}. Bestätigen Sie, um den Ansatz mit diesen Mengen abzuschließen.',
+    'production_cancel_has_portions': 'Dieser Ansatz hat bereits Erzeugnisse in Teilmengen ins Lager gebracht und kann nicht storniert werden — schließen Sie ihn stattdessen ab.',
+    'production_step_not_found': 'Dieser Ansatz hat keinen solchen Schritt.',
     'production_update_not_draft': (
-        'Dieser Produktionslauf hat bereits den Status {status} — nur ein '
-        'Entwurf kann Menge oder Tag ändern; die Notizen bleiben bearbeitbar.'
+        'Dieser Ansatz hat bereits den Status {status} — nur ein geplanter kann Menge oder Tag ändern; die Notizen bleiben bearbeitbar.'
     ),
     'production_actual_qty_must_be_positive': (
         'Die produzierte Menge muss größer als null sein.'
     ),
     'production_overproduction_disabled': (
-        'Überproduktion ist in den Einstellungen deaktiviert — dieser Produktionslauf '
-        'kann nicht mehr als geplant produzieren.'
+        'Überproduktion ist in den Einstellungen deaktiviert — dieser Ansatz kann nicht mehr als geplant ergeben.'
     ),
     'production_unit_cost_above_ceiling': (
-        'Der Lauf kostet {cost} je Einheit von {product}, und ein Bestandsdatensatz '
-        'fasst höchstens {ceiling}. Erfasse mehr Ausbeute oder korrigiere die Kosten '
-        'des Laufs vor dem Abschluss.'
+        'Der Ansatz kostet {cost} je Einheit von {product}, und ein Bestandsdatensatz fasst höchstens {ceiling}. Erfassen Sie mehr Ausbeute oder korrigieren Sie die Kosten des Ansatzes vor dem Abschluss.'
     ),
     'production_ingredient_unmeasurable': (
         'Die Einheit einer Zutat lässt sich nicht mit ihrem Bestand vergleichen, daher ist '
         'unklar, wie viel aus dem Regal zu nehmen ist — korrigieren Sie zuerst die Einheit der Formelzeile.'
     ),
-    'production_short_of_stock': 'Für diesen Produktionslauf sind nicht genügend Zutaten auf Lager.',
+    'production_short_of_stock': 'Für diesen Ansatz sind nicht genügend Zutaten auf Lager.',
     'production_best_before_before_made': 'Das Mindesthaltbarkeitsdatum {best_before} liegt vor dem Herstellungstag ({made}).',
-    'production_batch_not_an_ingredient': '{ingredient} ist keine Zutat dieses Laufs.',
+    'production_batch_not_an_ingredient': '{ingredient} ist keine Zutat dieses Ansatzes.',
     'production_batch_of_another_product': 'Die Charge {batch} ist keine Charge von {ingredient}.',
     'production_batch_choice_mismatch': 'Die für {ingredient} gewählten Chargen ergeben {chosen}, der Lauf verbraucht aber {needed}.',
     'production_batch_short': 'Die Charge {batch} von {ingredient} hat {available} frei, nicht die gewählten {chosen} — sie ist vielleicht gesperrt, reserviert oder verbraucht.',
-    'production_output_batch_missing': 'Dieser Lauf hat sein Erzeugnis in keine Charge gelegt, es gibt also keine Charge zu sperren oder freizugeben.',
-    'production_record_not_completed': 'Ein Chargenprotokoll gibt es nur für einen abgeschlossenen Lauf.',
+    'production_output_batch_missing': 'Dieser Ansatz hat keine Nummer bekommen, es gibt also nichts zu sperren oder freizugeben.',
+    'production_record_not_completed': 'Ein Protokoll gibt es nur für einen fertigen Ansatz.',
     'output_template_not_found': 'Ausgabevorlage nicht gefunden',
     'purchase_order_not_found': 'Bestellung nicht gefunden',
     'reorder_rule_not_found': 'Nachbestellregel nicht gefunden',

@@ -350,7 +350,7 @@ export function DateInput({
         aria-label={monthLabel}
         tabIndex={0}
         onKeyDown={handleGridKeyDown}
-        className="focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-400 rounded-lg"
+        className="focus:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-lg"
       >
         <div className="grid grid-cols-7 mb-1">
           {weekdayLabels.map((weekday) => (
@@ -377,7 +377,7 @@ export function DateInput({
                 // 44px keeps the tap target within reach on a phone.
                 className={cn(
                   "h-touch w-full rounded-lg text-sm font-medium tabular-nums transition-colors",
-                  "focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-400",
+                  "focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface-card",
                   outside ? "text-on-muted" : "text-on",
                   disabledDay && "opacity-40 cursor-not-allowed",
                   isToday && !isSelected && "ring-1 ring-primary-300",
@@ -449,7 +449,7 @@ export function DateInput({
         // The shared control height and radius (UI_GUIDELINES §2.10): this
         // trigger stands beside selects in the same dialog.
         "hit-y flex items-center w-full h-control md:h-10 px-3 rounded-lg border bg-surface-card text-sm text-left",
-        "focus:outline-none focus-visible:border-primary-400 focus-visible:ring-2 focus-visible:ring-primary-400/20 transition-all",
+        "focus:outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/20 transition-all",
         error ? "border-red-500" : "border-border",
         disabled && "opacity-50 cursor-not-allowed",
         className,

@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * What must hold: every browser run ends with the number of tests that passed
  * only on a retry, zero included, and names each of them — in the output and,

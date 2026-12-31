@@ -39,11 +39,14 @@ cd frontend && VITE_API_URL=http://127.0.0.1:5273 npx playwright test --ui
 - `src/test/setup.ts` - Global configuration (MSW, DOM cleanup).
 - `src/test/mocks/` - API mocks using MSW.
 - `*.test.ts` / `*.test.tsx` - Unit/component test files next to the code being tested or in dedicated folders.
+- A test file that needs no document starts with `// @vitest-environment node` (after the `#!` line, if any). It runs without jsdom, Testing Library and the translation catalogs, which makes it cheaper; one that renders, or reaches `window`, leaves the line out.
 - `tests/e2e/*.spec.ts` - Playwright E2E tests (excluded from Vitest via `vite.config.ts`).
 
 ## API Mocking (MSW)
 
 All API requests are intercepted by Mock Service Worker. Handler definitions are located in `src/test/mocks/handlers.ts`. If you add a new endpoint, remember to add it to the handlers.
+
+`npm run check:test-mocks` (part of `make check-frontend`) refuses a handler for a method and path the API does not have, and a `vi.mock` of a module or export that does not exist. A test of the client itself, with no endpoint of its own in mind, borrows a real route.
 
 ## Mock data
 

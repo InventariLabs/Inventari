@@ -177,7 +177,7 @@ export default function LinkedReceiptsPage() {
                     {unitLabel(t, line.uom_symbol) ||
                       t("units", { count: Number(line.quantity_ordered) })}
                     {inTransit > 0 && (
-                      <span className="text-amber-600">
+                      <span className="text-amber-700">
                         {" · "}
                         {t("receipt.colInTransit")}:{" "}
                         {formatQuantityValue(inTransit)}{" "}

@@ -175,7 +175,7 @@ export function AssignmentsTab({
                         </span>
                       )}
                       {a.checked_in_at && (
-                        <span className="text-accent-600 dark:text-accent-400">
+                        <span className="text-accent-700">
                           ↩ {formatDate(a.checked_in_at)}
                         </span>
                       )}

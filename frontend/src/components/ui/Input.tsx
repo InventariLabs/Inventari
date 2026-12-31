@@ -129,7 +129,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
             className={cn(
               // The shared control height (UI_GUIDELINES §2.2).
               "flex h-control md:h-10 w-full rounded-lg border border-border bg-surface-card px-3 py-2 text-sm text-on placeholder:text-on-muted",
-              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/20 focus-visible:border-primary-500",
+              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/20 focus-visible:border-ring",
               "transition-all duration-200",
               "disabled:opacity-50 disabled:cursor-not-allowed",
               type === "number" &&
