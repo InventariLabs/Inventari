@@ -598,8 +598,8 @@ export default function RecipeNewPage() {
           void recipeProducts.refetch();
         }}
       />
-      <Card>
-        <div ref={productField} className="border-b border-border p-4">
+      <Card className="p-0">
+        <div ref={productField} className="border-b border-border p-4 md:p-6">
           <NewRecipeHeading
             product={product}
             onPick={pick}
@@ -614,7 +614,7 @@ export default function RecipeNewPage() {
           />
         </div>
         <div className="lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-          <section className="space-y-3 border-b border-border p-4 lg:border-b-0 lg:bg-surface-raised/40">
+          <section className="space-y-3 border-b border-border p-4 md:p-6 lg:border-b-0 lg:bg-surface-raised/40">
             <h2 className="text-base font-semibold text-on">
               {t("newRecipe.ingredients")}
             </h2>
@@ -628,14 +628,14 @@ export default function RecipeNewPage() {
               error={visibleErrors.pending}
             />
           </section>
-          <section className="space-y-3 p-4">
+          <section className="space-y-3 p-4 md:p-6">
             <h2 className="text-base font-semibold text-on">
               {t("newRecipe.method")}
             </h2>
             <NewRecipeSteps steps={steps} onChange={setSteps} />
           </section>
         </div>
-        <div className="border-t border-border p-4">
+        <div className="border-t border-border p-4 md:p-6">
           <NewRecipeYield
             asksLoss={asksLoss}
             loss={loss}
@@ -648,7 +648,9 @@ export default function RecipeNewPage() {
           />
         </div>
         {!phone && (
-          <div className="border-t border-border px-4">{moreSection}</div>
+          <div className="border-t border-border px-4 md:px-6">
+            {moreSection}
+          </div>
         )}
       </Card>
       {phone && <div className="px-4">{moreSection}</div>}
