@@ -87,9 +87,7 @@ class TestAuthentication:
         assert response.status_code == 401
         assert response.headers['www-authenticate'].startswith('Bearer')
         assert response.json()['detail']['code'] == 'MCP_AUTH_REQUIRED'
-        # The key has its own header, and Core marks the Bearer form
-        # Deprecation; the refusal has to name the header the client should
-        # send, not one whose answer tells its maintainer to switch.
+        # The key's own header is the form every example uses.
         assert 'X-API-Key' in response.json()['detail']['message']
 
     def test_an_unknown_key_is_refused(self, client: TestClient) -> None:
@@ -98,19 +96,55 @@ class TestAuthentication:
         assert response.status_code == 401
         assert response.headers['www-authenticate'].startswith('Bearer')
 
-    def test_the_key_own_header_is_accepted_without_a_deprecation_notice(
-        self, client: TestClient, mcp_key: str
+    @pytest.mark.parametrize('own_header', [True, False], ids=['x-api-key', 'bearer'])
+    def test_a_key_is_accepted_in_either_header(
+        self, client: TestClient, mcp_key: str, own_header: bool
     ) -> None:
-        """A client that can set a header uses X-API-Key, the non-deprecated form.
-
-        Core marks a Bearer API key `Deprecation`; the endpoint honoured only
-        Bearer, so every answer carried a notice telling the client's maintainer
-        to switch to a header this endpoint refused. It accepts it now.
-        """
-        response = rpc(client, mcp_key, 'tools/list', own_header=True)
+        response = rpc(client, mcp_key, 'tools/list', own_header=own_header)
 
         assert response.status_code == 200, response.text
         assert 'deprecation' not in response.headers
+
+    @pytest.mark.parametrize(
+        'refused', ['typo', 'revoked', 'expired', 'no permission', 'module off']
+    )
+    def test_a_key_is_refused_alike_in_either_header(
+        self,
+        client: TestClient,
+        db_session: Session,
+        mcp_org: Organization,
+        mcp_user: User,
+        refused: str,
+    ) -> None:
+        from app.modules.mcp_server.tests.conftest import issue_key
+
+        key = issue_key(
+            db_session,
+            mcp_org,
+            mcp_user,
+            permissions=['items:read'] if refused == 'no permission' else None,
+            expires_at=(
+                datetime.now(UTC) - timedelta(minutes=1)
+                if refused == 'expired'
+                else None
+            ),
+        )
+        if refused == 'typo':
+            key = f'{key}0'
+        elif refused == 'revoked':
+            _revoke(db_session, key)
+        elif refused == 'module off':
+            mcp_org.enabled_modules = ['core', 'items', 'locations', 'api_keys']
+            db_session.commit()
+
+        own = rpc(client, key, 'tools/list', own_header=True)
+        as_bearer = rpc(client, key, 'tools/list')
+
+        assert own.status_code in (401, 403), own.text
+        assert as_bearer.status_code == own.status_code, as_bearer.text
+        assert as_bearer.json() == own.json()
+        assert 'deprecation' not in own.headers
+        assert 'deprecation' not in as_bearer.headers
 
     def test_a_key_without_the_use_permission_is_refused(
         self,

@@ -6,8 +6,8 @@ through the identity path of every API-key request (`identity_service.get_curren
 with the owner-membership check and the credential-change marker), asks for
 `mcp_server:use`, and refuses a module the organization has switched off.
 
-The key travels in its own `X-API-Key` header. `Authorization: Bearer` is honoured for a
-client that can send no other header; Core marks such a request `Deprecation`.
+The key travels in its own `X-API-Key` header, or as `Authorization: Bearer` from a
+client that can only send that.
 
 The key's permissions, organization and actor reach the tool handlers as an
 `McpIdentity`; nothing about them comes from the request body.

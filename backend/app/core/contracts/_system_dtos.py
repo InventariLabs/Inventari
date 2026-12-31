@@ -528,11 +528,11 @@ ASSISTANT_ALLOWED_PERMISSIONS: frozenset[str] = frozenset(
 #: The built-in levels an assistant may be given. The others approve.
 ASSISTANT_LEVELS: tuple[str, ...] = ('viewer', 'user')
 
-#: The header a key travels in, apart from the session token's `Authorization: Bearer`.
+#: A key's own header. It is accepted as `Authorization: Bearer <key>` too.
 API_KEY_HEADER = 'X-API-Key'
 
-#: How every key begins: the generator writes it, and the rate limiter and the
-#: deprecated Bearer form recognise a key by it.
+#: How every key begins: the generator writes it, and the rate limiter and sign-in
+#: tell a key in the Bearer form from a session token by it.
 API_KEY_PREFIX = 'inv_live_'
 
 

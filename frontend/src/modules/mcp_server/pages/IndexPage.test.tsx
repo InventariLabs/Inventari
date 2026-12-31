@@ -51,9 +51,9 @@ describe("MCP Server page", () => {
     expect(
       screen.getByText(/Send the key in the X-API-Key header/),
     ).toBeInTheDocument();
-    // The API Keys screen calls Bearer deprecated, so this page does not
-    // offer it.
-    expect(screen.queryByText(/Bearer/)).toBeNull();
+    expect(
+      screen.getByText(/can only send Authorization: Bearer may use that/),
+    ).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "MCP Server settings" }),
     ).toHaveAttribute("href", "/settings/modules/mcp_server");

@@ -3,7 +3,7 @@
 Tests cover:
 - CRUD (create, list, revoke)
 - Permission enforcement (ORG_SETTINGS_WRITE for create/revoke, ORG_READ for list)
-- API key authentication flow (the key's own header, and the deprecated Bearer form)
+- API key authentication flow (the key's own header, and the Bearer form)
 - Tenant isolation (org A cannot see/revoke org B keys)
 - Key limit enforcement (MAX_KEYS_PER_ORG = 10)
 - Expired key rejection

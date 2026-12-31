@@ -87,7 +87,7 @@
   },
   "usage": {
     "title": "Cómo enviarla",
-    "hint": "Envíe la clave en la cabecera {{header}}. Authorization: Bearer aún funciona hasta la próxima versión, y cada respuesta lleva entonces una cabecera Deprecation.",
+    "hint": "Envíe la clave en la cabecera {{header}}. Un programa que solo pueda enviar Authorization: Bearer puede usar esa forma.",
     "copy": "Copiar el ejemplo",
     "copied": "Ejemplo copiado"
   },

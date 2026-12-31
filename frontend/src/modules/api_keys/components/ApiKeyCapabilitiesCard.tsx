@@ -9,8 +9,7 @@ import { useApiKeyCapabilities } from "../hooks/useApiKeys";
 import ApiKeyPermissionList from "./ApiKeyPermissionList";
 
 /**
- * How a key's permissions are chosen, what no key may hold, and how to send one, with
- * the Bearer form marked as on its way out.
+ * How a key's permissions are chosen, what no key may hold, and how to send one.
  *
  * Everything is read from `/api-keys/capabilities`, which reports the constants the
  * authentication path uses; a sentence typed here would drift. A failed read says so

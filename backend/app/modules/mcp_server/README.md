@@ -57,8 +57,8 @@ correction changes stock and the demo is what there is to change.
    claude mcp add --transport http inventari http://localhost:8005/api/v1/mcp-server/mcp --header "X-API-Key: <key>"
    ```
 
-   Send the key in `X-API-Key`. Core deprecates a key sent as
-   `Authorization: Bearer` and stops accepting it in a coming release.
+   Send the key in `X-API-Key`. A client that can only send
+   `Authorization: Bearer` may use that.
 
    On a **development** stack the address printed on the module page goes
    through the frontend's proxy, which hands the API an internal host name; the

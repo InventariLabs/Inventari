@@ -123,6 +123,13 @@ class TestGetClientKey:
         assert own.startswith('apikey:')
         assert raw not in own
 
+    async def test_the_bearer_scheme_is_read_in_any_case(self, issued_keys):
+        """Sign-in takes ``bearer`` too, so the key counts in its own bucket."""
+        raw = await _issue(issued_keys)
+        own = get_client_key(_request(headers={'X-API-Key': raw}))
+        lower = get_client_key(_request(headers={'Authorization': f'bearer {raw}'}))
+        assert lower == own
+
     async def test_distinct_api_keys_get_distinct_buckets(self, issued_keys):
         key_a = get_client_key(
             _request(headers={'Authorization': f'Bearer {await _issue(issued_keys)}'})

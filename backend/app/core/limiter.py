@@ -109,8 +109,8 @@ def _is_known_issued(raw_key: str) -> bool:
 def _presented_api_key(request: Request) -> tuple[str, str]:
     """The API key a request carries, if any, and its Bearer token."""
     api_key = request.headers.get(API_KEY_HEADER, '').strip()
-    auth = request.headers.get('authorization', '')
-    token = auth[len('Bearer ') :].strip() if auth.startswith('Bearer ') else ''
+    scheme, _, value = request.headers.get('authorization', '').partition(' ')
+    token = value.strip() if scheme.lower() == 'bearer' else ''
     if not api_key and token.startswith(API_KEY_PREFIX):
         api_key = token
     return api_key, token

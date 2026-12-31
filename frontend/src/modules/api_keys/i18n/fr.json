@@ -87,7 +87,7 @@
   },
   "usage": {
     "title": "Comment l'envoyer",
-    "hint": "Envoyez la clé dans l'en-tête {{header}}. Authorization: Bearer fonctionne encore jusqu'à la prochaine version, et chaque réponse porte alors un en-tête Deprecation.",
+    "hint": "Envoyez la clé dans l'en-tête {{header}}. Un programme qui ne peut envoyer que Authorization: Bearer peut utiliser cette forme.",
     "copy": "Copier l'exemple",
     "copied": "Exemple copié"
   },

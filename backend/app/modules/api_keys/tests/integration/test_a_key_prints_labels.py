@@ -1,10 +1,8 @@
 """A key prints labels the way the print agent sends it.
 
 The print agent (``print-agent/agent.py``) is the one client this repository
-ships for a key. A key travels in its own ``X-API-Key`` header; the Bearer form
-it shared with the session token is honoured for one more minor release and
-answers with a ``Deprecation`` header. This pins the door the agent knocks on,
-the label export, in each form the agent may send.
+ships for a key. The agent sends it in ``X-API-Key`` and as ``Authorization: Bearer``.
+This pins the door the agent knocks on, the label export, in each form.
 """
 
 from __future__ import annotations
@@ -73,31 +71,19 @@ class TestTheKeyThePrintAgentSends:
 
         assert response.status_code == status.HTTP_200_OK
         assert response.content.startswith(_PNG_MAGIC)
-        assert 'deprecation' not in response.headers
 
-    async def test_a_bearer_key_still_exports_and_is_told_it_is_deprecated(
+    async def test_a_bearer_key_exports_too(
         self, real_async_client: AsyncClient, key_and_label: str
     ) -> None:
         response = await real_async_client.get(_EXPORT, headers=bearer(key_and_label))
 
         assert response.status_code == status.HTTP_200_OK
         assert response.content.startswith(_PNG_MAGIC)
-        assert response.headers['deprecation'] == '@1792713600'
 
-    async def test_a_refused_bearer_key_is_told_too(
-        self, real_async_client: AsyncClient
-    ) -> None:
-        response = await real_async_client.get(
-            _EXPORT, headers={'Authorization': 'Bearer inv_live_nosuchkey0123456789'}
-        )
-
-        assert response.status_code == status.HTTP_401_UNAUTHORIZED
-        assert response.headers['deprecation'] == '@1792713600'
-
-    async def test_both_forms_together_are_not_marked(
+    async def test_both_forms_together_export(
         self, real_async_client: AsyncClient, key_and_label: str
     ) -> None:
-        # What the agent sends while 0.11 servers are still about.
+        # What the agent sends, for servers that predate the key's own header.
         response = await real_async_client.get(
             _EXPORT,
             headers={
@@ -107,14 +93,3 @@ class TestTheKeyThePrintAgentSends:
         )
 
         assert response.status_code == status.HTTP_200_OK
-        assert 'deprecation' not in response.headers
-
-    async def test_a_session_token_is_not_marked(
-        self, real_async_client: AsyncClient
-    ) -> None:
-        response = await real_async_client.get(
-            _EXPORT, headers={'Authorization': 'Bearer not-a-key'}
-        )
-
-        assert response.status_code == status.HTTP_401_UNAUTHORIZED
-        assert 'deprecation' not in response.headers
