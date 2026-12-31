@@ -19,6 +19,7 @@ import { FocusBackgroundFeatures } from "@/components/shell/FocusBackgroundFeatu
 import { PageHeader } from "@/components/ui/PageHeader";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { ScrollRow } from "@/components/ui/ScrollRow";
+import { useLevelName } from "@/hooks/useLevelName";
 import { useNavLeaveGuard } from "@/hooks/useNavLeaveGuard";
 import {
   PageHeaderContext,
@@ -40,11 +41,12 @@ export default function ModuleShell({ moduleName }: ModuleShellProps) {
   const tDyn = makeTDynamic(t);
   const location = useLocation();
   const [headerData, setHeaderData] = useState<PageHeaderData>({});
+  const levelName = useLevelName(headerData.backTo);
   const { enabledModules, focusModule } = useModules();
   const canSee = useRoleCheck();
   const user = useAuthStore((s) => s.user);
   // A form holding unsaved work asks before the module tabs throw it away.
-  // The back arrow is guarded inside PageHeader.
+  // The link to the level above is guarded inside PageHeader.
   const { guardClick, confirmDialogProps } = useNavLeaveGuard();
 
   // As in AppShell: the route's own module, except a core section the focus
@@ -223,6 +225,7 @@ export default function ModuleShell({ moduleName }: ModuleShellProps) {
           headerData.subtitleOnPhone ?? exactItem?.subtitleOnPhone
         }
         backTo={headerData.backTo}
+        backLabel={headerData.backLabel ?? levelName}
         parent={headerData.parent}
         statusBadge={headerData.statusBadge}
         steps={headerData.steps}

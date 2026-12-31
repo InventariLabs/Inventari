@@ -93,6 +93,9 @@ function PageHeaderHost({ children }: { children: React.ReactNode }) {
   const [data, setData] = React.useState<PageHeaderData>({});
   return (
     <PageHeaderContext.Provider value={{ data, setHeader: setData }}>
+      <output aria-label="Level above">
+        {[data.backTo, data.backLabel].filter(Boolean).join(" ")}
+      </output>
       {children}
     </PageHeaderContext.Provider>
   );
@@ -131,6 +134,9 @@ describe("AddEquipmentPage — the form around the record", () => {
     const user = renderPage();
 
     const category = await screen.findByLabelText(/^Category/);
+    expect(
+      screen.getByRole("status", { name: "Level above" }),
+    ).toHaveTextContent(/^\/equipment\/assets$/);
     await waitFor(() =>
       expect(
         screen.getByRole("option", { name: "Workstations" }),
@@ -269,6 +275,12 @@ describe("AddEquipmentPage — the form around the record", () => {
     renderPage("/equipment/eq-1/edit");
 
     const status = await screen.findByLabelText("Status");
+    // The level above an asset's form is the asset, by its name.
+    await waitFor(() =>
+      expect(
+        screen.getByRole("status", { name: "Level above" }),
+      ).toHaveTextContent(/^\/equipment\/eq-1 HP EliteBook$/),
+    );
     await waitFor(() => expect(status).toBeDisabled());
     expect(
       within(status).queryByRole("option", { name: "Available" }),

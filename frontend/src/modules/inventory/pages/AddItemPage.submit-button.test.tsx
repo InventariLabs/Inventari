@@ -98,11 +98,11 @@ describe("AddItemPage — submit button", () => {
   });
 
   it.each([
-    ["from another screen", ["/start", "/inventory/items/add"], "/start"],
-    ["by its address", ["/inventory/items/add"], "/inventory/items"],
+    ["from another screen", ["/start", "/inventory/items/add"]],
+    ["by its address", ["/inventory/items/add"]],
   ])(
     "does not leave the finished form behind when opened %s",
-    async (_how, entries, landsOn) => {
+    async (_how, entries) => {
       quickAddStub.saves = true;
       const user = userEvent.setup();
       let path = "";
@@ -138,7 +138,7 @@ describe("AddItemPage — submit button", () => {
       await user.click(
         await screen.findByRole("button", { name: /Add Product/i }),
       );
-      await waitFor(() => expect(path).toBe(landsOn));
+      await waitFor(() => expect(path).toBe("/inventory/items"));
 
       act(() => back());
       expect(path).not.toBe("/inventory/items/add");

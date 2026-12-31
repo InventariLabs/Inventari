@@ -138,7 +138,7 @@ export default function AssetDetailPage() {
     setHeader({
       title: item.name,
       subtitle: item.brand ?? undefined,
-      backTo: "/equipment",
+      backTo: "/equipment/assets",
       statusBadge: <AssetStatusBadge status={m.status} gone={isGone(item)} />,
       actions: canWrite ? (
         <AssetDetailHeaderActions
@@ -238,7 +238,7 @@ export default function AssetDetailPage() {
       <RecordNotFound
         title={t("detail.not_found")}
         pageTitle={t("nav.assets")}
-        backTo="/equipment"
+        backTo="/equipment/assets"
         backLabel={t("list.back")}
       />
     );

@@ -42,22 +42,16 @@ export function hasHistoryToPop(location: Location): boolean {
 }
 
 /**
- * Go to `target` by popping if it is the entry before, or if that entry is
- * unknown (a reload) but exists; else replace this entry, so history gets no
- * second copy.
+ * Go to `target` by popping if it is the entry before; else replace this entry,
+ * so history gets no second copy.
  */
 function goTo(
   navigate: NavigateFunction,
-  location: Location,
   target: string,
   before: string | undefined,
 ): void {
   const targetPath = trimmed(target.split(/[?#]/)[0]);
-  const popsToIt =
-    before === undefined
-      ? hasHistoryToPop(location)
-      : trimmed(before) === targetPath;
-  if (popsToIt) navigate(-1);
+  if (before !== undefined && trimmed(before) === targetPath) navigate(-1);
   else navigate(target, { replace: true });
 }
 
@@ -68,26 +62,35 @@ function goTo(
 let entryBefore: string | undefined;
 
 /**
- * Kept in `sessionStorage` with the current entry's key, so a reload (a
- * backgrounded phone tab) does not turn "unknown" into "pop".
+ * `[entry key, path before it]`, newest last, in `sessionStorage`: the browser's
+ * Back and Forward and a reload land on an entry whose own push is long past.
  */
-const BEFORE_STORE = "inventari.shell-entry-before";
+const BEFORE_STORE = "inventari.shell-entries-before";
+const ENTRIES_KEPT = 100;
 
-function loadBefore(key: string): string | undefined {
+function savedEntries(): [string, string][] {
   try {
-    const saved = JSON.parse(sessionStorage.getItem(BEFORE_STORE) ?? "null");
-    return saved?.key === key && typeof saved.path === "string"
-      ? saved.path
-      : undefined;
+    const saved: unknown = JSON.parse(
+      sessionStorage.getItem(BEFORE_STORE) ?? "[]",
+    );
+    return Array.isArray(saved) ? saved : [];
   } catch {
-    return undefined;
+    return [];
   }
 }
 
+function loadBefore(key: string): string | undefined {
+  return savedEntries().find(([saved]) => saved === key)?.[1];
+}
+
 function saveBefore(key: string, path: string | undefined): void {
+  if (path === undefined) return;
+  const others = savedEntries().filter(([saved]) => saved !== key);
   try {
-    if (path === undefined) sessionStorage.removeItem(BEFORE_STORE);
-    else sessionStorage.setItem(BEFORE_STORE, JSON.stringify({ key, path }));
+    sessionStorage.setItem(
+      BEFORE_STORE,
+      JSON.stringify([...others, [key, path]].slice(-ENTRIES_KEPT)),
+    );
   } catch {
     // Storage unavailable: the entry before is unknown after a reload.
   }
@@ -112,8 +115,8 @@ export function useShellBack(
   const navigationType = useNavigationType();
   const returnTarget = useReturnTarget();
 
-  // A push records the screen it left, a replace keeps the value, a pop says
-  // nothing; a reload reads it from storage.
+  // A push records the screen it left, a replace keeps the value; a pop and a
+  // reload read what was recorded for the entry they land on.
   const current = useRef({ key: location.key, path: location.pathname });
   const before = useRef<string | undefined>(undefined);
   useEffect(() => {
@@ -125,7 +128,8 @@ export function useShellBack(
   useEffect(() => {
     if (current.current.key === location.key) return;
     if (navigationType === "PUSH") before.current = current.current.path;
-    else if (navigationType === "POP") before.current = undefined;
+    else if (navigationType === "POP")
+      before.current = loadBefore(location.key);
     entryBefore = before.current;
     saveBefore(location.key, before.current);
     current.current = { key: location.key, path: location.pathname };
@@ -133,7 +137,11 @@ export function useShellBack(
 
   return () => {
     if (returnTarget) {
-      goTo(navigate, location, returnTarget, before.current);
+      // The linking screen named itself, so an entry before that is unknown (a
+      // reload) is taken to be it.
+      if (before.current === undefined && hasHistoryToPop(location))
+        navigate(-1);
+      else goTo(navigate, returnTarget, before.current);
     } else if (!basePath || trimmed(location.pathname) === trimmed(basePath)) {
       navigate(homePath);
     } else if (hasHistoryToPop(location)) {
@@ -151,11 +159,11 @@ export function useShellBack(
 }
 
 /**
- * A button back to a named screen: pops if that screen is the previous entry,
- * else replaces this one, so Back never returns to the finished form.
+ * A button or link to a named screen: pops if that screen is known to be the
+ * previous entry, else replaces this one, so Back never returns to the finished
+ * form.
  */
 export function useBackToScreen(target: string): () => void {
   const navigate = useNavigate();
-  const location = useLocation();
-  return () => goTo(navigate, location, target, entryBefore);
+  return () => goTo(navigate, target, entryBefore);
 }

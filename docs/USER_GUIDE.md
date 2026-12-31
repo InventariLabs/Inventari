@@ -121,6 +121,8 @@ Workspace mode** (chapter 14).
   and the places you **Recently visited**.
 - **The module switcher**, next to the logo inside a module, jumps between
   modules without going back to the launcher.
+- **The link over a page's title** (**‹ Assets**, **‹ Orders**) goes one level
+  up, to the screen it names. On a phone the arrow in the top bar goes back.
 - **Search** — the **Search or jump to…** box, or ⌘K / Ctrl+K — finds products
   by name, brand, barcode, label code or serial number, recipes and
   equipment when those modules are on, and with Sales on an order by its

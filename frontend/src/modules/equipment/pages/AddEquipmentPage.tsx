@@ -321,19 +321,23 @@ export default function AddEquipmentPage() {
   });
 
   const { setHeader } = useModulePageHeader();
+  const savedName = pristineForm.current?.name;
+  // An asset that did not load is no level to go back to.
+  const above = cancelPath(loadError ? undefined : editItemId);
   useEffect(() => {
     setHeader({
       title: isEditMode
         ? t("form.editTitle", "Edit Asset")
         : t("form.addTitle", "Add Asset"),
-      backTo: "/equipment",
+      backTo: above,
+      backLabel: above === cancelPath(undefined) ? undefined : savedName,
       statusBadge: state.labelCode ? (
         <span className="text-xs font-mono text-on-secondary bg-surface-raised px-2 py-1 rounded">
           {state.labelCode}
         </span>
       ) : undefined,
     });
-  }, [isEditMode, setHeader, state.labelCode, t]);
+  }, [above, isEditMode, savedName, setHeader, state.labelCode, t]);
 
   const {
     data: allCategories = [],
@@ -387,7 +391,7 @@ export default function AddEquipmentPage() {
     return isNotFoundError(loadError) ? (
       <RecordNotFound
         title={t("detail.not_found")}
-        backTo="/equipment"
+        backTo="/equipment/assets"
         backLabel={t("list.back")}
       />
     ) : (

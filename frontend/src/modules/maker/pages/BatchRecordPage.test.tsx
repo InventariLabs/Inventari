@@ -65,6 +65,9 @@ describe("the record of a finished batch", () => {
       expect(setHeader).toHaveBeenLastCalledWith(
         expect.objectContaining({
           subtitle: expect.stringMatching(/^Smoked bacon, .*31/),
+          // The order it belongs to is the level above.
+          backTo: "/maker/production/run-1",
+          backLabel: "PR/2026/0001",
         }),
       ),
     );

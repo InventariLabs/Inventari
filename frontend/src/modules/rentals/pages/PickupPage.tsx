@@ -197,12 +197,14 @@ export default function PickupPage() {
     null,
   );
 
+  const borrower = booking.data?.borrower_name;
   useEffect(() => {
     setHeader({
       title: t("pickup.title"),
-      backTo: id ? `/rentals/bookings/${id}` : "/rentals",
+      backTo: `/rentals/bookings/${id}`,
+      backLabel: borrower,
     });
-  }, [setHeader, t, id]);
+  }, [setHeader, t, id, borrower]);
 
   const slots: Slot[] = useMemo(() => {
     if (!booking.data) return [];
@@ -238,7 +240,7 @@ export default function PickupPage() {
   const totalSlots = booking.isLoading ? 0 : slots.length;
   const pickedCount = slots.filter((slot) => picked[slot.key]).length;
   const ready = totalSlots > 0 && pickedCount === totalSlots;
-  // The shell's back arrow would drop the chosen units; after the hand-out the page
+  // The way back would drop the chosen units; after the hand-out the page
   // moves on by itself.
   useFormGuard(
     (pickedCount > 0 || documentNumber !== "") && !pickup.isSuccess,

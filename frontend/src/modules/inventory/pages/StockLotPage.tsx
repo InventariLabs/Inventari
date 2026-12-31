@@ -85,6 +85,7 @@ export default function StockLotPage() {
     setHeader({
       title: t("inventory:lot.pageTitle"),
       backTo: "/inventory/lots",
+      backLabel: t("inventory:lots.title"),
     });
     return () => setHeader({});
   }, [requestFailed, setHeader, t]);
@@ -95,6 +96,7 @@ export default function StockLotPage() {
       title: lot.name,
       subtitle: lot.product_name ?? undefined,
       backTo: "/inventory/lots",
+      backLabel: t("inventory:lots.title"),
     });
     return () => setHeader({});
   }, [lot, setHeader, t]);

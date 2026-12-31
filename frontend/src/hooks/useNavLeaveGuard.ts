@@ -6,7 +6,7 @@ import { useConfirm } from "@/hooks/useConfirm";
 
 /**
  * The gate between a dirty form (registered in {@link formGuardStore}) and
- * navigation: module tabs, mobile bar and header back arrow ask through it;
+ * navigation: module tabs, mobile bar and the header's way back ask through it;
  * browser back reaches it through `BackButtonGuard`.
  */
 export function useNavLeaveGuard() {

@@ -1827,9 +1827,21 @@ type and spacing:
 
 ### 11.8 Detail Page Header (with back navigation)
 
-A detail or edit page inside a shell writes no header of its own (§2.6): it passes `backTo`, and the
-shell's `PageHeader` renders the back arrow beside the title. `backTo` is the parent list's path,
-not `navigate(-1)` — a page opened from a link has no history to go back to.
+A detail or edit page inside a shell writes no header of its own (§2.6): it passes `backTo`, and from
+`sm` up the shell's `PageHeader` draws a link over the title, a chevron and the name of the level above
+("‹ Purchase Orders"). The title itself starts on the line of the tabs and the cards; nothing stands
+beside it.
+
+- `backTo` is the address of the screen **directly above**: a list for its record, the record for its
+  form. Not one that redirects, and never "where the reader came from". The link pops when that screen
+  is the entry before, which keeps its filters, page and scroll; otherwise it takes this entry's place.
+- **The name is the menus' own.** The shell looks the address up: the menu item with that path, or the
+  module's own name when the module has one screen (Partners). A new screen writes no text for it.
+- A level no menu lists (a record, the list of batches) is named by the page with `backLabel`: the
+  order's number, the asset's name. With neither, the link says "Back".
+- The row is 28px with a mouse and 44px under a finger. A long name wraps.
+- Below `sm` the app bar's arrow goes back and the link is not drawn, except over a page that passes
+  `parent`.
 
 ```tsx
 const { setHeader } = useModulePageHeader();
@@ -1845,8 +1857,8 @@ useEffect(() => {
 }, [setHeader, po, partnerName, t]);
 ```
 
-A phone that goes through a tree one level at a time passes `parent` instead: a link above the title
-that names the level above (`OccupancyPage`). Give each level its own address, and let `onSelect` go
+A page that goes through a tree one level at a time passes `parent` instead: the same link under a name
+of the page's own, shown on a phone too (`OccupancyPage`). Give each level its own address, and let `onSelect` go
 through `useBackToScreen`, so the link and the phone's back button take the same step.
 
 A record that goes through stages passes them as `steps` (`BookingStages`): from `md` up the header

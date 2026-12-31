@@ -42,7 +42,7 @@ const HeaderHost = () => {
   );
 };
 
-/** Types 5 over the 72 and presses the header's back arrow straight away. */
+/** Types 5 over the 72 and follows the header's link to the level above straight away. */
 const countThenGoBack = async (beforeTyping: () => void = () => {}) => {
   const user = userEvent.setup();
   render(
@@ -67,7 +67,7 @@ const countThenGoBack = async (beforeTyping: () => void = () => {}) => {
   beforeTyping();
   await user.clear(box);
   await user.type(box, "5");
-  await user.click(screen.getByRole("button", { name: "Back" }));
+  await user.click(screen.getByRole("link", { name: "Back" }));
 };
 
 const prompt = () =>

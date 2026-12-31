@@ -70,9 +70,11 @@ function Elsewhere() {
   return <p>at {useLocation().pathname}</p>;
 }
 
+const setHeader = vi.fn();
+
 function open(address: string) {
   return renderRouted(
-    <PageHeaderContext.Provider value={{ data: {}, setHeader: vi.fn() }}>
+    <PageHeaderContext.Provider value={{ data: {}, setHeader }}>
       <Routes>
         <Route path="/recipes/new" element={<RecipeEditorPage />} />
         <Route path="/recipes/:id/edit" element={<RecipeEditorPage />} />
@@ -128,6 +130,18 @@ describe("RecipeEditorPage", () => {
 
     expect(await screen.findByText(`at /recipes/${ID}`)).toBeInTheDocument();
     expect(saved).toHaveLength(0);
+  });
+
+  it.each([
+    ["/recipes/new", { backTo: "/recipes", backLabel: undefined }],
+    [
+      `/recipes/${ID}/edit`,
+      { backTo: `/recipes/${ID}`, backLabel: "Pasta Carbonara" },
+    ],
+  ])("hands the header the level above %s", async (address, level) => {
+    open(address);
+    await screen.findByRole("button", { name: "Save" });
+    expect(setHeader).toHaveBeenLastCalledWith({ untitled: true, ...level });
   });
 
   it.each([

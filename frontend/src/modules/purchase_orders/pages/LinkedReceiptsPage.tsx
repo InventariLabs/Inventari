@@ -75,12 +75,14 @@ export default function LinkedReceiptsPage() {
   } = useLinkedReceipts(id ?? "");
   const pendingQuantities = usePendingQuantities(id ?? "", true);
 
+  const orderNumber = po?.number;
   useEffect(() => {
     setHeader({
       backTo: `/purchase-orders/${id}`,
+      backLabel: orderNumber,
       title: t("linkedReceipts"),
     });
-  }, [id, t, setHeader]);
+  }, [id, orderNumber, t, setHeader]);
 
   if (poLoading || receiptsLoading) return <LoadingSpinner />;
 

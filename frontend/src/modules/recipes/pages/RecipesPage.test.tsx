@@ -60,7 +60,9 @@ const createWrapper = () => {
       title?: string;
       subtitle?: string;
       actions?: React.ReactNode;
+      parent?: { label: string; to: string; onSelect: () => void };
     }>({});
+    const { parent } = headerData;
     return (
       <PageHeaderContext.Provider
         value={{ data: headerData, setHeader: setHeaderData }}
@@ -68,6 +70,11 @@ const createWrapper = () => {
         <QueryClientProvider client={queryClient}>
           <BrowserRouter>
             {headerData.actions && <div>{headerData.actions}</div>}
+            {parent && (
+              <button type="button" onClick={parent.onSelect}>
+                To: {parent.label}
+              </button>
+            )}
             {children}
           </BrowserRouter>
         </QueryClientProvider>
@@ -612,7 +619,7 @@ describe("RecipesPage", () => {
     ).toBeInTheDocument();
     expect(screen.queryByText("Pasta Carbonara")).not.toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole("button", { name: "Back" }));
+    await userEvent.click(screen.getByRole("button", { name: "To: Recipes" }));
 
     expect(await screen.findByText("Pasta Carbonara")).toBeInTheDocument();
   });

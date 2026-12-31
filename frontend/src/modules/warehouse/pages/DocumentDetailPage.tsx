@@ -813,7 +813,7 @@ export default function DocumentDetailPage() {
   useEffect(() => {
     if (!doc) return;
     setHeader({
-      backTo: "/warehouse",
+      backTo: "/warehouse/history",
       title: documentTitle(t, doc),
       subtitle: headerSubtitle(t, doc),
       statusBadge: <DocumentStatusBadge status={doc.status} />,
@@ -917,7 +917,7 @@ export default function DocumentDetailPage() {
       <RecordNotFound
         title={t("detail.notFound")}
         pageTitle={t("title")}
-        backTo="/warehouse"
+        backTo="/warehouse/history"
         backLabel={t("detail.backToList")}
       />
     );

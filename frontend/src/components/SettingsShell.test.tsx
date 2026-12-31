@@ -313,6 +313,18 @@ describe("SettingsShell access", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("names the level above a module's settings page as its own list does", () => {
+    headerExtras = { backTo: "/apps" };
+    try {
+      renderAt("/settings/modules/webhooks", "admin", ["admin:access"]);
+      expect(
+        screen.getByRole("link", { name: /^Back:\s*Modules$/ }),
+      ).toHaveAttribute("href", "/apps");
+    } finally {
+      headerExtras = {};
+    }
+  });
+
   it("makes the phone picker the page's title, first under the app bar", () => {
     renderAt("/settings/modules/webhooks", "admin", ["admin:access"]);
 

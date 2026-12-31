@@ -371,6 +371,15 @@ describe("leaving the booking form", () => {
     expect(await screen.findByText("Bookings list")).toBeInTheDocument();
   });
 
+  it("leads to the bookings, whatever screen the form was opened from", async () => {
+    const user = renderPage(["/rentals/calendar"]);
+    await screen.findByText(
+      t("form.bookAgainHint", { name: booking.borrower_name }),
+    );
+    await user.click(back());
+    expect(await screen.findByText("Bookings list")).toBeInTheDocument();
+  });
+
   it("asks once before a typed note is lost", async () => {
     const user = await prefilled();
     await user.type(screen.getByLabelText(t("form.note")), ", call first");

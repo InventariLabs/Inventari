@@ -6,12 +6,7 @@ import {
   type ComponentProps,
   type ReactNode,
 } from "react";
-import {
-  Link,
-  useLocation,
-  useNavigate,
-  useSearchParams,
-} from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { PackageOpen } from "lucide-react";
 
@@ -23,7 +18,7 @@ import {
   PARTNER_TYPES,
   ReadOnlyNotice,
   buttonVariants,
-  hasHistoryToPop,
+  useBackToScreen,
   useCanWrite,
   useModulePageHeader,
   usePartnerPicker,
@@ -60,6 +55,8 @@ import {
   type LineDraft,
   type Shelf as ShelfData,
 } from "../lib/shelf";
+
+const BOOKINGS = "/rentals/bookings";
 
 type Translate = (key: string, options?: Record<string, unknown>) => string;
 
@@ -228,7 +225,6 @@ function Things({
 export default function NewBookingPage() {
   const { t } = useTranslation("rentals");
   const navigate = useNavigate();
-  const location = useLocation();
   const [searchParams] = useSearchParams();
   const fromId = searchParams.get("from") ?? undefined;
   const { setHeader } = useModulePageHeader();
@@ -256,22 +252,22 @@ export default function NewBookingPage() {
   const shelf = useMemo(() => shelfOf(catalogue.data), [catalogue.data]);
   useDraftGuard(draft, check.price.manual, create.isSuccess);
 
+  const back = useBackToScreen(BOOKINGS);
+  // The header keeps the function of the render that set it.
+  const latestBack = useRef(back);
   useEffect(() => {
-    // Returns to the screen it was opened from; a push would let the back button
-    // reopen the form.
-    const close = () => {
-      if (hasHistoryToPop(location)) navigate(-1);
-      else navigate("/rentals", { replace: true });
-    };
+    latestBack.current = back;
+  });
+  useEffect(() => {
     setHeader({
       title: t("form.newTitle"),
       parent: {
         label: t("tabs.bookings"),
-        to: "/rentals/bookings",
-        onSelect: close,
+        to: BOOKINGS,
+        onSelect: () => latestBack.current(),
       },
     });
-  }, [setHeader, t, navigate, location]);
+  }, [setHeader, t]);
 
   /** A label scanned or typed whole takes its thing; anything else is searched. */
   function take(code: string) {
@@ -359,7 +355,7 @@ export default function NewBookingPage() {
     return (
       <ReadOnlyNotice
         module="rentals"
-        instead={{ to: "/rentals/bookings", label: t("tabs.bookings") }}
+        instead={{ to: BOOKINGS, label: t("tabs.bookings") }}
       />
     );
   }
