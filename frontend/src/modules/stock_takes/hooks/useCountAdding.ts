@@ -1,5 +1,9 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
+import { extractApiError } from "@/lib/errors";
 import { useCreateItem } from "@/modules/inventory/moduleApi";
+import type { CountRecord } from "@/modules/stock_takes/hooks/useCountRecord";
 import type { useAddStockTakeItem } from "@/modules/stock_takes/hooks/useStockTakes";
 import type { StockTake } from "@/modules/stock_takes/types/stock-takes";
 import type { Item } from "@/types";
@@ -34,9 +38,9 @@ function useNewItemDraft() {
 interface Options {
   stockTake: StockTake | undefined;
   surplusMutation: ReturnType<typeof useAddStockTakeItem>;
-  setCountedQuantities: (
-    update: (prev: Record<string, string>) => Record<string, string>,
-  ) => void;
+  getStockTakeItem: CountRecord["getStockTakeItem"];
+  addEmptyRow: (itemId: string) => void;
+  dropUntouchedRow: (itemId: string) => void;
   /** One more on a row the count already lists. */
   addOne: (itemId: string, delta: number) => void;
   clearSearch: () => void;
@@ -46,10 +50,13 @@ interface Options {
 export function useCountAdding({
   stockTake,
   surplusMutation,
-  setCountedQuantities,
+  getStockTakeItem,
+  addEmptyRow,
+  dropUntouchedRow,
   addOne,
   clearSearch,
 }: Options) {
+  const { t } = useTranslation(["stock_takes"]);
   const [isAddingNewItem, setIsAddingNewItem] = useState(false);
   const newItem = useNewItemDraft();
   const createItemMutation = useCreateItem();
@@ -61,10 +68,13 @@ export function useCountAdding({
       addOne(item.id, 1);
     } else {
       // A find joins with an empty box: a prefilled 1 would be a count nobody made.
-      setCountedQuantities((prev) =>
-        prev[item.id] === undefined ? { ...prev, [item.id]: "" } : prev,
-      );
-      surplusMutation.mutate({ itemId: item.id });
+      addEmptyRow(item.id);
+      // Awaited: `mutate` drops its callbacks once the next product is picked.
+      surplusMutation.mutateAsync({ itemId: item.id }).catch((error) => {
+        // Another pick of it may have listed the line meanwhile.
+        if (!getStockTakeItem(item.id)) dropUntouchedRow(item.id);
+        toast.error(extractApiError(error, t("errors.addItemFailed")));
+      });
     }
     clearSearch();
     setIsAddingNewItem(false);
