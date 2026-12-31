@@ -225,7 +225,7 @@ under each release's tag:
   A tap opens the rest: what is in stock and where, the amount counted against
   it, and the actions, among them adding that one ingredient to the shopping
   list. Recipes imported earlier read the same way. In the API,
-  `POST /recipes/{id}/shopping-list` takes an `ingredient_id`.
+  `POST /recipes/{id}/add-to-shopping-list` takes an `ingredient_id`.
 - **A recipe is written on its own page**, laid out like the recipe itself:
   every text you can change has a dashed line, and each group's steps stand
   beside its ingredients. Adding, editing and checking an imported recipe all
