@@ -852,6 +852,76 @@ describe("WmsReceivingPending", () => {
     );
   });
 
+  it("keeps the typed lots open when the save fails, and saves them on the next press", async () => {
+    sessionStorage.clear();
+    state.create.mockRejectedValueOnce(new Error("down"));
+    const user = userEvent.setup();
+    renderPending();
+    await screen.findByRole("region", { name: "Rice" });
+    await user.click(screen.getByRole("button", { name: "Several lots" }));
+    const sheet = await screen.findByRole("dialog", {
+      name: "Lots in this delivery",
+    });
+    const [first, second] = within(sheet).getAllByRole("group");
+    await user.type(within(first).getByLabelText("Lot"), "A-1");
+    const firstCount = within(first).getByRole("spinbutton");
+    await user.clear(firstCount);
+    await user.type(firstCount, "2");
+    await user.type(within(second).getByLabelText("Lot"), "B-2");
+    await user.type(within(second).getByRole("spinbutton"), "1");
+    const receive = within(sheet).getByRole("button", { name: "Receive" });
+
+    await user.click(receive);
+
+    expect(await within(sheet).findByRole("alert")).toHaveTextContent(
+      "Failed to record the received quantity.",
+    );
+    expect(within(first).getByLabelText("Lot")).toHaveValue("A-1");
+    expect(firstCount).toHaveValue(2);
+    expect(within(second).getByLabelText("Lot")).toHaveValue("B-2");
+
+    await user.click(receive);
+
+    await waitFor(() => expect(state.navigate).toHaveBeenCalled());
+    const stored = JSON.parse(
+      sessionStorage.getItem("wms-receiving-first-count:doc-9") ?? "null",
+    ) as {
+      action: { quantity: number; tracking: { parts: object[] } };
+    };
+    expect(stored.action.quantity).toBe(3);
+    expect(stored.action.tracking.parts).toEqual([
+      expect.objectContaining({ batch_number: "A-1", quantity: "2" }),
+      expect.objectContaining({ batch_number: "B-2", quantity: "1" }),
+    ]);
+  });
+
+  it("keeps the held goods' count open when the save fails, and does not carry the error into a reopened sheet", async () => {
+    state.create.mockRejectedValue(new Error("down"));
+    const user = userEvent.setup();
+    renderPending();
+    await screen.findByRole("region", { name: "Rice" });
+    const open = { name: "Some of it is damaged or on hold" };
+    await user.click(screen.getByRole("button", open));
+    const sheet = await screen.findByRole("dialog", {
+      name: "Record received quantity",
+    });
+    await user.type(within(sheet).getByTestId("short-receive-held"), "1");
+
+    await user.click(within(sheet).getByRole("button", { name: /Confirm/ }));
+
+    expect(await within(sheet).findByRole("alert")).toHaveTextContent(
+      "Failed to record the received quantity.",
+    );
+    expect(within(sheet).getByTestId("short-receive-held")).toHaveValue(1);
+
+    await user.click(within(sheet).getByRole("button", { name: "Cancel" }));
+    await user.click(screen.getByRole("button", open));
+    const reopened = await screen.findByRole("dialog", {
+      name: "Record received quantity",
+    });
+    expect(within(reopened).queryByRole("alert")).not.toBeInTheDocument();
+  });
+
   it("says why a receipt could not be created and stays on the card", async () => {
     state.create.mockRejectedValue(new Error("down"));
     const user = userEvent.setup();
@@ -863,7 +933,7 @@ describe("WmsReceivingPending", () => {
     );
 
     expect(
-      await screen.findByText("Could not save the draft."),
+      await screen.findByText("Failed to record the received quantity."),
     ).toBeInTheDocument();
     expect(state.confirm).not.toHaveBeenCalled();
     expect(screen.getByRole("region", { name: "Rice" })).toBeInTheDocument();
