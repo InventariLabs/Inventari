@@ -223,6 +223,49 @@ test.describe("on a phone in a home", () => {
   });
 });
 
+/**
+ * The last letter of a word may reach past its box ("y", "w"), and a label that
+ * hides its overflow cuts it there: so it looks the same with nothing hidden.
+ */
+test.describe("on a sharp phone screen", () => {
+  // At one pixel per point the cut edge is too faint to tell.
+  test.use({ viewport: PHONE, deviceScaleFactor: 2 });
+
+  test("the phone's menu cuts no letter of its words", async ({
+    page,
+    authenticatedPage,
+  }) => {
+    await page.goto("/inventory");
+    await expect(
+      page.getByRole("button", { name: "More", exact: true }),
+    ).toBeVisible({ timeout: 15000 });
+    await page.evaluate(() => window.inventariI18n!.changeLanguage("pl"));
+    await page.getByRole("button", { name: "Więcej", exact: true }).click();
+
+    for (const word of ["Stany", "Ruchy", "Etykiety"]) {
+      const label = page
+        .getByRole("link", { name: word, exact: true })
+        .getByText(word, { exact: true });
+      // Waits for the menu to stop moving; the pointer then leaves, as a hover
+      // tint still fading would differ between the two pictures.
+      await label.click({ trial: true });
+      await page.mouse.move(0, 0);
+      const box = (await label.boundingBox())!;
+      const clip = {
+        x: box.x - 3,
+        y: box.y - 3,
+        width: box.width + 6,
+        height: box.height + 6,
+      };
+      const still = { clip, animations: "disabled" as const };
+      const asDrawn = await page.screenshot(still);
+      await label.evaluate((element) => (element.style.overflow = "visible"));
+      const whole = await page.screenshot(still);
+      expect(asDrawn.equals(whole), word).toBe(true);
+    }
+  });
+});
+
 test("a company's start page on a phone has no tiles", async ({
   page,
   authenticatedPage,
