@@ -128,8 +128,8 @@ function scannerMark(hearsScanner = false) {
   return hearsScanner ? { [SCANNER_KEEP_ATTRIBUTE]: "" } : {};
 }
 
-/** The batch and best-before date a picked stock row carries, under the name. */
-function LotAndExpiry({
+/** The batch, serial and best-before date of a picked product, under its name. */
+function LotDetails({
   line,
   labels,
 }: {
@@ -139,6 +139,8 @@ function LotAndExpiry({
   const parts = [
     line.batch_number &&
       [labels.batchNumber, line.batch_number].filter(Boolean).join(": "),
+    line.serial_number &&
+      [labels.serialNumber, line.serial_number].filter(Boolean).join(": "),
     line.expiry_date &&
       [labels.expiryDate, formatDate(line.expiry_date)]
         .filter(Boolean)
@@ -146,7 +148,9 @@ function LotAndExpiry({
   ].filter(Boolean);
   if (parts.length === 0) return null;
   return (
-    <span className="block text-xs text-on-secondary">{parts.join(" · ")}</span>
+    <span className="block break-words text-xs text-on-secondary">
+      {parts.join(" · ")}
+    </span>
   );
 }
 
@@ -181,7 +185,7 @@ function LineItemChosenProduct({
           {line.brand && (
             <span className="text-xs text-on-muted">{line.brand}</span>
           )}
-          <LotAndExpiry line={line} labels={labels} />
+          <LotDetails line={line} labels={labels} />
           <OnHandNote
             onHand={line.onHand}
             quantity={line.quantity}
