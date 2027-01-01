@@ -201,10 +201,10 @@ function optionsForSlot(
   ];
 }
 
-type Message = { ok: boolean; text: string };
+type ScanFeedback = { ok: boolean; text: string };
 
 /** What the last scan did, or why it did nothing. */
-function ScanMessage({ message }: { message: Message | null }) {
+function ScanMessage({ message }: { message: ScanFeedback | null }) {
   if (!message) return null;
   return (
     <div
@@ -244,7 +244,7 @@ export default function PickupPage() {
   );
   const [code, setCode] = useState("");
   const [documentNumber, setDocumentNumber] = useState("");
-  const [message, setMessage] = useState<Message | null>(null);
+  const [message, setMessage] = useState<ScanFeedback | null>(null);
 
   const borrower = booking.data?.borrower_name;
   useEffect(() => {
