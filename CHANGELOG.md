@@ -562,6 +562,9 @@ under each release's tag:
 
 ### Fixed
 
+- **A job somebody is picking or receiving no longer reads as unassigned.** To
+  do and the work board name that person, and the **Unassigned** filter leaves
+  the job out, as does `assignee=none` in the API.
 - **The keyboard now reaches what only a mouse could.** A partner can be
   opened from the list, a file or photo can be chosen, a line of a multi-level
   recipe can be moved, and focus stays in an open window and follows you to the

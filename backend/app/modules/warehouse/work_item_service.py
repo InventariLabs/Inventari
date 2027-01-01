@@ -117,6 +117,7 @@ def _document_item(
         place_id=place.id if place else None,
         document_type=doc.type,
         document_status=doc.status,
+        stage_holder_id=stage['stage_holder_id'] if stage else None,
         stage_holder_name=stage['stage_holder_name'] if stage else None,
         origin_number=origin_number,
         stock_cover=stock_cover,
@@ -252,18 +253,17 @@ def _in_view(
     user_id: UUID,
     state: WorkItemState | None,
     assignee: str | None,
-    holder_id: UUID | None,
 ) -> bool:
     """Whether a filter shows the task.
 
     A task is a person's when assigned to them or when they hold its working
-    session (``holder_id``). ``UNASSIGNED`` asks only about assignment.
+    session. ``UNASSIGNED`` asks for the tasks that are nobody's in either sense.
     """
     if state is not None and item.state != state:
         return False
-    if assignee == UNASSIGNED and item.assignee_id is not None:
+    people = (item.assignee_id, item.stage_holder_id)
+    if assignee == UNASSIGNED and any(people):
         return False
-    people = (item.assignee_id, holder_id)
     if assignee not in (None, UNASSIGNED) and assignee not in map(str, people):
         return False
     if view == 'mine':
@@ -467,13 +467,8 @@ async def assemble_work_items_async(
             items=items[:limit],
             total=documents_total + provided_total + len(custom),
         )
-    holders = {
-        doc_id: stage['stage_holder_id'] for doc_id, stage in stage_updates.items()
-    }
     narrowed = [
-        item
-        for item in items
-        if _in_view(item, view, user.id, state, assignee, holders.get(item.source_id))
+        item for item in items if _in_view(item, view, user.id, state, assignee)
     ]
     return WorkItemsSection(items=narrowed[:limit], total=len(narrowed))
 

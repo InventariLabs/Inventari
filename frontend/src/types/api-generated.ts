@@ -40156,6 +40156,8 @@ export interface components {
             document_type?: string | null;
             /** Document Status */
             document_status?: string | null;
+            /** Stage Holder Id */
+            stage_holder_id?: string | null;
             /** Stage Holder Name */
             stage_holder_name?: string | null;
             /** Origin Number */
@@ -68172,7 +68174,7 @@ export interface operations {
                 view?: "all" | "mine" | "overdue";
                 /** @description Narrow the tasks to one board column before they are cut to the page. */
                 state?: ("todo" | "in_progress" | "done") | null;
-                /** @description Narrow the tasks to one person's (a user id) or to those for nobody (`none`) before they are cut to the page. */
+                /** @description Narrow the tasks to one person's (a user id) or to those nobody has (`none`): neither given to anyone nor being worked on. Applied before they are cut to the page. */
                 assignee?: string | null;
                 /** @description Keep the documents and put-away tasks of one warehouse (and the shelves under it). Tasks that name no place, such as orders, counts and custom tasks, are listed either way. */
                 location_id?: string | null;

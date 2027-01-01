@@ -73,6 +73,9 @@ class WorkItemSchema(BaseModel):
     #: Set on a document task, so a dispatch can be picked from the list.
     document_type: str | None = None
     document_status: str | None = None
+    #: Who holds the document's open picking or receiving session: they have
+    #: the task, whether or not it was given to anybody.
+    stage_holder_id: UUID | None = None
     stage_holder_name: str | None = None
     #: The number of the document a backorder continues.
     origin_number: str | None = None
