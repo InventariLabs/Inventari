@@ -329,6 +329,7 @@ function FullProductForm({
             {t("quantityAndDates", { defaultValue: "Dates & details" })}
           </h2>
           <UnifiedFieldRenderer
+            newProduct={product === undefined}
             fieldDefinitions={dateFields}
             formData={formData}
             onChange={onChange}

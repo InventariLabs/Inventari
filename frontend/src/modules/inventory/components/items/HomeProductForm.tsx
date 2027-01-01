@@ -126,7 +126,7 @@ function PriceField({
       <Field name="purchase_price">
         <Input
           id="purchase_price"
-          label={t("home.price")}
+          label={t("packs.price")}
           type="number"
           inputMode="decimal"
           min="0"

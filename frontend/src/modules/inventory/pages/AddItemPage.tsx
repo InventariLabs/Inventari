@@ -19,6 +19,7 @@ import {
   AccessRefused,
   MissingFieldsNote,
   useBackToScreen,
+  useIsHomeProfile,
 } from "@/module-sdk";
 import { useCanAddProduct, useCanWrite } from "@/hooks/useCanWrite";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
@@ -89,9 +90,10 @@ export default function AddItemPage() {
   });
 
   const missingId = useId();
+  const home = useIsHomeProfile();
   // The camera tab shows no fields, so it names none as missing.
   const missing =
-    activeTab === "vision" ? [] : missingProductFields(formData, t);
+    activeTab === "vision" ? [] : missingProductFields(formData, t, home);
 
   useEffect(() => {
     setHeader({

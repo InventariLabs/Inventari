@@ -19,6 +19,12 @@ import { PageHeaderContext } from "@/hooks/useModulePageHeader";
 
 import { signInWith } from "@/test/auth";
 
+const activeProfile = vi.hoisted(() => ({ seed_profile: "clean_core" }));
+
+vi.mock("@/hooks/useActiveProfile", () => ({
+  useActiveProfile: () => activeProfile,
+}));
+
 // The page asks whether this account may write before it renders the
 // form at all; rendering it signed out tests the denial instead.
 beforeEach(() => {
@@ -95,6 +101,7 @@ describe("AddItemPage — submit button", () => {
     delete quickAddStub.resolveUnitChoice;
     delete quickAddStub.saves;
     delete quickAddStub.formData;
+    activeProfile.seed_profile = "clean_core";
   });
 
   it.each([
@@ -217,5 +224,15 @@ describe("AddItemPage — submit button", () => {
     const add = await screen.findByRole("button", { name: /Add Product/i });
     expect(add).toBeDisabled();
     expect(add).toHaveAccessibleDescription("Fill in: Product name, Location.");
+  });
+
+  it("names the name field as the home form labels it", async () => {
+    activeProfile.seed_profile = "food_home";
+    quickAddStub.formData = { name: "", location_id: "" };
+    renderPage();
+
+    expect(
+      await screen.findByRole("button", { name: /Add Product/i }),
+    ).toHaveAccessibleDescription("Fill in: Name, Location.");
   });
 });

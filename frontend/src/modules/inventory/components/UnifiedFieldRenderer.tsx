@@ -44,6 +44,8 @@ interface UnifiedFieldRendererProps {
   templateUnit?: TemplateUnitPrompt | null;
   /** The record holds stock: the unit picker is disabled and says why. */
   unitLocked?: boolean;
+  /** The product is being added, so there is no stored price a change would move. */
+  newProduct?: boolean;
 }
 
 /** A refused control: marked, and pointing at the sentence that says why. */
@@ -89,6 +91,7 @@ export default function UnifiedFieldRenderer({
   onConfigureCategoryFields,
   templateUnit = null,
   unitLocked,
+  newProduct = false,
 }: UnifiedFieldRendererProps) {
   const { t } = useTranslation(["items", "common", "categories"]);
   const tDyn = makeTDynamic(t);
@@ -145,6 +148,21 @@ export default function UnifiedFieldRenderer({
           unit: unitLabel(t, priceUnit.symbol) || priceUnit.name,
         })
       : getLabel(field, tDyn);
+
+  // An amount the form does not insist on is saved as 0 when left empty: say so
+  // before the save does it.
+  const emptyAmountId = (field: FieldDefinition) =>
+    field.key === "quantity" && !field.required && !fdQuantity
+      ? `${fieldId(field)}-empty`
+      : undefined;
+  const emptyAmountNote = (field: FieldDefinition) => {
+    const id = emptyAmountId(field);
+    return id ? (
+      <p id={id} className="text-xs text-on-muted">
+        {t("items:fields.emptyAmountHint")}
+      </p>
+    ) : null;
+  };
 
   // Group quantity with unit.
   const hasQuantity = visibleFields.some((f) => f.key === "quantity");
@@ -323,6 +341,7 @@ export default function UnifiedFieldRenderer({
         // A former-currency price shows no symbol: the hint names both.
         currency={formerPriceCurrency ? null : organizationCurrency}
         error={errors[field.key]}
+        describedBy={emptyAmountId(field)}
         onChange={handleChange}
       />
     );
@@ -360,6 +379,7 @@ export default function UnifiedFieldRenderer({
                       onChange("quantity", e.target.value || null, false)
                     }
                     placeholder={getPlaceholder(field, undefined, tDyn)}
+                    aria-describedby={emptyAmountId(field)}
                     {...refusedControl(
                       errors.quantity,
                       `${fieldId(field)}-error`,
@@ -380,6 +400,7 @@ export default function UnifiedFieldRenderer({
                   />
                 </div>
               </div>
+              {emptyAmountNote(field)}
               {/* Say before the save which unit the record lands in. */}
               {templateUnit && (
                 <p
@@ -426,6 +447,8 @@ export default function UnifiedFieldRenderer({
 
             {renderField(field, fieldId(field))}
 
+            {emptyAmountNote(field)}
+
             {field.helpKey && (
               <p className="text-xs text-on-muted">{tDyn(field.helpKey)}</p>
             )}
@@ -445,7 +468,7 @@ export default function UnifiedFieldRenderer({
               </p>
             )}
 
-            {field.key === "purchase_price" && (
+            {field.key === "purchase_price" && !newProduct && (
               <p
                 className="text-xs text-on-muted"
                 data-testid="purchase-price-stock-hint"
