@@ -142,6 +142,7 @@ export function ChecklistFooter({
           className="min-w-60"
           disabled={button.disabled}
           isLoading={button.isLoading}
+          saves={button.saves ?? true}
           onClick={button.onClick}
         >
           {button.label}

@@ -1,5 +1,5 @@
 import React from "react";
-import { act, render, screen, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
@@ -9,7 +9,7 @@ import { http, HttpResponse } from "msw";
 import { server } from "@/test/mocks/server";
 import { useFormGuardStore } from "@/store/formGuardStore";
 import { signInWith, signOut } from "@/test/auth";
-import { mockPhoneViewport } from "@/test/viewport";
+import { mockPhoneViewport, mockWideViewport } from "@/test/viewport";
 import { withModules } from "@/test/moduleList";
 import { ModulesProvider } from "@/contexts/ModulesContext";
 import {
@@ -270,6 +270,43 @@ describe("the return form and the way out of the page", () => {
       await screen.findByRole("checkbox", { name: "Projektor 4K #3 · PRJ-3" }),
     ).toBeChecked();
     expect(screen.getAllByLabelText("Note")[1]).toHaveValue("");
+  });
+});
+
+describe("the repair's end date of a return", () => {
+  it("sends nothing while the field refuses what it shows", async () => {
+    mockWideViewport();
+    const sent = vi.fn();
+    server.use(
+      http.post("/api/v1/rentals/bookings/:id/return", async ({ request }) => {
+        sent(await request.json());
+        return HttpResponse.json(pickedBooking);
+      }),
+    );
+    const { user } = renderDetail();
+    await screen.findByText("Take the return");
+    await user.click(screen.getByRole("button", { name: /^Needs service/ }));
+    await user.type(screen.getByLabelText(/^What happened/), "cracked lens");
+    const until = screen.getByRole("combobox", {
+      name: "Unavailable until: date",
+    });
+    const confirm = screen.getByRole("button", { name: "Confirm the return" });
+    const year = new Date().getFullYear() + 1;
+
+    await user.type(until, `${year}-03-10`);
+    await user.tab();
+    await user.clear(until);
+    await user.type(until, "soon");
+    await user.click(confirm);
+    expect(until).toHaveFocus();
+    expect(until).toHaveValue("soon");
+    expect(sent).not.toHaveBeenCalled();
+
+    await user.clear(until);
+    await user.type(until, `${year}-03-12`);
+    await user.click(confirm);
+    await waitFor(() => expect(sent).toHaveBeenCalledOnce());
+    expect(JSON.stringify(sent.mock.calls[0][0])).toContain(`${year}-03-12`);
   });
 });
 

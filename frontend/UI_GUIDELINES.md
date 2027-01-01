@@ -781,7 +781,8 @@ import { DateInput } from "@/components/ui/DateInput";
   keeps a button that opens the sheet.
 - **A save waits for a refused date.** A form the browser validates stops by
   itself. A button that saves by its click carries `saves`: `FormSheetFooter`,
-  `ConfirmDialog` and an `ActionBar`'s due step already do.
+  `ConfirmDialog` and the due step of an `ActionBar` or of `PageActions` already
+  do. A screen that draws its due step itself passes it.
 
 #### ⛔ RULE: Never render `input[type="date"]`
 

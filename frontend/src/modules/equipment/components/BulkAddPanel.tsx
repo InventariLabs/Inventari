@@ -343,6 +343,7 @@ export default function BulkAddPanel({
           </Button>
           <Button
             type="button"
+            saves
             onClick={handleSubmit}
             disabled={
               entries.length === 0 || duplicateSerials.size > 0 || isSubmitting

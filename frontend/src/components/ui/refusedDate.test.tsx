@@ -8,6 +8,7 @@ import { Button } from "./Button";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { DateInput } from "./DateInput";
 import { FormSheetFooter } from "./FormSheetFooter";
+import { PageActions } from "./PageActions";
 import { Sheet } from "./Sheet";
 
 /** An optional date, which keeps its day while it refuses typed text. */
@@ -59,6 +60,16 @@ describe("a save by a click stops at a refused date", () => {
       <>
         <OptionalDate />
         <ActionBar next={{ label: "Save", onClick: save }} />
+      </>
+    ),
+    "a page header's due step": (save: () => void) => (
+      <>
+        <OptionalDate />
+        <PageActions
+          actions={[
+            { id: "save", label: "Save", role: "next", onSelect: save },
+          ]}
+        />
       </>
     ),
     "a form the browser does not validate": (save: () => void) => (
