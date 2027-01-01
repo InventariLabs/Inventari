@@ -563,6 +563,11 @@ under each release's tag:
 
 ### Fixed
 
+- **Recipes left allergens out of common foods.** Feta, Brie, Halloumi or
+  Oscypek suggested no milk, and many other names (croissant, mintaj, pesto,
+  Polish forms such as *mleka* and *jajek*) nothing either. The update fills the
+  recipe lines saved with no allergen; a line that already names one is not
+  changed. The list is still a suggestion from names: check the labels.
 - **A job somebody is picking or receiving no longer reads as unassigned.** To
   do and the work board name that person, and the **Unassigned** filter leaves
   the job out, as does `assignee=none` in the API.
