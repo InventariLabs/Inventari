@@ -22,6 +22,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 import app.modules.purchase_orders as purchase_orders
 from app import database
+from app.cli._qa_seed_rentals_and_kitchen import seed_rentals_and_kitchen
 from app.core.contracts import UserContextDTO
 from app.core.interceptors import interceptor_pipeline
 from app.core.public_api import core_api
@@ -555,8 +556,22 @@ async def _kitchen(seed: _Seed, product: ProductTemplate) -> None:
                         template_id=product.id,
                         quantity=Decimal('1'),
                         uom_id=product.uom_id,
-                    )
+                    ),
+                    # One line without a product, and one tag: the single row of
+                    # the unlinked ingredients and of the tags.
+                    *(
+                        []
+                        if seed.several
+                        else [
+                            RecipeIngredientCreate(
+                                name='QA salt',
+                                quantity=Decimal(1),
+                                uom_id=product.uom_id,
+                            )
+                        ]
+                    ),
                 ],
+                tags=['QA tag'],
             ),
             seed.org_id,
             seed.user.id,
@@ -751,6 +766,7 @@ async def seed_screens(
     await _kitchen(seed, product)
     await _widgets(seed)
     await _warehouse(seed, product)
+    await seed_rentals_and_kitchen(seed, product, SHORT_FORMULA)
     return seed.created
 
 
