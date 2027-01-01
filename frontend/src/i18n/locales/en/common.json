@@ -1758,15 +1758,14 @@
     "cancelled": "Dragging was cancelled. Draggable element {{id}} was dropped."
   },
   "pagination": {
-    "showing": "Showing",
     "of": "of",
-    "moreThan_one": "more than {{count}}",
-    "moreThan_other": "more than {{count}}",
-    "page": "Page",
+    "moreThan_one": "more than {{count, number}}",
+    "moreThan_other": "more than {{count, number}}",
     "rowsPerPage": "Rows per page",
-    "rows_one": "{{count}} row",
-    "rows_other": "{{count}} rows",
-    "hidden": "({{hidden}} hidden)"
+    "hidden": "{{hidden}} hidden",
+    "perPage_one": "{{count}} per page",
+    "perPage_other": "{{count}} per page",
+    "top": "Pages, above the list"
   },
   "notFound": {
     "title": "Page Not Found",

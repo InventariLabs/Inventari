@@ -13,6 +13,7 @@ import {
   PHONE_QUERY,
   PageActions,
   Pagination,
+  type PagingProps,
   PhoneListTop,
   useMediaQuery,
 } from "@/module-sdk";
@@ -145,6 +146,13 @@ export default function PurchaseOrdersPage() {
   });
   const purchaseOrders = data?.items ?? [];
   const total = data?.total ?? 0;
+  const paging = {
+    skip: list.skip,
+    limit: list.limit,
+    total,
+    onPrev: list.onPrev,
+    onNext: list.onNext,
+  };
   const confirmMutation = useConfirmPurchaseOrder();
   const cancelMutation = useCancelPurchaseOrder();
   const closeMutation = useClosePurchaseOrder();
@@ -201,6 +209,7 @@ export default function PurchaseOrdersPage() {
         active={statusFilter}
         onStatus={(status) => list.setFilter("status", status)}
         count={isError ? undefined : total}
+        paging={paging}
       />
 
       <PartnerFilterBanner
@@ -234,15 +243,7 @@ export default function PurchaseOrdersPage() {
         />
       )}
 
-      {total > list.limit && (
-        <Pagination
-          skip={list.skip}
-          limit={list.limit}
-          total={total}
-          onPrev={list.onPrev}
-          onNext={list.onNext}
-        />
-      )}
+      <Pagination {...paging} />
 
       {showCreate && (
         <PurchaseOrderFormModal
@@ -299,12 +300,14 @@ function OrderListTop({
   active,
   onStatus,
   count,
+  paging,
 }: {
   search: ListControlBarSearchProps;
   active: "ALL" | POStatus;
   onStatus: (status: string) => void;
   /** Absent while the list cannot say how many orders there are. */
   count?: number;
+  paging: PagingProps;
 }) {
   const { t } = useTranslation(["purchase_orders", "common"]);
   const isPhone = useMediaQuery(PHONE_QUERY);
@@ -318,6 +321,7 @@ function OrderListTop({
         search={search}
         primaryTabs={{ value: active, onChange: onStatus, options }}
         resultCount={count}
+        paging={paging}
       />
     );
   }

@@ -564,7 +564,6 @@ export default function CategoriesPage() {
           hidden={hidden.count}
           onPrev={onPrev}
           onNext={onNext}
-          onPageChange={(next) => setPage(next - 1)}
           onLimitChange={(next) => {
             setPageSize(next);
             setPage(0);

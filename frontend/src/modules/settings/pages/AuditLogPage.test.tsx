@@ -480,7 +480,7 @@ describe("AuditLogPage", () => {
     );
     renderPage();
 
-    expect(await screen.findByText("more than 10000")).toBeInTheDocument();
+    expect(await screen.findByText("more than 10,000")).toBeInTheDocument();
   });
 
   it("starts again from the first page when a filter changes", async () => {

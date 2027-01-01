@@ -1761,15 +1761,14 @@
     "dropped": "L'élément {{id}} a été déposé."
   },
   "pagination": {
-    "showing": "Affichage",
     "of": "sur",
-    "moreThan_one": "plus de {{count}}",
-    "moreThan_other": "plus de {{count}}",
-    "page": "Page",
+    "moreThan_one": "plus de {{count, number}}",
+    "moreThan_other": "plus de {{count, number}}",
     "rowsPerPage": "Lignes par page",
-    "rows_one": "{{count}} ligne",
-    "rows_other": "{{count}} lignes",
-    "hidden": "(masqués : {{hidden}})"
+    "hidden": "masqués : {{hidden}}",
+    "perPage_one": "{{count}} par page",
+    "perPage_other": "{{count}} par page",
+    "top": "Pages au-dessus de la liste"
   },
   "notFound": {
     "title": "Page introuvable",

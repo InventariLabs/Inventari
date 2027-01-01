@@ -5,7 +5,12 @@ import { isMarkedInvalid } from "./isMarkedInvalid";
 import { FIELD_LABEL_CLASS, RequiredStar } from "./fieldLabel";
 import { writingLineClasses } from "./writingLine";
 
-export interface NativeSelectProps extends React.SelectHTMLAttributes<HTMLSelectElement> {
+export interface NativeSelectProps extends Omit<
+  React.SelectHTMLAttributes<HTMLSelectElement>,
+  "size"
+> {
+  /** The height of `Button size="sm"`. */
+  size?: "sm";
   label?: string;
   error?: string;
   /** Field hint under the control, wired to the select through
@@ -25,6 +30,10 @@ export interface NativeSelectProps extends React.SelectHTMLAttributes<HTMLSelect
    * without `field-sizing` support it is as wide as the longest option.
    */
   rowIcon?: React.ReactNode;
+}
+
+function sizeClasses(size: NativeSelectProps["size"]) {
+  return size === "sm" ? "h-control-sm md:h-8 py-0" : undefined;
 }
 
 /** Nearer the edge where the select has no box, and smaller in a list's row. */
@@ -55,6 +64,7 @@ const NativeSelect = React.forwardRef<HTMLSelectElement, NativeSelectProps>(
       plain = false,
       line,
       rowIcon,
+      size,
       id,
       required,
       "aria-required": ariaRequired,
@@ -107,6 +117,7 @@ const NativeSelect = React.forwardRef<HTMLSelectElement, NativeSelectProps>(
             "dark:[color-scheme:dark]",
             plain &&
               "w-auto max-w-full border-0 bg-transparent pl-2 pr-8 text-right text-xs text-on-secondary focus:ring-ring [text-align-last:right]",
+            sizeClasses(size),
             writingLineClasses(
               line,
               "w-auto max-w-full py-0 md:h-8 [field-sizing:content]",

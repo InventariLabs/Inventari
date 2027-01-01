@@ -80,7 +80,5 @@ export function useDocumentHistory() {
       setOffset((o) =>
         o + PAGE_SIZE < (data?.total ?? 0) ? o + PAGE_SIZE : o,
       ),
-    onPageChange: (page: number) =>
-      setOffset(Math.max(0, (page - 1) * PAGE_SIZE)),
   };
 }

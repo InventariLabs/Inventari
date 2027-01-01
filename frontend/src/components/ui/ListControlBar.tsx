@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { LayoutGrid, List, Search, X, SlidersHorizontal } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/Input";
+import { PaginationArrows, type PagingProps } from "@/components/ui/Pagination";
 import { ScrollRow } from "@/components/ui/ScrollRow";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/Tabs";
 
@@ -67,6 +68,8 @@ export interface ListControlBarProps {
   resultCountLabel?: string;
   /** The list stopped counting at `resultCount`: it says "more than". */
   resultCountCapped?: boolean;
+  /** The list's paging: arrows beside the count, where the window has room. */
+  paging?: PagingProps;
   /**
    * Actions at the end of the first row; a node, so a caller can pass e.g. a
    * `<label>` wrapping a file input. Use a fragment for several.
@@ -219,22 +222,24 @@ function ResultCount({
   count,
   label,
   capped = false,
+  paging,
   className,
 }: {
   count: number;
   label?: string;
   capped?: boolean;
+  paging?: PagingProps;
   className?: string;
 }) {
   const { t } = useTranslation("common");
   const number = capped
     ? t("common:pagination.moreThan", { count })
     : String(count);
-  return (
+  const text = (
     <span
       className={cn(
         "shrink-0 text-xs font-medium text-on-secondary",
-        className,
+        !paging && className,
       )}
     >
       {label
@@ -242,6 +247,13 @@ function ResultCount({
         : capped
           ? number
           : t("common:results", { count })}
+    </span>
+  );
+  if (!paging) return text;
+  return (
+    <span className={cn("flex shrink-0 items-center gap-3", className)}>
+      {text}
+      <PaginationArrows {...paging} />
     </span>
   );
 }
@@ -256,12 +268,14 @@ function SecondaryRow({
   count,
   countLabel,
   countCapped,
+  paging,
 }: {
   filters?: ListControlBarSecondaryFilter[];
   filtersLabel?: string;
   count?: number;
   countLabel?: string;
   countCapped?: boolean;
+  paging?: PagingProps;
 }) {
   return (
     // `gap-3` gives the fade room to read as "more to scroll". Below `sm:` the
@@ -288,6 +302,7 @@ function SecondaryRow({
           count={count}
           label={countLabel}
           capped={countCapped}
+          paging={paging}
           className="order-first sm:order-none sm:ml-auto"
         />
       )}
@@ -381,6 +396,7 @@ export function ListControlBar({
   resultCount,
   resultCountLabel,
   resultCountCapped,
+  paging,
   primaryAction,
   className,
 }: ListControlBarProps) {
@@ -452,6 +468,7 @@ export function ListControlBar({
               count={resultCount}
               label={resultCountLabel}
               capped={resultCountCapped}
+              paging={paging}
               className="sm:ml-auto sm:self-center"
             />
           )}
@@ -465,6 +482,7 @@ export function ListControlBar({
           count={countInRow1 ? undefined : resultCount}
           countLabel={resultCountLabel}
           countCapped={resultCountCapped}
+          paging={paging}
         />
       )}
     </div>

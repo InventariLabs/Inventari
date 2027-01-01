@@ -533,7 +533,6 @@ function Layout() {
               total={128}
               onPrev={() => setSkip(Math.max(0, skip - 20))}
               onNext={() => setSkip(skip + 20)}
-              onPageChange={(page) => setSkip((page - 1) * 20)}
             />
           </div>
         </S>

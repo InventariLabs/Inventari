@@ -154,7 +154,7 @@ export default function OrdersPage() {
 
       <QueryResult query={orders}>
         {(page) => (
-          <>
+          <div>
             {page.items.length === 0 ? (
               filtered ? (
                 <EmptyState
@@ -253,7 +253,7 @@ export default function OrdersPage() {
               onPrev={paging.goPrev}
               onNext={() => paging.goNext(page.next_cursor)}
             />
-          </>
+          </div>
         )}
       </QueryResult>
     </div>

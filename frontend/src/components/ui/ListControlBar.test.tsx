@@ -336,7 +336,9 @@ describe("ListControlBar", () => {
           resultCountCapped
         />,
       );
-      expect(screen.getByText("more than 10000 movements")).toBeInTheDocument();
+      expect(
+        screen.getByText("more than 10,000 movements"),
+      ).toBeInTheDocument();
     });
 
     /**

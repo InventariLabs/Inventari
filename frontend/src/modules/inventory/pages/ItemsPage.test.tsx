@@ -416,8 +416,6 @@ describe("ItemsPage — module-owned data is an organization policy", () => {
     expect(
       await screen.findByText(/2 positions that belong to modules are hidden/),
     ).not.toHaveTextContent(/turn on/i);
-    // And the pager's total says it is not the whole.
-    expect(screen.getByText(/\(2 hidden\)/)).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: /open settings/i }),
     ).toBeInTheDocument();

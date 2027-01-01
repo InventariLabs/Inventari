@@ -394,6 +394,7 @@ export { useStoragesTree } from "@/hooks/queries/useStoragesTree";
 export type { LocationOption } from "@/hooks/useLocationPicker";
 export { useDebounce, useDebouncedCallback } from "@/hooks/useDebounce";
 export { default as Pagination } from "@/components/ui/Pagination";
+export type { PagingProps } from "@/components/ui/Pagination";
 // The page state of a list the server pages by the last row seen: the cursors
 // of the pages visited, and the first page again when the question changes.
 export { useKeysetPaging } from "@/hooks/useKeysetPaging";

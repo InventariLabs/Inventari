@@ -127,7 +127,7 @@ describe("AuditCampaignsPage — pagination", () => {
     expect(await screen.findByText("Campaign 1")).toBeInTheDocument();
     expect(screen.getByText("Campaign 10")).toBeInTheDocument();
     expect(screen.queryByText("Campaign 11")).not.toBeInTheDocument();
-    expect(screen.getByText("1 / 3")).toBeInTheDocument();
+    expect(screen.getByText("1–10")).toBeInTheDocument();
   });
 
   it("pages forward to the next batch of campaigns", async () => {
@@ -142,7 +142,7 @@ describe("AuditCampaignsPage — pagination", () => {
     await user.click(screen.getByRole("button", { name: /next/i }));
 
     expect(await screen.findByText("Campaign 11")).toBeInTheDocument();
-    expect(screen.getByText("2 / 3")).toBeInTheDocument();
+    expect(screen.getByText("11–20")).toBeInTheDocument();
     expect(screen.queryByText("Campaign 1")).not.toBeInTheDocument();
   });
 });

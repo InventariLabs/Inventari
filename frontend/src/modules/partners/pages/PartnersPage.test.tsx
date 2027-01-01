@@ -185,7 +185,7 @@ describe("PartnersPage pagination", () => {
   it("renders the pager when total exceeds the limit", async () => {
     render(<PartnersPage />);
     await waitFor(() => {
-      expect(screen.getByText("1 / 2")).toBeInTheDocument();
+      expect(screen.getByText("1–25")).toBeInTheDocument();
     });
   });
 
@@ -195,14 +195,14 @@ describe("PartnersPage pagination", () => {
     await waitFor(() => {
       expect(screen.getByText("Partner 1")).toBeInTheDocument();
     });
-    expect(screen.queryByText(/\d+ \/ \d+/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /next/i })).toBeNull();
   });
 
   it("advances to page 2 and requests offset 25", async () => {
     const user = userEvent.setup();
     render(<PartnersPage />);
     await waitFor(() => {
-      expect(screen.getByText("1 / 2")).toBeInTheDocument();
+      expect(screen.getByText("1–25")).toBeInTheDocument();
     });
     await user.click(screen.getByRole("button", { name: /next/i }));
     await waitFor(() => {

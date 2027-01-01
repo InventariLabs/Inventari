@@ -157,9 +157,8 @@ describe("StockAsOfPage — exports, paging and the retry", () => {
     await user.click(screen.getByRole("button", { name: /previous/i }));
     expect(last()).toMatchObject({ offset: 0 });
 
-    const page = screen.getByRole("spinbutton", { name: /page/i });
-    await user.clear(page);
-    await user.type(page, "3{Enter}");
+    await user.click(screen.getByRole("button", { name: /next/i }));
+    await user.click(screen.getByRole("button", { name: /next/i }));
     expect(last()).toMatchObject({ offset: 100 });
 
     await user.click(screen.getByRole("combobox", { name: "As of" }));

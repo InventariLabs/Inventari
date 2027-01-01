@@ -1761,15 +1761,14 @@
     "dropped": "El elemento {{id}} se soltó."
   },
   "pagination": {
-    "showing": "Mostrando",
     "of": "de",
-    "moreThan_one": "más de {{count}}",
-    "moreThan_other": "más de {{count}}",
-    "page": "Página",
+    "moreThan_one": "más de {{count, number}}",
+    "moreThan_other": "más de {{count, number}}",
     "rowsPerPage": "Filas por página",
-    "rows_one": "{{count}} fila",
-    "rows_other": "{{count}} filas",
-    "hidden": "(ocultos: {{hidden}})"
+    "hidden": "ocultos: {{hidden}}",
+    "perPage_one": "{{count}} por página",
+    "perPage_other": "{{count}} por página",
+    "top": "Páginas encima de la lista"
   },
   "notFound": {
     "title": "Página no encontrada",

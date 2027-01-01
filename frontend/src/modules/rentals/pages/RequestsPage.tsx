@@ -223,7 +223,6 @@ function RequestSection(props: SectionProps) {
           total={total}
           onPrev={() => onPage(page - 1)}
           onNext={() => onPage(page + 1)}
-          onPageChange={(next) => onPage(next - 1)}
         />
       ) : null}
     </section>

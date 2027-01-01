@@ -144,6 +144,14 @@ export default function RecipeCatalogPage() {
     </Button>
   ) : undefined;
 
+  const paging = {
+    skip,
+    limit: list.limit,
+    total,
+    onPrev: list.onPrev,
+    onNext: list.onNext,
+  };
+
   return (
     <div className="flex flex-col gap-2 md:gap-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
       <ReadOnlyNotice module="maker" />
@@ -186,6 +194,7 @@ export default function RecipeCatalogPage() {
           }))}
           viewToggle={{ mode: viewMode, onChange: setViewMode }}
           resultCount={total > 0 ? total : undefined}
+          paging={paging}
         />
       )}
 
@@ -196,70 +205,69 @@ export default function RecipeCatalogPage() {
         <MakerResultWidget />
       </div>
 
-      {/* The shared component draws loading, error-with-retry and empty. */}
-      <QueryResult<RecipeCatalogResponse> query={query}>
-        {(data) =>
-          data.items.length === 0 ? (
-            <EmptyState
-              icon={FlaskConical}
-              title={
-                search ? t("catalog.noMatches.title") : t("catalog.empty.title")
-              }
-              description={
-                search
-                  ? t("catalog.noMatches.subtitle", { query: search })
-                  : canManage
-                    ? t("catalog.empty.subtitle")
-                    : t("catalog.empty.subtitleReadOnly")
-              }
-              primaryAction={search ? undefined : newRecipeButton}
-            />
-          ) : isPhone ? (
-            <PhoneList>
-              {data.items.map((recipe) => (
-                <RecipePhoneRow
-                  key={recipe.id}
-                  recipe={recipe}
-                  showMain={productsWithSeveralRecipes(data.items).has(
-                    recipe.output_template_id,
-                  )}
-                  onProduce={produce}
-                />
-              ))}
-            </PhoneList>
-          ) : viewMode === "list" ? (
-            <RecipeTable
-              recipes={data.items}
-              sort={sort}
-              onSortByName={() =>
-                list.setFilter("sort", sort === "name" ? "newest" : "name")
-              }
-              onProduce={produce}
-            />
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {data.items.map((recipe, _i, all) => (
-                <RecipeCard
-                  key={recipe.id}
-                  recipe={recipe}
-                  showMain={productsWithSeveralRecipes(all).has(
-                    recipe.output_template_id,
-                  )}
-                  onProduce={produce}
-                />
-              ))}
-            </div>
-          )
-        }
-      </QueryResult>
+      {/* One block, so the paging line keeps its own distance from the rows. */}
+      <div>
+        {/* The shared component draws loading, error-with-retry and empty. */}
+        <QueryResult<RecipeCatalogResponse> query={query}>
+          {(data) =>
+            data.items.length === 0 ? (
+              <EmptyState
+                icon={FlaskConical}
+                title={
+                  search
+                    ? t("catalog.noMatches.title")
+                    : t("catalog.empty.title")
+                }
+                description={
+                  search
+                    ? t("catalog.noMatches.subtitle", { query: search })
+                    : canManage
+                      ? t("catalog.empty.subtitle")
+                      : t("catalog.empty.subtitleReadOnly")
+                }
+                primaryAction={search ? undefined : newRecipeButton}
+              />
+            ) : isPhone ? (
+              <PhoneList>
+                {data.items.map((recipe) => (
+                  <RecipePhoneRow
+                    key={recipe.id}
+                    recipe={recipe}
+                    showMain={productsWithSeveralRecipes(data.items).has(
+                      recipe.output_template_id,
+                    )}
+                    onProduce={produce}
+                  />
+                ))}
+              </PhoneList>
+            ) : viewMode === "list" ? (
+              <RecipeTable
+                recipes={data.items}
+                sort={sort}
+                onSortByName={() =>
+                  list.setFilter("sort", sort === "name" ? "newest" : "name")
+                }
+                onProduce={produce}
+              />
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                {data.items.map((recipe, _i, all) => (
+                  <RecipeCard
+                    key={recipe.id}
+                    recipe={recipe}
+                    showMain={productsWithSeveralRecipes(all).has(
+                      recipe.output_template_id,
+                    )}
+                    onProduce={produce}
+                  />
+                ))}
+              </div>
+            )
+          }
+        </QueryResult>
 
-      <Pagination
-        skip={skip}
-        limit={list.limit}
-        total={total}
-        onPrev={list.onPrev}
-        onNext={list.onNext}
-      />
+        <Pagination {...paging} />
+      </div>
     </div>
   );
 }

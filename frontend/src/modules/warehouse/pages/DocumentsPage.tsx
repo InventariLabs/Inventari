@@ -82,7 +82,6 @@ export default function DocumentsPage() {
     clearFilters,
     onPrev,
     onNext,
-    onPageChange,
     onLimitChange,
     isError,
     error,
@@ -301,7 +300,6 @@ export default function DocumentsPage() {
         total={total}
         onPrev={onPrev}
         onNext={onNext}
-        onPageChange={onPageChange}
         onLimitChange={onLimitChange}
       />
 

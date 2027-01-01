@@ -127,16 +127,15 @@ describe("AssetListPage", () => {
     expect(lastSkip).toBe(0);
 
     // The server-driven total ("60 assets") is rendered, not items.length.
-    // The pagination "page 1 / 2" indicator is present (server has 60/50=2 pages).
+    // The pager names the rows of the first of the server's two pages.
     await waitFor(() => {
       expect(screen.getByText(/60 assets/)).toBeInTheDocument();
-      expect(screen.getByText(/1 \/ 2/)).toBeInTheDocument();
+      expect(screen.getByText("1–50")).toBeInTheDocument();
     });
 
-    // Both pagination buttons exist; Prev is disabled on page 1, Next is enabled.
-    const prevButton = screen.getByRole("button", { name: /previous/i });
+    // Page one has nowhere to go back to, and Next is enabled.
     const nextButton = screen.getByRole("button", { name: /next/i });
-    expect(prevButton).toBeDisabled();
+    expect(screen.queryByRole("button", { name: /previous/i })).toBeNull();
     expect(nextButton).not.toBeDisabled();
   });
 
