@@ -369,7 +369,7 @@
     "supplierRequired": "Lieferant ist für diesen Dokumenttyp erforderlich",
     "sourceLocationRequired": "Quell-Lagerort ist für diesen Dokumenttyp erforderlich",
     "targetLocationRequired": "Ziel-Lagerort ist für diesen Dokumenttyp erforderlich",
-    "lineNameRequired": "Jede manuelle Position benötigt einen Artikelnamen",
+    "lineProductRequired": "Wählen Sie ein Produkt",
     "itemIdRequiredForDispatch": "Diese Position muss den Bestand nennen, von dem sie abgeht — wählen Sie ihn im Quelllagerort",
     "recordStandsElsewhere": "Dieser Bestand liegt an einem anderen Lagerort als dem gewählten — wählen Sie die Position im gewählten Lagerort neu oder ändern Sie den Lagerort",
     "recordPlaceChecking": "Es wird noch geprüft, wo dieser Bestand liegt — versuchen Sie es gleich noch einmal",

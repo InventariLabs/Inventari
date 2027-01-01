@@ -718,9 +718,7 @@ describe("DocumentFormModal", () => {
     expect(
       screen.getByText("To location is required for this document type"),
     ).toBeInTheDocument();
-    expect(
-      screen.getByText("Each manual line requires an item name"),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Choose a product")).toBeInTheDocument();
     expect(createMutate).not.toHaveBeenCalled();
   });
 
@@ -763,9 +761,7 @@ describe("DocumentFormModal", () => {
     expect(
       screen.getByText("To location is required for this document type"),
     ).toBeInTheDocument();
-    expect(
-      screen.getByText("Each manual line requires an item name"),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Choose a product")).toBeInTheDocument();
 
     // Fix the partner: partner error disappears, target + line-name remain.
     const [partnerSelect, targetSelect] = screen.getAllByRole("combobox");
@@ -791,9 +787,7 @@ describe("DocumentFormModal", () => {
         screen.queryByText("To location is required for this document type"),
       ).not.toBeInTheDocument();
     });
-    expect(
-      screen.getByText("Each manual line requires an item name"),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Choose a product")).toBeInTheDocument();
 
     // Type a name in the line: line-name error disappears. No submit.
     const lineNameInput = screen.getAllByPlaceholderText("Item")[0];
@@ -801,9 +795,7 @@ describe("DocumentFormModal", () => {
       await user.type(lineNameInput, "Widget");
     });
     await waitFor(() => {
-      expect(
-        screen.queryByText("Each manual line requires an item name"),
-      ).not.toBeInTheDocument();
+      expect(screen.queryByText("Choose a product")).not.toBeInTheDocument();
     });
     expect(createMutate).not.toHaveBeenCalled();
   });

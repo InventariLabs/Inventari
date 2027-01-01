@@ -369,7 +369,7 @@
     "supplierRequired": "Supplier is required for this document type",
     "sourceLocationRequired": "From location is required for this document type",
     "targetLocationRequired": "To location is required for this document type",
-    "lineNameRequired": "Each manual line requires an item name",
+    "lineProductRequired": "Choose a product",
     "itemIdRequiredForDispatch": "This line has to name the stock it comes from — pick it from the source location",
     "recordStandsElsewhere": "This stock stands in another location than the chosen one — pick the line again from the chosen location, or change the location",
     "recordPlaceChecking": "Still checking where this stock stands — try again in a moment",

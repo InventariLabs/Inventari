@@ -419,7 +419,7 @@
     "supplierRequired": "Dostawca jest wymagany dla tego typu dokumentu",
     "sourceLocationRequired": "Miejsce źródłowe jest wymagane dla tego typu dokumentu",
     "targetLocationRequired": "Miejsce docelowe jest wymagane dla tego typu dokumentu",
-    "lineNameRequired": "Każda ręczna pozycja wymaga nazwy",
+    "lineProductRequired": "Wybierz produkt",
     "itemIdRequiredForDispatch": "Ta pozycja musi wskazać stan, z którego schodzi — wybierz go z miejsca źródłowego",
     "recordStandsElsewhere": "Ten stan leży w innym miejscu niż wybrane — wybierz pozycję ponownie z wybranego miejsca albo zmień miejsce",
     "recordPlaceChecking": "Sprawdzam jeszcze, gdzie leży ten stan — spróbuj za chwilę",

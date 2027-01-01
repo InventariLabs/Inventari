@@ -590,7 +590,7 @@ describe("useDocumentWorkspaceState", () => {
       );
     });
 
-    it("includes lineNameRequired when line has no name or item_id", () => {
+    it("asks for a product when the line has no name or item_id", () => {
       const { result } = renderWorkspace(() =>
         useDocumentWorkspaceState({ initialType: "IN" }),
       );
@@ -598,7 +598,7 @@ describe("useDocumentWorkspaceState", () => {
       act(() => result.current.setTargetLocationId("l1"));
       const errs = result.current.validateForm();
       // Aggregate: also no source for IN, but source is not required → only line.
-      expect(Object.values(errs)).toContain("errors.lineNameRequired");
+      expect(Object.values(errs)).toContain("errors.lineProductRequired");
     });
 
     it("returns an empty object when all required fields are filled", () => {
@@ -663,6 +663,31 @@ describe("useDocumentWorkspaceState", () => {
       },
     );
 
+    // One sentence for the untouched line, whether or not the type takes its
+    // goods from a stock record.
+    it.each([
+      "OUT",
+      "INTERNAL_OUT",
+      "INT",
+      "SCRAP",
+      "IN",
+      "INTERNAL_IN",
+    ] as const)(
+      "asks for a product on a blank line of a %s document",
+      (type) => {
+        const { result } = renderWorkspace(() =>
+          useDocumentWorkspaceState({ initialType: type }),
+        );
+        const lineKey = result.current.lines[0]._key;
+        const onLine = Object.entries(result.current.validateForm()).filter(
+          ([field]) => field.startsWith("line."),
+        );
+        expect(onLine).toEqual([
+          [`line.${lineKey}.name`, "errors.lineProductRequired"],
+        ]);
+      },
+    );
+
     it("returns ALL applicable errors at once (full list)", () => {
       const { result } = renderWorkspace(() =>
         useDocumentWorkspaceState({ initialType: "IN" }),
@@ -677,7 +702,7 @@ describe("useDocumentWorkspaceState", () => {
       );
       expect(errs).toHaveProperty(
         `line.${lineKey}.name`,
-        "errors.lineNameRequired",
+        "errors.lineProductRequired",
       );
     });
   });
