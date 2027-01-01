@@ -174,6 +174,7 @@ export default function WmsShortReceiveDialog({
     <Sheet
       open={!hidden}
       onClose={onCancel}
+      dismissible={!isLoading}
       zIndex="modal-nested"
       maxWidth="md"
       aria-label={t("receiving.short.title")}

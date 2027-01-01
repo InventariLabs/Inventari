@@ -630,7 +630,9 @@ export default function WmsReceivingView({
             confirmSurplus,
           ),
       );
-    setLotExpiryAsk(question);
+    // A failed request answers nothing: the question it was sent from stays, with
+    // what was typed in it.
+    if (result) setLotExpiryAsk(question);
     // The product is known already: the phone shows its card while the question
     // about its lot is open.
     if (question) return result;

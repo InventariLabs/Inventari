@@ -73,6 +73,7 @@ export default function WmsLotExpiryDialog({
     <Sheet
       open
       onClose={onCancel}
+      dismissible={!isLoading}
       zIndex={zIndex}
       maxWidth="md"
       aria-label={t("receiving.lotExpiry.title")}

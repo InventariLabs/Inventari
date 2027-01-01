@@ -277,7 +277,9 @@ export default function WmsReceivingPending({
     try {
       document = await createDraft.mutateAsync({ data: payload });
     } catch (failure) {
-      setError(extractApiError(failure, t("receive.errors.saveFailed")));
+      setError(
+        extractApiError(failure, t("receiving.error.short_receive_failed")),
+      );
       setSubmitting(false);
       return null;
     }
@@ -617,27 +619,29 @@ export default function WmsReceivingPending({
           toast(t("receiving.toast.nothing_received"));
           onClose();
         }}
-        onReportHeld={(line, quantity, tracking) =>
-          setHeld({ line, quantity, tracking })
-        }
-        onSplitLots={(line, quantity, tracking) =>
-          setSplitting({ line, quantity, tracking })
-        }
+        onReportHeld={(line, quantity, tracking) => {
+          setError(null);
+          setHeld({ line, quantity, tracking });
+        }}
+        onSplitLots={(line, quantity, tracking) => {
+          setError(null);
+          setSplitting({ line, quantity, tracking });
+        }}
         onComplete={() => undefined}
         onClose={onClose}
         onCameraChange={(open) => {
           cameraOpen.current = open;
         }}
       />
+      {/* Both sheets stay open over their save: a failure leaves what was typed,
+          and on success the receipt's page replaces this one. */}
       {held && (
         <WmsShortReceiveDialog
           line={held.line}
           initialQuantity={held.quantity}
           isLoading={submitting}
           serverError={error}
-          onConfirm={(id, qty, code, reason, replaceScans, heldQty) => {
-            const tracking = held.tracking;
-            setHeld(null);
+          onConfirm={(id, qty, code, reason, replaceScans, heldQty) =>
             void firstCount(
               id,
               qty,
@@ -645,9 +649,9 @@ export default function WmsReceivingPending({
               reason,
               replaceScans ?? false,
               heldQty,
-              tracking,
-            );
-          }}
+              held.tracking,
+            )
+          }
           onCancel={() => setHeld(null)}
         />
       )}
@@ -659,13 +663,17 @@ export default function WmsReceivingPending({
             initialLot={splitting.tracking}
             isLoading={submitting}
             serverError={error}
-            onConfirm={(total, parts) => {
-              const lineId = splitting.line.id;
-              setSplitting(null);
-              void firstCount(lineId, total, "", undefined, true, undefined, {
-                parts,
-              });
-            }}
+            onConfirm={(total, parts) =>
+              void firstCount(
+                splitting.line.id,
+                total,
+                "",
+                undefined,
+                true,
+                undefined,
+                { parts },
+              )
+            }
             onCancel={() => setSplitting(null)}
           />
         </Suspense>
@@ -677,6 +685,7 @@ export default function WmsReceivingPending({
           lines={provisionalLines}
           onPick={(line, tracking) => {
             setCarton(null);
+            setError(null);
             setHeld({
               line,
               quantity: Number(line.received_quantity),

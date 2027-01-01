@@ -54,7 +54,7 @@ interface DocumentDetailModalsProps {
   onConfirmCancel: () => void;
   onCompleteDocument?: (id: string) => void;
   unitMismatch?: UnitMismatchPrompt | null;
-  onUnitMismatchConfirm?: () => void;
+  onUnitMismatchConfirm?: () => unknown;
   onUnitMismatchClose?: () => void;
   /**
    * The receipt line whose lot a completion or one-step posting waits on: its
@@ -74,6 +74,8 @@ function ReceiptLotQuestion({ ask }: { ask: ReceiptExpiryPrompt }) {
         product={product}
         {...conflict}
         zIndex="modal"
+        isLoading={ask.isLoading}
+        serverError={ask.serverError}
         onChoose={ask.onChoose}
         onCancel={ask.onClose}
       />
@@ -85,7 +87,8 @@ function ReceiptLotQuestion({ ask }: { ask: ReceiptExpiryPrompt }) {
       // line is another pack, not an answer to reuse.
       key={lineId}
       productName={product}
-      isLoading={false}
+      isLoading={ask.isLoading}
+      serverError={ask.serverError}
       zIndex="modal"
       onConfirm={ask.onConfirm}
       onCancel={ask.onClose}
@@ -287,6 +290,7 @@ export default function DocumentDetailModals({
           confirmLabel={t("unitMismatch.confirm")}
           cancelLabel={t("unitMismatch.cancel")}
           onConfirm={onUnitMismatchConfirm}
+          errorFallback={t("errors.completeFailed")}
           onCancel={onUnitMismatchClose}
         />
       )}

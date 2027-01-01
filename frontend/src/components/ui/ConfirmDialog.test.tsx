@@ -152,6 +152,26 @@ describe("ConfirmDialog", () => {
     expect(baseProps.onCancel).not.toHaveBeenCalled();
   });
 
+  it("ignores Escape while the operation runs, so its failure is still said", async () => {
+    let fail: (reason: Error) => void = () => {};
+    const onConfirm = () =>
+      new Promise((_resolve, reject) => {
+        fail = reject;
+      });
+    render(<ConfirmDialog {...baseProps} onConfirm={onConfirm} />);
+    fireEvent.click(screen.getByText("Confirm"));
+
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(baseProps.onCancel).not.toHaveBeenCalled();
+
+    fail(new ReadableError("Nothing was saved."));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Nothing was saved.",
+    );
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(baseProps.onCancel).toHaveBeenCalledTimes(1);
+  });
+
   it("shows a ReadableError as written", async () => {
     // Not every failure is a failed request. A bulk endpoint can answer 200
     // having done nothing the reader asked for, and the sentence explaining

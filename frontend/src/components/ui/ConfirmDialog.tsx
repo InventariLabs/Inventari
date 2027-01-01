@@ -298,7 +298,8 @@ export function ConfirmDialog({
     <AlertDialog
       open={open}
       onOpenChange={(isOpen) => {
-        if (isOpen || answeredRef.current) return;
+        // Escape while the work runs would leave its failure nowhere to be said.
+        if (isOpen || answeredRef.current || busy) return;
         onCancel();
       }}
     >
