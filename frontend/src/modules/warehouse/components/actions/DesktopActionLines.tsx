@@ -20,6 +20,9 @@ import type { ActionDraft } from "@/modules/warehouse/hooks/useActionDraft";
 
 interface DesktopActionLinesProps {
   draft: ActionDraft;
+  /** The chosen source's name, and the way to choose another. */
+  sourceName?: string;
+  onChangeSource: () => void;
   /** A location label scanned where a product was expected. */
   onLocationScanned?: (locationId: string, name: string) => void;
   /** Other modules' fields under each line, where the screen opens them. */
@@ -37,6 +40,8 @@ interface DesktopActionLinesProps {
  */
 export default function DesktopActionLines({
   draft,
+  sourceName,
+  onChangeSource,
   onLocationScanned,
   renderLineExtra,
   wholeRecord,
@@ -109,6 +114,8 @@ export default function DesktopActionLines({
         partnerId={workspace.partnerId}
         documentType={workspace.docType}
         stockLocationId={stockLocationId}
+        stockLocationName={sourceName}
+        onChangeSource={onChangeSource}
         needsStockRow={workspace.requiresItemId}
         mergeStockRows={workspace.splitsAcrossRecords}
         wholeRecord={wholeRecord}

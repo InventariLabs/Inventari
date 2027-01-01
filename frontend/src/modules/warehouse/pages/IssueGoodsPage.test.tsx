@@ -104,10 +104,13 @@ const saffron = {
   uom_symbol: "g",
 };
 
+/** Set by a test whose search finds nothing on the chosen shelf. */
+const onlyElsewhere = vi.hoisted(() => ({ rows: [] as object[] }));
+
 vi.mock("@/modules/warehouse/hooks/useProductSearch", () => ({
   useProductSearch: () => ({
-    results: [rice, saffron],
-    elsewhere: [],
+    results: onlyElsewhere.rows.length ? [] : [rice, saffron],
+    elsewhere: onlyElsewhere.rows,
     isLoading: false,
     error: null,
     search: vi.fn(),
@@ -212,6 +215,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   profile.valueTracking = false;
   window.localStorage.clear();
+  onlyElsewhere.rows = [];
   storagesTree.calls = serveLocations([
     { id: "wh", name: "Main Warehouse" },
     { id: "shelf-a", name: "Shelf A", parent_id: "wh" },
@@ -879,6 +883,44 @@ describe("IssueGoodsPage", () => {
       "shelf-a",
     );
   }
+
+  it.each([
+    ["on a desktop", false, /Item/],
+    ["on a phone", true, /Scan or type a name/],
+  ])(
+    "says %s that the search covers the chosen place, and opens that field",
+    async (_screen, phone, searchField) => {
+      onlyElsewhere.rows = [{ ...rice, location_name: "Shelf B" }];
+      vi.mocked(mediaQuery.useMediaQuery).mockReturnValue(phone);
+      const user = userEvent.setup();
+      renderPage();
+      await chooseShelf(user);
+      const opened = vi.fn();
+      screen
+        .getByRole("combobox", { name: "From location" })
+        .addEventListener("click", opened);
+
+      await user.type(
+        await screen.findByRole(phone ? "textbox" : "combobox", {
+          name: searchField,
+        }),
+        "rice",
+      );
+
+      expect(
+        await screen.findByText("Products in Shelf A"),
+      ).toBeInTheDocument();
+      expect(screen.getByText("in Shelf B")).toBeInTheDocument();
+      // A screen that refuses a typed name presents none as a line.
+      expect(
+        screen.queryByTestId("line-item-adhoc-badge-0"),
+      ).not.toBeInTheDocument();
+      await user.click(
+        screen.getByRole("button", { name: "Change source location" }),
+      );
+      expect(opened).toHaveBeenCalled();
+    },
+  );
 
   it("says what the shelf holds under a line added by a typed code", async () => {
     scanSweetcorn();

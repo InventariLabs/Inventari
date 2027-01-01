@@ -50,6 +50,11 @@ interface UseDocumentScannerOptions {
    * the scan is left unhandled.
    */
   onLocationScanned?: (locationId: string, name: string) => void;
+  /**
+   * A code nothing matches. `true`: the screen shows that itself, so no
+   * "unknown code" is said.
+   */
+  onUnrecognized?: (code: string) => boolean;
 }
 
 type ScannedRecord = NonNullable<
@@ -202,6 +207,7 @@ export function useDocumentScanner({
   stock,
   announceAdded = true,
   onLocationScanned,
+  onUnrecognized,
 }: UseDocumentScannerOptions) {
   const { t } = useTranslation("warehouse");
   const stockLocationId = stock?.locationId;
@@ -391,8 +397,8 @@ export function useDocumentScanner({
       await addScannedProduct(result, code);
       return true;
     },
-    acceptUnrecognized: () => {
-      toast(t("scan.unknownCode"));
+    acceptUnrecognized: (code) => {
+      if (!onUnrecognized?.(code)) toast(t("scan.unknownCode"));
       return true;
     },
   });

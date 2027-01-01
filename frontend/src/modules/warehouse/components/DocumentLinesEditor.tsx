@@ -23,6 +23,7 @@ import {
   type ReceiptDraftLine,
 } from "@/modules/warehouse/components/documentFormShared";
 import { useProductSearch } from "@/modules/warehouse/hooks/useProductSearch";
+import { useSearchScope } from "@/modules/warehouse/hooks/useSearchScope";
 import {
   documentsApi,
   type PriceHint,
@@ -309,6 +310,13 @@ export function DocumentLinesEditor({
     merge: mergeStockRows,
     partnerId,
   });
+  const { scope, emptyMessage } = useSearchScope({
+    locationId: stockLocationId,
+    locationName: stockLocationName,
+    onChangeLocation: onChangeSource,
+    elsewhere,
+    reserved,
+  });
 
   const lineItems = useMemo<LineItem[]>(
     () => lines.map((line) => ({ ...line, key: line._key })),
@@ -344,22 +352,15 @@ export function DocumentLinesEditor({
     taxRatePlaceholder: defaultTaxRate,
     removeLine: t("lines.removeLine"),
     clearProduct: t("common:actions.clear"),
-    // With free stock found in other places, "reserved" is said of the source
-    // alone.
-    noResults: t(
-      !reserved
-        ? "picker.noResults"
-        : elsewhere.length > 0
-          ? "picker.allReservedHere"
-          : "picker.allReserved",
-    ),
+    noResults: emptyMessage,
     // A screen that moves stock refuses a typed name, so it promises nothing.
     noResultsAdHoc: needsStockRow ? undefined : t("picker.noResultsAdHoc"),
     inStock: t("picker.inStock"),
     addedLabel: t("picker.added"),
     expiryLabel: t("lines.expiryDate"),
     storageLabel: t("register.groupBy_location"),
-    adHocBadge: t("lines.adHocBadge"),
+    // Where a typed name is refused, no badge may present it as a line.
+    adHocBadge: needsStockRow ? undefined : t("lines.adHocBadge"),
     adHocBadgeTooltip: t("lines.adHocBadgeTooltip"),
     subtotal: t("value.totalNet"),
     taxAmount: t("value.totalTax"),
@@ -546,17 +547,7 @@ export function DocumentLinesEditor({
         results,
         isLoading,
         error,
-        scope:
-          stockLocationId && stockLocationName && onChangeSource
-            ? {
-                hint: t("picker.inLocation", { location: stockLocationName }),
-                elsewhere,
-                elsewhereLabel: (location) =>
-                  t("picker.inOtherLocation", { location }),
-                changeLabel: t("picker.changeSource"),
-                onChange: onChangeSource,
-              }
-            : undefined,
+        scope,
         createNew: onCreateProduct && {
           label: (name) => t("common:productQuickCreate.addAsNew", { name }),
           onCreate: onCreateProduct,

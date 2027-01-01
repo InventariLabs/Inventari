@@ -7,6 +7,7 @@ import {
   type ReactNode,
   type Ref,
 } from "react";
+import { flushSync } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { Minus, Plus, ScanLine, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -16,7 +17,7 @@ import { Input } from "@/components/ui/Input";
 import { QuantityInput } from "@/components/ui/QuantityInput";
 import { ScanCameraPanel } from "@/components/ui/ScanCameraPanel";
 import { InlineQueryError } from "@/components/ui/QueryResult";
-import { useCameraFillsScreen, newUuid } from "@/module-sdk";
+import { useCameraFillsScreen, newUuid, scannedCode } from "@/module-sdk";
 import { useUomPrecision } from "@/hooks/useUomPrecision";
 import { useFlatUoms } from "@/modules/shared/hooks/useUoms";
 import { cn } from "@/lib/utils";
@@ -35,6 +36,8 @@ import {
 } from "@/modules/shared/components/OnHandNote";
 import { useDocumentScanner } from "@/modules/warehouse/hooks/useDocumentScanner";
 import { useProductSearch } from "@/modules/warehouse/hooks/useProductSearch";
+import { useSearchScope } from "@/modules/warehouse/hooks/useSearchScope";
+import { SearchElsewhere } from "@/modules/shared/components/LineItemsEditor/SearchElsewhere";
 import { LineQuantityStepper } from "@/modules/warehouse/components/LineQuantityStepper";
 import { formatDate } from "@/utils/formatters";
 
@@ -57,6 +60,9 @@ interface PhoneLineByLineProps {
   /** Drawn under a line; return null for a line with nothing to add. */
   renderLineExtra?: (line: ReceiptDraftLine) => ReactNode;
   stockLocationId: string | null;
+  /** With the way to change it, the search says it covers this place only. */
+  stockLocationName?: string | null;
+  onChangeSource?: () => void;
   /** The partner the document serves: other partners' places are not offered. */
   partnerId?: string | null;
   /** The search may fold identical records into one row per shelf. */
@@ -261,6 +267,8 @@ export function PhoneLineByLine({
   entry,
   lines,
   stockLocationId,
+  stockLocationName,
+  onChangeSource,
   partnerId,
   merge,
   writeOff,
@@ -287,6 +295,9 @@ export function PhoneLineByLine({
   // A scan is answered after a lookup, so its answer must meet the card of now.
   const onCard = useRef(candidate);
   onCard.current = candidate;
+  const fieldRef = useRef<HTMLInputElement>(null);
+  // What Enter last sent from the field: a hardware scanner's code, or a name.
+  const sent = useRef("");
   const scanner = useDocumentScanner({
     // The product on the card, read again, is one more piece of it. Another one
     // is refused: the card's count is not confirmed yet.
@@ -304,9 +315,23 @@ export function PhoneLineByLine({
     stock: { locationId: stockLocationId, merge, writeOff },
     announceAdded: false,
     onLocationScanned,
+    // Text sent from the field that is no code is a name: it goes back, where
+    // the search answers it, selected so that the next scan replaces it.
+    onUnrecognized: (code) => {
+      const typed = sent.current;
+      const field = fieldRef.current;
+      if (scannedCode(typed) !== code || !field || field.value) return false;
+      sent.current = "";
+      // At once: a key pressed between the two would join the old text.
+      flushSync(() => setQuery(typed));
+      field.select();
+      void search(typed);
+      return true;
+    },
   });
   const {
     results,
+    elsewhere,
     reserved,
     isLoading,
     error: searchFailure,
@@ -318,6 +343,21 @@ export function PhoneLineByLine({
     merge,
     partnerId,
   });
+  const { scope, emptyMessage } = useSearchScope({
+    locationId: stockLocationId,
+    locationName: stockLocationName,
+    onChangeLocation: onChangeSource,
+    elsewhere,
+    reserved,
+  });
+
+  // The answer on screen is about one place and partner: another asks again.
+  const asked = useRef({ query, search });
+  asked.current = { query, search };
+  useEffect(() => {
+    const latest = asked.current;
+    if (latest.query) void latest.search(latest.query);
+  }, [stockLocationId, merge, partnerId]);
 
   // The pinned action bar floats over the bottom of the page. "nearest" brings
   // a result or picked product just clear of it, as the shell's scroll padding
@@ -333,6 +373,13 @@ export function PhoneLineByLine({
       ?.querySelector<HTMLElement>("button")
       ?.scrollIntoView?.({ block: "nearest" });
   }, [results]);
+
+  const answeredEmpty = !!query.trim() && !isLoading && results.length === 0;
+  const elsewhereRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (elsewhere.length === 0) return;
+    elsewhereRef.current?.scrollIntoView?.({ block: "nearest" });
+  }, [elsewhere]);
 
   const choose = (result: ProductSearchResult) => {
     setCandidate(
@@ -368,7 +415,6 @@ export function PhoneLineByLine({
     cameToRead.current = inCamera;
   }, [inCamera]);
 
-  const fieldRef = useRef<HTMLInputElement>(null);
   useImperativeHandle(entry, () => ({
     scan: () => {
       scanner.setScanOpen(true);
@@ -425,7 +471,8 @@ export function PhoneLineByLine({
               // A hardware scanner types the code and presses Enter.
               event.preventDefault();
               if (!query.trim()) return;
-              scanner.handleCodeScanned(query.trim());
+              sent.current = query.trim();
+              scanner.handleCodeScanned(sent.current);
               setQuery("");
               clearSearch();
             }}
@@ -443,9 +490,10 @@ export function PhoneLineByLine({
               disabled={scanner.scanLoading}
             />
           </form>
-          {query.trim() &&
-            !isLoading &&
-            results.length === 0 &&
+          {scope && query.trim() && (
+            <p className="text-xs text-on-muted">{scope.hint}</p>
+          )}
+          {answeredEmpty &&
             (searchFailure ? (
               <InlineQueryError
                 error={searchFailure}
@@ -453,9 +501,12 @@ export function PhoneLineByLine({
                 onRetry={() => void search(query)}
               />
             ) : (
-              <p className="text-sm text-on-secondary">
-                {t(reserved ? "picker.allReserved" : "picker.noResults")}
-              </p>
+              <div ref={elsewhereRef} className="space-y-2">
+                <p className="text-sm text-on-secondary">{emptyMessage}</p>
+                {scope && (
+                  <SearchElsewhere scope={scope} onChange={scope.onChange} />
+                )}
+              </div>
             ))}
           {results.length > 0 && (
             <ul
