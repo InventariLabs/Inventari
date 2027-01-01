@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { toast } from "sonner";
 import { render } from "@/test/utils";
@@ -52,21 +52,28 @@ vi.mock("@/module-sdk", async () => {
     useLocationsById: () => ({ byId: places, isLoading: false }),
     LocationCombobox: ({
       onChange,
+      error,
       "aria-label": label,
     }: {
       onChange: (id: string) => void;
+      error?: string;
       "aria-label": string;
     }) => (
-      <button
-        type="button"
-        aria-label={label}
-        onClick={() => onChange("loc-9")}
-      >
-        pick location
-      </button>
+      <>
+        <button
+          type="button"
+          aria-label={label}
+          onClick={() => onChange("loc-9")}
+        >
+          pick location
+        </button>
+        {error && <p role="alert">{error}</p>}
+      </>
     ),
   };
 });
+
+const MISSING = "Fill this in, or untick the field.";
 
 const pantry = buildCategory({
   id: "cat-pantry",
@@ -170,8 +177,6 @@ describe("BulkEditModal — what the apply sends", () => {
     ).toHaveAccessibleDescription(/stock on hand and its value change/);
     await user.click(screen.getByRole("checkbox", { name: /Brand/ }));
     await user.type(screen.getByRole("textbox", { name: "Brand" }), "Acme");
-    // Ticked and left empty: a ticked field with no value is not a write.
-    await user.click(screen.getByRole("checkbox", { name: /Expiry Date/ }));
 
     await user.click(screen.getByRole("button", { name: "Apply changes" }));
 
@@ -184,6 +189,69 @@ describe("BulkEditModal — what the apply sends", () => {
         brand: "Acme",
         unit_confirmed_over_template: false,
       },
+    });
+  });
+
+  it("names each ticked field left blank and writes nothing at all", async () => {
+    const user = userEvent.setup();
+    open();
+
+    await user.click(screen.getByRole("checkbox", { name: /Location/ }));
+    await user.click(screen.getByRole("checkbox", { name: /Category/ }));
+    await user.click(screen.getByRole("checkbox", { name: /Price \(PLN\)/ }));
+    await user.click(screen.getByRole("checkbox", { name: /Brand/ }));
+    await user.click(screen.getByRole("checkbox", { name: /Expiry Date/ }));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Apply changes" }));
+
+    expect(screen.getAllByText(MISSING)).toHaveLength(5);
+    expect(mocks.mutate).not.toHaveBeenCalled();
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it("does not drop a blank field beside a filled one", async () => {
+    const user = userEvent.setup();
+    open();
+
+    await user.click(screen.getByRole("checkbox", { name: /Category/ }));
+    await user.selectOptions(
+      screen.getByRole("combobox", { name: "Category" }),
+      "cat-pantry",
+    );
+    await user.click(screen.getByRole("checkbox", { name: /Brand/ }));
+    const brand = screen.getByRole("textbox", { name: "Brand" });
+    // Spaces are no brand.
+    await user.type(brand, "  ");
+    await user.click(screen.getByRole("button", { name: "Apply changes" }));
+
+    expect(mocks.mutate).not.toHaveBeenCalled();
+    expect(brand).toHaveAccessibleDescription(MISSING);
+    await waitFor(() => expect(brand).toHaveFocus());
+
+    await user.type(brand, "Acme");
+    expect(screen.queryByText(MISSING)).not.toBeInTheDocument();
+    await user.clear(brand);
+    await user.click(screen.getByRole("checkbox", { name: /Brand/ }));
+    await user.click(screen.getByRole("checkbox", { name: /Brand/ }));
+    // Ticked anew, the field has not been asked for yet.
+    expect(screen.queryByText(MISSING)).not.toBeInTheDocument();
+    await user.click(screen.getByRole("checkbox", { name: /Brand/ }));
+    await user.click(screen.getByRole("button", { name: "Apply changes" }));
+
+    expect(lastPayload().update_data).toEqual({
+      category_id: "cat-pantry",
+      unit_confirmed_over_template: false,
+    });
+  });
+
+  it("counts two records of one product as positions, not products", async () => {
+    await withLanguage("pl", async () => {
+      open();
+
+      expect(
+        screen.getByRole("dialog", { name: "Masowa edycja (2 pozycje)" }),
+      ).toHaveTextContent("na 2 zaznaczone pozycje");
     });
   });
 
@@ -316,12 +384,12 @@ describe("BulkEditModal — what the apply sends", () => {
     await user.click(screen.getByRole("button", { name: "Apply changes" }));
 
     lastOptions().onSuccess?.({ updated: 2 });
-    expect(toast.success).toHaveBeenCalledWith("Updated 2 products");
+    expect(toast.success).toHaveBeenCalledWith("Updated 2 positions");
     expect(onSuccess).toHaveBeenCalled();
 
     lastOptions().onError?.(new Error("x"));
     expect(toast.error).toHaveBeenCalledWith(
-      "Could not change the selected products",
+      "Could not change the selected positions",
     );
   });
 
