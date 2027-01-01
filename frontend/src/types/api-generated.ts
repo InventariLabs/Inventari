@@ -29856,9 +29856,10 @@ export interface components {
          * PricingRequest
          * @description Compute sale price from cost + target margin for one template.
          *
-         *     ``from_ingredients`` prices those quantities instead of the formula scaled
-         *     to ``produced_qty``. ``recipe_id`` picks the formula the run takes, and
-         *     ``output_location_id`` is where the run would draw its sub-assemblies.
+         *     ``from_ingredients`` prices those quantities instead of the formula, scaled
+         *     when ``produced_qty`` is not what they give. ``recipe_id`` picks the formula
+         *     the run takes, and ``output_location_id`` is where the run would draw its
+         *     sub-assemblies.
          */
         PricingRequest: {
             /**

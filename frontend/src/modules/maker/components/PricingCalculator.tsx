@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Coins, Save, Sparkles } from "lucide-react";
 import { toast } from "sonner";
@@ -13,6 +13,8 @@ import type { ProductOption } from "@/modules/maker/api/products";
 import type { IngredientRunInput } from "@/modules/maker/types/maker";
 import type { components } from "@/types/api-generated";
 import { extractApiError } from "@/lib/errors";
+import { unitLabel } from "@/lib/i18nHelpers";
+import { cn } from "@/lib/utils";
 import { useMoney } from "@/hooks/useMoney";
 import { formatPercentLocale } from "@/utils/formatters";
 import {
@@ -37,7 +39,8 @@ interface PricingCalculatorProps {
   recipeId?: string | null;
   /**
    * What went into a run sized by its ingredients: the price then rests on
-   * those quantities, not on the formula scaled to ``producedQty``.
+   * those quantities, not on the formula. Another quantity typed here scales
+   * them.
    */
   fromIngredients?: IngredientRunInput | null;
   /**
@@ -53,6 +56,9 @@ function clamp(value: number, min: number, max: number): number {
   if (Number.isNaN(value)) return min;
   return Math.min(Math.max(value, min), max);
 }
+
+/** The largest quantity the server takes. */
+const MAX_QTY = 999999999.999;
 
 const STORED_MARGIN_ID = "maker-pricing-stored-margin";
 
@@ -86,6 +92,132 @@ function StoredMarginLine({
 }
 
 /**
+ * A label and its amount, in a `<dl>`. Where the two do not fit on one line the
+ * amount moves whole to the next, and it never breaks inside itself.
+ */
+function FigureRow({
+  label,
+  className,
+  children,
+}: {
+  label: ReactNode;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className={cn("flex flex-wrap items-baseline gap-x-3", className)}>
+      <dt>{label}</dt>
+      {/* A StatFigure sets its own break-words, so the rule reaches it too. */}
+      <dd className="ml-auto text-right [&_*]:[overflow-wrap:normal] [overflow-wrap:normal]">
+        {children}
+      </dd>
+    </div>
+  );
+}
+
+const HEADING_CLASS =
+  "text-xs uppercase tracking-widest text-on-muted font-medium";
+
+/** What the quantity costs, what it is made of, and the price it suggests. */
+function PriceResult({
+  result,
+  unit,
+}: {
+  result: components["schemas"]["PricingResponse"];
+  unit: string | null | undefined;
+}) {
+  const { t } = useTranslation("maker");
+  const money = useMoney();
+  // An ingredient with no rate is priced at zero, so with nothing priced a
+  // suggested sale price of 0.00 would be no suggestion.
+  const unpriced = result.unrated_ingredient_count;
+  // The CostGapNote below prints the gap once for every figure, so they point
+  // at it (describedBy) instead of each reading it to a screen reader.
+  const gap = {
+    priced: result.ingredient_count - unpriced,
+    unpriced,
+    announce: false,
+    describedBy: "pricing-gap-note",
+  };
+  const perUnit = {
+    ...gap,
+    perUnit: true,
+    unit: unitLabel(t, unit) || t("create.needs.unitFallback"),
+  };
+  return (
+    <Card className="p-4 bg-accent-50 space-y-2">
+      <dl>
+        <FigureRow
+          label={
+            <span className={HEADING_CLASS}>{t("pricing.totalCost")}</span>
+          }
+        >
+          <span className="font-mono text-sm text-on-secondary">
+            <CostFigure value={result.total_cost} {...gap} />
+          </span>
+        </FigureRow>
+      </dl>
+      {/* What the total is made of. Fixed costs and labour appear when the
+          formula has them. */}
+      <dl
+        className="space-y-0.5 text-xs text-on-muted"
+        data-testid="maker-pricing-cost-parts"
+      >
+        <FigureRow label={t("pricing.ingredientsCost")}>
+          <span className="font-mono">
+            <CostFigure value={result.ingredients_cost} {...gap} />
+          </span>
+        </FigureRow>
+        {Number(result.fixed_cost) > 0 && (
+          <FigureRow label={t("pricing.fixedCost")}>
+            <span className="font-mono">{money(result.fixed_cost)}</span>
+          </FigureRow>
+        )}
+        {Number(result.labour_cost) > 0 && (
+          <FigureRow label={t("pricing.labourCost")}>
+            <span className="font-mono">{money(result.labour_cost)}</span>
+          </FigureRow>
+        )}
+      </dl>
+      <dl className="space-y-2">
+        <FigureRow
+          label={
+            // Today's rates, not a measurement, so it says "estimated" like the
+            // card above the tab.
+            <span className={HEADING_CLASS}>
+              {t("pricing.unitCostEstimated")}
+            </span>
+          }
+        >
+          <span className="font-mono text-sm text-on-secondary">
+            <CostFigure value={result.unit_cost} {...perUnit} />
+          </span>
+        </FigureRow>
+        <FigureRow
+          className="border-t border-accent-200/50 pt-3"
+          label={
+            <span className={cn(HEADING_CLASS, "flex items-center gap-1")}>
+              <Coins size={12} className="shrink-0" />
+              {t("pricing.suggestedPrice")}
+            </span>
+          }
+        >
+          <StatFigure tone="success">
+            <CostFigure value={result.unit_sale_price} {...perUnit} price />
+          </StatFigure>
+        </FigureRow>
+      </dl>
+      <CostGapNote
+        priced={gap.priced}
+        unpriced={unpriced}
+        id="pricing-gap-note"
+        perUnit
+      />
+    </Card>
+  );
+}
+
+/**
  * Saving waits for a result with something to price, or the default would be
  * set for a price nobody saw.
  */
@@ -114,7 +246,6 @@ export function PricingCalculator({
   outputLocationId,
 }: PricingCalculatorProps) {
   const { t } = useTranslation("maker");
-  const money = useMoney();
 
   const { data: storedMargin, isLoading: marginLoading } = useMargin(
     open ? templateId : undefined,
@@ -163,7 +294,13 @@ export function PricingCalculator({
   };
 
   const margin = clamp(Number(marginInput), 0, 95);
-  const qty = clamp(Number(qtyInput), 0, 9999);
+  const qty = clamp(Number(qtyInput), 0, MAX_QTY);
+
+  const changeQty = (value: string) => {
+    setQtyInput(value);
+    // The total on screen is for the quantity it was computed with.
+    resetCompute();
+  };
 
   function handlePreview() {
     if (!templateId) return;
@@ -200,11 +337,6 @@ export function PricingCalculator({
     result,
     setMarginMutation.isPending,
   );
-
-  // An ingredient with no rate is priced at zero, so with nothing priced a
-  // suggested sale price of 0.00 would be no suggestion.
-  const unpriced = result?.unrated_ingredient_count ?? 0;
-  const priced = (result?.ingredient_count ?? 0) - unpriced;
 
   return (
     <Sheet
@@ -243,9 +375,9 @@ export function PricingCalculator({
           step="any"
           min="0"
           label={t("pricing.qtyLabel")}
-          suffix={unit ?? undefined}
+          suffix={unitLabel(t, unit) || undefined}
           value={qtyInput}
-          onChange={(e) => setQtyInput(e.target.value)}
+          onChange={(e) => changeQty(e.target.value)}
         />
 
         <div className="space-y-2">
@@ -312,97 +444,7 @@ export function PricingCalculator({
           )}
 
         {result && result.ingredient_count > 0 && (
-          <Card className="p-4 bg-accent-50 space-y-2">
-            {/* The CostGapNote below prints the gap once for all three figures,
-                so they point at it (describedBy) instead of each reading it to
-                a screen reader. */}
-            <div className="flex items-baseline justify-between">
-              <span className="text-xs uppercase tracking-widest text-on-muted font-medium">
-                {t("pricing.totalCost")}
-              </span>
-              <span className="font-mono text-sm text-on-secondary">
-                <CostFigure
-                  value={result.total_cost}
-                  priced={priced}
-                  unpriced={unpriced}
-                  announce={false}
-                  describedBy="pricing-gap-note"
-                />
-              </span>
-            </div>
-            {/* What the total is made of. Fixed costs and labour appear when
-                the formula has them. */}
-            <dl
-              className="space-y-0.5 text-xs text-on-muted"
-              data-testid="maker-pricing-cost-parts"
-            >
-              <div className="flex items-baseline justify-between">
-                <dt>{t("pricing.ingredientsCost")}</dt>
-                <dd className="font-mono">
-                  <CostFigure
-                    value={result.ingredients_cost}
-                    priced={priced}
-                    unpriced={unpriced}
-                    announce={false}
-                    describedBy="pricing-gap-note"
-                  />
-                </dd>
-              </div>
-              {Number(result.fixed_cost) > 0 && (
-                <div className="flex items-baseline justify-between">
-                  <dt>{t("pricing.fixedCost")}</dt>
-                  <dd className="font-mono">{money(result.fixed_cost)}</dd>
-                </div>
-              )}
-              {Number(result.labour_cost) > 0 && (
-                <div className="flex items-baseline justify-between">
-                  <dt>{t("pricing.labourCost")}</dt>
-                  <dd className="font-mono">{money(result.labour_cost)}</dd>
-                </div>
-              )}
-            </dl>
-            <div className="flex items-baseline justify-between">
-              <span className="text-xs uppercase tracking-widest text-on-muted font-medium">
-                {/* Today's rates, not a measurement, so it says "estimated"
-                    like the card above the tab. */}
-                {t("pricing.unitCostEstimated")}
-              </span>
-              <span className="font-mono text-sm text-on-secondary">
-                <CostFigure
-                  value={result.unit_cost}
-                  priced={priced}
-                  unpriced={unpriced}
-                  perUnit
-                  announce={false}
-                  describedBy="pricing-gap-note"
-                />
-              </span>
-            </div>
-            <div className="border-t border-accent-200/50 my-1" />
-            <div className="flex items-baseline justify-between">
-              <span className="text-xs uppercase tracking-widest text-on-muted font-medium flex items-center gap-1">
-                <Coins size={12} />
-                {t("pricing.suggestedPrice")}
-              </span>
-              <StatFigure tone="success">
-                <CostFigure
-                  value={result.unit_sale_price}
-                  priced={priced}
-                  unpriced={unpriced}
-                  perUnit
-                  price
-                  announce={false}
-                  describedBy="pricing-gap-note"
-                />
-              </StatFigure>
-            </div>
-            <CostGapNote
-              priced={priced}
-              unpriced={unpriced}
-              id="pricing-gap-note"
-              perUnit
-            />
-          </Card>
+          <PriceResult result={result} unit={unit} />
         )}
 
         {computeMutation.error && (

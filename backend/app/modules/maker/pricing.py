@@ -126,8 +126,9 @@ async def compute_pricing(
     """Compute unit cost and sale price for a planned production.
 
     *from_ingredients* is a run sized by what goes into it: the price rests on
-    those quantities, as the form's preview does, not on the formula scaled to
-    *produced_qty*. Without *recipe_id* the product's default formula answers.
+    those quantities, as the form's preview does, not on the formula. Another
+    *produced_qty* than they give scales them. Without *recipe_id* the
+    product's default formula answers.
 
     A product the organization does not have, and a margin of 100% or more, are
     refused. A unit cost of zero may mean an empty formula or one nobody has
@@ -219,8 +220,9 @@ async def _price_the_stated_run(
 ) -> PricingOutcome:
     """Price the quantities put into a run, as the form's preview costs them.
 
-    Overheads follow the batches put in, as in ``preview_production``, so the
-    two figures agree.
+    Another *produced_qty* than those quantities give takes as much more or less
+    of each. Overheads follow the batches put in, as in ``preview_production``,
+    so the two figures agree.
     """
     recipe = await production_service.recipe_of(
         db, organization_id, template_id, recipe_id
@@ -228,32 +230,32 @@ async def _price_the_stated_run(
     plan = await ingredient_run.plan_stated(
         db, organization_id, recipe, from_ingredients
     )
+    # The form sends the estimate at three places, and it can hold more: that
+    # is the same run, not another quantity.
+    qty = (
+        plan.planned_qty
+        if quantise(plan.planned_qty, 3) == produced_qty
+        else produced_qty
+    )
     breakdown = await cost_breakdown.compute_breakdown(
         db,
         organization_id,
         template_id,
-        plan.planned_qty,
+        qty,
         recipe_id=recipe.id,
         output_location_id=output_location_id,
         formula=plan.formula,
-        overheads_qty=plan.batches * recipe.batch_yield_qty,
+        overheads_qty=plan.batches * recipe.batch_yield_qty * qty / plan.planned_qty,
         whole=True,
     )
-    # The breakdown divides its unrounded total; dividing its rounded total
-    # here would quote another unit cost than the preview. The rate is rescaled
-    # for when the form prices a different output.
-    exact_unit_cost = (
-        breakdown.unit_cost * breakdown.planned_qty / produced_qty
-        if breakdown.unit_cost is not None
-        else Decimal('0')
-    )
-    unit_cost = quantise(exact_unit_cost)
+    # None when the whole run costs nothing.
+    exact_unit_cost = breakdown.unit_cost or Decimal('0')
     return PricingOutcome(
         total_cost=breakdown.total_cost,
         ingredients_cost=breakdown.ingredients_cost,
         fixed_cost=breakdown.fixed_cost,
         labour_cost=breakdown.labour_cost,
-        unit_cost=unit_cost,
+        unit_cost=quantise(exact_unit_cost, 4),
         unit_sale_price=compute_sale_price(exact_unit_cost, target_margin_pct),
         ingredient_count=len(breakdown.entries),
         unrated_ingredient_count=len(breakdown.missing_cost_lines),

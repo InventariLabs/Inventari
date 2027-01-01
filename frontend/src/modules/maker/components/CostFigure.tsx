@@ -20,6 +20,9 @@ interface CostFigureProps extends CostGapProps {
   /** A per-unit price (a suggested sale price) rather than a cost: below one
    * currency unit it keeps its places, like 0.125 a gram. */
   price?: boolean;
+  /** The unit of a `perUnit` figure, already in the reader's language: prints
+   * "7.95 per kg". A refused figure stays a bare dash. */
+  unit?: string;
   /** A caller's own wording for the gap. */
   note?: string;
   /**
@@ -63,6 +66,7 @@ export function CostFigure({
   note,
   perUnit = false,
   price = false,
+  unit,
   announce = true,
   describedBy,
 }: CostFigureProps) {
@@ -72,11 +76,12 @@ export function CostFigure({
   // coin; a sale price keeps its places below one unit.
   const unitCost = useUnitCost();
   const unitPrice = useUnitPrice();
-  const formatted = perUnit
+  const amount = perUnit
     ? price
       ? unitPrice(value)
       : unitCost(value)
     : money(value);
+  const formatted = unit ? t("detail.card.unitCost", { amount, unit }) : amount;
 
   if (value === null || isRefused({ priced, unpriced }, perUnit)) {
     return (
